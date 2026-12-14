@@ -69,9 +69,9 @@ export const groups = [
     done('P03', 'Görüntü testlerini tek komutta çalıştırma', 'Derinlik, hareket, GI, bitkiler, yansımalar ve pozlama yeni karelerle sınanır.', 'scripts/check-render.mjs'),
     done('P04', 'Uyarlamalı ekran ışığı · katkısız örnekler', 'Aynı 14 örnekle gereksiz renk okumalarını atla. Metal’de eşlenmiş hız ve RGB sonuçlarını, WebGPU’da çalışan sahneyi kaydet.', 'src/screen/indirect.wgsl output/adaptive-light.txt', ['P02']),
     done('P05', 'Hareketli ışık için referans sekansı', 'Üç sahnede 108 eşlenmiş kareyle kamera hareketi, güneş değişimi ve kamera kesmesi sırasında renk ve ardışık kare farkları ölçülür.', 'examples/light_motion.rs output/adaptive-light.txt', ['P04']),
-    { ...next('P06', 'Önceki ışık örneklerini güvenle kullanma', 'İlk piksel bazlı prototip hareket farkını artırdı ve elendi. Yüzey ve ışığın kararlı kaldığı bölgeleri doğrulayan bir aday dene. P05 ve hız karşılaştırması desteklemedikçe varsayılana alma.', ['P05']), files: ['output/adaptive-light.txt'] },
+    done('P06', 'Önceki ışık örneklerini güvenle kullanma', 'İki ekran geçmişi deneyi elendi. Sabit ortam kapanması haritasında yalnızca bütün filtre alanı doğrulanınca okumalar atlanıyor. P05 ve hız testleri geçti. Yoğun ormanda belirgin kazanç yok.', 'output/ambient-reuse.txt src/renderer/ambient.rs src/shaders/ambient_bounds.wgsl src/shaders/lighting.wgsl src/renderer/shadow_test.rs', ['P05']),
     done('P07', 'İlk model yükleme maliyeti', 'Altı sahnede motor önbelleği boşken ilk kare, ağaç kaydı ve sabit kareler ayrıldı. Ormanın ilk karesi M3 Pro’da 516 ms’den 316 ms’ye indi. İlk yükleme hâlâ duraklayabilir.', 'output/load-check.txt src/load.rs src/mesh.rs src/mips.rs examples/texture_check.rs', ['P02']),
-    done('P08', 'Sürüm öncesi platform eşlemesi', 'Dört sahnede 148 Metal ve WebGPU çifti iki kez ölçüldü. Kamera düzeltmesiyle kanal farkı 3’ü aşan piksel sayısı 110.736’dan 2.730’a indi. Tekrarda 2.818 bulundu.', 'output/platform/index.html output/platform/report.txt output/platform/metrics.tsv output/platform/frames.js scripts/check-platform.mjs examples/platform_check.rs src/scene.rs', ['P05']),
+    done('P08', 'Sürüm öncesi platform eşlemesi', 'Dört sahnede 148 Metal ve WebGPU çifti iki kez ölçüldü. Kamera düzeltmesiyle kanal farkı 3’ü aşan piksel sayısı 110.736’dan 2.730’a indi. Tekrarda 2.818 bulundu.', 'output/platform/index.html output/platform/report.txt output/platform/camera.tsv output/platform/metrics.tsv output/platform/frames.js scripts/check-platform.mjs examples/platform_check.rs src/scene.rs', ['P05']),
   ] },
   { id: 'WATER', scope: 'future', title: 'Özel su sistemi', items: [
     idea('W01', 'Su için ayrı teknik tasarım', 'MVP sonrasında ölçek, yansıma, kırılma, kıyı, köpük ve bütçe alternatiflerini birlikte kararlaştır. Sabit havuz bu işi kapatmaz.'),
@@ -109,9 +109,9 @@ export const groups = [
 
 // Kabul ölçütleri ayrı bir görünüm. Aynı işi ikinci kez sayma.
 export const goals = [
-  { title: 'Aynı TS oyunu Mac ve web’de', needs: ['C02','C03','C04','C05'], note: 'Ortak oyun paketi ve eşlenmiş sabit kareler.' },
+  { title: 'Aynı TS oyunu Mac ve web’de', needs: ['C02','C03','C04','C05'], note: 'Ortak oyun paketi ve dört sahnede 148 eşlenmiş sabit ve hareketli kare çifti.' },
   { title: 'Ayarsız görüntü Three.js’i aşsın, UE5’e yaklaşsın', needs: ['T01','D01','D02','D03','D04'], note: 'Three.js karşılaştırması varsayılan WebGL ve elle aydınlatılmış sürümü kapsıyor.' },
   { title: 'Bir glTF modeli aynı kalite hattında', needs: ['M01','M02','M03'], note: 'Değiştirilmemiş fener örneği. Statik glTF alt kümesi sınandı.' },
   { title: 'M1 MacBook’ta 1080p ve 60 FPS', needs: ['D06','D07'], note: 'M3 Pro ölçümü ayrı tutulur. Yoğun ormanda M1 için 60 FPS sözü vermek erken.' },
 ]
-export const priority = ['P06']
+export const priority = []

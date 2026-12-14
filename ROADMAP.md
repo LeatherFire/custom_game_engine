@@ -4,30 +4,28 @@
 
 Küp, küre, zemin ve güneş ilk karede sinematik görünsün. Kaliteli bir glTF modeli ek ayar istemesin. Aynı sade TypeScript kodunu önce Mac’te, sonra tarayıcıda çalıştır.
 
-**2/4 başarı ölçütü doğrulandı. 46/69 iş tamamlandı.** 2026-12-14
+**2/4 başarı ölçütü doğrulandı. 47/69 iş tamamlandı.** 2026-12-14
 
-MVP **30/34** · Destekleyici işler **16/17** · MVP sonrası öneriler **0/18**
+MVP **30/34** · Destekleyici işler **17/17** · MVP sonrası öneriler **0/18**
 
 Sayılar kayıtlı sonuçları gösterir. İş yükleri farklıdır. Kapsam büyüdükçe toplam değişir. Bir test koşusu ayrı bir iş sayılmaz.
 
 ## Sıradaki iş
 
-P06 · Önceki ışık örneklerini güvenle kullanma. İlk piksel bazlı prototip hareket farkını artırdı ve elendi. Yüzey ve ışığın kararlı kaldığı bölgeleri doğrulayan bir aday dene. P05 ve hız karşılaştırması desteklemedikçe varsayılana alma.
-
-Şimdi uygulanabilir işler öncelik sırasıyla P06.
+Açık kabul ölçütlerini kontrol et. D03 (Eşleşen UE5 referans karesi) ve D06 (M1 MacBook temel ölçümü) için yeni kanıt olup olmadığına bak. Eksik ölçütleri açık tut. Sonraki aşamayı önce kullanıcıyla tartış.
 
 Dış kaynak bekleyen işler · D03 Eşleşen UE5 referans karesi · D06 M1 MacBook temel ölçümü
 
 ## Dört başarı ölçütü
 
-- **Doğrulandı** · Aynı TS oyunu Mac ve web’de (C02, C03, C04, C05). Ortak oyun paketi ve eşlenmiş sabit kareler.
+- **Doğrulandı** · Aynı TS oyunu Mac ve web’de (C02, C03, C04, C05). Ortak oyun paketi ve dört sahnede 148 eşlenmiş sabit ve hareketli kare çifti.
 - **Kısmen** · Ayarsız görüntü Three.js’i aşsın, UE5’e yaklaşsın (T01, D01, D02, D03, D04). Three.js karşılaştırması varsayılan WebGL ve elle aydınlatılmış sürümü kapsıyor.
 - **Doğrulandı** · Bir glTF modeli aynı kalite hattında (M01, M02, M03). Değiştirilmemiş fener örneği. Statik glTF alt kümesi sınandı.
 - **Doğrulanmadı** · M1 MacBook’ta 1080p ve 60 FPS (D06, D07). M3 Pro ölçümü ayrı tutulur. Yoğun ormanda M1 için 60 FPS sözü vermek erken.
 
 ## Yeni sohbette devam
 
-> Luma projesinde devam edelim. AGENTS.md ve ROADMAP.md dosyalarını oku, git durumunu ve npm run roadmap:next çıktısını kontrol et. Eski bir devam metniyle güncel kayıt çelişirse güncel sırayı izle. Bu kayıt hazırlanırken sıradaki iş P06 · Önceki ışık örneklerini güvenle kullanma. İlk piksel bazlı prototip hareket farkını artırdı ve elendi. Yüzey ve ışığın kararlı kaldığı bölgeleri doğrulayan bir aday dene. P05 ve hız karşılaştırması desteklemedikçe varsayılana alma. Kaliteyi koru. Kapsam, mimari, ana kütüphane, TS API, GI veya gölge tekniği değişirse önce seçenek sun ve onayımı bekle. Test sonuçlarını ve sıradaki adımı yol haritasına işle.
+> Luma projesinde devam edelim. AGENTS.md ve ROADMAP.md dosyalarını oku, git durumunu ve npm run roadmap:next çıktısını kontrol et. Eski bir devam metniyle güncel kayıt çelişirse güncel sırayı izle. Açık kabul ölçütlerini kontrol et. D03 (Eşleşen UE5 referans karesi) ve D06 (M1 MacBook temel ölçümü) için yeni kanıt olup olmadığına bak. Eksik ölçütleri açık tut. Sonraki aşamayı önce kullanıcıyla tartış. Kaliteyi koru. Kapsam, mimari, ana kütüphane, TS API, GI veya gölge tekniği değişirse önce seçenek sun ve onayımı bekle. Test sonuçlarını ve sıradaki adımı yol haritasına işle.
 
 Aynı proje klasörünü aç. Bu dosya [plan.mjs](roadmap/plan.mjs) üzerinden üretilir. Düzenlemelerden sonra `npm run roadmap` ve `npm run check` çalıştır.
 
@@ -42,9 +40,9 @@ flowchart LR
   mvp --> LENS["Kamera ve görüntü kararlılığı · 5/5"]
   mvp --> PBR["Malzemeler ve modeller · 5/5"]
   mvp --> PROOF["Görsel kabul ve 60 FPS · 3/7"]
-  Luma --> support["Destekleyici işler · 16/17"]
+  Luma --> support["Destekleyici işler · 17/17"]
   support --> FOREST["Bitkiler ve uzak sahne · 9/9"]
-  support --> PERF["Hız ve kalite kontrolleri · 7/8"]
+  support --> PERF["Hız ve kalite kontrolleri · 8/8"]
   Luma --> future["MVP sonrası öneriler · 0/18"]
   future --> WATER["Özel su sistemi · 0/6"]
   WATER --> LAND["Prosedürel arazi · 0/2"]
@@ -125,16 +123,16 @@ MVP sonrası oklar görüşme sırasını gösterir. Teknik bağımlılıklar il
 - [x] **F08 Çok uzak ağaçlarda impostor** · Uzak çamlar çok açılı görünümlere kademeli geçer. Işık ve rüzgâr korunur. [impostor.rs](src/renderer/impostor.rs) · [impostors.txt](output/impostors.txt)
 - [x] **F09 Görünmeyen nesneleri eleme** · Arazi veya duvarla tamamen kapanan nesneler için eşlenmiş kamera derinliği sınanır. [occlusion.rs](src/renderer/occlusion.rs) · [terrain.rs](src/renderer/terrain.rs) · [occlusion.txt](output/occlusion.txt)
 
-### Hız ve kalite kontrolleri · 7/8
+### Hız ve kalite kontrolleri · 8/8
 
 - [x] **P01 Sabit GI yüzeylerini yeniden kullanma** · Güneş hareketinde saklanan örnekler tam yüzey kaydıyla karşılaştırılır. [samples.rs](src/probes/samples.rs) · [gi-reuse-check.txt](output/gi-reuse-check.txt)
 - [x] **P02 GPU zaman ölçümü** · H tuşu, WebGPU paneli ve Metal aşama raporu hazırdır. Ölçüm desteklenmediğinde uygulama çalışır. [profile.rs](src/profile.rs) · [gpu-profile.html](output/gpu-profile.html) · [gpu-profile.png](output/playwright/gpu-profile.png)
 - [x] **P03 Görüntü testlerini tek komutta çalıştırma** · Derinlik, hareket, GI, bitkiler, yansımalar ve pozlama yeni karelerle sınanır. [check-render.mjs](scripts/check-render.mjs)
 - [x] **P04 Uyarlamalı ekran ışığı · katkısız örnekler** · Aynı 14 örnekle gereksiz renk okumalarını atla. Metal’de eşlenmiş hız ve RGB sonuçlarını, WebGPU’da çalışan sahneyi kaydet. Ön koşullar P02. [indirect.wgsl](src/screen/indirect.wgsl) · [adaptive-light.txt](output/adaptive-light.txt)
 - [x] **P05 Hareketli ışık için referans sekansı** · Üç sahnede 108 eşlenmiş kareyle kamera hareketi, güneş değişimi ve kamera kesmesi sırasında renk ve ardışık kare farkları ölçülür. Ön koşullar P04. [light_motion.rs](examples/light_motion.rs) · [adaptive-light.txt](output/adaptive-light.txt)
-- [ ] **P06 Önceki ışık örneklerini güvenle kullanma** · Hazır · İlk piksel bazlı prototip hareket farkını artırdı ve elendi. Yüzey ve ışığın kararlı kaldığı bölgeleri doğrulayan bir aday dene. P05 ve hız karşılaştırması desteklemedikçe varsayılana alma. Ön koşullar P05. [adaptive-light.txt](output/adaptive-light.txt)
+- [x] **P06 Önceki ışık örneklerini güvenle kullanma** · İki ekran geçmişi deneyi elendi. Sabit ortam kapanması haritasında yalnızca bütün filtre alanı doğrulanınca okumalar atlanıyor. P05 ve hız testleri geçti. Yoğun ormanda belirgin kazanç yok. Ön koşullar P05. [ambient-reuse.txt](output/ambient-reuse.txt) · [ambient.rs](src/renderer/ambient.rs) · [ambient_bounds.wgsl](src/shaders/ambient_bounds.wgsl) · [lighting.wgsl](src/shaders/lighting.wgsl) · [shadow_test.rs](src/renderer/shadow_test.rs)
 - [x] **P07 İlk model yükleme maliyeti** · Altı sahnede motor önbelleği boşken ilk kare, ağaç kaydı ve sabit kareler ayrıldı. Ormanın ilk karesi M3 Pro’da 516 ms’den 316 ms’ye indi. İlk yükleme hâlâ duraklayabilir. Ön koşullar P02. [load-check.txt](output/load-check.txt) · [load.rs](src/load.rs) · [mesh.rs](src/mesh.rs) · [mips.rs](src/mips.rs) · [texture_check.rs](examples/texture_check.rs)
-- [x] **P08 Sürüm öncesi platform eşlemesi** · Dört sahnede 148 Metal ve WebGPU çifti iki kez ölçüldü. Kamera düzeltmesiyle kanal farkı 3’ü aşan piksel sayısı 110.736’dan 2.730’a indi. Tekrarda 2.818 bulundu. Ön koşullar P05. [index.html](output/platform/index.html) · [report.txt](output/platform/report.txt) · [metrics.tsv](output/platform/metrics.tsv) · [frames.js](output/platform/frames.js) · [check-platform.mjs](scripts/check-platform.mjs) · [platform_check.rs](examples/platform_check.rs) · [scene.rs](src/scene.rs)
+- [x] **P08 Sürüm öncesi platform eşlemesi** · Dört sahnede 148 Metal ve WebGPU çifti iki kez ölçüldü. Kamera düzeltmesiyle kanal farkı 3’ü aşan piksel sayısı 110.736’dan 2.730’a indi. Tekrarda 2.818 bulundu. Ön koşullar P05. [index.html](output/platform/index.html) · [report.txt](output/platform/report.txt) · [camera.tsv](output/platform/camera.tsv) · [metrics.tsv](output/platform/metrics.tsv) · [frames.js](output/platform/frames.js) · [check-platform.mjs](scripts/check-platform.mjs) · [platform_check.rs](examples/platform_check.rs) · [scene.rs](src/scene.rs)
 
 ## MVP sonrası öneriler
 

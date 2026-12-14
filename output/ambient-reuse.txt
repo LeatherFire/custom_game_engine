@@ -1,0 +1,151 @@
+Luma · Kararlı bölgelerde ortam kapanması · P06 · 14 Aralık 2026
+
+Hedef ve seçim
+
+Önceki kareden kalmış bir ışık hesabı kamera, geometri veya ışık değiştiğinde
+yanlış olabilir. P06 için iki farklı yerde bunu denedik. Referans A, P08
+sonrasındaki 821da0c. Görüntü çözünürlüğü, malzeme, rüzgâr, gölge kademeleri
+ve ışık örnekleri bütün sürümlerde aynı. Yeni bağımlılık yok.
+
+Ekran uzayındaki aday · Elendi
+
+İlk denemenin ayrıntıları output/adaptive-light.txt içinde. İkinci deneme
+önceki karenin 2 × 2 komşuluğunu sınadı. Dört piksel de sıfır dolaylı ışık
+ve sıfır kapanma katkısı bildirmiş olmalı. Önceki örnek de devralınmışsa,
+kaba yüzey eşiği 0,58 karşılanmıyorsa, hareket bir eksende 16 pikseli aşıyorsa,
+normal farkı 0,03, bağıl derinlik farkı %0,3 veya sıkıştırılmış parlaklık
+farkı 0,012 eşiğine ulaşıyorsa geçmiş reddedildi. Kamera kesmesi, geometri,
+güneş, ışık alanı ve yerel yansıma yenilemesi de kullanımı engelledi.
+
+Sahne             Devralınan / 8.294.400     SSGI + AO + SSR · A / aday
+Orman                      562                        4,748 / 4,916 ms
+Cam atölyesi             2.648                        5,043 / 5,285 ms
+Küp ve küre              1.677                        2,991 / 3,099 ms
+
+Sayılar 640 × 360, sahne başına 36 kare. Süreler 1080p profilli tek tur.
+Harcanan ek süre karşılığında çok az iş atlandı. Yeni açılan alanlarda
+önceki rengin doğruluğu da bu yöntemle garanti edilemiyor. Bu iki ekran
+geçmişi prototipi motora eklenmedi. SSGI her karede 14 güncel örnek alıyor.
+
+Seçilen uygulama · Sahnedeki sabit AO haritasını kullan
+
+Mevcut dördüncü derinlik katmanını kullanan bölgelerde önceki görünürlük
+sonucunun değişmeyeceğini denetle. Zemindeki 16 temas örneğinin tümü veya
+ilk 10’u kesin olarak boşsa ilgili okumaları atla. Gökyüzü için altı
+örneğin tamamının aynı sonucu vereceği yerde tam açık veya tam kapalı
+değeri kullan. Harita kenarındaki yumuşak geçişi koru. Diğer bölgelerde
+her örnek öncekiyle aynı sırada okunur. Her pikselin güncel konumu ve
+yüksekliği kullanılır. Önceki ekran rengi veya gölgenin son değeri taşınmaz.
+
+2048 × 2048 derinlik haritası 32 × 32 piksellik 4.096 bölgeye ayrılır.
+İlk hesaplama adımı her bölgenin en küçük ve en büyük derinliğini bulur.
+İkinci adım filtrelerin dönebileceği alanı kapsayacak şekilde komşuları
+birleştirir. 32 KiB ara veri ve 64 KiB sonuç, toplam 96 KiB GPU tamponu.
+İlk karede ve haritanın değiştiği karelerde tam filtre çalışır. Kayıt ilk
+sabit karede kurulur. Aynı harita korunurken yeniden hesaplanmaz. Güneş
+açısı ve rüzgâr güneş gölgelerini güncellemeye devam eder.
+
+Doğrulama
+
+cargo test --locked --release --lib retained_ambient_bounds -- --ignored
+Metal testinde küp ve küre, orman ve cam atölyesinin her bölgesi doğrudan
+okunan 4.194.304 derinlikten CPU’da hesaplanan sınırlarla eşleşti. Kamera
+ve güneş döndürüldü. Yeni bir kutu eklendi, hareket ettirildi ve durduruldu.
+Tüm geçersiz karelerde eski sonuçlar silindi. Harita tekrar sabit kaldığında
+sınırlar yeni derinliklerle eşleşti.
+
+Ayrı tanı derlemesinde tam filtre de her adayda çalıştırıldı. Altı gök
+örneğinin her birinin bildirilen tam açık veya tam kapalı değerle, zemin
+örneklerinin ise boş derinlikle eşleşip eşleşmediği GPU’da sayıldı.
+P05 sahneleri, 640 × 360, 32 ısınma + 36 hareket karesi. Sayaçlar ısınma
+ve yerel yansıma görünümleri dahil, aynı filtreyi kullanan tüm çağrıları
+kapsar. Bir örnek bir gölgelendirici okumasıdır. Donanımın fiziksel bellek
+erişimleri ölçülmedi. Bu sayaçlar normal motorda yoktur.
+
+Sahne             Tam filtre     Atlanabilecek    Pay         Yanlış
+Küp ve küre       161.485.664       84.709.594     %52,46           0
+Cam atölyesi      164.810.628      133.931.166     %81,26           0
+Orman             144.824.964            8.244      %0,006          0
+Toplam            471.121.256      218.649.004     %46,41           0
+
+Bitki örtüsündeki açıklıklar ormanda bu hızlandırmaya çok az izin veriyor.
+Sayılar ölçülen sahne ve rotaları kapsar. Başka bir sahnede bütün dalların
+aynı oranda kullanılacağı veya her donanımda aynı sonucun çıkacağı varsayılmaz.
+
+Metal · P05 hareket karşılaştırması
+
+Referans ve sonuç ayrı derlendi. Yeni motorun yerel uygulaması, hareket
+testi ve WebGPU çıktısı içindeki 34 gölgelendirici kaynağı denetlendi.
+Kayıt ve karşılaştırma komutları için README.md içindeki uyarlamalı ekran
+ışığı bölümüne bakın. Sabit A kaydıyla A B B A sırasındaki dört çekim
+kıyaslandı. 8 bit RGB ve ardışık değişim farkları mutlak ortalamalardır.
+Son sütun en az bir kanalının farkı 3'ü aşan piksel sayısıdır.
+
+Sahne          Tur    RGB         Hareket      En büyük   >3
+Küp ve küre    A1    0,000010    0,000020          4       1
+               B1    0,000008    0,000015          3       0
+               B2    0,000007    0,000015          2       0
+               A2    0,000007    0,000014          2       0
+Cam atölyesi   A1    0,000223    0,000437         19      75
+               B1    0,000112    0,000219         15      56
+               B2    0,000175    0,000334         24     111
+               A2    0,000193    0,000368         16      65
+Orman          A1    0,002152    0,004251         14      23
+               B1    0,002119    0,004178         14      31
+               B2    0,002183    0,004291         14      35
+               A2    0,002246    0,004401         14      26
+
+İlk deneme derlemesinde atölyede bir koşu RGB 0,000777, hareket 0,001300,
+tepe 25, >3 sayısı 404 verdi. En yüksek ortalama fark güneşin değiştiği
+16. karedeydi. Sonraki üç aynı deneme ve yukarıdaki son iki B kaydında
+bu büyüklükte bir fark tekrarlanmadı. Tekil artışın nedeni belirlenmedi.
+Doğrudan filtre denetimi hiçbir atlama hatası göstermedi. Tüm görüntünün
+kare kare özdeşliği veya her türlü hareket izinin yokluğu kanıtlanmadı.
+
+Metal · Apple M3 Pro · 1920 × 1080 · varsayılan Quality
+
+--bench ve ayrıca --bench --profile. Fenerde --model kullanıldı.
+32 ısınma ve 180 ölçüm karesi. CPU her karede GPU’yu bekledi. Profilli
+turların tamamında 180 geçerli ölçüm ve sıfır atlama var. Normal turlarda
+süre paneli kapalı. Adaptör bağlıyken pil %41’den %39’a geriledi. Arka
+plan yükü ve güç sabitlenmedi. Aynı gruptaki değerleri karşılaştırın.
+
+Toplam kare ms           A1      B1      B2      A2     A ort.   B ort.
+Küp ve küre             14,34   13,47   11,74   12,10   13,220   12,605
+Fener                   10,04   10,05    9,81   10,27   10,155    9,930
+Cam atölyesi            18,41   17,90   17,93   18,32   18,365   17,915
+Orman                   24,31   23,97   24,04   24,06   24,185   24,005
+
+p95, ms                  A1      B1      B2      A2
+Küp ve küre             18,54   18,23   13,27   14,39
+Fener                   12,22   12,27   12,08   12,40
+Cam atölyesi            24,78   23,48   23,56   23,69
+Orman                   28,06   27,84   27,71   29,33
+
+Aydınlatma, tahmini ms   A1      B1      B2      A2     A ort.   B ort.
+Küp ve küre             2,861   2,508   2,540   2,939    2,900    2,524
+Cam atölyesi            3,575   3,233   3,183   3,577    3,576    3,208
+Orman                   5,003   5,050   5,070   5,050    5,027    5,060
+
+Aydınlatma küp ve kürede %13, atölyede %10 daha kısa sürdü. Ormanda bu
+aşama %0,7 daha uzun sürdü. Tüm kare için ormanda güvenilir bir kazanç
+yok. Küp ve kürede yük dalgalanması yüksek. Aynı algoritmanın önceki
+deneme derlemesinde ayrı A B B A grubunun ortalamaları 12,140 → 11,815 ms,
+fenerde 10,065 → 9,780 ms, atölyede 18,165 → 17,595 ms ve ormanda
+24,025 → 23,920 ms idi. M1 ve gerçek pencere FPS’i bu ölçümden çıkarılamaz.
+
+Metal · 1920 × 1080 · sabit kamera · 32. kare
+
+Sahne           Çift    RGB           En büyük      >3    >10     >32
+Cam atölyesi    A/A     0,00019901       20         12      4       0
+Cam atölyesi    A/B     0,00015512       13          8      1       0
+Küp ve küre     A/B     0,00000273        1          0      0       0
+Orman           A/B     0,00041024        7          2      0       0
+Çam sırtı       A/B     0,00049029        8          9      0       0
+Işık galerisi   A/B     0,00059558       11         50      1       0
+Krom            A/B     0,00004630        3          0      0       0
+Stüdyo          A/B     0,00006784        3          0      0       0
+
+Metal ve WebGPU birlikte · npm run test:platform
+P08 rotasındaki 148 çift için output/platform/index.html ve report.txt.
+Kod denetimi, Metal’de sekiz ek GPU testi ve 18 görüntü deneyi geçti.

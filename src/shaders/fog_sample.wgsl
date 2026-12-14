@@ -1,4 +1,4 @@
-@group(2) @binding(11) var air_volume:texture_3d<f32>;
+@group(2) @binding(12) var air_volume:texture_3d<f32>;
 
 fn air_light(p:vec3f,pixel:vec2f,surface:vec3f)->vec4f {
     if frame.weather.z==0. {return simple_air(p,pixel,surface);}

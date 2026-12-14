@@ -212,6 +212,14 @@ impl Pipelines {
             float,
             float,
             float,
+            (
+                S::FRAGMENT,
+                B::Buffer {
+                    ty: BufferBindingType::Storage { read_only: true },
+                    has_dynamic_offset: false,
+                    min_binding_size: None,
+                },
+            ),
         ];
         let capture_env = layout(device, "Reflection capture lighting", &inputs);
         let cube = texture(
@@ -591,6 +599,7 @@ mod tests {
     fn validate_shaders() {
         use naga::valid::{Capabilities, ValidationFlags, Validator};
         for shader in [
+            include_str!("shaders/ambient_bounds.wgsl").to_owned(),
             [COMMON, GEOMETRY].concat(),
             [COMMON, GEOMETRY, TREES].concat(),
             [COMMON, SKY].concat(),

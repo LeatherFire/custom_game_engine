@@ -1,6 +1,6 @@
-@group(2) @binding(8) var room: texture_cube<f32>;
-@group(2) @binding(9) var room_plane: texture_cube<f32>;
-@group(2) @binding(10) var nearest_plane: sampler;
+@group(2) @binding(9) var room: texture_cube<f32>;
+@group(2) @binding(10) var room_plane: texture_cube<f32>;
+@group(2) @binding(11) var nearest_plane: sampler;
 
 // Start with a continuous projection onto a room-sized sphere, clipped by
 // the floor. A sharp reflection can refine that estimate using the actual

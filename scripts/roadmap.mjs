@@ -57,10 +57,14 @@ const byScope = Object.entries(scopes).map(([key,title]) => ({
 const ordered = [...new Set([...priority.map(get), ...tasks])]
 const queue = ['active','next'].flatMap(s => ordered.filter(t => state(t) === s))
 const current = queue[0]
-const guidance = current ? current.id + ' · ' + current.title + '. ' + current.check :
-  'Açık kabul ölçütlerini ve sonraki aşamanın seçeneklerini kullanıcıyla değerlendir.'
+const blocked = tasks.filter(t => state(t) === 'blocked')
+const guidance = current ? current.id + ' · ' + current.title + '. ' + current.check
+  : blocked.length ? 'Açık kabul ölçütlerini kontrol et. ' +
+    blocked.map(t => t.id + ' (' + t.title + ')').join(' ve ') +
+    ' için yeni kanıt olup olmadığına bak. Eksik ölçütleri açık tut. Sonraki aşamayı önce kullanıcıyla tartış.'
+    : 'Sonraki aşamanın seçeneklerini kullanıcıyla değerlendir.'
 const prompt = 'Luma projesinde devam edelim. AGENTS.md ve ROADMAP.md dosyalarını oku, git durumunu ve npm run roadmap:next çıktısını kontrol et. ' +
-  'Eski bir devam metniyle güncel kayıt çelişirse güncel sırayı izle. Bu kayıt hazırlanırken sıradaki iş ' + guidance + ' Kaliteyi koru. Kapsam, mimari, ana kütüphane, TS API, GI veya gölge tekniği değişirse önce seçenek sun ve onayımı bekle. Test sonuçlarını ve sıradaki adımı yol haritasına işle.'
+  'Eski bir devam metniyle güncel kayıt çelişirse güncel sırayı izle. ' + (current ? 'Bu kayıt hazırlanırken sıradaki iş ' : '') + guidance + ' Kaliteyi koru. Kapsam, mimari, ana kütüphane, TS API, GI veya gölge tekniği değişirse önce seçenek sun ve onayımı bekle. Test sonuçlarını ve sıradaki adımı yol haritasına işle.'
 const summary = verified + '/' + goals.length + ' başarı ölçütü doğrulandı. ' + completed + '/' + tasks.length + ' iş tamamlandı.'
 if (process.argv.includes('--next')) {
   const plan = resolve(root,'ROADMAP.md')
@@ -76,8 +80,8 @@ function markdown() {
     byScope.map(s => s.title + ' **' + s.count + '**').join(' · '), '',
     'Sayılar kayıtlı sonuçları gösterir. İş yükleri farklıdır. Kapsam büyüdükçe toplam değişir. Bir test koşusu ayrı bir iş sayılmaz.', '',
     '## Sıradaki iş', '', guidance, '',
-    'Şimdi uygulanabilir işler öncelik sırasıyla ' + (queue.map(t => t.id).join(', ') || 'yok') + '.', '',
-    'Dış kaynak bekleyen işler · ' + (tasks.filter(t => t.status === 'blocked').map(t => t.id+' '+t.title).join(' · ') || 'Yok'), '',
+    ...(queue.length ? ['Şimdi uygulanabilir işler öncelik sırasıyla ' + queue.map(t => t.id).join(', ') + '.', ''] : []),
+    'Dış kaynak bekleyen işler · ' + (blocked.map(t => t.id+' '+t.title).join(' · ') || 'Yok'), '',
     '## Dört başarı ölçütü', '',
     ...criteria.map(g => '- **' + g.result + '** · ' + g.title + ' (' + g.needs.join(', ') + '). ' + g.note), '',
     '## Yeni sohbette devam', '', '> ' + prompt, '',

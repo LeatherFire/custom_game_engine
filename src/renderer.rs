@@ -12,6 +12,7 @@ use glam::{Mat4, Vec3, Vec4};
 use std::ops::Range;
 use wgpu::{BindingResource as R, *};
 
+mod ambient;
 pub(crate) mod impostor;
 pub(crate) mod occlusion;
 mod receivers;
@@ -94,6 +95,7 @@ pub struct Renderer {
     gbuffer: BindGroup,
     env: BindGroup,
     shadows: [TextureView; 4],
+    ambient: ambient::Bounds,
     sky: TextureView,
     pub clouds: crate::clouds::Clouds,
     pub fog: crate::fog::Fog,
@@ -455,6 +457,7 @@ impl Renderer {
             &clouds.view,
         );
         let reflections = Reflections::new(device, &env_sampler, &pipes.gbuffer);
+        let ambient = ambient::Bounds::new(device, &shadows[3]);
         let mut lighting = vec![
             R::TextureView(&atlas_view),
             R::Sampler(&compare),
@@ -464,6 +467,7 @@ impl Renderer {
             R::TextureView(&probes.irradiance),
             R::TextureView(&probes.distances),
             R::TextureView(&clouds.view),
+            ambient.ranges.as_entire_binding(),
         ];
         let reflection_env = bind(device, &pipes.capture_env, &lighting);
         lighting.extend([
@@ -489,6 +493,7 @@ impl Renderer {
             gbuffer,
             env,
             shadows,
+            ambient,
             sky,
             clouds,
             fog,
@@ -1079,6 +1084,11 @@ impl Renderer {
                 &self.pipes.leaf_shadow,
             );
         }
+        self.ambient.update(
+            &mut encoder,
+            &mut timings,
+            updates[3] == ShadowUpdate::Reuse,
+        );
         self.fog.draw(queue, &mut encoder, &mut timings, &frame);
         let mut receipt = None;
         if self.probe_gi {

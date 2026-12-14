@@ -34,6 +34,8 @@ test('roadmap defers blocked dependencies, resumes eligible work and detects sta
   assert.equal(f.run().status, 0)
   assert.match(f.markdown(), /Ön koşul bekliyor/)
   assert.match(f.run('--next').stdout, /Açık kabul ölçütlerini/)
+  assert.match(f.run('--next').stdout, /A1/)
+  assert.doesNotMatch(f.run('--next').stdout, /sıradaki iş A2|A3/)
   f.plan([{id:'A1', status:'done', files:['scripts/roadmap.mjs']}, second])
   assert.notEqual(f.run('--check').status, 0)
   assert.equal(f.run().status, 0)

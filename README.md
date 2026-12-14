@@ -273,7 +273,7 @@ cargo run --release --locked -- --model --bench-load
 
 ## Metal ve WebGPU görüntülerini karşılaştırma
 
-[Çevrimdışı kare inceleyiciyi](output/platform/index.html) açıp grafikte bir kare seçin. Beyaz çizgi iki platformun önizlemelerini ayırır. Sağdaki büyütmeler aynı konumdan kesilmiş kayıpsız pikselleri gösterir. Örneğin **Orman** sahnesinde **En büyük kanal farkı** ölçüsünü seçip **En yüksek değere git** düğmesine basın. [Ölçüm raporu](output/platform/report.txt) ve [kare tablosu](output/platform/metrics.tsv) ilk kaydı açıklar.
+[Çevrimdışı kare inceleyiciyi](output/platform/index.html) açıp grafikte bir kare seçin. Beyaz çizgi iki platformun önizlemelerini ayırır. Sağdaki büyütmeler aynı konumdan kesilmiş kayıpsız pikselleri gösterir. Örneğin **Orman** sahnesinde **En büyük kanal farkı** ölçüsünü seçip **En yüksek değere git** düğmesine basın. [Ölçüm raporu](output/platform/report.txt) ve [kare tablosu](output/platform/metrics.tsv) güncel çekimi ve önceki sürümlerle farkları açıklar.
 
 Yeni bir karşılaştırma için macOS'ta `npm run test:platform` çalıştırın. Kurulu Chrome, WebGPU, `wasm32-unknown-unknown`, kilit dosyasındaki sürümle uyumlu `wasm-bindgen` ve proje bağımlılıkları gerekir. Playwright CLI ilk çalıştırmada npx üzerinden gelir. Yerel çalıştırıcı kullanacaksanız `PWCLI` ile yolunu belirtin.
 
@@ -301,6 +301,8 @@ Canlı panel son 180 geçerli kareye kadar veri toplar. `--bench` 32 ısınma ka
 ### Uyarlamalı ekran ışığı
 
 [Hız ve görüntü karşılaştırmasında](output/adaptive-light.txt) aynı 14 örnek korunur. Yalnızca gerekli yüzeylerden renk okunur. Yansıma ışınının bulduğu derinlik yeniden kullanılır. Ayrı ışık geçmişi deneyi hareket farkını artırdığı için varsayılan sürüme alınmadı.
+
+[Kararlı bölgelerde ortam kapanması](output/ambient-reuse.txt) için motor, mevcut derinlik haritasındaki tüm olası örneklerin aynı sonucu vereceği alanları bulur. Zemin temasında yalnızca boş örnekler, gökyüzü kapanmasında tamamen açık veya tamamen kapalı alanlar atlanır. Sahne değiştiğinde aynı karede tam filtreye dönülür. Metal’de doğrulamak için `cargo test --release --locked --lib retained_ambient_bounds -- --ignored` çalıştırın.
 
 Hareketli karşılaştırma için proje dizininde `npm run build` sonrasında referans sürümle `cargo run --release --locked --example light_motion -- --record light-frames` çalıştırın. Aynı sahneleri ve aynı örnek kodunu kullanan yeni sürümde `cargo run --release --locked --example light_motion -- --compare light-frames` ile 108 kareyi karşılaştırın. Kayıt için yeni bir dizin kullanın. Ölçüm renk farklarını raporlar, görsel kabulü otomatik karara bağlamaz.
 

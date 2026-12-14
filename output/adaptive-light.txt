@@ -118,4 +118,7 @@ Küp ve küre      A/C       0,006521     0,011667        7         76
 1080p profilinde tek turda C geçişi ormanda 5,060 ms, Çam sırtında 4,025 ms
 sürdü. B turlarına göre hız kazanımı görülmedi. Hareket farkı yükseldi.
 Bu deneme projeye eklenmedi. Yeni bir deneme önce yüzey ve aydınlatma
-kararlılığını bölgesel olarak doğrulamalı. P06 açık kalıyor.
+kararlılığını bölgesel olarak doğrulamalı.
+
+P06 güncellemesi · İkinci ekran geçmişi adayı da elendi. Sabit AO haritasının
+tüm filtre alanını denetleyen çözüm ve sonuçlar output/ambient-reuse.txt içinde.

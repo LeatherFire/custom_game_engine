@@ -355,3 +355,104 @@ fn occlusion_preserves_camera_depth() -> Result<(), Box<dyn std::error::Error>> 
     }
     Ok(())
 }
+
+#[test]
+#[ignore = "requires Metal and npm run build"]
+fn retained_ambient_bounds_cover_the_whole_filter() -> Result<(), Box<dyn std::error::Error>> {
+    fn read(engine: &Engine) -> Result<Vec<[f32; 4]>, PollError> {
+        let src = &engine.renderer.ambient.ranges;
+        let copy = engine.device.create_buffer(&BufferDescriptor {
+            label: Some("Read cached ambient bounds"),
+            size: src.size(),
+            usage: BufferUsages::MAP_READ | BufferUsages::COPY_DST,
+            mapped_at_creation: false,
+        });
+        let mut encoder = engine.device.create_command_encoder(&Default::default());
+        encoder.copy_buffer_to_buffer(src, 0, &copy, 0, src.size());
+        engine.queue.submit([encoder.finish()]);
+        copy.slice(..).map_async(MapMode::Read, |r| r.unwrap());
+        engine.device.poll(PollType::Wait)?;
+        let result = bytemuck::cast_slice(&copy.slice(..).get_mapped_range()).to_vec();
+        copy.unmap();
+        Ok(result)
+    }
+    // Exhaustively reduce the actual map on the CPU. Check every region, not
+    // just the ones visible to the test camera. Include map and tile edges.
+    fn verify(engine: &Engine) -> Result<Vec<[f32; 4]>, PollError> {
+        let bytes = read_depth(engine, engine.renderer.shadows[3].texture(), 3)?;
+        let mut tile = vec![(1.0_f32, 0.0_f32); 64 * 64];
+        for (index, &z) in bytemuck::cast_slice::<u8, f32>(&bytes).iter().enumerate() {
+            let x = index % 2048 / 32;
+            let y = index / 2048 / 32;
+            let (min, max) = &mut tile[x + y * 64];
+            *min = min.min(z);
+            *max = max.max(z);
+        }
+        let cached = read(engine)?;
+        assert_eq!(cached.len(), 64 * 64);
+        for (i, bounds) in cached.iter().enumerate() {
+            let (x, y) = (i % 64, i / 64);
+            let mut expected = [1.0_f32, 1., 1., 0.];
+            for row in y.saturating_sub(4)..=(y + 4).min(63) {
+                for col in x.saturating_sub(4)..=(x + 4).min(63) {
+                    let (lo, hi) = tile[col + 64 * row];
+                    let d = x.abs_diff(col).max(y.abs_diff(row));
+                    if d <= 3 {
+                        expected[0] = expected[0].min(lo);
+                    }
+                    if d <= 1 {
+                        expected[1] = expected[1].min(lo);
+                    }
+                    expected[2] = expected[2].min(lo);
+                    expected[3] = expected[3].max(hi);
+                }
+            }
+            assert_eq!(*bounds, expected, "ambient tile {x}, {y}");
+        }
+        Ok(cached)
+    }
+
+    let (mut engine, view) = target()?;
+    let dt = 1. / 60.;
+    engine.set_dynamic_sky(false);
+    engine.set_probe_gi(false);
+    engine.set_local_reflections(false);
+    for slot in [0, 3, 10] {
+        let packet = Script::with_scene(slot)?.frame(dt, 0., [0.; 4])?;
+        engine.render(&view, &packet, [0.; 4], dt)?;
+        assert!(read(&engine)?.iter().all(|v| *v == [0.; 4]));
+        engine.render(&view, &[], [0.; 4], dt)?;
+        let retained = verify(&engine)?;
+        if slot == 0 {
+            assert!(retained.iter().any(|v| v[0] == 1.));
+            assert!(retained.iter().any(|v| v[0] < 1. && v[1] == 1.));
+            assert!(retained.iter().any(|v| v[1] < 1.));
+        }
+        // Wind affects sun maps only. A rotating eye and sun keep the same AO map.
+        engine.render(&view, &sun(1.2), [84., 4., 0., 0.], dt)?;
+        assert_eq!(retained, verify(&engine)?);
+        // Insert an occluder without resetting the camera or temporal sequence.
+        let box_cmd = [
+            1., 9999., 3.4, 0.8, 0., 1., 1., 1., 0., 1., 1., 1., 0., 0.7, 0., 0.,
+        ];
+        engine.render(&view, &box_cmd, [0.; 4], dt)?;
+        assert!(read(&engine)?.iter().all(|v| *v == [0.; 4]));
+        engine.render(&view, &[], [0.; 4], dt)?;
+        let changed = verify(&engine)?;
+        if slot == 0 {
+            assert!(changed != retained);
+        }
+        // A moving actor invalidates the map every tick. Do not rebuild
+        // the cache until the current geometry has actually been retained.
+        let mut moving = box_cmd;
+        moving[0] = 7.;
+        for x in [3., 2., 1.] {
+            moving[2] = x;
+            engine.render(&view, &moving, [0.; 4], dt)?;
+            assert!(read(&engine)?.iter().all(|v| *v == [0.; 4]));
+        }
+        engine.render(&view, &[], [0.; 4], dt)?;
+        verify(&engine)?;
+    }
+    Ok(())
+}

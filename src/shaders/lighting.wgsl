@@ -5,6 +5,7 @@
 @group(2) @binding(2) var sky: texture_2d<f32>;
 @group(2) @binding(3) var linear_sampler: sampler;
 @group(2) @binding(4) var panorama: texture_2d<f32>;
+@group(2) @binding(8) var<storage,read> cached_ao:array<vec4f>;
 
 // Match the light azimuth. Compress the elevation shift towards the horizon
 // so a change of sun elevation doesn't lift the landscape off the ground.
@@ -145,6 +146,12 @@ fn visibility(p:vec3f,n:vec3f,ndotl:f32, pixel:vec2f) -> f32 {
     }
     return result/f32(taps);
 }
+// Every entry bounds a whole 32 x 32 tile plus all possible tap positions.
+// A zeroed entry falls through to the full filters on a changed map.
+fn ao_limits(uv:vec2f)->vec4f {
+    let xy=clamp(vec2u(uv*64.),vec2u(0u),vec2u(63u));
+    return cached_ao[xy.x+xy.y*64u];
+}
 // World-space contact approximation. A floor-facing depth layer captures
 // the underside of all meshes, including occluders outside the camera.
 // Overlap three footprints so contact stays narrow under a small object
@@ -154,11 +161,15 @@ fn floor_visibility(p:vec3f,pixel:vec2f) -> f32 {
     let q=projected.xy;
     if max(abs(q.x),abs(q.y))>=1. {return 1.;}
     let uv=q*vec2f(.5,-.5)+.5;
+    // A minimum of one means every tap reads clear depth. The second
+    // bound covers just the first ten taps (the two smaller disks).
+    let bounds=ao_limits(uv);
+    if bounds.x>=1. {return 1.;}
     let size=f32(textureDimensions(atlas).x);
     let angle=fract(dot(pixel,vec2f(.7548777,.5698403))+frame.panorama.z*(19./32.));
     let spin=rotation(angle*2.*PI);
     var occ=0.;
-    for(var i=0;i<16;i++){
+    for(var i=select(0,10,bounds.y>=1.);i<16;i++){
         let near=i<4;
         let radius=select(select(.56,.145,i<10),.036,near);
         let tap=select(select(i-10,i-4,i<10),i,near);
@@ -177,6 +188,11 @@ fn sky_visibility(p:vec3f,n:vec3f,pixel:vec2f) -> f32 {
     let edge=max(abs(q.x),abs(q.y));
     if edge>=1. || q.z<=0. || q.z>=1. {return 1.;}
     let uv=q.xy*vec2f(.5,-.5)+.5;
+    // All six depth offsets (.12 + .38 * |delta|) / 100 are strictly
+    // between .003 and .011. Only bypass comparisons if all agree.
+    let bounds=ao_limits(uv).zw;
+    if bounds.x>0. && q.z-.003<bounds.x {return 1.;}
+    if bounds.y>0. && q.z-.011>bounds.y {return 1.-.59*(1.-smoothstep(.78,1.,edge));}
     let phase=fract(dot(pixel,vec2f(.7548777,.5698403))+frame.panorama.z*.618034)*2.*PI;
     var occ=0.;
     let kernel=rotation(phase)*(2.45/sqrt(f32(SKY_TAPS)));

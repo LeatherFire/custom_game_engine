@@ -88,6 +88,21 @@ function overview() {
     add(section,'p',t.check)
     const links=refs(section,queue.slice(0,1),'')
     button(links,'Uygulanabilir işler','available')
+  }else{
+    const blocked=tasks.filter(t=>t.status==='blocked')
+    if(blocked.length){
+      const section=add(panel,'section','','next-work')
+      add(section,'span','Devam etmek için gerekenler','status')
+      for(const item of blocked){
+        const follow=tasks.filter(t=>t.status==='waiting' && t.needs?.includes(item.id))
+        const row=add(section,'div','','refs')
+        button(row,item.id+' · '+item.title,item.id,'blocked')
+        for(const next of follow){
+          add(row,'span','→')
+          button(row,next.id+' · '+next.title,next.id,'waiting')
+        }
+      }
+    }
   }
   heading('Başarı ölçütleri', verified+' / '+criteria.length+' doğrulandı')
   for(const goal of criteria) {

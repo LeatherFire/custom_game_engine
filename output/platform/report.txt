@@ -44,7 +44,7 @@ Hareket farkı iki platformdaki imzalı renk değişimlerinin mutlak farkıdır.
 Kasten bir kare gecikmiş WebGPU karşılığı, B’nin iki turunda da hareket ve
 kesme içeren 100 karenin her birinde en az 155 kat daha yüksek hata verdi.
 
-Ölçümler · before.tsv (A), metrics.tsv (B) ve repeat.tsv (B tekrarı)
+Ölçümler · before.tsv (A), camera.tsv (B) ve repeat.tsv (B tekrarı)
 Sahne          Tur   Sabit RGB   Tüm RGB   Hareket   En büyük    >3    >10   >32
 Küp ve küre     A     0,019405  0,025645  0,047642      20       123      9     0
                 B     0,019404  0,021000  0,039466      14        35      4     0
@@ -59,7 +59,19 @@ Cam atölyesi    A     0,041451  0,053320  0,096827     190    34.592  8.494 1.8
                 B     0,041368  0,041576  0,078022     103       803     85     7
                 B2    0,041250  0,041495  0,077875     103       611     74     7
 
-İnceleyici B turunu gösterir. Konum bulmak için 640 × 360 JPEG önizlemeleri,
+P06 sonrası aynı çekim · metrics.tsv · 34 WGSL kaynağı doğrulandı
+
+Sahne                 Sabit RGB   Tüm RGB   Hareket   En büyük    >3    >10   >32
+Küp ve küre           0,019404  0,021000  0,039466      14        35      4     0
+Fener                 0,016067  0,017300  0,032884      16        69      3     0
+Orman                 0,077396  0,075706  0,141543     119     1.616    387    62
+Cam atölyesi          0,041347  0,041542  0,077942     103       770     80     7
+
+Bu turda 2.490 konumda fark 3'ü aştı. Orman ve cam aynı derlemenin
+tekrarında da farklı sayılar verebiliyor. P06’nın etkisini değerlendirmek
+için ayrıca output/ambient-reuse.txt içindeki eşlenmiş testlere bakın.
+
+İnceleyici P06 sonrasını gösterir. 640 × 360 JPEG önizlemeleri konum bulmak,
 piksel incelemesi için kaynak boyutunda 128 × 128 PNG kesitleri kullanılır.
 Kare başına ilk 4.096 konum işaretlenir. Sayılarda bu sınır uygulanmaz.
 Tüm PNG’ler, çekim sırası, derleme kaydı ve yeni inceleyici her çalıştırmada
