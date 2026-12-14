@@ -12,7 +12,7 @@ Sayılar kayıtlı sonuçları gösterir. İş yükleri farklıdır. Kapsam büy
 
 ## Sıradaki iş
 
-Açık kabul ölçütlerini kontrol et. D03 (UE5’ten 1920 × 1080 PNG, sürüm ve çekim ayarları) ve D06 (Apple M1 MacBook’tan Luma.html veya ham kare süreleri ve test koşulları) için yeni kanıt olup olmadığına bak. Eksik ölçütleri açık tut. Sonraki aşamayı önce kullanıcıyla tartış.
+Açık kabul ölçütlerini kontrol et. D03 (UE5’ten 1920 × 1080 PNG, sürüm ve çekim ayarları) ve D06 (Apple M1 MacBook’tan Luma.html veya olcum.tsv, örnek kontrol komutu npm run bench:review -- Luma.html) için yeni kanıt olup olmadığına bak. Eksik ölçütleri açık tut. Sonraki aşamayı önce kullanıcıyla tartış.
 
 Dış kaynak bekleyen işler · D03 Eşleşen UE5 referans karesi · D06 M1 MacBook temel ölçümü
 
@@ -25,7 +25,7 @@ Dış kaynak bekleyen işler · D03 Eşleşen UE5 referans karesi · D06 M1 MacB
 
 ## Yeni sohbette devam
 
-> Luma projesinde devam edelim. AGENTS.md ve ROADMAP.md dosyalarını oku, git durumunu ve npm run roadmap:next çıktısını kontrol et. Eski bir devam metniyle güncel kayıt çelişirse güncel sırayı izle. Açık kabul ölçütlerini kontrol et. D03 (UE5’ten 1920 × 1080 PNG, sürüm ve çekim ayarları) ve D06 (Apple M1 MacBook’tan Luma.html veya ham kare süreleri ve test koşulları) için yeni kanıt olup olmadığına bak. Eksik ölçütleri açık tut. Sonraki aşamayı önce kullanıcıyla tartış. Kaliteyi koru. Kapsam, mimari, ana kütüphane, TS API, GI veya gölge tekniği değişirse önce seçenek sun ve onayımı bekle. Test sonuçlarını ve sıradaki adımı yol haritasına işle.
+> Luma projesinde devam edelim. AGENTS.md ve ROADMAP.md dosyalarını oku, git durumunu ve npm run roadmap:next çıktısını kontrol et. Eski bir devam metniyle güncel kayıt çelişirse güncel sırayı izle. Açık kabul ölçütlerini kontrol et. D03 (UE5’ten 1920 × 1080 PNG, sürüm ve çekim ayarları) ve D06 (Apple M1 MacBook’tan Luma.html veya olcum.tsv, örnek kontrol komutu npm run bench:review -- Luma.html) için yeni kanıt olup olmadığına bak. Eksik ölçütleri açık tut. Sonraki aşamayı önce kullanıcıyla tartış. Kaliteyi koru. Kapsam, mimari, ana kütüphane, TS API, GI veya gölge tekniği değişirse önce seçenek sun ve onayımı bekle. Test sonuçlarını ve sıradaki adımı yol haritasına işle.
 
 Aynı proje klasörünü aç. Bu dosya [plan.mjs](roadmap/plan.mjs) üzerinden üretilir. Düzenlemelerden sonra `npm run roadmap` ve `npm run check` çalıştır.
 
@@ -106,7 +106,7 @@ MVP sonrası oklar görüşme sırasını gösterir. Teknik bağımlılıklar il
 - [ ] **D03 Eşleşen UE5 referans karesi** · Dış kaynak bekliyor · Gerçek UE5 karesinde kamera, ölçek ve güneşi kontrol et. Kayıt varsa PNG özetiyle eşleştir. Galerinin boyut kontrolü ve kılavuz tek başına yeterli değil. Eşleşen kare henüz yok. Ön koşullar D02. [UE5.md](reference/UE5.md) · [compare.html](output/compare.html)
 - [ ] **D04 Sinematik kaliteyi görsel olarak değerlendir** · Ön koşul bekliyor · Küp ve kürede Three.js, Luma ve UE5 karelerini yan yana incele. Temas, malzeme, ışık ve kenarlardaki açıkları kaydet. Kullanıcı her iki görsel hedefe ulaşıldığını doğrularsa kapat. Ön koşullar D01, D03.
 - [x] **D05 Tekrarlanabilir Metal hız testi** · 1080p sabit çözünürlük, 32 ısınma, 180 ölçüm karesi, ortalama ve p95 kaydedilir. [main.rs](src/main.rs) · [benchmark.txt](output/benchmark.txt)
-- [ ] **D06 M1 MacBook temel ölçümü** · Dış kaynak bekliyor · Gerçek M1 MacBook’ta npm run bench:pack ile hazırlanan paketi çalıştır. Quality 1920×1080 ve ölçüm paneli kapalıyken temel sahneyi, örnek GLB’yi ve ormanı ayrı ölç. Güç, yük, ortalama ve p95’i kaydet. Hazır rapor M3 Pro’ya ait. Ön koşullar D05. [pack-mac.mjs](scripts/mac/pack-mac.mjs) · [Kullanim.txt](scripts/mac/Kullanim.txt) · [Measure.command](scripts/mac/Measure.command) · [mac-metal.html](output/mac-metal.html)
+- [ ] **D06 M1 MacBook temel ölçümü** · Dış kaynak bekliyor · Gerçek M1 MacBook’ta npm run bench:pack ile hazırlanan paketi çalıştır. Quality 1920×1080 ve ölçüm paneli kapalıyken temel sahneyi, örnek GLB’yi ve ormanı ayrı ölç. Güç, yük, ortalama ve p95’i kaydet. Hazır rapor M3 Pro’ya ait. Ön koşullar D05. [pack-mac.mjs](scripts/mac/pack-mac.mjs) · [Kullanim.txt](scripts/mac/Kullanim.txt) · [Measure.command](scripts/mac/Measure.command) · [review.mjs](scripts/mac/review.mjs) · [mac-metal.html](output/mac-metal.html)
 - [ ] **D07 M1’de 60 FPS hedefini karara bağla** · Ön koşul bekliyor · Öncelikle temel sahnenin 16,67 ms bütçesini doğrula. Model ve yoğun sahneleri ayrı raporla. Temel sahne 60 FPS altında kalırsa açığı kaydet ve işi açık tut. Ön koşullar D06.
 
 ## Destekleyici işler

@@ -55,8 +55,8 @@ export const groups = [
     done('D05', 'Tekrarlanabilir Metal hız testi', '1080p sabit çözünürlük, 32 ısınma, 180 ölçüm karesi, ortalama ve p95 kaydedilir.', 'src/main.rs output/benchmark.txt'),
     {
       ...next('D06', 'M1 MacBook temel ölçümü', 'Gerçek M1 MacBook’ta npm run bench:pack ile hazırlanan paketi çalıştır. Quality 1920×1080 ve ölçüm paneli kapalıyken temel sahneyi, örnek GLB’yi ve ormanı ayrı ölç. Güç, yük, ortalama ve p95’i kaydet. Hazır rapor M3 Pro’ya ait.', ['D05'], 'blocked'),
-      input: 'Apple M1 MacBook’tan Luma.html veya ham kare süreleri ve test koşulları',
-      files: ['scripts/mac/pack-mac.mjs', 'scripts/mac/Kullanim.txt', 'scripts/mac/Measure.command', 'output/mac-metal.html'],
+      input: 'Apple M1 MacBook’tan Luma.html veya olcum.tsv, örnek kontrol komutu npm run bench:review -- Luma.html',
+      files: ['scripts/mac/pack-mac.mjs', 'scripts/mac/Kullanim.txt', 'scripts/mac/Measure.command', 'scripts/mac/review.mjs', 'output/mac-metal.html'],
     },
     next('D07', 'M1’de 60 FPS hedefini karara bağla', 'Öncelikle temel sahnenin 16,67 ms bütçesini doğrula. Model ve yoğun sahneleri ayrı raporla. Temel sahne 60 FPS altında kalırsa açığı kaydet ve işi açık tut.', ['D06']),
   ] },

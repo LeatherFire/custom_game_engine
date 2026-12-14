@@ -12,6 +12,7 @@
     "dev": "node scripts/dev.mjs",
     "app": "node scripts/package-macos.mjs",
     "bench:pack": "node scripts/mac/pack-mac.mjs",
+    "bench:review": "node scripts/mac/review.mjs",
     "reference:pack": "node scripts/pack-reference.mjs",
     "web": "node scripts/dev.mjs web",
     "roadmap": "node scripts/roadmap.mjs",

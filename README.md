@@ -289,6 +289,12 @@ M1 MacBook ve diğer Apple Silicon bilgisayarlarda aynı testi tekrarlamak için
 
 Her çalıştırma yeni bir `Sonuc-*` klasörü oluşturur. `Luma.html` dosyası tüm ölçümleri içerir ve çevrimdışı açılır. Her sahneye üç tur ayrılır. İlk sahne sırayla değişir. Her turda 32 ısınma karesinden sonra aynı 180 kamera konumu çizilir. Tek sahnenin sıralı süreleri için `cargo run --release --locked -- --scene main --bench-frames` kullanabilirsiniz. `frames_ns` satırı süre ölçümü bitince yazılır.
 
+### Başka bir Mac’ten gelen ölçümü kontrol etme
+
+`npm run bench:review -- Luma.html` veya `npm run bench:review -- olcum.tsv` ile ham kare sürelerini inceleyin. Komut HTML’deki kodu çalıştırmadan dokuz turun sırasını ve ölçüleri kontrol eder. Güç ile yük aralığını, sahne başına süreleri, 60 FPS bütçesini aşan kare sayısını ve üç dosyanın SHA-256 özetlerindeki farkları gösterir. Karşılaştırma için varsayılan olarak aşağıdaki M3 Pro raporunu kullanır. Yeni bir paketle ölçüm aldıysanız ikinci argüman olarak aynı paketle üretilen referans raporunu verebilirsiniz.
+
+Donanım adı ve uygulama, oyun paketi, fener dosyası özetleri raporun içinden gelir. Bu bilgiler cihazın kaynağını kanıtlamaz. Orman varlıkları ayrıca özetlenmez. D06 ve D07 için kaynağı, koşulları ve her sahnenin sürelerini ayrıca inceleyin.
+
 [Apple M3 Pro üzerinde 1.620 kareyi inceleyin](output/mac-metal.html) · 1920 × 1080 · Quality · Metal · ayrıntılı GPU ölçümü kapalı
 
 | Sahne | Ortalama | p95 | FPS | 60 FPS süresini aşan kare |

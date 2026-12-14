@@ -2,6 +2,7 @@ import { test } from 'node:test'
 import { strict as assert } from 'node:assert'
 import { readFileSync } from 'node:fs'
 import { stats, parseReport } from './mac/metrics.mjs'
+import { measurement, readTable, review } from './mac/review.mjs'
 
 function input() {
   const meta = {
@@ -78,4 +79,54 @@ test('the bundled measurement has nine complete runs and no personal paths or ba
     assert.equal(scene.total,540)
     assert.equal(scene.over,frames.filter(ns => ns*60 > 1e9).length)
   }
+})
+
+const html = readFileSync(new URL('../output/mac-metal.html', import.meta.url),'utf8')
+const table = readTable(html)
+test('review reads only the raw table and recomputes results without running received scripts', () => {
+  const annotated = '<script>throw Error("do not run")</script>999 FPS'+html
+  assert.deepEqual(measurement(annotated), measurement(table.replaceAll('\n','\r\n')))
+  const summary = review(measurement(annotated),measurement(table))
+  assert.match(summary,/M1 MacBook ölçümü bekleniyor/)
+  assert.match(summary,/özeti referansla eşleşiyor/)
+  assert.doesNotMatch(summary,/999 FPS/)
+  const ref = measurement(table)
+  for (const scene of Object.values(ref.data)) {
+    assert.ok(summary.includes(scene.over+'/540 kare'))
+    assert.ok(summary.includes(scene.fps.toFixed(1).replace('.',',')+' FPS'))
+  }
+})
+
+test('review keeps device match separate from the build hashes and 60 FPS budget', () => {
+  const ref = measurement(table)
+  const device = table.replaceAll(ref.meta.cpu,'Apple M1').replace(ref.meta.model,'MacBookAir10,1')
+  const slow = device.split('\n').map(line=>{
+    if (!line.startsWith('run\tmain\t')) return line
+    const row = line.split('\t')
+    row[10] = Array(180).fill(16666667).join(',')
+    return row.join('\t')
+  }).join('\n')
+  for (const [key,label] of [['app','Uygulama'],['game','TS paketi'],['lantern','Fener GLB']]) {
+    const summary = review(measurement(slow.replace(ref.meta[key],'d'.repeat(64))),ref)
+    assert.ok(summary.includes('Cihaz kaydı M1 MacBook ile eşleşiyor.'))
+    assert.ok(summary.includes('Referansla dosya farkı var · '+label))
+    assert.ok(summary.includes('Temel sahne ortalaması 60 FPS bütçesini aşıyor.'))
+  }
+})
+
+test('review rejects malformed encoding, multiple raw slots, swapped or partial runs and terminal codes', () => {
+  const rows = table.split('\n')
+  const first = rows.findIndex(row=>row.startsWith('run\t'))
+  const reordered = [...rows]
+  reordered[first] = rows[first+1]
+  reordered[first+1] = rows[first]
+  const stamp = rows[first].split('\t')[3]
+  const duration = rows[first].split('\t').at(-1).split(',')[0]
+  for (const edited of [
+    '', html+html, html.replace('id="raw">','id="raw">!'),
+    table.replace(duration+',',''), table.replace(duration,'1e7'),
+    table.replace(stamp,'2099-01-01T00:00:00Z'), table.replace(stamp,'2026-12-14'),
+    table.replace('cpu\t','cpu\t\x1b[31m'), reordered.join('\n'),
+    rows.slice(0,-1).join('\n'),
+  ]) assert.throws(()=>measurement(edited),/geçersiz/)
 })
