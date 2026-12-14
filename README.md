@@ -6,7 +6,7 @@ Luma bir çalışma adı. Rust ve wgpu ile yazılan motor, aynı TypeScript oyun
 
 ## Kaldığımız yerden devam
 
-[Ortak UI kütüphanesi için teknik değerlendirme](roadmap/UI.md) · Geliştirici paneli, ardından göl ve kıyı. UE5 ve M1 doğrulamalarını daha sonra ele alacağız.
+[Native editör için kütüphane karşılaştırması](roadmap/UI.md) · Önce Mac uygulamasında sahne paneli, ardından göl ve kıyı. Tarayıcı oyun hedefi olarak kalacak. UE5 ve M1 doğrulamalarını daha sonra ele alacağız.
 
 [İş ağacını](roadmap/index.html) yerel klasörde tarayıcıyla açın. Her işin kabul koşuluna, ön koşullarına ve varsa kanıtlarına gidebilirsiniz. **Yeni sohbette devam** düğmesi, o anki sıraya göre bir metin hazırlar. Aynı klasörde `npm run roadmap:next` de çalışır. GitHub üzerinden [yazılı planı](ROADMAP.md) okuyabilirsiniz.
 

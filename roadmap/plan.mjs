@@ -84,11 +84,11 @@ export const groups = [
   ] },
   { id: 'UI', scope: 'future', parallel: true, title: 'Arayüz ve sahne araçları', items: [
     {
-      ...next('UI01', 'Geliştirici için sahne paneli', 'Mac ve web için ortak panelde sahne seçimi, kamera sıfırlama, rüzgâr, sis, bulutlar ve FPS yer alsın. Öneri A seçeneğindeki egui ve wgpu 26 uyumlu çizici. Önce roadmap/UI.md dosyasını oku ve kütüphane onayını bekle. Panelden sonra göl ve kıyıya geç.', ['P09'], 'decision'),
-      files: ['roadmap/UI.md'],
+      ...next('UI01', 'Native editörün ilk sahne paneli', 'Editör yalnız masaüstünde çalışacak. İlk Mac panelinde sahne seçimi, kamera sıfırlama, rüzgâr, sis, bulutlar ve FPS yer alsın. Editör bağımlılıklarını oyun ve web paketlerinden ayrı tut. Önerilen seçenek egui. Uygulamadan önce roadmap/UI.md dosyasını oku ve kütüphane onayını bekle. Ardından göl ve kıyıya geç.', ['P09'], 'decision'),
+      files: ['roadmap/UI.md', 'roadmap/ui-native.tsv'],
     },
     idea('UI02', 'Oyuncu için menü ve göstergeler', 'İlk oynanabilir örnekten önce menü, metin, gösterge, ölçekleme ve girdi odağını Mac ve web üzerinde sına. TypeScript arayüzü için önce onay al.'),
-    idea('UI03', 'Sahne editörü', 'Arazi ve nesne yerleştirme aşamasında seçim, dönüşüm, geri alma ve kaydetmeyi tasarla. TypeScript dosyalarındaki kullanıcı değişikliklerini koru.'),
+    idea('UI03', 'Native sahne editörü', 'Arazi ve nesne yerleştirme aşamasında masaüstü editöründe seçim, dönüşüm, geri alma ve kaydetmeyi tasarla. TypeScript dosyalarındaki kullanıcı değişikliklerini koru.', ['UI01']),
   ] },
   { id: 'WATER', scope: 'future', title: 'Özel su sistemi', items: [
     next('W01', 'Su sistemi için tasarım kararı', 'Önce göl ve kıyı için yansıma, kırılma, sığlık ve performans seçeneklerini sun. Ortak su yüzeyinin nehir, deniz ve okyanusa nasıl genişleyeceğini konuş. Uygulamadan önce onay al.', ['UI01']),

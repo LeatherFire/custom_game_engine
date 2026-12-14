@@ -4,6 +4,8 @@
 
 ## Bileşenler
 
+**Editör kararı** · Sahne paneli ve ilerideki editör yalnızca native masaüstü uygulamasında çalışacak. İlk hedef macOS. Oyunlar ortak TypeScript ve Rust çekirdeğiyle Mac ve web’de çalışmaya devam edecek. Oyuncuya sunulan menü ve göstergeler bağımsız tasarlanacak. [UI01 değerlendirmesi](roadmap/UI.md) kütüphane onayını bekliyor.
+
 - [src/lib.rs](src/lib.rs) ortak Engine giriş noktasıdır. Rust sahne ve GPU kaynaklarına sahiptir. Bevy bağımlılığı yoktur. Kendi çizim hattımız ileri aşamalarda geçişleri ve kaynak biçimlerini bağımsız değiştirebilmek için seçildi.
 - [src/main.rs](src/main.rs) winit, Metal, giriş, pencere ve çevrimdışı PNG kaydını yönetir. JavaScriptCore sistem kütüphanesine dar bir C arayüzüyle bağlanılır. [src/script.rs](src/script.rs) dışına JS işaretçisi çıkarılmaz.
 - [scripts/package-macos.mjs](scripts/package-macos.mjs) aynı çalıştırılabilir dosyayı, oyun paketini, modelleri, lisansları ve simgeyi yerel imzalı bir Mac uygulamasında toplar. Finder'dan açıldığında göreli dosya yolları paketin Resources dizininde çözülür.

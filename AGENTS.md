@@ -6,6 +6,7 @@ Bu depoda Türkçe çalış. Yeni sohbetin ilk adımında [ROADMAP.md](ROADMAP.m
 
 - Ayarsız küp, küre, zemin ve güneş ile kaliteli statik glTF ilk açılışta sinematik görünmeli. Görsel hedef UE5, geliştirici deneyimi Three.js kadar pratik ve ajanlar için sade olmalı.
 - Kararlaştırılan temel saf Rust ve wgpu, önce Apple Silicon ve Metal, sonra WebGPU ve WASM. Ortak TypeScript, geliştirmede sıcak yenileme, kare başına tek komut paketi. Mac'te sistem JavaScriptCore'u çalışıyor.
+- Editör tamamen native masaüstü uygulaması olacak. İlk hedef macOS. Sahne paneli ve editör araçlarını web veya oyuncu paketine ekleme. WebGPU ve WASM oyun hedefi korunacak. Oyun içi menü ve göstergeler ayrı bir karar. UI01 kütüphane seçenekleri [teknik değerlendirmede](roadmap/UI.md).
 - Quality öncelikli. D seçimi DDGI ve SSGI birlikte. Gölge haritaları kademeli. Yansımalar yerel ve ekran uzayında. Ayrıntı kaybını, çözünürlük düşürmeyi veya bir kusuru gizlemeyi hız kazancı sayma.
 - Genel mimari, ana kütüphane, TypeScript oyun API’si, GI veya gölge tekniği, MVP kapsamı değişecekse **koddan önce** kısa seçenekleri ve önerini verip kullanıcının onayını bekle. Onaylı uygulamanın küçük kararlarını kendin ver ve kaydet. Önemli parçalarda mevcut çözümü genişletme ile yeni uygulamayı kıyasla, kaynak ve lisansları kontrol et.
 - M1 MacBook 1080p60 ile UE5 yakınlığını ilgili cihaz veya eşlenmiş gerçek görüntü olmadan doğrulanmış sayma. M3 Pro ve WebGPU sonuçlarını ayrı tut. Güç ve yük belirsizse yaz. Adaptör ve pil zayıf olabiliyor, ağır testleri üst üste bindirme.

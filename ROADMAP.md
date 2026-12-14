@@ -12,9 +12,9 @@ Sayılar kayıtlı sonuçları gösterir. İş yükleri farklıdır. Kapsam büy
 
 ## Sıradaki iş
 
-Onay bekliyor · UI01 · Geliştirici için sahne paneli. Mac ve web için ortak panelde sahne seçimi, kamera sıfırlama, rüzgâr, sis, bulutlar ve FPS yer alsın. Öneri A seçeneğindeki egui ve wgpu 26 uyumlu çizici. Önce roadmap/UI.md dosyasını oku ve kütüphane onayını bekle. Panelden sonra göl ve kıyıya geç.
+Onay bekliyor · UI01 · Native editörün ilk sahne paneli. Editör yalnız masaüstünde çalışacak. İlk Mac panelinde sahne seçimi, kamera sıfırlama, rüzgâr, sis, bulutlar ve FPS yer alsın. Editör bağımlılıklarını oyun ve web paketlerinden ayrı tut. Önerilen seçenek egui. Uygulamadan önce roadmap/UI.md dosyasını oku ve kütüphane onayını bekle. Ardından göl ve kıyıya geç.
 
-[UI01 · Geliştirici için sahne paneli](roadmap/UI.md)
+[UI01 · Native editörün ilk sahne paneli](roadmap/UI.md)
 
 **Sonraya bırakılan doğrulamalar**
 
@@ -30,7 +30,7 @@ Onay bekliyor · UI01 · Geliştirici için sahne paneli. Mac ve web için ortak
 
 ## Yeni sohbette devam
 
-> Luma projesinde devam edelim. AGENTS.md ve ROADMAP.md dosyalarını oku, git durumunu ve npm run roadmap:next çıktısını kontrol et. Eski bir devam metniyle güncel kayıt çelişirse güncel sırayı izle. Onay bekliyor · UI01 · Geliştirici için sahne paneli. Mac ve web için ortak panelde sahne seçimi, kamera sıfırlama, rüzgâr, sis, bulutlar ve FPS yer alsın. Öneri A seçeneğindeki egui ve wgpu 26 uyumlu çizici. Önce roadmap/UI.md dosyasını oku ve kütüphane onayını bekle. Panelden sonra göl ve kıyıya geç. Kullanıcı D03 (Eşleşen UE5 referans karesi) ve D06 (M1 MacBook temel ölçümü) işlerini erteledi. Yeni kanıt veya yönlendirme gelene kadar bu işleri açık tut ve sıradaki işe devam et. Kaliteyi koru. Kapsam, mimari, ana kütüphane, TS API, GI veya gölge tekniği değişirse önce seçenek sun ve onayımı bekle. Test sonuçlarını ve sıradaki adımı yol haritasına işle.
+> Luma projesinde devam edelim. AGENTS.md ve ROADMAP.md dosyalarını oku, git durumunu ve npm run roadmap:next çıktısını kontrol et. Eski bir devam metniyle güncel kayıt çelişirse güncel sırayı izle. Onay bekliyor · UI01 · Native editörün ilk sahne paneli. Editör yalnız masaüstünde çalışacak. İlk Mac panelinde sahne seçimi, kamera sıfırlama, rüzgâr, sis, bulutlar ve FPS yer alsın. Editör bağımlılıklarını oyun ve web paketlerinden ayrı tut. Önerilen seçenek egui. Uygulamadan önce roadmap/UI.md dosyasını oku ve kütüphane onayını bekle. Ardından göl ve kıyıya geç. Kullanıcı D03 (Eşleşen UE5 referans karesi) ve D06 (M1 MacBook temel ölçümü) işlerini erteledi. Yeni kanıt veya yönlendirme gelene kadar bu işleri açık tut ve sıradaki işe devam et. Kaliteyi koru. Kapsam, mimari, ana kütüphane, TS API, GI veya gölge tekniği değişirse önce seçenek sun ve onayımı bekle. Test sonuçlarını ve sıradaki adımı yol haritasına işle.
 
 Aynı proje klasörünü aç. Bu dosya [plan.mjs](roadmap/plan.mjs) üzerinden üretilir. Düzenlemelerden sonra `npm run roadmap` ve `npm run check` çalıştır.
 
@@ -145,9 +145,9 @@ MVP sonrası oklar görüşme sırasını gösterir. Teknik bağımlılıklar il
 
 ### Arayüz ve sahne araçları · 0/3
 
-- [ ] **UI01 Geliştirici için sahne paneli** · Onay bekliyor · Mac ve web için ortak panelde sahne seçimi, kamera sıfırlama, rüzgâr, sis, bulutlar ve FPS yer alsın. Öneri A seçeneğindeki egui ve wgpu 26 uyumlu çizici. Önce roadmap/UI.md dosyasını oku ve kütüphane onayını bekle. Panelden sonra göl ve kıyıya geç. Ön koşullar P09. [UI.md](roadmap/UI.md)
+- [ ] **UI01 Native editörün ilk sahne paneli** · Onay bekliyor · Editör yalnız masaüstünde çalışacak. İlk Mac panelinde sahne seçimi, kamera sıfırlama, rüzgâr, sis, bulutlar ve FPS yer alsın. Editör bağımlılıklarını oyun ve web paketlerinden ayrı tut. Önerilen seçenek egui. Uygulamadan önce roadmap/UI.md dosyasını oku ve kütüphane onayını bekle. Ardından göl ve kıyıya geç. Ön koşullar P09. [UI.md](roadmap/UI.md) · [ui-native.tsv](roadmap/ui-native.tsv)
 - [ ] **UI02 Oyuncu için menü ve göstergeler** · Öneri · İlk oynanabilir örnekten önce menü, metin, gösterge, ölçekleme ve girdi odağını Mac ve web üzerinde sına. TypeScript arayüzü için önce onay al.
-- [ ] **UI03 Sahne editörü** · Öneri · Arazi ve nesne yerleştirme aşamasında seçim, dönüşüm, geri alma ve kaydetmeyi tasarla. TypeScript dosyalarındaki kullanıcı değişikliklerini koru.
+- [ ] **UI03 Native sahne editörü** · Öneri · Arazi ve nesne yerleştirme aşamasında masaüstü editöründe seçim, dönüşüm, geri alma ve kaydetmeyi tasarla. TypeScript dosyalarındaki kullanıcı değişikliklerini koru. Ön koşullar UI01.
 
 ### Özel su sistemi · 0/6
 

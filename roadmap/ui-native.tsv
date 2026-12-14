@@ -1,0 +1,15 @@
+candidate	target	editor	packages	added	removed	features_changed	wgpu	changed_packages	added_packages
+original	aarch64-apple-darwin	off	113	0	0	0	26.0.1	-	-
+original	wasm32-unknown-unknown	off	84	0	0	0	26.0.1	-	-
+egui	aarch64-apple-darwin	off	113	0	0	0	26.0.1	-	-
+egui	aarch64-apple-darwin	on	127	14	0	2	26.0.1	ahash v0.8.17, log v0.4.35	ab_glyph v0.2.33, ab_glyph_rasterizer v0.1.10, ecolor v0.32.3, egui v0.32.3, egui-winit v0.32.3, egui_wgpu_backend v0.35.0, emath v0.32.3, epaint v0.32.3, epaint_default_fonts v0.32.3, nohash-hasher v0.2.0, owned_ttf_parser v0.25.3, ttf-parser v0.25.1, unicode-segmentation v1.14.0, web-time v1.1.0
+egui	wasm32-unknown-unknown	off	84	0	0	0	26.0.1	-	-
+egui	wasm32-unknown-unknown	on	84	0	0	0	26.0.1	-	-
+appkit	aarch64-apple-darwin	off	113	0	0	0	26.0.1	-	-
+appkit	aarch64-apple-darwin	on	113	0	0	2	26.0.1	objc2-app-kit v0.2.2, objc2-foundation v0.2.2	-
+appkit	wasm32-unknown-unknown	off	84	0	0	0	26.0.1	-	-
+appkit	wasm32-unknown-unknown	on	84	0	0	0	26.0.1	-	-
+official	aarch64-apple-darwin	off	113	0	0	0	26.0.1	-	-
+official	aarch64-apple-darwin	on	137	24	0	3	26.0.1, 27.0.1	ahash v0.8.17, log v0.4.35, thiserror v2.0.21	ab_glyph v0.2.33, ab_glyph_rasterizer v0.1.10, ecolor v0.33.3, egui v0.33.3, egui-wgpu v0.33.3, egui-winit v0.33.3, emath v0.33.3, epaint v0.33.3, epaint_default_fonts v0.33.3, foldhash v0.2.0, hashbrown v0.16.1, naga v27.0.3, nohash-hasher v0.2.0, owned_ttf_parser v0.25.3, rustc-hash v2.1.4, ttf-parser v0.25.1, type-map v0.5.1, unicode-segmentation v1.14.0, web-time v1.1.0, wgpu v27.0.1, wgpu-core v27.0.3, wgpu-core-deps-apple v27.0.0, wgpu-hal v27.0.4, wgpu-types v27.0.1
+official	wasm32-unknown-unknown	off	84	0	0	0	26.0.1	-	-
+official	wasm32-unknown-unknown	on	84	0	0	0	26.0.1	-	-

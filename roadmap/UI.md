@@ -1,59 +1,51 @@
-# Luma’da ortak arayüz seçimi
+# Luma için native masaüstü editörü
 
-**14 Aralık 2026 · UI01 · Karar bekliyor**
+**14 Aralık 2026 · UI01 · Platform kararı verildi, kütüphane onayı bekleniyor**
 
-[İş ağacı](index.html#UI01) · [Sonraki aşama](../ROADMAP.md) · [Motorun bağımlılıkları](../Cargo.toml)
+[İş ağacı](index.html#UI01) · [Kabul ölçütleri](../ROADMAP.md) · [Bağımlılık sonuçları](ui-native.tsv)
 
-Önce Mac’te ve tarayıcıda aynı küçük sahne panelini kullanalım. Önerim **egui 0.32.3 + egui_wgpu_backend 0.35.0**. Bu ikiliyle mevcut wgpu 26.0.1 ve pencere sistemimizi koruyabiliyoruz. En büyük risk, çizim bağlantısının bir topluluk projesinde tutulması ve ileride sürüm geçişi gerekmesi. İlk denemeyi geliştirici araçlarıyla sınırlandırmayı öneriyorum.
+Editör yalnızca masaüstünde çalışacak. İlk hedef macOS ve Metal. WebGPU ve WASM ile aynı TypeScript oyununu tarayıcıda çalıştırma hedefi sürüyor. Web sürümüne veya oyuncuya dağıtılan Mac oyununa editör araçları eklenmeyecek. Oyun içi menüler ve göstergeler ayrı bir tasarım kararı.
 
-## Hangi arayüzü ne zaman yapacağız?
+**Önerim A, egui.** Bir sahneyi değiştirirken kamerayı geri getirebilmek, rüzgârı, sisi ve bulutları açıp kapatmak, FPS’i izlemek istiyoruz. Luma’nın mevcut Metal penceresine bunları Rust ile çizebiliriz. WebView gerekmiyor. Düğmeleri egui çizer. Apple’ın standart denetimlerini kullanmak istersek B daha uygun.
 
-| Aşama | Ne işe yarayacak? | Ne zaman? |
+## Üç seçenek
+
+| Seçenek | İlk panelde kazancımız | Tam editörde dikkat edeceğimiz konu |
 |---|---|---|
-| **UI01 · Sahne paneli** | Klavye kısayollarını ezberlemeden sahne seç, kamerayı geri getir, rüzgârı, sisi ve bulutları karşılaştır. FPS’i izle. | Kütüphane onayından sonra, ilk göl sahnesinden önce. |
-| **W01 → W02 · Göl ve kıyı** | Sığlık, dalgalar, yansıma ve kırılma için yöntemleri seç. Aynı göl sahnesinde hareket sırasında incele. | Panelden hemen sonra teknik kararı birlikte verelim. Sonra nehir, deniz ve okyanus. |
-| **UI02 · Oyun içi arayüz** | Menü, can göstergesi, yazı, odak, ölçekleme ve farklı kontrol cihazları. | İlk oynanabilir örnekten önce. Oyunun TypeScript arayüzünü ayrıca kararlaştıralım. |
-| **UI03 · Sahne editörü** | Nesne seç, taşı, geri al, kaydet. Kullanıcının TS dosyalarındaki değişikliklerini koru. | Arazi ve sahne yerleştirme aşamasında. |
+| **A · Rust ve [egui](https://docs.rs/egui/0.32.3/egui/)** | Mevcut pencere, olay döngüsü ve GPU aygıtı korunur. Renkleri, yazı düzenini ve kontrolleri Luma’ya göre tasarlayabiliriz. | Sürüklenebilir sekmeler için [egui_dock](https://docs.rs/egui_dock/0.17.0/egui_dock/) gibi bir çözüm ayrıca değerlendirilebilir. Birden çok gerçek işletim sistemi penceresi, metin girişi ve erişilebilirlik ayrı testler ister. |
+| **B · Apple [AppKit](https://developer.apple.com/documentation/appkit/nspanel)** | Mac’in kendi kontrollerini [objc2](https://docs.rs/objc2-app-kit/latest/objc2_app_kit/) ile Rust’tan çağırabiliriz. İlk panel için ayrı bir araç penceresi mümkün. | Ana iş parçacığı, pencere ömrü ve olay iletimi bize ait. [SwiftUI](https://developer.apple.com/documentation/swiftui/appkit-integration) eklenirse Rust ile Swift arasında bir bağlantı gerekir. Başka bir masaüstü sistemine geçişte arayüz ayrıca ele alınır. |
+| **C · [Qt Widgets](https://doc.qt.io/qt-6/qdockwidget.html)** | Panelleri kenara sabitleme, ayırma ve taşıma hazır. | Tam editörün ilk aşamadan çok sayıda ayrılabilir pencereye ihtiyacı olursa güçlü aday. Qt ve Rust bağlantısı, Metal görünümünün pencereye yerleştirilmesi, paketleme ve [modül lisansları](https://doc.qt.io/qt-6/licensing.html) için ek çalışma gerekir. |
 
-Panel bir geliştirici aracıdır. Oyuncunun gördüğü menüler ve tam editör farklı gereksinimler taşıyor. Bu kararla onların kütüphane seçimini açık bırakıyoruz. UE5 görsel kabulü ve M1 ölçümü ayrıca takip ediliyor.
+[GPUI](https://www.gpui.rs/) kendi pencere ve GPU çizim sistemini sunuyor. Luma’nın mevcut 3B görünümünü ona bağlamak için ek bir entegrasyon denemesi gerekir. [Iced 0.14’ün wgpu çizicisi](https://docs.rs/crate/iced_wgpu/0.14.0) wgpu 27 istiyor. Sıfırdan arayüz sistemi yazmak metin yerleşimi, odak, klavye, ölçekleme ve erişilebilirlik işlerini de üstlenmek anlamına gelir. İlk panel için bunları önermiyorum.
 
-## Kütüphaneler
+## Neden bu egui sürümü?
 
-Luma’nın [Mac penceresi](../src/main.rs) winit, [tarayıcı tarafı](../web/app.js) HTML canvas ve WebGPU kullanıyor. Bir UI çizicisinin motorun GPU aygıtı ve hedef dokusuyla aynı wgpu türlerini kullanması gerekiyor.
+[egui 0.32.3](https://docs.rs/egui/0.32.3/egui/) ve [egui-winit 0.32.3](https://docs.rs/crate/egui-winit/0.32.3/source/Cargo.toml) ile [egui_wgpu_backend 0.35.0](https://docs.rs/crate/egui_wgpu_backend/0.35.0) mevcut winit 0.30.13 ve wgpu 26.0.1 ile eşleşiyor. Resmî [egui-wgpu 0.32.3](https://raw.githubusercontent.com/emilk/egui/0.32.3/Cargo.toml) wgpu 25, [0.33.3](https://docs.rs/crate/egui-wgpu/0.33.3) wgpu 27 istiyor. Farklı sürümlerin GPU aygıtı ve doku türleri doğrudan paylaşılamıyor.
 
-| Yol | Teknik sonuç | Karar gerekçesi |
-|---|---|---|
-| **A · egui ve uyumlu topluluk çizicisi** | [egui 0.32.3](https://docs.rs/egui/0.32.3/egui/) ve [egui_wgpu_backend 0.35.0](https://docs.rs/crate/egui_wgpu_backend/0.35.0) aynı wgpu 26 üzerinde. Mac girdileri için [egui-winit](https://github.com/emilk/egui/blob/0.32.3/crates/egui-winit/Cargo.toml) 0.32.3 kullanılabilir. | **Önerim.** İki platformda tek panel tanımı, motor sürümünü koruyan en kısa yol. Web girişi ve ekran ölçeğini biz bağlarız. Çiziciyi küçük bir modülde tutarak ileride değiştirebiliriz. |
-| **B · egui ve resmî çizici** | [0.32.3](https://github.com/emilk/egui/blob/0.32.3/Cargo.toml) wgpu 25, [0.33.3](https://docs.rs/crate/egui-wgpu/0.33.3) wgpu 27 istiyor. İkinci seçenekte bağımlılık ağacında iki wgpu sürümü oluştu. | Sürüm yükseltme kararı ayrıca alınırsa iyi bir seçenek. Önce çekirdeği, tarayıcı derlemesini ve tüm görüntü testlerini yeniden doğrulamak gerekir. |
-| **C · egui ve kendi wgpu çizicimiz** | egui’nin şekil ve yazı çıktısını mevcut motorumuzda biz çizeriz. | Renk dönüşümü, yazı dokuları, kırpma, doku ömrü ve tamponların bakımını üstleniriz. A seçeneği bir kalite veya uyumluluk engeline takılırsa mantıklı. |
-| **Iced** | [iced_wgpu 0.14.0](https://docs.rs/crate/iced_wgpu/0.14.0) wgpu 27 istiyor. [Iced](https://github.com/iced-rs/iced) olay ve durum odaklı bir uygulama modeli sunuyor. | Büyük, form ağırlıklı bir editörde tekrar değerlendirebiliriz. İlk panel için ek sürüm ve uygulama uyarlaması gerektiriyor. |
-| **Dear ImGui** | [Rust bağlayıcısının](https://github.com/Latias94/dear-imgui-rs) wgpu 26 ile eşleşen 0.3.0 sürümü incelendi. Bu sürümün [derleme betiği](https://github.com/Latias94/dear-imgui-rs/blob/v0.3.0/dear-imgui-sys/build.rs) wasm32-unknown-unknown üzerinde C/C++ adımını varsayılan olarak atlıyor. | Hata ayıklama araçları için aday. İki hedefte çalışan bağlama ve dağıtım süreci ayrıca kanıtlanmalı. |
-| **Platforma özel kontroller** | macOS’ta AppKit, tarayıcıda HTML. | Yerel odak ve klavye davranışı için yararlı. İki görsel uygulamanın aynı kalması için ek bakım gerektirir. |
+Önerinin en önemli riski, eski bir egui sürümüne ve [topluluk çizicisine](https://github.com/hasenbanck/egui_wgpu_backend) bağımlılık. Çiziciye özgü kodu küçük bir modülde tutalım. Çekirdeğin wgpu sürümü ileride değişirse resmî bağlantıyı tekrar değerlendirelim. Bu karar yeni bir wgpu sürümüne geçişi kapsamıyor.
 
-## Neyi doğruladık?
+## Projeyle uyumluluk deneyi
 
-14 Aralık'ta Apple Silicon üzerinde Rust 1.93.1 ile **ayrı klasörlerde** projenin aynı kaynak ve kilit dosyasından başladık. Her satır bağımsız bir bağımlılık çözümüdür. Ana projeye UI paketi eklenmedi. Panel henüz çalıştırılmadı.
+Rust 1.93.1 ile Apple Silicon’da `32093af` kaynaklarını ayrı klasörlere kopyaladım. Her adayın bağımlılıklarını yalnızca macOS hedefinde, varsayılan olarak kapalı bir `editor` özelliğine bağladım. [Sonuç dosyası](ui-native.tsv) her hedefte eklenen paket ve sürümleri, özelliği değişen paketleri ve wgpu sürümlerini gösteriyor.
 
-| Ayrı deneme | Mac ek paket | WASM ek paket | Çözülen wgpu sürümleri |
-|---|---:|---:|---|
-| A · egui + topluluk çizicisi | 14 | 12 | 26.0.1 |
-| B · egui + resmî çizici 0.33.3 | 24 | 19 | 26.0.1 ve 27.0.1 |
-| iced_wgpu 0.14.0 | 64 | 61 | 26.0.1 ve 27.0.1 |
-| dear-imgui-wgpu 0.3.0 | 110 | 112 | 26.0.1 |
+| Deneme | Mac editörü | Mac oyunu | WASM oyunu | Mac editöründe wgpu |
+|---|---:|---:|---:|---|
+| Mevcut proje | — | 113 | 84 | — |
+| A · egui ve topluluk çizicisi | 127 | 113 | 84 | 26.0.1 |
+| B · AppKit bağları | 113 | 113 | 84 | 26.0.1 |
+| Resmî egui-wgpu 0.33.3 | 137 | 113 | 84 | 26.0.1 ve 27.0.1 |
 
-[Paket ve sürüm listesinde](ui-dependencies.tsv) 1 ilgili hedefe eklenen paketleri gösterir. 0 olanlar o sütundaki toplama katılmaz. Her hedefte `cargo tree --edges normal,build --prefix none` çıktısında benzersiz isim ve sürüm çiftleri sayıldı. Luma’nın mevcut ağacında zaten bulunanlar çıkarıldı. egui adaylarına yalnız Mac için eşleşen egui-winit, varsayılan özellikleri kapalı şekilde dahil edildi. Diğer iki adayın yalnız çizim paketleri sayıldı. Paket sayısı indirme boyutu veya hız ölçüsü vermez.
+Her sütunda Luma hariç benzersiz paket ve sürüm çiftleri sayıldı. `cargo tree --offline --edges normal,build --prefix none --format '{p}|{f}'` her iki hedefte normal ve `--features editor` seçeneğiyle çalıştırıldı. Mac oyununda ve web’de mevcut bağımlılıklar ile etkin özellikler aynı kaldı. Web’de özellik yanlışlıkla açılsa bile hiçbir editör paketi görünmedi. Bu sayılar FPS veya uygulama boyutunu ölçmez.
 
-A seçeneğiyle `cargo check --locked --release --lib` hem Apple Silicon hem `--target wasm32-unknown-unknown` için geçti. Mevcut winit 0.30.13, wasm-bindgen 0.2.114 ve web-sys 0.3.91 sürümleri korundu. Bu kontrol son çalıştırılabilir dosyanın üretilmesini, panelin davranışını ve GPU maliyetini kapsamıyor.
+- A ve resmî çizici denemelerinde egui-winit varsayılan özellikleri kapalıydı. Gerçek sistem panosu ve VoiceOver desteği ayrıca sınanmalı. [AccessKit](https://docs.rs/egui/0.32.3/egui/#feature-flags) için entegrasyon gerekiyor. Dağıtımda [egui ve yazı tipi lisanslarını](https://github.com/emilk/egui/blob/0.32.3/crates/epaint_default_fonts/Cargo.toml) ve çizicinin lisans bildirimlerini koruyalım.
+- B denemesinde winit üzerinden zaten gelen objc2 0.5.3, objc2-app-kit ve objc2-foundation 0.2.2 kullanıldı. Panel, düğme, kaydırıcı, menü, metin alanı ve yerleşim özellikleri açıldı. İki paketin etkin özellikleri değişti. SwiftUI denenmedi.
+- A ve B için `cargo check --locked --offline --release --bin luma-engine --features editor` geçti. Var olan motor ve aday bağımlılıklar kontrol edildi. Yeni panel kodu yazılmadı. Çalışan arayüz, paket boyutu, giriş davranışı ve kare maliyeti henüz ölçülmedi. Qt için belge incelemesi yapıldı.
 
-- **Türkçe.** Paketle gelen Ubuntu Light ve Hack karakter tablolarında Çç, Ğğ, İı, Öö, Şş, Üü ve â bulundu. Gerçek görünüm, metin girişi ve farklı ölçekler ayrıca sınanmalı.
-- **Erişilebilirlik.** [egui’nin AccessKit desteği](https://docs.rs/egui/0.32.3/egui/#feature-flags) platform bağlantısı gerektiriyor. Tuşla gezinti, görünür odak ve VoiceOver testlerini ayrıca yapalım. Canvas içindeki düğmelerin ekran okuyucuya aktarıldığını varsayamayız.
-- **Lisanslar.** [egui](https://github.com/emilk/egui/blob/0.32.3/Cargo.toml) ve [topluluk çizicisi](https://docs.rs/crate/egui_wgpu_backend/0.35.0/source/Cargo.toml.orig) MIT veya Apache-2.0 sunuyor. [Varsayılan yazı tipi paketinin](https://github.com/emilk/egui/blob/0.32.3/crates/epaint_default_fonts/Cargo.toml) ayrıca OFL ve Ubuntu Font lisansları var. Seçim yapılırsa dağıtılan dosyaların bildirimlerini hem Mac hem web paketinde taşıyalım.
+[Önceki ortak UI deneyi](ui-dependencies.tsv) geçmiş karşılaştırma verisidir. Oradaki web paket sayıları eski varsayıma aittir.
 
-## Onaydan sonra ilk deneme
+## Onaydan sonra
 
-1. Paneli aynı Rust tanımından üret. Mac’te pencere olaylarını, web’de tarayıcı girdilerini bağla. Oyun kodundaki mevcut toplu TS komut aktarımını koru.
-2. Sahne düğmelerini mevcut kısa yollarla aynı duruma bağla. Kamerayı geri getirirken oyunu ve rüzgâr saatini koru. Paneldeki sürükleme veya tekerlek sahneyi oynatmasın.
-3. Paneli son renk dönüşümünden sonra çiz. Yazılar pozlamayı, TAA geçmişini veya bloom’u etkilemesin. Panel gizliyken UI çizimi atlanmalı. Görüntü ve performans testlerinde otomatik kapalı kalsın.
-4. Retina ve düşük yoğunluklu ekranda Türkçe etiketleri, dar pencerede yerleşimi, açılır listeyi, odak değişimini ve sıcak yenilemeyi dene. Aynı kamerada açık ve kapalı kare maliyetini ve WASM boyutunu raporla.
-
-**Karar** · İlk deneme için A, B veya C seçilecek. A onaylanırsa yalnız geliştirici panelini uygulayıp iki platformda sınayacağız.
+1. **UI01** · Tek Mac penceresinde gizlenebilir sahne paneli. Sahne seçimlerini mevcut kısayollarla aynı işleme bağla. Kamerayı sıfırlarken oyun durumunu ve rüzgâr saatini koru. Panelde kaydırma veya sürükleme kameraya ulaşmasın.
+2. **Görüntü ve hız** · A seçilirse [Mac çizim döngüsünde](../src/main.rs) paneli sahne renklendirmesinden sonra, kare sunulmadan hemen önce çiz. Panel gizliyken bu çizimi atla. [Motor](../src/lib.rs) görünüm boyutu değiştiğinde çizim kaynaklarını yeniden oluşturuyor. İlk paneli 3B alanın boyutunu sürekli değiştirmeden aç. Retina, Türkçe etiketler, klavye odağı ve sıcak yenilemeyi sına. Aynı kamera ve çözünürlükte panelsiz oyun, gizli panel ve açık panel maliyetini karşılaştır.
+3. **W01 → W02** · Göl ve kıyı için yansıma, kırılma, sığlık ve dalga seçeneklerini birlikte seç. Ardından nehir, deniz ve okyanus aşamaları var.
+4. **UI02 ve UI03** · Oyun içi menüler ilk oynanabilir örnekten önce ele alınacak. Native editörde nesne seçme, taşıma, geri alma ve kaydetme arazi aşamasında planlanacak. O zamana kadar sahne işlemlerini seçilen UI kütüphanesinden bağımsız tut.
