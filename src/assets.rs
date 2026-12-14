@@ -25,7 +25,7 @@ pub struct Assets {
 }
 
 pub struct Geometry {
-    pub vertex: Buffer,
+    pub vertex: crate::vertices::Streams,
     pub index: Buffer,
     pub index_format: IndexFormat,
     pub count: u32,
@@ -181,6 +181,9 @@ fn upload(
     queue: &Queue,
     pipeline: &Pipelines,
 ) -> Result<Geometry, String> {
+    if mesh.vertices.is_empty() || mesh.indices.is_empty() {
+        return Err("Cannot upload an empty mesh".into());
+    }
     let buffer = |usage, contents: &[u8]| {
         device.create_buffer_init(&BufferInitDescriptor {
             label: None,
@@ -188,7 +191,7 @@ fn upload(
             usage,
         })
     };
-    let vertex = buffer(BufferUsages::VERTEX, bytemuck::cast_slice(&mesh.vertices));
+    let vertex = crate::vertices::Streams::upload(device, &mesh.vertices);
     let (index, index_format) = if let Some(compact) = compact_indices(&mesh.indices) {
         (
             buffer(BufferUsages::INDEX, bytemuck::cast_slice(&compact)),

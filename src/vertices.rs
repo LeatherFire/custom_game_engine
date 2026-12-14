@@ -1,0 +1,135 @@
+//! One allocation and one set of indices. Depth-only draws fetch positions,
+//! cutouts add UV and color, and shaded passes add normals and tangents.
+use crate::mesh::Vertex;
+use bytemuck::{Pod, Zeroable};
+use wgpu::*;
+
+#[repr(C)]
+#[derive(Clone, Copy, Pod, Zeroable)]
+struct Coverage {
+    uv: [f32; 2],
+    color: [u8; 4],
+}
+
+#[repr(C)]
+#[derive(Clone, Copy, Pod, Zeroable)]
+struct Basis {
+    normal: [f32; 3],
+    tangent: [f32; 4],
+}
+
+const fn stream<T>(attributes: &'static [VertexAttribute]) -> VertexBufferLayout<'static> {
+    VertexBufferLayout {
+        array_stride: size_of::<T>() as u64,
+        step_mode: VertexStepMode::Vertex,
+        attributes,
+    }
+}
+
+// Shader locations are shared with geometry.wgsl and the GI projection pass.
+const LAYOUTS: [VertexBufferLayout<'static>; 3] = [
+    stream::<[f32; 3]>(&vertex_attr_array![0=>Float32x3]),
+    stream::<Coverage>(&vertex_attr_array![2=>Float32x2, 4=>Unorm8x4]),
+    stream::<Basis>(&vertex_attr_array![1=>Float32x3, 3=>Float32x4]),
+];
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum Inputs {
+    Position,
+    Mask,
+    Surface,
+}
+
+impl Inputs {
+    pub fn layouts(self) -> &'static [VertexBufferLayout<'static>] {
+        match self {
+            Self::Position => &LAYOUTS[..1],
+            Self::Mask => &LAYOUTS[..2],
+            Self::Surface => &LAYOUTS,
+        }
+    }
+}
+
+pub struct Streams {
+    storage: Buffer,
+    count: u64,
+}
+
+fn pack(vertices: &[Vertex], bytes: &mut [u8]) {
+    let n = vertices.len();
+    let (positions, rest) = bytes.split_at_mut(n * size_of::<[f32; 3]>());
+    let (coverage, basis) = rest.split_at_mut(n * size_of::<Coverage>());
+    let positions = bytemuck::cast_slice_mut(positions);
+    let coverage = bytemuck::cast_slice_mut(coverage);
+    let basis = bytemuck::cast_slice_mut(basis);
+    for (i, v) in vertices.iter().enumerate() {
+        positions[i] = v.position;
+        coverage[i] = Coverage {
+            uv: v.uv,
+            color: v.color,
+        };
+        basis[i] = Basis {
+            normal: v.normal,
+            tangent: v.tangent,
+        };
+    }
+}
+
+impl Streams {
+    pub fn upload(device: &Device, vertices: &[Vertex]) -> Self {
+        let storage = device.create_buffer(&BufferDescriptor {
+            label: Some("Mesh vertex streams"),
+            size: size_of_val(vertices) as u64,
+            usage: BufferUsages::VERTEX,
+            mapped_at_creation: true,
+        });
+        pack(vertices, &mut storage.slice(..).get_mapped_range_mut());
+        storage.unmap();
+        Self {
+            storage,
+            count: vertices.len() as u64,
+        }
+    }
+
+    pub fn bind(&self, pass: &mut RenderPass, inputs: Inputs) {
+        let mut offset = 0;
+        for (slot, layout) in inputs.layouts().iter().enumerate() {
+            let end = offset + self.count * layout.array_stride;
+            pass.set_vertex_buffer(slot as u32, self.storage.slice(offset..end));
+            offset = end;
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn split_streams_preserve_vertex_order_precision_and_cutout_alpha() {
+        let strides = |inputs: Inputs| inputs.layouts().iter().map(|l| l.array_stride).sum::<u64>();
+        assert_eq!(strides(Inputs::Position), 12);
+        assert_eq!(strides(Inputs::Mask), 24);
+        assert_eq!(strides(Inputs::Surface), size_of::<Vertex>() as u64);
+        let vertices = [0u8, 127, 255].map(|alpha| Vertex {
+            position: [alpha as f32, 0.5, -10.25],
+            uv: [-0.00001, 1.3 + alpha as f32],
+            color: [254, 21, 66, alpha],
+            normal: [0., 1., 0.],
+            tangent: [1., 0., 0., -1.],
+        });
+        let mut packed = [Vertex::zeroed(); 3];
+        let bytes = bytemuck::cast_slice_mut(&mut packed);
+        pack(&vertices, bytes);
+        for (i, v) in vertices.iter().enumerate() {
+            let at = 12 * i;
+            assert_eq!(&bytes[at..at + 12], bytemuck::bytes_of(&v.position));
+            let at = 36 + 12 * i;
+            assert_eq!(&bytes[at..at + 8], bytemuck::bytes_of(&v.uv));
+            assert_eq!(&bytes[at + 8..at + 12], &v.color);
+            let at = 72 + 28 * i;
+            assert_eq!(&bytes[at..at + 12], bytemuck::bytes_of(&v.normal));
+            assert_eq!(&bytes[at + 12..at + 28], bytemuck::bytes_of(&v.tangent));
+        }
+    }
+}

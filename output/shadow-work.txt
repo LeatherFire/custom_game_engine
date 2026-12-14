@@ -1,0 +1,55 @@
+Luma · 14 Aralık 2026 · Ormanda gölge haritalarının çizim yükü
+
+Önceki sürüm 640911a. Aynı sahne, kamera, bitki sayısı, ışık ve filtreler.
+M3 Pro, adaptör bağlı, pil %16–17. Arka plan yükü denetlenmedi.
+Bu deney üçgen sayısını ve görüntü farkını ölçer. FPS ölçümü yapılmadı.
+
+Chrome / WebGPU · 640 × 360 · 32 kare · hacimsel sis
+Her gölge geçişindeki drawIndexed çağrılarının indis sayısı ile örnek
+sayısının çarpımı üçe bölündü. Sayılar GPU'ya gönderilen üçgenleri
+gösterir. Üçgen başına iş yükü ve GPU süresi sahneye göre değişir.
+
+Aşama                     Kareler       Önce         Sonra
+İlk çizim                    1       11.731.554    11.731.554
+Güneş dönüyor           2–13, 23–32 161.203.834   142.743.776
+Güneş duruyor               14                0       921.284
+Yalnız güç değişiyor       15–22     58.560.880             0
+Toplam                     1–32     231.496.268   155.396.614
+
+Dönüş sırasında %11,45 daha az üçgen gönderildi. Yansıma için 14. karede
+eklenen bölüm de sayıldığında dönüş ve duruş birlikte %10,88 kazandırdı.
+Gücün değiştiği sekiz karede önceden 24 harita yeniden çiziliyordu.
+Yeni sürümde bu karelerde hiçbir derinlik haritası yenilenmedi. Tüm
+dizideki %32,87 azalma bu özel hareket ve güç değişimi dizisine aittir.
+
+Yeniden üretmek için yerel web sunucusunda ?scene=nature&capture=1 ile
+başlayın. Model yükleme karelerini saymayın. Deneme sekmesinde her karede
+oyun paketine bir güneş komutu (4) eklendi. İlk karenin sıra numarası k=0.
+  a = -0.66 + 0.0045 * (min(k, 12) + max(0, k - 21))
+  yön = [sin(a), 0.72, cos(a)]
+  güç = 1 + 0.024 * min(8, max(0, k - 13))
+Etiketi "Sun cascade" olan geçişleri sayın. İlk kareye dördüncü derinlik
+katmanı (ortam kapanması) dahil. Yükleme sırasındaki çağrılar hariç.
+
+Basit sis kontrolünde orta haritanın merkezine her zaman ihtiyaç var.
+Dönüşte 161.203.834 üçgen, duruşta ve yalnız parlaklık değiştiğinde sıfır.
+Her iki sis kipinde de tarayıcı konsolunda hata veya uyarı görülmedi.
+
+Metal · yerel derinlik doğrulaması
+npm run build
+cargo test --locked --release --lib deferred_middle_depth -- --ignored --nocapture
+
+Orman sahnesinde güneşin açısı -0,66 radyandan -0,6555 radyana geldi.
+Güneş durunca yansıma çekimi ertelenen gölgeleri istedi. Orta haritanın
+merkezi tamamlanınca derinlik değerleri değişti. Tamamlanan harita ve
+aynı açıdaki sıfırdan çizim arasında 2048 × 2048 değerin tamamı birebir
+eşleşti. Test ayrıca ilk kareyi ve ara haritanın eksik olduğunu doğrular.
+
+Son görüntü karşılaştırması · ortalama mutlak RGB farkı /255
+Chrome, hareket dizisinin son karesi, 640 × 360      0,001460
+Metal, varsayılan orman, 1920 × 1080                 0,000310
+Metal, küp ve küre, 1920 × 1080                     0,000000
+Metal, cam atölyesi, 1920 × 1080                     0,000172
+
+Orman kareleri önceki ve yeni sürümden üretildi. Diğer iki sahne için
+kayıtlı metal.png ve atelier.png kullanıldı. Küçük piksel farkları var.

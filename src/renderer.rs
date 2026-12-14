@@ -4,6 +4,7 @@ use crate::{
     reflections::{self, FACES, Reflections},
     scene::{Camera, Object, Scene, Shape},
     screen::Screen,
+    vertices::Inputs,
 };
 use bytemuck::{Pod, Zeroable, bytes_of, cast_slice};
 use glam::{Mat4, Vec3, Vec4};
@@ -93,6 +94,7 @@ pub struct Renderer {
     screen: Screen,
     prev: Camera,
     last_sun: Vec4,
+    middle_incomplete: bool,
     captured_sun: Vec4,
     pub strict_assets: bool,
     pub probe_gi: bool,
@@ -105,9 +107,15 @@ pub struct Renderer {
 
 type Batch<'a> = (&'a Geometry, Range<u32>);
 fn draw(render: &mut RenderPass, batches: &[Batch], projections: u32) {
+    draw_inputs(render, batches, projections, Inputs::Surface);
+}
+
+fn draw_inputs(render: &mut RenderPass, batches: &[Batch], projections: u32, inputs: Inputs) {
     for (mesh, instances) in batches {
-        render.set_bind_group(1, &mesh.material, &[]);
-        render.set_vertex_buffer(0, mesh.vertex.slice(..));
+        if inputs != Inputs::Position {
+            render.set_bind_group(1, &mesh.material, &[]);
+        }
+        mesh.vertex.bind(render, inputs);
         render.set_index_buffer(mesh.index.slice(..), mesh.index_format);
         render.draw_indexed(
             0..mesh.count,
@@ -156,6 +164,7 @@ fn camera_cut(previous: Camera, camera: Camera) -> bool {
         || shift > 0.35 * before.length().min(now.length()).max(0.5)
         || (camera.fov / previous.fov - 1.).abs() > 0.2
 }
+
 const SUN_RADII: [f32; 3] = [5., 20., 90.];
 
 fn cascades(sun: Vec3, focus: Vec3) -> [Mat4; 3] {
@@ -176,18 +185,51 @@ fn cascades(sun: Vec3, focus: Vec3) -> [Mat4; 3] {
     })
 }
 
-// The far map is read only outside 0.96 of the middle map (lighting.wgsl
-// and fog.wgsl). Their orthographic views share the same sun direction.
-// Leave 60 cm for normal offsets, the far PCF disk and bilinear taps.
-// Test the entire projected box, including rotated and scaled instances.
-const MIDDLE_CORE: f32 = 0.93;
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum ShadowUpdate {
+    Reuse,
+    Full,
+    Outer,
+    FillCenter,
+}
 
-fn inside_middle_shadow(m: Mat4, min: Vec3, max: Vec3) -> bool {
+// Geometry includes changes to the shadow focus. Power changes affect
+// lighting but leave the orthographic depth maps valid.
+fn shadow_updates(
+    geometry_changed: bool,
+    previous: Vec4,
+    sunlight: Vec4,
+    needs_center: bool,
+    middle_incomplete: bool,
+) -> [ShadowUpdate; 4] {
+    use ShadowUpdate::*;
+    if geometry_changed || previous.truncate() != sunlight.truncate() {
+        return [
+            Full,
+            if needs_center { Full } else { Outer },
+            Outer,
+            if geometry_changed { Full } else { Reuse },
+        ];
+    }
+    // A reflection can be scheduled just after the sun stops. Add the
+    // omitted casters to the retained depth without redrawing the rest.
+    if needs_center && middle_incomplete {
+        return [Reuse, FillCenter, Reuse, Reuse];
+    }
+    [Reuse; 4]
+}
+
+// The next cascade is sampled from 0.96 of the inner map onwards.
+// All projections share the same sun direction. Leave 15 cm (near)
+// and 60 cm (middle) for normal offsets, the PCF disk and bilinear taps.
+const SHADOW_CORE: f32 = 0.93;
+
+fn inside_shadow_core(m: Mat4, min: Vec3, max: Vec3) -> bool {
     let center = ((min + max) * 0.5).extend(1.);
     let extent = (max - min) * 0.5;
     [m.row(0), m.row(1)]
         .into_iter()
-        .all(|row| row.dot(center).abs() + row.truncate().abs().dot(extent) < MIDDLE_CORE)
+        .all(|row| row.dot(center).abs() + row.truncate().abs().dot(extent) < SHADOW_CORE)
 }
 
 // Keep the underside map fixed to the world grid when the focus moves.
@@ -283,7 +325,19 @@ impl Renderer {
                 R::TextureView(&coat),
             ],
         );
-        let atlas = target(device, "Cascades", MAP_SIZE, MAP_SIZE, 4, DEPTH);
+        let atlas = copyable_target(
+            device,
+            "Cascades",
+            MAP_SIZE,
+            MAP_SIZE,
+            4,
+            DEPTH,
+            if cfg!(test) {
+                TextureUsages::COPY_SRC
+            } else {
+                TextureUsages::empty()
+            },
+        );
         let shadows = std::array::from_fn(|i| {
             atlas.create_view(&TextureViewDescriptor {
                 dimension: Some(TextureViewDimension::D2),
@@ -370,6 +424,7 @@ impl Renderer {
             screen: Screen::new(device, width, height, format),
             prev: Camera::default(),
             last_sun: Vec4::ZERO,
+            middle_incomplete: false,
             captured_sun: Vec4::ZERO,
             strict_assets: false,
             probe_gi: true,
@@ -435,7 +490,7 @@ impl Renderer {
         let previous_clip = jittered_clip(previous, width, height, sample);
         let sunlight = scene.sun.extend(scene.power);
         let geometry_changed = self.frame == 0 || scene.dirty;
-        let redraw_shadows = geometry_changed || sunlight != self.last_sun;
+        let lighting_changed = geometry_changed || sunlight != self.last_sun;
         // Refresh a slowly moving sun once per complete probe cycle. Keep
         // the actual sun shadows current every frame. Catch the last small
         // change immediately when motion stops, even between cycles.
@@ -445,7 +500,7 @@ impl Renderer {
                 && (sunlight == self.last_sun
                     || self.probes.start_of_cycle()
                     || self.captured_sun.distance(sunlight) > 0.018);
-        let second_bounce = self.probe_gi && !redraw_shadows && self.probes.second_bounce();
+        let second_bounce = self.probe_gi && !lighting_changed && self.probes.second_bounce();
         let capture_gi = self.probe_gi && (geometry_changed || relight || second_bounce);
         self.probes.begin_frame(device, geometry_changed);
         let reuse_samples = capture_gi && self.probes.can_relight();
@@ -527,6 +582,18 @@ impl Renderer {
         let enabled = self.local_reflections && glossy;
         frame.reflection = center.extend(f32::from(enabled));
         let capture_reflections = enabled && update_requested;
+        // Simple air starts at the middle cascade, including in cubemap
+        // captures. The volumetric view and probe lighting both try near first.
+        let updates = shadow_updates(
+            geometry_changed,
+            self.last_sun,
+            sunlight,
+            !self.fog.active || capture_reflections,
+            self.middle_incomplete,
+        );
+        if updates[1] != ShadowUpdate::Reuse {
+            self.middle_incomplete = false;
+        }
         // Strict depth comparison keeps the first fragment on an exact tie.
         // Order opaque batches by asset, part and persistent game ID. Neither
         // allocator addresses nor a moving camera should decide such ties.
@@ -558,8 +625,7 @@ impl Renderer {
                 VIEW_COUNT => crate::probes::bounds(frame.grid),
                 FIRST_FACE.. if !capture_reflections || !geometry_changed => break,
                 FIRST_FACE.. => cube_views[i - FIRST_FACE],
-                4 if !geometry_changed => continue,
-                _ if !redraw_shadows => continue,
+                _ if updates[i - 1] == ShadowUpdate::Reuse => continue,
                 _ => frame.shadows[i - 1],
             };
             for &(mesh, item, skip_capture, _) in &objects {
@@ -576,11 +642,19 @@ impl Renderer {
                 if i > 0 && forward(mesh) || !visible(vp * item.model, mesh.min, mesh.max) {
                     continue;
                 }
-                // Only the far sun cascade has an unused interior. Simple
-                // fog and reflection captures can read the entire middle map.
-                if i == 3 && inside_middle_shadow(frame.shadows[1] * item.model, mesh.min, mesh.max)
-                {
-                    continue;
+                if i == 2 || i == 3 {
+                    let update = updates[i - 1];
+                    if update != ShadowUpdate::Full {
+                        let inner = frame.shadows[i - 2] * item.model;
+                        let inside = inside_shadow_core(inner, mesh.min, mesh.max);
+                        if update == ShadowUpdate::Outer && inside {
+                            self.middle_incomplete |= i == 2;
+                            continue;
+                        }
+                        if update == ShadowUpdate::FillCenter && !inside {
+                            continue;
+                        }
+                    }
                 }
                 let start = instances.len() as u32;
                 instances.push(item);
@@ -611,34 +685,32 @@ impl Renderer {
             rp.draw(0..3, 0..1);
             self.last_sun = frame.sunlight;
         }
-        if redraw_shadows {
-            for (i, shadow) in self.shadows.iter().enumerate() {
-                if i == 3 && !geometry_changed {
-                    continue;
-                }
-                let view = &views[i + 1];
-                let light_frame = Frame {
-                    clip: frame.shadows[i],
-                    ..frame
-                };
-                queue.write_buffer(&view.0, 0, bytes_of(&light_frame));
-                let mut rp = pass(
-                    &mut encoder,
-                    "Sun cascade",
-                    &[],
-                    Some((shadow, DepthMode::Shadow)),
-                    false,
-                );
-                rp.set_pipeline(&self.pipes.shadow);
-                rp.set_bind_group(0, &view.1, &[]);
-                // As in the G-buffer, only cutouts need to fetch alpha.
-                let batches = &lists[i + 1];
-                let split = batches.partition_point(|(mesh, _)| !mesh.masked);
-                draw(&mut rp, &batches[..split], 1);
-                if split < batches.len() {
-                    rp.set_pipeline(&self.pipes.masked_shadow);
-                    draw(&mut rp, &batches[split..], 1);
-                }
+        for (i, shadow) in self.shadows.iter().enumerate() {
+            if updates[i] == ShadowUpdate::Reuse {
+                continue;
+            }
+            let view = &views[i + 1];
+            let light_frame = Frame {
+                clip: frame.shadows[i],
+                ..frame
+            };
+            queue.write_buffer(&view.0, 0, bytes_of(&light_frame));
+            let mut rp = pass(
+                &mut encoder,
+                "Sun cascade",
+                &[],
+                Some((shadow, DepthMode::Shadow)),
+                updates[i] == ShadowUpdate::FillCenter,
+            );
+            rp.set_pipeline(&self.pipes.shadow);
+            rp.set_bind_group(0, &view.1, &[]);
+            // As in the G-buffer, only cutouts need to fetch alpha.
+            let batches = &lists[i + 1];
+            let split = batches.partition_point(|(mesh, _)| !mesh.masked);
+            draw_inputs(&mut rp, &batches[..split], 1, Inputs::Position);
+            if split < batches.len() {
+                rp.set_pipeline(&self.pipes.masked_shadow);
+                draw_inputs(&mut rp, &batches[split..], 1, Inputs::Mask);
             }
         }
         self.fog.draw(queue, &mut encoder, &frame);
@@ -907,21 +979,58 @@ mod tests {
     }
 
     #[test]
-    fn far_shadow_culling_leaves_room_for_filtering_and_normal_offsets() {
-        let margin = (0.96 - MIDDLE_CORE) * SUN_RADII[1];
-        let texel = 2. * SUN_RADII[2] / MAP_SIZE as f32;
-        assert!(margin > (1.6 + 1.) * texel + 0.04 + 0.011);
+    fn shadows_follow_direction_and_geometry_but_not_power() {
+        use ShadowUpdate::*;
+        let sun = Vec3::Y.extend(1.);
+        let moved = Vec3::Z.extend(1.);
+        assert_eq!(
+            shadow_updates(false, sun, sun.with_w(2.), true, false),
+            [Reuse; 4]
+        );
+        assert_eq!(
+            shadow_updates(false, sun, moved, false, false),
+            [Full, Outer, Outer, Reuse]
+        );
+        assert_eq!(
+            shadow_updates(true, sun, sun, true, true),
+            [Full, Full, Outer, Full]
+        );
+        assert_eq!(
+            shadow_updates(false, sun, moved, true, true),
+            [Full, Full, Outer, Reuse]
+        );
+    }
+
+    #[test]
+    fn deferred_reflection_only_completes_the_missing_center() {
+        use ShadowUpdate::*;
+        let sun = Vec3::Y.extend(1.);
+        assert_eq!(shadow_updates(false, sun, sun, false, true), [Reuse; 4]);
+        assert_eq!(
+            shadow_updates(false, sun, sun, true, true),
+            [Reuse, FillCenter, Reuse, Reuse]
+        );
+        assert_eq!(shadow_updates(false, sun, sun, true, false), [Reuse; 4]);
+    }
+
+    #[test]
+    fn shadow_culling_leaves_room_for_filtering_and_normal_offsets() {
+        for (cascade, offsets) in [(1, 0.003 + 0.011), (2, 0.011 + 0.04)] {
+            let margin = (0.96 - SHADOW_CORE) * SUN_RADII[cascade - 1];
+            let texel = 2. * SUN_RADII[cascade] / MAP_SIZE as f32;
+            assert!(margin > (1.6 + 1.) * texel + offsets);
+        }
         let mid = cascades(Vec3::Z, Vec3::ZERO)[1];
         let half = Vec3::splat(0.5);
         let inside = |x, y, angle| {
             let model = Mat4::from_translation(Vec3::new(x, y, 0.)) * Mat4::from_rotation_z(angle);
-            inside_middle_shadow(mid * model, -half, half)
+            inside_shadow_core(mid * model, -half, half)
         };
         assert!(inside(18., 0., 0.));
         assert!(!inside(18., 0., std::f32::consts::FRAC_PI_4));
         assert!(!inside(0., -18.2, 0.));
         assert!(!inside(-18.7, 0., 0.));
-        assert!(!inside_middle_shadow(
+        assert!(!inside_shadow_core(
             mid,
             -Vec3::splat(30.),
             Vec3::splat(30.)
@@ -942,3 +1051,5 @@ mod tests {
 
 #[cfg(all(test, target_os = "macos"))]
 mod relight_test;
+#[cfg(all(test, target_os = "macos"))]
+mod shadow_test;

@@ -1,5 +1,5 @@
 //! Renderer-owned layouts. All formats and shader stages fit WebGPU core limits.
-use crate::mesh::Vertex;
+use crate::vertices::Inputs;
 use wgpu::*;
 
 pub const HDR: TextureFormat = TextureFormat::Rgba16Float;
@@ -92,15 +92,6 @@ pub fn bind(device: &Device, layout: &BindGroupLayout, resources: &[BindingResou
         entries: &entries,
         label: None,
     })
-}
-pub(crate) fn mesh_layout() -> VertexBufferLayout<'static> {
-    const ATTRS: [VertexAttribute; 5] =
-        vertex_attr_array![0=>Float32x3,1=>Float32x3,2=>Float32x2,3=>Float32x4,4=>Unorm8x4];
-    VertexBufferLayout {
-        attributes: &ATTRS,
-        step_mode: VertexStepMode::Vertex,
-        array_stride: size_of::<Vertex>() as u64,
-    }
 }
 pub(crate) fn layout(
     device: &Device,
@@ -246,14 +237,19 @@ impl Pipelines {
                     })
                 })
                 .collect::<Vec<_>>();
-            let vertices = [mesh_layout()];
+            let vertices = match vs {
+                "fullscreen" => &[][..],
+                "depth_vertex" => Inputs::Position.layouts(),
+                "shadow_vertex" => Inputs::Mask.layouts(),
+                _ => Inputs::Surface.layouts(),
+            };
             device.create_render_pipeline(&RenderPipelineDescriptor {
                 label: Some(name),
                 layout: Some(&pipeline_layout),
                 vertex: VertexState {
                     module: &module,
                     entry_point: Some(vs),
-                    buffers: if vs == "fullscreen" { &[] } else { &vertices },
+                    buffers: vertices,
                     compilation_options: Default::default(),
                 },
                 primitive: PrimitiveState::default(),
@@ -286,8 +282,8 @@ impl Pipelines {
         let shadow = make(
             "Opaque depth",
             &[COMMON, GEOMETRY],
-            &[&frame, &materials],
-            "shadow_vertex",
+            &[&frame],
+            "depth_vertex",
             None,
             &[],
             Some(DepthMode::Shadow),

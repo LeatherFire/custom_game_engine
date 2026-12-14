@@ -299,7 +299,7 @@ impl Probes {
                 vertex: VertexState {
                     module: &module,
                     entry_point: Some("project_surface"),
-                    buffers: &[crate::pipeline::mesh_layout()],
+                    buffers: crate::vertices::Inputs::Surface.layouts(),
                     compilation_options: Default::default(),
                 },
                 primitive: PrimitiveState::default(),

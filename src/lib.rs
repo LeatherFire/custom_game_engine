@@ -13,6 +13,7 @@ mod scene;
 mod screen;
 #[cfg(target_os = "macos")]
 pub mod script;
+mod vertices;
 #[cfg(target_arch = "wasm32")]
 mod web;
 

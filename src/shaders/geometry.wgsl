@@ -51,16 +51,20 @@ struct Raster {
     o.color=v.color;
     return o;
 }
+@vertex fn depth_vertex(@location(0) pos:vec3f,@builtin(instance_index) index:u32) -> @builtin(position) vec4f {
+    return frame.clip*objects[index].model*vec4f(pos,1.);
+}
 struct ShadowVertex {
     @builtin(position) pos:vec4f,
     @location(0) uv:vec2f,
     @location(1) alpha:f32,
 };
-@vertex fn shadow_vertex(v:Vertex,@builtin(instance_index) index:u32) -> ShadowVertex {
+@vertex fn shadow_vertex(@location(0) pos:vec3f, @location(2) uv:vec2f,
+                          @location(4) color:vec4f, @builtin(instance_index) index:u32) -> ShadowVertex {
     var o:ShadowVertex;
-    o.pos=frame.clip*objects[index].model*vec4f(v.pos,1.);
-    o.uv=v.uv;
-    o.alpha=v.color.a;
+    o.pos=frame.clip*objects[index].model*vec4f(pos,1.);
+    o.uv=uv;
+    o.alpha=color.a;
     return o;
 }
 @fragment fn shadow_mask(v:ShadowVertex) {

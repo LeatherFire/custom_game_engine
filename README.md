@@ -294,6 +294,17 @@ Aşağıdaki başlangıç ölçümleri Reversed-Z ve ilk kamera düzeltmeleri ek
 
 ### Performans ve platform karşılaştırması
 
+#### Gölge haritaları
+
+Güneş dönerken motor artık yakın gölge haritasının karşıladığı bazı nesneleri orta haritaya tekrar çizmez. Basit sis veya yansıma için gerekirse eksik bölgeyi tamamlar. Güneşin yalnız parlaklığını değiştirmek gölge haritalarını yenilemez.
+
+[Orman kontrolünde](output/shadow-work.txt) güneşin döndüğü 22 kare boyunca gölge çizimine %11,45 daha az üçgen gönderildi. Duruşta yansıma için yapılan ek çizim dahil edildiğinde azalma %10,88 oldu. Metal'de tamamlanan orta haritanın 4.194.304 derinlik değeri baştan çizilen haritayla aynıydı. Bu ölçümlerden FPS artışı hesaplanamaz.
+
+```sh
+npm run build
+cargo test --locked --release --lib deferred_middle_depth -- --ignored --nocapture
+```
+
 #### Ormanda hareketli güneş
 
 Geometri sabitse motor bir yaprağın konumunu, yönünü ve rengini saklayıp ışığı yeniden hesaplayabilir. Bu sayede güneş ve bulutlar hareket ederken yoğun sahnelerde aynı üçgenlerin dolaylı ışık için tekrar çizilmesi önlenir. İlk kayıt süre ve en çok 64 MiB ek bellek gerektirir. Bir nesne değişince veya liste sığmadığında motor tam çizime döner. TypeScript tarafında ayar gerekmez.

@@ -73,7 +73,13 @@ Mevcut gölge kademeleri, çözünürlük, derinlik sapması ve örnek sayılar�
 
 [İlk karşılaştırmada](output/forest-check.txt) her sürümle ikişer 180 karelik tur ölçüldü. Hareketli güneşte ortalama kare süresi 29,96 ms'den 27,51 ms'ye, sabit güneşte 19,98 ms'den 19,59 ms'ye indi. Sabit kamerada 32. karenin orman görüntüsünde kanal başına ortalama mutlak fark 255 üzerinden 0,015'in altında kaldı. Bu deney sürümler arasındaki farkı ölçer. Paket ölçümleri ayrı bir turdur.
 
-[Son ölçümde](output/quality-check.txt) uzak güneş haritasının kullanılmayan merkezine düşen nesneler çizim listesinden çıkarılır. [Yüzey aydınlatması](src/shaders/lighting.wgsl) ve [hacimsel sis](src/shaders/fog.wgsl) uzak haritayı ancak orta haritanın yarı genişliğinin %96'sından itibaren okur. Üç kamera güneşe paralel bakar. Nesnenin ışık uzayındaki sınır kutusunun tamamı orta haritanın merkezindeki %93 içinde kaldığında filtreye ve normal kaymasına en az 60 cm pay kalır. Eşik, filtre yarıçapı veya çözünürlük değişirse `far_shadow_culling_leaves_room_for_filtering_and_normal_offsets` testini de gözden geçirin. Basit sis orta haritanın merkezini kullandığı için bu eleme yalnız uzak haritaya uygulanır.
+[Gölge haritaları](src/renderer.rs) geometri, kamera hedefi veya güneş yönü değişince yenilenir. Yalnız güneşin gücü değiştiğinde atmosfer, dolaylı ışık ve yansımalar kendi güncelleme kurallarını izler. Önceden çizilmiş gölge derinlikleri geçerli kalır.
+
+[İlk eleme](output/quality-check.txt) uzak haritanın merkezini kapsıyordu. [Yeni denemede](output/shadow-work.txt) hacimsel sis açıkken ve o karede yansıma çekimi yokken aynı eleme orta haritaya da uygulanır. Üç gölge kamerası paraleldir. [Yüzey aydınlatması](src/shaders/lighting.wgsl), [hacimsel sis](src/shaders/fog.wgsl) ve [dolaylı ışık](src/shaders/probe_lighting.wgsl) önce yakındaki haritayı dener. Bir sonraki haritaya geçiş, iç haritanın yarı genişliğinin %96'sında başlar. Nesnenin ışık uzayındaki sınır kutusunun tamamı %93 içinde kaldığında filtre ve normal kayması için yakında 15 cm, ortada 60 cm pay kalır. Eşikler, çözünürlük veya filtre değişirse `shadow_culling_leaves_room_for_filtering_and_normal_offsets` testini de güncelleyin.
+
+Basit sis, yerel yansıma çekimleri dahil, doğrudan orta haritadan başlar. Bu karelerde orta haritanın merkezi dolu olmalıdır. Güneş durduktan sonra yansıma çekimi istenirse `FillCenter` mevcut derinlikleri korur ve yalnız önceden atlanan nesneleri çizer. [Metal testi](src/renderer/shadow_test.rs) sonucu tam çizimle karşılaştırır.
+
+[Köşe verisi](src/vertices.rs) yükleme sırasında tek GPU tamponunda üç bölüme ayrılır. Her köşe için konum 12 bayt, UV ve renk 12 bayt, normal ve teğet 28 bayt tutar. Opak gölgede yalnız ilk bölüm, alfa maskeli gölgede ilk iki bölüm bağlanır. Malzeme, yansıma ve GI çizimlerinde üç bölüm kullanılır. İndis sırası ve sayı hassasiyeti korunur. Gerçek bellek trafiği donanımın önbelleğine de bağlıdır.
 
 ## Atmosfer ve hacimsel bulutlar
 
