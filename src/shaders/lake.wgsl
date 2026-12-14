@@ -91,9 +91,9 @@ fn refracted_bed(p:vec3f, ray:vec3f, original:vec4f) -> vec4f {
             let tap=textureSampleLevel(lake_bed,linear_sampler,coord,0.);
             let y=frame.eye.y-frame.lake.y;
             var submerged=(y-hi*ray.y)*tap.w/q.w-y;
-            if frame.river.x>0. {
+            if frame.river.x>0. || frame.sea.z>0. {
                 let hit=frame.eye.xyz+(p+hi*ray-frame.eye.xyz)*(tap.w/q.w);
-                submerged=water_level(hit.xz)-hit.y;
+                submerged=surface_height(hit.xz)-hit.y;
             }
             let tol=.009+.0025*q.w;
             let footprint=length(coord-lake_uv(origin));

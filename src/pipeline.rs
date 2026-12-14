@@ -35,7 +35,16 @@ pub const BASE: TextureFormat = TextureFormat::Rgba8UnormSrgb;
 pub const MAP_SIZE: u32 = 2048;
 pub const VIEW_COUNT: usize = 5; // camera, three sun cascades and the AO view
 
-const COMMON: &str = include_str!("shaders/frame.wgsl");
+const COMMON: &str = concat!(
+    include_str!("shaders/frame.wgsl"),
+    include_str!("shaders/swell.wgsl"),
+    include_str!("shaders/coast.wgsl")
+);
+pub(crate) const SURF: &str = concat!(
+    include_str!("shaders/swell.wgsl"),
+    include_str!("shaders/surf.wgsl")
+);
+const SEA: &str = include_str!("shaders/sea.wgsl");
 const GEOMETRY: &str = include_str!("shaders/geometry.wgsl");
 const TREES: &str = include_str!("shaders/impostor.wgsl");
 pub const TREE_MAPS: [TextureFormat; 3] =
@@ -89,6 +98,8 @@ pub struct Pipelines {
     pub lake_light: RenderPipeline,
     pub lake: RenderPipeline,
     pub river: RenderPipeline,
+    pub sea: RenderPipeline,
+    pub spray: RenderPipeline,
     pub capture_env: BindGroupLayout,
     pub lighting: RenderPipeline,
     pub sky: RenderPipeline,
@@ -157,19 +168,21 @@ impl Pipelines {
             TextureViewDimension::D2,
         );
         let sampler = (S::FRAGMENT, B::Sampler(SamplerBindingType::Filtering));
+        let read_storage = (
+            S::VERTEX_FRAGMENT,
+            B::Buffer {
+                ty: BufferBindingType::Storage { read_only: true },
+                has_dynamic_offset: false,
+                min_binding_size: None,
+            },
+        );
         let frame = layout(
             device,
             "View and instance buffer",
             &[
                 (S::VERTEX_FRAGMENT | S::COMPUTE, uniform),
-                (
-                    S::VERTEX_FRAGMENT,
-                    B::Buffer {
-                        ty: BufferBindingType::Storage { read_only: true },
-                        has_dynamic_offset: false,
-                        min_binding_size: None,
-                    },
-                ),
+                read_storage,
+                read_storage,
             ],
         );
         let materials = layout(
@@ -268,7 +281,9 @@ impl Pipelines {
                     Some(ColorTargetState {
                         format: *f,
                         blend: blend.then_some(BlendState::ALPHA_BLENDING),
-                        write_mask: if blend {
+                        write_mask: if vs == "spray_vertex" && *f == VELOCITY {
+                            ColorWrites::empty()
+                        } else if blend {
                             ColorWrites::COLOR
                         } else {
                             ColorWrites::ALL
@@ -277,7 +292,9 @@ impl Pipelines {
                 })
                 .collect::<Vec<_>>();
             let vertices = match vs {
-                "fullscreen" | "tree_vertex" | "lake_vertex" => &[][..],
+                "fullscreen" | "tree_vertex" | "lake_vertex" | "sea_vertex" | "spray_vertex" => {
+                    &[][..]
+                }
                 "depth_vertex" => Inputs::Position.layouts(),
                 "shadow_vertex" | "leaf_shadow_vertex" | "river_vertex" => Inputs::Mask.layouts(),
                 _ => Inputs::Surface.layouts(),
@@ -465,6 +482,20 @@ impl Pipelines {
             Some(DepthMode::Perspective),
             false,
         );
+        let ocean = |name, vs, fs, blend| {
+            make(
+                name,
+                &[COMMON, LIGHT, REFLECTION, LAKE, RIVER, SEA],
+                &[&frame, &background, &env],
+                vs,
+                Some(fs),
+                &[HDR, VELOCITY],
+                Some(DepthMode::Perspective),
+                blend,
+            )
+        };
+        let sea = ocean("Sea optics", "sea_vertex", "sea_surface", false);
+        let spray = ocean("Whitewater droplets", "spray_vertex", "spray_surface", true);
         let capture = make(
             "Light the reflection face",
             &[COMMON, LIGHT, DEFERRED, CAPTURE],
@@ -550,6 +581,8 @@ impl Pipelines {
             lake_light,
             lake,
             river,
+            sea,
+            spray,
             capture_env,
             lighting,
             sky,
@@ -667,6 +700,8 @@ mod tests {
             [COMMON, LIGHT, DEFERRED, CAPTURE].concat(),
             [COMMON, LIGHT, REFLECTION, LAKE].concat(),
             [COMMON, LIGHT, REFLECTION, LAKE, RIVER].concat(),
+            [COMMON, LIGHT, REFLECTION, LAKE, RIVER, SEA].concat(),
+            SURF.to_owned(),
         ] {
             let m = naga::front::wgsl::parse_str(&shader)
                 .unwrap_or_else(|e| panic!("{}", e.emit_to_string(&shader)));

@@ -16,6 +16,7 @@ struct Frame {
     river: vec4f, // Local rise, run, vertical scale, planar image available.
     river_extent: vec4f,
     river_banks: array<vec4f,8>,
+    sea: vec4f, // seconds, wind, active, time since previous frame
 };
 @group(0) @binding(0) var<uniform> frame: Frame;
 const PI = 3.14159265;

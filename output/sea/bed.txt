@@ -1,0 +1,13 @@
+Shallow water floor {
+  width: 385,
+  height: 241,
+  step: 0.125,
+  clusters: 84,
+  wet: 34237,
+  dry: 58548,
+  lifted: 12923,
+  blocked: 2202,
+  deep: -2.265216588973999
+}
+Sand and headlands 191301 vertices 380824 triangles
+LumaSea 18897724 bytes

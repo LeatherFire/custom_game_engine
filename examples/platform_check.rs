@@ -1,6 +1,7 @@
 //! npm run test:platform · paired Metal / WebGPU capture at 1080p.
 //! npm run test:platform -- --scene lake · low pass and shoreline cut.
 //! npm run test:platform -- --scene river · pool, rapids and bank close-up.
+//! npm run test:platform -- --scene sea · cove, surf from above and wet sand.
 //! The native side writes the shared inputs before the browser replays them.
 #[cfg(target_os = "macos")]
 pub mod support;
@@ -23,7 +24,8 @@ fn main() -> support::Result<()> {
         None => check::Route::Standard,
         Some("--lake") => check::Route::Lake,
         Some("--river") => check::Route::River,
-        _ => return Err("Expected --lake, --river or no arguments after DIR".into()),
+        Some("--sea") => check::Route::Sea,
+        _ => return Err("Expected --lake, --river, --sea or no arguments after DIR".into()),
     };
     if args.next().is_some() {
         return Err("Unexpected argument".into());
@@ -50,6 +52,7 @@ mod check {
         Standard,
         Lake,
         River,
+        Sea,
     }
 
     fn scenes(route: Route) -> &'static [(&'static str, u8)] {
@@ -57,6 +60,7 @@ mod check {
             Route::Standard => &[("main", 0), ("lantern", 0), ("nature", 3), ("atelier", 10)],
             Route::Lake => &[("lake", 13)],
             Route::River => &[("river", 14)],
+            Route::Sea => &[("sea", 15)],
         }
     }
 
@@ -65,9 +69,9 @@ mod check {
     fn step(i: usize, route: Route) -> (&'static str, [f32; 4]) {
         match i {
             0 => ("still", [0.; 4]),
-            // The river uses explicit poses. Never orbit on top of a pose.
-            1..=12 if route == Route::River => ("forward", [0.; 4]),
-            13..=24 if route == Route::River => ("return", [0.; 4]),
+            // Never orbit on top of an explicit pose.
+            1..=12 if matches!(route, Route::River | Route::Sea) => ("forward", [0.; 4]),
+            13..=24 if matches!(route, Route::River | Route::Sea) => ("return", [0.; 4]),
             // Orbit down towards the waterline, then retrace the same arc.
             1..=12 if route == Route::Lake => ("forward", [0.84, -1.8, -37., 0.]),
             13..=24 if route == Route::Lake => ("return", [-0.84, 1.8, 37., 0.]),
@@ -78,6 +82,15 @@ mod check {
             29 => ("cut", [-84., 4., 0., 0.]),
             _ => ("settle", [0.; 4]),
         }
+    }
+
+    // Reach the middle pose on frame 6 and the last on 12. Retrace
+    // precisely, so the water moves even when the camera returns home.
+    fn excursion(i: usize, poses: [[f32; 6]; 3]) -> [f32; 6] {
+        let j = i.min(24 - i);
+        let segment = usize::from(j > 6);
+        let t = (j - 6 * segment) as f32 / 6.;
+        std::array::from_fn(|n| (1. - t) * poses[segment][n] + t * poses[segment + 1][n])
     }
 
     // Each record is written to route.tsv so the browser replays the same
@@ -91,16 +104,16 @@ mod check {
                 let pool = [2.7, 1.85, 4.8, -1.5, 0.41, -6.4];
                 let low = [0.75, 0.39, 0., -1.55, 0.17, -4.];
                 let rapids = [-1.2, 1.25, -4.6, -1.85, 0.55, -9.16];
-                let j = i.min(24 - i);
-                let (a, b, k) = if j <= 6 {
-                    (pool, low, j)
-                } else {
-                    (low, rapids, j - 6)
-                };
-                let t = k as f32 / 6.;
-                (std::array::from_fn(|n| (1. - t) * a[n] + t * b[n]), 48.)
+                (excursion(i, [pool, low, rapids]), 48.)
             }
             (Route::River, 29) => ([-2.65, 1.76, 0.1, -1.9, 0.07, -1.9], 48.),
+            (Route::Sea, 1..=24) => {
+                let cove = [2.25, 1.6, 4.65, -1.9, 0.08, -6.6];
+                let breakers = [1.2, 6.8, 2.9, -0.95, 0.2, -4.5];
+                let surf = [0., 9., 0.52, 0., 0.01, -0.35];
+                (excursion(i, [cove, breakers, surf]), 51.)
+            }
+            (Route::Sea, 29) => ([0.56, 0.74, 2., -1.3, 0.025, -0.72], 51.),
             _ => return None,
         };
         let mut cmd = [0.; 16];
@@ -322,24 +335,30 @@ mod check {
         #[test]
         fn water_routes_keep_the_same_phases_and_do_not_compound_camera_motion() {
             for i in 0..=LAST {
-                assert_eq!(step(i, Route::River).0, step(i, Route::Standard).0);
                 assert_eq!(step(i, Route::Lake).0, step(i, Route::Standard).0);
                 assert!(camera(i, Route::Standard).is_none());
                 assert_eq!(camera(i, Route::Lake).is_some(), i == 29);
-                assert_eq!(camera(i, Route::River).is_some(), matches!(i, 1..=24 | 29));
-                assert_eq!(step(i, Route::River).1, [0.; 4]);
+                for route in [Route::River, Route::Sea] {
+                    assert_eq!(step(i, route), (step(i, Route::Standard).0, [0.; 4]));
+                    assert_eq!(camera(i, route).is_some(), matches!(i, 1..=24 | 29));
+                }
             }
             for i in 1..=12 {
+                for route in [Route::River, Route::Sea] {
+                    let pose = camera(i, route).unwrap();
+                    assert_eq!(pose, camera(24 - i, route).unwrap());
+                    assert_eq!(pose[0], 6.);
+                    assert!(pose.iter().all(|n| n.is_finite()));
+                }
                 let pose = camera(i, Route::River).unwrap();
-                assert_eq!(pose, camera(24 - i, Route::River).unwrap());
-                assert_eq!(pose[0], 6.);
-                assert!(pose.iter().all(|n| n.is_finite()));
                 let t = (-pose[4] / 36.).clamp(0., 1.);
                 assert!(pose[3] > 3.6 * t * t * (3. - 2. * t));
             }
             assert_eq!(camera(6, Route::River).unwrap()[4], 0.);
             assert!(camera(12, Route::River).unwrap()[4] < 0.);
             assert!(camera(24, Route::River).unwrap()[4] > 0.);
+            assert!(camera(12, Route::Sea).unwrap()[3] > 8.);
+            assert!(camera(29, Route::Sea).unwrap()[3] < 1.);
         }
 
         #[test]

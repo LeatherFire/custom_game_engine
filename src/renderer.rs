@@ -20,6 +20,9 @@ pub(crate) mod lake_view;
 pub(crate) mod occlusion;
 mod receivers;
 pub(crate) mod river;
+pub(crate) mod sea;
+#[cfg(test)]
+mod sea_test;
 mod terrain;
 mod tree_batches;
 pub(crate) mod tree_ranges;
@@ -46,6 +49,7 @@ pub(crate) struct Frame {
     river: Vec4,
     river_extent: Vec4,
     river_banks: [Vec4; 8],
+    sea: Vec4,
 }
 #[repr(C)]
 #[derive(Clone, Copy, Pod, Zeroable)]
@@ -65,7 +69,7 @@ struct Buffers {
     views: [(Buffer, BindGroup); MIRROR + 1],
 }
 impl Buffers {
-    fn new(device: &Device, pipes: &Pipelines, capacity: usize) -> Self {
+    fn new(device: &Device, pipes: &Pipelines, capacity: usize, sea: Option<&sea::Sea>) -> Self {
         let create = |size, usage| {
             device.create_buffer(&BufferDescriptor {
                 label: None,
@@ -80,7 +84,12 @@ impl Buffers {
             let group = bind(
                 device,
                 &pipes.frame,
-                &[uniform.as_entire_binding(), instances.as_entire_binding()],
+                &[
+                    uniform.as_entire_binding(),
+                    instances.as_entire_binding(),
+                    // Without a coast the shader takes no samples.
+                    sea.map_or(&instances, |s| &s.state).as_entire_binding(),
+                ],
             );
             (uniform, group)
         });
@@ -124,6 +133,7 @@ pub struct Renderer {
     #[cfg(test)]
     mirror_rect: [u32; 4],
     lake_capture: Option<lake::Capture>,
+    sea: Option<sea::Sea>,
     pub wind: bool,
     pub occlusion: bool,
     pub occlusion_counts: [u32; 2],
@@ -374,9 +384,12 @@ impl Renderer {
         height: u32,
         format: TextureFormat,
         environment: &crate::environment::Environment,
+        previous: Option<&mut Self>,
     ) -> Self {
+        // The shore is world-space state, independent of the drawable size.
+        let sea = previous.and_then(|r| r.sea.take());
         let pipes = Pipelines::new(device);
-        let buffers = Buffers::new(device, &pipes, 64);
+        let buffers = Buffers::new(device, &pipes, 64, sea.as_ref());
         let view = |label, format| {
             target(device, label, width, height, 1, format).create_view(&Default::default())
         };
@@ -543,6 +556,7 @@ impl Renderer {
             #[cfg(test)]
             mirror_rect: [0; 4],
             lake_capture: None,
+            sea,
             wind: true,
             profiler: None,
             occlusion: true,
@@ -591,17 +605,24 @@ impl Renderer {
         let mut lake = None;
         let mut lake_object = None;
         let mut river_object = None;
+        let mut seabed = None;
         for (_, o) in scene.world.query_mut::<&Object>() {
             reset |= assets.prepare(&o.shape, device, queue, &self.pipes, self.strict_assets)?;
             if let Some(mesh) = assets.meshes.get(&o.shape).and_then(|g| g.first()) {
-                if (mesh.lake.is_some() || mesh.river.is_some())
-                    && (lake.is_some() || river_object.is_some())
+                if (mesh.lake.is_some() || mesh.river.is_some() || mesh.sea.is_some())
+                    && (lake.is_some() || river_object.is_some() || seabed.is_some())
                 {
                     return Err("Only one water surface per scene is supported".into());
                 }
                 if let Some(marker) = mesh.lake.as_deref() {
                     lake = Some(lake::Lake::new(o.transform * *marker)?);
                     lake_object = Some((&o.shape, o.transform));
+                }
+                if let Some(bed) = mesh.sea.as_ref() {
+                    if o.transform != Mat4::IDENTITY {
+                        return Err("LUMA_sea needs a world-aligned bed at the origin".into());
+                    }
+                    seabed = Some(bed.clone());
                 }
                 if mesh.river.is_some() {
                     river_object = Some((&o.shape, o.transform));
@@ -643,6 +664,22 @@ impl Renderer {
         } else {
             self.lake_capture = None;
         }
+        if seabed.is_some() {
+            scene.camera.eye.y = scene.camera.eye.y.max(0.55);
+        }
+        let active_bed = seabed.as_ref().filter(|_| self.water);
+        let coast_changed = match (active_bed, self.sea.as_ref()) {
+            (Some(bed), Some(s)) => !std::sync::Arc::ptr_eq(&s.bed, bed),
+            (None, None) => false,
+            _ => true,
+        };
+        if coast_changed {
+            self.sea = active_bed.map(|bed| sea::Sea::new(device, bed, self.wind));
+        }
+        let sea_params = self
+            .sea
+            .as_mut()
+            .map_or(Vec4::ZERO, |s| s.advance(queue, dt, self.wind));
         let camera = scene.camera;
         #[cfg(target_os = "macos")]
         crate::load::flush_assets(device, queue)?;
@@ -656,6 +693,7 @@ impl Renderer {
         let (width, height) = (self.width as f32, self.height as f32);
         let sample = self.frame % 16 + 1;
         let clip = jittered_clip(camera, width, height, sample);
+        let sea_visible = self.sea.is_some() && sea::visible(clip, camera.eye.y);
         let river_visible =
             self.water && river.is_some_and(|(surface, model)| surface.visible(clip * model));
         let mirrored = lake
@@ -742,12 +780,15 @@ impl Renderer {
             ground: Vec4::new(0.16, 0.14, 0.12, -10000.),
             grid: crate::probes::origin(camera.focus, self.probe_gi),
             reflection: Vec4::ZERO,
+            sea: sea_params,
             river: river.map_or(Vec4::ZERO, |(s, m)| {
                 s.profile(m, mirrored.is_some() && sw > 0)
             }),
             river_extent: river.map_or(Vec4::ZERO, |(s, _)| s.extent),
             river_banks: river.map_or([Vec4::ZERO; 8], |(s, _)| s.banks),
-            lake: if let Some((_, model)) = river {
+            lake: if self.sea.is_some() {
+                Vec4::W * sea_params.x
+            } else if let Some((_, model)) = river {
                 // The river current continues when foliage wind is disabled.
                 model.w_axis.truncate().extend(if self.water {
                     self.clouds.seconds as f32
@@ -1330,14 +1371,22 @@ impl Renderer {
             .collect();
         #[cfg(target_os = "macos")]
         crate::load::finish_atlases(device)?;
-        if instances.len() > self.buffers.capacity {
-            self.buffers = Buffers::new(device, &self.pipes, instances.len().next_power_of_two());
+        if coast_changed || instances.len() > self.buffers.capacity {
+            self.buffers = Buffers::new(
+                device,
+                &self.pipes,
+                instances.len().max(64).next_power_of_two(),
+                self.sea.as_ref(),
+            );
         }
         if !instances.is_empty() {
             queue.write_buffer(&self.buffers.instances, 0, cast_slice(&instances));
         }
         let mut timings = Timings::begin(self.profiler.as_mut(), device, queue);
         let mut encoder = device.create_command_encoder(&Default::default());
+        if let Some(s) = &self.sea {
+            s.simulate(&mut encoder, &mut timings);
+        }
         let views = &self.buffers.views;
         queue.write_buffer(&views[0].0, 0, bytes_of(&frame));
         self.clouds.draw(
@@ -1652,10 +1701,15 @@ impl Renderer {
             self.frame,
             dt,
             |encoder, timings, lit| {
-                if translucent.is_empty() && water.is_none() {
+                // The sea uses the shared opaque snapshot directly. There
+                // is no planar image to allocate or render for this surface.
+                let images = water
+                    .map(|w| &w.images)
+                    .or_else(|| sea_visible.then_some(&self.background));
+                if translucent.is_empty() && images.is_none() {
                     return;
                 }
-                if let Some(lake) = water {
+                if let Some(images) = images {
                     encoder.copy_texture_to_texture(
                         lit.texture().as_image_copy(),
                         self.hdr.texture().as_image_copy(),
@@ -1663,21 +1717,25 @@ impl Renderer {
                     );
                     let mut rp = pass(
                         encoder,
-                        "Lake surface",
+                        "Water surface",
                         &[lit, &self.velocity],
                         Some((&self.depth, DepthMode::Perspective)),
                         true,
                         timings.render(Stage::LakeSurface),
                     );
-                    rp.set_pipeline(if river_visible {
+                    rp.set_pipeline(if sea_visible {
+                        &self.pipes.sea
+                    } else if river_visible {
                         &self.pipes.river
                     } else {
                         &self.pipes.lake
                     });
                     rp.set_bind_group(0, &views[0].1, &[]);
-                    rp.set_bind_group(1, &lake.images, &[]);
+                    rp.set_bind_group(1, images, &[]);
                     rp.set_bind_group(2, &self.env, &[]);
-                    if let Some((surface, _)) = river {
+                    if let Some(sea) = &self.sea {
+                        sea.draw(&mut rp, &self.pipes.spray);
+                    } else if let Some((surface, _)) = river {
                         surface.draw(&mut rp);
                     } else {
                         rp.draw(0..6, 0..1);

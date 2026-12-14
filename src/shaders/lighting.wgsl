@@ -351,8 +351,9 @@ fn leaf_transmittance(albedo:vec3f)->vec3f {
 // Approximate caustic folds on the actual illuminated bed. Project toward
 // the refracted sun so the pattern slides with the light, never the camera.
 fn shallow_caustics(p:vec3f, sun_dir:vec3f)->f32 {
-    let depth=water_level(p.xz)-p.y;
-    if depth<=0. || depth>=1.9 || frame.lake.w<0. || !inside_lake(p) {return 1.;}
+    if frame.sea.z>0. && p.y>1.1 {return 1.;}
+    let depth=surface_height(p.xz)-p.y;
+    if depth<=0. || depth>=1.9 || frame.lake.w<0. || (frame.sea.z==0. && !inside_lake(p)) {return 1.;}
     let incoming=refract(-sun_dir,vec3f(0.,1.,0.),1./1.333);
     let q=(p.xz-incoming.xz*(depth/max(.1,-incoming.y)))*12.;
     let t=frame.lake.w;

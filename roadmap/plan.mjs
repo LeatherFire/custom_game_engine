@@ -94,11 +94,8 @@ export const groups = [
     done('W02', 'Orman Gölü ve kıyı', 'Rüzgâr, dalgalar, Fresnel, kırılma, emilim, sığlık ışığı ve ıslak kıyı. 37 Metal ve WebGPU çifti. M3 Pro’da sabit 1080p kare süresi 22,02 ms’den 28,46 ms’ye çıktı. Su kadraj dışındayken üç geçiş de atlandı.', 'output/lake/README.md output/lake/lake.mp4 output/lake/lake.png output/lake/shore.png output/lake/low-webgpu.png output/lake/editor.png output/lake/parity.tsv output/lake/metal.txt output/lake/webgpu.txt game/lake.ts scripts/lake-land.mjs assets/nature/lakebed.glb src/renderer/lake.rs src/shaders/lake.wgsl examples/lake_check.rs', ['W01']),
     done('W07', 'Göl yansımasında görünmeyen ağaç ve yüzeyler', 'Tam çözünürlükte rüzgâr ve dalga payıyla eleme. M3 Pro 1080p turunda yansıma ışığı %32,6 daha az piksel işledi, üçgen sayısı %5,6 azaldı. Tüm sahne 40,1 → 42,1 FPS. 16 ham tampon ve 68 eşlenmiş kare kontrol edildi. 60 FPS açık hedef.', 'output/lake/visibility.md output/lake/visibility/metal.txt output/lake/visibility/webgpu.txt output/lake/visibility/parity.tsv output/lake/visibility/metal-diff.tsv output/lake/visibility/web-diff.tsv src/renderer/lake_view.rs src/renderer/lake_ranges.rs src/renderer/shadow_test.rs examples/lake_culling.rs', ['W02']),
     done('W03', 'Orman nehri', 'B onaylandı. 36 m boyunca 3,6 m alçalan yatakta sabit kayaları dolaşan akış, köpük ve ıslak kıyı. Eğimde ekran yansıması, düzlükte göl aynası. 37 Metal ve WebGPU çifti. M3 Pro 1080p turunda 42,4 FPS. Açılışta 31,66 ms. 60 FPS hedefi açık.', 'roadmap/RIVER.md output/river/README.md output/river/river.png output/river/river.mp4 output/river/top.png output/river/low-webgpu.png output/river/metal.txt output/river/tour.tsv output/river/parity.tsv output/river/lake-check.tsv game/river.ts scripts/river-land.mjs src/shaders/river.wgsl examples/river_check.rs', ['W02']),
-    {
-      ...next('W04', 'Deniz', 'Kıyı için A, B ve C seçenekleri roadmap/SEA.md içinde. Öneri B, kıyıda canlı su, akıntıyla dağılan köpük ve yavaş kuruyan kum. Uygulama için kullanıcının seçimini bekle.', ['W01'], 'decision'),
-      files: ['roadmap/SEA.md'],
-    },
-    idea('W05', 'Okyanus', 'Ufka kadar çok ölçekli dalgalar, uzak ayrıntı ve güneş parıltısını hareketli kamerada değerlendir.', ['W01']),
+    done('W04', 'Deniz · Ege Koyu', 'B onaylandı. 48 × 30 m kıyıda canlı sığ su, köpük, sıçrama ve yavaş kuruyan kum. C için dalga önü verisi saklanıyor. 810 karelik akış testi ve 37 eşlenmiş Metal ve WebGPU çifti. M3 Pro 1080p turunda 45,1 FPS. 60 FPS henüz sağlanmadı.', 'roadmap/SEA.md output/sea/README.md output/sea/sea.mp4 output/sea/sea.png output/sea/break.png output/sea/shore-webgpu.png output/sea/metal.txt output/sea/tour.tsv output/sea/parity.tsv output/sea/solver.txt output/sea/swash.png game/sea.ts scripts/sea-land.mjs src/renderer/sea.rs src/shaders/surf.wgsl src/shaders/sea.wgsl examples/sea_check.rs', ['W01']),
+    next('W05', 'Okyanus', 'Ufka kadar uzanan dalgalar, uzak ayrıntı, köpük ve güneş parıltısı için kısa seçenekler ve önerini sun. Kıyıyla birleşimi, görüntü kalitesini ve performansı değerlendir. Uygulamadan önce kullanıcının seçimini bekle.', ['W01']),
     idea('W06', 'Su sahnelerinin bütçesi', 'Dört görünümü iki platformda aynı kameralarla karşılaştır. Kıyı hatalarını, hareketi ve kare maliyetini kaydet.', ['W02', 'W03', 'W04', 'W05']),
   ] },
   { id: 'LAND', scope: 'future', title: 'Prosedürel arazi', items: [
@@ -134,4 +131,4 @@ export const goals = [
   { title: 'Bir glTF modeli aynı kalite hattında', needs: ['M01','M02','M03'], note: 'Değiştirilmemiş fener örneği. Statik glTF alt kümesi sınandı.' },
   { title: 'M1 MacBook’ta 1080p ve 60 FPS', needs: ['D06','D07'], note: 'M3 Pro ölçümü ayrı tutulur. Yoğun ormanda M1 için 60 FPS sözü vermek erken.' },
 ]
-export const priority = ['W04']
+export const priority = ['W05']

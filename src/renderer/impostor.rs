@@ -143,12 +143,14 @@ impl Tree {
             params: Vec4::new(1., 1., 0., 0.),
             ..InstanceData::zeroed()
         };
+        let instance = uniform(bytes_of(&rest), BufferUsages::STORAGE);
         let view = bind(
             device,
             &pipes.frame,
             &[
                 uniform(bytes_of(&frame), BufferUsages::UNIFORM).as_entire_binding(),
-                uniform(bytes_of(&rest), BufferUsages::STORAGE).as_entire_binding(),
+                instance.as_entire_binding(),
+                instance.as_entire_binding(),
             ],
         );
         // Shader binding zero shares the six-vec4 Material layout.

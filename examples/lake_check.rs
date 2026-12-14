@@ -52,7 +52,7 @@ fn main() -> support::Result<()> {
             return Err("Eksik GPU örneği".into());
         }
         let mut count = 0;
-        for row in report.rows.iter().filter(|r| r.label.starts_with("Göl ")) {
+        for row in report.rows.iter().filter(|r| r.label.starts_with("Su ")) {
             println!(
                 "  {} · {}/{} kare · tahmin {:.3} ms · ham {:.3} ms",
                 row.label, row.active, PROFILE, row.mean_ms, row.window_ms

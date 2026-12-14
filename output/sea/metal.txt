@@ -1,0 +1,29 @@
+Luma | Metal | Apple M3 Pro | 1920×1080
+Metal 1920×1080 · 1/60 s adım · 32 ısınma + 24 kare · her karede GPU beklenir
+Ayrı 4 GPU örneği · geçiş süreleri örtüşebilir · tüm kameralarda ayna kapalı
+Parlaklık farkı · x 640..1280 ve y 350..840 içinde standart sapma /255
+sea · su kapalı · ortalama 14.514 ms · p95 16.712 ms
+sea · su açık · ortalama 17.787 ms · p95 19.203 ms
+  Su yüzeyi · 4/4 kare · tahmin 3.325 ms · ham 10.095 ms
+  Deniz kıyı akışı · 4/4 kare · tahmin 0.129 ms · ham 0.129 ms
+sea · su açık eksi kapalı +3.273 ms · parlaklık farkı 36.389 · 32–56. kare farkı açık 21.025, kapalı 0.503
+shore · su kapalı · ortalama 15.651 ms · p95 17.052 ms
+shore · su açık · ortalama 19.061 ms · p95 20.665 ms
+  Su yüzeyi · 4/4 kare · tahmin 3.416 ms · ham 11.326 ms
+  Deniz kıyı akışı · 4/4 kare · tahmin 0.197 ms · ham 0.197 ms
+shore · su açık eksi kapalı +3.410 ms · parlaklık farkı 32.080 · 32–56. kare farkı açık 20.586, kapalı 0.936
+open · su kapalı · ortalama 10.790 ms · p95 12.374 ms
+open · su açık · ortalama 15.447 ms · p95 17.537 ms
+  Su yüzeyi · 4/4 kare · tahmin 3.802 ms · ham 9.311 ms
+  Deniz kıyı akışı · 4/4 kare · tahmin 0.118 ms · ham 0.118 ms
+open · su açık eksi kapalı +4.657 ms · parlaklık farkı 30.351 · 32–56. kare farkı açık 28.235, kapalı 0.188
+top · su kapalı · ortalama 11.224 ms · p95 13.411 ms
+top · su açık · ortalama 14.401 ms · p95 16.025 ms
+  Su yüzeyi · 4/4 kare · tahmin 1.897 ms · ham 9.444 ms
+  Deniz kıyı akışı · 4/4 kare · tahmin 0.154 ms · ham 0.154 ms
+top · su açık eksi kapalı +3.177 ms · parlaklık farkı 10.632 · 32–56. kare farkı açık 10.293, kapalı 0.578
+Üstten · rüzgâr ve dinamik gök kapalı · 11,4 s · merkezde 12 piksel · y 690 parlaklık aralığı 140.25–225.94 /255
+  Deniz kıyı akışı · 4/4 kare · tahmin 0.112 ms · ham 0.112 ms
+  Su yüzeyi · 4/4 kare · tahmin 1.929 ms · ham 9.183 ms
+  Deniz kıyı akışı · 4/4 kare · tahmin 0.257 ms · ham 0.257 ms
+Kamera gökyüzüne döndüğünde yüzey atlandı, kıyıya dönünce yeniden çizildi.

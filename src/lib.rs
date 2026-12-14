@@ -93,7 +93,7 @@ impl Engine {
             TextureFormat::Rgba8UnormSrgb
         };
         let environment = environment::Environment::new(&device, &queue)?;
-        let mut renderer = Renderer::new(&device, width, height, format, &environment);
+        let mut renderer = Renderer::new(&device, width, height, format, &environment, None);
         renderer.strict_assets = surface.is_none();
         let mut engine = Self {
             device,
@@ -166,8 +166,14 @@ impl Engine {
             let occlusion = self.occlusion();
             let time = self.renderer.clouds.seconds;
             let profiler = self.renderer.profiler.take();
-            self.renderer =
-                Renderer::new(&self.device, width, height, self.format, &self.environment);
+            self.renderer = Renderer::new(
+                &self.device,
+                width,
+                height,
+                self.format,
+                &self.environment,
+                Some(&mut self.renderer),
+            );
             self.renderer.profiler = profiler;
             self.reset_gpu_profile();
             self.renderer.probe_gi = self.probe_gi;

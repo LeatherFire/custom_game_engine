@@ -38,6 +38,7 @@ scenes![
     ("Çam sırtı", "P", "ridge"),
     ("Orman Gölü", "J", "lake"),
     ("Orman Nehri", "N", "river"),
+    ("Ege Koyu", "D", "sea"),
     ("Fener", "M", "lantern"),
 ];
 

@@ -1,0 +1,6 @@
+test renderer::sea_test::sea_preserves_dry_rocks_and_recedes_over_wet_sand ... Koy · 810 kare · 54 örnek · en büyük su derinliği 2.114 m · kuru kaya hücresi 2267
+Kıyı · karaya doğru debi 0.990 m²/s · denize doğru -0.433 m²/s · köpük 1.000 · kırılma 1.000 · eşzamanlı sıçrama en çok 1526
+Kum hücresi · suyla kaplanan 715 · yeniden açığa çıkan 290 · yavaşça kuruyan 274
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 115 filtered out; finished in 0.31s

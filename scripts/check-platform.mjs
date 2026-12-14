@@ -10,6 +10,11 @@ import { parseArgs, promisify } from 'node:util'
 import { serve } from './dev.mjs'
 
 const standard = ['main', 'lantern', 'nature', 'atelier']
+const waterViews = new Map([
+  ['lake', 'Göl · manzara 00 / su hizası 12 / sığ kıyı 36'],
+  ['river', 'Nehir · manzara 00 / su hizası 06 / akıntı 12 / kıyı 36'],
+  ['sea', 'Ege Koyu · manzara 00 / dalgalar 06 / tepeden 12 / ıslak kum 36'],
+])
 const phases = ['still', ...Array(12).fill('forward'), ...Array(12).fill('return'),
   ...Array(4).fill('pause'), 'cut', ...Array(7).fill('settle')]
 const execute = promisify(execFile)
@@ -78,7 +83,7 @@ export async function recordWeb(dir, scenes = standard) {
     const commands = values.map(Number)
     const camera = commands.slice(4)
     const pose = (scenes.includes('lake') && phase === 'cut') ||
-      (scenes.includes('river') && ['forward', 'return', 'cut'].includes(phase))
+      ((scenes.includes('river') || scenes.includes('sea')) && ['forward', 'return', 'cut'].includes(phase))
     if (+index !== i || phase !== phases[i] || values.length !== (pose ? 20 : 4) ||
         !commands.every(Number.isFinite) || (pose && (camera[0] !== 6 ||
           camera[15] !== 0 || commands.slice(0, 4).some(v => v !== 0)))) throw Error('Invalid camera path')
@@ -176,12 +181,9 @@ export function review(dir, scenes = standard) {
   const out = join(dir, 'review')
   // The archived comparison viewer has four fixed tabs. Water runs have
   // their own raw pairs, contact sheets and metrics, without that viewer.
-  if (scenes.includes('river')) {
-    console.log('Nehir · manzara 00 / su hizası 06 / akıntı 12 / kıyı 36 ·', join(dir, 'metrics.tsv'))
-    return
-  }
-  if (scenes.includes('lake')) {
-    console.log('Göl · manzara 00 / su hizası 12 / sığ kıyı 36 ·', join(dir, 'metrics.tsv'))
+  const water = waterViews.get(scenes[0])
+  if (water) {
+    console.log(water, '·', join(dir, 'metrics.tsv'))
     return
   }
   writeFileSync(join(out, 'frames.js'), 'const captures = ' + JSON.stringify(data) + '\n')
@@ -192,8 +194,8 @@ export function review(dir, scenes = standard) {
 async function main() {
   if (process.platform !== 'darwin') throw Error('Metal ölçümü için macOS gerekir.')
   const { values } = parseArgs({options: {scene: {type: 'string'}, 'no-build': {type: 'boolean'}}})
-  if (values.scene !== undefined && !['lake', 'river'].includes(values.scene)) {
-    throw Error('Seçenekler · [--scene lake|river] [--no-build]')
+  if (values.scene !== undefined && !waterViews.has(values.scene)) {
+    throw Error('Seçenekler · [--scene ' + [...waterViews.keys()].join('|') + '] [--no-build]')
   }
   const scenes = values.scene ? [values.scene] : standard
   const args = values.scene ? ['--' + values.scene] : []

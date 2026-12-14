@@ -222,7 +222,17 @@ fn material(v:Raster,front:bool,base:vec4f,dx:vec2f,dy:vec2f,curvature:f32) -> G
     }
     // Damp mineral surfaces just above the actual water line. Leave plants
     // and distant, unrelated ground at the same elevation untouched.
-    if any(frame.lake_axes!=vec4f(0.)) && mat.pbr.z<0. && metal<.1 {
+    if frame.sea.z>0. && mat.pbr.z<0. && metal<.1 && v.world.y<1.2 {
+        let coast=shore_at(v.world.xz);
+        let cover=coast.x-v.world.y;
+        let wash=coast.y*(1.-smoothstep(.018,.17,abs(cover)));
+        // The film drains quickly, while damp sand stays dark for longer.
+        let wet=smoothstep(.12,1.,wash);
+        let film=smoothstep(.76,1.,wash);
+        albedo*=1.-.42*wet;
+        rough=mix(rough,min(.19,rough),.47*wet+.53*film);
+        normal=normalize(mix(normal,n,film*.6));
+    } else if any(frame.lake_axes!=vec4f(0.)) && mat.pbr.z<0. && metal<.1 {
         let height=v.world.y-water_level(v.world.xz);
         if height>-.06 && height<.24 && inside_lake(v.world) {
             let rim=.065+.135*noise(v.world.xz*5.3+v.world.y);

@@ -52,7 +52,7 @@ fn current_detail(p:vec2f,dx:vec2f,dy:vec2f,t:f32,chop:f32,foam:f32)->vec3f {
 
 // March in world metres through the opaque, pre-water image. Reject the
 // bed, silhouettes with discontinuous depth and samples near the frame edge.
-fn river_reflection(p:vec3f,ray:vec3f,rough:f32)->vec3f {
+fn water_reflection(p:vec3f,ray:vec3f,rough:f32)->vec3f {
     let env=reflected_environment(p,ray,rough);
     let origin=frame.clip*vec4f(p,1.);
     let direction=frame.clip*vec4f(ray,0.);
@@ -75,7 +75,7 @@ fn river_reflection(p:vec3f,ray:vec3f,rough:f32)->vec3f {
             let tap=textureSampleLevel(lake_bed,linear_sampler,coord,0.);
             let at=p+ray*hi;
             let tol=.035+.012*h.w;
-            let above=at.y-water_level(at.xz);
+            let above=at.y-surface_height(at.xz);
             let valid=edge_fade(coord)*(1.-smoothstep(tol,tol*3.,abs(tap.w-h.w)))
                 *smoothstep(-.025,.04,above)*(1.-smoothstep(7.,10.3,hi));
             return mix(env,tap.rgb,valid);
@@ -122,7 +122,7 @@ fn river_reflection(p:vec3f,ray:vec3f,rough:f32)->vec3f {
     let reflected=reflect(-eye,n);
     var mirror=vec3f(0.);
     var mirror_z=depth;
-    if planar<1. {mirror=river_reflection(p,reflected,.07+chop*.16);}
+    if planar<1. {mirror=water_reflection(p,reflected,.07+chop*.16);}
     if planar>0. {
         mirror_z=textureLoad(lake_mirror,xy,0).w;
         let reach=max(0.,mirror_z-depth)*length(path)/depth;

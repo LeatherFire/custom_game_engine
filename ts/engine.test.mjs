@@ -21,7 +21,7 @@ test('generated game runs with no DOM or Node globals', async () => {
 test('each demo starts with a reset, survives reload and idles without per-object calls', async () => {
   const start = runInNewContext(await readFile('dist/game.js', 'utf8'))
   const scenes = new Set()
-  for (let slot = 0; slot < 15; slot++) {
+  for (let slot = 0; slot < 16; slot++) {
     const frame = start('{}', slot)
     const packet = frame(0)
     assert.equal(packet[0], 0)
@@ -29,8 +29,8 @@ test('each demo starts with a reset, survives reload and idles without per-objec
     assert.equal(frame(0).length, 0)
     assert.deepEqual(start(frame(), slot)(0), packet)
   }
-  assert.equal(scenes.size, 15)
-  assert.throws(() => start('{}', 15), /Invalid scene/)
+  assert.equal(scenes.size, 16)
+  assert.throws(() => start('{}', 16), /Invalid scene/)
 })
 
 async function demoModels(slot) {
@@ -87,6 +87,31 @@ test('forest river loads one sloping water mesh with velocity and foam attribute
   assert.equal(foam.normalized, true)
   assert.equal(flow.count, surface.count)
   assert.equal(foam.count, surface.count)
+})
+
+test('sea loads one bathymetry grid with submerged and dry cells', async () => {
+  const path = 'assets/nature/seabed.glb'
+  const models = await demoModels(15)
+  assert.equal(models.filter(model => model === path).length, 1)
+  const { type, body } = await resource('/' + path)
+  assert.equal(type, 'model/gltf-binary')
+  assert.equal(body.toString('ascii', 0, 4), 'glTF')
+  const gltf = JSON.parse(body.toString('utf8', 20, 20 + body.readUInt32LE(12)))
+  assert.ok(gltf.extensionsUsed.includes('LUMA_sea'))
+  const grids = gltf.nodes.filter(node => node.extensions?.LUMA_sea)
+  assert.equal(grids.length, 1)
+  const { primitives } = gltf.meshes[grids[0].mesh]
+  assert.equal(primitives.length, 1)
+  const [grid] = primitives
+  assert.equal(grid.mode, 0) // POINTS, never triangles in the opaque pass
+  assert.equal(grid.indices, undefined)
+  const position = gltf.accessors[grid.attributes.POSITION]
+  assert.equal(position.type, 'VEC3')
+  assert.equal(position.componentType, 5126)
+  assert.equal(position.count, 385 * 241)
+  assert.ok(position.min[1] < 0 && position.max[1] > 0)
+  assert.deepEqual([position.min[0], position.min[2]], [-24, -18])
+  assert.deepEqual([position.max[0], position.max[2]], [24, 12])
 })
 
 test('glass workshop loads a GLB with transmissive volume materials', async () => {

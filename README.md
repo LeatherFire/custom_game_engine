@@ -6,7 +6,7 @@ Luma bir çalışma adı. Rust ve wgpu ile yazılan motor, aynı TypeScript oyun
 
 ## Kaldığımız yerden devam
 
-[Native sahne paneli](#luma-editor), [Orman Gölü](#orman-gölü) ve [Orman Nehri](#orman-nehri) hazır. Sıradaki konu deniz kıyısı için teknik seçim. Tarayıcı oyun hedefi olarak kalacak. UE5 ve M1 doğrulamalarını daha sonra ele alacağız.
+[Native sahne paneli](#luma-editor), [Orman Gölü](#orman-gölü), [Orman Nehri](#orman-nehri) ve [Ege Koyu](#ege-koyu) hazır. Sıradaki konu açık okyanus için teknik seçim. Tarayıcı oyun hedefi olarak kalacak. UE5 ve M1 doğrulamalarını daha sonra ele alacağız.
 
 [İş ağacını](roadmap/index.html) yerel klasörde tarayıcıyla açın. Her işin kabul koşuluna, ön koşullarına ve varsa kanıtlarına gidebilirsiniz. **Yeni sohbette devam** düğmesi, o anki sıraya göre bir metin hazırlar. Aynı klasörde `npm run roadmap:next` de çalışır. GitHub üzerinden [yazılı planı](ROADMAP.md) okuyabilirsiniz.
 
@@ -65,9 +65,18 @@ Derlemeden sonra **output/Luma.app** dosyasını Finder'da çift tıklayın. Pak
 | **P** | [Çam sırtı](output/ridge.png) | [ridge.ts](game/ridge.ts) |
 | **J** | [Orman Gölü](output/lake/lake.png) | [lake.ts](game/lake.ts) |
 | **N** | [Orman Nehri](output/river/river.png) | [river.ts](game/river.ts) |
+| **D** | [Ege Koyu](output/sea/sea.png) | [sea.ts](game/sea.ts) |
 | **M** | [Fener](output/lantern.png) | [Yerleşik model görünümü](src/scene.rs) |
 
 Sürükleyerek veya sağ ve sol ok tuşlarıyla kamerayı döndürün. Tekerlekle yaklaşın. Sayı tuşları sahneyi başlangıç kamerasıyla açar. **M** ile fenerden önceki sahneye dönün. **Esc** Mac penceresini kapatır.
+
+## Ege Koyu
+
+[13 saniyelik Metal kaydı](output/sea/sea.mp4) · [Dalga önü](output/sea/break.png) · [Kıyı, WebGPU](output/sea/shore-webgpu.png) · [Editör](output/sea/editor.jpg) · [Ölçümler ve sınırlar](output/sea/README.md)
+
+**D** ile koya geçin. **W** rüzgârı durdurur. Açık denizden gelen dalgalar devam eder. Kıyıda suyun nerelere kadar ulaştığını ve ıslak kumun kurumasını izleyin. Geliştirme için `npm run editor -- --scene sea` çalıştırın. Tarayıcı için `npm run web` ardından [denizi](http://127.0.0.1:5173/?scene=sea) veya [kuru koyu](http://127.0.0.1:5173/?scene=sea&water=off) açın.
+
+[Koyun](game/sea.ts) tabanını veya sabit kayalarını değiştirince Node 25 ile `node scripts/sea-land.mjs` çalıştırın. Kum dokuları, taban ve yükseklik verileri aynı GLB’de taşınır. Dalga, akıntı, köpük ve kuruma GPU’da hesaplanır.
 
 ## Orman Nehri
 
@@ -391,6 +400,7 @@ cargo run --release --locked --example lake_culling
 cargo run --release --locked --example lake_culling -- --bench
 npm run test:platform -- --scene lake
 npm run test:platform -- --scene river
+npm run test:platform -- --scene sea
 cargo test --locked --all-targets
 cargo test --release --locked --lib -- --ignored --test-threads=1
 cargo run --release --locked --example wind_check

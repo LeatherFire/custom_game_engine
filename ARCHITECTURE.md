@@ -49,6 +49,25 @@ Bu çözüm mevcut görünürlük, rüzgâr sınırları ve malzeme kodunu geni�
 
 [Ölçümler, görüntüler ve sınırlamalar](output/river/README.md)
 
+## Ege Koyu
+
+[W04 için B](roadmap/SEA.md) seçildi. Açıkta aynı dalga fonksiyonu hem ufka doğru seyrekleşen ağı hem kıyı simülasyonunun girişini besler. Ayrı bir su kütüphanesi eklenmedi. [Sahne](game/sea.ts) ortak TypeScript model komutunu kullanır. Kare başına hücre veya damla aktarımı yoktur.
+
+### Yatak ve dalga hesabı
+
+- [Üretici](scripts/sea-land.mjs) gerçek zemin üçgenlerini ve sabit kaya kümelerini örnekler. [Okuyucu](src/mesh.rs) `LUMA_sea` uzantılı, dönüşümsüz, indekssiz `POINTS` düğümünü opak geometriye katmadan okur. Tek `POSITION` alanı, her satırda önce X artacak şekilde 385 × 241 noktadır. X aralığı −24…24 m, Z aralığı −18…12 m, adım 12,5 cm. Y taban yüksekliğidir. Kıyı +Z yönündedir. Deniz seviyesi sıfırdır. Sahnede tek su yüzeyi ve sabit dünya koordinatları desteklenir.
+- [GPU hesabı](src/shaders/surf.wgsl) su derinliği ve iki yatay debi bileşenini sonlu hacim yöntemiyle günceller. Hücre yüzünde yüksek olan taban kotu iki taraf için ortaktır. Sığ suda sürtünme artar. Köpük komşu hücreye aynı su akısıyla geçer. Yüzeyin sıkışması ve hıza bağlı kırılma göstergesi köpüğü besler. Kum hücresi suyla temasını saklar, çekilince ıslaklık zamanla azalır.
+- [Zamanlama](src/renderer/sea.rs) 1/120 s sabit adımları ikili gruplar hâlinde çalıştırır. Görüntü 60 Hz’in üzerindeyken bazı karelerde yeni fizik adımı gerekmez. Uzun bir duraklamadan sonra kare başına en çok 0,1 s ilerler. İki hücre tamponu yaklaşık 8,5 MiB tutar. Görüş yönü ve pencere boyutu akışı sıfırlamaz. Su kapatıldığında durum bırakılır.
+- Bu model görüntü için sınırlanmış bir yaklaşım. Taban −1,65 ile 3 m arasına, hız 2,72 m/s ile sınırlanır. 1,2 mm altındaki film kuru sayılır. Açık sınırda [gelen dalgaya](src/shaders/swell.wgsl) geçilir. Küçük damlalar su miktarına geri katılmaz. Hareketli kaya etkileşimi veya hassas hacim korunumu beklenmemeli.
+
+### Çizim ve C seçeneği
+
+[Deniz yüzeyi](src/shaders/sea.wgsl) dalga yüksekliğine göre yer değiştirir. Kuru sınırda komşu su yüksekliği gerçek kumun altına uzatılır. Gölün Fresnel ve kırılma hesabı, nehrin ekran yansıması kullanılır. Kamera deniz tabanını görmediğinde su sütununun derinliği renk hesabına yardımcı olur. Dalgalı yüzey için düz ayna çizilmez. Yansımada ekran dışı ayrıntılar kaybolabilir. Kamera su üstünde tutulur.
+
+[SeaCell](src/shaders/swell.wgsl) her noktanın debisini, tabanını, su derinliğini, köpüğünü, ıslaklığını, önceki yüksekliğini, kırılma şiddetini ve damla çıkış verisini saklar. Bugün damlalar bu veriden küçük yaylar çizerek yükselir. C seçilirse komşu kırılma noktaları birleştirilerek ayrı bir kıvrılan yüzey üretilebilir. Tek yükseklikli ağ kendi üzerine kapanamaz. Bu ek yüzey, birleşim ve suya geri çarpma davranışı henüz uygulanmadı.
+
+[Metal ve WebGPU görüntüleri, süreler ve testler](output/sea/README.md)
+
 ## Native sahne paneli
 
 [Editör](src/editor/mod.rs) yalnız macOS ve `editor` özelliği birlikte seçildiğinde derlenir. [Mac paketleyicisi](scripts/package-macos.mjs) uygulama adı, paket kimliği ve [lisans bildirimlerini](scripts/mac/Editor-Licenses.txt) oyuncudan ayırır. [Panel](src/editor/panel.rs) kendi önizleme JPEG’lerini içerir. Bunlar örnek sahnelerin sabit görüntüleridir. Kısayollar ve düğmeler aynı motor durumunu okur. Girdi panelde başlarsa kameraya gitmez. Kamera komutu sahnedeki son yazılmış pozu geri çağırır ve gerekiyorsa geçmişi sıfırlar. Script, oyun nesneleri ve hava saati korunur.
@@ -327,4 +346,4 @@ Güncel öncelikler, tamamlanma koşulları ve dış bağımlılıklar [yol hari
 
 Sabit yüzey listesinin ilk oluşturma maliyetini ve sonraki karelerdeki kazancı ayrı ölçün. [1080p orman turlarını](output/quality-check.txt) aynı güç koşullarında, arka plan yükünü kaydederek M3 Pro ve M1 üzerinde tekrarlayın. [Hareket testini](examples/motion_check.rs) eğik çizgiler ve saydam yüzeylerle genişletin. Işığın değişim hızını ve ilk yükleme sırasında kalan duraklamaları değerlendirin.
 
-MVP sonrasında göl ve nehir ayrı örnek sahnelerde çalışıyor. Deniz ve okyanusta değişen ölçeklerde dalgaları ve köpüğü ayrıca ele alacağız. Avludaki sabit havuz geometrisi bu çalışmayı kapsamıyor. Arazi, açık dünya akışı, fizik, animasyon ve ses ayrı aşamalardır. Ana kütüphane, TS API, mimari, GI, gölge tekniği veya kapsam değişiminden önce seçenekleri ve öneriyi proje sahibiyle değerlendirin.
+MVP sonrasında göl, nehir ve deniz kıyısı ayrı örnek sahnelerde çalışıyor. Açık okyanusta farklı ölçeklerdeki dalgaları ve ufku ayrıca ele alacağız. Avludaki sabit havuz geometrisi bu çalışmayı kapsamıyor. Arazi, açık dünya akışı, fizik, animasyon ve ses ayrı aşamalardır. Ana kütüphane, TS API, mimari, GI, gölge tekniği veya kapsam değişiminden önce seçenekleri ve öneriyi proje sahibiyle değerlendirin.

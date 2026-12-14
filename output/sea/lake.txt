@@ -1,0 +1,22 @@
+Luma | Metal | Apple M3 Pro | 1920×1080
+Metal 1920×1080 · sabit kamera · 1/60 s adım · 32 ısınma + 32 kare
+Profil kapalı, kare başına GPU beklemeli çizim. Ayrı GPU geçiş süreleri örtüşebilir.
+Göl · su kapalı · ortalama 21.233 ms · p95 24.812 ms
+  Göl geçişi sayısı 0 · 8 GPU örneği
+Göl · su açık · ortalama 25.560 ms · p95 28.341 ms
+  Su yansıma geometrisi · 8/8 kare · tahmin 7.661 ms · ham 7.661 ms
+  Su yansıma ışığı · 8/8 kare · tahmin 4.733 ms · ham 6.714 ms
+  Su yüzeyi · 8/8 kare · tahmin 0.972 ms · ham 11.400 ms
+  Göl geçişi sayısı 3 · 8 GPU örneği
+Göl · su açık, rüzgâr kapalı · ortalama 21.465 ms · p95 23.263 ms
+  Su yansıma geometrisi · 8/8 kare · tahmin 7.445 ms · ham 7.445 ms
+  Su yansıma ışığı · 8/8 kare · tahmin 1.731 ms · ham 4.916 ms
+  Su yüzeyi · 8/8 kare · tahmin 0.716 ms · ham 8.545 ms
+  Göl geçişi sayısı 3 · 8 GPU örneği
+Kadraj dışı · su açık · ortalama 14.706 ms · p95 16.367 ms
+  Göl geçişi sayısı 0 · 8 GPU örneği
+Kadraj dışı · su kapalı · ortalama 15.415 ms · p95 21.575 ms
+  Göl geçişi sayısı 0 · 8 GPU örneği
+Su açık eksi kapalı · göl +4.327 ms · kadraj dışı -0.710 ms
+Yansıma bölgesi · parlaklık farkının standart sapması /255 · su açık-kapalı 10.530
+32–64. kare farkı · rüzgâr açık 3.445 · kapalı 0.391

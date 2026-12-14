@@ -25,6 +25,7 @@ pub struct Mesh {
     /// Optional empty glTF node, retained once on the first material batch.
     pub lake: Option<Box<Mat4>>,
     pub river: Option<Box<RiverMesh>>,
+    pub sea: Option<std::sync::Arc<[f32]>>,
 }
 
 /// Baked in model coordinates, outside the opaque material batches.
@@ -615,6 +616,7 @@ pub fn load_document(
     let mut batches = BTreeMap::new();
     let mut lake = None;
     let mut river = None;
+    let mut sea = None;
     let mut pending: Vec<_> = scene.nodes().map(|n| (n, Mat4::IDENTITY)).collect();
     let mut visited = vec![false; document.nodes().len()];
     while let Some((node, parent)) = pending.pop() {
@@ -622,6 +624,37 @@ pub fn load_document(
             return Err("Repeated node in glTF scene graph".into());
         }
         let world = parent * Mat4::from_cols_array_2d(&node.transform().matrix());
+        if let Some(tag) = node.extension_value("LUMA_sea") {
+            if sea.is_some()
+                || !tag.is_object()
+                || world != Mat4::IDENTITY
+                || node.extension_value("LUMA_river").is_some()
+                || node.children().next().is_some()
+            {
+                return Err("Expected one LUMA_sea grid in world coordinates".into());
+            }
+            let mesh = node.mesh().ok_or("Missing LUMA_sea grid")?;
+            let mut parts = mesh.primitives();
+            let prim = parts.next().ok_or("Empty LUMA_sea grid")?;
+            let pos = prim
+                .get(&gltf::Semantic::Positions)
+                .ok_or("Missing seabed positions")?;
+            if parts.next().is_some()
+                || prim.mode() != gltf::mesh::Mode::Points
+                || prim.indices().is_some()
+                || pos.dimensions() != gltf::accessor::Dimensions::Vec3
+                || pos.data_type() != gltf::accessor::DataType::F32
+                || pos.normalized()
+            {
+                return Err("Expected one non-indexed float3 LUMA_sea point grid".into());
+            }
+            let points = prim
+                .reader(|b| Some(&buffers[b.index()]))
+                .read_positions()
+                .ok_or("Invalid LUMA_sea grid")?;
+            sea = Some(crate::renderer::sea::bed(points)?);
+            continue;
+        }
         if world.determinant() == 0. {
             continue;
         }
@@ -707,9 +740,15 @@ pub fn load_document(
         return Err("glTF scene has no visible mesh".into());
     }
     let mut meshes: Vec<_> = batches.into_values().collect();
-    if river.is_some() && lake.is_some() {
+    if [river.is_some(), lake.is_some(), sea.is_some()]
+        .into_iter()
+        .filter(|v| *v)
+        .count()
+        > 1
+    {
         return Err("Use only one water surface per model".into());
     }
+    meshes[0].sea = sea;
     meshes[0].river = river;
     meshes[0].lake = lake;
     Ok(meshes)

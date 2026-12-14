@@ -17,6 +17,7 @@ const BYTES: u64 = CAPACITY as u64 * QUERY_SIZE as u64;
 
 #[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd)]
 pub(crate) enum Stage {
+    Surf,
     Clouds,
     Atmosphere,
     NearShadow,
@@ -73,6 +74,7 @@ impl Stage {
 
     fn label(self) -> &'static str {
         match self {
+            Self::Surf => "Deniz kıyı akışı",
             Self::Clouds => "Bulutlar",
             Self::Atmosphere => "Atmosfer",
             Self::NearShadow => "Yakın gölge",

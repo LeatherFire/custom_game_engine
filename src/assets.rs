@@ -26,6 +26,7 @@ pub struct Assets {
 
 pub struct Geometry {
     pub lake: Option<Box<glam::Mat4>>,
+    pub sea: Option<std::sync::Arc<[f32]>>,
     pub river: Option<Box<crate::renderer::river::River>>,
     pub basin: Option<Box<crate::renderer::lake_view::Basin>>,
     pub lake_ranges: Option<Box<crate::renderer::lake_ranges::LakeRanges>>,
@@ -527,6 +528,7 @@ fn upload(
     );
     Ok(Geometry {
         lake: mesh.lake,
+        sea: mesh.sea,
         river: mesh
             .river
             .map(|surface| crate::renderer::river::River::upload(device, *surface))

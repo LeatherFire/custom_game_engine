@@ -1,5 +1,6 @@
 //! Three real-time camera moves, sampled at 60 Hz for a 30 fps RGBA stream.
-//! See output/lake/README.md for the encoding command. Pass --river for W03.
+//! See output/lake/README.md for the encoding command. Pass --river or --sea
+//! for the inland current or the Aegean shore, respectively.
 #[cfg(not(target_os = "macos"))]
 fn main() {
     eprintln!("Bu kayıt macOS ve Metal gerektirir.");
@@ -15,14 +16,31 @@ fn main() -> support::Result<()> {
     use support::{Capture, Record};
 
     let mut target = Capture::new(1920, 1080)?;
-    let river = match std::env::args().nth(1).as_deref() {
-        Some("--river") => true,
-        None => false,
-        _ => return Err("lake_clip [--river]".into()),
+    let scene_id = match std::env::args().nth(1).as_deref() {
+        Some("--sea") => 15,
+        Some("--river") => 14,
+        None => 13,
+        _ => return Err("lake_clip [--river|--sea]".into()),
     };
-    let scene = Script::with_scene(if river { 14 } else { 13 })?.frame(1. / 60., 0., [0.; 4])?;
+    let scene = Script::with_scene(scene_id)?.frame(1. / 60., 0., [0.; 4])?;
     let mut stream = std::io::stdout().lock();
-    let shots = if river {
+    let shots = if scene_id == 15 {
+        // Approach the break, follow a complete cycle from overhead, then
+        // look across the beach as the wash passes the rocks.
+        [
+            (5, None, [6., -2., -218., 0.]),
+            (
+                4,
+                Some([0., 9., 0.52, 0., 0.01, -0.35]),
+                [-19., -11., -145., 0.],
+            ),
+            (
+                4,
+                Some([1.22, 1.04, 1.17, -5.1, 0.01, -1.58]),
+                [9., -4., -134., 0.],
+            ),
+        ]
+    } else if scene_id == 14 {
         // Cross from the mirrored pool to the sloping reach. Then follow
         // the current around the rocks from overhead and from the bank.
         [
@@ -51,7 +69,12 @@ fn main() -> support::Result<()> {
         ]
     };
     for (seconds, camera, total) in shots {
-        let mut packet = scene.clone();
+        // Keep the live surf and wet sand running through camera cuts.
+        let mut packet = if scene_id == 15 && camera.is_some() {
+            Vec::new()
+        } else {
+            scene.clone()
+        };
         if let Some(pose) = camera {
             let mut cmd: Record = [0.; 16];
             cmd[0] = 6.;
