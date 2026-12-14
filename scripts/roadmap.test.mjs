@@ -63,3 +63,33 @@ test('roadmap rejects duplicate IDs, broken dependencies and unaudited completio
     assert.ok(result.stderr.includes(problem))
   }
 })
+
+test('voluntarily postponed evidence stays open without stopping the next design discussion', t => {
+  const f = fixture(t)
+  f.plan([{id:'A1', status:'deferred', input:'Özgün PNG'},
+    {id:'A2', status:'next', needs:['A1']}, {id:'W01', status:'next'}, {id:'UI01', status:'proposal'}])
+  assert.equal(f.run().status,0)
+  assert.match(f.markdown(),/0\/1 başarı ölçütü doğrulandı. 0\/4 iş tamamlandı/)
+  assert.match(f.markdown(),/Ön koşul bekliyor/)
+  assert.match(f.markdown(),/Sonraya bırakılan doğrulamalar/)
+  const text=f.run('--next').stdout
+  assert.match(text,/sıradaki iş W01/)
+  assert.match(text,/A1 .*erteledi/)
+  assert.doesNotMatch(text,/sıradaki iş A2|UI01|Özgün PNG/)
+})
+
+test('decisions are separate from the execution queue and gate later work', t => {
+  const f = fixture(t)
+  const choice = {id:'A1', status:'decision', check:'Kullanıcı onayını bekle.'}
+  const next = {id:'A2', status:'next', needs:['A1']}
+  f.plan([choice,next])
+  assert.match(f.run().stderr,/Karar belgesini ekle/)
+  const item = {...choice, files:['scripts/roadmap.mjs']}
+  f.plan([item,next])
+  assert.equal(f.run().status,0)
+  assert.match(f.run('--next').stdout,/Onay bekliyor · A1/)
+  assert.doesNotMatch(f.markdown(),/Şimdi uygulanabilir işler/)
+  f.plan([{...item,status:'done'},next])
+  assert.equal(f.run().status,0)
+  assert.match(f.run('--next').stdout,/sıradaki iş A2/)
+})

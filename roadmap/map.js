@@ -8,7 +8,7 @@ const narrow = matchMedia('(max-width: 760px)')
 const lower = x => x.toLocaleLowerCase('tr').replaceAll('ı','i')
 const matches = (t, value) => !value || value === t.status ||
   (value === 'open' && !['done','proposal'].includes(t.status))
-const symbol = {done:'✓', blocked:'!', next:'→', active:'◉', waiting:'◷', proposal:'○'}
+const symbol = {done:'✓', blocked:'!', deferred:'Ⅱ', decision:'◇', next:'→', active:'◉', waiting:'◷', proposal:'○'}
 function add(parent,tag,text,style) {
   const e = document.createElement(tag)
   if (style) e.className = style
@@ -62,6 +62,7 @@ function task(t) {
   add(head,'span',symbol[t.status]+' '+labels[t.status],'mark '+t.status)
   add(add(article,'h3'),'a',t.title).href='#'+t.id
   add(article,'p',t.check)
+  if (t.input) add(article,'p',t.input,'hint')
   if (t.needs?.length) refs(article,t.needs,'Ön koşullar')
   if (t.files?.length) {
     const files=add(article,'div','','refs')
@@ -88,15 +89,28 @@ function overview() {
     add(section,'p',t.check)
     const links=refs(section,queue.slice(0,1),'')
     button(links,'Uygulanabilir işler','available')
-  }else{
-    const blocked=tasks.filter(t=>t.status==='blocked')
+  }
+  for(const id of roadmap.decisions){
+    const item=find(id)
+    const section=add(panel,'section','','next-work decision')
+    add(section,'span',id+' · '+labels.decision,'status')
+    add(section,'h3',item.title)
+    add(section,'p',item.check)
+    const links=refs(section,[id],'')
+    const doc=add(links,'a','Teknik değerlendirmeyi aç')
+    doc.href='../'+item.files[0]
+    const next=tasks.filter(t=>t.status==='waiting' && t.needs?.includes(item.id))
+    for(const follow of next) button(links,'Sonra · '+follow.id+' '+follow.title,follow.id,'waiting')
+  }
+  for (const state of ['blocked','deferred']){
+    const blocked=tasks.filter(t=>t.status===state)
     if(blocked.length){
-      const section=add(panel,'section','','next-work')
-      add(section,'span','Devam etmek için gerekenler','status')
+      const section=add(panel,'section','','next-work '+state)
+      add(section,'span',state==='deferred'?'Sonraya bırakılan doğrulamalar':'Devam etmek için gerekenler','status')
       for(const item of blocked){
         const follow=tasks.filter(t=>t.status==='waiting' && t.needs?.includes(item.id))
         const row=add(section,'div','','refs')
-        button(row,item.id+' · '+item.title,item.id,'blocked')
+        button(row,item.id+' · '+item.title,item.id,state)
         for(const next of follow){
           add(row,'span','→')
           button(row,next.id+' · '+next.title,next.id,'waiting')

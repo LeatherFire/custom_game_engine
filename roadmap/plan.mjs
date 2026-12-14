@@ -47,14 +47,14 @@ export const groups = [
     done('D01', 'Three.js ile yan yana görüntü', 'Temel sahne, varsayılan ve elle aydınlatılmış Three.js WebGL örnekleriyle karşılaştırılır. Pah ve zemin farkı belgelenir.', 'reference/README.md output/compare.html output/playwright/comparison.png'),
     done('D02', 'UE5 çekim koşulları ve karşılaştırıcı', 'Kamera, nesne ve ışık tarifi, hizalama çizgileri, üçlü görünüm ve PNG’ye bağlı ayar kaydı doğrulandı. Çevrimdışı paket npm run reference:pack ile üretilir.', 'reference/UE5.md output/compare.html output/playwright/alignment.png output/alignment.js scripts/pack-reference.mjs scripts/reference.test.mjs'),
     {
-      ...next('D03', 'Eşleşen UE5 referans karesi', 'Gerçek UE5 karesinde kamera, ölçek ve güneşi kontrol et. Kayıt varsa PNG özetiyle eşleştir. Galerinin boyut kontrolü ve kılavuz tek başına yeterli değil. Eşleşen kare henüz yok.', ['D02'], 'blocked'),
+      ...next('D03', 'Eşleşen UE5 referans karesi', 'Gerçek UE5 karesinde kamera, ölçek ve güneşi kontrol et. Kayıt varsa PNG özetiyle eşleştir. Galerinin boyut kontrolü ve kılavuz tek başına yeterli değil. Eşleşen kare henüz yok.', ['D02'], 'deferred'),
       input: 'UE5’ten 1920 × 1080 PNG, sürüm ve çekim ayarları',
       files: ['reference/UE5.md', 'output/compare.html'],
     },
     next('D04', 'Sinematik kaliteyi görsel olarak değerlendir', 'Küp ve kürede Three.js, Luma ve UE5 karelerini yan yana incele. Temas, malzeme, ışık ve kenarlardaki açıkları kaydet. Kullanıcı her iki görsel hedefe ulaşıldığını doğrularsa kapat.', ['D01', 'D03']),
     done('D05', 'Tekrarlanabilir Metal hız testi', '1080p sabit çözünürlük, 32 ısınma, 180 ölçüm karesi, ortalama ve p95 kaydedilir.', 'src/main.rs output/benchmark.txt'),
     {
-      ...next('D06', 'M1 MacBook temel ölçümü', 'Gerçek M1 MacBook’ta npm run bench:pack ile hazırlanan paketi çalıştır. Quality 1920×1080 ve ölçüm paneli kapalıyken temel sahneyi, örnek GLB’yi ve ormanı ayrı ölç. Güç, yük, ortalama ve p95’i kaydet. Hazır rapor M3 Pro’ya ait.', ['D05'], 'blocked'),
+      ...next('D06', 'M1 MacBook temel ölçümü', 'Gerçek M1 MacBook’ta npm run bench:pack ile hazırlanan paketi çalıştır. Quality 1920×1080 ve ölçüm paneli kapalıyken temel sahneyi, örnek GLB’yi ve ormanı ayrı ölç. Güç, yük, ortalama ve p95’i kaydet. Hazır rapor M3 Pro’ya ait.', ['D05'], 'deferred'),
       input: 'Apple M1 MacBook’tan Luma.html veya olcum.tsv, örnek kontrol komutu npm run bench:review -- Luma.html',
       files: ['scripts/mac/pack-mac.mjs', 'scripts/mac/Kullanim.txt', 'scripts/mac/Measure.command', 'scripts/mac/review.mjs', 'output/mac-metal.html'],
     },
@@ -80,9 +80,18 @@ export const groups = [
     done('P06', 'Önceki ışık örneklerini güvenle kullanma', 'İki ekran geçmişi deneyi elendi. Sabit ortam kapanması haritasında yalnızca bütün filtre alanı doğrulanınca okumalar atlanıyor. P05 ve hız testleri geçti. Yoğun ormanda belirgin kazanç yok.', 'output/ambient-reuse.txt src/renderer/ambient.rs src/shaders/ambient_bounds.wgsl src/shaders/lighting.wgsl src/renderer/shadow_test.rs', ['P05']),
     done('P07', 'İlk model yükleme maliyeti', 'Altı sahnede motor önbelleği boşken ilk kare, ağaç kaydı ve sabit kareler ayrıldı. Ormanın ilk karesi M3 Pro’da 516 ms’den 316 ms’ye indi. İlk yükleme hâlâ duraklayabilir.', 'output/load-check.txt src/load.rs src/mesh.rs src/mips.rs examples/texture_check.rs', ['P02']),
     done('P08', 'Sürüm öncesi platform eşlemesi', 'Dört sahnede 148 Metal ve WebGPU çifti ölçüldü. Kamera düzeltmesiyle kanal farkı 3’ü aşan konum sayısı 110.736’dan 2.730’a indi. Ufuk düzeltmesinden sonra 5.230 ve 3.031 ölçüldü. Ormanda kamera kesmesinde değişkenlik var.', 'output/platform/index.html output/platform/report.txt output/platform/camera.tsv output/platform/metrics.tsv output/platform/horizon-repeat.tsv output/platform/frames.js scripts/check-platform.mjs examples/platform_check.rs src/scene.rs', ['P05']),
+    done('P09', 'Yoğun ormanda kamera ve gölge filtresi', 'M3 Pro’da altışar turda 1080p orman ortalaması 46,0 → 48,6 FPS. Kamera için %16,56 daha az bitki üçgeni, 16 kare boyunca eşleşen kamera ve gölge derinlikleri. 60 FPS hedefi açık.', 'output/forest-performance.md output/forest-timing.tsv output/forest-frames.tsv output/nature.png output/playwright/nature.png src/renderer/tree_ranges.rs src/renderer/shadow_test.rs src/shaders/lighting.wgsl', ['F08','P02','P08']),
+  ] },
+  { id: 'UI', scope: 'future', parallel: true, title: 'Arayüz ve sahne araçları', items: [
+    {
+      ...next('UI01', 'Geliştirici için sahne paneli', 'Mac ve web için ortak panelde sahne seçimi, kamera sıfırlama, rüzgâr, sis, bulutlar ve FPS yer alsın. Öneri A seçeneğindeki egui ve wgpu 26 uyumlu çizici. Önce roadmap/UI.md dosyasını oku ve kütüphane onayını bekle. Panelden sonra göl ve kıyıya geç.', ['P09'], 'decision'),
+      files: ['roadmap/UI.md'],
+    },
+    idea('UI02', 'Oyuncu için menü ve göstergeler', 'İlk oynanabilir örnekten önce menü, metin, gösterge, ölçekleme ve girdi odağını Mac ve web üzerinde sına. TypeScript arayüzü için önce onay al.'),
+    idea('UI03', 'Sahne editörü', 'Arazi ve nesne yerleştirme aşamasında seçim, dönüşüm, geri alma ve kaydetmeyi tasarla. TypeScript dosyalarındaki kullanıcı değişikliklerini koru.'),
   ] },
   { id: 'WATER', scope: 'future', title: 'Özel su sistemi', items: [
-    idea('W01', 'Su için ayrı teknik tasarım', 'MVP sonrasında ölçek, yansıma, kırılma, kıyı, köpük ve bütçe alternatiflerini birlikte kararlaştır. Sabit havuz bu işi kapatmaz.'),
+    next('W01', 'Su sistemi için tasarım kararı', 'Önce göl ve kıyı için yansıma, kırılma, sığlık ve performans seçeneklerini sun. Ortak su yüzeyinin nehir, deniz ve okyanusa nasıl genişleyeceğini konuş. Uygulamadan önce onay al.', ['UI01']),
     idea('W02', 'Göl ve kıyı', 'Sakin suda küçük dalgaları, sığlığı, kıyı temasını ve manzara yansımasını bir göl sahnesinde göster.', ['W01']),
     idea('W03', 'Nehir', 'Yönlü akış, kıvrım, akıntı hızı ve kayaların etrafında köpüğü ayrı bir sahnede göster.', ['W01']),
     idea('W04', 'Deniz', 'Kıyıya yaklaşan dalgalar, köpük şeridi ve derinliğe bağlı rengi deniz sahnesinde incele.', ['W01']),
@@ -122,4 +131,4 @@ export const goals = [
   { title: 'Bir glTF modeli aynı kalite hattında', needs: ['M01','M02','M03'], note: 'Değiştirilmemiş fener örneği. Statik glTF alt kümesi sınandı.' },
   { title: 'M1 MacBook’ta 1080p ve 60 FPS', needs: ['D06','D07'], note: 'M3 Pro ölçümü ayrı tutulur. Yoğun ormanda M1 için 60 FPS sözü vermek erken.' },
 ]
-export const priority = []
+export const priority = ['UI01','W01']

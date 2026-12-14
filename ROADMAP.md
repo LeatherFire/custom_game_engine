@@ -4,17 +4,22 @@
 
 Küp, küre, zemin ve güneş ilk karede sinematik görünsün. Kaliteli bir glTF modeli ek ayar istemesin. Aynı sade TypeScript kodunu önce Mac’te, sonra tarayıcıda çalıştır.
 
-**2/4 başarı ölçütü doğrulandı. 47/69 iş tamamlandı.** 2026-12-14
+**2/4 başarı ölçütü doğrulandı. 48/73 iş tamamlandı.** 2026-12-14
 
-MVP **30/34** · Destekleyici işler **17/17** · MVP sonrası öneriler **0/18**
+MVP **30/34** · Destekleyici işler **18/18** · MVP sonrası **0/21**
 
 Sayılar kayıtlı sonuçları gösterir. İş yükleri farklıdır. Kapsam büyüdükçe toplam değişir. Bir test koşusu ayrı bir iş sayılmaz.
 
 ## Sıradaki iş
 
-Açık kabul ölçütlerini kontrol et. D03 (UE5’ten 1920 × 1080 PNG, sürüm ve çekim ayarları) ve D06 (Apple M1 MacBook’tan Luma.html veya olcum.tsv, örnek kontrol komutu npm run bench:review -- Luma.html) için yeni kanıt olup olmadığına bak. Eksik ölçütleri açık tut. Sonraki aşamayı önce kullanıcıyla tartış.
+Onay bekliyor · UI01 · Geliştirici için sahne paneli. Mac ve web için ortak panelde sahne seçimi, kamera sıfırlama, rüzgâr, sis, bulutlar ve FPS yer alsın. Öneri A seçeneğindeki egui ve wgpu 26 uyumlu çizici. Önce roadmap/UI.md dosyasını oku ve kütüphane onayını bekle. Panelden sonra göl ve kıyıya geç.
 
-Dış kaynak bekleyen işler · D03 Eşleşen UE5 referans karesi · D06 M1 MacBook temel ölçümü
+[UI01 · Geliştirici için sahne paneli](roadmap/UI.md)
+
+**Sonraya bırakılan doğrulamalar**
+
+- D03 · UE5’ten 1920 × 1080 PNG, sürüm ve çekim ayarları
+- D06 · Apple M1 MacBook’tan Luma.html veya olcum.tsv, örnek kontrol komutu npm run bench:review -- Luma.html
 
 ## Dört başarı ölçütü
 
@@ -25,7 +30,7 @@ Dış kaynak bekleyen işler · D03 Eşleşen UE5 referans karesi · D06 M1 MacB
 
 ## Yeni sohbette devam
 
-> Luma projesinde devam edelim. AGENTS.md ve ROADMAP.md dosyalarını oku, git durumunu ve npm run roadmap:next çıktısını kontrol et. Eski bir devam metniyle güncel kayıt çelişirse güncel sırayı izle. Açık kabul ölçütlerini kontrol et. D03 (UE5’ten 1920 × 1080 PNG, sürüm ve çekim ayarları) ve D06 (Apple M1 MacBook’tan Luma.html veya olcum.tsv, örnek kontrol komutu npm run bench:review -- Luma.html) için yeni kanıt olup olmadığına bak. Eksik ölçütleri açık tut. Sonraki aşamayı önce kullanıcıyla tartış. Kaliteyi koru. Kapsam, mimari, ana kütüphane, TS API, GI veya gölge tekniği değişirse önce seçenek sun ve onayımı bekle. Test sonuçlarını ve sıradaki adımı yol haritasına işle.
+> Luma projesinde devam edelim. AGENTS.md ve ROADMAP.md dosyalarını oku, git durumunu ve npm run roadmap:next çıktısını kontrol et. Eski bir devam metniyle güncel kayıt çelişirse güncel sırayı izle. Onay bekliyor · UI01 · Geliştirici için sahne paneli. Mac ve web için ortak panelde sahne seçimi, kamera sıfırlama, rüzgâr, sis, bulutlar ve FPS yer alsın. Öneri A seçeneğindeki egui ve wgpu 26 uyumlu çizici. Önce roadmap/UI.md dosyasını oku ve kütüphane onayını bekle. Panelden sonra göl ve kıyıya geç. Kullanıcı D03 (Eşleşen UE5 referans karesi) ve D06 (M1 MacBook temel ölçümü) işlerini erteledi. Yeni kanıt veya yönlendirme gelene kadar bu işleri açık tut ve sıradaki işe devam et. Kaliteyi koru. Kapsam, mimari, ana kütüphane, TS API, GI veya gölge tekniği değişirse önce seçenek sun ve onayımı bekle. Test sonuçlarını ve sıradaki adımı yol haritasına işle.
 
 Aynı proje klasörünü aç. Bu dosya [plan.mjs](roadmap/plan.mjs) üzerinden üretilir. Düzenlemelerden sonra `npm run roadmap` ve `npm run check` çalıştır.
 
@@ -40,10 +45,11 @@ flowchart LR
   mvp --> LENS["Kamera ve görüntü kararlılığı · 5/5"]
   mvp --> PBR["Malzemeler ve modeller · 5/5"]
   mvp --> PROOF["Görsel kabul ve 60 FPS · 3/7"]
-  Luma --> support["Destekleyici işler · 17/17"]
+  Luma --> support["Destekleyici işler · 18/18"]
   support --> FOREST["Bitkiler ve uzak sahne · 9/9"]
-  support --> PERF["Hız ve kalite kontrolleri · 8/8"]
-  Luma --> future["MVP sonrası öneriler · 0/18"]
+  support --> PERF["Hız ve kalite kontrolleri · 9/9"]
+  Luma --> future["MVP sonrası · 0/21"]
+  future --> UI["Arayüz ve sahne araçları · 0/3"]
   future --> WATER["Özel su sistemi · 0/6"]
   WATER --> LAND["Prosedürel arazi · 0/2"]
   LAND --> WORLD["Büyük sahne ve açık dünya · 0/3"]
@@ -103,10 +109,10 @@ MVP sonrası oklar görüşme sırasını gösterir. Teknik bağımlılıklar il
 
 - [x] **D01 Three.js ile yan yana görüntü** · Temel sahne, varsayılan ve elle aydınlatılmış Three.js WebGL örnekleriyle karşılaştırılır. Pah ve zemin farkı belgelenir. [README.md](reference/README.md) · [compare.html](output/compare.html) · [comparison.png](output/playwright/comparison.png)
 - [x] **D02 UE5 çekim koşulları ve karşılaştırıcı** · Kamera, nesne ve ışık tarifi, hizalama çizgileri, üçlü görünüm ve PNG’ye bağlı ayar kaydı doğrulandı. Çevrimdışı paket npm run reference:pack ile üretilir. [UE5.md](reference/UE5.md) · [compare.html](output/compare.html) · [alignment.png](output/playwright/alignment.png) · [alignment.js](output/alignment.js) · [pack-reference.mjs](scripts/pack-reference.mjs) · [reference.test.mjs](scripts/reference.test.mjs)
-- [ ] **D03 Eşleşen UE5 referans karesi** · Dış kaynak bekliyor · Gerçek UE5 karesinde kamera, ölçek ve güneşi kontrol et. Kayıt varsa PNG özetiyle eşleştir. Galerinin boyut kontrolü ve kılavuz tek başına yeterli değil. Eşleşen kare henüz yok. Ön koşullar D02. [UE5.md](reference/UE5.md) · [compare.html](output/compare.html)
+- [ ] **D03 Eşleşen UE5 referans karesi** · Sonraya bırakıldı · Gerçek UE5 karesinde kamera, ölçek ve güneşi kontrol et. Kayıt varsa PNG özetiyle eşleştir. Galerinin boyut kontrolü ve kılavuz tek başına yeterli değil. Eşleşen kare henüz yok. Ön koşullar D02. [UE5.md](reference/UE5.md) · [compare.html](output/compare.html)
 - [ ] **D04 Sinematik kaliteyi görsel olarak değerlendir** · Ön koşul bekliyor · Küp ve kürede Three.js, Luma ve UE5 karelerini yan yana incele. Temas, malzeme, ışık ve kenarlardaki açıkları kaydet. Kullanıcı her iki görsel hedefe ulaşıldığını doğrularsa kapat. Ön koşullar D01, D03.
 - [x] **D05 Tekrarlanabilir Metal hız testi** · 1080p sabit çözünürlük, 32 ısınma, 180 ölçüm karesi, ortalama ve p95 kaydedilir. [main.rs](src/main.rs) · [benchmark.txt](output/benchmark.txt)
-- [ ] **D06 M1 MacBook temel ölçümü** · Dış kaynak bekliyor · Gerçek M1 MacBook’ta npm run bench:pack ile hazırlanan paketi çalıştır. Quality 1920×1080 ve ölçüm paneli kapalıyken temel sahneyi, örnek GLB’yi ve ormanı ayrı ölç. Güç, yük, ortalama ve p95’i kaydet. Hazır rapor M3 Pro’ya ait. Ön koşullar D05. [pack-mac.mjs](scripts/mac/pack-mac.mjs) · [Kullanim.txt](scripts/mac/Kullanim.txt) · [Measure.command](scripts/mac/Measure.command) · [review.mjs](scripts/mac/review.mjs) · [mac-metal.html](output/mac-metal.html)
+- [ ] **D06 M1 MacBook temel ölçümü** · Sonraya bırakıldı · Gerçek M1 MacBook’ta npm run bench:pack ile hazırlanan paketi çalıştır. Quality 1920×1080 ve ölçüm paneli kapalıyken temel sahneyi, örnek GLB’yi ve ormanı ayrı ölç. Güç, yük, ortalama ve p95’i kaydet. Hazır rapor M3 Pro’ya ait. Ön koşullar D05. [pack-mac.mjs](scripts/mac/pack-mac.mjs) · [Kullanim.txt](scripts/mac/Kullanim.txt) · [Measure.command](scripts/mac/Measure.command) · [review.mjs](scripts/mac/review.mjs) · [mac-metal.html](output/mac-metal.html)
 - [ ] **D07 M1’de 60 FPS hedefini karara bağla** · Ön koşul bekliyor · Öncelikle temel sahnenin 16,67 ms bütçesini doğrula. Model ve yoğun sahneleri ayrı raporla. Temel sahne 60 FPS altında kalırsa açığı kaydet ve işi açık tut. Ön koşullar D06.
 
 ## Destekleyici işler
@@ -123,7 +129,7 @@ MVP sonrası oklar görüşme sırasını gösterir. Teknik bağımlılıklar il
 - [x] **F08 Çok uzak ağaçlarda impostor** · Uzak çamlar çok açılı görünümlere kademeli geçer. Işık ve rüzgâr korunur. [impostor.rs](src/renderer/impostor.rs) · [impostors.txt](output/impostors.txt)
 - [x] **F09 Görünmeyen nesneleri eleme** · Arazi veya duvarla tamamen kapanan nesneler için eşlenmiş kamera derinliği sınanır. [occlusion.rs](src/renderer/occlusion.rs) · [terrain.rs](src/renderer/terrain.rs) · [occlusion.txt](output/occlusion.txt)
 
-### Hız ve kalite kontrolleri · 8/8
+### Hız ve kalite kontrolleri · 9/9
 
 - [x] **P01 Sabit GI yüzeylerini yeniden kullanma** · Güneş hareketinde saklanan örnekler tam yüzey kaydıyla karşılaştırılır. [samples.rs](src/probes/samples.rs) · [gi-reuse-check.txt](output/gi-reuse-check.txt)
 - [x] **P02 GPU zaman ölçümü** · H tuşu, WebGPU paneli ve Metal aşama raporu hazırdır. Ölçüm desteklenmediğinde uygulama çalışır. [profile.rs](src/profile.rs) · [gpu-profile.html](output/gpu-profile.html) · [gpu-profile.png](output/playwright/gpu-profile.png)
@@ -133,12 +139,19 @@ MVP sonrası oklar görüşme sırasını gösterir. Teknik bağımlılıklar il
 - [x] **P06 Önceki ışık örneklerini güvenle kullanma** · İki ekran geçmişi deneyi elendi. Sabit ortam kapanması haritasında yalnızca bütün filtre alanı doğrulanınca okumalar atlanıyor. P05 ve hız testleri geçti. Yoğun ormanda belirgin kazanç yok. Ön koşullar P05. [ambient-reuse.txt](output/ambient-reuse.txt) · [ambient.rs](src/renderer/ambient.rs) · [ambient_bounds.wgsl](src/shaders/ambient_bounds.wgsl) · [lighting.wgsl](src/shaders/lighting.wgsl) · [shadow_test.rs](src/renderer/shadow_test.rs)
 - [x] **P07 İlk model yükleme maliyeti** · Altı sahnede motor önbelleği boşken ilk kare, ağaç kaydı ve sabit kareler ayrıldı. Ormanın ilk karesi M3 Pro’da 516 ms’den 316 ms’ye indi. İlk yükleme hâlâ duraklayabilir. Ön koşullar P02. [load-check.txt](output/load-check.txt) · [load.rs](src/load.rs) · [mesh.rs](src/mesh.rs) · [mips.rs](src/mips.rs) · [texture_check.rs](examples/texture_check.rs)
 - [x] **P08 Sürüm öncesi platform eşlemesi** · Dört sahnede 148 Metal ve WebGPU çifti ölçüldü. Kamera düzeltmesiyle kanal farkı 3’ü aşan konum sayısı 110.736’dan 2.730’a indi. Ufuk düzeltmesinden sonra 5.230 ve 3.031 ölçüldü. Ormanda kamera kesmesinde değişkenlik var. Ön koşullar P05. [index.html](output/platform/index.html) · [report.txt](output/platform/report.txt) · [camera.tsv](output/platform/camera.tsv) · [metrics.tsv](output/platform/metrics.tsv) · [horizon-repeat.tsv](output/platform/horizon-repeat.tsv) · [frames.js](output/platform/frames.js) · [check-platform.mjs](scripts/check-platform.mjs) · [platform_check.rs](examples/platform_check.rs) · [scene.rs](src/scene.rs)
+- [x] **P09 Yoğun ormanda kamera ve gölge filtresi** · M3 Pro’da altışar turda 1080p orman ortalaması 46,0 → 48,6 FPS. Kamera için %16,56 daha az bitki üçgeni, 16 kare boyunca eşleşen kamera ve gölge derinlikleri. 60 FPS hedefi açık. Ön koşullar F08, P02, P08. [forest-performance.md](output/forest-performance.md) · [forest-timing.tsv](output/forest-timing.tsv) · [forest-frames.tsv](output/forest-frames.tsv) · [nature.png](output/nature.png) · [nature.png](output/playwright/nature.png) · [tree_ranges.rs](src/renderer/tree_ranges.rs) · [shadow_test.rs](src/renderer/shadow_test.rs) · [lighting.wgsl](src/shaders/lighting.wgsl)
 
-## MVP sonrası öneriler
+## MVP sonrası
+
+### Arayüz ve sahne araçları · 0/3
+
+- [ ] **UI01 Geliştirici için sahne paneli** · Onay bekliyor · Mac ve web için ortak panelde sahne seçimi, kamera sıfırlama, rüzgâr, sis, bulutlar ve FPS yer alsın. Öneri A seçeneğindeki egui ve wgpu 26 uyumlu çizici. Önce roadmap/UI.md dosyasını oku ve kütüphane onayını bekle. Panelden sonra göl ve kıyıya geç. Ön koşullar P09. [UI.md](roadmap/UI.md)
+- [ ] **UI02 Oyuncu için menü ve göstergeler** · Öneri · İlk oynanabilir örnekten önce menü, metin, gösterge, ölçekleme ve girdi odağını Mac ve web üzerinde sına. TypeScript arayüzü için önce onay al.
+- [ ] **UI03 Sahne editörü** · Öneri · Arazi ve nesne yerleştirme aşamasında seçim, dönüşüm, geri alma ve kaydetmeyi tasarla. TypeScript dosyalarındaki kullanıcı değişikliklerini koru.
 
 ### Özel su sistemi · 0/6
 
-- [ ] **W01 Su için ayrı teknik tasarım** · Öneri · MVP sonrasında ölçek, yansıma, kırılma, kıyı, köpük ve bütçe alternatiflerini birlikte kararlaştır. Sabit havuz bu işi kapatmaz.
+- [ ] **W01 Su sistemi için tasarım kararı** · Ön koşul bekliyor · Önce göl ve kıyı için yansıma, kırılma, sığlık ve performans seçeneklerini sun. Ortak su yüzeyinin nehir, deniz ve okyanusa nasıl genişleyeceğini konuş. Uygulamadan önce onay al. Ön koşullar UI01.
 - [ ] **W02 Göl ve kıyı** · Öneri · Sakin suda küçük dalgaları, sığlığı, kıyı temasını ve manzara yansımasını bir göl sahnesinde göster. Ön koşullar W01.
 - [ ] **W03 Nehir** · Öneri · Yönlü akış, kıvrım, akıntı hızı ve kayaların etrafında köpüğü ayrı bir sahnede göster. Ön koşullar W01.
 - [ ] **W04 Deniz** · Öneri · Kıyıya yaklaşan dalgalar, köpük şeridi ve derinliğe bağlı rengi deniz sahnesinde incele. Ön koşullar W01.

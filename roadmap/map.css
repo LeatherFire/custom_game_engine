@@ -26,8 +26,8 @@ a{color:var(--accent);text-underline-offset:3px}
 #ruler{display:flex;gap:2px;height:12px;margin:20px 0 6px}
 #ruler i{background:#b4c9d3;flex:1;border-radius:1px}
 #ruler i.done{background:var(--green)}
-#ruler i.blocked{background:#bb751b}
-#ruler i.next,#ruler i.active{background:var(--accent)}
+#ruler i.blocked,#ruler i.deferred{background:#bb751b}
+#ruler i.next,#ruler i.active,#ruler i.decision{background:var(--accent)}
 #ruler i.proposal{background:transparent;border:1px solid #99afba}
 #ruler .gap{margin-left:6px}
 #summary{flex-wrap:wrap;gap:4px 20px;font-size:14px}
@@ -55,6 +55,8 @@ nav button[aria-pressed="true"]{font-weight:700}
 .next-work p,article p{margin-top:6px;color:#405968}
 .next-work h3{margin-top:6px;font-size:20px}
 .next-work .status{color:var(--accent)}
+.next-work.deferred{background:#faf6ee;border-color:#c08d43}
+.next-work.deferred .status{color:var(--gold)}
 .next-work .required-input{font-size:14px;margin:4px 0 14px 2px}
 .next-work .required-input:last-child{margin-bottom:0}
 article{padding:16px 0;border-top:1px solid var(--line)}
@@ -63,8 +65,8 @@ article:target{background:#eef7fc}
 .status{font-size:13px;font-weight:600}
 .mark{font-weight:650;white-space:nowrap}
 .mark.done{color:var(--green)}
-.mark.blocked,.mark.waiting{color:var(--gold)}
-.mark.active,.mark.next{color:var(--accent)}
+.mark.blocked,.mark.deferred,.mark.waiting{color:var(--gold)}
+.mark.active,.mark.next,.mark.decision{color:var(--accent)}
 .mark.proposal{color:var(--muted)}
 .refs{flex-wrap:wrap;margin-top:10px;gap:6px 12px;font-size:13px}
 .refs a,.refs button{font-weight:600}
