@@ -12,9 +12,9 @@ Sayılar kayıtlı sonuçları gösterir. İş yükleri farklıdır. Kapsam büy
 
 ## Sıradaki iş
 
-W01 · Su sistemi için tasarım kararı. Önce göl ve kıyı için yansıma, kırılma, sığlık ve performans seçeneklerini sun. Ortak su yüzeyinin nehir, deniz ve okyanusa nasıl genişleyeceğini konuş. Uygulamadan önce onay al.
+Onay bekliyor · W01 · Göl ve kıyı için tasarım kararı. roadmap/WATER.md içindeki üç seçeneği incele. Öneri C, göle özel aynalanmış kamera ve gerçek derinliğe göre sığlık. W02 uygulamasından önce kullanıcının seçimini bekle.
 
-Şimdi uygulanabilir işler öncelik sırasıyla W01.
+[W01 · Göl ve kıyı için tasarım kararı](roadmap/WATER.md)
 
 **Sonraya bırakılan doğrulamalar**
 
@@ -30,7 +30,7 @@ W01 · Su sistemi için tasarım kararı. Önce göl ve kıyı için yansıma, k
 
 ## Yeni sohbette devam
 
-> Luma projesinde devam edelim. AGENTS.md ve ROADMAP.md dosyalarını oku, git durumunu ve npm run roadmap:next çıktısını kontrol et. Eski bir devam metniyle güncel kayıt çelişirse güncel sırayı izle. Bu kayıt hazırlanırken sıradaki iş W01 · Su sistemi için tasarım kararı. Önce göl ve kıyı için yansıma, kırılma, sığlık ve performans seçeneklerini sun. Ortak su yüzeyinin nehir, deniz ve okyanusa nasıl genişleyeceğini konuş. Uygulamadan önce onay al. Kullanıcı D03 (Eşleşen UE5 referans karesi) ve D06 (M1 MacBook temel ölçümü) işlerini erteledi. Yeni kanıt veya yönlendirme gelene kadar bu işleri açık tut ve sıradaki işe devam et. Kaliteyi koru. Kapsam, mimari, ana kütüphane, TS API, GI veya gölge tekniği değişirse önce seçenek sun ve onayımı bekle. Test sonuçlarını ve sıradaki adımı yol haritasına işle.
+> Luma projesinde devam edelim. AGENTS.md ve ROADMAP.md dosyalarını oku, git durumunu ve npm run roadmap:next çıktısını kontrol et. Eski bir devam metniyle güncel kayıt çelişirse güncel sırayı izle. Onay bekliyor · W01 · Göl ve kıyı için tasarım kararı. roadmap/WATER.md içindeki üç seçeneği incele. Öneri C, göle özel aynalanmış kamera ve gerçek derinliğe göre sığlık. W02 uygulamasından önce kullanıcının seçimini bekle. Kullanıcı D03 (Eşleşen UE5 referans karesi) ve D06 (M1 MacBook temel ölçümü) işlerini erteledi. Yeni kanıt veya yönlendirme gelene kadar bu işleri açık tut ve sıradaki işe devam et. Kaliteyi koru. Kapsam, mimari, ana kütüphane, TS API, GI veya gölge tekniği değişirse önce seçenek sun ve onayımı bekle. Test sonuçlarını ve sıradaki adımı yol haritasına işle.
 
 Aynı proje klasörünü aç. Bu dosya [plan.mjs](roadmap/plan.mjs) üzerinden üretilir. Düzenlemelerden sonra `npm run roadmap` ve `npm run check` çalıştır.
 
@@ -151,8 +151,8 @@ MVP sonrası oklar görüşme sırasını gösterir. Teknik bağımlılıklar il
 
 ### Özel su sistemi · 0/6
 
-- [ ] **W01 Su sistemi için tasarım kararı** · Hazır · Önce göl ve kıyı için yansıma, kırılma, sığlık ve performans seçeneklerini sun. Ortak su yüzeyinin nehir, deniz ve okyanusa nasıl genişleyeceğini konuş. Uygulamadan önce onay al. Ön koşullar UI01.
-- [ ] **W02 Göl ve kıyı** · Öneri · Sakin suda küçük dalgaları, sığlığı, kıyı temasını ve manzara yansımasını bir göl sahnesinde göster. Ön koşullar W01.
+- [ ] **W01 Göl ve kıyı için tasarım kararı** · Onay bekliyor · roadmap/WATER.md içindeki üç seçeneği incele. Öneri C, göle özel aynalanmış kamera ve gerçek derinliğe göre sığlık. W02 uygulamasından önce kullanıcının seçimini bekle. Ön koşullar UI01. [WATER.md](roadmap/WATER.md)
+- [ ] **W02 Göl ve kıyı** · Ön koşul bekliyor · Onaylanan yöntemle küçük dalgaları, sığlığı, kıyı temasını ve manzara yansımasını göster. Metal ve WebGPU’da hareketli kamerayla görüntüyü ve ek kare maliyetini karşılaştır. Ön koşullar W01.
 - [ ] **W03 Nehir** · Öneri · Yönlü akış, kıvrım, akıntı hızı ve kayaların etrafında köpüğü ayrı bir sahnede göster. Ön koşullar W01.
 - [ ] **W04 Deniz** · Öneri · Kıyıya yaklaşan dalgalar, köpük şeridi ve derinliğe bağlı rengi deniz sahnesinde incele. Ön koşullar W01.
 - [ ] **W05 Okyanus** · Öneri · Ufka kadar çok ölçekli dalgalar, uzak ayrıntı ve güneş parıltısını hareketli kamerada değerlendir. Ön koşullar W01.

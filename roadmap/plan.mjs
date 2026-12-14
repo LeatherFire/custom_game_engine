@@ -88,8 +88,11 @@ export const groups = [
     idea('UI03', 'Native sahne editörü', 'Arazi ve nesne yerleştirme aşamasında masaüstü editöründe seçim, dönüşüm, geri alma ve kaydetmeyi tasarla. TypeScript dosyalarındaki kullanıcı değişikliklerini koru.', ['UI01']),
   ] },
   { id: 'WATER', scope: 'future', title: 'Özel su sistemi', items: [
-    next('W01', 'Su sistemi için tasarım kararı', 'Önce göl ve kıyı için yansıma, kırılma, sığlık ve performans seçeneklerini sun. Ortak su yüzeyinin nehir, deniz ve okyanusa nasıl genişleyeceğini konuş. Uygulamadan önce onay al.', ['UI01']),
-    idea('W02', 'Göl ve kıyı', 'Sakin suda küçük dalgaları, sığlığı, kıyı temasını ve manzara yansımasını bir göl sahnesinde göster.', ['W01']),
+    {
+      ...next('W01', 'Göl ve kıyı için tasarım kararı', 'roadmap/WATER.md içindeki üç seçeneği incele. Öneri C, göle özel aynalanmış kamera ve gerçek derinliğe göre sığlık. W02 uygulamasından önce kullanıcının seçimini bekle.', ['UI01'], 'decision'),
+      files: ['roadmap/WATER.md'],
+    },
+    next('W02', 'Göl ve kıyı', 'Onaylanan yöntemle küçük dalgaları, sığlığı, kıyı temasını ve manzara yansımasını göster. Metal ve WebGPU’da hareketli kamerayla görüntüyü ve ek kare maliyetini karşılaştır.', ['W01']),
     idea('W03', 'Nehir', 'Yönlü akış, kıvrım, akıntı hızı ve kayaların etrafında köpüğü ayrı bir sahnede göster.', ['W01']),
     idea('W04', 'Deniz', 'Kıyıya yaklaşan dalgalar, köpük şeridi ve derinliğe bağlı rengi deniz sahnesinde incele.', ['W01']),
     idea('W05', 'Okyanus', 'Ufka kadar çok ölçekli dalgalar, uzak ayrıntı ve güneş parıltısını hareketli kamerada değerlendir.', ['W01']),
