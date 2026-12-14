@@ -25,7 +25,8 @@ export default function nature(scene: Scene) {
       position: world(x, height(x, z)-sink, z), size, yaw: heading + yaw,
     })
   }
-  scene.sun()
+  // Side light through the canopy falls across the bend in the trail.
+  scene.sun({ direction: [0, 2, -1] })
   scene.camera({ position: world(0, 1.22, 4.85), target: world(0, .93, 0), fov: 42 })
   scene.model('assets/nature/floor.glb', { yaw: heading })
 

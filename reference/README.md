@@ -33,7 +33,9 @@ For the [Chrome WebGPU run](../output/stability-web.txt), the two geometry tests
 
 ## Surface regressions
 
-Run `npm run test:render` on macOS to build the TypeScript scenes and run 13 checks. They draw fresh frames on Metal or sample CPU texture data without reading saved gallery screenshots. The command runs only the CPU texture checks on other systems. The [earlier surface measurements](../output/surface-before/) already include reversed depth and camera jitter cancellation. The [original camera video](../output/stability.mp4) predates the moving edge fix.
+Run `npm run test:render` on macOS to build the TypeScript scenes and run 14 checks. They draw fresh frames on Metal or sample CPU texture data without reading saved gallery screenshots. The command runs only the CPU texture checks on other systems. The [earlier surface measurements](../output/surface-before/) already include reversed depth and camera jitter cancellation. The [original camera video](../output/stability.mp4) predates the moving edge fix.
+
+The [leaf check](../examples/leaf_check.rs) renders the fern with backlight, a blocker outside the view and front light. A green opaque card controls for exposure changes. Pass a directory to save the three frames. The [forest comparison](../output/leaf-comparison.png) uses the same sun direction `[0, 2, -1]` with the earlier renderer at `fdc03d8` and the new build. The [new measurements](../output/leaf-check.txt) cover both camera speeds with this lighting.
 
 The [canopy check](../examples/foliage_check.rs) revisits 17 poses three times at two orbit amplitudes. The period offsets both the 16-frame jitter and 32-frame lighting sequences. Use `--hd` or `--fast --hd` for the optional 1080p runs. Pass a directory last to save all 51 frames. The [recording](../output/foliage.mp4) shows a crop of the 640 × 360 runs. The `--far` motion check isolates 1.25 px opaque slats 10 m away and an independently moving red card 8 m away against a wall at 20 m. See the [measurements](../output/foliage-check.txt).
 

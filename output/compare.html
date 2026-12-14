@@ -107,7 +107,7 @@
     main: ['Küp ve küre','metal','web','Zemindeki teması ve bakır küredeki çevre yansımasını karşılaştırın.'],
     car: ['Otomobil','car','car','Gövdenin vernik katmanı, camdaki çevre yansıması ve farların parlaklığı değişti.'],
     architecture: ['Avlu','architecture','architecture','Kemerlerin altındaki gölgeleri, havuzdaki yansımayı ve uzaktaki kapının ayrıntılarını karşılaştırın.'],
-    nature: ['Orman','nature','nature','Ağaç örtüsünün gökyüzü ışığını nasıl kestiğine ve uzaktaki sisin yoğunluğuna bakın.'],
+    nature: ['Orman','nature','nature','Güneş yönü sabit. Patika kenarındaki yaprakların rengine ve uzaktaki ağaç gövdelerinin arasındaki pusa bakın.'],
     studio: ['Işık odası','studio','studio'],
     chrome: ['Krom','chrome','chrome'],
     sky: ['Gökyüzü','sky','sky'],
@@ -144,7 +144,7 @@
   const select = get('select')
   const divider = get('#divider')
   let scene = Object.hasOwn(scenes,params.get('scene')) ? params.get('scene') : 'main'
-  const featured = {sky:'clouds', chrome:'reflection', hall:'fog', atelier:'glass', 'atelier-detail':'before'}
+  const featured = {nature:'before', sky:'clouds', chrome:'reflection', hall:'fog', atelier:'glass', 'atelier-detail':'before'}
   const defaultMode = (key = scene) => featured[key] || 'gi'
   let mode = params.get('mode') || (scene === 'main' ? 'three' : defaultMode())
   let view = params.get('view') === 'wipe' ? 'wipe' : 'side'

@@ -40,6 +40,9 @@ fn integrate_air(@builtin(global_invocation_id) id:vec3u) {
     // Favor forward scattering. At side angles keep the short air path
     // in front of dark and highly polished objects clear.
     let alignment=smoothstep(.05,.86,mu);
+    let canopy=smoothstep(.08,.65,frame.eye.w);
+    // Diffuse skylight in the shaded air is cooler than the sun shafts.
+    let undergrowth=sky*mix(vec3f(1.),vec3f(2.55,2.95,2.45),day);
     let sunlight=solar_flux(frame.sunlight)*(.78*phase(mu,.70)+.22*phase(mu,.23))
         *mix(.32,1.,alignment);
     let start=cloud_sun(origin);
@@ -58,14 +61,16 @@ fn integrate_air(@builtin(global_invocation_id) id:vec3u) {
         let p=origin+ray*mid;
         let altitude=max(0.,p.y);
         let near=mix(.22,.78,alignment);
-        let density=(.0015+.009*exp(-.185*altitude))*mix(near,1.,smoothstep(1.,7.,mid));
+        let layer=exp(-.185*altitude);
+        let woods=canopy*smoothstep(4.,13.,mid)*(1.-smoothstep(1.,4.,altitude));
+        let density=(.0015+.009*layer)*mix(near,1.,smoothstep(1.,7.,mid))+.016*layer*woods;
         let ds=1.-exp(-density*len);
         // Two stratified shadow tests per slab. Only occlusion is jittered,
         // so uniform illumination stays stable even before TAA resolves.
         let point=origin+ray*(prev+.5*len*jitter);
         let lit=.5*(sun_visible(point)+sun_visible(point+ray*(.5*len)));
         let beam=lit*mix(start,end,mid/AIR_RANGE);
-        let scattered=sky+sunlight*beam;
+        let scattered=mix(sky,undergrowth,woods)+sunlight*beam;
         color+=trans*ds*scattered;
         trans*=1.-ds;
         textureStore(volume,vec3u(id.xy,i),vec4f(color,trans));

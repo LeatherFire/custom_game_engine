@@ -82,6 +82,16 @@ Yerleşik zemine biraz gömülen nesnelerin temas gölgesi artık daha tutarlı.
 
 Karşılaştırmada kamera ve güneş sabit. Eski kare önceki motor ve modelle çekildi. Güncel modelde [yüzey dokularına](scripts/atelier-surfaces.mjs) ek olarak kavanozların biçimi değişti ve [işlemeli kumaş](scripts/atelier-cloth.mjs) eklendi. Kumaşın kıvrımları sabit. Aşınma desenlerini model taşır. Motor başka modellere kendiliğinden aşınma eklemez.
 
+## Yapraklardan süzülen ışık
+
+**4** ile ormanı açın. Patika kenarındaki eğrelti otlarının aydınlık uçlarına ve arkadaki ağaç gövdelerine bakın. Yapraklar güneşin yönüne ve kendi renklerine göre ışık geçirir. Yoğun ağaç örtüsünde zemine yakın pus, kameradan uzaklaştıkça belirginleşir. İki etki de kendiliğinden çalışır.
+
+[Karşılaştırma çizgisini kaydırın](http://127.0.0.1:5173/compare/?scene=nature&mode=before&view=wipe) · [Ormanı açın](http://127.0.0.1:5173/?scene=nature) · [Ölçümler](output/leaf-check.txt)
+
+![Aynı açıdan orman ve arkadan aydınlatılmış eğrelti otu](output/leaf-comparison.png)
+
+Orman örneğinde güneş yönü `[0, 2, -1]` oldu. İki sürümün görüntülerini de bu ışıkla aldık. [Eğrelti otu testinde](examples/leaf_check.rs) parlak, soluk piksellerin sayısı 1.542'den 828'e indi. Ormanda 1080p hızlı kamera hareketinde büyük parlaklık sıçramalarının oranı %8,88'den %4,34'e düştü. Ağaç tepelerinde iki piksel arayla ölçülen kontrast da 33,02'den 24,90'a indi.
+
 ## Işık huzmeleri ve netlik
 
 **0** ile ışık galerisine girin. Soldaki pencere aralıklarından geçip heykelin üzerinden sağ duvara uzanan güneş ışığını izleyin. **F** aynı kamerada hacimsel sis ile önceki basit sis arasında geçiş yapar. Hacimsel sis varsayılan olarak açıktır. Bu çalışma alanında başlamak için [Mac uygulamasını](#mac-uygulamasını-oluşturma) açabilirsiniz.
@@ -201,7 +211,7 @@ Cam hesabı ekranda görülen yüzeylere ve yerel yansıma haritasına dayanır.
 
 ## Doğrulama
 
-**`npm run test:render`** macOS üzerinde TypeScript sahnelerini derler ve 13 deneyi baştan çalıştırır. İlk başarısız ölçümde durur. Önceden kaydedilmiş görüntülere ihtiyaç duymaz. Diğer sistemlerde yalnız CPU doku testi çalışır. Aşağıdaki komutlar ayrı testleri, 1080p görüntüleri ve performans ölçümlerini üretmek içindir.
+**`npm run test:render`** macOS üzerinde TypeScript sahnelerini derler ve 14 deneyi baştan çalıştırır. İlk başarısız ölçümde durur. Önceden kaydedilmiş görüntülere ihtiyaç duymaz. Diğer sistemlerde yalnız CPU doku testi çalışır. Aşağıdaki komutlar ayrı testleri, 1080p görüntüleri ve performans ölçümlerini üretmek içindir.
 
 ```sh
 npm test
@@ -224,6 +234,7 @@ cargo run --release --locked --example depth_check -- output/depth.png
 cargo run --release --locked --example motion_check -- output/motion.png
 cargo run --release --locked --example motion_check -- --near output/motion-near.png
 cargo run --release --locked --example motion_check -- --far
+cargo run --release --locked --example leaf_check
 cargo run --release --locked --example foliage_check -- --hd
 cargo run --release --locked --example foliage_check -- --fast --hd
 cargo run --release --locked --example contact_check
@@ -263,6 +274,8 @@ cargo run --release --example compare
 [Pozlama testi](examples/exposure_check.rs) gri zemin üzerinde dört piksel genişliğinde parlak bir şeridi 128 konuma taşır. Uyum sonrası pozlama aralığı [önceki ölçümde](output/camera-before/exposure-check.txt) 0,029264 EV, [güncel ölçümde](output/exposure-check.txt) 0,000000 EV çıktı. Aydınlık ve karanlık arasında geçişte 30 ve 60 Hz sonuçları arasındaki en büyük fark 0,000003 EV oldu.
 
 ### Uzak yapraklar ve ince dallar
+
+Bu bölümdeki video ve tablo, orman sahnesinin önceki güneş yönüyle yapılan TAA deneyini gösterir. Aynı testi çapraz güneş ışığıyla tekrarladığımızda elde edilen değerler [yaprak ölçümlerinde](output/leaf-check.txt) yer alır.
 
 [Önce ve sonra videosunda](output/foliage.mp4) ağaç tepelerindeki beyaz noktaları izleyin. Aynı kamera hareketi solda eski, sağda yeni sürümde oynuyor. Görüntüler 640 × 360 çözünürlükten üç kat büyütülmüş ve dört kat yavaşlatılmıştır.
 
@@ -306,7 +319,7 @@ Aşağıdaki başlangıç ölçümleri Reversed-Z ve ilk kamera düzeltmeleri ek
 
 [Gökyüzü testi](examples/sky_check.rs) aynı terasın başlangıç ve 20 saniye sonraki görüntülerinde gökte ve kürede renk dağılımının değiştiğini doğrular. Gün batımında her iki bölgenin daha sıcak görünmesini de sınar. [Sonuçlar](output/sky-check.txt) rüzgârın yönünü veya hızını ölçmez.
 
-[Optik kontrolü](examples/optics_check.rs) aynı duvarda huzmenin ortası ile iki yanındaki parlaklık farkını ölçer. [Sabit karelerdeki fark](output/optics-check.txt) basit siste 2,298, hacimsel siste 6,946 oldu. Bu 255 üzerinden görüntü kontrastıdır. İkinci ölçümde B açıkken heykelin kenar ayrıntısı başlangıç değerinin %97’sini korudu. Ormandaki ön ve arka plan için aynı değerler %22,5 ve %26,1 oldu.
+[Optik kontrolü](examples/optics_check.rs) aynı duvarda huzmenin ortası ile iki yanındaki parlaklık farkını ölçer. [Sabit karelerdeki fark](output/optics-check.txt) basit siste 2,298, hacimsel siste 6,946 oldu. Bu 255 üzerinden görüntü kontrastıdır. İkinci ölçümde B açıkken heykelin kenar ayrıntısı başlangıç değerinin %97’sini korudu. Ormandaki ön ve arka plan için aynı değerler %23,5 ve %27,7 oldu.
 
 [Cam testi](examples/glass_check.rs) her kürenin içindeki bir bölgeyi aynı malzemenin geçirgenliği sıfırlanmış haliyle karşılaştırır. [Renk oranlarını ve iki piksel aralığındaki kontrastı](output/glass-check.txt) ölçer. Bu kontrol, optik doğruluğu veya kırılma açısını ölçmez.
 

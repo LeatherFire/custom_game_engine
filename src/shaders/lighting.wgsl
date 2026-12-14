@@ -268,13 +268,24 @@ fn surface_reflection(p:vec3f,spec_dir:vec3f,rough:f32,pixel:vec2f,l:vec3f)->vec
     return spec_env*(1.-local.a)+local.rgb;
 }
 
+// Approximate a thin pigmented sheet. Preserve the texture's own hue
+// and reserve energy for the reflected side, even on pale cutouts.
+fn leaf_transmittance(albedo:vec3f)->vec3f {
+    let high=max(albedo.r,max(albedo.g,albedo.b));
+    let low=min(albedo.r,min(albedo.g,albedo.b));
+    let pigment=smoothstep(.12,.55,(high-low)/max(high,.025));
+    let budget=clamp(.96-albedo,vec3f(0.),vec3f(.32));
+    return min(budget,albedo*mix(.38,.95,pigment));
+}
+
 fn shade_surface(p:vec3f,base:vec4f,nr:vec4f,em:vec4f,coat:vec2f,pixel:vec2f,
                  dielectric:f32, transmitted:vec4f)->SurfaceLight {
     let n=normalize(nr.xyz);
     let thin=coat.x==0. && coat.y==1.;
     let v=normalize(frame.eye.xyz-p);
     let l=frame.sunlight.xyz;
-    let h=normalize(v+l);
+    let half_sum=v+l;
+    let h=half_sum*inverseSqrt(max(dot(half_sum,half_sum),1e-8));
     let nv=max(.001,dot(n,v));
     let cosine=dot(n,l);
     let nl=max(0.,cosine);
@@ -288,12 +299,20 @@ fn shade_surface(p:vec3f,base:vec4f,nr:vec4f,em:vec4f,coat:vec2f,pixel:vec2f,
     let f0=mix(vec3f(select(dielectric,.021,thin)),base.rgb,base.a);
     let f=fresnel(f0,dot(v,h));
     let diffuse=base.rgb*(1.-base.a)*(1.-transmitted.a);
+    var leaf=vec3f(0.);
+    var sheen=1.;
+    if thin {
+        leaf=leaf_transmittance(diffuse);
+        // A perturbed normal on a two-sided cutout can point behind the
+        // observer. Fade the waxy reflection as it turns away.
+        sheen=smoothstep(.0,.36,nv);
+    }
     var direct=vec3f(0.);
     var direct_visibility=0.;
     // Front and back faces can share a single shadow filter on a leaf.
     if nl+through>0. {
         direct_visibility=visibility(p,select(n,-n,through>0.),nl+through,pixel)*cloud_sun(p);
-        direct=((1.-f)*diffuse/PI+distribution*smith*f)*sunlight()*nl*direct_visibility;
+        direct=((1.-f)*diffuse/PI+distribution*smith*f*sheen)*sunlight()*nl*direct_visibility;
     }
     let reflection=reflect(-v,n);
     // Approximate the diffuse cosine lobe and the specular lobe separately.
@@ -325,8 +344,9 @@ fn shade_surface(p:vec3f,base:vec4f,nr:vec4f,em:vec4f,coat:vec2f,pixel:vec2f,
             ambient_diffuse=mix(ambient_diffuse,sky_term+indirect,influence);
         }
     }
-    let reflected=ao*spec_env*grazing*(1.-rough*.65);
-    let indirect=diffuse*(1.-grazing)*ambient_diffuse+reflected;
+    let reflected=ao*spec_env*grazing*(1.-rough*.65)*mix(.47,1.,sheen);
+    let diffuse_back=leaf*(.16+.48*saturate(-n.y));
+    let indirect=(diffuse*(1.-grazing)+diffuse_back)*ambient_diffuse+reflected;
     var ambient=indirect*em.a;
     let contact=select(mix(.52,1.,ao),1.,frame.ground.w< -9000.);
     // Transmission replaces only the diffuse lobe. A polished surface
@@ -347,7 +367,12 @@ fn shade_surface(p:vec3f,base:vec4f,nr:vec4f,em:vec4f,coat:vec2f,pixel:vec2f,
         ambient*=1.-f_coat;
         result=result*(1.-f_coat)+f_coat*coat_env+coat_sun*spec*masking*nl*direct_visibility*sunlight();
     } else if through>0. {
-        result+=base.rgb*direct_visibility*through*sunlight()*.12;
+        // Broad forward lobe on the sun's far side. The same shadow
+        // and cloud samples gate the transmitted and reflected lobes.
+        let forward=saturate(dot(-v,l));
+        let f2=forward*forward;
+        let phase=(.48+1.56*f2*f2)/PI;
+        result+=leaf*sunlight()*(phase*through*direct_visibility);
     }
     let air=air_light(p,pixel,result);
     let weights=vec3f(.2126,.7152,.0722);

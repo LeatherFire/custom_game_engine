@@ -140,6 +140,20 @@ fn up(v: Vec3) -> Vec3 {
     if v.y.abs() > 0.999 { Vec3::Z } else { Vec3::Y }
 }
 
+// Approximate the fraction of the upper hemisphere occupied by a crown.
+// Project the XZ footprint towards the eye and soften the near limit so
+// walking through a small frond cannot switch the whole atmosphere.
+fn crown_cover(model: Mat4, min: Vec3, max: Vec3, eye: Vec3) -> f32 {
+    let offset = model.transform_point3((min + max) * 0.5) - eye;
+    if offset.y <= 0. {
+        return 0.;
+    }
+    let extent = max - min;
+    let area = extent.x * extent.z * model.x_axis.length() * model.z_axis.length();
+    let d2 = offset.length_squared() + 4.;
+    area * offset.y / (d2.sqrt() * (std::f32::consts::TAU * d2 + area))
+}
+
 fn perspective(fov: f32, aspect: f32) -> Mat4 {
     // Reverse the physical planes directly in the projection. Subtracting
     // a conventional depth from 1 afterwards would already have lost bits.
@@ -528,7 +542,7 @@ impl Renderer {
                     * Mat4::look_to_rh(top, -Vec3::Y, Vec3::Z);
                 [near, mid, far, overhead]
             },
-            eye: camera.eye.extend(1.),
+            eye: camera.eye.extend(0.),
             sunlight,
             ground: Vec4::new(0.16, 0.14, 0.12, -10000.),
             grid: crate::probes::origin(camera.focus, self.probe_gi),
@@ -548,6 +562,7 @@ impl Renderer {
             ),
         };
         let mut objects = Vec::with_capacity(scene.world.len() as usize);
+        let mut canopy = 0.;
         for (_, o) in scene.world.query_mut::<&mut Object>() {
             if o.shape == Shape::Ground {
                 frame.ground = o.color.extend(o.transform.w_axis.y);
@@ -572,6 +587,9 @@ impl Renderer {
                 // The procedural stone finish can lower floor roughness by 0.07.
                 let cutoff = if o.shape == Shape::Ground { 0.69 } else { 0.62 };
                 for (part, mesh) in meshes.iter().enumerate() {
+                    if self.fog.active && canopy < 1. && mesh.thin_foliage && !mesh.transmissive {
+                        canopy += crown_cover(o.transform, mesh.min, mesh.max, camera.eye);
+                    }
                     glossy |= mesh.glossy_coat
                         || (mesh.min_roughness * o.roughness < cutoff && !mesh.thin_foliage);
                     objects.push((mesh, item, skip_capture, (&o.shape, part, o.id)));
@@ -579,6 +597,7 @@ impl Renderer {
                 o.previous = o.transform;
             }
         }
+        frame.eye.w = canopy.min(1.);
         let enabled = self.local_reflections && glossy;
         frame.reflection = center.extend(f32::from(enabled));
         let capture_reflections = enabled && update_requested;
@@ -754,7 +773,7 @@ impl Renderer {
                     clip: vp,
                     previous_clip: vp,
                     inverse: vp.inverse(),
-                    eye: center.extend(1.),
+                    eye: center.extend(0.),
                     // A stored cube face has no temporal resolve of its own.
                     panorama: frame.panorama.with_z(0.),
                     ..frame
@@ -900,6 +919,20 @@ impl Renderer {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn canopy_tracks_overhead_area_and_ignores_low_plants() {
+        let bounds = Vec3::new(3., 2., 2.);
+        let crown = Mat4::from_translation(Vec3::Y * 6.);
+        let cover = |model, eye| crown_cover(model, -bounds, bounds, eye);
+        let above = cover(crown, Vec3::ZERO);
+        assert!((0.05..0.15).contains(&above));
+        assert_eq!(cover(crown, Vec3::Y * 8.), 0.);
+        assert!(cover(crown, Vec3::X * 30.) < above * 0.01);
+        let rotated = crown * Mat4::from_rotation_y(1.2);
+        assert!((cover(rotated, Vec3::ZERO) - above).abs() < 1e-6);
+        assert!(cover(crown * Mat4::from_scale(Vec3::splat(0.2)), Vec3::ZERO) < above * 0.05);
+    }
 
     #[test]
     fn perspective_separates_close_layers_even_at_a_distance() {

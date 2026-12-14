@@ -1,0 +1,45 @@
+Luma · Apple M3 Pro · Metal · 2026-12-14
+Both builds replay the same inputs. Before uses renderer fdc03d8. After uses
+the new leaf response and canopy mist. All forest comparisons below use
+the current nature.ts camera, geometry and sun direction [0, 2, -1].
+Earlier records in foliage-check.txt use the original front light.
+Readback is synchronous. These are image checks, not timing measurements.
+
+Masked fern and opaque control · examples/leaf_check.rs · 512×288
+Static sky, probe GI and local reflections disabled. Settle 32 frames per view.
+Use backlight [0.1, 0.8, -1], repeat with a blocker above the camera frustum,
+then reverse the Z component of the sun for a front light control.
+For pixels in [60,408) × [62,232), subtract blocked G from backlit G.
+Green lift is P95 of this difference minus its median. The bright pixel
+count uses G > 200 and B > 180 as a proxy for pale highlights.
+All channel measurements refer to display values on a 0–255 scale.
+
+                                         Before       After
+Green lift                                   74         103
+Bright pixels                             1,542         828
+Opaque card G · back                     115.63      114.55
+Opaque card G · blocked                  107.95      107.95
+Opaque card G · front                    149.23      148.51
+
+Forest · dynamic sky · 1920×1080 · 32 frames
+Before is output/before/nature.png, after is output/nature.png.
+Mean displayed brightness (R + 2G + B) / 4, regions in pixels from top left.
+Near bark         [250,370)   × [140,430)   18.99     19.22
+Rear trunks left  [450,586)   × [290,410)   68.60     83.08
+Rear trunks right [1400,1570) × [268,417)   77.97     88.46
+These are image patches containing several surfaces, not depth measurements.
+Chrome WebGPU vs Metal after the change · mean absolute RGB error 0.075 /255.
+
+Camera motion · examples/foliage_check.rs · static sky
+Same 17 poses over 3 cycles. Jumps count changes >32/255 at identical poses.
+Detail is the two-pixel RMS contrast of the mean of the three visits.
+The softer highlights and haze reduce local contrast as well as flicker.
+Metal                Motion      RMS      Jumps    Detail    Mean
+Before   640×360     normal     15.672    5.363%   33.056   76.533
+After    640×360     normal     11.963    2.636%   25.224   68.793
+Before   640×360     fast       20.140    9.228%   31.979   77.305
+After    640×360     fast       15.604    4.584%   24.595   69.672
+Before  1920×1080    normal     13.677    3.640%   33.549   71.164
+After   1920×1080    normal     10.811    1.925%   25.166   66.019
+Before  1920×1080    fast       19.743    8.876%   33.019   71.102
+After   1920×1080    fast       15.287    4.336%   24.897   66.015

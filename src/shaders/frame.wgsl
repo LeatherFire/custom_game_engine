@@ -3,7 +3,7 @@ struct Frame {
     previous_clip: mat4x4<f32>,
     inv_clip: mat4x4<f32>,
     shadows: array<mat4x4<f32>, 4>,
-    eye: vec4f,
+    eye: vec4f, // XYZ camera position, W estimated overhead foliage cover
     sunlight: vec4f,
     ground: vec4f,
     panorama: vec4f,
