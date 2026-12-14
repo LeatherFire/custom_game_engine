@@ -1,0 +1,20 @@
+Luma · Mac performans testi
+
+1. ZIP dosyasını yazılabilir bir klasöre çıkarın. İçerideki dosyaları birlikte tutun.
+2. Mümkünse Mac’i uygun bir güç adaptörüne bağlayın. Ağır uygulamaları kapatın.
+3. “Luma Testi.command” dosyasını çift tıklayın. Terminal’de dokuz ölçüm göreceksiniz.
+4. Test bittiğinde Luma.html raporu açılır. Sonuc- ile başlayan klasör, raporu,
+   ham olcum.tsv tablosunu ve tur günlüklerini içerir. Her test yeni klasör oluşturur.
+
+Kurulum, ağ bağlantısı, npm veya Rust gerekmez. Apple Silicon için yerel olarak
+imzalanmıştır. Apple noter onayı yoktur. macOS çalıştırmaya izin vermezse
+güvenlik ayarlarını değiştirmeyin. Kaynak projeden aynı testi oluşturabilirsiniz.
+
+Test 1920 × 1080 çözünürlükte Metal ve varsayılan Quality ayarlarını kullanır.
+Küp ve küre, orijinal fener modeli ve yoğun orman ayrı ölçülür. Sahne penceresi
+açılmaz. Her kare sonunda işlemci GPU’yu bekler. Pencere açıkken ölçüm değişebilir.
+
+Sonuçlar bilgisayarda kalır. Raporu paylaşmak isterseniz Luma.html yeterlidir.
+Rapor bilgisayarın model kodu, işlemci ve GPU adı, macOS sürümü, güç, pil,
+yük ortalaması, dosya özetleri ve zamanları içerir. Kullanıcı adı, cihazın
+seri numarası veya açık uygulamaların listesi rapora eklenmez.

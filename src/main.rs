@@ -28,7 +28,7 @@ mod native {
     };
 
     type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
-    const USAGE: &str = "luma-engine [--scene main|car|architecture|nature|studio|studio-blue|chrome|sky|sunset|hall|atelier|atelier-detail|ridge] [--ssgi] [--ssr] [--static-sky] [--sky-time seconds] [--no-wind] [--no-lod] [--no-impostors] [--no-occlusion] [--simple-fog] [--dof] [--no-glass] [--model] [--capture image.png] [--bench|--bench-sun|--bench-load|--bench-load-detail] [--profile|--profile-detail]";
+    const USAGE: &str = "luma-engine [--scene main|car|architecture|nature|studio|studio-blue|chrome|sky|sunset|hall|atelier|atelier-detail|ridge] [--ssgi] [--ssr] [--static-sky] [--sky-time seconds] [--no-wind] [--no-lod] [--no-impostors] [--no-occlusion] [--simple-fog] [--dof] [--no-glass] [--model] [--capture image.png] [--bench|--bench-frames|--bench-sun|--bench-load|--bench-load-detail] [--profile|--profile-detail]";
     const TITLE: &str = "Luma · Metal";
     const SCENES: [&str; 13] = [
         "main",
@@ -78,6 +78,7 @@ mod native {
         scene: u8,
         capture: Option<PathBuf>,
         bench: bool,
+        bench_frames: bool,
         bench_load: bool,
         load_detail: bool,
         moving_sun: bool,
@@ -151,6 +152,10 @@ mod native {
                     options.load_detail = true;
                 }
                 Some("--bench") => options.bench = true,
+                Some("--bench-frames") => {
+                    options.bench = true;
+                    options.bench_frames = true;
+                }
                 Some("--bench-sun") => {
                     options.moving_sun = true;
                     options.bench = true;
@@ -167,6 +172,9 @@ mod native {
                 }
                 Some("--help" | "-h") => {
                     println!("{USAGE}");
+                    println!(
+                        "--bench-frames prints the measured orbit in nanoseconds, in frame order, after timing ends."
+                    );
                     println!(
                         "--bench-load measures startup and fixed-camera frames. --bench-load-detail also drains uploads and waits for tree atlases separately."
                     );
@@ -663,6 +671,12 @@ mod native {
                 for (total, count) in occlusion.iter_mut().zip(engine.occlusion_counts()) {
                     *total += u64::from(count);
                 }
+            }
+            if options.bench_frames {
+                // Output only after the last GPU fence. The paired Mac report
+                // uses the original orbit order, before the percentile sort.
+                let ns = samples.map(|ms| ((ms * 1e6).round() as u64).to_string());
+                println!("frames_ns\t{}", ns.join(","));
             }
             samples.sort_unstable_by(f64::total_cmp);
             let mean = samples.iter().sum::<f64>() / SAMPLES as f64;

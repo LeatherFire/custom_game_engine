@@ -7,6 +7,8 @@
 /.playwright-cli/
 /output/Luma.app/
 /output/Luma.zip
+/output/Luma-Mac-*/
+/output/Luma-Mac-*.zip
 /output/.luma-*/
 /output/*-frames/
 /output/playwright/platform-frames-*/

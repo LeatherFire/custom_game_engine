@@ -279,6 +279,22 @@ Yeni bir karşılaştırma için macOS'ta `npm run test:platform` çalıştırı
 
 Komut iki hedefi derler. Küp ve küre, fener, orman ve cam atölyesi için aynı oyun paketini, sabit zaman adımını ve kamera rotasını kullanır. 148 çift 1080p PNG, ölçümler ve ayrı bir `review/index.html` inceleyicisi `output/playwright/platform-frames-*/` altında yeni bir dizine yazılır. Her çalıştırma için yaklaşık 1 GB boş alan ayırın. Kayıt süresince oyun dosyalarını değiştirmeyin. Test eksik veya gecikmiş karelere karşı denetimler yapar. Görsel kabul için ölçümleri ve ayrıntıları ayrıca inceleyin.
 
+## Mac performans testi
+
+M1 MacBook ve diğer Apple Silicon bilgisayarlarda aynı testi tekrarlamak için geliştirme Mac’inde `npm run bench:pack` çalıştırın. Üretilen `output/Luma-Mac-*.zip` dosyasını hedef bilgisayarda yazılabilir bir klasöre çıkarın. Dosyaları birlikte tutup **Luma Testi.command** dosyasını çift tıklayın. Test Mac’inde npm, Rust veya ağ bağlantısı gerekmez. Uygulama yerel imzalıdır, Apple noter onayı yoktur. [Paketin kullanım notları](scripts/mac/Kullanim.txt) güç koşullarını ve rapora giren verileri açıklar.
+
+Her çalıştırma yeni bir `Sonuc-*` klasörü oluşturur. `Luma.html` dosyası tüm ölçümleri içerir ve çevrimdışı açılır. Her sahneye üç tur ayrılır. İlk sahne sırayla değişir. Her turda 32 ısınma karesinden sonra aynı 180 kamera konumu çizilir. Tek sahnenin sıralı süreleri için `cargo run --release --locked -- --scene main --bench-frames` kullanabilirsiniz. `frames_ns` satırı süre ölçümü bitince yazılır.
+
+[Apple M3 Pro üzerinde 1.620 kareyi inceleyin](output/mac-metal.html) · 1920 × 1080 · Quality · Metal · ayrıntılı GPU ölçümü kapalı
+
+| Sahne | Ortalama | p95 | FPS | 60 FPS süresini aşan kare |
+| --- | ---: | ---: | ---: | ---: |
+| Küp ve küre | 11,59 ms | 14,70 ms | 86,3 | 9 / 540 |
+| Fener GLB | 9,68 ms | 12,89 ms | 103,4 | 1 / 540 |
+| Orman | 23,93 ms | 29,00 ms | 41,8 | 540 / 540 |
+
+Her satır 540 kareyi birlikte değerlendirir. FPS, toplam kare sayısının toplam saniyeye oranıdır. p95 için sıralı sürelerin %95’ine karşılık gelen sıra yukarı yuvarlanır. Sınır kontrolü yuvarlama öncesi 1/60 saniye üzerinden yapılır. Ölçümde işlemci her karede GPU’yu bekler. Pencere sunumu ve ilk yükleme dahil değildir. Adaptör bağlıydı, pil %39–40 arasındaydı. Güç ve arka plan yükü sonuçları etkileyebilir. **M1 MacBook doğrulaması hâlâ açık.**
+
 ## GPU sürelerini ölçme
 
 **H** ile ölçümü açıp kapatın. Mac'te pencere başlığı ortalama GPU süresini ve en uzun bir veya iki aşamayı gösterir. Terminalden başlattıysanız **H** ile kapatırken tam tablo yazılır. Tarayıcıda en uzun sekiz aşamayı görebilirsiniz. Ölçüm varsayılan olarak kapalıdır. Zaman sayacı desteklenmiyorsa sahne çalışmayı sürdürür.

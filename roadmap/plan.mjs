@@ -49,7 +49,10 @@ export const groups = [
     next('D03', 'Eşleşen UE5 referans karesi', 'Aynı kamera, ölçek ve güneşle gerçek bir UE5 görüntüsü, sürümü ve ayarları kaydedilsin. Eşleşen kare henüz yok.', ['D02'], 'blocked'),
     next('D04', 'Sinematik kaliteyi görsel olarak değerlendir', 'Küp ve kürede Three.js, Luma ve UE5 karelerini yan yana incele. Temas, malzeme, ışık ve kenarlardaki açıkları kaydet. Kullanıcı her iki görsel hedefe ulaşıldığını doğrularsa kapat.', ['D01', 'D03']),
     done('D05', 'Tekrarlanabilir Metal hız testi', '1080p sabit çözünürlük, 32 ısınma, 180 ölçüm karesi, ortalama ve p95 kaydedilir.', 'src/main.rs output/benchmark.txt'),
-    next('D06', 'M1 MacBook temel ölçümü', 'Gerçek M1 üzerinde Quality, 1920×1080 ve ölçüm paneli kapalıyken temel sahneyi ve örnek GLB’yi tekrarla. Güç, yük, ortalama ve p95’i kaydet. Bu bilgisayar M3 Pro.', ['D05'], 'blocked'),
+    {
+      ...next('D06', 'M1 MacBook temel ölçümü', 'Gerçek M1 MacBook’ta npm run bench:pack ile hazırlanan paketi çalıştır. Quality 1920×1080 ve ölçüm paneli kapalıyken temel sahneyi, örnek GLB’yi ve ormanı ayrı ölç. Güç, yük, ortalama ve p95’i kaydet. Hazır rapor M3 Pro’ya ait.', ['D05'], 'blocked'),
+      files: ['scripts/mac/pack-mac.mjs', 'scripts/mac/Kullanim.txt', 'scripts/mac/Measure.command', 'output/mac-metal.html'],
+    },
     next('D07', 'M1’de 60 FPS hedefini karara bağla', 'Öncelikle temel sahnenin 16,67 ms bütçesini doğrula. Model ve yoğun sahneleri ayrı raporla. Temel sahne 60 FPS altında kalırsa açığı kaydet ve işi açık tut.', ['D06']),
   ] },
   { id: 'FOREST', scope: 'support', title: 'Bitkiler ve uzak sahne', items: [

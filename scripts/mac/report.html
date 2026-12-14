@@ -1,0 +1,369 @@
+<!doctype html>
+<html lang="tr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Luma · Metal performansı</title>
+<style>
+:root{--base:#10171d;--panel:#18232b;--line:#364650;--text:#eff5f6;--quiet:#b2c4cb;--accent:#89e6d6;--warning:#ffc483;--curve2:#83b6fa;--curve3:#d4b9f7}
+*{box-sizing:border-box}
+body{margin:0;background:var(--base);color:var(--text);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
+[hidden]{display:none!important}
+header,main,#error{width:min(1150px,92vw);margin:auto}
+header,.row,.tabs,.stat,.controls,.brand,.title,#values,.item-name{display:flex;align-items:center}
+header,.row,.stat,.title,.controls{justify-content:space-between;gap:18px}
+header{border-bottom:1px solid var(--line);min-height:72px}
+.brand,.item-name{gap:10px}
+.brand{font-size:20px;font-weight:730;letter-spacing:-.5px;color:var(--accent)}
+.brand span{border-left:1px solid var(--line);padding-left:17px;margin-left:7px;font-size:16px;font-weight:520;color:var(--text);letter-spacing:0}
+button,summary,select{font:inherit;color:inherit;cursor:pointer}
+button,select{border:1px solid var(--line);background:transparent;border-radius:6px}
+button:hover,select:hover{border-color:var(--accent)}
+:focus-visible{outline:3px solid #fff;outline-offset:4px}
+select{padding:5px 9px;background-color:var(--panel);font-size:14px}
+button svg{vertical-align:middle}
+#download{font-size:13px;display:flex;align-items:center;gap:8px;padding:7px 12px}
+h1,h2,p{margin:0}
+h1{font-size:clamp(28px,3vw,38px);line-height:1.15;letter-spacing:-1.3px}
+h2{font-size:19px;line-height:1.3;letter-spacing:-.35px}
+.title{margin:28px 0 21px}
+.title>div>p{margin-top:7px}
+p,.sub,.stat,summary,#stamp{color:var(--quiet)}
+#device{text-align:right;font-size:14px}
+#chip{display:block;font-size:18px;font-weight:640;color:var(--text)}
+#scope{font-size:13px}
+.tabs{gap:12px}
+.scene{background:var(--panel);flex:1;min-width:0;text-align:left;padding:15px 18px 13px;border-radius:9px;box-shadow:0 1px 1px #0002}
+.scene[aria-pressed=true]{background:#17322f;border-color:var(--accent)}
+.item-name{font-size:16px;font-weight:600}
+.item-name svg{width:24px;height:24px;flex:none;stroke-width:1.65;stroke-linejoin:round;stroke-linecap:round}
+.scene[aria-pressed=true] .item-name{color:var(--accent)}
+.stat{align-items:baseline;margin:8px 0 12px;gap:6px;font-size:13px}
+.stat strong{font-size:clamp(26px,3.1vw,36px);line-height:1.2;color:var(--text);letter-spacing:-1.3px}
+.stat strong small{font-size:13px;color:var(--quiet);font-weight:500;letter-spacing:0}
+.bar{display:block;height:4px;background:var(--warning);border-radius:2px;overflow:hidden}
+.bar i{height:100%;display:block;background:var(--accent)}
+.scene .sub{font-size:13px;display:block;margin-top:6px}
+#summary{padding:12px 0 17px;color:var(--quiet);font-size:14px}
+#summary b{color:var(--text)}
+figure{margin:0;padding:17px 21px;background:#121d25;border:1px solid var(--line);border-radius:9px}
+.controls{flex-wrap:wrap;margin-bottom:8px}
+.controls .row{gap:12px}
+#peak{padding:5px 10px;font-size:14px}
+.graph{margin:0 4px 0 0;position:relative}
+canvas{display:block;width:100%;height:clamp(240px,28vh,355px)}
+#pointer{position:absolute;left:46px;top:8px;width:calc(100% - 60px);height:calc(100% - 35px);margin:0;opacity:0;cursor:crosshair}
+.graph:focus-within{outline:1px dashed var(--quiet);outline-offset:3px}
+figcaption{gap:10px;flex-wrap:wrap;font-size:14px;padding-top:10px}
+#values{flex-wrap:wrap;gap:18px}
+#values span:before{content:"";background:var(--series);display:inline-block;width:12px;border-radius:2px;height:3px;margin-right:7px;vertical-align:middle}
+#values b{color:var(--text)}
+.guide{color:var(--warning)}
+.guide:before{content:"";border-top:2px dashed currentColor;display:inline-block;width:21px;margin-right:7px;vertical-align:middle}
+.tablewrap{margin:22px 0 16px;overflow:auto}
+table{width:100%;font-size:14px;border-collapse:collapse;white-space:nowrap}
+th,td{font-variant-numeric:tabular-nums;text-align:right;padding:9px 12px;border-bottom:1px solid var(--line)}
+th{font-weight:570}
+th:first-child,td:first-child{text-align:left;padding-left:0}
+th:last-child,td:last-child{padding-right:0}
+thead th{color:var(--quiet);font-size:13px}
+tr.selected{color:var(--accent)}
+details{padding:12px 0;border-top:1px solid var(--line)}
+summary{font-weight:630}
+details p{font-size:14px;max-width:90ch;margin:10px 0}
+dl{display:grid;grid-template-columns:auto 1fr;gap:8px 24px;font-size:13px}
+dt{color:var(--quiet)}
+dd{margin:0;overflow-wrap:anywhere}
+dd.hash{font-family:ui-monospace,monospace}
+footer{margin:10px 0 35px;font-size:13px;color:var(--quiet)}
+#error{padding-top:30px;color:var(--warning)}
+@media(max-width:800px){
+ .scene{padding:12px}
+ .stat{flex-wrap:wrap;margin:6px 0}
+ .stat>span{flex-basis:100%}
+ .item-name{font-size:14px;gap:4px}
+ .item-name svg{width:21px}
+ .tabs{gap:8px}
+ .title{align-items:flex-start;gap:6px}
+ .title>div>p{font-size:13px}
+ #chip{font-size:16px}
+ figure{padding:14px}
+ #values{gap:10px;font-size:13px}
+ .tablewrap{margin-top:12px}
+}
+@media(max-width:610px){
+ header{min-height:60px}
+ .brand{font-size:18px;gap:6px}
+ .brand span{font-size:14px;padding-left:9px;margin-left:4px}
+ .brand svg{width:24px}
+ #download{padding:6px;font-size:12px}
+ .title{margin:19px 0 16px;display:block}
+ #device{margin-top:6px;text-align:left}
+ #chip{display:inline;font-size:13px;margin-right:6px}
+ .tabs{flex-direction:column;align-items:stretch;gap:7px}
+ .scene{padding:9px 12px;display:grid;grid-template-columns:1fr 1fr;gap:5px}
+ .item-name{gap:7px}
+ .stat{justify-content:end;gap:10px;margin:0}
+ .stat>span{flex-basis:auto;font-size:12px}
+ .stat strong{font-size:20px;letter-spacing:-.6px}
+ .stat strong small{font-size:11px}
+ .bar{align-self:center;grid-column:1;width:100%;height:3px}
+ .scene .sub{margin:0;text-align:right;font-size:12px;line-height:1.1}
+ #summary{font-size:13px;padding-bottom:12px}
+ .controls{gap:10px}
+ .controls .row{gap:6px}
+ #peak,select{font-size:12px}
+ figcaption.row{gap:6px}
+ #values{display:grid;width:100%;grid-template-columns:repeat(3,1fr);font-size:12px}
+ #values>b{grid-column:1/-1}
+ #values b{display:block}
+ #values span:before{width:9px}
+ .guide{font-size:12px}
+ table{font-size:13px}
+ th,td{padding:8px}
+ dl{grid-template-columns:1fr;gap:4px}
+ dd{margin-bottom:6px}
+}
+</style>
+<header>
+  <div class="brand">
+    <svg width="29" height="30" viewBox="0 0 36 36" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"><path d="M17 3 3 28l25 4 5-9-16-2 6-11-6-7Z"/><path d="m5 25 24 4M13 12l5 5"/></svg>
+    Luma <span>Metal testi</span>
+  </div>
+  <button id="download" hidden><svg viewBox="0 0 20 20" aria-hidden="true" width="16" height="16" stroke="currentColor" fill="none" stroke-width="1.6"><path d="M10 2v11m-5-5 5 5 5-5M3 13v4h14v-4"/></svg>Veriyi indir</button>
+</header>
+<p id="error" role="alert">Ölçüm yüklenemedi. Raporu JavaScript açık bir tarayıcıda görüntüleyin.</p>
+<main hidden>
+  <div class="title">
+    <div><h1>Kare süreleri</h1><p id="spec"></p></div>
+    <p id="device"><span id="chip"></span><span id="scope"></span></p>
+  </div>
+  <nav aria-label="Ölçülen sahneler" class="tabs" id="scenes"></nav>
+  <p id="summary" aria-live="polite"></p>
+  <figure>
+    <div class="controls">
+      <h2 id="heading">Kamera turu</h2>
+      <div class="row">
+        <select id="round" aria-label="Gösterilecek tur"><option value="0">Üç tur birlikte</option><option value="1">1. tur</option><option value="2">2. tur</option><option value="3">3. tur</option></select>
+        <button id="peak">En yavaş kare</button>
+      </div>
+    </div>
+    <div class="graph">
+      <canvas aria-label="Seçili sahnenin 180 adımlık kamera turunda kare süreleri, milisaniye"></canvas>
+      <input type="range" id="pointer" min="1" max="180" value="1" aria-label="Kare numarası">
+    </div>
+    <figcaption class="row"><div id="values"></div><span class="guide">60 FPS sınırı · 16,67 ms</span></figcaption>
+  </figure>
+  <div class="tablewrap" tabindex="0" role="region" aria-label="Tur sonuçları">
+    <table>
+      <thead><tr><th>Tur</th><th>FPS</th><th>Ort. süre</th><th>p95</th><th>En yavaş</th><th>Sınırı aşan</th><th>Güç ve pil</th><th>Yük · 1 dk</th></tr></thead>
+      <tbody id="table"></tbody>
+    </table>
+  </div>
+  <details><summary>Grafiği nasıl okumalıyım?</summary>
+    <p>Her sahne üç kez açılır. Renkli çizgiler aynı 180 kamera konumundaki üç turu gösterir. Bir kareyi incelemek için grafiğin üzerinde gezinin veya dokunun. Tur seçerek tek başına da görebilirsiniz.</p>
+    <p>60 FPS için her kare yaklaşık 16,67 ms içinde bitmeli. Yeşil çubuk süresi bu sınırı aşmayan kareleri, turuncu bölüm aşanları gösterir. <b>p95</b>, karelerin en az %95’inin tamamlandığı süreyi gösterir. FPS, 1.000’in milisaniye cinsinden ortalama süreye bölünmesiyle hesaplanır.</p>
+    <p>Her turdan önce 32 ısınma karesi çizilir. Süreler, CPU’nun her karede GPU’yu beklediği pencere dışı çizimden gelir. Ekran yenileme hızı, pencere sunumu ve ilk yükleme süreleri ölçüme girmez. Ayrıntılı GPU zamanlayıcısı kapalıdır.</p>
+    <p>Son iki sütunda tur başı ve sonu birlikte gösterilir. Sistem yükü son bir dakikanın yük ortalamasıdır. Arka plandaki işlerden ve testin kendisinden etkilenir. Güç kaynağının bağlı olması yeterli güç sağlandığını göstermez.</p>
+  </details>
+  <details><summary>Cihaz ve dosya bilgileri</summary><dl id="metadata"></dl></details>
+  <footer><span id="stamp"></span> · Yerel ölçüm · Luma</footer>
+</main>
+<script type="text/plain" id="raw">
+<!--LUMA_DATA-->
+</script>
+<script type="module">
+/* LUMA_METRICS */
+const $ = id => document.getElementById(id)
+const num = (value, places=2) => value.toLocaleString('tr-TR', {maximumFractionDigits:places, minimumFractionDigits:places})
+const add = (parent, tag, label) => {
+  const child=document.createElement(tag)
+  child.textContent=label
+  parent.append(child)
+  return child
+}
+const colors = ['#89e6d6','#83b6fa','#d4b9f7']
+const icons = {
+  main:'M2 8 10 4l8 4-8 4ZM2 8v9l8 4v-9m8-4v4 M16 15a4.3 4.3 0 1 0 8.6 0 4.3 4.3 0 1 0-8.6 0',
+  lantern:'M7 10 5 21h16l-2-11H7l3-4h6l3 4M9 10l1 8h6l1-8 M6 13 4 6c0-4 18-4 18 0l-2 7',
+  nature:'M9 3 4 11h2L2 18h14l-4-7h2L9 3Zm0 15v4m7-10 3-6 4 7h-2l3 6h-6m1 0v3',
+}
+function viewer(text) {
+  const {meta,target,data}=parseReport(text)
+  const canvas=document.querySelector('canvas'), ctx=canvas.getContext('2d')
+  const pointer=$('pointer'), round=$('round')
+  const buttons={}
+  const date=new Date(data.main.runs[0].stamp)
+  $('spec').textContent='1920 × 1080 · Quality · 3 sahne · 1.620 kare'
+  $('chip').textContent=meta.gpu
+  $('scope').textContent=target?'Hedef cihaz · M1 MacBook':'M1 MacBook testi bekleniyor'
+  $('stamp').textContent=date.toLocaleString('tr-TR',{dateStyle:'long',timeStyle:'short'})
+  const power={AC:'Adaptör',Battery:'Pil',UPS:'UPS',Unknown:'Bilinmiyor'}
+  const mode={'0':'Kapalı','1':'Açık','-':'Bilinmiyor'}
+  const pair=(a,b)=>a===b?a:a+' → '+b
+  const battery=percent=>percent==='-'?'':'%'+percent
+  const ms=value=>num(value)+' ms'
+  let scene='main'
+  for(const [id,name] of Object.entries(scenes)){
+    const group=data[id]
+    const btn=add($('scenes'),'button','')
+    buttons[id]=btn
+    btn.className='scene'
+    btn.dataset.scene=id
+    const heading=add(btn,'span','')
+    heading.className='item-name'
+    const ns='http://www.w3.org/2000/svg'
+    const icon=document.createElementNS(ns,'svg'), path=document.createElementNS(ns,'path')
+    icon.setAttribute('viewBox','0 0 26 25')
+    icon.setAttribute('stroke','currentColor')
+    icon.setAttribute('fill','none')
+    icon.setAttribute('aria-hidden','true')
+    path.setAttribute('d',icons[id])
+    icon.append(path)
+    heading.append(icon,name)
+    const stat=add(btn,'span','')
+    stat.className='stat'
+    add(add(stat,'strong',num(group.fps,1)),'small',' FPS')
+    add(stat,'span',ms(group.mean))
+    const bar=add(btn,'span','')
+    bar.className='bar'
+    add(bar,'i','').style.width=(100-100*group.over/group.total)+'%'
+    add(btn,'span',group.over+' / '+group.total+' kare sınırı aştı').className='sub'
+    btn.onclick=()=>{scene=id;round.value='0';render()}
+  }
+  for(const [name,value,hash] of [
+    ['İşlemci',meta.cpu],['Metal aygıtı',meta.gpu],['Model kodu',meta.model],
+    ['Mantıksal çekirdek',meta.cores],['macOS',meta.os],['Başlangıçta düşük güç modu',mode[meta.lowPower]],
+    ['İlk tur · UTC',data.main.runs[0].stamp],['Uygulama · SHA-256',meta.app,true],
+    ['Oyun kodu · SHA-256',meta.game,true],['Fener · SHA-256',meta.lantern,true],
+  ]){
+    add($('metadata'),'dt',name)
+    add($('metadata'),'dd',value).className=hash?'hash':''
+  }
+
+  const selected=()=>data[scene].runs.filter(r=>+round.value===0 || r.round===round.value)
+  function plot(){
+    const runs=selected()
+    const frame=+pointer.value-1
+    const {width:w,height:h}=canvas.getBoundingClientRect()
+    const ratio=Math.min(3,window.devicePixelRatio||1)
+    canvas.width=Math.round(w*ratio)
+    canvas.height=Math.round(h*ratio)
+    ctx.scale(ratio,ratio)
+    const left=46, right=w-14, bottom=h-26, top=13
+    const x=i=>left+(right-left)*i/179
+    const peak=Math.max(...runs.map(r=>r.peak),budget)
+    const scale=peak<30?5:peak<55?10:Math.ceil(peak/100)*20
+    const limit=Math.ceil(peak*1.08/scale)*scale
+    const y=t=>bottom-(bottom-top)*t/limit
+    function line(x0,y0,x1,y1,color,stroke=1){
+      ctx.beginPath()
+      ctx.strokeStyle=color
+      ctx.lineWidth=stroke
+      ctx.moveTo(x0,y0)
+      ctx.lineTo(x1,y1)
+      ctx.stroke()
+    }
+    ctx.font='12px system-ui,sans-serif'
+    ctx.fillStyle='#a8bfcb'
+    ctx.textAlign='right'
+    for(let v=0;v<=limit;v+=scale){
+      line(left,y(v),right,y(v),'#2a3c47')
+      ctx.fillText(v===limit?v+' ms':v,left-6,y(v)+4,left-7)
+    }
+    ctx.textAlign='center'
+    for(const n of [1,30,60,90,120,150,180]){
+      ctx.fillText(n,x(n-1),h-5)
+    }
+    ctx.setLineDash([6,5])
+    line(left,y(budget),right,y(budget),'#ffc483',1.5)
+    ctx.setLineDash([])
+    for(const r of runs){
+      ctx.strokeStyle=colors[+r.round-1]
+      ctx.lineWidth=runs.length===1?2:1.55
+      ctx.lineJoin='round'
+      ctx.beginPath()
+      r.time.forEach((t,i)=>i?ctx.lineTo(x(i),y(t)):ctx.moveTo(x(i),y(t)))
+      ctx.stroke()
+    }
+    line(x(frame),top,x(frame),bottom,'#e8f2f499')
+    $('values').replaceChildren()
+    add($('values'),'b','Kare '+(frame+1))
+    const values=[]
+    for(const r of runs){
+      const color=colors[+r.round-1]
+      const t=r.time[frame]
+      ctx.beginPath()
+      ctx.arc(x(frame),y(t),4,0,2*Math.PI)
+      ctx.fillStyle=color
+      ctx.fill()
+      ctx.lineWidth=1.5
+      ctx.strokeStyle='#122128'
+      ctx.stroke()
+      const label=add($('values'),'span',r.round+'. tur ')
+      label.style.setProperty('--series',color)
+      add(label,'b',ms(t))
+      values.push(label.textContent)
+    }
+    pointer.setAttribute('aria-valuetext','Kare '+(frame+1)+', '+values.join(', '))
+  }
+  function worst(){
+    const rows=selected()
+    const max=Math.max(...rows.map(r=>r.peak))
+    pointer.value=1+rows.find(r=>r.peak===max).time.indexOf(max)
+    plot()
+  }
+  function render(){
+    for(const [key,b] of Object.entries(buttons))b.setAttribute('aria-pressed',String(key===scene))
+    const current=data[scene]
+    $('heading').textContent=scenes[scene]+' · Kamera turu'
+    $('summary').replaceChildren()
+    add($('summary'),'b',scenes[scene]+' · ')
+    const ratio=100*(1-current.over/current.total)
+    $('summary').append(current.over===current.total ? 'Tüm kareler 16,67 ms sınırını aştı. ' :
+      '16,67 ms içinde tamamlanan karelerin oranı %'+num(ratio,1)+'. ')
+    add($('summary'),'b','p95 '+ms(current.p95))
+    $('table').replaceChildren()
+    for(const r of current.runs){
+      const tr=add($('table'),'tr','')
+      if(round.value===r.round)tr.className='selected'
+      const state=pair(power[r.startPower],power[r.endPower])+' '+pair(battery(r.startBattery),battery(r.endBattery))
+      add(tr,'th',r.round+'. tur').scope='row'
+      for(const value of [num(r.fps,1),ms(r.mean),ms(r.p95),ms(r.peak),r.over+' / 180',state,
+        pair(num(+r.startLoad),num(+r.endLoad))])add(tr,'td',value)
+    }
+    worst()
+  }
+  pointer.oninput=plot
+  pointer.addEventListener('pointermove',e=>{
+    if (e.pointerType!=='mouse' || e.buttons) return
+    const rect=pointer.getBoundingClientRect()
+    const frame=1+Math.round(179*(e.clientX-rect.left)/rect.width)
+    if(+pointer.value!==frame){pointer.value=frame;plot()}
+  })
+  round.onchange=render
+  $('peak').onclick=worst
+  $('download').onclick=()=>{
+    const link=document.createElement('a')
+    link.href=URL.createObjectURL(new Blob([text],{type:'text/tab-separated-values;charset=utf-8'}))
+    link.download='luma-metal.tsv'
+    link.click()
+    setTimeout(()=>URL.revokeObjectURL(link.href),10000)
+  }
+  $('error').hidden=true
+  document.querySelector('main').hidden=false
+  $('download').hidden=false
+  render()
+  new ResizeObserver(plot).observe(canvas)
+}
+try {
+  const bytes=Uint8Array.from(atob($('raw').textContent.trim()),c=>c.charCodeAt(0))
+  viewer(new TextDecoder().decode(bytes))
+} catch(e) {
+  document.querySelector('main').hidden=true
+  $('download').hidden=true
+  $('error').hidden=false
+  $('error').textContent='Rapor okunamadı. '+e.message
+}
+</script>
+</html>

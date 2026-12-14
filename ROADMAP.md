@@ -106,7 +106,7 @@ MVP sonrası oklar görüşme sırasını gösterir. Teknik bağımlılıklar il
 - [ ] **D03 Eşleşen UE5 referans karesi** · Dış kaynak bekliyor · Aynı kamera, ölçek ve güneşle gerçek bir UE5 görüntüsü, sürümü ve ayarları kaydedilsin. Eşleşen kare henüz yok. Ön koşullar D02.
 - [ ] **D04 Sinematik kaliteyi görsel olarak değerlendir** · Ön koşul bekliyor · Küp ve kürede Three.js, Luma ve UE5 karelerini yan yana incele. Temas, malzeme, ışık ve kenarlardaki açıkları kaydet. Kullanıcı her iki görsel hedefe ulaşıldığını doğrularsa kapat. Ön koşullar D01, D03.
 - [x] **D05 Tekrarlanabilir Metal hız testi** · 1080p sabit çözünürlük, 32 ısınma, 180 ölçüm karesi, ortalama ve p95 kaydedilir. [main.rs](src/main.rs) · [benchmark.txt](output/benchmark.txt)
-- [ ] **D06 M1 MacBook temel ölçümü** · Dış kaynak bekliyor · Gerçek M1 üzerinde Quality, 1920×1080 ve ölçüm paneli kapalıyken temel sahneyi ve örnek GLB’yi tekrarla. Güç, yük, ortalama ve p95’i kaydet. Bu bilgisayar M3 Pro. Ön koşullar D05.
+- [ ] **D06 M1 MacBook temel ölçümü** · Dış kaynak bekliyor · Gerçek M1 MacBook’ta npm run bench:pack ile hazırlanan paketi çalıştır. Quality 1920×1080 ve ölçüm paneli kapalıyken temel sahneyi, örnek GLB’yi ve ormanı ayrı ölç. Güç, yük, ortalama ve p95’i kaydet. Hazır rapor M3 Pro’ya ait. Ön koşullar D05. [pack-mac.mjs](scripts/mac/pack-mac.mjs) · [Kullanim.txt](scripts/mac/Kullanim.txt) · [Measure.command](scripts/mac/Measure.command) · [mac-metal.html](output/mac-metal.html)
 - [ ] **D07 M1’de 60 FPS hedefini karara bağla** · Ön koşul bekliyor · Öncelikle temel sahnenin 16,67 ms bütçesini doğrula. Model ve yoğun sahneleri ayrı raporla. Temel sahne 60 FPS altında kalırsa açığı kaydet ve işi açık tut. Ön koşullar D06.
 
 ## Destekleyici işler
