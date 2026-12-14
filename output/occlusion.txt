@@ -1,0 +1,114 @@
+Luma • Kameradan tamamen örtülen nesneler • 14 Aralık 2026
+
+Apple M3 Pro, adaptör bağlı, pil yaklaşık %35–36. Arka plan yükü denetlenmedi.
+Aynı derlemede yalnızca kamera elemesi değiştirildi. Quality, LOD, Impostor
+Rendering, rüzgâr, dinamik gökyüzü, hacimsel sis ve hibrit GI açık. Metal hız
+deneylerinde 32 ısınma karesinden sonra CPU her karede GPU'yu bekledi. FPS,
+ortalama kare süresinden türetildi. M1 üzerinde ölçüm yapılmadı.
+
+1. İki duvar ve 180 çam • Metal • 1920 × 1080 • Sabit kamera
+
+cargo run --release --locked --example occlusion_check -- --bench
+
+60 karelik tur   Ortalama ms    p95 ms    Elenen / kare   Çam üçgeni / kare
+Kapalı              13,090      14,601          0             1.688.266
+Açık                11,441      12,327        116               600.350
+Açık                11,237      12,335        116               600.350
+Kapalı              12,837      13,616          0             1.688.266
+
+Ana kameranın çam üçgenleri %64,44 azaldı. Ortalama kare süresi
+12,9635 → 11,339 ms (%12,53 daha kısa). Hız 77,1 → 88,2 FPS.
+Bu deney ağaçların önemli bir bölümünü duvarın örttüğü durumu ölçer.
+
+2. Çam sırtı • Metal • 1920 × 1080 • Tam kamera turu
+
+npm run build
+cargo run --release --locked -- --scene ridge --bench --capture ridge-off.png --no-occlusion
+cargo run --release --locked -- --scene ridge --bench --capture ridge-on.png
+
+180 karelik tur   Ortalama ms    p95 ms     FPS
+Kapalı               20,23        23,93     49,4
+Açık                 20,08        23,18     49,8
+Açık                 20,11        22,99     49,7
+Kapalı               20,10        23,82     49,7
+
+Ortalama 20,165 → 20,095 ms (49,6 → 49,8 FPS). Fark turlar arası değişimden
+küçük. Bu sahnede kararlı FPS artışı gösterilemedi. Arazi araması hızlanmadan
+önce aynı sırayla 20,795 → 21,000 ms ölçülmüştü.
+
+180 karelik tur toplamları          Kapalı           Açık
+Ana kamera bitki üçgenleri       362.054.882     341.618.579     −%5,64
+Üç gölge katmanında bitkiler     804.705.242     804.705.242      %0,00
+Tamamen uzak görünüme geçmiş çam       9.879           4.041
+Geçişteki çam                          8.439           6.902
+
+Görüş hacmi kontrolünden sonra 74.549 nesne sınandı. 10.384 kez nesnenin
+kamera çizimi atlandı. Aynı nesne farklı karelerde tekrar sayılır. Bir grup
+içindeki örnek sayısı azalırken çizim çağrısı sayısı aynı kalabilir.
+Başlangıç karesinin ortalama mutlak RGB farkı 0,00017 / 255. En yüksek
+tek kanal farkı 2. Üçgen sayıları doğrudan gönderilen geometriyi gösterir.
+
+3. Hareketli kamera ve engeller • Metal • 640 × 360
+
+cargo run --release --locked --example occlusion_check
+cargo test --release --locked --lib occlusion_preserves_camera_depth -- --ignored --nocapture
+
+96 çamın önündeki duvarlar arasında açıklık var. Kamera yandan bakıp geri
+dönüyor. Ardından iki duvar bir karede kenara taşınıyor ve geri geliyor.
+
+Kare   Elenen / test edilen     Bitki üçgenleri, kapalı → açık
+  1            56 / 98                   450.480 → 178.371
+ 20            17 / 97                   450.480 → 347.349
+ 40            57 / 98                   450.480 → 178.355
+ 41             0 /  0                   450.480 → 450.480
+ 45            57 / 98                   450.480 → 178.355
+
+41. karede etkin engel kalmadığı için test atlandı. Aynı karede bütün
+ağaçlar çizildi. 48 eşlenmiş karede gölge üçgenleri eşitti. 44.236.800
+RGBA kanal değerinin 493'ü değişti. En yüksek fark 1 / 255.
+
+Ayrı derinlik deneyinde Çam sırtı sahnesine duvar eklendi ve kaldırıldı.
+Rüzgâr ve kamera hareketiyle 16 alt piksel konumunda, 3.686.400 adet
+32 bit derinlik değeri birebir eşitti. Bu deneyde prob GI ve yerel
+yansıma kapalıydı. Renk karşılaştırmasında varsayılan kalite kullanıldı.
+
+4. Çam sırtı • Chrome WebGPU • 640 × 360
+
+/?scene=ridge&capture=1&occlusion=off ve /?scene=ridge&capture=1
+
+İlk karede drawIndexed ve draw çağrıları izlendi. Tüm geometri dahil.
+
+Görünüm              Kapalı          Açık      Çizim çağrısı
+Ana kamera          3.901.269      3.805.451       19 → 19
+Yakın gölge           793.369        793.369        6 → 6
+Orta gölge          2.343.572      2.343.572       12 → 12
+Uzak gölge          3.789.009      3.789.009        8 → 8
+
+138 nesne elendi. Ana kamera üçgenleri %2,46 azaldı. Geçişler dahil
+uzak ağaç sayısı 480 → 342. Ekran görüntülerinin ortalama mutlak RGB farkı
+0,00167 / 255. En yüksek fark 11. O ile kapatma, 768 × 432 boyutuna geçiş
+ve tekrar açma doğrulandı. Konsolda uyarı veya hata yoktu. FPS ölçülmedi.
+
+Aynı GLB dosyaları hazırken aynı TS paketi ve kamera hareketi WebEngine.tick
+ile 60 Hz sabit adımda tekrar oynatıldı. 32. kare ve iki yönde sekizer dönüş
+karesi karşılaştırıldı. Test sırasında ana kameranın derinlik dokusu okundu.
+17 karede 3.916.800 derinlik değerinin tamamı birebir eşitti. Aynı koşulda
+iki kapalı turda bile son renkler değişebiliyor.
+
+17 karede karşılaştırma             RGB mutlak ortalama / 255    En yüksek fark
+Kapalı → kapalı, derinlik okundu              0,00160                  25
+Kapalı → açık, derinlik okundu                0,00224                  16
+Kapalı → açık, yalnız renk okundu             0,00308                  28
+
+Sınırlar ve kayıt
+
+Engel olarak doğrulanmış kesintisiz yükseklik ağları ve büyük opak üçgen
+çiftleri kullanılıyor. İnce dallar, saydam yüzeyler ve birden çok engelin
+birlikte kapattığı boşluklar için eleme garantisi yok. Şüphede çizim sürer.
+Orman zemini için yaklaşık 235 KiB ek CPU verisi saklanır. Normal çalışma
+sırasında GPU'dan derinlik okunmaz. Gölgeler, yansımalar ve GI ayrı kalır.
+
+occlusion.mp4 • 1280 × 720 • 30 kare/s • 12 saniye
+İlk altı saniye Çam sırtı, ikinci altı saniye duvarların yanından geçiş.
+Videoda her kareye motorun o anki elenen / test edilen nesne sayısı eklendi.
+Sayaç görüntüye kodlama sırasında işlendi. Uygulamada başlıkta yenilenir.

@@ -49,6 +49,12 @@ impl WebEngine {
     pub fn set_tree_impostors(&mut self, enabled: bool) {
         self.engine.set_tree_impostors(enabled);
     }
+    pub fn set_occlusion(&mut self, enabled: bool) {
+        self.engine.set_occlusion(enabled);
+    }
+    pub fn occluded_objects(&self) -> u32 {
+        self.engine.occlusion_counts()[1]
+    }
     pub fn set_sky_time(&mut self, seconds: f32) {
         self.engine.set_sky_time(seconds);
     }

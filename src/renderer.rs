@@ -12,7 +12,9 @@ use std::ops::Range;
 use wgpu::{BindingResource as R, *};
 
 pub(crate) mod impostor;
+pub(crate) mod occlusion;
 mod receivers;
+mod terrain;
 
 #[repr(C)]
 #[derive(Clone, Copy, Pod, Zeroable)]
@@ -96,6 +98,8 @@ pub struct Renderer {
     pub depth_of_field: bool,
     pub transmission: bool,
     pub wind: bool,
+    pub occlusion: bool,
+    pub occlusion_counts: [u32; 2],
     pub tree_impostors: bool,
     pub impostor_counts: [u32; 2],
     pub vegetation_lod: bool,
@@ -359,6 +363,18 @@ impl Renderer {
             TextureUsages::COPY_DST,
         )
         .create_view(&Default::default());
+        #[cfg(test)]
+        let depth = copyable_target(
+            device,
+            "Scene depth",
+            width,
+            height,
+            1,
+            DEPTH,
+            TextureUsages::COPY_SRC,
+        )
+        .create_view(&Default::default());
+        #[cfg(not(test))]
         let depth = view("Scene depth", DEPTH);
         let albedo = view("Base and metalness", BASE);
         let normals = view("Normals and roughness", HDR);
@@ -477,6 +493,8 @@ impl Renderer {
             depth_of_field: false,
             transmission: true,
             wind: true,
+            occlusion: true,
+            occlusion_counts: [0; 2],
             tree_impostors: true,
             impostor_counts: [0; 2],
             vegetation_lod: true,
@@ -613,6 +631,11 @@ impl Renderer {
         };
         let weather = self.clouds.seconds;
         let focal = crate::lod::pixel_scale(width, height, camera.fov);
+        let mut culling = if self.occlusion {
+            occlusion::Culling::gather(scene, assets, clip, width, height)
+        } else {
+            None
+        };
         let mut trees = std::collections::BTreeMap::new();
         let mut objects = Vec::with_capacity(scene.world.len() as usize);
         let mut canopy = 0.;
@@ -687,26 +710,11 @@ impl Renderer {
                         plant.bend(o.previous, self.previous_weather)
                     };
                 }
-                if let Some((tree, fade)) = proxy {
-                    // Negative ground flag denotes a camera-only replacement.
-                    // All parts share the same per-object coverage pattern.
-                    item.params.z = -fade;
-                    item.params.w = (o.id.wrapping_mul(0x85ebca6b) as f32) / u32::MAX as f32;
-                    let local_clip = clip * o.transform;
-                    if meshes.iter().any(|m| {
-                        visible(local_clip, m.min - m.wind_padding, m.max + m.wind_padding)
-                    }) {
-                        trees
-                            .entry(&o.shape)
-                            .or_insert_with(|| impostor::Group {
-                                tree,
-                                meshes,
-                                items: Vec::new(),
-                            })
-                            .items
-                            .push((o.id, item));
-                    }
-                }
+                // Check each part against the frustum once. Upon the first
+                // potential hit, test the entire object for occlusion. LOD,
+                // motion history, canopy and non-camera passes stay live.
+                let local_clip = clip * o.transform;
+                let mut camera_visible = None;
                 // The procedural stone finish can lower floor roughness by 0.07.
                 let cutoff = if o.shape == Shape::Ground { 0.69 } else { 0.62 };
                 for (part, mesh) in meshes.iter().enumerate() {
@@ -715,11 +723,44 @@ impl Renderer {
                     }
                     glossy |= mesh.glossy_coat
                         || (mesh.min_roughness * o.roughness < cutoff && !mesh.thin_foliage);
-                    objects.push((mesh, item, skip_capture, (&o.shape, part, o.id, o.lod)));
+                    let pad = if item.tint.w != 0. || proxy.is_some() {
+                        mesh.wind_padding
+                    } else {
+                        Vec3::ZERO
+                    };
+                    let seen = visible(local_clip, mesh.min - pad, mesh.max + pad)
+                        && *camera_visible.get_or_insert_with(|| {
+                            !culling.as_mut().is_some_and(|c| {
+                                c.hidden(o.transform, meshes, proxy.map(|(tree, _)| tree))
+                            })
+                        });
+                    objects.push((
+                        mesh,
+                        item,
+                        (seen && proxy.is_none(), skip_capture),
+                        (&o.shape, part, o.id, o.lod),
+                    ));
+                }
+                if camera_visible == Some(true)
+                    && let Some((tree, fade)) = proxy
+                {
+                    // Only this camera copy gets complementary coverage.
+                    item.params.z = -fade;
+                    item.params.w = (o.id.wrapping_mul(0x85ebca6b) as f32) / u32::MAX as f32;
+                    trees
+                        .entry(&o.shape)
+                        .or_insert_with(|| impostor::Group {
+                            tree,
+                            meshes,
+                            items: Vec::new(),
+                        })
+                        .items
+                        .push((o.id, item));
                 }
                 o.previous = o.transform;
             }
         }
+        self.occlusion_counts = culling.map_or([0; 2], |c| c.counts);
         frame.eye.w = canopy.min(1.);
         let enabled = self.local_reflections && glossy;
         frame.reflection = center.extend(f32::from(enabled));
@@ -821,14 +862,9 @@ impl Renderer {
             }) {
                 let mesh = group[0].0;
                 let start = instances.len() as u32;
-                for &(_, mut item, skip_capture, (_, _, _, level)) in group {
-                    if item.params.z < 0. {
-                        if i == 0 {
-                            continue;
-                        }
-                        // Shadows and cached lighting always see real geometry.
-                        item.params.z = 0.;
-                        item.params.w = f32::from(self.transmission);
+                for &(_, mut item, (draw_camera, skip_capture), (_, _, _, level)) in group {
+                    if i == 0 && !draw_camera {
+                        continue;
                     }
                     if i == 4
                         && frame.ground.w > -9000.
@@ -850,7 +886,7 @@ impl Renderer {
                     };
                     let (min, max) = (mesh.min - pad, mesh.max + pad);
                     let clip_from_local = vp * item.model;
-                    if i > 0 && forward(mesh) || !visible(clip_from_local, min, max) {
+                    if i > 0 && (forward(mesh) || !visible(clip_from_local, min, max)) {
                         continue;
                     }
                     // Test the union on each light axis, never discard individual

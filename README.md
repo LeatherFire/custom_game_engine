@@ -101,6 +101,14 @@ Mac'te karşılaştırma için `--scene nature --no-lod`, tarayıcıda `?scene=n
 
 Motor aynı çamı 96 açıdan bir kez kaydeder. Her karede en yakın dört görünümü harmanlar. Güneş, sis ve rüzgâr çalışmaya devam eder. Ağaç ekranda büyüdükçe motor özgün üç boyutlu dalları kademeli olarak geri getirir. Geçişte ince dalların ve yaprakların bazı pikselleri değişebilir. Bu özellik [uygun ağaç modellerinde](ARCHITECTURE.md#çok-uzak-ağaçların-çizimi) varsayılan olarak açıktır. Mac'te `--scene ridge --no-impostors` ile karşılaştırabilirsiniz.
 
+### Tepe ve duvar arkasındaki nesneler
+
+**P** ile Çam sırtı sahnesini açıp kamerayı döndürün. **O** tuşu, tamamen örtülen nesnelerin ana kamera çiziminden çıkarılmasını (Occlusion Culling) açıp kapatır. Varsayılan olarak açıktır. Pencere veya sekme başlığındaki sayaç, görüş alanı kontrolünden sonra o karede kaç nesnenin elendiğini gösterir. Sayaç aralıklı yenilenir. Mac'te karşılaştırma için `--scene ridge --no-occlusion` kullanabilirsiniz.
+
+[Sayaçlı 12 saniyelik kayıt](output/occlusion.mp4) · [Eleme açık](http://127.0.0.1:5173/?scene=ridge) · [Eleme kapalı](http://127.0.0.1:5173/?scene=ridge&occlusion=off) · [Hız ve görüntü ölçümleri](output/occlusion.txt)
+
+İlk altı saniyede kamera yamaçtan yükselir. İkinci çekimde duvarın köşesini geçerken ağaçlar görünür ve elenen nesne sayısı düşer. Motor rüzgârda sallanan dalları, uzak ağaçların görüntü tabanlı çizimini ve iki temsil arasındaki geçişi hesaba katar. Gölgeler ve dolaylı aydınlatma için gerekli çizimler sürer. [Desteklenen engeller](ARCHITECTURE.md#kameradan-tamamen-örtülen-nesneler) arasında kesintisiz arazi ağları ve geniş opak yüzeyler bulunur.
+
 ## Ormanda rüzgâr
 
 **4** ile ormanı açın. **W** rüzgârı kapatır ve tekrar açar. Varsayılan olarak açık gelir. Aynı esinti patikadan geçerken çimenler hızlı, eğrelti otları daha yumuşak, çam tepeleri daha ağır hareket eder. Kökler yerinde kalır. Dalların ve yaprakların güneş gölgeleri de onlarla birlikte hareket eder.
@@ -242,7 +250,7 @@ Cam hesabı ekranda görülen yüzeylere ve yerel yansıma haritasına dayanır.
 
 ## Doğrulama
 
-**`npm run test:render`** macOS üzerinde TypeScript sahnelerini derler ve 17 deneyi baştan çalıştırır. İlk başarısız ölçümde durur. Önceden kaydedilmiş görüntülere ihtiyaç duymaz. Diğer sistemlerde yalnız CPU doku testi çalışır. Aşağıdaki komutlar ayrı testleri, 1080p görüntüleri ve performans ölçümlerini üretmek içindir.
+**`npm run test:render`** macOS üzerinde TypeScript sahnelerini derler ve 18 deneyi baştan çalıştırır. İlk başarısız ölçümde durur. Önceden kaydedilmiş görüntülere ihtiyaç duymaz. Diğer sistemlerde yalnız CPU doku testi çalışır. Aşağıdaki komutlar ayrı testleri, 1080p görüntüleri ve performans ölçümlerini üretmek içindir.
 
 ```sh
 npm test
@@ -271,6 +279,9 @@ cargo run --release --locked --example leaf_check
 cargo run --release --locked --example lod_check
 cargo run --release --locked --example impostor_check
 cargo run --release --locked --example impostor_check -- --bench
+cargo run --release --locked --example occlusion_check
+cargo run --release --locked --example occlusion_check -- --bench
+cargo run --release --locked -- --scene ridge --no-occlusion --bench
 cargo run --release --locked -- --scene ridge --capture output/ridge.png --bench
 cargo run --release --locked --example foliage_check -- --hd
 cargo run --release --locked --example foliage_check -- --fast --hd

@@ -38,6 +38,7 @@ pub struct Geometry {
     pub min_roughness: f32,
     pub glossy_coat: bool,
     pub thin_foliage: bool,
+    pub occluder: Option<Box<crate::renderer::occlusion::Occluder>>,
     pub impostor: Option<Box<crate::renderer::impostor::Tree>>,
     pub plant: Option<(crate::wind::Plant, f32)>,
     pub wind_padding: glam::Vec3,
@@ -249,6 +250,19 @@ fn upload(
             usage,
         })
     };
+    let mut min = glam::Vec3::splat(f32::INFINITY);
+    let mut max = -min;
+    for v in &mesh.vertices {
+        let p = glam::Vec3::from(v.position);
+        min = min.min(p);
+        max = max.max(p);
+    }
+    // Keep only verified opaque patches of rigid parts as occluders.
+    let occluder = if plant.is_none() {
+        crate::renderer::occlusion::Occluder::from_mesh(&mesh, max - min)
+    } else {
+        None
+    };
     let count = mesh.indices.len() as u32;
     let lod = plant
         .filter(|_| mesh.material.alpha_cutoff != -2. && mesh.material.transmission == 0.)
@@ -453,13 +467,6 @@ fn upload(
             R::TextureView(&ao),
         ],
     );
-    let mut min = glam::Vec3::splat(f32::INFINITY);
-    let mut max = -min;
-    for v in &mesh.vertices {
-        let p = glam::Vec3::from(v.position);
-        min = min.min(p);
-        max = max.max(p);
-    }
     Ok(Geometry {
         vertex,
         index,
@@ -474,6 +481,7 @@ fn upload(
         min_roughness,
         glossy_coat,
         plant,
+        occluder,
         impostor: None,
         wind_padding: plant.map_or(glam::Vec3::ZERO, |(kind, _)| kind.padding(min, max)),
         tree_bounds: matches!(plant, Some((crate::wind::Plant::Tree, _)))

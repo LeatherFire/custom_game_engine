@@ -1,31 +1,38 @@
 //! Compare native depth values directly, before lighting and temporal filtering.
-use super::MAP_SIZE;
 use crate::{Engine, script::Script};
 use wgpu::*;
 
 fn read_middle(engine: &Engine) -> Result<Vec<u8>, PollError> {
+    read_depth(engine, engine.renderer.shadows[1].texture(), 1)
+}
+
+fn read_depth(engine: &Engine, texture: &Texture, layer: u32) -> Result<Vec<u8>, PollError> {
     let size = Extent3d {
-        width: MAP_SIZE,
-        height: MAP_SIZE,
+        width: texture.width(),
+        height: texture.height(),
         depth_or_array_layers: 1,
     };
     let staging = engine.device.create_buffer(&BufferDescriptor {
-        label: Some("Middle shadow readback"),
-        size: u64::from(MAP_SIZE * MAP_SIZE * 4),
+        label: Some("Depth readback"),
+        size: u64::from(size.width * size.height * 4),
         usage: BufferUsages::MAP_READ | BufferUsages::COPY_DST,
         mapped_at_creation: false,
     });
     let mut encoder = engine.device.create_command_encoder(&Default::default());
     encoder.copy_texture_to_buffer(
         TexelCopyTextureInfo {
-            origin: Origin3d { x: 0, y: 0, z: 1 },
+            origin: Origin3d {
+                x: 0,
+                y: 0,
+                z: layer,
+            },
             aspect: TextureAspect::DepthOnly,
-            ..engine.renderer.shadows[1].texture().as_image_copy()
+            ..texture.as_image_copy()
         },
         TexelCopyBufferInfo {
             buffer: &staging,
             layout: TexelCopyBufferLayout {
-                bytes_per_row: Some(MAP_SIZE * 4),
+                bytes_per_row: Some(size.width * 4),
                 ..Default::default()
             },
         },
@@ -77,18 +84,25 @@ fn leaf_alpha_depth_matches_filtered_rgba() -> Result<(), Box<dyn std::error::Er
 }
 
 fn target() -> Result<(Engine, TextureView), Box<dyn std::error::Error>> {
+    sized_target(160, 90)
+}
+
+fn sized_target(
+    width: u32,
+    height: u32,
+) -> Result<(Engine, TextureView), Box<dyn std::error::Error>> {
     let instance = Instance::new(&InstanceDescriptor {
         backends: Backends::METAL,
         ..Default::default()
     });
-    let engine = pollster::block_on(Engine::new(&instance, None, 160, 90))?;
+    let engine = pollster::block_on(Engine::new(&instance, None, width, height))?;
     let view = engine
         .device
         .create_texture(&TextureDescriptor {
             label: None,
             size: Extent3d {
-                width: 160,
-                height: 90,
+                width,
+                height,
                 depth_or_array_layers: 1,
             },
             dimension: TextureDimension::D2,
@@ -211,5 +225,66 @@ fn paused_wind_restores_shadows_outside_the_previous_view() -> Result<(), Box<dy
         restored == read_middle(&engine)?,
         "stale depths after a camera turn"
     );
+    Ok(())
+}
+
+#[test]
+#[ignore = "requires Metal and npm run build"]
+fn occlusion_preserves_camera_depth() -> Result<(), Box<dyn std::error::Error>> {
+    // Replay all 16 subpixel positions with moving foliage. Move an
+    // opaque wall in and out, then cross to the opposite slope.
+    let scene = Script::with_scene(12)?.frame(1. / 60., 0., [0.; 4])?;
+    let mut reference = Vec::new();
+    for enabled in [false, true] {
+        let (mut engine, view) = sized_target(640, 360)?;
+        engine.set_occlusion(enabled);
+        engine.set_probe_gi(false);
+        engine.set_local_reflections(false);
+        let mut hidden = [0; 2];
+        for tick in 0..16 {
+            let mut packet = if tick == 0 { scene.clone() } else { Vec::new() };
+            if tick == 4 || tick == 12 {
+                let mut wall = [0.; 16];
+                wall[0..8].copy_from_slice(&[
+                    if tick == 4 { 1. } else { 8. },
+                    99001.,
+                    -1.,
+                    6.,
+                    -8.,
+                    14.,
+                    14.,
+                    1.,
+                ]);
+                packet.extend(wall);
+            }
+            let shift = if tick == 12 { 0.54 } else { -0.031 };
+            engine.render(&view, &packet, [0., 0., 0., shift], 1. / 60.)?;
+            let depth = read_depth(&engine, engine.renderer.depth.texture(), 0)?;
+            let sun = engine.vegetation_triangles()[1];
+            if enabled {
+                hidden[usize::from((4..12).contains(&tick))] += engine.occlusion_counts()[1];
+                let (expected, shadows): &(Vec<u8>, _) = &reference[tick];
+                assert_eq!(sun, *shadows);
+                let differences = depth
+                    .chunks_exact(4)
+                    .zip(expected.chunks_exact(4))
+                    .filter(|(a, b)| a != b)
+                    .count();
+                println!(
+                    "depth {tick} hidden {:?} differences {differences}",
+                    engine.occlusion_counts()
+                );
+                assert_eq!(differences, 0, "camera depth mismatch on tick {tick}");
+            } else {
+                reference.push((depth, sun));
+            }
+        }
+        if enabled {
+            assert!(
+                hidden[0] > 0 && hidden[1] > hidden[0],
+                "expected terrain and wall occlusion: {hidden:?}"
+            );
+        }
+    }
     Ok(())
 }

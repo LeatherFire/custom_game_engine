@@ -28,7 +28,7 @@ mod native {
     };
 
     type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
-    const USAGE: &str = "luma-engine [--scene main|car|architecture|nature|studio|studio-blue|chrome|sky|sunset|hall|atelier|atelier-detail|ridge] [--ssgi] [--ssr] [--static-sky] [--sky-time seconds] [--no-wind] [--no-lod] [--no-impostors] [--simple-fog] [--dof] [--no-glass] [--model] [--capture image.png] [--bench|--bench-sun]";
+    const USAGE: &str = "luma-engine [--scene main|car|architecture|nature|studio|studio-blue|chrome|sky|sunset|hall|atelier|atelier-detail|ridge] [--ssgi] [--ssr] [--static-sky] [--sky-time seconds] [--no-wind] [--no-lod] [--no-impostors] [--no-occlusion] [--simple-fog] [--dof] [--no-glass] [--model] [--capture image.png] [--bench|--bench-sun]";
     const TITLE: &str = "Luma · Metal";
     const SCENES: [&str; 13] = [
         "main",
@@ -70,6 +70,7 @@ mod native {
         no_wind: bool,
         no_lod: bool,
         no_impostors: bool,
+        no_occlusion: bool,
         simple_fog: bool,
         dof: bool,
         no_glass: bool,
@@ -88,6 +89,7 @@ mod native {
             engine.set_wind(!self.no_wind);
             engine.set_vegetation_lod(!self.no_lod);
             engine.set_tree_impostors(!self.no_impostors);
+            engine.set_occlusion(!self.no_occlusion);
             engine.set_sky_time(self.sky_time);
             engine.set_volumetric_fog(!self.simple_fog);
             engine.set_depth_of_field(self.dof);
@@ -113,6 +115,7 @@ mod native {
                 Some("--no-wind") => options.no_wind = true,
                 Some("--no-lod") => options.no_lod = true,
                 Some("--no-impostors") => options.no_impostors = true,
+                Some("--no-occlusion") => options.no_occlusion = true,
                 Some("--simple-fog") => options.simple_fog = true,
                 Some("--dof") => options.dof = true,
                 Some("--no-glass") => options.no_glass = true,
@@ -230,6 +233,10 @@ mod native {
                             KeyCode::KeyI if down && !event.repeat => {
                                 live.engine
                                     .set_tree_impostors(!live.engine.tree_impostors());
+                                live.update_title(None);
+                            }
+                            KeyCode::KeyO if down && !event.repeat => {
+                                live.engine.set_occlusion(!live.engine.occlusion());
                                 live.update_title(None);
                             }
                             KeyCode::KeyF if down && !event.repeat => {
@@ -429,6 +436,12 @@ mod native {
                 (true, true) => "LOD açık  I Impostor açık",
                 (true, false) => "LOD açık  I Impostor kapalı",
             };
+            let occlusion = if self.engine.occlusion() {
+                let [_, hidden] = self.engine.occlusion_counts();
+                format!("{hidden} nesne elendi")
+            } else {
+                "Eleme kapalı".to_owned()
+            };
             let fog = if self.engine.volumetric_fog() {
                 "Hacimsel sis"
             } else {
@@ -446,7 +459,7 @@ mod native {
             };
             let rate = fps.map(|v| format!(" · {v:.1} FPS")).unwrap_or_default();
             self.window.set_title(&format!(
-                "{TITLE}  |  {scenes}  |  W {wind}  L {lod}  V {glass}  F {fog}  B {lens}  G {mode}  R {specular}  C {sky}{rate}"
+                "{TITLE}{rate}  |  O {occlusion}  |  {scenes}  |  W {wind}  L {lod}  V {glass}  F {fog}  B {lens}  G {mode}  R {specular}  C {sky}"
             ));
         }
 
@@ -537,6 +550,7 @@ mod native {
             let mut samples = [0_f64; SAMPLES];
             let mut plants = [(0u64, 0u64); 2];
             let mut impostors = [0u64; 2];
+            let mut occlusion = [0u64; 2];
             for (i, ms) in samples.iter_mut().enumerate() {
                 let start = Instant::now();
                 let mut packet = script.frame(DT, (WARMUP + i) as f32 * DT, input)?;
@@ -560,6 +574,9 @@ mod native {
                     *full += original;
                 }
                 for (total, count) in impostors.iter_mut().zip(engine.impostor_counts()) {
+                    *total += u64::from(count);
+                }
+                for (total, count) in occlusion.iter_mut().zip(engine.occlusion_counts()) {
                     *total += u64::from(count);
                 }
             }
@@ -604,8 +621,13 @@ mod native {
             } else {
                 "transmission on"
             };
+            let culling = if options.no_occlusion {
+                "occlusion off"
+            } else {
+                "occlusion on"
+            };
             println!(
-                "Metal 1920×1080 · {scene} · {mode} · {specular} · {sky} · {light} · {wind} · {lod} · {fog} · {lens} · {glass} · {SAMPLES} frames · CPU + GPU (serialized)"
+                "Metal 1920×1080 · {scene} · {mode} · {specular} · {sky} · {light} · {wind} · {lod} · {culling} · {fog} · {lens} · {glass} · {SAMPLES} frames · CPU + GPU (serialized)"
             );
             println!(
                 "mean {mean:.2} ms · p95 {p95:.2} ms · {:.1} FPS",
@@ -621,6 +643,12 @@ mod native {
                 let [replaced, transitioning] = impostors;
                 println!(
                     "Tree impostors · {SAMPLES}-frame totals · {replaced} replaced · {transitioning} transitioning"
+                );
+            }
+            if !options.no_occlusion {
+                let [tested, hidden] = occlusion;
+                println!(
+                    "Camera occlusion · {SAMPLES}-frame totals · {tested} tested · {hidden} hidden"
                 );
             }
         }

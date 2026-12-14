@@ -120,6 +120,7 @@ impl Engine {
             let wind = self.wind();
             let vegetation_lod = self.vegetation_lod();
             let tree_impostors = self.tree_impostors();
+            let occlusion = self.occlusion();
             let time = self.renderer.clouds.seconds;
             self.renderer =
                 Renderer::new(&self.device, width, height, self.format, &self.environment);
@@ -132,6 +133,7 @@ impl Engine {
             self.renderer.wind = wind;
             self.renderer.vegetation_lod = vegetation_lod;
             self.renderer.tree_impostors = tree_impostors;
+            self.renderer.occlusion = occlusion;
             self.renderer.clouds.seconds = time;
             self.size = (width, height);
         }
@@ -239,6 +241,17 @@ impl Engine {
                 self.sample.reset = true;
             }
         }
+    }
+    /// Last camera frame's [tested, hidden] object counts after frustum culling.
+    pub fn occlusion_counts(&self) -> [u32; 2] {
+        self.renderer.occlusion_counts
+    }
+    pub fn occlusion(&self) -> bool {
+        self.renderer.occlusion
+    }
+    /// Occlusion only removes fully hidden draws, so toggling it keeps history.
+    pub fn set_occlusion(&mut self, enabled: bool) {
+        self.renderer.occlusion = enabled;
     }
     /// Shared weather clock for repeatable captures. Resizing keeps wind phase.
     pub fn set_sky_time(&mut self, seconds: f32) {

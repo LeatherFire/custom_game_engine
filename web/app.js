@@ -45,9 +45,11 @@ async function start() {
   let wind = params.get('wind') !== 'off'
   let lod = params.get('lod') !== 'off'
   let impostors = params.get('impostors') !== 'off'
+  let occlusion = params.get('occlusion') !== 'off'
   let volumetricFog = params.get('fog') !== 'simple'
   let dof = params.get('dof') === '1'
   let glass = params.get('glass') !== 'off'
+  let nextStats = 0
   function lighting() {
     engine.set_probe_gi(probes)
     engine.set_local_reflections(reflections)
@@ -55,6 +57,7 @@ async function start() {
     engine.set_wind(wind)
     engine.set_vegetation_lod(lod)
     engine.set_tree_impostors(impostors)
+    engine.set_occlusion(occlusion)
     engine.set_volumetric_fog(volumetricFog)
     engine.set_depth_of_field(dof)
     engine.set_transmission(glass)
@@ -80,6 +83,9 @@ async function start() {
     if (impostors) url.searchParams.delete('impostors')
     else url.searchParams.set('impostors', 'off')
     document.body.dataset.impostors = lod && impostors ? 'on' : 'off'
+    if (occlusion) url.searchParams.delete('occlusion')
+    else url.searchParams.set('occlusion', 'off')
+    document.body.dataset.occlusion = occlusion ? 'on' : 'off'
     if (reflections) url.searchParams.delete('reflections')
     else url.searchParams.set('reflections', 'ssr')
     document.body.dataset.reflections = reflections ? 'local' : 'ssr'
@@ -87,7 +93,13 @@ async function start() {
     else url.searchParams.set('gi', 'ssgi')
     history.replaceState(null, '', url)
     document.body.dataset.gi = probes ? 'hybrid' : 'ssgi'
-    document.title = ['Luma', lantern ? 'Fener' : labels[slot], glass ? 'Saydam cam' : 'Opak cam',
+    nextStats = 0
+    updateTitle()
+  }
+  function updateTitle(hidden) {
+    const label = hidden === undefined ? 'Eleme açık' : hidden + ' nesne elendi'
+    document.title = ['Luma', lantern ? 'Fener' : labels[slot], occlusion ? label : 'Eleme kapalı',
+      glass ? 'Saydam cam' : 'Opak cam',
       wind ? 'Rüzgâr açık' : 'Rüzgâr kapalı', !lod ? 'LOD kapalı' : impostors ? 'LOD + Impostor' : 'LOD açık',
       volumetricFog ? 'Hacimsel sis' : 'Basit sis',
       dof ? 'Sığ odak' : 'Tam netlik', dynamicSky ? 'Bulutlar' : 'Panorama',
@@ -141,6 +153,10 @@ async function start() {
     }
     if (!event.repeat && event.code === 'KeyI') {
       impostors = !impostors
+      lighting()
+    }
+    if (!event.repeat && event.code === 'KeyO') {
+      occlusion = !occlusion
       lighting()
     }
     if (!event.repeat && event.code === 'KeyF') {
@@ -221,6 +237,10 @@ async function start() {
       } else if (!status.hidden) {
         status.hidden = true
         document.body.dataset.ready = 'true'
+      }
+      if (!loading && occlusion && (now >= nextStats || capture && settledFrames === 31)) {
+        updateTitle(engine.occluded_objects())
+        nextStats = now + 500
       }
       // Match native --capture for the demos, including TAA jitter
       // and exposure adaptation. Live playback never stops at this point.

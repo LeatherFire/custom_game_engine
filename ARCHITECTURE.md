@@ -117,6 +117,17 @@ Dört komşu görünümün kaydı harmanlanır. Derinlik kamera ışını boyunc
 
 [Uzak pus](src/shaders/lighting.wgsl) hem hacimsel hem basit sis yolunda ilk 30 metreyi korur. Eski geçiş 110 metrede yüzey rengini tamamen arka plana dönüştürüyordu. Yeni geçiş 30 metrede aynı değer ve eğimle başlar, 60 metreden sonra açık atmosfer rengini kullanır ve 350–490 metre arasında uzak kırpma düzlemine yaklaşırken gökyüzüne karışır. Bu genel değişiklik görüntü tabanlı çizim kapalıyken de geçerlidir.
 
+### Kameradan tamamen örtülen nesneler
+
+[CPU görünürlük kontrolü](src/renderer/occlusion.rs) ana kamera için çalışır. Güncel kamera ve model dönüşümlerini kullanır. Önceki kareden kalan derinlik verisine veya GPU'dan yanıt beklemeye gerek duymaz. Bu yaklaşım mevcut Metal ve WebGPU çizim gruplarını korur. GPU'da derinlik piramidi ve dolaylı çizim daha genel yüzeyleri destekleyebilir. Bu sürümde ek GPU geçişleri açmadan doğrulanabilen iki tür engel kullanılır.
+
+- [Opak yüzeyler](src/renderer/occlusion.rs) için yüklemede ortak kenarlı, büyük üçgen çiftleri aranır. Model parçası başına en fazla 12 çift saklanır. Küpün yuvarlatılmış kenarları dışarıda kalır. Yalnızca dışbükey izdüşümü olan ve kırpma düzlemlerini kesmeyen çiftler kullanılabilir. En geniş 24 izdüşümden biri nesnenin tamamını kapsadığında ve en uzak köşesi bile nesnenin önündeyken eleme yapılır. Birkaç farklı engelin arası doldurulmaz.
+- [Arazi](src/renderer/terrain.rs) için X ve Z koordinatlarının satır ve sütun boyunca arttığı dikdörtgen bir yükseklik ağı gerekir. Aralıklar değişebilir. Yüklemede her hücrenin iki üçgenle eksiksiz kaplandığı doğrulanır. Kameranın ve yakın kırpma düzleminin tamamı ağın içinde ve yüzeyin üstünde olmalıdır. Baskın yatay eksende gözle nesne arasındaki kesitler örneklenir. Tek bir kesitte nesnenin her noktasına giden ışınların tamamı arazinin altında kalırsa kesintisiz yüzey hepsinin önünü keser. Hücre araması hızlandırma tablosundaki tahmini özgün koordinatlarla doğrular. Herhangi bir belirsizlikte nesne çizilir.
+
+[Çizici](src/renderer.rs) her modelin ilk görünür parçasında bir kez karar verir. Tüm parçaların rüzgâr payı, uzak görünüm şeridi, derinlik düzeltmesi ve en az bir piksellik kenar payı sınıra dahil edilir. Cam ve alfa karışımlı nesneler test dışında kalır. Yaprak maskeleri ve esneyen bitkiler engel olarak kullanılmaz. Kamera listesi dışında gölgeler, ortam kapanması, GI, yansıma kayıtları ve önceki dönüşüm güncellemeleri korunur. Eleme durumunu değiştirmek görüntü geçmişini sıfırlamaz.
+
+[Hareket testi](examples/occlusion_check.rs) kameranın bir açıklığın yanından geçmesini ve duvarların aniden çekilmesini denetler. [Metal testi](src/renderer/shadow_test.rs) yamaç ve duvarlarla 16 farklı kamera örneğinde ana kameranın 32 bit derinlik değerlerini birebir karşılaştırır. [Ölçümler](output/occlusion.txt) sahneye göre değişen toplam kare maliyetini de içerir.
+
 ### Saydam yaprak pikselleri
 
 [Yükleyici](src/assets.rs) çift yüzlü, alfa eşiği pozitif, verniksiz, kırılmasız ve metal oranı 0,02'nin altında olan maskeli malzemeleri denetler. Taban renk dokusu varsa, malzeme alfası 1 ve bütün köşe renkleri opak beyazsa görünürlüğü yalnız doku belirler. Diğer malzemelerde köşe rengi, malzeme çarpanı ve mevcut glTF davranışı korunur.

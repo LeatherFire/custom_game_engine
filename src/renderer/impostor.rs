@@ -97,6 +97,21 @@ impl Tree {
             * smooth((PITCH.sin() - slope) / (PITCH.sin() - 0.10))
     }
 
+    /// Enclose the entire support strip for every azimuth, the maximum
+    /// vertical tilt, wind and the fragment shader's ray depth correction.
+    /// During a fade the caller also includes the original tree bounds.
+    pub(super) fn occlusion_bounds(&self) -> (Vec3, Vec3) {
+        let b = self.bounds;
+        let center = Vec3::Y * b.w;
+        let radius = b.x.hypot(b.y * PITCH.sin());
+        let support = Vec3::new(radius, b.y, radius);
+        let wind = Plant::Tree.padding(center - support, center + support);
+        // The normalised depth channel is filtered with coverage. Include
+        // room for UNORM rounding and the small allowed scale mismatch.
+        let extent = support + wind + Vec3::splat(1.05 * b.z);
+        (center - extent, center + extent)
+    }
+
     fn bake(
         &self,
         device: &Device,
