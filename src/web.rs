@@ -43,6 +43,9 @@ impl WebEngine {
     pub fn set_wind(&mut self, enabled: bool) {
         self.engine.set_wind(enabled);
     }
+    pub fn set_vegetation_lod(&mut self, enabled: bool) {
+        self.engine.set_vegetation_lod(enabled);
+    }
     pub fn set_sky_time(&mut self, seconds: f32) {
         self.engine.set_sky_time(seconds);
     }

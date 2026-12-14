@@ -28,7 +28,7 @@ mod native {
     };
 
     type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
-    const USAGE: &str = "luma-engine [--scene main|car|architecture|nature|studio|studio-blue|chrome|sky|sunset|hall|atelier|atelier-detail] [--ssgi] [--ssr] [--static-sky] [--sky-time seconds] [--no-wind] [--simple-fog] [--dof] [--no-glass] [--model] [--capture image.png] [--bench|--bench-sun]";
+    const USAGE: &str = "luma-engine [--scene main|car|architecture|nature|studio|studio-blue|chrome|sky|sunset|hall|atelier|atelier-detail] [--ssgi] [--ssr] [--static-sky] [--sky-time seconds] [--no-wind] [--no-lod] [--simple-fog] [--dof] [--no-glass] [--model] [--capture image.png] [--bench|--bench-sun]";
     const TITLE: &str = "Luma · Metal";
     const SCENES: [&str; 12] = [
         "main",
@@ -66,6 +66,7 @@ mod native {
         static_sky: bool,
         sky_time: f32,
         no_wind: bool,
+        no_lod: bool,
         simple_fog: bool,
         dof: bool,
         no_glass: bool,
@@ -82,6 +83,7 @@ mod native {
             engine.set_local_reflections(!self.ssr);
             engine.set_dynamic_sky(!self.static_sky);
             engine.set_wind(!self.no_wind);
+            engine.set_vegetation_lod(!self.no_lod);
             engine.set_sky_time(self.sky_time);
             engine.set_volumetric_fog(!self.simple_fog);
             engine.set_depth_of_field(self.dof);
@@ -105,6 +107,7 @@ mod native {
                 Some("--ssgi") => options.ssgi = true,
                 Some("--static-sky") => options.static_sky = true,
                 Some("--no-wind") => options.no_wind = true,
+                Some("--no-lod") => options.no_lod = true,
                 Some("--simple-fog") => options.simple_fog = true,
                 Some("--dof") => options.dof = true,
                 Some("--no-glass") => options.no_glass = true,
@@ -212,6 +215,11 @@ mod native {
                             KeyCode::Escape if down => events.exit(),
                             KeyCode::KeyW if down && !event.repeat => {
                                 live.engine.set_wind(!live.engine.wind());
+                                live.update_title(None);
+                            }
+                            KeyCode::KeyL if down && !event.repeat => {
+                                live.engine
+                                    .set_vegetation_lod(!live.engine.vegetation_lod());
                                 live.update_title(None);
                             }
                             KeyCode::KeyF if down && !event.repeat => {
@@ -406,6 +414,11 @@ mod native {
             } else {
                 "Rüzgâr kapalı"
             };
+            let lod = if self.engine.vegetation_lod() {
+                "LOD açık"
+            } else {
+                "LOD kapalı"
+            };
             let fog = if self.engine.volumetric_fog() {
                 "Hacimsel sis"
             } else {
@@ -423,7 +436,7 @@ mod native {
             };
             let rate = fps.map(|v| format!(" · {v:.1} FPS")).unwrap_or_default();
             self.window.set_title(&format!(
-                "{TITLE}  |  {scenes}  |  W {wind}  V {glass}  F {fog}  B {lens}  G {mode}  R {specular}  C {sky}{rate}"
+                "{TITLE}  |  {scenes}  |  W {wind}  L {lod}  V {glass}  F {fog}  B {lens}  G {mode}  R {specular}  C {sky}{rate}"
             ));
         }
 
@@ -512,6 +525,7 @@ mod native {
             // to measure serialized CPU + GPU latency without a display refresh cap.
             let input = [0., 0., 0., std::f32::consts::TAU / SAMPLES as f32];
             let mut samples = [0_f64; SAMPLES];
+            let mut plants = [(0u64, 0u64); 2];
             for (i, ms) in samples.iter_mut().enumerate() {
                 let start = Instant::now();
                 let mut packet = script.frame(DT, (WARMUP + i) as f32 * DT, input)?;
@@ -528,6 +542,12 @@ mod native {
                 engine.render(&view, &packet, input, DT)?;
                 engine.device.poll(wgpu::PollType::Wait)?;
                 *ms = start.elapsed().as_secs_f64() * 1000.;
+                for ((drawn, full), (n, original)) in
+                    plants.iter_mut().zip(engine.vegetation_triangles())
+                {
+                    *drawn += n;
+                    *full += original;
+                }
             }
             samples.sort_unstable_by(f64::total_cmp);
             let mean = samples.iter().sum::<f64>() / SAMPLES as f64;
@@ -560,18 +580,25 @@ mod native {
             } else {
                 "wind on"
             };
+            let lod = if options.no_lod { "LOD off" } else { "LOD on" };
             let glass = if options.no_glass {
                 "transmission off"
             } else {
                 "transmission on"
             };
             println!(
-                "Metal 1920×1080 · {scene} · {mode} · {specular} · {sky} · {light} · {wind} · {fog} · {lens} · {glass} · {SAMPLES} frames · CPU + GPU (serialized)"
+                "Metal 1920×1080 · {scene} · {mode} · {specular} · {sky} · {light} · {wind} · {lod} · {fog} · {lens} · {glass} · {SAMPLES} frames · CPU + GPU (serialized)"
             );
             println!(
                 "mean {mean:.2} ms · p95 {p95:.2} ms · {:.1} FPS",
                 1000. / mean
             );
+            for (pass, (drawn, full)) in ["camera", "sun"].into_iter().zip(plants) {
+                if full > 0 {
+                    let saved = 100. * (full - drawn) as f64 / full as f64;
+                    println!("Plant triangles · {pass} · {drawn}/{full} · {saved:.2}% saved");
+                }
+            }
         }
         Ok(())
     }

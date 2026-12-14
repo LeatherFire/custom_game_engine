@@ -43,6 +43,7 @@ async function start() {
   let reflections = params.get('reflections') !== 'ssr'
   let dynamicSky = params.get('sky') !== 'static'
   let wind = params.get('wind') !== 'off'
+  let lod = params.get('lod') !== 'off'
   let volumetricFog = params.get('fog') !== 'simple'
   let dof = params.get('dof') === '1'
   let glass = params.get('glass') !== 'off'
@@ -51,6 +52,7 @@ async function start() {
     engine.set_local_reflections(reflections)
     engine.set_dynamic_sky(dynamicSky)
     engine.set_wind(wind)
+    engine.set_vegetation_lod(lod)
     engine.set_volumetric_fog(volumetricFog)
     engine.set_depth_of_field(dof)
     engine.set_transmission(glass)
@@ -70,6 +72,9 @@ async function start() {
     if (wind) url.searchParams.delete('wind')
     else url.searchParams.set('wind', 'off')
     document.body.dataset.wind = wind ? 'on' : 'off'
+    if (lod) url.searchParams.delete('lod')
+    else url.searchParams.set('lod', 'off')
+    document.body.dataset.lod = lod ? 'on' : 'off'
     if (reflections) url.searchParams.delete('reflections')
     else url.searchParams.set('reflections', 'ssr')
     document.body.dataset.reflections = reflections ? 'local' : 'ssr'
@@ -78,7 +83,8 @@ async function start() {
     history.replaceState(null, '', url)
     document.body.dataset.gi = probes ? 'hybrid' : 'ssgi'
     document.title = ['Luma', lantern ? 'Fener' : labels[slot], glass ? 'Saydam cam' : 'Opak cam',
-      wind ? 'Rüzgâr açık' : 'Rüzgâr kapalı', volumetricFog ? 'Hacimsel sis' : 'Basit sis',
+      wind ? 'Rüzgâr açık' : 'Rüzgâr kapalı', lod ? 'LOD açık' : 'LOD kapalı',
+      volumetricFog ? 'Hacimsel sis' : 'Basit sis',
       dof ? 'Sığ odak' : 'Tam netlik', dynamicSky ? 'Bulutlar' : 'Panorama',
       probes ? 'Hibrit GI' : 'SSGI', reflections ? 'Yerel + SSR' : 'SSR'].join(' · ')
   }
@@ -122,6 +128,10 @@ async function start() {
     if (capture || event.metaKey || event.ctrlKey || event.altKey) return
     if (!event.repeat && event.code === 'KeyW') {
       wind = !wind
+      lighting()
+    }
+    if (!event.repeat && event.code === 'KeyL') {
+      lod = !lod
       lighting()
     }
     if (!event.repeat && event.code === 'KeyF') {

@@ -95,6 +95,8 @@ pub struct Renderer {
     pub depth_of_field: bool,
     pub transmission: bool,
     pub wind: bool,
+    pub vegetation_lod: bool,
+    pub vegetation_triangles: [(u64, u64); 2],
     previous_weather: f64,
     windy_cascades: [bool; 3],
     view_limited: [bool; 3],
@@ -113,13 +115,18 @@ pub struct Renderer {
     frame: u32,
 }
 
-type Batch<'a> = (&'a Geometry, Range<u32>);
+struct Batch<'a> {
+    mesh: &'a Geometry,
+    indices: Range<u32>,
+    instances: Range<u32>,
+}
 fn draw(render: &mut RenderPass, batches: &[Batch], projections: u32) {
     draw_inputs(render, batches, projections, Inputs::Surface);
 }
 
 fn draw_inputs(render: &mut RenderPass, batches: &[Batch], projections: u32, inputs: Inputs) {
-    for (mesh, instances) in batches {
+    for group in batches.chunk_by(|a, b| std::ptr::eq(a.mesh, b.mesh)) {
+        let mesh = group[0].mesh;
         if inputs != Inputs::Position {
             let group = if inputs == Inputs::Mask {
                 mesh.leaf_mask.as_ref().unwrap_or(&mesh.material)
@@ -130,11 +137,15 @@ fn draw_inputs(render: &mut RenderPass, batches: &[Batch], projections: u32, inp
         }
         mesh.vertex.bind(render, inputs);
         render.set_index_buffer(mesh.index.slice(..), mesh.index_format);
-        render.draw_indexed(
-            0..mesh.count,
-            0,
-            (instances.start * projections)..(instances.end * projections),
-        );
+        // LOD may split an instance run. Bind the shared mesh only once.
+        for batch in group {
+            let instances = &batch.instances;
+            render.draw_indexed(
+                batch.indices.clone(),
+                0,
+                (instances.start * projections)..(instances.end * projections),
+            );
+        }
     }
 }
 
@@ -146,7 +157,7 @@ fn draw_cutouts(
     general: &RenderPipeline,
     leaf: &RenderPipeline,
 ) {
-    let simple = |b: &Batch| b.0.leaf_mask.is_some();
+    let simple = |b: &Batch| b.mesh.leaf_mask.is_some();
     for group in batches.chunk_by(|a, b| simple(a) == simple(b)) {
         render.set_pipeline(if simple(&group[0]) { leaf } else { general });
         draw_inputs(render, group, 1, inputs);
@@ -463,6 +474,8 @@ impl Renderer {
             depth_of_field: false,
             transmission: true,
             wind: true,
+            vegetation_lod: true,
+            vegetation_triangles: [(0, 0); 2],
             previous_weather: 0.,
             windy_cascades: [false; 3],
             view_limited: [false; 3],
@@ -594,6 +607,7 @@ impl Renderer {
             ),
         };
         let weather = self.clouds.seconds;
+        let focal = crate::lod::pixel_scale(width, height, camera.fov);
         let mut objects = Vec::with_capacity(scene.world.len() as usize);
         let mut canopy = 0.;
         for (_, o) in scene.world.query_mut::<&mut Object>() {
@@ -619,8 +633,35 @@ impl Renderer {
                     wind: Vec4::ZERO,
                     previous_wind: Vec4::ZERO,
                 };
+                let plant = meshes.first().and_then(|m| m.plant);
+                // Keep the whole plant on one step. Evaluate its closest
+                // wind-padded extent even when the weather is paused.
+                if self.vegetation_lod
+                    && let Some(plant) = plant
+                {
+                    let depth = (clip * o.transform).row(3);
+                    let density = meshes
+                        .iter()
+                        .map(|m| {
+                            crate::lod::camera_density(
+                                depth,
+                                m.min - m.wind_padding,
+                                m.max + m.wind_padding,
+                                focal,
+                            )
+                        })
+                        .fold(0., f32::max);
+                    o.lod = crate::lod::select(
+                        plant,
+                        density * crate::lod::scale(o.transform),
+                        o.id,
+                        if reset { 0 } else { o.lod },
+                    );
+                } else {
+                    o.lod = 0;
+                }
                 if self.wind
-                    && let Some((plant, height)) = meshes.first().and_then(|m| m.plant)
+                    && let Some((plant, height)) = plant
                 {
                     // Sign distinguishes flexible stems from woody trunks.
                     item.tint.w = if plant == crate::wind::Plant::Tree {
@@ -643,7 +684,7 @@ impl Renderer {
                     }
                     glossy |= mesh.glossy_coat
                         || (mesh.min_roughness * o.roughness < cutoff && !mesh.thin_foliage);
-                    objects.push((mesh, item, skip_capture, (&o.shape, part, o.id)));
+                    objects.push((mesh, item, skip_capture, (&o.shape, part, o.id, o.lod)));
                 }
                 o.previous = o.transform;
             }
@@ -717,6 +758,8 @@ impl Renderer {
             }
         });
         let mut instances = Vec::new();
+        let mut reduced: [Vec<InstanceData>; crate::lod::STEPS] =
+            std::array::from_fn(|_| Vec::new());
         const FIRST_FACE: usize = VIEW_COUNT + 1;
         let mut lists: [Vec<Batch>; FIRST_FACE + FACES] = std::array::from_fn(|_| Vec::new());
         for (i, list) in lists.iter_mut().enumerate() {
@@ -733,86 +776,139 @@ impl Renderer {
             if (1..=3).contains(&i) && updates[i - 1] != ShadowUpdate::FillCenter {
                 self.windy_cascades[i - 1] = false;
             }
-            for &(mesh, mut item, skip_capture, _) in &objects {
-                if i == 4
-                    && frame.ground.w > -9000.
-                    && (item.params.z > 0.
-                        || !reaches_above(item.model, mesh.min, mesh.max, frame.ground.w))
-                {
-                    continue;
-                }
-                if i >= FIRST_FACE && skip_capture {
-                    continue;
-                }
-                if i >= 4 {
-                    item.tint.w = 0.;
-                }
-                let pad = if item.tint.w != 0. {
-                    mesh.wind_padding
-                } else {
-                    Vec3::ZERO
-                };
-                let (min, max) = (mesh.min - pad, mesh.max + pad);
-                let clip_from_local = vp * item.model;
-                if i > 0 && forward(mesh) || !visible(clip_from_local, min, max) {
-                    continue;
-                }
-                // Test the union on each light axis, never discard individual
-                // bands. A long branch can cross from one band into another.
-                let tree = if (1..=3).contains(&i) && item.tint.w > 0. {
-                    mesh.tree_bounds.as_deref()
-                } else {
-                    None
-                };
-                if let Some(bounds) = tree
-                    && (0..2).any(|axis| {
-                        let (lo, hi) = bounds.span(clip_from_local.row(axis));
-                        lo > 1. || hi < -1.
-                    })
-                {
-                    continue;
-                }
-                if i == 2 || i == 3 {
-                    let update = updates[i - 1];
-                    if update != ShadowUpdate::Full {
-                        let inner = frame.shadows[i - 2] * item.model;
-                        let inside = inside_shadow_core(inner, min, max)
-                            || tree.is_some_and(|bounds| {
-                                (0..2).all(|axis| {
-                                    let (lo, hi) = bounds.span(inner.row(axis));
-                                    lo > -SHADOW_CORE && hi < SHADOW_CORE
-                                })
-                            });
-                        if update == ShadowUpdate::Outer && inside {
-                            self.middle_incomplete |= i == 2;
-                            continue;
-                        }
-                        if update == ShadowUpdate::FillCenter && !inside {
-                            continue;
-                        }
-                    }
-                }
-                if (1..=3).contains(&i) {
-                    // Count moving casters before rejecting them. They may
-                    // cast into the view on a later frame.
-                    self.windy_cascades[i - 1] |= item.tint.w != 0.;
-                    if limit_to_view[i - 1]
-                        && let Some(area) = &receivers
-                        && !area.overlaps(i - 1, item.model, min, max, tree)
+            // Stable bucketing only within one material part. Keep the
+            // original order across tint/finish changes and blended draws.
+            let grouped = self.vegetation_lod && matches!(i, 0 | 2 | 3);
+            for group in objects.chunk_by(|a, b| {
+                std::ptr::eq(a.0, b.0)
+                    && (!grouped
+                        || a.0.lod.is_none()
+                        || i != 0
+                        || (a.1.tint == b.1.tint && a.1.params == b.1.params))
+            }) {
+                let mesh = group[0].0;
+                let start = instances.len() as u32;
+                for &(_, mut item, skip_capture, (_, _, _, level)) in group {
+                    if i == 4
+                        && frame.ground.w > -9000.
+                        && (item.params.z > 0.
+                            || !reaches_above(item.model, mesh.min, mesh.max, frame.ground.w))
                     {
-                        self.view_limited[i - 1] = true;
                         continue;
                     }
+                    if i >= FIRST_FACE && skip_capture {
+                        continue;
+                    }
+                    if i >= 4 {
+                        item.tint.w = 0.;
+                    }
+                    let pad = if item.tint.w != 0. {
+                        mesh.wind_padding
+                    } else {
+                        Vec3::ZERO
+                    };
+                    let (min, max) = (mesh.min - pad, mesh.max + pad);
+                    let clip_from_local = vp * item.model;
+                    if i > 0 && forward(mesh) || !visible(clip_from_local, min, max) {
+                        continue;
+                    }
+                    // Test the union on each light axis, never discard individual
+                    // bands. A long branch can cross from one band into another.
+                    let tree = if (1..=3).contains(&i) && item.tint.w > 0. {
+                        mesh.tree_bounds.as_deref()
+                    } else {
+                        None
+                    };
+                    if let Some(bounds) = tree
+                        && (0..2).any(|axis| {
+                            let (lo, hi) = bounds.span(clip_from_local.row(axis));
+                            lo > 1. || hi < -1.
+                        })
+                    {
+                        continue;
+                    }
+                    if i == 2 || i == 3 {
+                        let update = updates[i - 1];
+                        if update != ShadowUpdate::Full {
+                            let inner = frame.shadows[i - 2] * item.model;
+                            let inside = inside_shadow_core(inner, min, max)
+                                || tree.is_some_and(|bounds| {
+                                    (0..2).all(|axis| {
+                                        let (lo, hi) = bounds.span(inner.row(axis));
+                                        lo > -SHADOW_CORE && hi < SHADOW_CORE
+                                    })
+                                });
+                            if update == ShadowUpdate::Outer && inside {
+                                self.middle_incomplete |= i == 2;
+                                continue;
+                            }
+                            if update == ShadowUpdate::FillCenter && !inside {
+                                continue;
+                            }
+                        }
+                    }
+                    if (1..=3).contains(&i) {
+                        // Count moving casters before rejecting them. They may
+                        // cast into the view on a later frame.
+                        self.windy_cascades[i - 1] |= item.tint.w != 0.;
+                        if limit_to_view[i - 1]
+                            && let Some(area) = &receivers
+                            && !area.overlaps(i - 1, item.model, min, max, tree)
+                        {
+                            self.view_limited[i - 1] = true;
+                            continue;
+                        }
+                    }
+                    // Never feed eye-dependent choices into cached lighting.
+                    // The outer maps have a fixed texel footprint in world space.
+                    let level = match (i, mesh.plant) {
+                        (0, _) => level,
+                        (2 | 3, Some(plant)) if self.vegetation_lod && mesh.lod.is_some() => {
+                            let density = crate::lod::scale(item.model) * MAP_SIZE as f32
+                                / (2. * SUN_RADII[i - 1]);
+                            crate::lod::shadow(plant, density)
+                        }
+                        _ => 0,
+                    };
+                    if level > 0
+                        && let Some(levels) = &mesh.lod
+                        && levels[level - 1].start != 0
+                    {
+                        reduced[level - 1].push(item);
+                    } else {
+                        instances.push(item);
+                    }
                 }
-                let start = instances.len() as u32;
-                instances.push(item);
-                if let Some((last, range)) = list.last_mut()
-                    && std::ptr::eq(*last, mesh)
-                {
-                    range.end += 1;
-                } else {
-                    list.push((mesh, start..start + 1));
+                let end = instances.len() as u32;
+                if end > start {
+                    list.push(Batch {
+                        mesh,
+                        indices: 0..mesh.count,
+                        instances: start..end,
+                    });
                 }
+                if grouped && let Some(levels) = &mesh.lod {
+                    for (indices, bucket) in levels.iter().zip(&mut reduced) {
+                        if bucket.is_empty() {
+                            continue;
+                        }
+                        let start = instances.len() as u32;
+                        instances.append(bucket);
+                        list.push(Batch {
+                            mesh,
+                            indices: indices.clone(),
+                            instances: start..instances.len() as u32,
+                        });
+                    }
+                }
+            }
+        }
+        self.vegetation_triangles = [(0, 0); 2];
+        for (view, batches) in lists[..4].iter().enumerate() {
+            let (submitted, original) = &mut self.vegetation_triangles[usize::from(view > 0)];
+            for b in batches.iter().filter(|b| b.mesh.plant.is_some()) {
+                *submitted += (b.indices.len() / 3) as u64 * b.instances.len() as u64;
+                *original += u64::from(b.mesh.count / 3) * b.instances.len() as u64;
             }
         }
         if instances.len() > self.buffers.capacity {
@@ -854,7 +950,7 @@ impl Renderer {
             rp.set_bind_group(0, &view.1, &[]);
             // As in the G-buffer, only cutouts need to fetch alpha.
             let batches = &lists[i + 1];
-            let split = batches.partition_point(|(mesh, _)| !mesh.masked);
+            let split = batches.partition_point(|b| !b.mesh.masked);
             draw_inputs(&mut rp, &batches[..split], 1, Inputs::Position);
             draw_cutouts(
                 &mut rp,
@@ -876,7 +972,7 @@ impl Renderer {
                     if !geometry_changed {
                         let triangles = batches
                             .iter()
-                            .map(|(mesh, range)| u64::from(mesh.count / 3) * range.len() as u64)
+                            .map(|b| (b.indices.len() / 3) as u64 * b.instances.len() as u64)
                             .sum();
                         receipt = self.probes.record(device, triangles);
                     }
@@ -941,8 +1037,8 @@ impl Renderer {
             self.reflections.filter(&mut encoder);
         }
         let (opaque, translucent) =
-            lists[0].split_at(lists[0].partition_point(|(m, _)| !forward(m)));
-        let (glass, blend) = translucent.split_at(translucent.partition_point(|(m, _)| !m.blend));
+            lists[0].split_at(lists[0].partition_point(|b| !forward(b.mesh)));
+        let (glass, blend) = translucent.split_at(translucent.partition_point(|b| !b.mesh.blend));
         {
             let mut rp = pass(
                 &mut encoder,
@@ -959,7 +1055,7 @@ impl Renderer {
             );
             rp.set_pipeline(&self.pipes.opaque);
             rp.set_bind_group(0, &views[0].1, &[]);
-            let solids = opaque.partition_point(|(mesh, _)| !mesh.masked);
+            let solids = opaque.partition_point(|b| !b.mesh.masked);
             draw(&mut rp, &opaque[..solids], 1);
             draw_cutouts(
                 &mut rp,
@@ -1002,7 +1098,7 @@ impl Renderer {
                 }
                 // Screen lighting has consumed HDR. Reuse it as a read-only
                 // snapshot, with linear view depth in alpha, only for glass.
-                if self.transmission && translucent.iter().any(|(m, _)| m.transmissive) {
+                if self.transmission && translucent.iter().any(|b| b.mesh.transmissive) {
                     encoder.copy_texture_to_texture(
                         lit.texture().as_image_copy(),
                         self.hdr.texture().as_image_copy(),
@@ -1023,7 +1119,7 @@ impl Renderer {
                         continue;
                     }
                     let colors = [lit, &self.velocity];
-                    let count = if batches[0].0.blend { 1 } else { 2 };
+                    let count = if batches[0].mesh.blend { 1 } else { 2 };
                     let mut rp = pass(
                         encoder,
                         label,

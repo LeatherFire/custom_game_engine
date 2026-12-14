@@ -1,0 +1,90 @@
+Luma • Uzak ağaç ve bitki ayrıntısı • 14 Aralık 2026
+Apple M3 Pro, adaptör bağlı, pil yaklaşık %27–28. Önceki sürüm 3fcfc81.
+game/nature.ts, Quality, açık rüzgâr ve hacimsel sis, hareketli gökyüzü.
+
+1. Geometri • Yükleyicinin ürettiği üçgen sayıları
+
+Parça                  Özgün      1      2      3      4
+Çam gövde ve dal         4830   4729   4612   4483   4321
+Çam yaprakları           5040   5040   5040   5040   5040
+Çim                      2223   2164   2031   1724   1457
+Eğrelti otu              3200   3128   2969   2652   2276
+Çiçek                    1663   1610   1540   1366   1164
+
+Son seviyede tüm çamda %5,16, çimde %34,46, eğrelti otunda %28,88,
+çiçekte %30,01 daha az üçgen var. Bütün 2.520 çam yaprak yüzeyi kalıyor.
+Dört modelin ek 16 bit indisleri toplam 253.356 bayt. GPU tamponlarının
+hizalama payı ve ilk yüklemedeki geçici CPU belleği bu sayıya dahil değil.
+Köşe verisi örnek veya seviye başına çoğaltılmıyor.
+
+cargo test --locked --release --lib lod::tests -- --nocapture
+
+2. Metal • 1920 × 1080 • 32 ısınma karesi, ardından 180 karelik tur
+
+Aynı kamera yolunda CPU her karede GPU'nun bitmesini bekledi. Önceki ve
+yeni çalıştırılabilir dosyalar aynı oyun paketiyle sırayla kullanıldı.
+
+Sürüm          Ortalama ms        p95 ms      FPS
+Önce               22,30           25,16     44,8
+LOD                22,42           25,26     44,6
+LOD                22,37           25,33     44,7
+Önce               22,64           26,37     44,2
+
+Ortalama kare süresi 22,470 → 22,395 ms. Bu sürelerden türetilen hız
+44,5 → 44,7 FPS. Fark turlar arası değişimden küçük. Kararlı FPS artışı
+gösterilemedi. Arka plan yükü denetlenmedi. M1 üzerinde ölçüm yapılmadı.
+
+Görünürlük elemesinden sonra 180 kare toplamında bitki üçgenleri
+Ana kamera                 252.706.832 → 243.932.416    −%3,47
+Üç güneş gölgesi toplamı   449.363.779 → 436.661.236    −%2,83
+
+Solda aynı çizim listesindeki parçaların özgün üçgen sayısı var. Sağda
+GPU'ya gönderilen üçgenler var. İki LOD turunda da sayılar aynı çıktı.
+Sayılar gölgelendirilen piksel sayısını veya GPU süresini göstermez.
+
+Başlangıç karesi, yeni derlemede --no-lod ve varsayılan ayar karşılaştırması
+RGB mutlak fark ortalaması 0,02743 / 255. Piksellerin %99,805'inde üç kanalın
+da farkı en fazla 3. En yüksek tek kanal farkı 107. İnce kenarlarda az sayıda
+piksel farklı yüzeye denk gelebiliyor. Birebir piksel eşitliği beklenmemeli.
+
+npm run build
+cargo run --release --locked -- --scene nature --bench --capture lod-on.png
+cargo run --release --locked -- --scene nature --no-lod --bench --capture lod-off.png
+
+3. Metal • İleri ve geri hareket • 640 × 360
+
+cargo run --release --locked --example lod_check
+
+Kamera patika boyunca 4,85 metreden 1,25 metreye yaklaşıp geri dönüyor.
+Tam ayrıntı ve LOD için ayrı başlangıç, aynı 32 ısınma karesi, aynı rüzgâr,
+60 Hz sabit adım ve 120 eşlenmiş kare. RGB kanalları 0–255 aralığında.
+
+Ortalama mutlak renk farkı                                      0,2761
+En yüksek kare ortalaması                                       0,3768
+En az bir kanalda farkı 8'i aşan pikseller                     %0,800
+Ardışık renk değişimlerinin farkı, en yüksek kare ortalaması    0,6428
+
+Son satırda iki sürümün ardışık kare değişimleri birbirinden çıkarılır.
+Böylece ortak kamera ve rüzgâr hareketi büyük ölçüde elenir. Ortalama
+değerler tek bir dalda kısa süreli bir farkı gizleyebilir. lod.mp4 aynı yolu
+6 saniyeye yayarak 1280 × 720 çözünürlükte 30 kare/s hızda gösterir.
+
+4. Chrome WebGPU • 640 × 360 • Başlangıç karesi
+
+/?scene=nature&capture=1 ve /?scene=nature&capture=1&lod=off
+Playwright ile gerçek drawIndexed çağrılarında indis sayısı × örnek sayısı / 3
+toplandı. Aşağıdaki sayılar tüm geometriyi kapsar.
+
+Görünüm            Tam ayrıntı       LOD       Çizim çağrısı
+Ana kamera           3.165.351     2.942.036       8 → 22
+Yakın gölge          1.432.095     1.432.095       8 → 8
+Orta gölge           2.716.898     2.622.381       7 → 13
+Uzak gölge             516.646       502.372       4 → 5
+
+Ana kamerada iki sürümde de 673 parça örneği çizildi. 500 örnekte özgün
+indislerin yerine sadeleştirilmiş aralık kullanıldı. Toplam üçgen sayısı
+yaklaşık %7,05 azaldı. Ek çizim çağrılarının maliyeti tarayıcıya bağlı.
+RGB hatası 0,19847 / 255. Piksellerin %98,106'sında kanal farkı en fazla 3.
+Canlı oynatmada L ile kapatma, pencereyi büyütme ve L ile açma doğrulandı.
+32 karelik ayrı bir ileri-geri kamera denemesinde ilk ve son karede aynı
+sayıda üçgen gönderildi. Konsolda hata veya uyarı gözlenmedi.

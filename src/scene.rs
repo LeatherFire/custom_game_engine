@@ -15,6 +15,7 @@ pub enum Shape {
 pub struct Object {
     /// Stable batch tie-breaker, independent of ECS storage and camera distance.
     pub id: u32,
+    pub lod: usize,
     pub shape: Shape,
     pub transform: Mat4,
     pub previous: Mat4,
@@ -97,6 +98,7 @@ impl Scene {
         let mut scene = Self::default();
         scene.world.spawn((Object {
             id: 1,
+            lod: 0,
             shape: Shape::Ground,
             transform: Mat4::from_scale(Vec3::splat(200.)),
             previous: Mat4::from_scale(Vec3::splat(200.)),
@@ -107,6 +109,7 @@ impl Scene {
         let m = Mat4::from_scale(Vec3::splat(2.5));
         scene.world.spawn((Object {
             id: 2,
+            lod: 0,
             shape: Shape::Lantern,
             transform: m,
             previous: m,
@@ -158,6 +161,7 @@ impl Scene {
                     let entity = self.world.spawn((Object {
                         id,
                         shape,
+                        lod: 0,
                         transform: matrix,
                         previous: matrix,
                         color: Vec3::from_slice(&c[9..]).map(linear),

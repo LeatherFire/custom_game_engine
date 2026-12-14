@@ -29,6 +29,7 @@ pub struct Geometry {
     pub index: Buffer,
     pub index_format: IndexFormat,
     pub count: u32,
+    pub lod: Option<crate::lod::Levels>,
     pub material: BindGroup,
     pub blend: bool,
     pub transmissive: bool,
@@ -168,24 +169,35 @@ impl Assets {
             Shape::Model(path) => crate::wind::Plant::named(path),
             _ => None,
         };
-        let tree = plant == Some(crate::wind::Plant::Tree);
-        let mut uploaded = meshes
-            .into_iter()
-            .map(|m| upload(m, device, queue, pipeline, tree))
-            .collect::<Result<Vec<_>, String>>()?;
-        if let Some(kind) = plant
-            && uploaded
+        let plant = plant.and_then(|kind| {
+            if !meshes
                 .iter()
-                .any(|mesh| mesh.thin_foliage && !mesh.transmissive)
-        {
-            let height = uploaded.iter().map(|mesh| mesh.max.y).fold(0., f32::max);
-            if height > 1e-5 {
-                for mesh in &mut uploaded {
-                    mesh.plant = Some((kind, height));
-                    mesh.wind_padding = kind.padding(mesh.min, mesh.max);
-                }
+                .any(|m| thin_foliage(&m.material) && m.material.transmission == 0.)
+            {
+                return None;
             }
-        }
+            let height = meshes
+                .iter()
+                .flat_map(|m| &m.vertices)
+                .map(|v| v.position[1])
+                .fold(0., f32::max);
+            (height > 1e-5).then_some((kind, height))
+        });
+        let locks = plant.map(|_| crate::lod::seams(&meshes));
+        let uploaded = meshes
+            .into_iter()
+            .enumerate()
+            .map(|(part, m)| {
+                upload(
+                    m,
+                    device,
+                    queue,
+                    pipeline,
+                    plant,
+                    locks.as_ref().map_or(&[][..], |s| &s[part]),
+                )
+            })
+            .collect::<Result<Vec<_>, String>>()?;
         self.meshes.insert(shape.clone(), uploaded);
         Ok(true)
     }
@@ -214,11 +226,12 @@ fn texture_only_leaf(mesh: &Mesh) -> bool {
 }
 
 fn upload(
-    mesh: Mesh,
+    mut mesh: Mesh,
     device: &Device,
     queue: &Queue,
     pipeline: &Pipelines,
-    tree: bool,
+    plant: Option<(crate::wind::Plant, f32)>,
+    locked: &[bool],
 ) -> Result<Geometry, String> {
     if mesh.vertices.is_empty() || mesh.indices.is_empty() {
         return Err("Cannot upload an empty mesh".into());
@@ -230,6 +243,11 @@ fn upload(
             usage,
         })
     };
+    let count = mesh.indices.len() as u32;
+    let lod = plant
+        .filter(|_| mesh.material.alpha_cutoff != -2. && mesh.material.transmission == 0.)
+        .map(|plant| crate::lod::build(&mesh.vertices, &mut mesh.indices, plant, locked))
+        .filter(|_| mesh.indices.len() > count as usize);
     let vertex = crate::vertices::Streams::upload(device, &mesh.vertices);
     let (index, index_format) = if let Some(compact) = compact_indices(&mesh.indices) {
         (
@@ -440,7 +458,8 @@ fn upload(
         vertex,
         index,
         index_format,
-        count: mesh.indices.len() as u32,
+        count,
+        lod,
         material,
         blend: m.alpha_cutoff == -2.,
         transmissive: m.transmission > 0.,
@@ -448,9 +467,9 @@ fn upload(
         leaf_mask,
         min_roughness,
         glossy_coat,
-        plant: None,
-        wind_padding: glam::Vec3::ZERO,
-        tree_bounds: tree
+        plant,
+        wind_padding: plant.map_or(glam::Vec3::ZERO, |(kind, _)| kind.padding(min, max)),
+        tree_bounds: matches!(plant, Some((crate::wind::Plant::Tree, _)))
             .then(|| Box::new(crate::wind::TreeBounds::new(&mesh.vertices, min.y, max.y))),
         thin_foliage,
         min,

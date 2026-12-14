@@ -3,6 +3,7 @@ mod assets;
 mod clouds;
 mod environment;
 mod fog;
+mod lod;
 mod mesh;
 mod mips;
 mod pipeline;
@@ -117,6 +118,7 @@ impl Engine {
             let focus = self.depth_of_field();
             let transmission = self.transmission();
             let wind = self.wind();
+            let vegetation_lod = self.vegetation_lod();
             let time = self.renderer.clouds.seconds;
             self.renderer =
                 Renderer::new(&self.device, width, height, self.format, &self.environment);
@@ -127,6 +129,7 @@ impl Engine {
             self.renderer.depth_of_field = focus;
             self.renderer.transmission = transmission;
             self.renderer.wind = wind;
+            self.renderer.vegetation_lod = vegetation_lod;
             self.renderer.clouds.seconds = time;
             self.size = (width, height);
         }
@@ -198,6 +201,22 @@ impl Engine {
     pub fn set_wind(&mut self, enabled: bool) {
         if self.wind() != enabled {
             self.renderer.wind = enabled;
+            self.game.reset = true;
+            self.sample.reset = true;
+        }
+    }
+    /// Last frame's (submitted, full detail) plant triangle counts for the
+    /// eye and for the three sun maps combined. Excludes cached views.
+    pub fn vegetation_triangles(&self) -> [(u64, u64); 2] {
+        self.renderer.vegetation_triangles
+    }
+    pub fn vegetation_lod(&self) -> bool {
+        self.renderer.vegetation_lod
+    }
+    /// Disable to compare distant plants with the original full-detail meshes.
+    pub fn set_vegetation_lod(&mut self, enabled: bool) {
+        if self.vegetation_lod() != enabled {
+            self.renderer.vegetation_lod = enabled;
             self.game.reset = true;
             self.sample.reset = true;
         }

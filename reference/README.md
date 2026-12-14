@@ -33,7 +33,7 @@ For the [Chrome WebGPU run](../output/stability-web.txt), the two geometry tests
 
 ## Surface regressions
 
-Run `npm run test:render` on macOS to build the TypeScript scenes and run 15 checks. They draw fresh frames on Metal or sample CPU texture data without reading saved gallery screenshots. The command runs only the CPU texture checks on other systems. The [earlier surface measurements](../output/surface-before/) already include reversed depth and camera jitter cancellation. The [original camera video](../output/stability.mp4) predates the moving edge fix.
+Run `npm run test:render` on macOS to build the TypeScript scenes and run 16 checks. They draw fresh frames on Metal or sample CPU texture data without reading saved gallery screenshots. The command runs only the CPU texture checks on other systems. The [earlier surface measurements](../output/surface-before/) already include reversed depth and camera jitter cancellation. The [original camera video](../output/stability.mp4) predates the moving edge fix.
 
 The [wind check](../examples/wind_check.rs) compares a fern, grass and pine on a matte floor with a fixed sun, sky and camera. It measures the change in brightness at the tips, in the cast shadow and on empty ground at matched sampling phases with wind off and on. Pass a directory to save frames 32 and 64. The leaf and canopy checks disable wind to isolate their original measurements. The Metal test `wind_resumes_after_filling_a_static_center` compares a resumed middle shadow map with a full redraw at the same time.
 
@@ -43,6 +43,8 @@ Reproduce the [forest recording](../output/wind.mp4) on macOS with ffmpeg. Four 
 npm run build
 cargo run --release --locked --example wind_clip | ffmpeg -f rawvideo -pixel_format rgba -video_size 1280x720 -framerate 30 -i pipe:0 -threads 2 -c:v libx264 -preset veryfast -crf 16 -pix_fmt yuv420p -movflags +faststart output/wind.mp4
 ```
+
+The [plant LOD check](../examples/lod_check.rs) compares two renders of the same 120-frame approach and retreat. The camera and wind advance at 60 Hz. Run `cargo run --release --locked --example lod_check` for the error metrics. For the slower [six-second shot](../output/lod.mp4), replace `--example wind_clip` in the command above with `--example lod_check -- --clip` and write to `output/lod.mp4`. Use `--scene nature --bench` with and without `--no-lod` for the 1080p triangle counts.
 
 The [leaf check](../examples/leaf_check.rs) renders the fern with backlight, a blocker outside the view and front light. A green opaque card controls for exposure changes. Pass a directory to save the three frames. The [forest comparison](../output/leaf-comparison.png) uses the same sun direction `[0, 2, -1]` with the earlier renderer at `fdc03d8` and the new build. The [new measurements](../output/leaf-check.txt) cover both camera speeds with this lighting.
 

@@ -82,6 +82,14 @@ Yerleşik zemine biraz gömülen nesnelerin temas gölgesi artık daha tutarlı.
 
 Karşılaştırmada kamera ve güneş sabit. Eski kare önceki motor ve modelle çekildi. Güncel modelde [yüzey dokularına](scripts/atelier-surfaces.mjs) ek olarak kavanozların biçimi değişti ve [işlemeli kumaş](scripts/atelier-cloth.mjs) eklendi. Kumaşın kıvrımları sabit. Aşınma desenlerini model taşır. Motor başka modellere kendiliğinden aşınma eklemez.
 
+## Uzak ağaçlar ve bitkiler
+
+**4** ile ormanı açıp patikaya yaklaşın ve geri çekilin. LOD varsayılan olarak açık. **L** ile tam ayrıntıya geçip tekrar açabilirsiniz. Yakın planda özgün model kullanılır. Uzakta gövde, dal, ot ve yaprak yüzeylerindeki üçgen sayısı kademeli olarak azalır. Çamın iğnelerini taşıyan 2.520 yüzey her seviyede kalır.
+
+[6 saniyelik kamera hareketi](output/lod.mp4) · [Canlı orman](http://127.0.0.1:5173/?scene=nature) · [Tam ayrıntı](http://127.0.0.1:5173/?scene=nature&lod=off) · [Görüntü ve maliyet ölçümleri](output/lod.txt)
+
+Mac'te karşılaştırma için `--scene nature --no-lod`, tarayıcıda `?scene=nature&lod=off` kullanılabilir. `--bench` kamera ve güneş gölgeleri için çizilen bitki üçgenlerini tam ayrıntıdaki sayıyla karşılaştırır. [Bitki tanıma kuralları](ARCHITECTURE.md#bitkilerin-rüzgâra-tepkisi) rüzgâr kapalıyken de geçerlidir. TypeScript kodunda değişiklik gerekmez.
+
 ## Ormanda rüzgâr
 
 **4** ile ormanı açın. **W** rüzgârı kapatır ve tekrar açar. Varsayılan olarak açık gelir. Aynı esinti patikadan geçerken çimenler hızlı, eğrelti otları daha yumuşak, çam tepeleri daha ağır hareket eder. Kökler yerinde kalır. Dalların ve yaprakların güneş gölgeleri de onlarla birlikte hareket eder.
@@ -223,7 +231,7 @@ Cam hesabı ekranda görülen yüzeylere ve yerel yansıma haritasına dayanır.
 
 ## Doğrulama
 
-**`npm run test:render`** macOS üzerinde TypeScript sahnelerini derler ve 15 deneyi baştan çalıştırır. İlk başarısız ölçümde durur. Önceden kaydedilmiş görüntülere ihtiyaç duymaz. Diğer sistemlerde yalnız CPU doku testi çalışır. Aşağıdaki komutlar ayrı testleri, 1080p görüntüleri ve performans ölçümlerini üretmek içindir.
+**`npm run test:render`** macOS üzerinde TypeScript sahnelerini derler ve 16 deneyi baştan çalıştırır. İlk başarısız ölçümde durur. Önceden kaydedilmiş görüntülere ihtiyaç duymaz. Diğer sistemlerde yalnız CPU doku testi çalışır. Aşağıdaki komutlar ayrı testleri, 1080p görüntüleri ve performans ölçümlerini üretmek içindir.
 
 ```sh
 npm test
@@ -249,6 +257,7 @@ cargo run --release --locked --example motion_check -- output/motion.png
 cargo run --release --locked --example motion_check -- --near output/motion-near.png
 cargo run --release --locked --example motion_check -- --far
 cargo run --release --locked --example leaf_check
+cargo run --release --locked --example lod_check
 cargo run --release --locked --example foliage_check -- --hd
 cargo run --release --locked --example foliage_check -- --fast --hd
 cargo run --release --locked --example contact_check

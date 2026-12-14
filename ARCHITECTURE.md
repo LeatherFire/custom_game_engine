@@ -93,6 +93,18 @@ Rust, bulutlarla aynı saatten ve kökün dünya konumundan esintiyi hesaplar. D
 
 ## Yoğun bitki örtüsü
 
+### Bitkilerde ayrıntı düzeyi
+
+[LOD üreticisi](src/lod.rs) rüzgâr sisteminin tanıdığı tek bitkili modelleri yükleme sırasında işler. Özgün indisler tamponun başında kalır. En çok dört sadeleştirilmiş indis aralığı aynı köşelere, UV'lere, malzemelere ve rüzgâr hesabına başvurur. Kazanç %2'yi aşmazsa yeni aralık eklenmez. Bu seçim ikinci bir model dosyası veya kare başına ağ aktarımı gerektirmez. İlk yüklemede CPU işi ve ek indis belleği getirir.
+
+Her adımda birbirine komşu olmayan köşeler mevcut bir kenar boyunca birleştirilir. UV düzleminde iki komşu arasındaki konumdan, yüzey eğriliğinden ve esneyen kenarın uzunluğundan yerel sapma tahmin edilir. Önceki adımdaki sapma komşulara taşınır. Açık kenarlar kendi sınırları üzerinde kalır. Ortak konumlardaki malzeme ve UV dikişleri sabittir. UV yönünü ters çeviren, normali veya teğeti fazla değiştiren adaylar elenir. Tek üçgenler, bağımsız iki üçgenli yapraklar, cam ve alfa karışımlı parçalar korunur.
+
+[Çizici](src/renderer.rs) ekran boyutlarını, görüş açısını, en büyük eksen ölçeğini ve rüzgâr paylı sınırların kameraya en yakın derinliğini kullanır. TAA örnek kayması ve anlık esinti seçimi etkilemez. Uzaklaşırken nesnenin sabit kimliğine göre 0,36–0,42 piksel arasında bir eşik kullanılır. Yaklaşırken eşik %18 yükselir. Bu aralık, küçük kamera hareketlerinde iki seviye arasında gidip gelmeyi azaltır. Değerler yerel geometri için tahmindir. Renk farkını veya tek tek piksellerde görünmezliği garanti etmez.
+
+Her bitki parçası bir görünümde tek seviyede çizilir. Aynı geometri ve yüzey ayarlarına sahip bitkiler seviyeye göre gruplanır. Her grubun içinde oyun kimliği sırası korunur. Yakın güneş gölgesi, ortam kapanması, dolaylı ışık ve yansıma kayıtları tam ayrıntıda kalır. Orta ve uzak güneş gölgelerinde bağımsız eşik 0,16 gölge haritası pikselidir. Böylece kamera uzaklığı değiştiğinde önbellekteki gölgelerin geometrisi değişmez.
+
+[Hareket testi](examples/lod_check.rs) aynı rüzgârla 120 kamera konumunda tam ayrıntı ve LOD görüntülerini karşılaştırır. Ardışık karelerdeki renk değişimlerinin farkını da ölçer. [Sonuçlar](output/lod.txt) orman sahnesine aittir. Bu sürüm açık dünya akışı, ağaçların düz resimle temsili veya genel amaçlı model sadeleştirme içermez.
+
 ### Saydam yaprak pikselleri
 
 [Yükleyici](src/assets.rs) çift yüzlü, alfa eşiği pozitif, verniksiz, kırılmasız ve metal oranı 0,02'nin altında olan maskeli malzemeleri denetler. Taban renk dokusu varsa, malzeme alfası 1 ve bütün köşe renkleri opak beyazsa görünürlüğü yalnız doku belirler. Diğer malzemelerde köşe rengi, malzeme çarpanı ve mevcut glTF davranışı korunur.
