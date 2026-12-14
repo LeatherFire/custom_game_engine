@@ -30,16 +30,18 @@ function fixture(t) {
 test('roadmap defers blocked dependencies, resumes eligible work and detects stale snapshots', t => {
   const f = fixture(t)
   const second = {id:'A2', status:'next', needs:['A1']}
-  f.plan([{id:'A1', status:'blocked'}, second, {id:'A3', status:'proposal'}])
+  f.plan([{id:'A1', status:'blocked', input:'Özgün PNG'}, second, {id:'A3', status:'proposal'}])
   assert.equal(f.run().status, 0)
   assert.match(f.markdown(), /Ön koşul bekliyor/)
   assert.match(f.run('--next').stdout, /Açık kabul ölçütlerini/)
   assert.match(f.run('--next').stdout, /A1/)
+  assert.match(f.run('--next').stdout, /Özgün PNG/)
   assert.doesNotMatch(f.run('--next').stdout, /sıradaki iş A2|A3/)
   f.plan([{id:'A1', status:'done', files:['scripts/roadmap.mjs']}, second])
   assert.notEqual(f.run('--check').status, 0)
   assert.equal(f.run().status, 0)
   assert.match(f.run('--next').stdout, /sıradaki iş A2/)
+  assert.doesNotMatch(f.run('--next').stdout, /Özgün PNG/)
   assert.equal(f.run('--check').status, 0)
 })
 

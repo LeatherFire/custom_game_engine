@@ -116,6 +116,8 @@ The [reflection regression](../examples/reflection_check.rs) measures a red vers
 
 ## Capture settings
 
+[UE5 için kamera, ölçek, güneş ve yerel kayıt](UE5.md) · `npm run reference:pack` creates a single offline file, `output/Luma-UE5.html`, with both Three.js baselines and the Metal image. It contains no UE5 capture.
+
 The engine uses metres, Y up and a right-handed coordinate system. Camera position is (1, 2.35, 6.85), focus (0, 0.96, 0) and vertical field of view 32 degrees at 16:9. The box has side length 1.8, center (−1.28, 0.9, 0) and yaw −0.57 radians. The sphere has diameter 1.96 at (1.23, 0.98, 0). The vector from the scene towards the sun is (−2.8, 3.3, 3.6). For a UE5 capture match these quantities after converting units and coordinate axes. Keep the engine version and exposure settings with the reference. No UE5 image is included.
 
 The default and manually lit reference pages are served at /reference/three.html and /reference/three.html?lit=1 respectively. Capture them as output/playwright/three.png and output/playwright/three-lit.png. Three.js is used only for comparisons. Its MIT license is distributed with the npm package. The analytic AgX coefficients in the Luma display shader carry the MIT license in that source file.

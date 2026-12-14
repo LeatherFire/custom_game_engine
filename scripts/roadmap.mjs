@@ -60,7 +60,7 @@ const current = queue[0]
 const blocked = tasks.filter(t => state(t) === 'blocked')
 const guidance = current ? current.id + ' · ' + current.title + '. ' + current.check
   : blocked.length ? 'Açık kabul ölçütlerini kontrol et. ' +
-    blocked.map(t => t.id + ' (' + t.title + ')').join(' ve ') +
+    blocked.map(t => t.id + ' (' + (t.input || t.title) + ')').join(' ve ') +
     ' için yeni kanıt olup olmadığına bak. Eksik ölçütleri açık tut. Sonraki aşamayı önce kullanıcıyla tartış.'
     : 'Sonraki aşamanın seçeneklerini kullanıcıyla değerlendir.'
 const prompt = 'Luma projesinde devam edelim. AGENTS.md ve ROADMAP.md dosyalarını oku, git durumunu ve npm run roadmap:next çıktısını kontrol et. ' +

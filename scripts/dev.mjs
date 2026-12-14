@@ -12,7 +12,7 @@ const types = {
   '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg',
 }
 
-// Only publish gallery stills. The output folder also holds the Mac app.
+// Only publish the gallery and its named assets. The output folder also holds the Mac app.
 const sharedScenes = ['car', 'architecture', 'nature', 'studio', 'chrome']
 const baseScenes = ['metal', 'lantern', ...sharedScenes]
 const nativeScenes = [...baseScenes, 'studio-blue']
@@ -22,7 +22,7 @@ const browserScenes = ['three', 'three-lit', 'web', 'web-model', ...sharedScenes
 const archivedScenes = ['metal', 'lantern', 'car', 'architecture', 'nature', 'atelier', 'atelier-detail']
 const lightingScenes = ['metal', 'chrome', 'atelier-detail', 'atelier', 'car', 'architecture', 'hall', 'studio']
 const gallery = new Set([
-  'compare.html', 'sky-later.png', 'hall.png', 'atelier.png', 'opaque/atelier.png',
+  'compare.html', 'alignment.js', 'sky-later.png', 'hall.png', 'atelier.png', 'opaque/atelier.png',
   'atelier-detail.png', 'dof/atelier-detail.png',
   'wind-shadows/previous.png', 'wind-shadows/current.png',
   'horizon/metal.png', 'horizon/lantern.png',

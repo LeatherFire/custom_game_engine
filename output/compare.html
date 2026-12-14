@@ -38,7 +38,7 @@
   .description a:last-child small{margin-right:0;color:var(--accent)}
   #viewer{--cut:50%;position:relative;display:grid;grid-template-columns:1fr 1fr;gap:clamp(8px,1vw,24px)}
   .pane{min-width:0}
-  .frame{display:block;overflow:hidden;border-radius:5px}
+  .frame{display:block;overflow:hidden;border-radius:5px;position:relative}
   img{width:100%;display:block;aspect-ratio:16/9;object-fit:contain;background:#070809;border-radius:5px}
   i,#divider{display:none}
   .wipe #viewer{display:block}
@@ -53,7 +53,44 @@
   footer span{font:12px ui-monospace,monospace;color:#93959a;letter-spacing:.04em}
   aside{color:#999ba0;font-size:13px}
   aside a{text-decoration:underline}
+  .views{flex-wrap:wrap}
+  .frame svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;filter:drop-shadow(0 0 1px #16251c)}
+  .frame path{fill:none;stroke:#8cffde;stroke-width:1.5;vector-effect:non-scaling-stroke}
+  #align[aria-pressed=true]{color:#8cffde;background:#1c3833}
+  #problem,#guide-note{font-size:14px;margin:5px 0 9px;color:var(--accent)}
+  #guide-note{color:#a4ead7}
+  .triple #viewer,.triple .description{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(8px,1vw,24px)}
+  .triple .description a{font-size:clamp(14px,1.1vw,22px);text-align:left}
+  .triple .description a small{margin:0 10px 0 0;color:var(--accent)}
+  #settings{border-block:1px solid var(--rule);font-size:14px;color:var(--muted);margin-top:6px}
+  #settings summary{cursor:pointer;color:var(--paper);padding:13px 0;font-weight:520}
+  #settings summary span{font-size:13px;margin-left:9px;color:var(--muted);font-weight:400}
+  #settings[open]{padding-bottom:17px}
+  #setup{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:12px 25px;margin-bottom:10px}
+  #setup strong{display:block;color:var(--accent);font-size:13px;margin-bottom:3px}
+  #setup span{display:block;color:var(--paper);font-variant-numeric:tabular-nums}
+  #settings p{max-width:115ch}
+  #evidence{display:grid;grid-template-columns:1fr 1.2fr 2fr 2fr auto;align-items:end;gap:12px;margin-top:16px}
+  #evidence label{display:block;padding:0;border:none;cursor:default;background:none;font-size:13px;min-width:0}
+  #evidence input{display:block;font:inherit;color:var(--paper);padding:9px;width:100%;margin-top:6px;border:1px solid #44464a;background:#1c1d20;border-radius:6px}
+  #evidence button,#evidence .open-record{font-size:13px;border:1px solid #674832;color:var(--accent)}
+  #evidence .open-record{padding:9px 13px;cursor:pointer}
+  #evidence .open-record input{width:1px;padding:0;margin:0}
+  #evidence .open-record:focus-within{outline:2px solid var(--accent)}
+  .record-actions{display:flex;gap:6px;flex-wrap:wrap}
+  #evidence button:disabled{opacity:.5}
+  #save-status{grid-column:1/-1}
+  #remove{font-size:13px;padding-inline:5px}
   [hidden]{display:none!important}
+  @media(max-width:1260px){
+    #evidence{grid-template-columns:1fr 1fr}
+    #evidence button{justify-self:start}
+  }
+  @media(max-width:960px){
+    .triple #viewer{grid-template-columns:1fr;gap:12px}
+    .triple .description{display:none}
+    .triple .pane:before{content:attr(data-title);display:block;padding:8px 0}
+  }
   @media(min-width:1441px) and (max-width:1660px){
     nav button{padding-inline:8px}
   }
@@ -69,6 +106,11 @@
     .side .description{display:none}
     .side .pane:before{content:attr(data-title);display:block;padding:8px 0}
   }
+  @media(max-width:570px){
+    #evidence{grid-template-columns:1fr}
+    #settings summary span{display:block;margin:4px 0 0}
+    .views button{font-size:12px;padding:8px}
+  }
 </style>
 <main>
   <header>
@@ -83,13 +125,21 @@
     <div class="modes">
       <select aria-label="Karşılaştırma türü"></select>
       <label>UE5 karesi seç<input type="file" accept="image/png,image/jpeg,image/webp"></label>
+      <button id="remove" hidden>Kareyi kaldır</button>
+      <select id="baseline" aria-label="Üçlü görünümde Three.js ayarı" hidden>
+        <option value="three">Three.js · Varsayılan</option><option value="lit">Three.js · Ek ışık ve gölge</option>
+      </select>
     </div>
     <div class="views">
       <button id="detail" aria-pressed="false" hidden>Ayrıntı</button>
+      <button id="align" aria-pressed="false" hidden>Hizalama</button>
       <button data-view="side">Yan yana</button>
       <button data-view="wipe">Kaydır</button>
+      <button data-view="triple" hidden>Üçlü</button>
     </div>
   </div>
+  <p id="problem" role="alert" hidden></p>
+  <p id="guide-note" hidden>Çizgiler beklenen kadrajı gösterir. Luma küpün kenarlarına ince bir pah ekler. Görsel değerlendirmeden önce hizalamayı kapatın.</p>
   <section>
     <div class="description"><a></a><a></a></div>
     <div id="viewer">
@@ -101,8 +151,26 @@
     <footer><p aria-live="polite"></p><span>1920 × 1080</span></footer>
     <aside hidden><a href="https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CarConcept">Car Concept</a> © 2024 Darmstadt Graphics Group GmbH · Eric Chadwick · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> · Luma uyarlamasında malzemeler ve dokular düzenlendi, logolar kaldırıldı.</aside>
   </section>
+  <details id="settings" hidden>
+    <summary>UE5 çekim bilgileri <span id="validation"></span></summary>
+    <div id="setup"></div>
+    <p>Konumlar X, Y, Z sırasında ve santimetre cinsinden. Hedef kadrajı yukarıdaki hizalama çizgileriyle kontrol edin. Görselin kaynağı ve motor ayarları elle doğrulanır. Dosyalar bu bilgisayarda kalır.</p>
+    <form id="evidence" hidden>
+      <label>UE5 sürümü<input name="version" required pattern="5[.][0-9]+.*" placeholder="5.x.y" maxlength="60" title="5 ile başlayan tam sürüm"></label>
+      <label>Cihaz ve GPU<input name="device" required maxlength="150" placeholder="Donanım ve platform"></label>
+      <label>Güneş, gökyüzü ve pozlama<input name="lighting" required maxlength="600" placeholder="Şiddet, birim, pozlama modu"></label>
+      <label>Çizim ayarları<input name="settings" required maxlength="600" placeholder="GI, gölge, yansıma, AA ve iç çözünürlük"></label>
+      <div class="record-actions">
+        <label class="open-record">Kayıt aç<input id="receipt" type="file" accept=".json,application/json"></label>
+        <button type="submit">Kaydı indir</button>
+      </div>
+      <p id="save-status" role="status">Aday kaydı JSON olarak indirilir. Orijinal PNG ile birlikte saklayın.</p>
+    </form>
+  </details>
 </main>
+<script src="alignment.js"></script>
 <script>
+  const portable=globalThis.lumaStills
   const scenes = {
     main: ['Küp ve küre','metal','web','Zemindeki teması ve bakır küredeki çevre yansımasını karşılaştırın.'],
     car: ['Otomobil','car','car','Gövdenin vernik katmanı, camdaki çevre yansıması ve farların parlaklığı değişti.'],
@@ -143,22 +211,67 @@
   const params = new URLSearchParams(location.search)
   const select = get('select')
   const divider = get('#divider')
-  let scene = Object.hasOwn(scenes,params.get('scene')) ? params.get('scene') : 'main'
+  const form = get('#evidence')
+  const baseline = get('#baseline')
+  const guide = get('#align')
+  const status = get('#save-status')
+  const originalHint = status.textContent
+  const expected = alignment.ue
+  const tripleButton = get('[data-view=triple]')
+  const fmt = number=>number.toLocaleString('tr-TR',{maximumFractionDigits:6})
+  const xyz = vector=>vector.map(fmt).join(' / ')
+  const rotations = pose=>'Pitch '+fmt(pose.pitch)+'° · Yaw '+fmt(pose.yaw)+'°'
+  const material = item=>item.srgb+' · Metalik '+fmt(item.metallic)+' · Pürüz '+fmt(item.roughness)
+  const {camera,box,sphere,ground,light} = expected
+  for(const [title, ...lines] of [
+    ['Kamera',xyz(camera.positionCm),'Hedef '+xyz(camera.targetCm),rotations(camera),'Yatay açı '+fmt(camera.horizontalFov)+'° · 16:9'],
+    ['Küp',xyz(box.centerCm),'Kenar '+fmt(box.sizeCm)+' cm · Yaw '+fmt(box.yaw)+'°',material(box)],
+    ['Küre',xyz(sphere.centerCm),'Çap '+fmt(sphere.sizeCm)+' cm',material(sphere)],
+    ['Zemin',xyz(ground.centerCm),'Kenar '+fmt(ground.sizeCm/100)+' m',material(ground)],
+    ['Güneş','Işın yönü '+xyz(light.ray),rotations(light)],
+  ]) {
+    const group=document.createElement('div')
+    for(const [i,text] of [title,...lines].entries()){
+      const line=document.createElement(i?'span':'strong')
+      line.textContent=text
+      group.append(line)
+    }
+    get('#setup').append(group)
+  }
+  const ns='http://www.w3.org/2000/svg'
+  const overlay=document.createElementNS(ns,'svg')
+  overlay.setAttribute('viewBox','0 0 '+expected.width+' '+expected.height)
+  overlay.setAttribute('aria-hidden','true')
+  const outline=document.createElementNS(ns,'path')
+  outline.setAttribute('d',alignment.path)
+  overlay.append(outline)
+  let scene = !portable && Object.hasOwn(scenes,params.get('scene')) ? params.get('scene') : 'main'
   const featured = {nature:'before', sky:'clouds', chrome:'reflection', hall:'fog', atelier:'glass', 'atelier-detail':'before'}
-  const defaultMode = (key = scene) => featured[key] || 'gi'
+  const defaultMode = (key = scene) => portable ? 'three' : featured[key] || 'gi'
   let mode = params.get('mode') || (scene === 'main' ? 'three' : defaultMode())
   let view = params.get('view') === 'wipe' ? 'wipe' : 'side'
   let zoom = params.get('zoom') === '1'
-  let external
+  let external, request=0
+  function clearFile(){
+    request++
+    if(external) URL.revokeObjectURL(external.url)
+    external=undefined
+    get('#problem').hidden=true
+    form.reset()
+    status.textContent=originalHint
+    form.querySelector('button').disabled=false
+  }
+  if(portable) {
+    get('nav').hidden=true
+    get('#settings').open=true
+  }
   for (const [key,[name]] of Object.entries(scenes)) {
+    if(portable) break
     const button = document.createElement('button')
     button.dataset.scene = key
     button.textContent = name
     button.onclick = () => {
-      if (scene !== key && external) {
-        URL.revokeObjectURL(external)
-        external = undefined
-      }
+      if (scene !== key) clearFile()
       const keepLighting = mode === 'lighting' && lightingNotes[key]
       if (scene !== key && featured[key] && !keepLighting) mode = defaultMode(key)
       scene = key
@@ -189,8 +302,20 @@
     if (lightingNotes[scene]) options.lighting = 'Işık, gölge ve yansımalar'
     if (scene === 'main') Object.assign(options,{three:modes.three,lit:modes.lit})
     if (scene === 'main' || scene === 'lantern') options.horizon = 'Ufuk çizgisi'
-    if (external) options.ue = 'UE5 ve Luma'
+    if(portable) options={three:modes.three,lit:modes.lit}
+    if (external) options.ue = 'Yerel kare ve Luma'
     if (!Object.hasOwn(options,mode)) mode = defaultMode()
+    const candidate = scene==='main' && external?.matches
+    const allowTriple = candidate && mode==='ue'
+    if(!allowTriple && view==='triple') view='side'
+    const triple=view==='triple'
+    tripleButton.hidden=!allowTriple
+    baseline.hidden=!triple
+    get('#remove').hidden=!external
+    get('#settings').hidden=scene!=='main'
+    form.hidden=!candidate
+    get('#validation').textContent=!external?'1920 × 1080 PNG bekleniyor':
+      candidate?'PNG boyutu uygun · Kaynak ve ayarlar doğrulanmalı':'Yalnızca önizleme · 1920 × 1080 PNG gerekli'
     select.replaceChildren(...Object.entries(options).map(([id,title])=>new Option(title,id)))
     select.value = mode
     document.title = 'Luma · '+name+' · '+options[mode]
@@ -200,7 +325,7 @@
     live.searchParams.set('scene',mode === 'sunset' || mode === 'dusk-platform' ? 'sunset' : scene)
     if (mode === 'dof') live.searchParams.set('dof','1')
     get('#live').href = live
-    get('#live').hidden = location.protocol === 'file:'
+    get('#live').hidden = !!portable || location.protocol === 'file:'
     get('section').className = view
     get('aside').hidden = scene !== 'car'
     const current = ['Luma · Metal',native+'.png']
@@ -242,52 +367,157 @@
       platform: [current,['Luma · WebGPU','playwright/'+web+'.png'],platformNote],
       three: [['Three.js · Varsayılan','playwright/three.png'],current,'Kamera, güneş yönü ve PBR değerleri eşleşiyor. Three.js varsayılan WebGL ayarlarında çalışıyor. Luma otomatik olarak gökyüzü, gölge, küpe pah ve zemine taş dokusu ekliyor.'],
       lit: [['Three.js · Ek ışık ve gölge','playwright/three-lit.png'],current,'Three.js sahnesinde ek gökyüzü ışığı, mavi arka plan, kenar yumuşatma ve 2048² PCF gölge haritası açık. Luma varsayılan ayarlarda.'],
-      ue: [['UE5 · Yerel dosya',external],current,'Seçtiğiniz dosya yalnızca bu tarayıcıda açılır. Doğru karşılaştırma için kamerayı, sahne ölçeğini ve güneş yönünü eşleştirin.']
+      ue: [['UE5 adayı · Yerel dosya',external?.url],current,'Seçtiğiniz dosya yalnızca bu tarayıcıda açılır. Kamerayı, sahne ölçeğini ve güneş yönünü kontrol edin.']
     }
     const pair = pairs[mode]
     const detail = mode === 'lighting' && zoom
+    guide.hidden = scene!=='main' || detail || (mode==='ue' && !external.sameSize)
+    const aligned=!guide.hidden && guide.getAttribute('aria-pressed')==='true'
+    get('#guide-note').hidden=!aligned
+    const images=triple ? [pairs[baseline.value][0],current,pair[0]] : pair.slice(0,2)
+    if(triple && all('.pane').length===2){
+      get('.description').append(document.createElement('a'))
+      get('#viewer').insertBefore(get('.pane').cloneNode(true),get('#viewer i'))
+    }else if(!triple && all('.pane').length===3){
+      all('.pane')[2].remove()
+      all('.description a')[2].remove()
+    }
     get('#detail').hidden = mode !== 'lighting'
     get('#detail').setAttribute('aria-pressed', String(detail))
     const [cx,cy,scale,note] = detail ? lightingDetail[scene] : [960,540,1]
     all('.pane').forEach((el,j)=>{
-      const [title,path] = pair[j]
+      const [title,source] = images[j]
+      const path = portable?.[source] || source
       const link = all('.description a')[j]
       el.href = link.href = path
       el.dataset.title = title
       el.tabIndex = view === 'wipe' ? -1 : 0
       link.textContent = title
       const marker = document.createElement('small')
-      marker.textContent = j === 0 ? 'A' : 'B'
-      if (j === 0) link.prepend(marker)
+      marker.textContent = 'ABC'[j]
+      if (j === 0 || triple) link.prepend(marker)
       else link.append(marker)
       const img = el.querySelector('img')
       img.style.transform = detail
         ? `scale(${scale}) translate(${50-cx/19.2}%, ${50-cy/10.8}%)`
         : ''
-      img.src = path
+      if (img.getAttribute('src')!==path) img.src = path
       img.alt = name+' · '+title
+      el.querySelector('svg')?.remove()
+      if(aligned) el.querySelector('.frame').append(overlay.cloneNode(true))
     })
-    get('footer p').textContent = note || pair[2]
-    get('footer span').textContent = (detail ? scale.toLocaleString('tr')+'× · ' : '')+'1920 × 1080'
-    get('footer span').hidden = mode === 'ue'
+    get('footer p').textContent = mode==='ue' && scene==='main' && !candidate
+      ? 'Önizleme açık. Eşleşen kadraj için kırpılmamış 1920 × 1080 PNG seçin.'
+      : note || pair[2]
+    get('footer span').textContent = mode==='ue' ? external.format+' · '+external.width+' × '+external.height :
+      (detail ? scale.toLocaleString('tr')+'× · ' : '')+'1920 × 1080'
     if (location.protocol !== 'file:') {
-      const query = new URLSearchParams({scene,mode:mode==='ue'?defaultMode():mode,view})
+      const query = new URLSearchParams({scene,mode:mode==='ue'?defaultMode():mode,view:triple?'side':view})
       if (detail) query.set('zoom','1')
       history.replaceState(null,'','?'+query)
     }
   }
   select.onchange = ()=>{ mode = select.value; render() }
+  baseline.onchange = render
+  guide.onclick = ()=>{
+    guide.setAttribute('aria-pressed',String(guide.getAttribute('aria-pressed')!=='true'))
+    render()
+  }
+  get('#remove').onclick=()=>{
+    clearFile()
+    if(mode==='ue') mode=scene==='main'?baseline.value:defaultMode()
+    render()
+    get('.modes input[type=file]').focus()
+  }
   get('#detail').onclick = ()=>{ zoom = !zoom; render() }
   all('[data-view]').forEach(el=>el.onclick=()=>{ view = el.dataset.view; render() })
   divider.oninput = ()=>get('#viewer').style.setProperty('--cut',divider.value+'%')
-  get('input[type=file]').onchange = event=>{
+  get('.modes input[type=file]').onchange = async event=>{
     const file = event.target.files[0]
     if (!file) return
-    if (external) URL.revokeObjectURL(external)
-    external = URL.createObjectURL(file)
-    mode = 'ue'
-    render()
     event.target.value = ''
+    const ticket=++request
+    const url=URL.createObjectURL(file)
+    try{
+      const header=new Uint8Array(await file.slice(0,24).arrayBuffer())
+      const starts=(offset,signature)=>signature.every((n,i)=>header[i+offset]===n)
+      const png=starts(0,[137,80,78,71,13,10,26,10,0,0,0,13,73,72,68,82])
+      const jpeg=starts(0,[255,216,255])
+      const webp=starts(0,[82,73,70,70]) && starts(8,[87,69,66,80])
+      if(!png && !jpeg && !webp) throw Error('format')
+      const img=new Image()
+      img.src=url
+      await img.decode()
+      if(ticket!==request) return
+      const width=img.naturalWidth, height=img.naturalHeight
+      const sameSize=width===expected.width && height===expected.height
+      const size=new DataView(header.buffer)
+      const matches=png && sameSize && size.getUint32(16)===width && size.getUint32(20)===height
+      clearFile()
+      external={file,url,width,height,sameSize,matches,format:png?'PNG':jpeg?'JPEG':'WebP'}
+      if(mode==='three' || mode==='lit') baseline.value=mode
+      mode='ue'
+      if(matches && scene==='main') view='triple'
+      render()
+    }catch{
+      if(ticket===request){
+        get('#problem').textContent='Görüntü açılamadı. Geçerli bir PNG, JPEG veya WebP seçin.'
+        get('#problem').hidden=false
+      }
+    }finally{
+      if(external?.url!==url) URL.revokeObjectURL(url)
+    }
+  }
+  async function digest(captured) {
+    const bytes=await crypto.subtle.digest('SHA-256',await captured.file.arrayBuffer())
+    return Array.from(new Uint8Array(bytes),n=>n.toString(16).padStart(2,'0')).join('')
+  }
+  get('#receipt').onchange=async event=>{
+    const selected=event.target.files[0], captured=external
+    if(!selected || !captured?.matches)return
+    event.target.value=''
+    const button=form.querySelector('button')
+    button.disabled=true
+    try{
+      if(selected.size>65536)throw Error('Bu dosya bir Luma çekim kaydı değil.')
+      const receipt=JSON.parse(await selected.text())
+      const fields=alignment.readReceipt(receipt,await digest(captured))
+      if(external!==captured)return
+      for(const [key,value] of Object.entries(fields))form.elements.namedItem(key).value=value
+      status.textContent='PNG özeti ve hedef kadraj eşleşti. Çekim ayarları kayıttan okundu. Görsel onay bekleniyor.'
+    }catch(error){
+      if(external===captured)status.textContent=error instanceof SyntaxError?'Geçersiz JSON dosyası.':error.message
+    }finally{
+      button.disabled=false
+    }
+  }
+  form.onsubmit=async event=>{
+    event.preventDefault()
+    const captured=external
+    if(!captured?.matches || scene!=='main')return
+    const fields=Object.fromEntries(Array.from(new FormData(form),([k,v])=>[k,v.trim()]))
+    if(Object.values(fields).some(v=>!v)){
+      status.textContent='Tüm alanları doldurun.'
+      return
+    }
+    const button=form.querySelector('button')
+    button.disabled=true
+    try{
+      const sha256=await digest(captured)
+      if(external!==captured)return
+      const data={schema:'Luma-D03-1',status:'candidate',declared:fields,expected,
+        image:{format:captured.format,width:captured.width,height:captured.height,sha256}}
+      const link=document.createElement('a')
+      link.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)+'\n'],{type:'application/json'}))
+      link.download='Luma-UE5-'+sha256.slice(0,12)+'.json'
+      link.click()
+      setTimeout(()=>URL.revokeObjectURL(link.href),10000)
+      status.textContent='Kayıt hazır. Orijinal PNG ile JSON dosyasını birlikte saklayın. Görsel onay bekleniyor.'
+    }catch{
+      if(external===captured)status.textContent='Dosya özeti alınamadı. Görüntüyü yeniden seçin ve galeriyi yerel bir tarayıcıda açın.'
+    }finally{
+      button.disabled=false
+    }
   }
   render()
 </script>

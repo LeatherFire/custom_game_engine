@@ -101,6 +101,7 @@ function overview() {
           add(row,'span','→')
           button(row,next.id+' · '+next.title,next.id,'waiting')
         }
+        if(item.input)add(section,'p',item.input,'required-input')
       }
     }
   }
@@ -134,7 +135,7 @@ function render(id) {
   }
   if(!searching && !scope && !group && !['all','available'].includes(id)) return overview()
   const list = searching ? tasks.filter(t => matches(t,filter.value) &&
-    lower([t.id,t.title,t.check,t.group.title,...(t.files||[])].join(' ')).includes(query)) :
+    lower([t.id,t.title,t.check,t.input,t.group.title,...(t.files||[])].join(' ')).includes(query)) :
       id==='available'?queue.map(find):tasks.filter(t=>id==='all'||t.group===group||t.group.scope===id)
   heading(searching?'Arama sonuçları':group?.title || scope?.title ||
     (id==='available'?'Uygulanabilir işler':'Tüm işler'),list.length+' iş')

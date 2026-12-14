@@ -55,6 +55,8 @@ nav button[aria-pressed="true"]{font-weight:700}
 .next-work p,article p{margin-top:6px;color:#405968}
 .next-work h3{margin-top:6px;font-size:20px}
 .next-work .status{color:var(--accent)}
+.next-work .required-input{font-size:14px;margin:4px 0 14px 2px}
+.next-work .required-input:last-child{margin-bottom:0}
 article{padding:16px 0;border-top:1px solid var(--line)}
 article:last-child{padding-bottom:2px}
 article:target{background:#eef7fc}

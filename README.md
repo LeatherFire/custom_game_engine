@@ -179,6 +179,8 @@ Bulutlar tüm sahnelerde kendiliğinden hareket eder. Güneşin yönü `scene.su
 
 Galeri toplam 80 görüntü çifti sunar. **Metal ve WebGPU** seçeneği aynı sürümün iki platformdaki çıktısını karşılaştırır. Küp ve küre için iki Three.js referansı da var. UE5 karesi seçildiğinde dosya yalnızca yerel tarayıcıda açılır.
 
+**UE5 ile karşılaştırma** için [çekim tarifini](reference/UE5.md) izleyin. [Galeride](output/compare.html) **Hizalama** iki görüntünün üzerine aynı küp ve küre sınırlarını çizer. 1920 × 1080 PNG seçildiğinde **Üçlü** görünüm açılır. **UE5 çekim bilgileri** bölümünden ayarları görüntünün SHA-256 özetiyle kaydedip tekrar açabilirsiniz. Ayrı bir bilgisayara taşımak için `npm run reference:pack` ile oluşturulan `output/Luma-UE5.html` dosyası yeterlidir. Gerçek UE5 görüntüsü hâlâ bekleniyor.
+
 **Ufuk çizgisi** seçeneği [temel sahnede](http://127.0.0.1:5173/compare/?scene=main&mode=horizon&view=wipe) ve [fenerde](http://127.0.0.1:5173/compare/?scene=lantern&mode=horizon&view=wipe) düz zeminin uzaktaki sınırını gösterir. Kamera yere yakınken geniş zeminlerin uzak kenarları gökyüzüne yumuşak geçer. [Ölçümler](output/horizon/results.txt) küçük platformları, yakındaki kenarları ve 150 metredeki bir nesneyi de kapsar.
 
 ![Three.js ve Luma, aynı sahne](output/playwright/comparison.png)

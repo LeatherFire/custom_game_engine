@@ -45,12 +45,17 @@ export const groups = [
   ] },
   { id: 'PROOF', scope: 'mvp', title: 'Görsel kabul ve 60 FPS', items: [
     done('D01', 'Three.js ile yan yana görüntü', 'Temel sahne, varsayılan ve elle aydınlatılmış Three.js WebGL örnekleriyle karşılaştırılır. Pah ve zemin farkı belgelenir.', 'reference/README.md output/compare.html output/playwright/comparison.png'),
-    done('D02', 'UE5 çekim koşulları ve karşılaştırıcı', 'Kamera, nesne ve ışık tarifi ile yerel PNG açabilen galeri hazırdır.', 'reference/README.md output/compare.html'),
-    next('D03', 'Eşleşen UE5 referans karesi', 'Aynı kamera, ölçek ve güneşle gerçek bir UE5 görüntüsü, sürümü ve ayarları kaydedilsin. Eşleşen kare henüz yok.', ['D02'], 'blocked'),
+    done('D02', 'UE5 çekim koşulları ve karşılaştırıcı', 'Kamera, nesne ve ışık tarifi, hizalama çizgileri, üçlü görünüm ve PNG’ye bağlı ayar kaydı doğrulandı. Çevrimdışı paket npm run reference:pack ile üretilir.', 'reference/UE5.md output/compare.html output/playwright/alignment.png output/alignment.js scripts/pack-reference.mjs scripts/reference.test.mjs'),
+    {
+      ...next('D03', 'Eşleşen UE5 referans karesi', 'Gerçek UE5 karesinde kamera, ölçek ve güneşi kontrol et. Kayıt varsa PNG özetiyle eşleştir. Galerinin boyut kontrolü ve kılavuz tek başına yeterli değil. Eşleşen kare henüz yok.', ['D02'], 'blocked'),
+      input: 'UE5’ten 1920 × 1080 PNG, sürüm ve çekim ayarları',
+      files: ['reference/UE5.md', 'output/compare.html'],
+    },
     next('D04', 'Sinematik kaliteyi görsel olarak değerlendir', 'Küp ve kürede Three.js, Luma ve UE5 karelerini yan yana incele. Temas, malzeme, ışık ve kenarlardaki açıkları kaydet. Kullanıcı her iki görsel hedefe ulaşıldığını doğrularsa kapat.', ['D01', 'D03']),
     done('D05', 'Tekrarlanabilir Metal hız testi', '1080p sabit çözünürlük, 32 ısınma, 180 ölçüm karesi, ortalama ve p95 kaydedilir.', 'src/main.rs output/benchmark.txt'),
     {
       ...next('D06', 'M1 MacBook temel ölçümü', 'Gerçek M1 MacBook’ta npm run bench:pack ile hazırlanan paketi çalıştır. Quality 1920×1080 ve ölçüm paneli kapalıyken temel sahneyi, örnek GLB’yi ve ormanı ayrı ölç. Güç, yük, ortalama ve p95’i kaydet. Hazır rapor M3 Pro’ya ait.', ['D05'], 'blocked'),
+      input: 'Apple M1 MacBook’tan Luma.html veya ham kare süreleri ve test koşulları',
       files: ['scripts/mac/pack-mac.mjs', 'scripts/mac/Kullanim.txt', 'scripts/mac/Measure.command', 'output/mac-metal.html'],
     },
     next('D07', 'M1’de 60 FPS hedefini karara bağla', 'Öncelikle temel sahnenin 16,67 ms bütçesini doğrula. Model ve yoğun sahneleri ayrı raporla. Temel sahne 60 FPS altında kalırsa açığı kaydet ve işi açık tut.', ['D06']),
