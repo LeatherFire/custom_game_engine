@@ -38,6 +38,7 @@ fn main() -> support::Result<()> {
     scene.extend(path.bytes().map(f32::from));
     let mut capture = Capture::new(W, H)?;
     capture.engine.set_dynamic_sky(false);
+    capture.engine.set_wind(false);
     capture.engine.set_probe_gi(false);
     capture.engine.set_local_reflections(false);
     let folder = std::env::args_os().nth(1).map(std::path::PathBuf::from);

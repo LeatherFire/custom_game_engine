@@ -1,0 +1,45 @@
+Luma • Rüzgâr ve güneş gölgeleri • 14 Aralık 2026
+
+Metal, Apple M3 Pro, 512 × 288
+cargo run --release --locked --example wind_check
+
+Sabit kamera, sabit gökyüzü ve güneş. Zemin mat. DDGI ve yerel yansımalar kapalı.
+Her koşu aynı anda başlar. 32. kareyi 64. ve 96. karelerle karşılaştırıyoruz.
+Üç ayrı bölgede parlaklık farkının ortalamasını çıkarıp iki ölçümün RMS
+değerlerini ortalıyoruz. Birim 255 üzerinden parlaklık. Bu değerler hız
+veya santimetre cinsinden yer değiştirme ölçmez.
+
+Sütunlar sırasıyla bitki uçları, yalnız gölgenin düştüğü alan ve boş zemin.
+fern · tips, shadow, clear floor /255 · still [0.381, 0.203, 0.050] · wind [21.506, 6.893, 0.121]
+grass · tips, shadow, clear floor /255 · still [0.214, 0.131, 0.118] · wind [9.661, 0.935, 0.133]
+pine · tips, shadow, clear floor /255 · still [0.434, 0.193, 0.152] · wind [12.840, 0.932, 0.031]
+
+Ayrıca hareketli tek bitkiyi orta gölge haritasının dış bölgesine koyduk.
+Zamanı durdurup merkeze sabit nesneyi ekledik. Zamanı 1,25 saniyeye alınca
+gölge değişti. Aynı anın tam çizimiyle derinlik verileri birebir eşleşti.
+cargo test --release --locked --lib wind_resumes_after_filling_a_static_center -- --ignored
+
+WebGPU, Chrome, macOS
+Sabit gökyüzü, 640 × 360. 0 ve 2 saniyeden başlatılan ayrı çekimler.
+?scene=nature&capture=1&sky=static&skyTime=0 ve skyTime=2
+Rüzgâr kapalıyken (&wind=off) ortalama mutlak RGB farkı 0,00035 / 255.
+Rüzgâr açıkken ortalama mutlak RGB farkı 10,36348 / 255.
+W kapalı → açık → kapalı. Yeniden boyutlandırma sonrası seçim korundu.
+Konsolda uyarı veya hata görülmedi.
+
+Metal ve WebGPU, 1920 × 1080. Orman, varsayılan ayarlar, 32. kare.
+Ortalama mutlak RGB farkı 0,07717 / 255. Piksellerin %99,999'unda
+her kanaldaki fark 3 veya daha az. En büyük tek kanal farkı 38.
+Metal'de rüzgâr kapalıyken önceki orman karesiyle (67fb4d7, nature.png)
+ortalama mutlak RGB farkı 0,00023 / 255. En büyük fark 2.
+
+Performans • Apple M3 Pro • 1920 × 1080
+Birer tam kamera turu. 32 ısınma karesinden sonra 180 kare.
+CPU ve GPU her karede birbirini bekliyor. Pil düşük, güç adaptörü bağlı.
+Bu kısa deneme M1 performansını veya pil kullanımını ölçmez.
+cargo run --release --locked -- --scene nature --no-wind --bench
+cargo run --release --locked -- --scene nature --bench
+Metal 1920×1080 · nature · DDGI + SSGI · Local + SSR · dynamic sky · scene sun · wind off · volumetric fog · DoF off · transmission on · 180 frames · CPU + GPU (serialized)
+mean 18.96 ms · p95 22.12 ms · 52.8 FPS
+Metal 1920×1080 · nature · DDGI + SSGI · Local + SSR · dynamic sky · scene sun · wind on · volumetric fog · DoF off · transmission on · 180 frames · CPU + GPU (serialized)
+mean 24.45 ms · p95 27.89 ms · 40.9 FPS

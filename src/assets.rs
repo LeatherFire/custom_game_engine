@@ -36,6 +36,8 @@ pub struct Geometry {
     pub min_roughness: f32,
     pub glossy_coat: bool,
     pub thin_foliage: bool,
+    pub plant: Option<(crate::wind::Plant, f32)>,
+    pub wind_padding: glam::Vec3,
     pub min: glam::Vec3,
     pub max: glam::Vec3,
 }
@@ -160,10 +162,24 @@ impl Assets {
                 meshes
             }
         };
-        let uploaded = meshes
+        let mut uploaded = meshes
             .into_iter()
             .map(|m| upload(m, device, queue, pipeline))
             .collect::<Result<Vec<_>, String>>()?;
+        if let Shape::Model(path) = shape
+            && let Some(kind) = crate::wind::Plant::named(path)
+            && uploaded
+                .iter()
+                .any(|mesh| mesh.thin_foliage && !mesh.transmissive)
+        {
+            let height = uploaded.iter().map(|mesh| mesh.max.y).fold(0., f32::max);
+            if height > 1e-5 {
+                for mesh in &mut uploaded {
+                    mesh.plant = Some((kind, height));
+                    mesh.wind_padding = kind.padding(mesh.min, mesh.max);
+                }
+            }
+        }
         self.meshes.insert(shape.clone(), uploaded);
         Ok(true)
     }
@@ -375,6 +391,8 @@ fn upload(
         masked: m.alpha_cutoff >= 0.,
         min_roughness,
         glossy_coat,
+        plant: None,
+        wind_padding: glam::Vec3::ZERO,
         // The material shader clamps thin leaf roughness to at least 0.62.
         thin_foliage: m.alpha_cutoff >= 0.
             && m.double_sided

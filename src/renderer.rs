@@ -34,6 +34,8 @@ struct InstanceData {
     previous: Mat4,
     tint: Vec4,
     params: Vec4,
+    wind: Vec4,
+    previous_wind: Vec4,
 }
 
 struct Buffers {
@@ -90,6 +92,9 @@ pub struct Renderer {
     pub fog: crate::fog::Fog,
     pub depth_of_field: bool,
     pub transmission: bool,
+    pub wind: bool,
+    previous_weather: f64,
+    windy_cascades: [bool; 3],
     background: BindGroup,
     screen: Screen,
     prev: Camera,
@@ -434,6 +439,9 @@ impl Renderer {
             fog,
             depth_of_field: false,
             transmission: true,
+            wind: true,
+            previous_weather: 0.,
+            windy_cascades: [false; 3],
             background,
             screen: Screen::new(device, width, height, format),
             prev: Camera::default(),
@@ -561,6 +569,7 @@ impl Renderer {
                 f32::from(reuse),
             ),
         };
+        let weather = self.clouds.seconds;
         let mut objects = Vec::with_capacity(scene.world.len() as usize);
         let mut canopy = 0.;
         for (_, o) in scene.world.query_mut::<&mut Object>() {
@@ -573,17 +582,35 @@ impl Renderer {
                     && geometry_changed
                     && matches!(o.shape, Shape::Model(_) | Shape::Lantern)
                     && encloses_capture(o.transform, meshes, center);
-                let item = InstanceData {
+                let mut item = InstanceData {
                     model: o.transform,
                     previous: o.previous,
-                    tint: o.color.extend(1.),
+                    tint: o.color.extend(0.),
                     params: Vec4::new(
                         o.metallic,
                         o.roughness,
                         if o.shape == Shape::Ground { 1. } else { 0. },
                         f32::from(self.transmission),
                     ),
+                    wind: Vec4::ZERO,
+                    previous_wind: Vec4::ZERO,
                 };
+                if self.wind
+                    && let Some((plant, height)) = meshes.first().and_then(|m| m.plant)
+                {
+                    // Sign distinguishes flexible stems from woody trunks.
+                    item.tint.w = if plant == crate::wind::Plant::Tree {
+                        height
+                    } else {
+                        -height
+                    };
+                    item.wind = plant.bend(o.transform, weather);
+                    item.previous_wind = if self.frame == 0 {
+                        item.wind
+                    } else {
+                        plant.bend(o.previous, self.previous_weather)
+                    };
+                }
                 // The procedural stone finish can lower floor roughness by 0.07.
                 let cutoff = if o.shape == Shape::Ground { 0.69 } else { 0.62 };
                 for (part, mesh) in meshes.iter().enumerate() {
@@ -603,13 +630,28 @@ impl Renderer {
         let capture_reflections = enabled && update_requested;
         // Simple air starts at the middle cascade, including in cubemap
         // captures. The volumetric view and probe lighting both try near first.
-        let updates = shadow_updates(
+        let needs_center = !self.fog.active || capture_reflections;
+        let mut updates = shadow_updates(
             geometry_changed,
             self.last_sun,
             sunlight,
-            !self.fog.active || capture_reflections,
+            needs_center,
             self.middle_incomplete,
         );
+        // Only refresh sun maps containing moving casters. Keep indirect
+        // lighting, overhead AO and local reflection geometry at rest.
+        if self.wind && weather != self.previous_weather {
+            for (i, &moving) in self.windy_cascades.iter().enumerate() {
+                if moving {
+                    updates[i] = if i == 0 || (i == 1 && needs_center) {
+                        ShadowUpdate::Full
+                    } else {
+                        ShadowUpdate::Outer
+                    };
+                }
+            }
+        }
+        self.previous_weather = weather;
         if updates[1] != ShadowUpdate::Reuse {
             self.middle_incomplete = false;
         }
@@ -647,7 +689,11 @@ impl Renderer {
                 _ if updates[i - 1] == ShadowUpdate::Reuse => continue,
                 _ => frame.shadows[i - 1],
             };
-            for &(mesh, item, skip_capture, _) in &objects {
+            // A deferred center keeps all previously drawn outer casters.
+            if (1..=3).contains(&i) && updates[i - 1] != ShadowUpdate::FillCenter {
+                self.windy_cascades[i - 1] = false;
+            }
+            for &(mesh, mut item, skip_capture, _) in &objects {
                 if i == 4
                     && frame.ground.w > -9000.
                     && (item.params.z > 0.
@@ -658,14 +704,23 @@ impl Renderer {
                 if i >= FIRST_FACE && skip_capture {
                     continue;
                 }
-                if i > 0 && forward(mesh) || !visible(vp * item.model, mesh.min, mesh.max) {
+                if i >= 4 {
+                    item.tint.w = 0.;
+                }
+                let pad = if item.tint.w != 0. {
+                    mesh.wind_padding
+                } else {
+                    Vec3::ZERO
+                };
+                let (min, max) = (mesh.min - pad, mesh.max + pad);
+                if i > 0 && forward(mesh) || !visible(vp * item.model, min, max) {
                     continue;
                 }
                 if i == 2 || i == 3 {
                     let update = updates[i - 1];
                     if update != ShadowUpdate::Full {
                         let inner = frame.shadows[i - 2] * item.model;
-                        let inside = inside_shadow_core(inner, mesh.min, mesh.max);
+                        let inside = inside_shadow_core(inner, min, max);
                         if update == ShadowUpdate::Outer && inside {
                             self.middle_incomplete |= i == 2;
                             continue;
@@ -674,6 +729,9 @@ impl Renderer {
                             continue;
                         }
                     }
+                }
+                if (1..=3).contains(&i) && item.tint.w != 0. {
+                    self.windy_cascades[i - 1] = true;
                 }
                 let start = instances.len() as u32;
                 instances.push(item);

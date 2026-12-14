@@ -49,15 +49,12 @@ fn sun(angle: f32) -> [f32; 16] {
     cmd
 }
 
-#[test]
-#[ignore = "requires Metal and npm run build"]
-fn deferred_middle_depth_matches_full_forest() -> Result<(), Box<dyn std::error::Error>> {
-    const DT: f32 = 1. / 60.;
+fn target() -> Result<(Engine, TextureView), Box<dyn std::error::Error>> {
     let instance = Instance::new(&InstanceDescriptor {
         backends: Backends::METAL,
         ..Default::default()
     });
-    let mut engine = pollster::block_on(Engine::new(&instance, None, 160, 90))?;
+    let engine = pollster::block_on(Engine::new(&instance, None, 160, 90))?;
     let view = engine
         .device
         .create_texture(&TextureDescriptor {
@@ -75,6 +72,16 @@ fn deferred_middle_depth_matches_full_forest() -> Result<(), Box<dyn std::error:
             view_formats: &[],
         })
         .create_view(&Default::default());
+    Ok((engine, view))
+}
+
+#[test]
+#[ignore = "requires Metal and npm run build"]
+fn deferred_middle_depth_matches_full_forest() -> Result<(), Box<dyn std::error::Error>> {
+    const DT: f32 = 1. / 60.;
+    let (mut engine, view) = target()?;
+    // Compare identical caster positions across deferred frames.
+    engine.set_wind(false);
     let mut scene = Script::with_scene(3)?.frame(DT, 0., [0.; 4])?;
     scene.extend(sun(-0.66));
     engine.render(&view, &scene, [0.; 4], DT)?;
@@ -105,5 +112,49 @@ fn deferred_middle_depth_matches_full_forest() -> Result<(), Box<dyn std::error:
         differences, 0,
         "middle depth differed from a fresh shadow map"
     );
+    Ok(())
+}
+
+#[test]
+#[ignore = "requires Metal and the fern asset"]
+fn wind_resumes_after_filling_a_static_center() -> Result<(), Box<dyn std::error::Error>> {
+    let (mut engine, view) = target()?;
+    engine.set_dynamic_sky(false);
+    engine.set_probe_gi(false);
+    engine.set_local_reflections(false);
+    // Only the middle map draws the fern. Only the near map needs the box.
+    let mut rigid = [0.; 16];
+    rigid[0..2].copy_from_slice(&[1., 1.]);
+    rigid[5..8].fill(1.);
+    rigid[13] = 1.;
+    let path = "assets/nature/fern.glb";
+    let mut fern = [0.; 16];
+    fern[..3].copy_from_slice(&[5., 2., 10.]);
+    fern[5..8].fill(2.);
+    fern[9..14].fill(1.);
+    fern[15] = path.len() as f32;
+    let mut scene = [sun(0.), rigid, fern].as_flattened().to_vec();
+    scene.extend(path.bytes().map(f32::from));
+    engine.render(&view, &scene, [0.; 4], 0.)?;
+    assert!(engine.renderer.middle_incomplete);
+    assert_eq!(engine.renderer.windy_cascades, [false, true, false]);
+    // Request the missing center without resetting the scene or advancing time.
+    engine.renderer.fog.active = false;
+    engine.render(&view, &[], [0.; 4], 0.)?;
+    assert!(!engine.renderer.middle_incomplete);
+    let paused = read_middle(&engine)?;
+    engine.set_sky_time(1.25);
+    engine.render(&view, &[], [0.; 4], 0.)?;
+    let resumed = read_middle(&engine)?;
+    assert!(
+        paused != resumed,
+        "the moving caster was lost during the fill"
+    );
+    engine.game.dirty = true;
+    engine.render(&view, &[], [0.; 4], 0.)?;
+    assert!(resumed == read_middle(&engine)?, "stale middle depth");
+    engine.set_wind(false);
+    engine.render(&view, &[], [0.; 4], 0.)?;
+    assert_eq!(engine.renderer.windy_cascades, [false; 3]);
     Ok(())
 }

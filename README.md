@@ -82,6 +82,18 @@ Yerleşik zemine biraz gömülen nesnelerin temas gölgesi artık daha tutarlı.
 
 Karşılaştırmada kamera ve güneş sabit. Eski kare önceki motor ve modelle çekildi. Güncel modelde [yüzey dokularına](scripts/atelier-surfaces.mjs) ek olarak kavanozların biçimi değişti ve [işlemeli kumaş](scripts/atelier-cloth.mjs) eklendi. Kumaşın kıvrımları sabit. Aşınma desenlerini model taşır. Motor başka modellere kendiliğinden aşınma eklemez.
 
+## Ormanda rüzgâr
+
+**4** ile ormanı açın. **W** rüzgârı kapatır ve tekrar açar. Varsayılan olarak açık gelir. Aynı esinti patikadan geçerken çimenler hızlı, eğrelti otları daha yumuşak, çam tepeleri daha ağır hareket eder. Kökler yerinde kalır. Dalların ve yaprakların güneş gölgeleri de onlarla birlikte hareket eder.
+
+[16 saniyelik Metal kaydı](output/wind.mp4) · [Canlı orman](http://127.0.0.1:5173/?scene=nature) · [Rüzgârsız orman](http://127.0.0.1:5173/?scene=nature&wind=off) · [Ölçümler](output/wind-check.txt)
+
+Videoda ilk dört saniyede çam tepelerine, sekizinci saniyeden itibaren patikadaki gölgelere bakın. Dört planda da kamera sabit. Oynatma hızı saniyede 30 kare. Her kareyi motor üretti.
+
+Kendi modeliniz için yerel kökü zeminde, Y ekseni yukarı bakan tek bir bitki kullanın. Örneğin `pine_01.glb`, `fern.glb` ve `grass-tall.glb` adları farklı esneklikler seçer. Modelde en az bir çift yüzlü, alfa maskeli ince yaprak malzemesi gerekir. Bir dosyanın içindeki birden fazla ağaç ayrı ayrı algılanmaz. [Desteklenen adlar ve sınırlar](ARCHITECTURE.md#bitkilerin-rüzgâra-tepkisi)
+
+Mac'te `--scene nature --no-wind`, tarayıcıda `?scene=nature&wind=off` ile hareketsiz başlayabilirsiniz. `--sky-time` ve `skyTime` bulutların ve bitkilerin ortak saatini ayarlar. Sabit gökyüzü seçimi bitkileri durdurmaz. Aşağıdaki eski ışık ve kamera karşılaştırmaları rüzgârsızdır.
+
 ## Yapraklardan süzülen ışık
 
 **4** ile ormanı açın. Patika kenarındaki eğrelti otlarının aydınlık uçlarına ve arkadaki ağaç gövdelerine bakın. Yapraklar güneşin yönüne ve kendi renklerine göre ışık geçirir. Yoğun ağaç örtüsünde zemine yakın pus, kameradan uzaklaştıkça belirginleşir. İki etki de kendiliğinden çalışır.
@@ -211,11 +223,13 @@ Cam hesabı ekranda görülen yüzeylere ve yerel yansıma haritasına dayanır.
 
 ## Doğrulama
 
-**`npm run test:render`** macOS üzerinde TypeScript sahnelerini derler ve 14 deneyi baştan çalıştırır. İlk başarısız ölçümde durur. Önceden kaydedilmiş görüntülere ihtiyaç duymaz. Diğer sistemlerde yalnız CPU doku testi çalışır. Aşağıdaki komutlar ayrı testleri, 1080p görüntüleri ve performans ölçümlerini üretmek içindir.
+**`npm run test:render`** macOS üzerinde TypeScript sahnelerini derler ve 15 deneyi baştan çalıştırır. İlk başarısız ölçümde durur. Önceden kaydedilmiş görüntülere ihtiyaç duymaz. Diğer sistemlerde yalnız CPU doku testi çalışır. Aşağıdaki komutlar ayrı testleri, 1080p görüntüleri ve performans ölçümlerini üretmek içindir.
 
 ```sh
 npm test
 cargo test --locked --all-targets
+cargo test --release --locked --lib -- --ignored --test-threads=1
+cargo run --release --locked --example wind_check
 cargo clippy --locked --all-targets -- -D warnings
 cargo run --release -- --capture output/metal.png --bench
 for demo in car architecture nature studio studio-blue chrome sky sunset hall atelier atelier-detail; do

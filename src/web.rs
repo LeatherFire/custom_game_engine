@@ -40,6 +40,9 @@ impl WebEngine {
     pub fn set_dynamic_sky(&mut self, enabled: bool) {
         self.engine.set_dynamic_sky(enabled);
     }
+    pub fn set_wind(&mut self, enabled: bool) {
+        self.engine.set_wind(enabled);
+    }
     pub fn set_sky_time(&mut self, seconds: f32) {
         self.engine.set_sky_time(seconds);
     }

@@ -36,6 +36,8 @@ fn main() -> support::Result<()> {
     let (width, height) = (640 * scale, 360 * scale);
     let mut capture = Capture::new(width as u32, height as u32)?;
     capture.engine.set_dynamic_sky(false);
+    // Revisit the same geometry to isolate temporal sampling noise.
+    capture.engine.set_wind(false);
     let mut packet = Script::with_scene(3)?.frame(1. / 60., 0., [0.; 4])?;
     let pose = |phase: usize| -> Record {
         let amplitude = if fast { 0.045 } else { 0.016 };

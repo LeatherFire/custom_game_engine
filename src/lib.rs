@@ -16,6 +16,7 @@ pub mod script;
 mod vertices;
 #[cfg(target_arch = "wasm32")]
 mod web;
+mod wind;
 
 use renderer::Renderer;
 use scene::Scene;
@@ -115,6 +116,7 @@ impl Engine {
             let fog = self.volumetric_fog();
             let focus = self.depth_of_field();
             let transmission = self.transmission();
+            let wind = self.wind();
             let time = self.renderer.clouds.seconds;
             self.renderer =
                 Renderer::new(&self.device, width, height, self.format, &self.environment);
@@ -124,6 +126,7 @@ impl Engine {
             self.renderer.fog.active = fog;
             self.renderer.depth_of_field = focus;
             self.renderer.transmission = transmission;
+            self.renderer.wind = wind;
             self.renderer.clouds.seconds = time;
             self.size = (width, height);
         }
@@ -189,7 +192,17 @@ impl Engine {
             self.sample.reset = true;
         }
     }
-    /// Simulation clock for repeatable captures. Resizing keeps wind phase.
+    pub fn wind(&self) -> bool {
+        self.renderer.wind
+    }
+    pub fn set_wind(&mut self, enabled: bool) {
+        if self.wind() != enabled {
+            self.renderer.wind = enabled;
+            self.game.reset = true;
+            self.sample.reset = true;
+        }
+    }
+    /// Shared weather clock for repeatable captures. Resizing keeps wind phase.
     pub fn set_sky_time(&mut self, seconds: f32) {
         if seconds.is_finite() && seconds >= 0. {
             self.renderer.clouds.seconds = f64::from(seconds);

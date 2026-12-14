@@ -65,6 +65,24 @@ Yerleşik zemindeki temas için [dördüncü görünüm](src/renderer.rs) zemini
 
 Bu geçişleri mevcut wgpu kaynakları ve gölge kademeleriyle bütünleştirmek için WGSL kodunu projede yazdık. Tasarım referansları [Sébastien Hillaire'ın SIGGRAPH 2015 sunumu](https://advances.realtimerendering.com/s2015/index.html) ve [AMD'nin alan derinliği açıklaması](https://gpuopen.com/manuals/fidelityfx_sdk/techniques/depth-of-field/). Yeni kütüphane veya dışarıdan shader kodu eklenmedi.
 
+## Bitkilerin rüzgâra tepkisi
+
+[Model yükleyici](src/assets.rs) en az bir çift yüzlü, alfa maskeli, verniksiz, kırılmasız ve metal oranı 0,02 altında olan parça arar. [Dosya adındaki](src/wind.rs) ilk sözcük hareketi belirler. Büyük ve küçük harfler eşdeğerdir. Alt çizgi, kısa çizgi, nokta ve boşluk sözcüğü bitirir.
+
+| Ad | Hareket |
+|---|---|
+| `tree`, `pine`, `oak`, `birch`, `spruce` | Gövdede yukarıya doğru artan eğilme, dal uçlarında ek salınım |
+| `fern`, `flower`, `bush`, `shrub` | Orta hızda esneme |
+| `grass`, `reed` | İnce saplarda hızlı tepki ve daha geniş hareket |
+
+Hesap, dosya başına tek bitki ve yerel kökün (0, 0, 0) olduğu varsayımına dayanır. Gövdeyle yapraklar ortak model yüksekliğini ve kökü paylaşır. Motor yükleme sırasında her parçanın görünürlük sınırına en büyük eğilmeyi karşılayacak pay hesaplar. Uygun ad ve malzeme yoksa model sabit kalır.
+
+Rust, bulutlarla aynı saatten ve kökün dünya konumundan esintiyi hesaplar. Dalga yaklaşık 3,4 m/s hızla +X ve −Z yönünde ilerler. Her bitki aynı dalgayı konumuna göre farklı anda hisseder. Dönüş açısı yerel eksenlere çevrilir. Önceki ve güncel hareket mevcut örnek tamponuna toplam 32 bayt ekler. Oyun kodundan her kare bitki başına çağrı gerekmez.
+
+[WGSL](src/shaders/geometry.wgsl) kökten yüksekliği ve gövdeden uzaklığı kullanarak köşe konumunu döndürür. Ana görüntüde yüzey normali ve teğet de döner. TAA hareket vektörü için önceki konumu önceki esintiyle hesaplar. Opak gövde ve maskeli yaprak gölgeleri aynı eğilmeyi kullanır. Bu bir görsel yaklaşımdır. Dal fiziği veya çarpışma çözmez.
+
+[Çizici](src/renderer.rs) zaman değiştiğinde hareketli bitki içeren güneş gölge kademelerini yeniden çizer. Yalnız eksik merkez tamamlanırsa dış bölgedeki hareketli nesneleri hatırlar. Üstten ortam kapanması, DDGI ve yerel yansıma kayıtlarında bitkilerin sabit geometrisini korur. Bu nedenle özellikle ekran dışında kalan bitkilerin yansıması hareketi birebir izlemeyebilir.
+
 ## Yoğun bitki örtüsü
 
 [Yüzey ışığı](src/shaders/lighting.wgsl) çift yüzlü, verniksiz, metal oranı düşük ve alfa maskeli ince yüzeyleri yaprak gibi ele alır. Kırılma kullanan cam ayrı kalır. Malzemenin gerçek kalınlığı bilinmediği için geçirgenlik yaklaşık hesaplanır. Rengin doygunluğu ve yüzeyin yansıttığı pay, her kanalın geçireceği ışığı sınırlar. Güneşe doğru bakıldığında ışık geçirgenliği geniş bir açı içinde artar. Normal gözlemciden uzaklaştıkça parlak yansıma azalır. Yaprağın alt yüzüne sızan dağınık ışık, mevcut ortam ışığından tahmin edilir. Güneş görünürlüğü ve bulut hesabı iki yüz için ortaktır. Bu yaklaşım kesik dokulu bir çiti de ince yüzey sayabilir.
@@ -79,7 +97,7 @@ Mevcut gölge kademeleri, çözünürlük, derinlik sapması ve örnek sayılar�
 
 [İlk karşılaştırmada](output/forest-check.txt) her sürümle ikişer 180 karelik tur ölçüldü. Hareketli güneşte ortalama kare süresi 29,96 ms'den 27,51 ms'ye, sabit güneşte 19,98 ms'den 19,59 ms'ye indi. Sabit kamerada 32. karenin orman görüntüsünde kanal başına ortalama mutlak fark 255 üzerinden 0,015'in altında kaldı. Bu deney sürümler arasındaki farkı ölçer. Paket ölçümleri ayrı bir turdur.
 
-[Gölge haritaları](src/renderer.rs) geometri, kamera hedefi veya güneş yönü değişince yenilenir. Yalnız güneşin gücü değiştiğinde atmosfer, dolaylı ışık ve yansımalar kendi güncelleme kurallarını izler. Önceden çizilmiş gölge derinlikleri geçerli kalır.
+Rüzgârın etkilemediği [gölge haritaları](src/renderer.rs) geometri, kamera hedefi veya güneş yönü değişince yenilenir. Yalnız güneşin gücü değiştiğinde atmosfer, dolaylı ışık ve yansımalar kendi güncelleme kurallarını izler. Önceden çizilmiş gölge derinlikleri geçerli kalır.
 
 [İlk eleme](output/quality-check.txt) uzak haritanın merkezini kapsıyordu. [Yeni denemede](output/shadow-work.txt) hacimsel sis açıkken ve o karede yansıma çekimi yokken aynı eleme orta haritaya da uygulanır. Üç gölge kamerası paraleldir. [Yüzey aydınlatması](src/shaders/lighting.wgsl), [hacimsel sis](src/shaders/fog.wgsl) ve [dolaylı ışık](src/shaders/probe_lighting.wgsl) önce yakındaki haritayı dener. Bir sonraki haritaya geçiş, iç haritanın yarı genişliğinin %96'sında başlar. Nesnenin ışık uzayındaki sınır kutusunun tamamı %93 içinde kaldığında filtre ve normal kayması için yakında 15 cm, ortada 60 cm pay kalır. Eşikler, çözünürlük veya filtre değişirse `shadow_culling_leaves_room_for_filtering_and_normal_offsets` testini de güncelleyin.
 

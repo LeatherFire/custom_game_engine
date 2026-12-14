@@ -28,7 +28,7 @@ mod native {
     };
 
     type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
-    const USAGE: &str = "luma-engine [--scene main|car|architecture|nature|studio|studio-blue|chrome|sky|sunset|hall|atelier|atelier-detail] [--ssgi] [--ssr] [--static-sky] [--sky-time seconds] [--simple-fog] [--dof] [--no-glass] [--model] [--capture image.png] [--bench|--bench-sun]";
+    const USAGE: &str = "luma-engine [--scene main|car|architecture|nature|studio|studio-blue|chrome|sky|sunset|hall|atelier|atelier-detail] [--ssgi] [--ssr] [--static-sky] [--sky-time seconds] [--no-wind] [--simple-fog] [--dof] [--no-glass] [--model] [--capture image.png] [--bench|--bench-sun]";
     const TITLE: &str = "Luma · Metal";
     const SCENES: [&str; 12] = [
         "main",
@@ -65,6 +65,7 @@ mod native {
         ssr: bool,
         static_sky: bool,
         sky_time: f32,
+        no_wind: bool,
         simple_fog: bool,
         dof: bool,
         no_glass: bool,
@@ -80,6 +81,7 @@ mod native {
             engine.set_probe_gi(!self.ssgi);
             engine.set_local_reflections(!self.ssr);
             engine.set_dynamic_sky(!self.static_sky);
+            engine.set_wind(!self.no_wind);
             engine.set_sky_time(self.sky_time);
             engine.set_volumetric_fog(!self.simple_fog);
             engine.set_depth_of_field(self.dof);
@@ -102,6 +104,7 @@ mod native {
                 Some("--ssr") => options.ssr = true,
                 Some("--ssgi") => options.ssgi = true,
                 Some("--static-sky") => options.static_sky = true,
+                Some("--no-wind") => options.no_wind = true,
                 Some("--simple-fog") => options.simple_fog = true,
                 Some("--dof") => options.dof = true,
                 Some("--no-glass") => options.no_glass = true,
@@ -207,6 +210,10 @@ mod native {
                     if let PhysicalKey::Code(code) = event.physical_key {
                         match code {
                             KeyCode::Escape if down => events.exit(),
+                            KeyCode::KeyW if down && !event.repeat => {
+                                live.engine.set_wind(!live.engine.wind());
+                                live.update_title(None);
+                            }
                             KeyCode::KeyF if down && !event.repeat => {
                                 live.engine
                                     .set_volumetric_fog(!live.engine.volumetric_fog());
@@ -394,6 +401,11 @@ mod native {
             } else {
                 "Panorama"
             };
+            let wind = if self.engine.wind() {
+                "Rüzgâr açık"
+            } else {
+                "Rüzgâr kapalı"
+            };
             let fog = if self.engine.volumetric_fog() {
                 "Hacimsel sis"
             } else {
@@ -411,7 +423,7 @@ mod native {
             };
             let rate = fps.map(|v| format!(" · {v:.1} FPS")).unwrap_or_default();
             self.window.set_title(&format!(
-                "{TITLE}  |  {scenes}  |  V {glass}  F {fog}  B {lens}  G {mode}  R {specular}  C {sky}{rate}"
+                "{TITLE}  |  {scenes}  |  W {wind}  V {glass}  F {fog}  B {lens}  G {mode}  R {specular}  C {sky}{rate}"
             ));
         }
 
@@ -543,13 +555,18 @@ mod native {
                 "volumetric fog"
             };
             let lens = if options.dof { "DoF on" } else { "DoF off" };
+            let wind = if options.no_wind {
+                "wind off"
+            } else {
+                "wind on"
+            };
             let glass = if options.no_glass {
                 "transmission off"
             } else {
                 "transmission on"
             };
             println!(
-                "Metal 1920×1080 · {scene} · {mode} · {specular} · {sky} · {light} · {fog} · {lens} · {glass} · {SAMPLES} frames · CPU + GPU (serialized)"
+                "Metal 1920×1080 · {scene} · {mode} · {specular} · {sky} · {light} · {wind} · {fog} · {lens} · {glass} · {SAMPLES} frames · CPU + GPU (serialized)"
             );
             println!(
                 "mean {mean:.2} ms · p95 {p95:.2} ms · {:.1} FPS",

@@ -1,8 +1,10 @@
 struct Instance {
     model: mat4x4<f32>,
     previous: mat4x4<f32>,
-    tint: vec4f,
+    tint: vec4f, // W is signed plant height. Zero selects rigid geometry.
     params: vec4f,
+    wind: vec4f, // local bend XZ, flutter phase and amplitude
+    previous_wind: vec4f,
 };
 struct Material {
     color: vec4f,
@@ -35,24 +37,67 @@ struct Raster {
     @location(5) @interpolate(flat) instance:u32,
     @location(6) color:vec4f,
 };
+// Height-dependent rotation about the shared root. Branch movement grows
+// away from the trunk. Use rest coordinates so seams and masked tips agree
+// in all views, including the position-only shadow stream.
+fn plant_tilt(p:vec3f,height:f32,wind:vec4f)->vec2f {
+    let q=p/abs(height);
+    let h=saturate(q.y);
+    let tree=height>0.;
+    let bend=select(smoothstep(.02,.78,h),h,tree);
+    let branch=saturate(length(q.xz)*7.)*smoothstep(.04,.32,h);
+    let flex=select(bend,branch,tree);
+    let f=select(1.,4.,tree);
+    let phase=f*vec2f(dot(q,vec3f(5.,-3.,4.)),dot(q,vec3f(-3.,6.,5.)));
+    return wind.xy*bend+wind.w*flex*sin(phase-wind.z);
+}
+
+// Small-angle rotation through second order also shortens the vertical
+// projection as a stem bends, keeping the length of a blade nearly fixed.
+fn tilt_vector(p:vec3f,a:vec2f)->vec3f {
+    let d=dot(a,p.xz);
+    let horizontal=p.xz+a*(p.y-.5*d);
+    return vec3f(horizontal.x,p.y-d-.5*p.y*dot(a,a),horizontal.y);
+}
+
+fn wind_position(p:vec3f,height:f32,wind:vec4f)->vec3f {
+    if height==0. {return p;}
+    return tilt_vector(p,plant_tilt(p,height,wind));
+}
+
 @vertex fn vertex(v:Vertex,@builtin(instance_index) index:u32) -> Raster {
     let obj=objects[index];
-    let world=obj.model*vec4f(v.pos,1.);
+    var position=v.pos;
+    var previous=v.pos;
+    var normal=v.normal;
+    var tangent=v.tangent.xyz;
+    if obj.tint.w!=0. {
+        let tilt=plant_tilt(v.pos,obj.tint.w,obj.wind);
+        position=tilt_vector(v.pos,tilt);
+        normal=tilt_vector(normal,tilt);
+        tangent=tilt_vector(tangent,tilt);
+        previous=wind_position(v.pos,obj.tint.w,obj.previous_wind);
+    }
+    let world=obj.model*vec4f(position,1.);
     let m=mat3x3f(obj.model[0].xyz,obj.model[1].xyz,obj.model[2].xyz);
     let inv_scale=1./max(vec3f(dot(m[0],m[0]),dot(m[1],m[1]),dot(m[2],m[2])),vec3f(.000001));
     var o:Raster;
     o.pos=frame.clip*world;
     o.world=world.xyz;
-    o.normal=normalize(m*(v.normal*inv_scale));
+    o.normal=normalize(m*(normal*inv_scale));
     o.uv=v.uv;
-    o.tangent=vec4f(normalize(m*v.tangent.xyz),v.tangent.w);
-    o.prev=(frame.previous_clip*(obj.previous*vec4f(v.pos,1.))).xyw;
+    o.tangent=vec4f(normalize(m*tangent),v.tangent.w);
+    o.prev=(frame.previous_clip*(obj.previous*vec4f(previous,1.))).xyw;
     o.instance=index;
     o.color=v.color;
     return o;
 }
+fn shadow_position(pos:vec3f,index:u32)->vec4f {
+    let obj=objects[index];
+    return frame.clip*obj.model*vec4f(wind_position(pos,obj.tint.w,obj.wind),1.);
+}
 @vertex fn depth_vertex(@location(0) pos:vec3f,@builtin(instance_index) index:u32) -> @builtin(position) vec4f {
-    return frame.clip*objects[index].model*vec4f(pos,1.);
+    return shadow_position(pos,index);
 }
 struct ShadowVertex {
     @builtin(position) pos:vec4f,
@@ -62,7 +107,7 @@ struct ShadowVertex {
 @vertex fn shadow_vertex(@location(0) pos:vec3f, @location(2) uv:vec2f,
                           @location(4) color:vec4f, @builtin(instance_index) index:u32) -> ShadowVertex {
     var o:ShadowVertex;
-    o.pos=frame.clip*objects[index].model*vec4f(pos,1.);
+    o.pos=shadow_position(pos,index);
     o.uv=uv;
     o.alpha=color.a;
     return o;
