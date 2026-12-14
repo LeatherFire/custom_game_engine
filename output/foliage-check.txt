@@ -1,0 +1,44 @@
+Luma · Apple M3 Pro · 2026-12-14
+Before uses the temporal shader from 2c33e41. Both builds use the same scenes,
+exposure settings, motion and readback. These are image tests with GPU readback.
+The simulation advances by 1/60 s per frame. No FPS measurement was made.
+
+Pine canopy · examples/foliage_check.rs
+TypeScript nature scene, static sky, 32 warmup frames, 3 visits to 17 poses.
+Orbit amplitudes are 0.016 and 0.045 radians. Only the camera moves.
+For each pose compare adjacent visits to the same pixel without resampling.
+Region [136,512) × [12,114) at 640×360. Multiply coordinates by 3 at 1080p.
+Y = (R + 2G + B) / 4 on the displayed 0–255 scale.
+RMS is the root mean square of the differences in Y. Jumps count |ΔY| > 32.
+Detail is the RMS difference across two pixels horizontally and vertically
+in the average of the three visits to each pose. Lower RMS and fewer jumps
+are desirable when detail and mean brightness stay close to the reference.
+
+Metal                Motion      RMS      Jumps    Detail    Mean
+Before   640×360     normal     28.443   16.369%   28.524   71.585
+After    640×360     normal     12.471    2.990%   27.951   71.984
+Before   640×360     fast       31.393   19.213%   29.152   71.537
+After    640×360     fast       16.574    5.837%   27.416   72.719
+Before  1920×1080    normal     23.592    9.914%   28.912   66.399
+After   1920×1080    normal     11.570    2.431%   28.834   67.100
+Before  1920×1080    fast       24.940   11.196%   29.359   66.674
+After   1920×1080    fast       16.721    5.918%   28.404   67.311
+
+Chrome WebGPU · WASM
+After    640×360     normal     12.466    2.987%   27.953   71.990
+After    640×360     fast       16.575    5.841%   27.413   72.724
+Captured the same camera path by appending a camera record to each game packet
+before WebEngine.tick. Read the canvas with drawImage and getImageData in the
+same animation callback. No browser console errors or warnings.
+
+Opaque slats and disocclusion · examples/motion_check.rs --far · Metal 512×320
+Slats 1.25 px wide at 10 m, wall 20 m, card 8 m. Pan 0.4 px/frame at slat depth.
+Compare profiles five frames apart with an exact two-pixel offset.
+                          Before    After
+Slat RMS change           28.009    9.516
+Slat spatial contrast     44.378   40.527
+Excess red 2–3 px back     0.008    0.007
+Absolute red difference
+in first revealed column  15.280   15.282
+
+The original near-card and stone tests retain their reported values.

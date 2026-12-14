@@ -1,4 +1,4 @@
-//! cargo run --release --locked --example motion_check [-- [--near] frame.png directory]
+//! cargo run --release --locked --example motion_check [-- [--near|--far] [frame.png [directory]]]
 //! A synthetic, asset-independent fixture using the same frame packets as TS.
 #[cfg(not(target_os = "macos"))]
 fn main() {
@@ -30,13 +30,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         p
     }
 
-    // The slat fronts are 3.9375 m from the camera, exactly 128 px/m.
     // Moving both eye and target avoids changing perspective during the pan.
-    fn movement(frame: usize, distance: f32) -> [Record; 2] {
-        let x = 0.4 * frame as f32 / 128.;
+    fn movement_records(frame: usize, eye_z: f32, slat_ppm: f32, distance: f32) -> [Record; 2] {
+        let x = 0.4 * frame as f32 / slat_ppm;
         let mut camera = [0.; 16];
         camera[0] = 6.;
-        camera[2..8].copy_from_slice(&[x, 0., 4., x, 0., 0.]);
+        camera[2..8].copy_from_slice(&[x, 0., eye_z, x, 0., 0.]);
         camera[14] = (2. * (0.5 * H as f32 / FOCAL).atan()).to_degrees();
         // A thin, independently moving red card in front of unstriped plaster.
         // Its left edge moves three pixels per frame *relative to the screen*.
@@ -47,7 +46,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             [
                 x + pixel * (left + 22. - 256.),
                 -80. * pixel,
-                4. - distance - 0.001,
+                eye_z - distance - 0.001,
             ],
             [44. * pixel, 72. * pixel, 0.002],
             [0.96, 0.03, 0.05],
@@ -58,14 +57,21 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         [camera, card]
     }
 
-    // Repeat the same projected movement either 2.5 m or just 6 cm
-    // in front of the wall. The latter is inside the TAA depth tolerance.
+    // --near puts the card just 6 cm from the wall, inside the TAA depth
+    // tolerance. --far separates all three layers while keeping their framing.
     let mut args = std::env::args_os().skip(1).peekable();
-    let distance = if args.next_if(|s| s == "--near").is_some() {
-        3.94
+    let far = args.next_if(|s| s == "--far").is_some();
+    let (eye_z, slat_depth, distance) = if far {
+        // The 10 m gap puts the slat shadows below the card measurement strip.
+        (20., 10., 8.)
+    } else if args.next_if(|s| s == "--near").is_some() {
+        (4., 3.9375, 3.94)
     } else {
-        1.5
+        (4., 3.9375, 1.5)
     };
+    // Keep the same 1.25 px slats and 0.4 px/frame motion at both depths.
+    let slat_ppm = FOCAL / slat_depth;
+    let movement = |frame| movement_records(frame, eye_z, slat_ppm, distance);
     let still = args.next();
     let sequence = args.next().map(std::path::PathBuf::from);
     let instance = Instance::new(&InstanceDescriptor {
@@ -105,18 +111,23 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut setup = vec![
         [0.; 16],
         sun,
-        panel(1, [0., 0., -0.02], [6., 3., 0.04], [0.8; 3]),
+        panel(
+            1,
+            [0., 0., -0.02],
+            [1.5 * eye_z, 0.75 * eye_z, 0.04],
+            [0.8; 3],
+        ),
     ];
     for i in 0..100 {
-        let x = (i as f32 - 48.) * 5.25 / 128.;
+        let x = (i as f32 - 48.) * 5.25 / slat_ppm;
         setup.push(panel(
             i + 3,
-            [x, 0.625, 0.0605],
-            [1.25 / 128., 1., 0.004],
+            [x, 80. / slat_ppm, eye_z - slat_depth - 0.002],
+            [1.25 / slat_ppm, 128. / slat_ppm, 0.004],
             [0.08; 3],
         ));
     }
-    setup.extend(movement(0, distance));
+    setup.extend(movement(0));
     engine.render(&view, setup.as_flattened(), [0.; 4], DT)?;
     for _ in 1..32 {
         engine.render(&view, &[], [0.; 4], DT)?;
@@ -129,7 +140,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let (mut difference, mut variance, mut trail, mut signal) = (0., 0., 0., 0.);
     let (mut edge_red, mut edge_abs) = (0., 0.);
     for frame in 1..=FRAMES + LAG {
-        engine.render(&view, movement(frame, distance).as_flattened(), [0.; 4], DT)?;
+        engine.render(&view, movement(frame).as_flattened(), [0.; 4], DT)?;
         let mut encoder = engine.device.create_command_encoder(&Default::default());
         encoder.copy_texture_to_buffer(
             output.as_image_copy(),

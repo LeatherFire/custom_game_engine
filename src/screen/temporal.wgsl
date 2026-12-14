@@ -6,15 +6,14 @@
 
 // Five-tap cubic reconstruction. Merge the two positive taps along
 // each axis using linear filtering and renormalize after dropping corners.
-fn history_color(uv: vec2f, size: vec2f) -> vec3f {
+fn history_color(uv: vec2f, size: vec2f, k: f32) -> vec3f {
     let p = uv * size - 0.5;
     let f = fract(p);
     let i = floor(p) + 0.5;
     // A slightly sharper kernel offsets repeated subpixel resampling.
-    const K = 0.63;
-    let w0 = -K * f * (1.0 - f) * (1.0 - f);
-    let w3 = -K * f * f * (1.0 - f);
-    let w2 = f * (K + f * (3.0 - 2.0 * K + f * (K - 2.0)));
+    let w0 = -k * f * (1.0 - f) * (1.0 - f);
+    let w3 = -k * f * f * (1.0 - f);
+    let w2 = f * (k + f * (3.0 - 2.0 * k + f * (k - 2.0)));
     let wc = 1.0 - w0 - w3;
     let c = (i + w2 / wc) / size;
     let a = (i - 1.0) / size;
@@ -42,44 +41,64 @@ fn temporal(pixel: Pixel) -> @location(0) vec4f {
     }
     if (!visible(uv)) { return now; }
     let size = vec2i(textureDimensions(current));
-    let old_z = textureLoad(history, vec2i(uv * vec2f(size)), 0).a;
-    let speed = length((pixel.uv - uv) * vec2f(size));
-    let invalid = abs(old_z - now.a) > 0.035 * now.a + 0.03;
-    if (invalid && speed > 1.5) { return now; }
     var lo = now.rgb;
     var hi = now.rgb;
     // Zero denotes sky, which is farther away than every valid surface.
     let receiver = select(now.a, 1e6, now.a == 0.0);
     var nearest = receiver;
+    var farthest = receiver;
     var closest = xy;
+    var matches = 0u;
+    let tolerance = 0.035 * now.a + 0.03;
     for (var y = -1; y <= 1; y++) {
         for (var x = -1; x <= 1; x++) {
             let sample_xy = clamp(xy + vec2i(x,y), vec2i(0), size - 1);
             let c = textureLoad(current, sample_xy, 0);
-            if (c.a > 0.0 && c.a < nearest) { nearest = c.a; closest = sample_xy; }
+            let z = select(c.a, 1e6, c.a == 0.0);
+            if (z < nearest) { nearest = z; closest = sample_xy; }
+            farthest = max(farthest, z);
+            matches += u32(abs(c.a - now.a) <= tolerance);
             lo = min(lo, c.rgb);
             hi = max(hi, c.rgb);
         }
     }
-    // Reject a departed foreground even if the exposed wall itself barely
-    // moved. Retain coverage at edges when the foreground is still nearby.
+    // A subpixel branch and the sky can take turns covering a pixel.
+    // Fade in only across distant depth breaks, including opaque silhouettes.
+    // Test against the centre: a sloped surface can span twice the depth
+    // tolerance from side to side while every neighbour still agrees.
+    let edge = select(0.0, smoothstep(5.0, 7.5, nearest), matches < 9u);
+    var moving_edge = false;
+    if (nearest < receiver * 0.998) {
+        let foreground = textureLoad(velocity, closest, 0).xy;
+        let relative_speed = length((foreground - (pixel.uv - uv)) * vec2f(size));
+        moving_edge = relative_speed > 0.9;
+        // Follow the foreground through a narrow gap (at most a third
+        // of the footprint). A broad reveal keeps its own motion.
+        if (edge > 0.0 && (!moving_edge || matches <= 3u)) {
+            uv = pixel.uv - foreground;
+            if (!visible(uv)) { return now; }
+            moving_edge = false;
+        }
+    }
+    let old_z = textureLoad(history, vec2i(uv * vec2f(size)), 0).a;
+    let speed = length((pixel.uv - uv) * vec2f(size));
+    let invalid = abs(old_z - now.a) > tolerance;
     let departed = old_z > 0.0 && old_z < nearest * 0.99 - 0.003;
     if (departed && invalid) { return now; }
-    // At a moving silhouette the departed foreground can still be in
-    // the 3x3 neighbourhood. Use its motion relative to this receiver
-    // to distinguish disocclusion from a jittered sample of a still edge.
-    if (nearest < receiver && old_z > 0.0 && old_z < receiver * 0.998) {
-        let foreground_velocity = textureLoad(velocity, closest, 0).xy;
-        let relative_speed = length((foreground_velocity - (pixel.uv - uv)) * vec2f(size));
-        if (relative_speed > 0.9) { return now; }
-    }
-    let previous = history_color(uv, vec2f(size));
+    if (moving_edge && old_z > 0.0 && old_z < receiver * 0.998) { return now; }
+    let old_depth = select(old_z, 1e6, old_z == 0.0);
+    // Only keep a mismatched sample inside the local depth range. An old
+    // sky pixel therefore needs sky still visible in the neighbourhood.
+    let coverage = select(0.0, edge, old_depth <= 1.035 * farthest);
+    if (coverage == 0.0 && invalid && speed > 1.5) { return now; }
+    let previous = history_color(uv, vec2f(size), mix(0.63, 0.80, coverage));
     let clipped = clamp(previous, lo, hi);
     // For smaller depth jumps, reject only when history also falls well
     // outside local colours. A backwards camera move shifts every depth.
     if (departed && any(abs(previous - clipped) > 0.35 * (0.05 + clipped))) { return now; }
     let feedback = mix(0.92, 0.55, smoothstep(1.5, 24.0, speed));
-    let weight = select(feedback, mix(0.55, 0.05, smoothstep(0., 1.5, speed)), invalid);
+    let fallback = mix(0.55, 0.05, smoothstep(0., 1.5, speed));
+    let weight = select(feedback, mix(fallback, feedback, coverage), invalid);
     // Normalize temporal weights in compressed luminance. An isolated
     // glint has less influence, but a persistent highlight stays bright.
     let current_weight = (1.0 - weight) / (0.65 + luminance(now.rgb));

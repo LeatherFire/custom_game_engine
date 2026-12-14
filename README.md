@@ -201,7 +201,7 @@ Cam hesabı ekranda görülen yüzeylere ve yerel yansıma haritasına dayanır.
 
 ## Doğrulama
 
-**`npm run test:render`** macOS üzerinde on deneyi baştan çalıştırır. İlk başarısız ölçümde durur. Önceden kaydedilmiş görüntülere ihtiyaç duymaz. Diğer sistemlerde yalnız CPU doku testi çalışır. Aşağıdaki komutlar ayrı testleri, 1080p görüntüleri ve performans ölçümlerini üretmek içindir.
+**`npm run test:render`** macOS üzerinde TypeScript sahnelerini derler ve 13 deneyi baştan çalıştırır. İlk başarısız ölçümde durur. Önceden kaydedilmiş görüntülere ihtiyaç duymaz. Diğer sistemlerde yalnız CPU doku testi çalışır. Aşağıdaki komutlar ayrı testleri, 1080p görüntüleri ve performans ölçümlerini üretmek içindir.
 
 ```sh
 npm test
@@ -223,6 +223,9 @@ cargo run --release -- --scene nature --bench-sun
 cargo run --release --locked --example depth_check -- output/depth.png
 cargo run --release --locked --example motion_check -- output/motion.png
 cargo run --release --locked --example motion_check -- --near output/motion-near.png
+cargo run --release --locked --example motion_check -- --far
+cargo run --release --locked --example foliage_check -- --hd
+cargo run --release --locked --example foliage_check -- --fast --hd
 cargo run --release --locked --example contact_check
 cargo run --release --locked --example wall_check
 cargo run --release --locked --example ground_check -- output/ground.png
@@ -258,6 +261,21 @@ cargo run --release --example compare
 [Hareket testi](examples/motion_check.rs) sabit gökyüzüyle ve DDGI kapalıyken çalışır. Kamera kare başına 0,4 piksel kayar. Beş kare aralıklı 80 çiftte, iki piksellik kayma giderildikten sonra [çizgilerin](output/motion-comparison.png) değişimi ve kontrastı karelerin ortalamasının kareköküyle (RMS) ölçülür. Son üç satır 255 üzerinden görüntü değerleridir. En alttaki satır, kartın 2–3 piksel arkasındaki ortalama kırmızı fazlasını gösterir.
 
 [Pozlama testi](examples/exposure_check.rs) gri zemin üzerinde dört piksel genişliğinde parlak bir şeridi 128 konuma taşır. Uyum sonrası pozlama aralığı [önceki ölçümde](output/camera-before/exposure-check.txt) 0,029264 EV, [güncel ölçümde](output/exposure-check.txt) 0,000000 EV çıktı. Aydınlık ve karanlık arasında geçişte 30 ve 60 Hz sonuçları arasındaki en büyük fark 0,000003 EV oldu.
+
+### Uzak yapraklar ve ince dallar
+
+[Önce ve sonra videosunda](output/foliage.mp4) ağaç tepelerindeki beyaz noktaları izleyin. Aynı kamera hareketi solda eski, sağda yeni sürümde oynuyor. Görüntüler 640 × 360 çözünürlükten üç kat büyütülmüş ve dört kat yavaşlatılmıştır.
+
+[Orman testi](examples/foliage_check.rs) aynı 17 kamera konumundan üç kez geçer. Aşağıdaki oranlar, aynı açıya dönüldüğünde parlaklığı 255 üzerinden 32 seviyeden fazla değişen piksellerin payıdır. Daha düşük değer daha az titreşim gösterir.
+
+| Apple M3 Pro · Metal | Önce | Sonra |
+|---|---:|---:|
+| 1920 × 1080 · normal hareket | %9,91 | %2,43 |
+| 1920 × 1080 · hızlı hareket | %11,20 | %5,92 |
+| 640 × 360 · normal hareket | %16,37 | %2,99 |
+| 640 × 360 · hızlı hareket | %19,21 | %5,84 |
+
+1080p'de iki piksel arayla ölçülen ayrıntı kontrastı normal harekette 28,91'den 28,83'e, hızlı harekette 29,36'dan 28,40'a indi. [Ölçüm kaydı](output/foliage-check.txt) Chrome WebGPU sonuçlarını ve 10 metre uzaktaki opak çizgilerle yapılan ek deneyi içerir. Ağaçlar sabittir. Test kameranın hareketini ölçer.
 
 ### Yüzey ve hareket karşılaştırmaları
 

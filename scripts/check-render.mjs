@@ -1,9 +1,14 @@
 // Always render new fixtures. No existing gallery screenshots are required.
-import { spawnSync } from 'node:child_process'
+import { execFileSync, spawnSync } from 'node:child_process'
 
 const checks = [['texture', '--forest']]
 if (process.platform === 'darwin') {
-  checks.push(['depth'], ['motion'], ['motion', '--near'], ['ground'], ['contact'],
+  // The canopy check replays the actual TypeScript nature scene.
+  execFileSync(process.execPath, ['scripts/bundle.mjs'], {
+    cwd: new URL('../', import.meta.url), stdio: 'inherit',
+  })
+  checks.push(['depth'], ['motion'], ['motion', '--near'], ['motion', '--far'],
+    ['foliage'], ['foliage', '--fast'], ['ground'], ['contact'],
     ['wall'], ['gi'], ['reflection'], ['exposure'])
 } else {
   console.warn('Metal testleri macOS gerektiriyor. Yalnızca CPU doku testi çalışacak.')
