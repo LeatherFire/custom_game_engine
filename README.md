@@ -2,7 +2,13 @@
 
 Luma bir çalışma adı. Rust ve wgpu ile yazılan motor, aynı TypeScript oyununu macOS'ta Metal, tarayıcıda WebGPU üzerinde çalıştırıyor. Varsayılan **Quality** profili çizim çözünürlüğünü otomatik olarak düşürmüyor.
 
-[Mac uygulamasını oluşturma](#mac-uygulamasını-oluşturma) · [Karşılaştırma galerisi](output/compare.html) · [Ölçümler](#performans-ve-platform-karşılaştırması)
+[Yol haritası](ROADMAP.md) · [Etkileşimli iş ağacı](roadmap/index.html) · [Mac uygulamasını oluşturma](#mac-uygulamasını-oluşturma) · [Karşılaştırma galerisi](output/compare.html) · [Ölçümler](#performans-ve-platform-karşılaştırması)
+
+## Kaldığımız yerden devam
+
+[İş ağacını](roadmap/index.html) yerel klasörde tarayıcıyla açın. Her işin kabul koşuluna, ön koşullarına ve varsa kanıtlarına gidebilirsiniz. **Yeni sohbette devam** düğmesi, o anki sıraya göre bir metin hazırlar. Aynı klasörde `npm run roadmap:next` de çalışır. GitHub üzerinden [yazılı planı](ROADMAP.md) okuyabilirsiniz.
+
+İşleri [tek kayıtta](roadmap/plan.mjs) güncelleyin. `npm run roadmap` sayıları, ağacı ve devam metnini yeniler. `npm run check` kayıtların tutarlılığını, kanıt dosyalarının varlığını ve üretilen dosyaların güncelliğini denetler. Görsel kabul için ayrıca görüntüleri inceleyin.
 
 ## Mac uygulamasını oluşturma
 
@@ -266,6 +272,12 @@ cargo run --release --locked -- --scene chrome --bench-sun --profile
 Üstteki GPU süresi, ilk ölçülen geçişin başlangıcıyla son bitiş arasındaki süredir. Aşamalar örtüştüğü için satırları toplamayın. **Ham ms** geçişin zaman aralığını, **Ort. ms** ise önceki görüntünün hazır olmasını bekleyen aşamalar için bu bekleme çıkarıldıktan sonra kalan tahmini süreyi gösterir. **Etkin ms** yalnızca çalışılan kareleri sayar. Ortalama ve **p95** hesaplarına önbellekten kullanılan kareler sıfır süreyle girer. Karelerin %95'i p95 değerinde veya altında tamamlanır.
 
 Canlı panel son 180 geçerli kareye kadar veri toplar. `--bench` 32 ısınma karesinden sonra 180 karelik bir kamera turu çalıştırır. Tek başına `--capture` ile ölçüm açılırsa kaydedilen kare raporlanır. CPU ve GPU'yu her karede eşitleyen hız testi, pencere açıkken gördüğünüz FPS'den farklı sonuç verebilir.
+
+### Uyarlamalı ekran ışığı
+
+[Hız ve görüntü karşılaştırmasında](output/adaptive-light.txt) aynı 14 örnek korunur. Yalnızca gerekli yüzeylerden renk okunur. Yansıma ışınının bulduğu derinlik yeniden kullanılır. Ayrı ışık geçmişi deneyi hareket farkını artırdığı için varsayılan sürüme alınmadı.
+
+Hareketli karşılaştırma için proje dizininde `npm run build` sonrasında referans sürümle `cargo run --release --locked --example light_motion -- --record light-frames` çalıştırın. Aynı sahneleri ve aynı örnek kodunu kullanan yeni sürümde `cargo run --release --locked --example light_motion -- --compare light-frames` ile 108 kareyi karşılaştırın. Kayıt için yeni bir dizin kullanın. Ölçüm renk farklarını raporlar, görsel kabulü otomatik karara bağlamaz.
 
 ## Doğrulama
 

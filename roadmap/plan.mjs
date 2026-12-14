@@ -1,0 +1,117 @@
+// Bu dosya tek kayıt. Kimlikler kalıcıdır. Düzenledikten sonra npm run roadmap.
+// Kanıt yolları depo köküne göredir. Çıktı dosyası ve onu üreten kaynak birlikte verilebilir.
+const done = (id, title, check, files, needs) => ({ id, title, check, needs, status: 'done', files: files.split(' ') })
+const next = (id, title, check, needs = [], status = 'next') => ({ id, title, check, needs, status })
+const idea = (id, title, check, needs) => next(id, title, check, needs, 'proposal')
+export const updated = '2026-12-14'
+export const mission = 'Küp, küre, zemin ve güneş ilk karede sinematik görünsün. Kaliteli bir glTF modeli ek ayar istemesin. Aynı sade TypeScript kodunu önce Mac’te, sonra tarayıcıda çalıştır.'
+export const groups = [
+  { id: 'CORE', scope: 'mvp', title: 'Motor ve platformlar', items: [
+    done('C01', 'Ortak Rust ve wgpu çekirdeği', 'Metal ve WebGPU aynı çizim hattını ve WGSL kaynaklarını kullanır.', 'Cargo.toml src/lib.rs src/renderer.rs'),
+    done('C02', 'Apple Silicon üzerinde yerel uygulama', 'Metal penceresi, kamera girişi ve kendi varlıklarını taşıyan imzalı Mac paketi oluşturulur.', 'src/main.rs scripts/package-macos.mjs'),
+    done('C03', 'Tarayıcıda WebGPU ve WASM', 'Aynı sahne tarayıcıda açılır, yeniden boyutlandırma ve varlık yükleme çalışır.', 'src/web.rs web/app.js output/playwright/web.png'),
+    done('C04', 'Aynı TS paketini iki ortamda çalıştırma', 'Mac’te JavaScriptCore ve web’de JS aynı paketle aynı sahne dizisini çalıştırır.', 'scripts/bundle.mjs src/script.rs ts/host.js ts/entry.ts'),
+    done('C05', 'Platformlar arası sabit kare kontrolü', '13 eşlenmiş 1080p çiftin RGB farkları kaydedilir. Bu kayıt hareketi ve tarayıcı hızını kapsamaz.', 'output/parity.txt reference/README.md'),
+  ] },
+  { id: 'TS', scope: 'mvp', title: 'İnsan ve ajan için TypeScript', items: [
+    done('T01', 'Dört çağrıyla temel sahne', 'Zemin, güneş, kutu ve küre için çizim hattı ayarı gerekmiyor.', 'game/main.ts ts/engine.ts'),
+    done('T02', 'Tipler ve girdi doğrulama', 'Hatalı dönüşüm ve renk gibi geçersiz değerler Rust’a gönderilmeden reddedilir.', 'ts/engine.ts ts/engine.test.mjs'),
+    done('T03', 'Tek paketle nesne güncelleme', 'Yalnız değişen nesneler bir Float32Array içinde aktarılır. Boş kare ile ekleme, güncelleme ve silme sınanır.', 'ts/engine.test.mjs src/scene.rs'),
+    done('T04', 'Durumu koruyan sıcak yenileme', 'Geliştirmede başarılı değişiklik JSON durumunu korur. Bozuk modül önceki oyunu devre dışı bırakmaz.', 'src/script.rs ts/host.js ts/engine.test.mjs'),
+    done('T05', 'Model ve oyun döngüsü örnekleri', 'Sahne kodu bir model yükler, kamera ve güncelleme işlevleri tipli arayüzde bulunur.', 'game/car.ts ts/engine.ts README.md'),
+  ] },
+  { id: 'LIGHT', scope: 'mvp', title: 'Gökyüzü, ışık ve gölgeler', items: [
+    done('L01', 'Güneş yönüne bağlı atmosfer', 'Aynı teras gündüz ve gün batımında farklı ışık ve gökyüzü üretir.', 'src/shaders/sky.wgsl game/sky.ts output/sky-check.txt'),
+    done('L02', 'Hareketli hacimsel bulutlar', 'Gökyüzü ve yansımalar bulut aydınlatmasını paylaşır. Zaman seçimi iki platformda sınanır.', 'src/clouds.rs output/sky-parity.txt'),
+    done('L03', 'Hibrit dolaylı ışık', 'D seçimi olan DDGI ve SSGI ile kadraj dışındaki duvarın rengi görünür yüzeye yansır. Engel koyunca etki azalır.', 'src/probes.rs src/screen/indirect.wgsl output/gi-check.txt'),
+    done('L04', 'Ortam kapanması ve temas', 'Yakın engeller yüzey birleşimlerinde gölgeleme üretir. İnce duvarın diğer yüzü kontrol edilir.', 'src/screen/indirect.wgsl output/contact-check.txt output/wall-check.txt'),
+    done('L05', 'Yumuşak güneş gölgeleri', 'Yakın, orta ve uzak gölge haritaları farklı derinliklerde örneklenir. Hareketli güneş testi çalışır.', 'src/shaders/lighting.wgsl output/shadow-work.txt'),
+    done('L06', 'Ekran içi ve kadraj dışı yansımalar', 'SSR, yerel küp haritası ve çevre ışığı birlikte çalışır. Krom sahnesinde kadraj dışı renk görülür.', 'src/reflections.rs output/reflection-check.txt'),
+    done('L07', 'Hacimsel sis ve ışık huzmeleri', 'Işık galerisindeki huzmeler Metal ve WebGPU kayıtlarında ölçülür.', 'src/fog.rs output/light-check.txt output/light-check-web.txt'),
+  ] },
+  { id: 'LENS', scope: 'mvp', title: 'Kamera ve görüntü kararlılığı', items: [
+    done('K01', 'Otomatik pozlama', 'Aydınlık ve karanlık geçişlerinde uyum ve sıfırlama sınanır.', 'src/screen/meter.wgsl output/exposure-check.txt'),
+    done('K02', 'AgX yaklaşımı ve hafif bloom', 'HDR görüntü varsayılan olarak parlaklık filtresinden ve AgX ton eşlemesinden geçer.', 'src/screen/display.wgsl src/screen/bloom.wgsl output/metal.png'),
+    done('K03', 'TAA ve kamera hareketi', 'Hareket vektörleri, kapalı yüzeylerin açılması ve kamera kesmesi için geçmiş denetlenir.', 'src/screen/temporal.wgsl output/motion-check.txt'),
+    done('K04', 'Derinlik hassasiyeti', 'Ters derinlik ve kararlı sıra ile uzak yüzeylerin titremesi sınanır. Tam çakışmanın her türünü çözmez.', 'src/renderer.rs output/depth-check.txt'),
+    done('K05', 'İsteğe bağlı alan derinliği', 'Odak ve ön plan bulanıklığı örnekleri iki platformda sınanır. Varsayılanda kapalıdır.', 'src/screen/focus.wgsl output/optics-check.txt output/optics-parity.txt'),
+  ] },
+  { id: 'PBR', scope: 'mvp', title: 'Malzemeler ve modeller', items: [
+    done('M01', 'Statik glTF ve GLB yükleme', 'Statik üçgenler ve JPEG/PNG dokuları ortak yükleyiciden geçer. Destek sınırları belgelenir.', 'src/assets.rs src/mesh.rs README.md'),
+    done('M02', 'PBR ve çevre ışığı', 'Metaliklik, pürüzlülük, normal ve emisyon ile filtrelenmiş ortam ışığı kullanılır.', 'src/shaders/lighting.wgsl src/environment.rs output/car.png'),
+    done('M03', 'Değiştirilmemiş örnek GLB', 'Khronos feneri özel malzeme ayarı olmadan iki platformda görünür. Otomobil uyarlanmış ek örnektir.', 'assets/LICENSE.md output/lantern.png output/playwright/web-model.png output/parity.txt'),
+    done('M04', 'Cam, vernik ve geçirgenlik', 'Cam atölyesinde kırılma ve yüzey ayrıntıları eşlenmiş görüntülerle sınanır.', 'src/shaders/transparent.wgsl output/glass-check.txt output/glass-parity.txt'),
+    done('M05', 'Doku filtreleme ve alfa kapsamı', 'Küçük doku seviyelerinde yaprak silueti ve yüzey ayrıntısı kontrol edilir.', 'src/mips.rs output/texture-check.txt'),
+  ] },
+  { id: 'PROOF', scope: 'mvp', title: 'Görsel kabul ve 60 FPS', items: [
+    done('D01', 'Three.js ile yan yana görüntü', 'Temel sahne, varsayılan ve elle aydınlatılmış Three.js WebGL örnekleriyle karşılaştırılır. Pah ve zemin farkı belgelenir.', 'reference/README.md output/compare.html output/playwright/comparison.png'),
+    done('D02', 'UE5 çekim koşulları ve karşılaştırıcı', 'Kamera, nesne ve ışık tarifi ile yerel PNG açabilen galeri hazırdır.', 'reference/README.md output/compare.html'),
+    next('D03', 'Eşleşen UE5 referans karesi', 'Aynı kamera, ölçek ve güneşle gerçek bir UE5 görüntüsü, sürümü ve ayarları kaydedilsin. Eşleşen kare henüz yok.', ['D02'], 'blocked'),
+    next('D04', 'Sinematik kaliteyi görsel olarak değerlendir', 'Küp ve kürede Three.js, Luma ve UE5 karelerini yan yana incele. Temas, malzeme, ışık ve kenarlardaki açıkları kaydet. Kullanıcı her iki görsel hedefe ulaşıldığını doğrularsa kapat.', ['D01', 'D03']),
+    done('D05', 'Tekrarlanabilir Metal hız testi', '1080p sabit çözünürlük, 32 ısınma, 180 ölçüm karesi, ortalama ve p95 kaydedilir.', 'src/main.rs output/benchmark.txt'),
+    next('D06', 'M1 MacBook temel ölçümü', 'Gerçek M1 üzerinde Quality, 1920×1080 ve ölçüm paneli kapalıyken temel sahneyi ve örnek GLB’yi tekrarla. Güç, yük, ortalama ve p95’i kaydet. Bu bilgisayar M3 Pro.', ['D05'], 'blocked'),
+    next('D07', 'M1’de 60 FPS hedefini karara bağla', 'Öncelikle temel sahnenin 16,67 ms bütçesini doğrula. Model ve yoğun sahneleri ayrı raporla. Temel sahne 60 FPS altında kalırsa açığı kaydet ve işi açık tut.', ['D06']),
+  ] },
+  { id: 'FOREST', scope: 'support', title: 'Bitkiler ve uzak sahne', items: [
+    done('F01', 'Orman ve çam sırtı sahneleri', 'İki yoğun bitki sahnesi aynı TS API’si ile çalışır.', 'game/nature.ts game/ridge.ts output/ridge.png'),
+    done('F02', 'Uzakta titreşen ince yüzeyler', 'Yaprak ve dallarda yavaş ve hızlı kamera hareketi kıyaslanır.', 'src/screen/temporal.wgsl output/foliage-check.txt'),
+    done('F03', 'Yaprak geçirgenliği', 'Arkadan ışıkta ve gölgede yaprak tepkileri ayrı ölçülür.', 'src/shaders/lighting.wgsl output/leaf-check.txt'),
+    done('F04', 'Rüzgâr ve eşleşen gölgeler', 'Çam, eğrelti ve otların uçlarıyla birlikte gölgeleri de hareket eder.', 'src/wind.rs output/wind-check.txt'),
+    done('F05', 'Hareketli gölgelerde eleme', 'Güneş yönünde görünmeyen bitkiler atlanırken etkin alanda derinlik kontrol edilir.', 'src/renderer/receivers.rs src/renderer/shadow_test.rs output/shadow-work.txt'),
+    done('F06', 'Yaprak maskelerinin maliyeti', 'Uygun yapraklarda tek kanallı maskelerin sonucu renkli referansla sınanır.', 'src/renderer/shadow_test.rs output/leaf-alpha.txt'),
+    done('F07', 'Bitkilerde ayrıntı düzeyleri', 'Kamera ve gölgelerde ekrandaki boyuta göre geometri seçilir. Geçişler hareketli kamerayla incelenir.', 'src/lod.rs output/lod.txt'),
+    done('F08', 'Çok uzak ağaçlarda impostor', 'Uzak çamlar çok açılı görünümlere kademeli geçer. Işık ve rüzgâr korunur.', 'src/renderer/impostor.rs output/impostors.txt'),
+    done('F09', 'Görünmeyen nesneleri eleme', 'Arazi veya duvarla tamamen kapanan nesneler için eşlenmiş kamera derinliği sınanır.', 'src/renderer/occlusion.rs src/renderer/terrain.rs output/occlusion.txt'),
+  ] },
+  { id: 'PERF', scope: 'support', title: 'Hız ve kalite kontrolleri', items: [
+    done('P01', 'Sabit GI yüzeylerini yeniden kullanma', 'Güneş hareketinde saklanan örnekler tam yüzey kaydıyla karşılaştırılır.', 'src/probes/samples.rs output/gi-reuse-check.txt'),
+    done('P02', 'GPU zaman ölçümü', 'H tuşu, WebGPU paneli ve Metal aşama raporu hazırdır. Ölçüm desteklenmediğinde uygulama çalışır.', 'src/profile.rs output/gpu-profile.html output/playwright/gpu-profile.png'),
+    done('P03', 'Görüntü testlerini tek komutta çalıştırma', 'Derinlik, hareket, GI, bitkiler, yansımalar ve pozlama yeni karelerle sınanır.', 'scripts/check-render.mjs'),
+    done('P04', 'Uyarlamalı ekran ışığı · katkısız örnekler', 'Aynı 14 örnekle gereksiz renk okumalarını atla. Metal’de eşlenmiş hız ve RGB sonuçlarını, WebGPU’da çalışan sahneyi kaydet.', 'src/screen/indirect.wgsl output/adaptive-light.txt', ['P02']),
+    done('P05', 'Hareketli ışık için referans sekansı', 'Üç sahnede 108 eşlenmiş kareyle kamera hareketi, güneş değişimi ve kamera kesmesi sırasında renk ve ardışık kare farkları ölçülür.', 'examples/light_motion.rs output/adaptive-light.txt', ['P04']),
+    { ...next('P06', 'Önceki ışık örneklerini güvenle kullanma', 'İlk piksel bazlı prototip hareket farkını artırdı ve elendi. Yüzey ve ışığın kararlı kaldığı bölgeleri doğrulayan bir aday dene. P05 ve hız karşılaştırması desteklemedikçe varsayılana alma.', ['P05']), files: ['output/adaptive-light.txt'] },
+    next('P07', 'İlk model yükleme maliyeti', 'Soğuk model yükleme, ilk ağaç kayıtları ve sonraki sabit kareleri ayrı ölç. Büyük duraklamaların kaynağını bul.', ['P02']),
+    next('P08', 'Sürüm öncesi platform eşlemesi', 'Aynı sürümden temel sahne, fener, orman ve camın sabit ve hareketli Metal/WebGPU görüntülerini yeniden karşılaştır.', ['P05']),
+  ] },
+  { id: 'WATER', scope: 'future', title: 'Özel su sistemi', items: [
+    idea('W01', 'Su için ayrı teknik tasarım', 'MVP sonrasında ölçek, yansıma, kırılma, kıyı, köpük ve bütçe alternatiflerini birlikte kararlaştır. Sabit havuz bu işi kapatmaz.'),
+    idea('W02', 'Göl ve kıyı', 'Sakin suda küçük dalgaları, sığlığı, kıyı temasını ve manzara yansımasını bir göl sahnesinde göster.', ['W01']),
+    idea('W03', 'Nehir', 'Yönlü akış, kıvrım, akıntı hızı ve kayaların etrafında köpüğü ayrı bir sahnede göster.', ['W01']),
+    idea('W04', 'Deniz', 'Kıyıya yaklaşan dalgalar, köpük şeridi ve derinliğe bağlı rengi deniz sahnesinde incele.', ['W01']),
+    idea('W05', 'Okyanus', 'Ufka kadar çok ölçekli dalgalar, uzak ayrıntı ve güneş parıltısını hareketli kamerada değerlendir.', ['W01']),
+    idea('W06', 'Su sahnelerinin bütçesi', 'Dört görünümü iki platformda aynı kameralarla karşılaştır. Kıyı hatalarını, hareketi ve kare maliyetini kaydet.', ['W02', 'W03', 'W04', 'W05']),
+  ] },
+  { id: 'LAND', scope: 'future', title: 'Prosedürel arazi', items: [
+    idea('A01', 'Tekrarlanabilir arazi üretimi', 'Aynı tohumdan aynı yükseklik ve eğimleri üret. Mevcut GLB yüzey okumasından ayrı değerlendir.'),
+    idea('A02', 'Arazi, bitki ve su birleşimi', 'Yamaç, nehir yatağı ve kıyı sınırlarını çatlaklar ve havada kalan nesneler açısından test et.', ['A01', 'W03']),
+  ] },
+  { id: 'WORLD', scope: 'future', title: 'Büyük sahne ve açık dünya', items: [
+    idea('B01', 'Genel sahne LOD’u', 'Bitki dışındaki büyük modellerde geçiş, malzeme ve gölge kararlılığını test et.'),
+    idea('B02', 'Bölgesel yükleme ve boşaltma', 'Uzun kamera rotasında sahne parçalarını önceden yükle. Bellek ve en uzun kare sürelerini kaydet.', ['B01']),
+    idea('B03', 'Uzak koordinatlarda kararlılık', 'Kamera başlangıçtan uzaklaştığında nesne, arazi ve gölge hassasiyetini ölç.', ['B02']),
+  ] },
+  { id: 'PHYS', scope: 'future', title: 'Fizik', items: [
+    idea('R01', 'Fizik altyapısı seçimi', 'Mevcut motorlar ve kendi çözümümüzü lisans, maliyet ve iki platform açısından karşılaştır. Seçim için onay al.'),
+    idea('R02', 'Çarpışma ve sabit zaman adımı', 'Aynı düşme ve çarpışma örneğini farklı yenileme hızlarında sınayarak oyun koduna bağla.', ['R01']),
+  ] },
+  { id: 'ANIM', scope: 'future', title: 'Animasyon', items: [
+    idea('N01', 'glTF iskeleti ve klipler', 'Bir animasyonlu modelin eklem hareketlerini, sınırlarını ve gölgelerini oynat.'),
+    idea('N02', 'Klip geçişleri ve oyun kontrolü', 'Klipler arasında kesintisiz geçiş ve oyun olaylarıyla zamanlamayı iki platformda sına.', ['N01']),
+  ] },
+  { id: 'SOUND', scope: 'future', title: 'Ses', items: [
+    idea('S01', 'Oynatma ve mekânsal ses', 'Ses kaynağının uzaklık ve yöne göre davranışını aynı TS sahnesinde karşılaştır.'),
+    idea('S02', 'Ses ve yaşam döngüsü', 'Duraklatma, sahne değişimi ve sıcak yenilemede sızıntı ve tekrarlı oynatmayı önle.', ['S01']),
+  ] },
+  { id: 'PARITY', scope: 'future', title: 'Uzun vadeli Three.js kapsamı', items: [
+    idea('U01', 'Kullanım örneklerine göre açıkları çıkar', 'Model, malzeme, animasyon, etkileşim ve özel efekt örneklerinden bir uyumluluk tablosu oluştur. Yeni kapsamı ayrı tartış.'),
+  ] },
+]
+
+// Kabul ölçütleri ayrı bir görünüm. Aynı işi ikinci kez sayma.
+export const goals = [
+  { title: 'Aynı TS oyunu Mac ve web’de', needs: ['C02','C03','C04','C05'], note: 'Ortak oyun paketi ve eşlenmiş sabit kareler.' },
+  { title: 'Ayarsız görüntü Three.js’i aşsın, UE5’e yaklaşsın', needs: ['T01','D01','D02','D03','D04'], note: 'Three.js karşılaştırması varsayılan WebGL ve elle aydınlatılmış sürümü kapsıyor.' },
+  { title: 'Bir glTF modeli aynı kalite hattında', needs: ['M01','M02','M03'], note: 'Değiştirilmemiş fener örneği. Statik glTF alt kümesi sınandı.' },
+  { title: 'M1 MacBook’ta 1080p ve 60 FPS', needs: ['D06','D07'], note: 'M3 Pro ölçümü ayrı tutulur. Yoğun ormanda M1 için 60 FPS sözü vermek erken.' },
+]
+export const priority = ['P07','P08','P06']

@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="tr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Luma – Yol haritası</title>
+<link rel="stylesheet" href="map.css">
+<header>
+  <div class="brand"><svg viewBox="0 0 32 32" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M16 2 29 9.5V23L16 30 3 23V9.5ZM3 9.5 16 17l13-7.5M16 17v13"/><path d="M9 13v6l7 4 7-4v-6"/></svg>Luma</div>
+  <time id="date"></time>
+  <button id="handoff" class="primary">Yeni sohbette devam</button>
+</header>
+<main>
+  <section class="cover">
+    <div><h1>Yol haritası</h1><p id="mission"></p>
+      <div id="ruler" aria-hidden="true"></div>
+      <p id="summary"></p>
+    </div>
+    <img src="../output/metal.png" alt="Luma’nın Metal ile çizdiği küp, küre ve zemin">
+  </section>
+  <section class="tools" aria-label="İşleri bul">
+    <button id="home">Genel bakış</button>
+    <label><input id="search" type="search" placeholder="İş, kod veya konu ara" aria-label="Tüm işlerde ara"></label>
+    <select id="filter" aria-label="İşleri duruma göre süz">
+      <option value="">Tüm durumlar</option>
+      <option value="open">Açık işler</option>
+    </select>
+    <button id="all">Tüm işler</button>
+  </section>
+  <div class="workspace">
+    <details id="branches" open>
+      <summary>İş ağacı</summary>
+      <nav id="tree" aria-label="İş ağacı"></nav>
+    </details>
+    <section id="panel" aria-live="polite" aria-label="Seçim"></section>
+  </div>
+  <footer>Her satır bir teslimatı sayar. İşlerin süreleri farklıdır. Yeni işler eklendikçe toplam değişir.
+    <a href="../ROADMAP.md">Yazılı plan</a> <a href="../AGENTS.md">Proje kararları</a>
+    <a href="../output/compare.html">Görsel galeri</a> <a href="../output/gpu-profile.html">GPU raporu</a>
+  </footer>
+</main>
+<dialog id="dialog">
+  <form method="dialog">
+    <h2>Yeni sohbette devam</h2>
+    <p>Aynı proje klasöründe yeni sohbet aç ve bu metni gönder.</p>
+    <textarea id="prompt" rows="9" readonly aria-label="Devam metni"></textarea>
+    <div><button id="copy" type="button" class="primary">Metni kopyala</button><button>Kapat</button></div>
+    <p id="feedback" role="status"></p>
+  </form>
+</dialog>
+<script src="snapshot.js"></script>
+<script src="map.js"></script>
+</html>

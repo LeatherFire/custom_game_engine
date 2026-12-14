@@ -1,0 +1,178 @@
+# Luma yol haritası
+
+[Etkileşimli iş ağacı](roadmap/index.html) · [Çalışma kararları](AGENTS.md) · [Teknik notlar](ARCHITECTURE.md)
+
+Küp, küre, zemin ve güneş ilk karede sinematik görünsün. Kaliteli bir glTF modeli ek ayar istemesin. Aynı sade TypeScript kodunu önce Mac’te, sonra tarayıcıda çalıştır.
+
+**2/4 başarı ölçütü doğrulandı. 44/69 iş tamamlandı.** 2026-12-14
+
+MVP **30/34** · Destekleyici işler **14/17** · MVP sonrası öneriler **0/18**
+
+Sayılar kayıtlı sonuçları gösterir. İş yükleri farklıdır. Kapsam büyüdükçe toplam değişir. Bir test koşusu ayrı bir iş sayılmaz.
+
+## Sıradaki iş
+
+P07 · İlk model yükleme maliyeti. Soğuk model yükleme, ilk ağaç kayıtları ve sonraki sabit kareleri ayrı ölç. Büyük duraklamaların kaynağını bul.
+
+Şimdi uygulanabilir işler öncelik sırasıyla P07, P08, P06.
+
+Dış kaynak bekleyen işler · D03 Eşleşen UE5 referans karesi · D06 M1 MacBook temel ölçümü
+
+## Dört başarı ölçütü
+
+- **Doğrulandı** · Aynı TS oyunu Mac ve web’de (C02, C03, C04, C05). Ortak oyun paketi ve eşlenmiş sabit kareler.
+- **Kısmen** · Ayarsız görüntü Three.js’i aşsın, UE5’e yaklaşsın (T01, D01, D02, D03, D04). Three.js karşılaştırması varsayılan WebGL ve elle aydınlatılmış sürümü kapsıyor.
+- **Doğrulandı** · Bir glTF modeli aynı kalite hattında (M01, M02, M03). Değiştirilmemiş fener örneği. Statik glTF alt kümesi sınandı.
+- **Doğrulanmadı** · M1 MacBook’ta 1080p ve 60 FPS (D06, D07). M3 Pro ölçümü ayrı tutulur. Yoğun ormanda M1 için 60 FPS sözü vermek erken.
+
+## Yeni sohbette devam
+
+> Luma projesinde devam edelim. AGENTS.md ve ROADMAP.md dosyalarını oku, git durumunu ve npm run roadmap:next çıktısını kontrol et. Eski bir devam metniyle güncel kayıt çelişirse güncel sırayı izle. Bu kayıt hazırlanırken sıradaki iş P07 · İlk model yükleme maliyeti. Soğuk model yükleme, ilk ağaç kayıtları ve sonraki sabit kareleri ayrı ölç. Büyük duraklamaların kaynağını bul. Kaliteyi koru. Kapsam, mimari, ana kütüphane, TS API, GI veya gölge tekniği değişirse önce seçenek sun ve onayımı bekle. Test sonuçlarını ve sıradaki adımı yol haritasına işle.
+
+Aynı proje klasörünü aç. Bu dosya [plan.mjs](roadmap/plan.mjs) üzerinden üretilir. Düzenlemelerden sonra `npm run roadmap` ve `npm run check` çalıştır.
+
+## İş ağacı
+
+```mermaid
+flowchart LR
+  Luma --> mvp["MVP · 30/34"]
+  mvp --> CORE["Motor ve platformlar · 5/5"]
+  mvp --> TS["İnsan ve ajan için TypeScript · 5/5"]
+  mvp --> LIGHT["Gökyüzü, ışık ve gölgeler · 7/7"]
+  mvp --> LENS["Kamera ve görüntü kararlılığı · 5/5"]
+  mvp --> PBR["Malzemeler ve modeller · 5/5"]
+  mvp --> PROOF["Görsel kabul ve 60 FPS · 3/7"]
+  Luma --> support["Destekleyici işler · 14/17"]
+  support --> FOREST["Bitkiler ve uzak sahne · 9/9"]
+  support --> PERF["Hız ve kalite kontrolleri · 5/8"]
+  Luma --> future["MVP sonrası öneriler · 0/18"]
+  future --> WATER["Özel su sistemi · 0/6"]
+  WATER --> LAND["Prosedürel arazi · 0/2"]
+  LAND --> WORLD["Büyük sahne ve açık dünya · 0/3"]
+  WORLD --> PHYS["Fizik · 0/2"]
+  PHYS --> ANIM["Animasyon · 0/2"]
+  ANIM --> SOUND["Ses · 0/2"]
+  SOUND --> PARITY["Uzun vadeli Three.js kapsamı · 0/1"]
+```
+
+MVP sonrası oklar görüşme sırasını gösterir. Teknik bağımlılıklar ilgili işte belirtilir.
+
+## MVP
+
+### Motor ve platformlar · 5/5
+
+- [x] **C01 Ortak Rust ve wgpu çekirdeği** · Metal ve WebGPU aynı çizim hattını ve WGSL kaynaklarını kullanır. [Cargo.toml](Cargo.toml) · [lib.rs](src/lib.rs) · [renderer.rs](src/renderer.rs)
+- [x] **C02 Apple Silicon üzerinde yerel uygulama** · Metal penceresi, kamera girişi ve kendi varlıklarını taşıyan imzalı Mac paketi oluşturulur. [main.rs](src/main.rs) · [package-macos.mjs](scripts/package-macos.mjs)
+- [x] **C03 Tarayıcıda WebGPU ve WASM** · Aynı sahne tarayıcıda açılır, yeniden boyutlandırma ve varlık yükleme çalışır. [web.rs](src/web.rs) · [app.js](web/app.js) · [web.png](output/playwright/web.png)
+- [x] **C04 Aynı TS paketini iki ortamda çalıştırma** · Mac’te JavaScriptCore ve web’de JS aynı paketle aynı sahne dizisini çalıştırır. [bundle.mjs](scripts/bundle.mjs) · [script.rs](src/script.rs) · [host.js](ts/host.js) · [entry.ts](ts/entry.ts)
+- [x] **C05 Platformlar arası sabit kare kontrolü** · 13 eşlenmiş 1080p çiftin RGB farkları kaydedilir. Bu kayıt hareketi ve tarayıcı hızını kapsamaz. [parity.txt](output/parity.txt) · [README.md](reference/README.md)
+
+### İnsan ve ajan için TypeScript · 5/5
+
+- [x] **T01 Dört çağrıyla temel sahne** · Zemin, güneş, kutu ve küre için çizim hattı ayarı gerekmiyor. [main.ts](game/main.ts) · [engine.ts](ts/engine.ts)
+- [x] **T02 Tipler ve girdi doğrulama** · Hatalı dönüşüm ve renk gibi geçersiz değerler Rust’a gönderilmeden reddedilir. [engine.ts](ts/engine.ts) · [engine.test.mjs](ts/engine.test.mjs)
+- [x] **T03 Tek paketle nesne güncelleme** · Yalnız değişen nesneler bir Float32Array içinde aktarılır. Boş kare ile ekleme, güncelleme ve silme sınanır. [engine.test.mjs](ts/engine.test.mjs) · [scene.rs](src/scene.rs)
+- [x] **T04 Durumu koruyan sıcak yenileme** · Geliştirmede başarılı değişiklik JSON durumunu korur. Bozuk modül önceki oyunu devre dışı bırakmaz. [script.rs](src/script.rs) · [host.js](ts/host.js) · [engine.test.mjs](ts/engine.test.mjs)
+- [x] **T05 Model ve oyun döngüsü örnekleri** · Sahne kodu bir model yükler, kamera ve güncelleme işlevleri tipli arayüzde bulunur. [car.ts](game/car.ts) · [engine.ts](ts/engine.ts) · [README.md](README.md)
+
+### Gökyüzü, ışık ve gölgeler · 7/7
+
+- [x] **L01 Güneş yönüne bağlı atmosfer** · Aynı teras gündüz ve gün batımında farklı ışık ve gökyüzü üretir. [sky.wgsl](src/shaders/sky.wgsl) · [sky.ts](game/sky.ts) · [sky-check.txt](output/sky-check.txt)
+- [x] **L02 Hareketli hacimsel bulutlar** · Gökyüzü ve yansımalar bulut aydınlatmasını paylaşır. Zaman seçimi iki platformda sınanır. [clouds.rs](src/clouds.rs) · [sky-parity.txt](output/sky-parity.txt)
+- [x] **L03 Hibrit dolaylı ışık** · D seçimi olan DDGI ve SSGI ile kadraj dışındaki duvarın rengi görünür yüzeye yansır. Engel koyunca etki azalır. [probes.rs](src/probes.rs) · [indirect.wgsl](src/screen/indirect.wgsl) · [gi-check.txt](output/gi-check.txt)
+- [x] **L04 Ortam kapanması ve temas** · Yakın engeller yüzey birleşimlerinde gölgeleme üretir. İnce duvarın diğer yüzü kontrol edilir. [indirect.wgsl](src/screen/indirect.wgsl) · [contact-check.txt](output/contact-check.txt) · [wall-check.txt](output/wall-check.txt)
+- [x] **L05 Yumuşak güneş gölgeleri** · Yakın, orta ve uzak gölge haritaları farklı derinliklerde örneklenir. Hareketli güneş testi çalışır. [lighting.wgsl](src/shaders/lighting.wgsl) · [shadow-work.txt](output/shadow-work.txt)
+- [x] **L06 Ekran içi ve kadraj dışı yansımalar** · SSR, yerel küp haritası ve çevre ışığı birlikte çalışır. Krom sahnesinde kadraj dışı renk görülür. [reflections.rs](src/reflections.rs) · [reflection-check.txt](output/reflection-check.txt)
+- [x] **L07 Hacimsel sis ve ışık huzmeleri** · Işık galerisindeki huzmeler Metal ve WebGPU kayıtlarında ölçülür. [fog.rs](src/fog.rs) · [light-check.txt](output/light-check.txt) · [light-check-web.txt](output/light-check-web.txt)
+
+### Kamera ve görüntü kararlılığı · 5/5
+
+- [x] **K01 Otomatik pozlama** · Aydınlık ve karanlık geçişlerinde uyum ve sıfırlama sınanır. [meter.wgsl](src/screen/meter.wgsl) · [exposure-check.txt](output/exposure-check.txt)
+- [x] **K02 AgX yaklaşımı ve hafif bloom** · HDR görüntü varsayılan olarak parlaklık filtresinden ve AgX ton eşlemesinden geçer. [display.wgsl](src/screen/display.wgsl) · [bloom.wgsl](src/screen/bloom.wgsl) · [metal.png](output/metal.png)
+- [x] **K03 TAA ve kamera hareketi** · Hareket vektörleri, kapalı yüzeylerin açılması ve kamera kesmesi için geçmiş denetlenir. [temporal.wgsl](src/screen/temporal.wgsl) · [motion-check.txt](output/motion-check.txt)
+- [x] **K04 Derinlik hassasiyeti** · Ters derinlik ve kararlı sıra ile uzak yüzeylerin titremesi sınanır. Tam çakışmanın her türünü çözmez. [renderer.rs](src/renderer.rs) · [depth-check.txt](output/depth-check.txt)
+- [x] **K05 İsteğe bağlı alan derinliği** · Odak ve ön plan bulanıklığı örnekleri iki platformda sınanır. Varsayılanda kapalıdır. [focus.wgsl](src/screen/focus.wgsl) · [optics-check.txt](output/optics-check.txt) · [optics-parity.txt](output/optics-parity.txt)
+
+### Malzemeler ve modeller · 5/5
+
+- [x] **M01 Statik glTF ve GLB yükleme** · Statik üçgenler ve JPEG/PNG dokuları ortak yükleyiciden geçer. Destek sınırları belgelenir. [assets.rs](src/assets.rs) · [mesh.rs](src/mesh.rs) · [README.md](README.md)
+- [x] **M02 PBR ve çevre ışığı** · Metaliklik, pürüzlülük, normal ve emisyon ile filtrelenmiş ortam ışığı kullanılır. [lighting.wgsl](src/shaders/lighting.wgsl) · [environment.rs](src/environment.rs) · [car.png](output/car.png)
+- [x] **M03 Değiştirilmemiş örnek GLB** · Khronos feneri özel malzeme ayarı olmadan iki platformda görünür. Otomobil uyarlanmış ek örnektir. [LICENSE.md](assets/LICENSE.md) · [lantern.png](output/lantern.png) · [web-model.png](output/playwright/web-model.png) · [parity.txt](output/parity.txt)
+- [x] **M04 Cam, vernik ve geçirgenlik** · Cam atölyesinde kırılma ve yüzey ayrıntıları eşlenmiş görüntülerle sınanır. [transparent.wgsl](src/shaders/transparent.wgsl) · [glass-check.txt](output/glass-check.txt) · [glass-parity.txt](output/glass-parity.txt)
+- [x] **M05 Doku filtreleme ve alfa kapsamı** · Küçük doku seviyelerinde yaprak silueti ve yüzey ayrıntısı kontrol edilir. [mips.rs](src/mips.rs) · [texture-check.txt](output/texture-check.txt)
+
+### Görsel kabul ve 60 FPS · 3/7
+
+- [x] **D01 Three.js ile yan yana görüntü** · Temel sahne, varsayılan ve elle aydınlatılmış Three.js WebGL örnekleriyle karşılaştırılır. Pah ve zemin farkı belgelenir. [README.md](reference/README.md) · [compare.html](output/compare.html) · [comparison.png](output/playwright/comparison.png)
+- [x] **D02 UE5 çekim koşulları ve karşılaştırıcı** · Kamera, nesne ve ışık tarifi ile yerel PNG açabilen galeri hazırdır. [README.md](reference/README.md) · [compare.html](output/compare.html)
+- [ ] **D03 Eşleşen UE5 referans karesi** · Dış kaynak bekliyor · Aynı kamera, ölçek ve güneşle gerçek bir UE5 görüntüsü, sürümü ve ayarları kaydedilsin. Eşleşen kare henüz yok. Ön koşullar D02.
+- [ ] **D04 Sinematik kaliteyi görsel olarak değerlendir** · Ön koşul bekliyor · Küp ve kürede Three.js, Luma ve UE5 karelerini yan yana incele. Temas, malzeme, ışık ve kenarlardaki açıkları kaydet. Kullanıcı her iki görsel hedefe ulaşıldığını doğrularsa kapat. Ön koşullar D01, D03.
+- [x] **D05 Tekrarlanabilir Metal hız testi** · 1080p sabit çözünürlük, 32 ısınma, 180 ölçüm karesi, ortalama ve p95 kaydedilir. [main.rs](src/main.rs) · [benchmark.txt](output/benchmark.txt)
+- [ ] **D06 M1 MacBook temel ölçümü** · Dış kaynak bekliyor · Gerçek M1 üzerinde Quality, 1920×1080 ve ölçüm paneli kapalıyken temel sahneyi ve örnek GLB’yi tekrarla. Güç, yük, ortalama ve p95’i kaydet. Bu bilgisayar M3 Pro. Ön koşullar D05.
+- [ ] **D07 M1’de 60 FPS hedefini karara bağla** · Ön koşul bekliyor · Öncelikle temel sahnenin 16,67 ms bütçesini doğrula. Model ve yoğun sahneleri ayrı raporla. Temel sahne 60 FPS altında kalırsa açığı kaydet ve işi açık tut. Ön koşullar D06.
+
+## Destekleyici işler
+
+### Bitkiler ve uzak sahne · 9/9
+
+- [x] **F01 Orman ve çam sırtı sahneleri** · İki yoğun bitki sahnesi aynı TS API’si ile çalışır. [nature.ts](game/nature.ts) · [ridge.ts](game/ridge.ts) · [ridge.png](output/ridge.png)
+- [x] **F02 Uzakta titreşen ince yüzeyler** · Yaprak ve dallarda yavaş ve hızlı kamera hareketi kıyaslanır. [temporal.wgsl](src/screen/temporal.wgsl) · [foliage-check.txt](output/foliage-check.txt)
+- [x] **F03 Yaprak geçirgenliği** · Arkadan ışıkta ve gölgede yaprak tepkileri ayrı ölçülür. [lighting.wgsl](src/shaders/lighting.wgsl) · [leaf-check.txt](output/leaf-check.txt)
+- [x] **F04 Rüzgâr ve eşleşen gölgeler** · Çam, eğrelti ve otların uçlarıyla birlikte gölgeleri de hareket eder. [wind.rs](src/wind.rs) · [wind-check.txt](output/wind-check.txt)
+- [x] **F05 Hareketli gölgelerde eleme** · Güneş yönünde görünmeyen bitkiler atlanırken etkin alanda derinlik kontrol edilir. [receivers.rs](src/renderer/receivers.rs) · [shadow_test.rs](src/renderer/shadow_test.rs) · [shadow-work.txt](output/shadow-work.txt)
+- [x] **F06 Yaprak maskelerinin maliyeti** · Uygun yapraklarda tek kanallı maskelerin sonucu renkli referansla sınanır. [shadow_test.rs](src/renderer/shadow_test.rs) · [leaf-alpha.txt](output/leaf-alpha.txt)
+- [x] **F07 Bitkilerde ayrıntı düzeyleri** · Kamera ve gölgelerde ekrandaki boyuta göre geometri seçilir. Geçişler hareketli kamerayla incelenir. [lod.rs](src/lod.rs) · [lod.txt](output/lod.txt)
+- [x] **F08 Çok uzak ağaçlarda impostor** · Uzak çamlar çok açılı görünümlere kademeli geçer. Işık ve rüzgâr korunur. [impostor.rs](src/renderer/impostor.rs) · [impostors.txt](output/impostors.txt)
+- [x] **F09 Görünmeyen nesneleri eleme** · Arazi veya duvarla tamamen kapanan nesneler için eşlenmiş kamera derinliği sınanır. [occlusion.rs](src/renderer/occlusion.rs) · [terrain.rs](src/renderer/terrain.rs) · [occlusion.txt](output/occlusion.txt)
+
+### Hız ve kalite kontrolleri · 5/8
+
+- [x] **P01 Sabit GI yüzeylerini yeniden kullanma** · Güneş hareketinde saklanan örnekler tam yüzey kaydıyla karşılaştırılır. [samples.rs](src/probes/samples.rs) · [gi-reuse-check.txt](output/gi-reuse-check.txt)
+- [x] **P02 GPU zaman ölçümü** · H tuşu, WebGPU paneli ve Metal aşama raporu hazırdır. Ölçüm desteklenmediğinde uygulama çalışır. [profile.rs](src/profile.rs) · [gpu-profile.html](output/gpu-profile.html) · [gpu-profile.png](output/playwright/gpu-profile.png)
+- [x] **P03 Görüntü testlerini tek komutta çalıştırma** · Derinlik, hareket, GI, bitkiler, yansımalar ve pozlama yeni karelerle sınanır. [check-render.mjs](scripts/check-render.mjs)
+- [x] **P04 Uyarlamalı ekran ışığı · katkısız örnekler** · Aynı 14 örnekle gereksiz renk okumalarını atla. Metal’de eşlenmiş hız ve RGB sonuçlarını, WebGPU’da çalışan sahneyi kaydet. Ön koşullar P02. [indirect.wgsl](src/screen/indirect.wgsl) · [adaptive-light.txt](output/adaptive-light.txt)
+- [x] **P05 Hareketli ışık için referans sekansı** · Üç sahnede 108 eşlenmiş kareyle kamera hareketi, güneş değişimi ve kamera kesmesi sırasında renk ve ardışık kare farkları ölçülür. Ön koşullar P04. [light_motion.rs](examples/light_motion.rs) · [adaptive-light.txt](output/adaptive-light.txt)
+- [ ] **P06 Önceki ışık örneklerini güvenle kullanma** · Hazır · İlk piksel bazlı prototip hareket farkını artırdı ve elendi. Yüzey ve ışığın kararlı kaldığı bölgeleri doğrulayan bir aday dene. P05 ve hız karşılaştırması desteklemedikçe varsayılana alma. Ön koşullar P05. [adaptive-light.txt](output/adaptive-light.txt)
+- [ ] **P07 İlk model yükleme maliyeti** · Hazır · Soğuk model yükleme, ilk ağaç kayıtları ve sonraki sabit kareleri ayrı ölç. Büyük duraklamaların kaynağını bul. Ön koşullar P02.
+- [ ] **P08 Sürüm öncesi platform eşlemesi** · Hazır · Aynı sürümden temel sahne, fener, orman ve camın sabit ve hareketli Metal/WebGPU görüntülerini yeniden karşılaştır. Ön koşullar P05.
+
+## MVP sonrası öneriler
+
+### Özel su sistemi · 0/6
+
+- [ ] **W01 Su için ayrı teknik tasarım** · Öneri · MVP sonrasında ölçek, yansıma, kırılma, kıyı, köpük ve bütçe alternatiflerini birlikte kararlaştır. Sabit havuz bu işi kapatmaz.
+- [ ] **W02 Göl ve kıyı** · Öneri · Sakin suda küçük dalgaları, sığlığı, kıyı temasını ve manzara yansımasını bir göl sahnesinde göster. Ön koşullar W01.
+- [ ] **W03 Nehir** · Öneri · Yönlü akış, kıvrım, akıntı hızı ve kayaların etrafında köpüğü ayrı bir sahnede göster. Ön koşullar W01.
+- [ ] **W04 Deniz** · Öneri · Kıyıya yaklaşan dalgalar, köpük şeridi ve derinliğe bağlı rengi deniz sahnesinde incele. Ön koşullar W01.
+- [ ] **W05 Okyanus** · Öneri · Ufka kadar çok ölçekli dalgalar, uzak ayrıntı ve güneş parıltısını hareketli kamerada değerlendir. Ön koşullar W01.
+- [ ] **W06 Su sahnelerinin bütçesi** · Öneri · Dört görünümü iki platformda aynı kameralarla karşılaştır. Kıyı hatalarını, hareketi ve kare maliyetini kaydet. Ön koşullar W02, W03, W04, W05.
+
+### Prosedürel arazi · 0/2
+
+- [ ] **A01 Tekrarlanabilir arazi üretimi** · Öneri · Aynı tohumdan aynı yükseklik ve eğimleri üret. Mevcut GLB yüzey okumasından ayrı değerlendir.
+- [ ] **A02 Arazi, bitki ve su birleşimi** · Öneri · Yamaç, nehir yatağı ve kıyı sınırlarını çatlaklar ve havada kalan nesneler açısından test et. Ön koşullar A01, W03.
+
+### Büyük sahne ve açık dünya · 0/3
+
+- [ ] **B01 Genel sahne LOD’u** · Öneri · Bitki dışındaki büyük modellerde geçiş, malzeme ve gölge kararlılığını test et.
+- [ ] **B02 Bölgesel yükleme ve boşaltma** · Öneri · Uzun kamera rotasında sahne parçalarını önceden yükle. Bellek ve en uzun kare sürelerini kaydet. Ön koşullar B01.
+- [ ] **B03 Uzak koordinatlarda kararlılık** · Öneri · Kamera başlangıçtan uzaklaştığında nesne, arazi ve gölge hassasiyetini ölç. Ön koşullar B02.
+
+### Fizik · 0/2
+
+- [ ] **R01 Fizik altyapısı seçimi** · Öneri · Mevcut motorlar ve kendi çözümümüzü lisans, maliyet ve iki platform açısından karşılaştır. Seçim için onay al.
+- [ ] **R02 Çarpışma ve sabit zaman adımı** · Öneri · Aynı düşme ve çarpışma örneğini farklı yenileme hızlarında sınayarak oyun koduna bağla. Ön koşullar R01.
+
+### Animasyon · 0/2
+
+- [ ] **N01 glTF iskeleti ve klipler** · Öneri · Bir animasyonlu modelin eklem hareketlerini, sınırlarını ve gölgelerini oynat.
+- [ ] **N02 Klip geçişleri ve oyun kontrolü** · Öneri · Klipler arasında kesintisiz geçiş ve oyun olaylarıyla zamanlamayı iki platformda sına. Ön koşullar N01.
+
+### Ses · 0/2
+
+- [ ] **S01 Oynatma ve mekânsal ses** · Öneri · Ses kaynağının uzaklık ve yöne göre davranışını aynı TS sahnesinde karşılaştır.
+- [ ] **S02 Ses ve yaşam döngüsü** · Öneri · Duraklatma, sahne değişimi ve sıcak yenilemede sızıntı ve tekrarlı oynatmayı önle. Ön koşullar S01.
+
+### Uzun vadeli Three.js kapsamı · 0/1
+
+- [ ] **U01 Kullanım örneklerine göre açıkları çıkar** · Öneri · Model, malzeme, animasyon, etkileşim ve özel efekt örneklerinden bir uyumluluk tablosu oluştur. Yeni kapsamı ayrı tartış.

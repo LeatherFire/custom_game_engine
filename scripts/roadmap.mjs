@@ -1,0 +1,123 @@
+// A single plan feeds the repository view, offline tree and chat handoff.
+// No network calls. Run with --check to fail on stale or ungrounded records.
+import { existsSync, readFileSync, statSync, writeFileSync } from 'node:fs'
+import { basename, resolve, sep } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { groups, goals, priority, mission, updated } from '../roadmap/plan.mjs'
+
+const root = fileURLToPath(new URL('../', import.meta.url))
+const scopes = { mvp: 'MVP', support: 'Destekleyici işler', future: 'MVP sonrası öneriler' }
+const labels = { done: 'Tamamlandı', active: 'Sürüyor', next: 'Hazır', waiting: 'Ön koşul bekliyor', blocked: 'Dış kaynak bekliyor', proposal: 'Öneri' }
+const tasks = groups.flatMap(g => g.items)
+const index = new Map(tasks.map(t => [t.id, t]))
+const get = id => {
+  if (!index.has(id)) throw Error('Bilinmeyen iş ' + id)
+  return index.get(id)
+}
+function requirePlan(ok, message) {
+  if (!ok) throw Error(message)
+}
+const ids = [...groups, ...tasks].map(t => t.id)
+requirePlan(new Set(ids).size === ids.length, 'Tekrarlanan kimlik')
+requirePlan(new Set(priority).size === priority.length, 'Tekrarlanan öncelik')
+for (const g of groups) {
+  requirePlan(Object.hasOwn(scopes, g.scope) && g.items.length, 'Grubu kontrol et ' + g.id)
+}
+const finished = t => t.status === 'done'
+const ready = t => (t.needs || []).every(id => finished(get(id)))
+const state = t => t.status === 'next' && !ready(t) ? 'waiting' : t.status
+const checked = new Set()
+function validate(t, stack = []) {
+  if (checked.has(t.id)) return
+  requirePlan(!stack.includes(t.id), 'Döngü ' + [...stack, t.id].join(' → '))
+  requirePlan(/^[A-Z]+[0-9]+$/.test(t.id) && t.check && t.title, 'Eksik kayıt ' + t.id)
+  requirePlan(Object.hasOwn(labels, t.status) && t.status !== 'waiting', 'Geçersiz durum ' + t.id)
+  for (const ref of t.needs || []) validate(get(ref), [...stack, t.id])
+  if (finished(t) || t.status === 'active') requirePlan(ready(t), 'Eksik ön koşul ' + t.id)
+  if (finished(t)) requirePlan(t.files?.length, 'Kanıt ekle ' + t.id)
+  for (const f of t.files || []) {
+    const path = resolve(root, f)
+    requirePlan(path.startsWith(resolve(root) + sep) && existsSync(path) && statSync(path).isFile(), 'Geçersiz kanıt ' + f)
+  }
+  checked.add(t.id)
+}
+tasks.forEach(t => validate(t))
+const completed = tasks.filter(finished).length
+const criteria = goals.map(g => {
+  requirePlan(g.needs.length > 0, 'Ölçüt için iş tanımla ' + g.title)
+  const requirements = g.needs.map(get)
+  const n = requirements.filter(finished).length
+  return { ...g, result: n === requirements.length ? 'Doğrulandı' : n ? 'Kısmen' : 'Doğrulanmadı' }
+})
+const verified = criteria.filter(g => g.result === 'Doğrulandı').length
+const counts = list => list.filter(finished).length + '/' + list.length
+const byScope = Object.entries(scopes).map(([key,title]) => ({
+  key, title, count: counts(groups.filter(g => g.scope === key).flatMap(g => g.items)),
+}))
+const ordered = [...new Set([...priority.map(get), ...tasks])]
+const queue = ['active','next'].flatMap(s => ordered.filter(t => state(t) === s))
+const current = queue[0]
+const guidance = current ? current.id + ' · ' + current.title + '. ' + current.check :
+  'Açık kabul ölçütlerini ve sonraki aşamanın seçeneklerini kullanıcıyla değerlendir.'
+const prompt = 'Luma projesinde devam edelim. AGENTS.md ve ROADMAP.md dosyalarını oku, git durumunu ve npm run roadmap:next çıktısını kontrol et. ' +
+  'Eski bir devam metniyle güncel kayıt çelişirse güncel sırayı izle. Bu kayıt hazırlanırken sıradaki iş ' + guidance + ' Kaliteyi koru. Kapsam, mimari, ana kütüphane, TS API, GI veya gölge tekniği değişirse önce seçenek sun ve onayımı bekle. Test sonuçlarını ve sıradaki adımı yol haritasına işle.'
+const summary = verified + '/' + goals.length + ' başarı ölçütü doğrulandı. ' + completed + '/' + tasks.length + ' iş tamamlandı.'
+if (process.argv.includes('--next')) {
+  const plan = resolve(root,'ROADMAP.md')
+  if (!existsSync(plan) || readFileSync(plan,'utf8')!==markdown()) console.warn('Yazılı plan değişmiş. npm run roadmap ile görünümleri yenile.')
+  console.log(summary, '\n' + prompt)
+  process.exit(0)
+}
+function markdown() {
+  const lines = [
+    '# Luma yol haritası', '',
+    '[Etkileşimli iş ağacı](roadmap/index.html) · [Çalışma kararları](AGENTS.md) · [Teknik notlar](ARCHITECTURE.md)', '',
+    mission, '', '**' + summary + '** ' + updated, '',
+    byScope.map(s => s.title + ' **' + s.count + '**').join(' · '), '',
+    'Sayılar kayıtlı sonuçları gösterir. İş yükleri farklıdır. Kapsam büyüdükçe toplam değişir. Bir test koşusu ayrı bir iş sayılmaz.', '',
+    '## Sıradaki iş', '', guidance, '',
+    'Şimdi uygulanabilir işler öncelik sırasıyla ' + (queue.map(t => t.id).join(', ') || 'yok') + '.', '',
+    'Dış kaynak bekleyen işler · ' + (tasks.filter(t => t.status === 'blocked').map(t => t.id+' '+t.title).join(' · ') || 'Yok'), '',
+    '## Dört başarı ölçütü', '',
+    ...criteria.map(g => '- **' + g.result + '** · ' + g.title + ' (' + g.needs.join(', ') + '). ' + g.note), '',
+    '## Yeni sohbette devam', '', '> ' + prompt, '',
+    'Aynı proje klasörünü aç. Bu dosya [plan.mjs](roadmap/plan.mjs) üzerinden üretilir. Düzenlemelerden sonra `npm run roadmap` ve `npm run check` çalıştır.', '',
+    '## İş ağacı', '', '```mermaid', 'flowchart LR',
+  ]
+  for (const {key,title,count} of byScope) {
+    lines.push('  Luma --> ' + key + '["' + title + ' · ' + count + '"]')
+    let parent = key
+    for (const g of groups.filter(g => g.scope === key)) {
+      lines.push('  ' + parent + ' --> ' + g.id + '["' + g.title + ' · ' + counts(g.items) + '"]')
+      if (key === 'future') parent = g.id
+    }
+  }
+  lines.push('```', '', 'MVP sonrası oklar görüşme sırasını gösterir. Teknik bağımlılıklar ilgili işte belirtilir.', '')
+  for (const {key,title} of byScope) {
+    lines.push('## ' + title, '')
+    for (const g of groups.filter(g => g.scope === key)) {
+      lines.push('### ' + g.title + ' · ' + counts(g.items), '')
+      for (const t of g.items) {
+        const deps = t.needs?.length ? ' Ön koşullar ' + t.needs.join(', ') + '.' : ''
+        const evidence = (t.files || []).map(f => '[' + basename(f) + '](' + f + ')').join(' · ')
+        lines.push('- [' + (finished(t) ? 'x' : ' ') + '] **' + t.id + ' ' + t.title + '** · ' +
+          (finished(t) ? '' : labels[state(t)] + ' · ') + t.check + deps + (evidence ? ' ' + evidence : ''))
+      }
+      lines.push('')
+    }
+  }
+  return lines.join('\n')
+}
+const record = { updated, mission, prompt, completed, verified, labels, byScope, criteria,
+  queue: queue.map(t => t.id), groups: groups.map(g => ({ ...g, count: counts(g.items),
+    items: g.items.map(t => ({ ...t, status: state(t) })) })) }
+for (const [file, content] of [
+  ['ROADMAP.md', markdown()],
+  ['roadmap/snapshot.js', '// npm run roadmap ile oluşturulur.\nconst roadmap = ' + JSON.stringify(record).replaceAll('},{', '},\n{') + '\n'],
+]) {
+  const path = resolve(root, file)
+  if (process.argv.includes('--check')) {
+    requirePlan(existsSync(path) && readFileSync(path, 'utf8') === content, file + ' güncel değil. npm run roadmap çalıştır.')
+  } else writeFileSync(path, content)
+}
+console.log(summary)

@@ -5,12 +5,14 @@
   "scripts": {
     "build": "node scripts/bundle.mjs",
     "watch": "node scripts/bundle.mjs --watch",
-    "check": "tsc -p ts",
-    "test": "npm run build && node --test ts/*.test.mjs",
+    "check": "tsc -p ts && node scripts/roadmap.mjs --check",
+    "test": "npm run build && node --test ts/*.test.mjs scripts/roadmap.test.mjs",
     "test:render": "node scripts/check-render.mjs",
     "dev": "node scripts/dev.mjs",
     "app": "node scripts/package-macos.mjs",
-    "web": "node scripts/dev.mjs web"
+    "web": "node scripts/dev.mjs web",
+    "roadmap": "node scripts/roadmap.mjs",
+    "roadmap:next": "node scripts/roadmap.mjs --next"
   },
   "devDependencies": {
     "esbuild": "0.28.2",

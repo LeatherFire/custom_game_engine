@@ -232,7 +232,15 @@ Kare başına tek oyun çağrısı yapılır. Girişler zaman, geçen süre, iki
 
 İşlemler sırasıyla 0 sıfırla, 1 kutu, 2 küre, 3 zemin, 4 güneş, 5 model, 6 kamera, 7 dönüşüm ve 8 kaldır. Model yolunun her baytı başlıktan sonra bir float olarak yazılır. Sonraki başlık hemen ardından başlar. Boş yol yerleşik örnek modeli seçer. Protokol değişirse TS yazıcısını, Rust okuyucusunu ve iki tarafın testlerini birlikte güncelleyin.
 
+## Uyarlamalı ekran ışığı
+
+[SSGI, AO ve SSR](src/screen/indirect.wgsl) için mevcut ortak geçişi genişlettik. Ayrı bir aydınlatma kütüphanesi veya yeni bir çizim aşaması eklenmedi. Kübik sarmaldaki 14 derinlik örneği ikişerli okunur. Konum, dönüş ve toplama sırası korunur. Ekran dışında kalan örnekler kenar pikseline katkı vermez. Alıcı saf metal veya siyahsa dolaylı renk için ek okuma gerekmez. Geçerli yüzeylerin kapanması ve yansıma görünürlüğü ayrı korunur. SSR'da aralığın üst ucuyla birlikte son okunan derinlik taşınır. Menzil kontrolü kesişim daraltıldıktan sonra yapılır.
+
+[Hareket kontrolü](examples/light_motion.rs) ve [ölçüm kaydı](output/adaptive-light.txt) üç sürümü ayırır. Ayrı RGBA16F tamponlarında önceki ışığı saklayan deneme hareket farkını artırdı. TAA'nın birleşik görüntüsü cam ve diğer katkıları içerdiğinden bunu doğrudan dolaylı ışık olarak kullanmıyoruz.
+
 ## Sonraki işler
+
+Güncel öncelikler, tamamlanma koşulları ve dış bağımlılıklar [yol haritasında](ROADMAP.md) tutulur.
 
 Sabit yüzey listesinin ilk oluşturma maliyetini ve sonraki karelerdeki kazancı ayrı ölçün. [1080p orman turlarını](output/quality-check.txt) aynı güç koşullarında, arka plan yükünü kaydederek M3 Pro ve M1 üzerinde tekrarlayın. [Hareket testini](examples/motion_check.rs) eğik çizgiler ve saydam yüzeylerle genişletin. Işığın değişim hızını ve model yükleme süresini değerlendirin.
 
