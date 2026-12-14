@@ -89,6 +89,8 @@ export async function serve(request, response) {
 }
 
 async function main() {
+  const editor = process.argv[2] === 'editor'
+  if (editor && process.platform !== 'darwin') throw new Error('Luma Editor için macOS gerekiyor.')
   const { watchGame } = await import('./bundle.mjs')
   const watch = await watchGame()
   let child
@@ -107,6 +109,11 @@ async function main() {
   process.once('SIGINT', shutdown)
   process.once('SIGTERM', shutdown)
   try {
+    if (editor) {
+      await run('cargo', 'run', '--release', '--locked', '--features', 'editor',
+        '--bin', 'luma-engine', '--', ...process.argv.slice(3))
+      return
+    }
     if (process.argv[2] !== 'web') {
       await run('cargo', 'run', '--release', '--', ...process.argv.slice(2))
       return

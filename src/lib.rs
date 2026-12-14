@@ -117,6 +117,26 @@ impl Engine {
         if width == 0 || height == 0 {
             return;
         }
+        self.configure_surface(surface, width, height);
+        self.resize(width, height);
+    }
+
+    #[cfg(all(target_os = "macos", feature = "editor"))]
+    pub fn configure_editor(
+        &mut self,
+        surface: &Surface<'_>,
+        width: u32,
+        height: u32,
+        view_width: u32,
+    ) {
+        if width == 0 || height == 0 {
+            return;
+        }
+        self.configure_surface(surface, width, height);
+        self.resize(view_width.clamp(1, width), height);
+    }
+
+    fn configure_surface(&self, surface: &Surface<'_>, width: u32, height: u32) {
         let config = SurfaceConfiguration {
             width,
             height,
@@ -128,7 +148,6 @@ impl Engine {
             view_formats: vec![],
         };
         surface.configure(&self.device, &config);
-        self.resize(width, height);
     }
     fn resize(&mut self, width: u32, height: u32) {
         if self.size != (width, height) {
@@ -343,6 +362,19 @@ impl Engine {
     }
     pub fn toggle_model(&mut self) {
         self.set_model(!self.show_sample);
+    }
+    #[cfg(all(target_os = "macos", feature = "editor"))]
+    pub fn showing_model(&self) -> bool {
+        self.show_sample
+    }
+    /// Undo viewer orbit and zoom on the visible scene without restarting the game.
+    #[cfg(all(target_os = "macos", feature = "editor"))]
+    pub fn reset_camera(&mut self) {
+        if self.show_sample {
+            self.sample.reset_camera();
+        } else {
+            self.game.reset_camera();
+        }
     }
     pub fn set_model(&mut self, show: bool) {
         self.show_sample = show;

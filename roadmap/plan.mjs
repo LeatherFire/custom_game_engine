@@ -83,10 +83,7 @@ export const groups = [
     done('P09', 'Yoğun ormanda kamera ve gölge filtresi', 'M3 Pro’da altışar turda 1080p orman ortalaması 46,0 → 48,6 FPS. Kamera için %16,56 daha az bitki üçgeni, 16 kare boyunca eşleşen kamera ve gölge derinlikleri. 60 FPS hedefi açık.', 'output/forest-performance.md output/forest-timing.tsv output/forest-frames.tsv output/nature.png output/playwright/nature.png src/renderer/tree_ranges.rs src/renderer/shadow_test.rs src/shaders/lighting.wgsl', ['F08','P02','P08']),
   ] },
   { id: 'UI', scope: 'future', parallel: true, title: 'Arayüz ve sahne araçları', items: [
-    {
-      ...next('UI01', 'Native editörün ilk sahne paneli', 'Editör yalnız masaüstünde çalışacak. İlk Mac panelinde sahne seçimi, kamera sıfırlama, rüzgâr, sis, bulutlar ve FPS yer alsın. Editör bağımlılıklarını oyun ve web paketlerinden ayrı tut. Önerilen seçenek egui. Uygulamadan önce roadmap/UI.md dosyasını oku ve kütüphane onayını bekle. Ardından göl ve kıyıya geç.', ['P09'], 'decision'),
-      files: ['roadmap/UI.md', 'roadmap/ui-native.tsv'],
-    },
+    done('UI01', 'Native editörün ilk sahne paneli', 'Ayrı Mac editöründe egui ile 14 önizleme, kamera sıfırlama, rüzgâr, sis, bulutlar ve canlı FPS. M3 Pro’da iki sahnede ayrı ölçülen ortalama panel maliyeti CPU 0,18–0,20 ms, GPU 0,035–0,037 ms. Oyun ve web bağımlılıkları ayrı.', 'output/editor.md output/editor.png output/editor-forest.png output/editor-frames.tsv roadmap/UI.md roadmap/ui-native.tsv src/editor/panel.rs src/editor/mod.rs src/editor/tests.rs tests/editor.rs scripts/package-macos.mjs', ['P09']),
     idea('UI02', 'Oyuncu için menü ve göstergeler', 'İlk oynanabilir örnekten önce menü, metin, gösterge, ölçekleme ve girdi odağını Mac ve web üzerinde sına. TypeScript arayüzü için önce onay al.'),
     idea('UI03', 'Native sahne editörü', 'Arazi ve nesne yerleştirme aşamasında masaüstü editöründe seçim, dönüşüm, geri alma ve kaydetmeyi tasarla. TypeScript dosyalarındaki kullanıcı değişikliklerini koru.', ['UI01']),
   ] },

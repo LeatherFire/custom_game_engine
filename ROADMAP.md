@@ -4,17 +4,17 @@
 
 Küp, küre, zemin ve güneş ilk karede sinematik görünsün. Kaliteli bir glTF modeli ek ayar istemesin. Aynı sade TypeScript kodunu önce Mac’te, sonra tarayıcıda çalıştır.
 
-**2/4 başarı ölçütü doğrulandı. 48/73 iş tamamlandı.** 2026-12-14
+**2/4 başarı ölçütü doğrulandı. 49/73 iş tamamlandı.** 2026-12-14
 
-MVP **30/34** · Destekleyici işler **18/18** · MVP sonrası **0/21**
+MVP **30/34** · Destekleyici işler **18/18** · MVP sonrası **1/21**
 
 Sayılar kayıtlı sonuçları gösterir. İş yükleri farklıdır. Kapsam büyüdükçe toplam değişir. Bir test koşusu ayrı bir iş sayılmaz.
 
 ## Sıradaki iş
 
-Onay bekliyor · UI01 · Native editörün ilk sahne paneli. Editör yalnız masaüstünde çalışacak. İlk Mac panelinde sahne seçimi, kamera sıfırlama, rüzgâr, sis, bulutlar ve FPS yer alsın. Editör bağımlılıklarını oyun ve web paketlerinden ayrı tut. Önerilen seçenek egui. Uygulamadan önce roadmap/UI.md dosyasını oku ve kütüphane onayını bekle. Ardından göl ve kıyıya geç.
+W01 · Su sistemi için tasarım kararı. Önce göl ve kıyı için yansıma, kırılma, sığlık ve performans seçeneklerini sun. Ortak su yüzeyinin nehir, deniz ve okyanusa nasıl genişleyeceğini konuş. Uygulamadan önce onay al.
 
-[UI01 · Native editörün ilk sahne paneli](roadmap/UI.md)
+Şimdi uygulanabilir işler öncelik sırasıyla W01.
 
 **Sonraya bırakılan doğrulamalar**
 
@@ -30,7 +30,7 @@ Onay bekliyor · UI01 · Native editörün ilk sahne paneli. Editör yalnız mas
 
 ## Yeni sohbette devam
 
-> Luma projesinde devam edelim. AGENTS.md ve ROADMAP.md dosyalarını oku, git durumunu ve npm run roadmap:next çıktısını kontrol et. Eski bir devam metniyle güncel kayıt çelişirse güncel sırayı izle. Onay bekliyor · UI01 · Native editörün ilk sahne paneli. Editör yalnız masaüstünde çalışacak. İlk Mac panelinde sahne seçimi, kamera sıfırlama, rüzgâr, sis, bulutlar ve FPS yer alsın. Editör bağımlılıklarını oyun ve web paketlerinden ayrı tut. Önerilen seçenek egui. Uygulamadan önce roadmap/UI.md dosyasını oku ve kütüphane onayını bekle. Ardından göl ve kıyıya geç. Kullanıcı D03 (Eşleşen UE5 referans karesi) ve D06 (M1 MacBook temel ölçümü) işlerini erteledi. Yeni kanıt veya yönlendirme gelene kadar bu işleri açık tut ve sıradaki işe devam et. Kaliteyi koru. Kapsam, mimari, ana kütüphane, TS API, GI veya gölge tekniği değişirse önce seçenek sun ve onayımı bekle. Test sonuçlarını ve sıradaki adımı yol haritasına işle.
+> Luma projesinde devam edelim. AGENTS.md ve ROADMAP.md dosyalarını oku, git durumunu ve npm run roadmap:next çıktısını kontrol et. Eski bir devam metniyle güncel kayıt çelişirse güncel sırayı izle. Bu kayıt hazırlanırken sıradaki iş W01 · Su sistemi için tasarım kararı. Önce göl ve kıyı için yansıma, kırılma, sığlık ve performans seçeneklerini sun. Ortak su yüzeyinin nehir, deniz ve okyanusa nasıl genişleyeceğini konuş. Uygulamadan önce onay al. Kullanıcı D03 (Eşleşen UE5 referans karesi) ve D06 (M1 MacBook temel ölçümü) işlerini erteledi. Yeni kanıt veya yönlendirme gelene kadar bu işleri açık tut ve sıradaki işe devam et. Kaliteyi koru. Kapsam, mimari, ana kütüphane, TS API, GI veya gölge tekniği değişirse önce seçenek sun ve onayımı bekle. Test sonuçlarını ve sıradaki adımı yol haritasına işle.
 
 Aynı proje klasörünü aç. Bu dosya [plan.mjs](roadmap/plan.mjs) üzerinden üretilir. Düzenlemelerden sonra `npm run roadmap` ve `npm run check` çalıştır.
 
@@ -48,8 +48,8 @@ flowchart LR
   Luma --> support["Destekleyici işler · 18/18"]
   support --> FOREST["Bitkiler ve uzak sahne · 9/9"]
   support --> PERF["Hız ve kalite kontrolleri · 9/9"]
-  Luma --> future["MVP sonrası · 0/21"]
-  future --> UI["Arayüz ve sahne araçları · 0/3"]
+  Luma --> future["MVP sonrası · 1/21"]
+  future --> UI["Arayüz ve sahne araçları · 1/3"]
   future --> WATER["Özel su sistemi · 0/6"]
   WATER --> LAND["Prosedürel arazi · 0/2"]
   LAND --> WORLD["Büyük sahne ve açık dünya · 0/3"]
@@ -143,15 +143,15 @@ MVP sonrası oklar görüşme sırasını gösterir. Teknik bağımlılıklar il
 
 ## MVP sonrası
 
-### Arayüz ve sahne araçları · 0/3
+### Arayüz ve sahne araçları · 1/3
 
-- [ ] **UI01 Native editörün ilk sahne paneli** · Onay bekliyor · Editör yalnız masaüstünde çalışacak. İlk Mac panelinde sahne seçimi, kamera sıfırlama, rüzgâr, sis, bulutlar ve FPS yer alsın. Editör bağımlılıklarını oyun ve web paketlerinden ayrı tut. Önerilen seçenek egui. Uygulamadan önce roadmap/UI.md dosyasını oku ve kütüphane onayını bekle. Ardından göl ve kıyıya geç. Ön koşullar P09. [UI.md](roadmap/UI.md) · [ui-native.tsv](roadmap/ui-native.tsv)
+- [x] **UI01 Native editörün ilk sahne paneli** · Ayrı Mac editöründe egui ile 14 önizleme, kamera sıfırlama, rüzgâr, sis, bulutlar ve canlı FPS. M3 Pro’da iki sahnede ayrı ölçülen ortalama panel maliyeti CPU 0,18–0,20 ms, GPU 0,035–0,037 ms. Oyun ve web bağımlılıkları ayrı. Ön koşullar P09. [editor.md](output/editor.md) · [editor.png](output/editor.png) · [editor-forest.png](output/editor-forest.png) · [editor-frames.tsv](output/editor-frames.tsv) · [UI.md](roadmap/UI.md) · [ui-native.tsv](roadmap/ui-native.tsv) · [panel.rs](src/editor/panel.rs) · [mod.rs](src/editor/mod.rs) · [tests.rs](src/editor/tests.rs) · [editor.rs](tests/editor.rs) · [package-macos.mjs](scripts/package-macos.mjs)
 - [ ] **UI02 Oyuncu için menü ve göstergeler** · Öneri · İlk oynanabilir örnekten önce menü, metin, gösterge, ölçekleme ve girdi odağını Mac ve web üzerinde sına. TypeScript arayüzü için önce onay al.
 - [ ] **UI03 Native sahne editörü** · Öneri · Arazi ve nesne yerleştirme aşamasında masaüstü editöründe seçim, dönüşüm, geri alma ve kaydetmeyi tasarla. TypeScript dosyalarındaki kullanıcı değişikliklerini koru. Ön koşullar UI01.
 
 ### Özel su sistemi · 0/6
 
-- [ ] **W01 Su sistemi için tasarım kararı** · Ön koşul bekliyor · Önce göl ve kıyı için yansıma, kırılma, sığlık ve performans seçeneklerini sun. Ortak su yüzeyinin nehir, deniz ve okyanusa nasıl genişleyeceğini konuş. Uygulamadan önce onay al. Ön koşullar UI01.
+- [ ] **W01 Su sistemi için tasarım kararı** · Hazır · Önce göl ve kıyı için yansıma, kırılma, sığlık ve performans seçeneklerini sun. Ortak su yüzeyinin nehir, deniz ve okyanusa nasıl genişleyeceğini konuş. Uygulamadan önce onay al. Ön koşullar UI01.
 - [ ] **W02 Göl ve kıyı** · Öneri · Sakin suda küçük dalgaları, sığlığı, kıyı temasını ve manzara yansımasını bir göl sahnesinde göster. Ön koşullar W01.
 - [ ] **W03 Nehir** · Öneri · Yönlü akış, kıvrım, akıntı hızı ve kayaların etrafında köpüğü ayrı bir sahnede göster. Ön koşullar W01.
 - [ ] **W04 Deniz** · Öneri · Kıyıya yaklaşan dalgalar, köpük şeridi ve derinliğe bağlı rengi deniz sahnesinde incele. Ön koşullar W01.

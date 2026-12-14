@@ -4,30 +4,33 @@ import { copyFile, cp, mkdir, mkdtemp, rename, rm, writeFile } from 'node:fs/pro
 import { basename, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-if (process.platform !== 'darwin') throw new Error('Luma.app oluşturmak için macOS gerekiyor.')
+const editor = process.argv[2] === '--editor'
+const name = editor ? 'Luma Editor' : 'Luma'
+if (process.platform !== 'darwin') throw new Error(`${name}.app oluşturmak için macOS gerekiyor.`)
 process.chdir(fileURLToPath(new URL('../', import.meta.url)))
 
 const run = (tool, ...args) => execFileSync(tool, args, { stdio: 'inherit' })
 const read = (tool, ...args) => execFileSync(tool, args, { encoding: 'utf8' }).trim()
-const identifier = 'local.luma.engine'
-const output = resolve('output/Luma.app')
+const identifier = editor ? 'local.luma.editor' : 'local.luma.engine'
+const output = resolve('output', name + '.app')
 if (existsSync(output)) {
   const plist = join(output, 'Contents/Info.plist')
   if (!lstatSync(output).isDirectory() ||
       read('plutil', '-extract', 'CFBundleIdentifier', 'raw', plist) !== identifier) {
-    throw new Error(`Mevcut dosya Luma paketi değil. ${output}`)
+    throw new Error(`Mevcut dosya ${name} paketi değil. ${output}`)
   }
 }
 
 run(process.execPath, 'scripts/bundle.mjs')
-run('cargo', 'build', '--release', '--locked', '--bin', 'luma-engine')
+run('cargo', 'build', '--release', '--locked', '--bin', 'luma-engine',
+  ...(editor ? ['--features', 'editor'] : []))
 const metadata = JSON.parse(read('cargo', 'metadata', '--format-version=1', '--locked', '--no-deps'))
 const version = metadata.packages.find(p => p.name === 'luma-engine').version.split(/[-+]/)[0]
 
 // Keep the last working app intact until the entire new bundle passes verification.
 await mkdir('output', { recursive: true })
 const staging = await mkdtemp('output/.luma-')
-const bundle = join(staging, 'Luma.app')
+const bundle = join(staging, name + '.app')
 const contents = join(bundle, 'Contents')
 const resources = join(contents, 'Resources')
 const icons = join(staging, 'Luma.iconset')
@@ -35,7 +38,8 @@ const previous = join(staging, 'Previous.app')
 try {
   await mkdir(join(contents, 'MacOS'), { recursive: true })
   await mkdir(join(resources, 'dist'), { recursive: true })
-  await copyFile(join(metadata.target_directory, 'release/luma-engine'), join(contents, 'MacOS/Luma'))
+  await copyFile(join(metadata.target_directory, 'release/luma-engine'), join(contents, 'MacOS', name))
+  if (editor) await copyFile('scripts/mac/Editor-Licenses.txt', join(resources, 'Editor-Licenses.txt'))
   await copyFile('dist/game.js', join(resources, 'dist/game.js'))
   await cp('assets', join(resources, 'assets'), {
     recursive: true,
@@ -52,9 +56,9 @@ try {
   run('iconutil', '-c', 'icns', icons, '-o', join(resources, 'Luma.icns'))
   const plist = join(contents, 'Info.plist')
   await writeFile(plist, JSON.stringify({
-    CFBundleName: 'Luma',
+    CFBundleName: name,
     CFBundleIdentifier: identifier,
-    CFBundleExecutable: 'Luma',
+    CFBundleExecutable: name,
     CFBundlePackageType: 'APPL',
     CFBundleIconFile: 'Luma.icns',
     CFBundleShortVersionString: version,
@@ -74,7 +78,7 @@ try {
     throw error
   }
   await rm(previous, { recursive: true, force: true })
-  console.log(`Luma ${version} hazır. ${output}`)
+  console.log(`${name} ${version} hazır. ${output}`)
 } finally {
   // If restoring an existing app failed, keep the backup for recovery.
   if (!existsSync(previous)) await rm(staging, { recursive: true, force: true })

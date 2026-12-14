@@ -4,7 +4,7 @@
 
 ## Bileşenler
 
-**Editör kararı** · Sahne paneli ve ilerideki editör yalnızca native masaüstü uygulamasında çalışacak. İlk hedef macOS. Oyunlar ortak TypeScript ve Rust çekirdeğiyle Mac ve web’de çalışmaya devam edecek. Oyuncuya sunulan menü ve göstergeler bağımsız tasarlanacak. [UI01 değerlendirmesi](roadmap/UI.md) kütüphane onayını bekliyor.
+**Editör kararı** · Sahne paneli yalnızca native masaüstü editöründe çalışır. İlk hedef macOS. Oyunlar ortak TypeScript ve Rust çekirdeğiyle Mac ve web’de çalışmaya devam edecek. Oyuncuya sunulan menü ve göstergeler bağımsız tasarlanacak. [UI01 kararı](roadmap/UI.md) egui ve wgpu 26 uyumlu çiziciyi kapsıyor.
 
 - [src/lib.rs](src/lib.rs) ortak Engine giriş noktasıdır. Rust sahne ve GPU kaynaklarına sahiptir. Bevy bağımlılığı yoktur. Kendi çizim hattımız ileri aşamalarda geçişleri ve kaynak biçimlerini bağımsız değiştirebilmek için seçildi.
 - [src/main.rs](src/main.rs) winit, Metal, giriş, pencere ve çevrimdışı PNG kaydını yönetir. JavaScriptCore sistem kütüphanesine dar bir C arayüzüyle bağlanılır. [src/script.rs](src/script.rs) dışına JS işaretçisi çıkarılmaz.
@@ -14,6 +14,14 @@
 - [src/mesh.rs](src/mesh.rs) glTF sahne dönüşümlerini uygular ve aynı malzemeyi kullanan statik parçaları birleştirir. [src/assets.rs](src/assets.rs) doku seviyelerini üretir, sRGB ve doğrusal haritaları ayırır ve geometrileri önbelleğe alır.
 - [src/environment.rs](src/environment.rs) derlemeye gömülen [HDR panoramayı](assets/sky/LICENSE.md) bir kez açar. Güneş konumunu en parlak gök pikselinden çıkarır. Yönlü ışığın enerjisini iki kez eklememek için en parlak örnekleri sınırlar. [GPU filtresi](src/shaders/prefilter.wgsl) ham görüntüyü, altı GGX pürüzlülük seviyesini ve kosinüs ağırlıklı dolaylı ışığı tek dokuda saklar. Pencere boyutu değişse de bu doku korunur.
 - [src/pipeline.rs](src/pipeline.rs) bağlama düzenlerini, doku biçimlerini ve çizim hatlarını tanımlar. [src/renderer.rs](src/renderer.rs) geçişleri sabit bağımlılık sırasıyla kaydeder. [src/screen.rs](src/screen.rs) iki geçmiş tamponunu dönüşümlü kullanır. Kaynaklar kareler arasında korunur. Boyut değişiminde yeniden oluşturulur. Dinamik bir render grafı derleyicisi henüz yoktur.
+
+## Native sahne paneli
+
+[Editör](src/editor/mod.rs) yalnız macOS ve `editor` özelliği birlikte seçildiğinde derlenir. [Mac paketleyicisi](scripts/package-macos.mjs) uygulama adı, paket kimliği ve [lisans bildirimlerini](scripts/mac/Editor-Licenses.txt) oyuncudan ayırır. [Panel](src/editor/panel.rs) kendi önizleme JPEG’lerini içerir. Bunlar örnek sahnelerin sabit görüntüleridir. Kısayollar ve düğmeler aynı motor durumunu okur. Girdi panelde başlarsa kameraya gitmez. Kamera komutu sahnedeki son yazılmış pozu geri çağırır ve gerekiyorsa geçmişi sıfırlar. Script, oyun nesneleri ve hava saati korunur.
+
+Panel sağ kenarda 256 mantıksal birim kullanır. Fiziksel piksel genişliği pencereden ayrılır. Motor tüm 3B geçişleri kalan alana uygun gerçek boyutta hesaplar. [Son renk geçişi](src/screen.rs) bu alanın dışına yazmaz. egui aynı yüzeye ikinci geçişte çizilir. Arayüz, TAA, pozlama, yansımalar ve bloom’a girmez. Ara renk kopyası gerekmez. Pencere boyutu veya panel görünürlüğü değişince görüntü kaynakları yeniden oluşturulur. Bu sırada tekil duraklama olabilir.
+
+Boş karelerde mevcut çizim tamponları kullanılır. Girdi, egui yenileme isteği, görünüm veya ayar değişikliği ve FPS göstergesinin güncellenmesi paneli yeniden hazırlar. Panel gizliyken bu geçiş atlanır. [GPU sayaçları](src/editor/timing.rs) yalnız açıkça istenen çevrimdışı testte çalışır. [Ölçüm koşulları ve sonuçlar](output/editor.md) uygulama kare süresi ile panelin izole maliyetini ayrı tutar.
 
 ## İlk kare ve model hazırlığı
 

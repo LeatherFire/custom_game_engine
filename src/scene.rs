@@ -24,7 +24,7 @@ pub struct Object {
     pub roughness: f32,
 }
 
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, PartialEq)]
 pub struct Camera {
     pub eye: Vec3,
     pub focus: Vec3,
@@ -66,6 +66,9 @@ pub struct Scene {
     pub world: World,
     ids: HashMap<u32, Entity>,
     pub camera: Camera,
+    // Viewer input moves the live camera, never the pose authored by the scene.
+    #[cfg(all(target_os = "macos", feature = "editor"))]
+    camera_home: Camera,
     pub sun: Vec3,
     pub power: f32,
     pub reset: bool,
@@ -80,6 +83,8 @@ impl Default for Scene {
             world: World::new(),
             ids: HashMap::new(),
             camera: Camera::default(),
+            #[cfg(all(target_os = "macos", feature = "editor"))]
+            camera_home: Camera::default(),
             sun: Vec3::new(-2.8, 3.3, 3.6).normalize(),
             power: 1.,
             reset: true,
@@ -120,12 +125,28 @@ impl Scene {
             metallic: 1.,
             roughness: 1.,
         },));
-        scene.camera = Camera {
+        scene.set_camera(Camera {
             eye: Vec3::new(1.6, 1.52, 4.9),
             focus: Vec3::new(0., 1.24, 0.),
             fov: 34.,
-        };
+        });
         scene
+    }
+    fn set_camera(&mut self, camera: Camera) {
+        self.dirty |= camera.focus != self.camera.focus;
+        self.camera = camera;
+        #[cfg(all(target_os = "macos", feature = "editor"))]
+        {
+            self.camera_home = camera;
+        }
+    }
+    #[cfg(all(target_os = "macos", feature = "editor"))]
+    pub fn reset_camera(&mut self) {
+        if self.camera != self.camera_home {
+            self.camera = self.camera_home;
+            // Treat this jump as a cut so TAA cannot blend the previous view.
+            self.reset = true;
+        }
     }
     pub fn apply(&mut self, mut packet: &[f32]) -> Result<(), String> {
         while !packet.is_empty() {
@@ -180,14 +201,11 @@ impl Scene {
                     self.sun = pos.try_normalize().unwrap_or(self.sun);
                     self.power = c[14];
                 }
-                6 => {
-                    self.dirty |= size != self.camera.focus;
-                    self.camera = Camera {
-                        eye: pos,
-                        focus: size,
-                        fov: c[14].clamp(5., 120.),
-                    };
-                }
+                6 => self.set_camera(Camera {
+                    eye: pos,
+                    focus: size,
+                    fov: c[14].clamp(5., 120.),
+                }),
                 7 => {
                     if let Some(entity) = self.ids.get(&id) {
                         let mut object = self.world.get::<&mut Object>(*entity).unwrap();
@@ -211,6 +229,35 @@ impl Scene {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[cfg(all(target_os = "macos", feature = "editor"))]
+    #[test]
+    fn viewer_reset_restores_the_current_scene_camera_only_after_a_move() {
+        let mut scene = Scene::sample();
+        let mut authored = [0.; 16];
+        authored[0] = 6.;
+        authored[2..8].copy_from_slice(&[1., 3., 4., 0., 1., 0.]);
+        authored[14] = 42.;
+        // Built-in lantern, a scripted camera, then a scene reload without a camera.
+        for packet in [&[][..], &authored, &[0.; 16]] {
+            scene.apply(packet).unwrap();
+            let pose = scene.camera;
+            let count = scene.world.len();
+            scene.reset = false;
+            scene.camera.orbit([83., 12., 70., 0.]);
+            assert_ne!(scene.camera.eye, pose.eye);
+            scene.reset_camera();
+            assert_eq!(scene.camera.eye, pose.eye);
+            assert_eq!(scene.camera.focus, pose.focus);
+            assert_eq!(scene.camera.fov, pose.fov);
+            assert_eq!(scene.world.len(), count);
+            assert!(scene.reset);
+            scene.reset = false;
+            scene.reset_camera();
+            assert!(!scene.reset);
+        }
+        assert_eq!(scene.camera.eye, Camera::default().eye);
+    }
     #[test]
     fn orbit_returns_to_the_same_view_and_stays_finite_at_the_poles() {
         let mut camera = Camera::default();

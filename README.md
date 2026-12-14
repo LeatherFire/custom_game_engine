@@ -6,11 +6,31 @@ Luma bir çalışma adı. Rust ve wgpu ile yazılan motor, aynı TypeScript oyun
 
 ## Kaldığımız yerden devam
 
-[Native editör için kütüphane karşılaştırması](roadmap/UI.md) · Önce Mac uygulamasında sahne paneli, ardından göl ve kıyı. Tarayıcı oyun hedefi olarak kalacak. UE5 ve M1 doğrulamalarını daha sonra ele alacağız.
+[Native sahne paneli](#luma-editor) hazır. Sıradaki konu göl ve kıyı. Tarayıcı oyun hedefi olarak kalacak. UE5 ve M1 doğrulamalarını daha sonra ele alacağız.
 
 [İş ağacını](roadmap/index.html) yerel klasörde tarayıcıyla açın. Her işin kabul koşuluna, ön koşullarına ve varsa kanıtlarına gidebilirsiniz. **Yeni sohbette devam** düğmesi, o anki sıraya göre bir metin hazırlar. Aynı klasörde `npm run roadmap:next` de çalışır. GitHub üzerinden [yazılı planı](ROADMAP.md) okuyabilirsiniz.
 
 İşleri [tek kayıtta](roadmap/plan.mjs) güncelleyin. `npm run roadmap` sayıları, ağacı ve devam metnini yeniler. `npm run check` kayıtların tutarlılığını, kanıt dosyalarının varlığını ve üretilen dosyaların güncelliğini denetler. Görsel kabul için ayrıca görüntüleri inceleyin.
+
+## Luma Editor
+
+Apple Silicon’da editörü geliştirme sırasında `npm run editor` ile açın. Kaydedilen TypeScript değişiklikleri sıcak yenilemeyle gelir. Belirli bir örneğe doğrudan geçmek için `npm run editor -- --scene nature` çalıştırabilirsiniz.
+
+Finder’dan tek başına açılabilen ayrı paketi oluşturmak için proje bağımlılıklarını kurduktan sonra çalıştırın.
+
+```sh
+npm run editor:app
+open "output/Luma Editor.app"
+```
+
+![Luma Editor ile orman sahnesi](output/editor-forest.png)
+
+- **Sahne** · Önizlemeye tıklayıp 14 görünüm arasından seçin. Ok düğmeleri sırayla ilerler. Listede Esc geri döner. Tuşla gezinmek için Tab ve Enter kullanın.
+- **Kamera** · Sürükleyin, sağ ve sol oklarla dönün, tekerlekle yaklaşın. **K** başlangıç kadrajına döner. Oyunun saati ilerlemeye devam eder.
+- **Atmosfer** · **W** rüzgârı, **F** hacimsel ve basit sis arasında geçişi, **C** dinamik bulutları ve sabit panoramayı kontrol eder.
+- **Panel** · Sağ üstteki simge veya **U** paneli gizler. Geri açmak için **U** kullanın. Alt satırda FPS, kare süresi ve 3B alanın gerçek piksel boyutu görünür.
+
+Bu sürüm sahne inceleme ve kontrol aracıdır. Nesne yerleştirme, geri alma ve dosyaya kaydetme UI03’te ele alınacak. Paket yerel imzalıdır. Apple noter onayı yoktur. [Küp ve küre](output/editor.png) · [Hız ve görüntü testleri](output/editor.md) · [Teknik karar](roadmap/UI.md)
 
 ## Mac uygulamasını oluşturma
 
@@ -26,7 +46,7 @@ open output/Luma.app
 
 ## Mac'te açma
 
-Derlemeden sonra **output/Luma.app** dosyasını Finder'da çift tıklayın. Paket kendi oyun kodunu, modellerini ve gökyüzünü içerir. Çalıştırmak için npm, internet veya tarayıcı gerekmez. Bu sürüm Apple Silicon için yerel olarak imzalandı. Apple noter onayı yoktur. Pencere, kamerayla gezebileceğiniz bir sahne oynatıcısıdır. Görsel düzenleyici henüz yok.
+Derlemeden sonra **output/Luma.app** dosyasını Finder'da çift tıklayın. Paket kendi oyun kodunu, modellerini ve gökyüzünü içerir. Çalıştırmak için npm, internet veya tarayıcı gerekmez. Bu sürüm Apple Silicon için yerel olarak imzalandı. Apple noter onayı yoktur. Bu paket sahne oynatıcısıdır. Editör araçları ayrı Luma Editor paketinde bulunur.
 
 | Tuş | Sahne ve 1080p görüntü | TypeScript kaynağı |
 |---|---|---|

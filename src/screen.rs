@@ -82,15 +82,15 @@ pub struct Screen {
     display: gpu::RenderPipeline,
 }
 
-fn fullscreen(
-    encoder: &mut gpu::CommandEncoder,
+fn fullscreen<'a>(
+    encoder: &'a mut gpu::CommandEncoder,
     timings: &mut Timings<'_>,
     stage: Stage,
     label: &'static str,
     pipeline: &gpu::RenderPipeline,
     inputs: &gpu::BindGroup,
     output: &TextureView,
-) {
+) -> gpu::RenderPass<'a> {
     let mut pass = encoder.begin_render_pass(&gpu::RenderPassDescriptor {
         label: Some(label),
         timestamp_writes: timings.render(stage),
@@ -107,7 +107,7 @@ fn fullscreen(
     });
     pass.set_pipeline(pipeline);
     pass.set_bind_group(0, inputs, &[]);
-    pass.draw(0..3, 0..1);
+    pass
 }
 
 impl Screen {
@@ -389,7 +389,8 @@ impl Screen {
             &self.indirect,
             &inputs.indirect[parity],
             &self.lit,
-        );
+        )
+        .draw(0..3, 0..1);
         // Glass sees the opaque scene including its AO and reflections.
         // Composite before TAA, exposure, bloom and focus.
         forward(encoder, timings, &self.lit);
@@ -401,7 +402,8 @@ impl Screen {
             &self.temporal,
             &inputs.temporal[parity],
             &dst.color,
-        );
+        )
+        .draw(0..3, 0..1);
         {
             let mut pass = encoder.begin_compute_pass(&gpu::ComputePassDescriptor {
                 label: Some("Auto exposure"),
@@ -422,7 +424,8 @@ impl Screen {
                 &self.near_bounds,
                 &dst.near_bounds,
                 &self.near_tiles,
-            );
+            )
+            .draw(0..3, 0..1);
             fullscreen(
                 encoder,
                 timings,
@@ -431,7 +434,8 @@ impl Screen {
                 &self.focus,
                 &dst.focus,
                 &self.lit,
-            );
+            )
+            .draw(0..3, 0..1);
             &self.focused
         } else {
             &dst.direct
@@ -444,7 +448,8 @@ impl Screen {
             &self.bright,
             &display.bright,
             &self.glow[0],
-        );
+        )
+        .draw(0..3, 0..1);
         for i in 0..2 {
             fullscreen(
                 encoder,
@@ -454,9 +459,10 @@ impl Screen {
                 &self.down,
                 &self.blur[i],
                 &self.glow[i + 1],
-            );
+            )
+            .draw(0..3, 0..1);
         }
-        fullscreen(
+        let mut pass = fullscreen(
             encoder,
             timings,
             Stage::Display,
@@ -465,6 +471,16 @@ impl Screen {
             &display.display,
             output,
         );
+        // The editor surface extends to the right of the native-resolution scene.
+        // Limit only the final pass. All histories and pixel coordinates stay 1:1.
+        #[cfg(all(target_os = "macos", feature = "editor"))]
+        {
+            let extent = hdr.texture().size();
+            if extent != output.texture().size() {
+                pass.set_viewport(0., 0., extent.width as f32, extent.height as f32, 0., 1.);
+            }
+        }
+        pass.draw(0..3, 0..1);
     }
 }
 

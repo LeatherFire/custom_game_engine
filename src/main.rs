@@ -1,5 +1,7 @@
 //! macOS Metal host and deterministic, offscreen image capture.
 //! Browsers enter the library through wasm-bindgen instead.
+#[cfg(all(feature = "editor", target_os = "macos"))]
+mod editor;
 #[cfg(not(target_os = "macos"))]
 fn main() {
     eprintln!("The native host requires macOS. Use npm run web for WebGPU.");
@@ -12,6 +14,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
 #[cfg(target_os = "macos")]
 mod native {
+    #[cfg(feature = "editor")]
+    use crate::editor::{self, Action, Editor};
     use luma_engine::{Engine, script::Script};
     use std::{
         path::{Path, PathBuf},
@@ -30,7 +34,7 @@ mod native {
     type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
     const USAGE: &str = "luma-engine [--scene main|car|architecture|nature|studio|studio-blue|chrome|sky|sunset|hall|atelier|atelier-detail|ridge] [--ssgi] [--ssr] [--static-sky] [--sky-time seconds] [--no-wind] [--no-lod] [--no-impostors] [--no-occlusion] [--simple-fog] [--dof] [--no-glass] [--model] [--capture image.png] [--bench|--bench-frames|--bench-sun|--bench-load|--bench-load-detail] [--profile|--profile-detail]";
     const TITLE: &str = "Luma · Metal";
-    const SCENES: [&str; 13] = [
+    pub(crate) const SCENES: [&str; 13] = [
         "main",
         "car",
         "architecture",
@@ -84,6 +88,8 @@ mod native {
         moving_sun: bool,
         profile: bool,
         profile_detail: bool,
+        #[cfg(feature = "editor")]
+        panel: bool,
     }
 
     impl Options {
@@ -142,6 +148,8 @@ mod native {
                 }
                 Some("--model") => options.model = true,
                 Some("--profile") => options.profile = true,
+                #[cfg(feature = "editor")]
+                Some("--panel") => options.panel = true,
                 Some("--profile-detail") => {
                     options.profile = true;
                     options.profile_detail = true;
@@ -172,6 +180,10 @@ mod native {
                 }
                 Some("--help" | "-h") => {
                     println!("{USAGE}");
+                    #[cfg(feature = "editor")]
+                    println!(
+                        "U toggles the scene panel, K resets the camera. --panel adds a Retina sidebar to --capture or --bench. Use --bench --panel --profile for separate panel timestamps."
+                    );
                     println!(
                         "--bench-frames prints the measured orbit in nanoseconds, in frame order, after timing ends."
                     );
@@ -197,6 +209,10 @@ mod native {
             && let Some(contents) = dir.parent()
         {
             std::env::set_current_dir(contents.join("Resources"))?;
+        }
+        #[cfg(feature = "editor")]
+        if options.panel && (options.bench_load || (!options.bench && options.capture.is_none())) {
+            return Err("--panel requires --capture or --bench".into());
         }
         if options.moving_sun && options.model {
             return Err("--bench-sun needs a TypeScript scene, not the built-in model".into());
@@ -247,6 +263,10 @@ mod native {
             let Some(live) = self.state.as_mut() else {
                 return;
             };
+            #[cfg(feature = "editor")]
+            if live.editor.event(&live.window, &event, live.input.dragging) {
+                return;
+            }
             match event {
                 WindowEvent::CloseRequested => events.exit(),
                 WindowEvent::Resized(size) => live.resize(size),
@@ -261,7 +281,11 @@ mod native {
                     let down = event.state.is_pressed();
                     if let PhysicalKey::Code(code) = event.physical_key {
                         match code {
-                            KeyCode::Escape if down => events.exit(),
+                            KeyCode::Escape if down && !event.repeat => events.exit(),
+                            #[cfg(feature = "editor")]
+                            KeyCode::KeyU if down && !event.repeat => live.action(Action::Hide),
+                            #[cfg(feature = "editor")]
+                            KeyCode::KeyK if down && !event.repeat => live.action(Action::Reset),
                             KeyCode::KeyW if down && !event.repeat => {
                                 live.engine.set_wind(!live.engine.wind());
                                 live.update_title(None);
@@ -316,18 +340,14 @@ mod native {
                                 live.engine.set_probe_gi(!live.engine.probe_gi());
                                 live.update_title(None);
                             }
-                            KeyCode::KeyM if down && !event.repeat => live.engine.toggle_model(),
+                            KeyCode::KeyM if down && !event.repeat => {
+                                live.engine.toggle_model();
+                                #[cfg(feature = "editor")]
+                                live.editor.selected(None);
+                            }
                             key if down && !event.repeat && KEYS.contains(&key) => {
                                 if let Some(slot) = KEYS.iter().position(|&k| k == key) {
-                                    match Script::with_scene(slot as u8) {
-                                        Ok(script) => {
-                                            live.script = script;
-                                            live.engine.set_model(false);
-                                            live.input = Input::default();
-                                            live.start = Instant::now();
-                                        }
-                                        Err(message) => eprintln!("Kept previous scene: {message}"),
-                                    }
+                                    live.select_scene(slot as u8);
                                 }
                             }
                             KeyCode::ArrowLeft => live.input.left = down,
@@ -392,6 +412,8 @@ mod native {
     }
 
     struct Live {
+        #[cfg(feature = "editor")]
+        editor: Editor,
         window: Arc<Window>,
         surface: wgpu::Surface<'static>,
         engine: Engine,
@@ -410,19 +432,32 @@ mod native {
     impl Live {
         fn new(events: &ActiveEventLoop, options: &Options) -> Result<Self> {
             let script = Script::with_scene(options.scene)?;
+            #[cfg(not(feature = "editor"))]
             let attrs = Window::default_attributes()
                 .with_title(TITLE)
                 .with_inner_size(PhysicalSize::new(1440, 900));
+            #[cfg(feature = "editor")]
+            let attrs = Window::default_attributes()
+                .with_title("Luma Editor")
+                .with_theme(Some(winit::window::Theme::Dark))
+                .with_inner_size(winit::dpi::LogicalSize::new(1216., 580.))
+                .with_min_inner_size(winit::dpi::LogicalSize::new(640., 380.));
             let window = Arc::new(events.create_window(attrs)?);
             let instance = instance();
             let surface = instance.create_surface(window.clone())?;
             let size = window.inner_size();
+            #[cfg(feature = "editor")]
+            let view_width = editor::viewport_width(size.width, window.scale_factor(), true);
+            #[cfg(not(feature = "editor"))]
+            let view_width = size.width.max(1);
             let mut engine = pollster::block_on(Engine::new(
                 &instance,
                 Some(&surface),
-                size.width.max(1),
+                view_width,
                 size.height.max(1),
             ))?;
+            #[cfg(feature = "editor")]
+            engine.configure_editor(&surface, size.width, size.height, view_width);
             options.apply(&mut engine);
             if options.profile {
                 options.start_profile(&mut engine);
@@ -430,6 +465,8 @@ mod native {
             let start = Instant::now();
             window.request_redraw();
             let live = Self {
+                #[cfg(feature = "editor")]
+                editor: Editor::new(&window, &engine, options.scene)?,
                 window,
                 surface,
                 engine,
@@ -448,9 +485,60 @@ mod native {
             Ok(live)
         }
 
+        fn select_scene(&mut self, slot: u8) {
+            match Script::with_scene(slot) {
+                Ok(script) => {
+                    self.script = script;
+                    self.engine.set_model(false);
+                    self.input = Input::default();
+                    self.start = Instant::now();
+                    #[cfg(feature = "editor")]
+                    {
+                        self.editor.selected(Some(slot));
+                    }
+                }
+                Err(message) => eprintln!("Kept previous scene: {message}"),
+            }
+        }
+
+        #[cfg(feature = "editor")]
+        fn action(&mut self, action: Action) {
+            match action {
+                Action::Select(idx) if idx == SCENES.len() => self.engine.set_model(true),
+                Action::Select(idx) => self.select_scene(idx as u8),
+                Action::Wind => self.engine.set_wind(!self.engine.wind()),
+                Action::Clouds => self.engine.set_dynamic_sky(!self.engine.dynamic_sky()),
+                Action::Fog => self
+                    .engine
+                    .set_volumetric_fog(!self.engine.volumetric_fog()),
+                Action::Reset => {
+                    self.input = Input::default();
+                    self.engine.reset_camera();
+                }
+                Action::Hide => {
+                    self.input = Input::default();
+                    self.editor.toggle(&self.window);
+                    self.resize(self.window.inner_size());
+                }
+            }
+            self.update_title(None);
+        }
+
         fn resize(&mut self, size: PhysicalSize<u32>) {
             self.drawable = size.width > 0 && size.height > 0;
             if self.drawable {
+                #[cfg(feature = "editor")]
+                self.engine.configure_editor(
+                    &self.surface,
+                    size.width,
+                    size.height,
+                    editor::viewport_width(
+                        size.width,
+                        self.window.scale_factor(),
+                        self.editor.visible,
+                    ),
+                );
+                #[cfg(not(feature = "editor"))]
                 self.engine
                     .configure(&self.surface, size.width, size.height);
                 self.window.request_redraw();
@@ -480,6 +568,19 @@ mod native {
                 self.window.set_title(&title);
                 return;
             }
+            #[cfg(feature = "editor")]
+            {
+                self.window.set_title(if self.editor.visible {
+                    "Luma Editor"
+                } else {
+                    "Luma Editor   ·   U   Paneli göster"
+                });
+            }
+            #[cfg(not(feature = "editor"))]
+            self.player_title(width, &rate);
+        }
+        #[cfg(not(feature = "editor"))]
+        fn player_title(&self, width: f64, rate: &str) {
             let scenes = if width >= 1400. {
                 "1 Küp  2 Otomobil  3 Avlu  4 Orman  5/6 Işık  7 Krom  8 Gökyüzü  9 Gün batımı  0 Işık galerisi  T Cam atölyesi  Y Yakın plan  P Çam sırtı  M Fener"
             } else if width >= 1080. {
@@ -554,7 +655,8 @@ mod native {
                 Err(e) => return Err(e.into()),
             };
             let now = Instant::now();
-            let dt = (now - self.previous).as_secs_f32().min(0.1);
+            let elapsed = now - self.previous;
+            let dt = elapsed.as_secs_f32().min(0.1);
             self.previous = now;
             let input = self.input.take(dt);
             let packet = match self
@@ -576,8 +678,16 @@ mod native {
             };
             let view = frame.texture.create_view(&Default::default());
             self.engine.render(&view, &packet, input, dt)?;
+            #[cfg(feature = "editor")]
+            let action = self
+                .editor
+                .draw(&self.window, &self.engine, &view, elapsed)?;
             self.window.pre_present_notify();
             frame.present();
+            #[cfg(feature = "editor")]
+            if let Some(action) = action {
+                self.action(action);
+            }
             self.frames += 1;
             let elapsed = self.stats_start.elapsed().as_secs_f32();
             if elapsed >= 1. {
@@ -604,6 +714,21 @@ mod native {
         let mut engine =
             pollster::block_on(Engine::new(&instance(), None, size.width, size.height))?;
         options.apply(&mut engine);
+        #[cfg(feature = "editor")]
+        let mut preview = options
+            .panel
+            .then(|| editor::Preview::new(&engine, options.scene, options.profile))
+            .transpose()?;
+        #[cfg(feature = "editor")]
+        let size = wgpu::Extent3d {
+            width: size.width
+                + if options.panel {
+                    editor::EXTRA_WIDTH
+                } else {
+                    0
+                },
+            ..size
+        };
         let output = engine.device.create_texture(&wgpu::TextureDescriptor {
             label: Some("Offscreen RGBA"),
             size,
@@ -626,11 +751,18 @@ mod native {
             }
             let packet = script.frame(DT, i as f32 * DT, [0.; 4])?;
             engine.render(&view, &packet, [0.; 4], DT)?;
+            #[cfg(feature = "editor")]
+            if let Some(panel) = &mut preview {
+                panel.paint(&engine, &view, false)?;
+                // Give the offscreen rate meter completed frames, not just
+                // command submission speed. The live loop never waits here.
+                engine.device.poll(wgpu::PollType::Wait)?;
+            }
         }
         engine.device.poll(wgpu::PollType::Wait)?;
         if let Some(path) = &options.capture {
             save_png(&engine, &output, path)?;
-            println!("Saved 1920×1080 to {}", path.display());
+            println!("Saved {}×{} to {}", size.width, size.height, path.display());
         }
         if options.bench {
             if options.profile {
@@ -657,8 +789,17 @@ mod native {
                     packet.extend_from_slice(&sun);
                 }
                 engine.render(&view, &packet, input, DT)?;
+                #[cfg(feature = "editor")]
+                let ui_cpu = preview
+                    .as_mut()
+                    .map(|p| p.paint(&engine, &view, true))
+                    .transpose()?;
                 engine.device.poll(wgpu::PollType::Wait)?;
                 *ms = start.elapsed().as_secs_f64() * 1000.;
+                #[cfg(feature = "editor")]
+                if let (Some(panel), Some(cpu)) = (&mut preview, ui_cpu) {
+                    panel.sample(&engine, cpu)?;
+                }
                 for ((drawn, full), (n, original)) in
                     plants.iter_mut().zip(engine.vegetation_triangles())
                 {
@@ -677,6 +818,11 @@ mod native {
                 // uses the original orbit order, before the percentile sort.
                 let ns = samples.map(|ms| ((ms * 1e6).round() as u64).to_string());
                 println!("frames_ns\t{}", ns.join(","));
+            }
+            #[cfg(feature = "editor")]
+            if let Some(panel) = &preview {
+                println!("Editor panel · 512×1080 · 2x");
+                panel.report();
             }
             samples.sort_unstable_by(f64::total_cmp);
             let mean = samples.iter().sum::<f64>() / SAMPLES as f64;
