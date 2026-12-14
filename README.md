@@ -341,6 +341,12 @@ Aşağıdaki başlangıç ölçümleri Reversed-Z ve ilk kamera düzeltmeleri ek
 
 #### Gölge haritaları
 
+[Rüzgârlı ormanda önceki ve yeni görüntüyü karşılaştırın](http://127.0.0.1:5173/compare/?scene=nature&mode=wind&view=wipe) · [Ölçüm koşulları ve sonuçlar](output/wind-shadows/results.txt)
+
+Motor, güneşin yönüne ve dalların esneme payına bakarak görüntüye gölge düşüremeyen nesneleri ayıklar. Kamera dışında kalan bir ağacın gölgesi patikaya uzanıyorsa ağaç gölge çiziminde kalır. Yaprakların alfa eşiği, gölge çözünürlüğü ve güncelleme sıklığı aynı kaldı.
+
+WebGPU'da 32 karelik orman turunda uzak katmana gönderilen maskeli üçgen sayısı %66,45 azaldı. M3 Pro'da iki sürümle ikişer 1080p Metal turunda ortalama kare süresi 23,73 ms'den 22,28 ms'ye indi. Bu ölçümde hız 42,1 FPS'den 44,9 FPS'ye çıktı. Sonuçlar kamera açısına ve sahneye bağlıdır.
+
 Güneş dönerken motor artık yakın gölge haritasının karşıladığı bazı nesneleri orta haritaya tekrar çizmez. Basit sis veya yansıma için gerekirse eksik bölgeyi tamamlar. Güneşin yalnız parlaklığını değiştirmek gölge haritalarını yenilemez.
 
 [Orman kontrolünde](output/shadow-work.txt) güneşin döndüğü 22 kare boyunca gölge çizimine %11,45 daha az üçgen gönderildi. Duruşta yansıma için yapılan ek çizim dahil edildiğinde azalma %10,88 oldu. Metal'de tamamlanan orta haritanın 4.194.304 derinlik değeri baştan çizilen haritayla aynıydı. Bu ölçümlerden FPS artışı hesaplanamaz.

@@ -11,6 +11,8 @@ use glam::{Mat4, Vec3, Vec4};
 use std::ops::Range;
 use wgpu::{BindingResource as R, *};
 
+mod receivers;
+
 #[repr(C)]
 #[derive(Clone, Copy, Pod, Zeroable)]
 pub(crate) struct Frame {
@@ -95,6 +97,7 @@ pub struct Renderer {
     pub wind: bool,
     previous_weather: f64,
     windy_cascades: [bool; 3],
+    view_limited: [bool; 3],
     background: BindGroup,
     screen: Screen,
     prev: Camera,
@@ -442,6 +445,7 @@ impl Renderer {
             wind: true,
             previous_weather: 0.,
             windy_cascades: [false; 3],
+            view_limited: [false; 3],
             background,
             screen: Screen::new(device, width, height, format),
             prev: Camera::default(),
@@ -640,17 +644,33 @@ impl Renderer {
         );
         // Only refresh sun maps containing moving casters. Keep indirect
         // lighting, overhead AO and local reflection geometry at rest.
-        if self.wind && weather != self.previous_weather {
-            for (i, &moving) in self.windy_cascades.iter().enumerate() {
-                if moving {
-                    updates[i] = if i == 0 || (i == 1 && needs_center) {
-                        ShadowUpdate::Full
-                    } else {
-                        ShadowUpdate::Outer
-                    };
-                }
+        let advancing = self.wind && weather != self.previous_weather;
+        let mut limit_to_view = [false; 3];
+        for (i, &moving) in self.windy_cascades.iter().enumerate() {
+            // Never carry a partial map over to another camera, light
+            // consumer or paused tick. Restore it once if the wind stops.
+            if self.view_limited[i] || (advancing && moving) {
+                updates[i] = if i == 0 || (i == 1 && needs_center) {
+                    ShadowUpdate::Full
+                } else {
+                    ShadowUpdate::Outer
+                };
+                // Reflection faces look in every direction. Simple fog can
+                // clamp samples to the map edge. Probes use near and middle,
+                // and the analytic floor reflection reads near off screen.
+                limit_to_view[i] = advancing
+                    && moving
+                    && !geometry_changed
+                    && !capture_reflections
+                    && self.fog.active
+                    && (i == 2 || !capture_gi)
+                    && (i != 0 || frame.ground.w <= -9000.);
             }
         }
+        let receivers = limit_to_view
+            .contains(&true)
+            .then(|| receivers::Receivers::new(frame.inverse, camera.eye, scene.sun));
+        self.view_limited = [false; 3];
         self.previous_weather = weather;
         if updates[1] != ShadowUpdate::Reuse {
             self.middle_incomplete = false;
@@ -713,14 +733,36 @@ impl Renderer {
                     Vec3::ZERO
                 };
                 let (min, max) = (mesh.min - pad, mesh.max + pad);
-                if i > 0 && forward(mesh) || !visible(vp * item.model, min, max) {
+                let clip_from_local = vp * item.model;
+                if i > 0 && forward(mesh) || !visible(clip_from_local, min, max) {
+                    continue;
+                }
+                // Test the union on each light axis, never discard individual
+                // bands. A long branch can cross from one band into another.
+                let tree = if (1..=3).contains(&i) && item.tint.w > 0. {
+                    mesh.tree_bounds.as_deref()
+                } else {
+                    None
+                };
+                if let Some(bounds) = tree
+                    && (0..2).any(|axis| {
+                        let (lo, hi) = bounds.span(clip_from_local.row(axis));
+                        lo > 1. || hi < -1.
+                    })
+                {
                     continue;
                 }
                 if i == 2 || i == 3 {
                     let update = updates[i - 1];
                     if update != ShadowUpdate::Full {
                         let inner = frame.shadows[i - 2] * item.model;
-                        let inside = inside_shadow_core(inner, min, max);
+                        let inside = inside_shadow_core(inner, min, max)
+                            || tree.is_some_and(|bounds| {
+                                (0..2).all(|axis| {
+                                    let (lo, hi) = bounds.span(inner.row(axis));
+                                    lo > -SHADOW_CORE && hi < SHADOW_CORE
+                                })
+                            });
                         if update == ShadowUpdate::Outer && inside {
                             self.middle_incomplete |= i == 2;
                             continue;
@@ -730,8 +772,17 @@ impl Renderer {
                         }
                     }
                 }
-                if (1..=3).contains(&i) && item.tint.w != 0. {
-                    self.windy_cascades[i - 1] = true;
+                if (1..=3).contains(&i) {
+                    // Count moving casters before rejecting them. They may
+                    // cast into the view on a later frame.
+                    self.windy_cascades[i - 1] |= item.tint.w != 0.;
+                    if limit_to_view[i - 1]
+                        && let Some(area) = &receivers
+                        && !area.overlaps(i - 1, item.model, min, max, tree)
+                    {
+                        self.view_limited[i - 1] = true;
+                        continue;
+                    }
                 }
                 let start = instances.len() as u32;
                 instances.push(item);

@@ -158,3 +158,31 @@ fn wind_resumes_after_filling_a_static_center() -> Result<(), Box<dyn std::error
     assert_eq!(engine.renderer.windy_cascades, [false; 3]);
     Ok(())
 }
+
+#[test]
+#[ignore = "requires Metal and npm run build"]
+fn paused_wind_restores_shadows_outside_the_previous_view() -> Result<(), Box<dyn std::error::Error>>
+{
+    let (mut engine, view) = target()?;
+    engine.set_dynamic_sky(false);
+    engine.set_probe_gi(false);
+    engine.set_local_reflections(false);
+    let dt = 1. / 60.;
+    let scene = Script::with_scene(3)?.frame(dt, 0., [0.; 4])?;
+    engine.render(&view, &scene, [0.; 4], dt)?;
+    engine.render(&view, &[], [0.; 4], 0.)?;
+    assert_eq!(engine.renderer.view_limited, [true; 3]);
+    let partial = read_middle(&engine)?;
+    // A stationary weather clock would normally leave shadow depths cached.
+    engine.render(&view, &[], [0., 0., 0., std::f32::consts::PI], 0.)?;
+    assert_eq!(engine.renderer.view_limited, [false; 3]);
+    let restored = read_middle(&engine)?;
+    assert!(partial != restored, "no offscreen shadow work was removed");
+    engine.game.dirty = true;
+    engine.render(&view, &[], [0.; 4], 0.)?;
+    assert!(
+        restored == read_middle(&engine)?,
+        "stale depths after a camera turn"
+    );
+    Ok(())
+}

@@ -256,9 +256,11 @@ test('development routes resolve only from the declared static roots', async () 
       assert.ok(isGalleryFile(`${prefix}${id}.png`))
     }
   }
-  for (const file of ['opaque/atelier.png', 'dof/atelier-detail.png']) {
+  for (const file of ['opaque/atelier.png', 'dof/atelier-detail.png',
+    'wind-shadows/previous.png', 'wind-shadows/current.png']) {
     assert.ok(isGalleryFile(file))
   }
+  assert.ok(!isGalleryFile('wind-shadows/other.png'))
   assert.ok(!isGalleryFile('simple/atelier-detail.png'))
   assert.ok(!isGalleryFile('opaque/atelier-detail.png'))
   await assert.rejects(resource('/compare/opaque/hall.png'), /Invalid gallery path/)

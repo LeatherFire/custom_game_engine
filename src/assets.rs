@@ -38,6 +38,7 @@ pub struct Geometry {
     pub thin_foliage: bool,
     pub plant: Option<(crate::wind::Plant, f32)>,
     pub wind_padding: glam::Vec3,
+    pub tree_bounds: Option<Box<crate::wind::TreeBounds>>,
     pub min: glam::Vec3,
     pub max: glam::Vec3,
 }
@@ -162,12 +163,16 @@ impl Assets {
                 meshes
             }
         };
+        let plant = match shape {
+            Shape::Model(path) => crate::wind::Plant::named(path),
+            _ => None,
+        };
+        let tree = plant == Some(crate::wind::Plant::Tree);
         let mut uploaded = meshes
             .into_iter()
-            .map(|m| upload(m, device, queue, pipeline))
+            .map(|m| upload(m, device, queue, pipeline, tree))
             .collect::<Result<Vec<_>, String>>()?;
-        if let Shape::Model(path) = shape
-            && let Some(kind) = crate::wind::Plant::named(path)
+        if let Some(kind) = plant
             && uploaded
                 .iter()
                 .any(|mesh| mesh.thin_foliage && !mesh.transmissive)
@@ -196,6 +201,7 @@ fn upload(
     device: &Device,
     queue: &Queue,
     pipeline: &Pipelines,
+    tree: bool,
 ) -> Result<Geometry, String> {
     if mesh.vertices.is_empty() || mesh.indices.is_empty() {
         return Err("Cannot upload an empty mesh".into());
@@ -393,6 +399,8 @@ fn upload(
         glossy_coat,
         plant: None,
         wind_padding: glam::Vec3::ZERO,
+        tree_bounds: tree
+            .then(|| Box::new(crate::wind::TreeBounds::new(&mesh.vertices, min.y, max.y))),
         // The material shader clamps thin leaf roughness to at least 0.62.
         thin_foliage: m.alpha_cutoff >= 0.
             && m.double_sided

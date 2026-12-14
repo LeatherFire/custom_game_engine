@@ -1,0 +1,86 @@
+Luma • Rüzgârda gölge maliyeti • 14 Aralık 2026
+Önceki sürüm 810397e. Aynı TypeScript ormanı, varlıklar, ışık, rüzgâr ve görüntü ayarları.
+Üç güneş haritası da 2048 × 2048. Alfa eşiği, gölge filtreleri ve hareket sıklığı aynı.
+
+1. Metal • Apple M3 Pro • 1920 × 1080
+
+Önceki ve yeni sürümde ayrı ayrı, proje kökünden çalıştırın.
+npm run build
+cargo run --release --locked -- --scene nature --bench --capture orman.png
+
+İki sürüm sırayla aynı kamera turunu tamamladı. 32 ısınma karesi ardından 180 kare.
+Her karede GPU beklendi. Sabit sahne güneşi, dinamik gökyüzü, hacimsel sis, DDGI ve
+yerel yansımalar açık. Pil %24, adaptör bağlı. Arka plan yükü denetlenmedi.
+
+Sıra             Ortalama ms     p95 ms     FPS
+Önce                  23,57       26,27    42,4
+Sonra                 22,36       25,00    44,7
+Sonra                 22,19       25,31    45,1
+Önce                  23,89       26,66    41,9
+
+İki turun ortalama kare süresi 23,73 → 22,275 ms. Azalma %6,13.
+Bu sürelerden hesaplanan hız 42,1 → 44,9 FPS. M1 ölçümü yok.
+Metal görüntüleri previous.png ve current.png. 32. karede mutlak RGB farkı
+ortalama 0,00019 / 255 ve tek kanalda en fazla 4 / 255.
+
+2. Metal • Güneş gölge geçişlerinin ayrı ölçümü
+
+Geçici ölçüm derlemesinde sabit başlangıç kamerasıyla 25. karenin mevcut ışık,
+örnek tamponları ve çizim listeleri kullanıldı. Her katman kendi derinlik hedefine
+16 kez çizildi. Katman sırası önce yakın → uzak, sonra uzak → yakın.
+Komut tamponunun gönderilmesiyle GPU beklemesinin bitişi arasındaki süre 16'ya
+bölündü. İki ölçümün ortalamaları. Komut kaydı hariç. Bunlar ayrı iş yükleri,
+normal bir karenin içindeki GPU zaman damgaları değil.
+
+Katman      Önce ms   Sonra ms   Tüm üçgenler, önce → sonra   Maskeli, önce → sonra
+Yakın         2,278      2,141     1.682.274 → 1.432.095        1.156.145 →   973.586
+Orta          2,495      1,785     3.601.774 → 2.716.898        1.520.418 → 1.142.055
+Uzak          0,958      0,637     1.157.986 →   516.646          493.920 →   171.360
+Toplam        5,731      4,563
+
+3. WebGPU • Chrome • 640 × 360 • 32 kare
+
+?scene=nature&capture=1 ile başlangıç kamerası. İkinci koşuda her kare k=0..31
+için kamera komutu eklendi. a = 5,8 + 2πk/32. Konum (4,85 sin a, 1,22, 4,85 cos a),
+hedef (0, 0,93, 0), dikey görüş açısı 42 derece. Güneş yönü sabit.
+Yükleme kareleri hariç. "Sun cascade" geçişlerinde drawIndexed çağrılarındaki
+indis sayısı × örnek sayısı / 3 toplandı. İkinci çizim hattı alfa maskeli bitkiler.
+Üstten ortam kapanması haritası üçgen toplamına dahil edilmedi.
+
+Kamera    Katman     Tüm üçgenler, önce → sonra    Maskeli üçgenler, önce → sonra
+Sabit     Yakın        53.832.768 → 46.080.858        36.996.640 → 31.398.910
+          Orta        116.549.976 → 89.914.236        49.797.054 → 38.385.684
+          Uzak         37.055.552 → 17.636.852        15.805.440 →  6.017.760
+Tur       Yakın        53.832.768 → 41.627.964        36.996.640 → 28.311.359
+          Orta        116.549.976 → 56.718.268        49.797.054 → 25.286.121
+          Uzak         37.055.552 → 14.529.223        15.805.440 →  5.302.080
+
+Sabit kamerada tüm güneş gölgesi üçgenleri %25,94, turda %45,59 azaldı.
+Turda uzak maskeli üçgenlerde azalma %66,45. Bu oranlar çizim yükünü ölçer.
+Rüzgârla her iki sürümde de 96 güneş ve 1 ortam kapanması geçişi gerçekleşti.
+&wind=off ile iki sürümde de yalnız ilk karede 4 geçiş ve 6.830.067 güneş üçgeni.
+Son karede ortalama mutlak RGB farkı sabit kamerada 0,00326, turda 0,00032 ve
+rüzgârsız sahnede 0,00028 / 255. Konsolda hata veya uyarı görülmedi.
+
+4. Metal • 144 karede hareket kontrolü • 640 × 360
+
+Her grup 32 ısınma karesinden sonra aynı yörüngeyi 48 adımda izledi.
+Saat 0, 1,5 ve 3 saniyeden başlatıldı. Zaman adımı 1/60 saniye.
+Hareketli güneşte b = −0,66 + 0,018k ve yön (sin b, 0,72, cos b).
+Doğal çizim farkını görmek için önceki sürüm ikinci kez de çalıştırıldı.
+
+                                        Ortalama mutlak RGB farkı / 255
+Grup                                Önce → tekrar     Önce → sonra    En farklı kare*
+Sabit güneş, dinamik gök, hacimli sis    0,0004127        0,0005145       0,0049291
+Dönen güneş, sabit gök, hacimli sis      0,0001300        0,0001479       0,0017332
+Dönen güneş, dinamik gök, basit sis      0,0002615        0,0002178       0,0017708
+
+* Önce ve sonra arasındaki en yüksek kare ortalaması. Tek kanal farkı 26'ya
+ulaştı. Eski sürümün tekrarında da aynı karede en yüksek fark 26 idi.
+33.177.600 pikselin 314'ünde en az bir kanalda fark 3'ü geçti. Eski sürümün
+tekrarında bu sayı 300 idi. Tüm piksellerin eşit olduğu iddia edilmiyor.
+
+Duraklama ve kamera dönüşü için tekrar çalıştırılabilir Metal kontrolü
+cargo test --release --locked --lib paused_wind_restores_shadows -- --ignored
+Rüzgâr durunca kamera 180 derece çevrildi. Orta katmandaki 2048 × 2048 derinlik
+değeri aynı anda yeniden çizilmiş referansla birebir eşleşti.

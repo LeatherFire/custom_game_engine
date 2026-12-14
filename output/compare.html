@@ -185,6 +185,7 @@
       options.control = 'Aynı deney · Sadece SSGI'
     }
     if (notes) options.before ??= modes.before
+    if (scene === 'nature') options.wind = 'Rüzgârda gölge maliyeti'
     if (lightingNotes[scene]) options.lighting = 'Işık, gölge ve yansımalar'
     if (scene === 'main') Object.assign(options,{three:modes.three,lit:modes.lit})
     if (external) options.ue = 'UE5 ve Luma'
@@ -203,6 +204,8 @@
     get('aside').hidden = scene !== 'car'
     const current = ['Luma · Metal',native+'.png']
     const pairs = {
+      wind: [['Önceki gölgeler','wind-shadows/previous.png'],['Güncel gölgeler','wind-shadows/current.png'],
+        'Rüzgâr iki görüntüde de açık. Aynı andaki ince yapraklara ve patikadaki gölgelere bakın. M3 Pro’da 1080p kamera turunda ortalama kare süresi 23,73 ms’den 22,28 ms’ye indi.'],
       lighting: [['Önceki aydınlatma','light-before/'+current[1]],['Güncel aydınlatma',current[1]],
         'Kamera, model ve güneş sabit. '+lightingNotes[scene]],
       glass: [['Opak cam','opaque/atelier.png'],['Saydam cam',current[1]],

@@ -83,6 +83,14 @@ Rust, bulutlarla aynı saatten ve kökün dünya konumundan esintiyi hesaplar. D
 
 [Çizici](src/renderer.rs) zaman değiştiğinde hareketli bitki içeren güneş gölge kademelerini yeniden çizer. Yalnız eksik merkez tamamlanırsa dış bölgedeki hareketli nesneleri hatırlar. Üstten ortam kapanması, DDGI ve yerel yansıma kayıtlarında bitkilerin sabit geometrisini korur. Bu nedenle özellikle ekran dışında kalan bitkilerin yansıması hareketi birebir izlemeyebilir.
 
+### Rüzgârda gölge çizimini azaltma
+
+[Kamera sınırları](src/renderer/receivers.rs) göz noktasını ve o karenin titreşim örneğini içeren görüş hacminin dört uzak köşesini kullanır. Güneşe dik bir eksende ağacın ve gölgesinin izdüşümü aynıdır. Motor dört eksenin her birinde görüş hacminin aralığını hesaplar. Normal kayması, gölge filtresi, engel araması ve doğrusal örnekleme için pay bırakır. Tek bir eksende bile iki aralık ayrılıyorsa nesnenin gölgesi görünür yüzeylere veya kameranın gördüğü sise ulaşamaz.
+
+[Ağaç sınırları](src/wind.rs) her parçanın köşelerini yükleme sırasında dört yükseklik aralığına ayırır. Her aralıkta en geniş dal ve rüzgârın azami etkisi hesaba katılır. Test bütün aralıkları kapsar. Böylece iki farklı yükseklikten geçen bir dal kopmaz. Çizilen parçaların özgün üçgenleri ve dokuları korunur.
+
+[Güncelleme kararı](src/renderer.rs) her güneş haritası için ayrıdır. Yalnızca rüzgârla yeniden çizilecek haritalar kameraya göre daraltılır. Yansıma çekimlerinde ve basit siste daraltma uygulanmaz. DDGI yüzey ışığı güncellenirken yakın ve orta katman, yerleşik zemin yansıması için yakın katman korunur. Görüşe göre daraltılan katman sonraki karede tekrar hesaplanır. Zaman durursa önbelleğe alınmadan önce eksiksiz çizilir. [Metal testi](src/renderer/shadow_test.rs) kamera 180 derece döndüğünde derinlik değerlerini karşılaştırır.
+
 ## Yoğun bitki örtüsü
 
 [Yüzey ışığı](src/shaders/lighting.wgsl) çift yüzlü, verniksiz, metal oranı düşük ve alfa maskeli ince yüzeyleri yaprak gibi ele alır. Kırılma kullanan cam ayrı kalır. Malzemenin gerçek kalınlığı bilinmediği için geçirgenlik yaklaşık hesaplanır. Rengin doygunluğu ve yüzeyin yansıttığı pay, her kanalın geçireceği ışığı sınırlar. Güneşe doğru bakıldığında ışık geçirgenliği geniş bir açı içinde artar. Normal gözlemciden uzaklaştıkça parlak yansıma azalır. Yaprağın alt yüzüne sızan dağınık ışık, mevcut ortam ışığından tahmin edilir. Güneş görünürlüğü ve bulut hesabı iki yüz için ortaktır. Bu yaklaşım kesik dokulu bir çiti de ince yüzey sayabilir.

@@ -65,12 +65,53 @@ impl Plant {
     // Conservative bounds of both rotations in geometry.wgsl, independent
     // of time. Wind must not make an object pop at a frustum or cascade edge.
     pub fn padding(self, min: Vec3, max: Vec3) -> Vec3 {
+        self.sweep(min.abs().max(max.abs()).xz().length(), max.y)
+    }
+
+    fn sweep(self, radius: f32, top: f32) -> Vec3 {
         let (strength, _, detail) = self.response();
         let tilt = strength + 1.5 * detail;
-        let radius = min.abs().max(max.abs()).xz().length();
-        let lateral = tilt * (max.y.max(0.) + 0.5 * tilt * radius);
-        let vertical = tilt * (radius + 0.5 * tilt * max.y.max(0.));
+        let lateral = tilt * (top.max(0.) + 0.5 * tilt * radius);
+        let vertical = tilt * (radius + 0.5 * tilt * top.max(0.));
         Vec3::new(lateral, vertical, lateral)
+    }
+}
+
+/// Four vertical bands per tree part, covering trunk and tapered crowns.
+/// The convex hull of all bands covers triangles crossing band boundaries.
+pub struct TreeBounds {
+    center: Vec4,
+    half_height: Vec4,
+    radius: Vec4,
+}
+
+impl TreeBounds {
+    pub fn new(vertices: &[crate::mesh::Vertex], bottom: f32, top: f32) -> Self {
+        let step = ((top - bottom) * 0.25).max(1e-6);
+        let mut radius = Vec4::ZERO;
+        for v in vertices {
+            let p = Vec3::from(v.position);
+            let i = (((p.y - bottom) / step) as usize).min(3);
+            radius[i] = radius[i].max(p.xz().length());
+        }
+        let center = Vec4::splat(bottom) + Vec4::new(0.5, 1.5, 2.5, 3.5) * step;
+        let mut half_height = Vec4::splat(step * 0.5);
+        for i in 0..4 {
+            let pad = Plant::Tree.sweep(radius[i], center[i] + half_height[i]);
+            radius[i] += pad.x + 1e-4;
+            half_height[i] += pad.y + 1e-4;
+        }
+        Self {
+            center,
+            half_height,
+            radius,
+        }
+    }
+
+    pub fn span(&self, axis: Vec4) -> (f32, f32) {
+        let mid = self.center * axis.y + Vec4::splat(axis.w);
+        let extent = self.half_height * axis.y.abs() + self.radius * axis.xz().length();
+        ((mid - extent).min_element(), (mid + extent).max_element())
     }
 }
 
@@ -84,6 +125,33 @@ mod tests {
         assert_eq!(Plant::named("assets/Grass_02.gltf"), Some(Plant::Blade));
         assert_eq!(Plant::named("assets/fern.glb"), Some(Plant::Frond));
         assert_eq!(Plant::named("assets/forest/fence.glb"), None);
+    }
+
+    #[test]
+    fn tapered_bounds_cover_wind_and_triangles_between_bands() {
+        use bytemuck::Zeroable;
+        let points = [
+            Vec3::new(-2., 0., 0.),
+            Vec3::new(0., 2., 1.),
+            Vec3::new(0.1, 8., -0.2),
+        ];
+        let vertices = points.map(|p| crate::mesh::Vertex {
+            position: p.to_array(),
+            ..crate::mesh::Vertex::zeroed()
+        });
+        let bounds = TreeBounds::new(&vertices, 0., 8.);
+        let axis = Vec4::new(1., 0.5, 0., -2.);
+        let (lo, hi) = bounds.span(axis);
+        // A box would reach 4. The sloped plane misses the narrower tip.
+        assert!(hi < 3.);
+        for p in points {
+            let pad = Plant::Tree.sweep(p.xz().length(), p.y);
+            for sign in [-1., 1.] {
+                let value = axis.dot((p + sign * pad).extend(1.));
+                assert!((lo..=hi).contains(&value));
+            }
+        }
+        assert!(lo < 0. && hi > 0.);
     }
 
     #[test]
