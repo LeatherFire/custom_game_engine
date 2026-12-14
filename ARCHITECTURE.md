@@ -156,9 +156,17 @@ Güneşe doğru uzayan görüş hacmini sınırlayan yan düzlemler, özellikle 
 
 [Grup sınırları](src/renderer/tree_ranges.rs) saydam karışım veya kırılma kullanmayan ve özgün modelde en az 1.024 üçgen içeren ağaç parçalarında tutulur. Her farklı LOD indis dizisi için en fazla sekiz ardışık grubun tüm köşeleri, en geniş rüzgâr hareketi ve 0,001 yerel birimlik pay saklanır. Ana kamera ve güneş kademeleri kendi görüşlerinde ilk olası gruptan sonuncuya kadar tek aralık çizer. En uzak güneş haritası güncellenirken ortadaki kademenin güvenli iç bölgesi de elenebilir. Sonradan merkezi tamamlanabilen orta haritada bu kısaltma yapılmaz.
 
-Kamera renk ve derinlik eşitliğinde sırayı korur. Yalnız komşu ve aynı aralığa sahip örnekler birleşir. Derinlik yazan güneş geçişinde farklı ağaçların aynı aralıkları sıralanıp topluca gönderilebilir. Ek bir görüş kesimi 1.536 üçgen veya daha az kazandırıyorsa çizimi bölmeyiz. Tamamen elenen aralıklar ve gövdenin örttüğü gruplar bu sınırdan bağımsızdır. `--no-lod` özgün geometriyi seçer, görüş denetimi sürer. Bitki sayacındaki payda nesne elemesinden sonraki tam geometridir. Sürümleri karşılaştırırken doğrudan gönderilen üçgenleri kullanırız.
+Kamera ilk çizim listesinde komşu ve aynı aralığa sahip örnekleri birleştirir. Eşit derinlikte ilk görünen yüzeyin rengini korumak için kesişebilen ağaçların sırası sabit kalır. Derinlik yazan güneş geçişinde farklı ağaçların aynı aralıkları sıralanıp topluca gönderilebilir. Ek bir görüş kesimi 1.536 üçgen veya daha az kazandırıyorsa çizimi bölmeyiz. Tamamen elenen aralıklar ve gövdenin örttüğü gruplar bu sınırdan bağımsızdır. `--no-lod` özgün geometriyi seçer, görüş denetimi sürer. Bitki sayacındaki payda nesne elemesinden sonraki tam geometridir. Sürümleri karşılaştırırken doğrudan gönderilen üçgenleri kullanırız.
 
 [Mevcut gölge filtresinde](src/shaders/lighting.wgsl) 12 engelleyici ve 8 veya 20 karşılaştırma örneğini dörderli okuyoruz. Güneş haritasının çizimi, sapma payı, dağılım ve örnek sırası aynı. [P09 ölçümü](output/forest-performance.md) daha az üçgenin tek başına kazancını ve aydınlatma süresini ayırıyor.
+
+### Ağaçları birlikte çizme
+
+[Ağaç gruplama](src/renderer/tree_batches.rs) ana kamera ve göl aynasının ayrı görünürlük listeleri hazır olduğunda çalışır. Yalnız aynı modelin aynı malzeme parçası ve aynı indis aralığı birleşebilir. Ağacın dört yükseklik dilimi ve tüm rüzgâr hareketi X ve Z eksenlerine izdüşürülür. Her iki eksendeki sınırlar, konum ve derinlikteki yuvarlama için en az 5 cm genişletilir. Birbirine değebilen veya üst üste duran ağaçların sırası korunur.
+
+Örneğin üç çizim grubu A, B, A olsun. İki A grubu aynı üçgenleri kullanır. Son gruptaki her ağaç ortadaki grubun tüm ağaçlarından yatayda ayrıysa son grup baştakinin yanına taşınır. Bu güvenli değilse ilk grubun ortaya göre ayrık olup olmadığına bakılır. Her iki yol kapalıysa üç çizim de yerinde kalır. A gruplarının kendi aralarındaki sıra her zaman korunur. Her taşıma en fazla 24 örneği kapsar. Doğrudan bitişik grupların birleşmesi için taşıma gerekmez.
+
+Mevcut wgpu örnekleme tamponu kullanılır. Aynı ağaçla birlikte renk, dönüşüm ve önceki rüzgâr durumu da taşınır. Saydam karışım, kırılma ve görüntü tabanlı uzak ağaçlar bu adıma girmez. Güneş haritaları önceki gruplamayı korur. [P11 ölçümü](output/tree-batches.md) kamera çağrılarıyla aynayı ayrı sayar. `set_tree_batching(false)` yalnız Rust karşılaştırma aracı içindir.
 
 ### Bitkilerde ayrıntı düzeyi
 

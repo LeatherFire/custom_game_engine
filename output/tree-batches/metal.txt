@@ -1,0 +1,54 @@
+Luma | Metal | Apple M3 Pro | 1920×1080
+Metal · nature · 1920×1080 · 1/60 s adım · panel kapalı
+GPU profili kapalı
+A önceki çizim · B ağaç gruplama · blok başına 32 ısınma · GPU bitişi dahil, piksel okuması yok
+Sabit A · 32 kare · 22.679 ms
+Sabit B · 32 kare · 21.976 ms
+Sabit B · 32 kare · 22.203 ms
+Sabit A · 32 kare · 21.998 ms
+Sabit A → B · 22.339 → 22.090 ms (-1.11%) · p95 23.957 → 24.260 ms · 44.8 → 45.3 FPS
+  Kamera bitki üçgeni/kare · 1645238.06 → 1645238.06
+  Güneş bitki üçgeni/kare · 2949966.41 → 2949966.41
+  Gövde arkasında elenen parça/kare · 10.44 → 10.44
+  Gövde arkasında elenen üçgen/kare · 24912.69 → 24912.69
+  Kamera bitki çizim çağrısı/kare · 167.28 → 104.34
+  Güneş bitki çizim çağrısı/kare · 35.56 → 35.56
+Tur A · 120 kare · 19.628 ms
+Tur B · 120 kare · 19.718 ms
+Tur B · 120 kare · 19.665 ms
+Tur A · 120 kare · 19.846 ms
+Tur A → B · 19.737 → 19.691 ms (-0.23%) · p95 22.992 → 23.994 ms · 50.7 → 50.8 FPS
+  Kamera bitki üçgeni/kare · 1039393.59 → 1039393.59
+  Güneş bitki üçgeni/kare · 2296741.58 → 2296741.58
+  Gövde arkasında elenen parça/kare · 6.17 → 6.17
+  Gövde arkasında elenen üçgen/kare · 17409.12 → 17409.12
+  Kamera bitki çizim çağrısı/kare · 90.80 → 60.82
+  Güneş bitki çizim çağrısı/kare · 34.11 → 34.11
+Luma | Metal | Apple M3 Pro | 1920×1080
+Metal · lake · 1920×1080 · 1/60 s adım · panel kapalı
+GPU profili kapalı
+A önceki çizim · B ağaç gruplama · blok başına 32 ısınma · GPU bitişi dahil, piksel okuması yok
+Sabit A · 32 kare · 24.708 ms
+Sabit B · 32 kare · 24.368 ms
+Sabit B · 32 kare · 23.887 ms
+Sabit A · 32 kare · 24.328 ms
+Sabit A → B · 24.518 → 24.127 ms (-1.59%) · p95 26.838 → 25.944 ms · 40.8 → 41.4 FPS
+  Kamera bitki üçgeni/kare · 3287447.62 → 3287447.62
+  Güneş bitki üçgeni/kare · 4327430.28 → 4327430.28
+  Gövde arkasında elenen parça/kare · 11.62 → 11.62
+  Gövde arkasında elenen üçgen/kare · 73975.12 → 73975.12
+  Kamera bitki çizim çağrısı/kare · 65.25 → 47.50
+  Güneş bitki çizim çağrısı/kare · 39.25 → 39.25
+  Ayna toplam çizim çağrısı/kare · 47.94 → 42.25
+Tur A · 120 kare · 22.325 ms
+Tur B · 120 kare · 22.311 ms
+Tur B · 120 kare · 22.246 ms
+Tur A · 120 kare · 22.414 ms
+Tur A → B · 22.369 → 22.279 ms (-0.41%) · p95 25.782 → 25.630 ms · 44.7 → 44.9 FPS
+  Kamera bitki üçgeni/kare · 1455822.24 → 1455822.24
+  Güneş bitki üçgeni/kare · 4100056.48 → 4100056.48
+  Gövde arkasında elenen parça/kare · 8.95 → 8.95
+  Gövde arkasında elenen üçgen/kare · 47169.62 → 47169.62
+  Kamera bitki çizim çağrısı/kare · 47.44 → 33.94
+  Güneş bitki çizim çağrısı/kare · 41.77 → 41.77
+  Ayna toplam çizim çağrısı/kare · 43.11 → 36.62

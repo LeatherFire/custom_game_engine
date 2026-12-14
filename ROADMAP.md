@@ -4,17 +4,17 @@
 
 Küp, küre, zemin ve güneş ilk karede sinematik görünsün. Kaliteli bir glTF modeli ek ayar istemesin. Aynı sade TypeScript kodunu önce Mac’te, sonra tarayıcıda çalıştır.
 
-**2/4 başarı ölçütü doğrulandı. 53/75 iş tamamlandı.** 2026-12-15
+**2/4 başarı ölçütü doğrulandı. 54/76 iş tamamlandı.** 2026-12-15
 
-MVP **30/34** · Destekleyici işler **19/19** · MVP sonrası **4/22**
+MVP **30/34** · Destekleyici işler **20/20** · MVP sonrası **4/22**
 
 Sayılar kayıtlı sonuçları gösterir. İş yükleri farklıdır. Kapsam büyüdükçe toplam değişir. Bir test koşusu ayrı bir iş sayılmaz.
 
 ## Sıradaki iş
 
-W03 · Nehir. Önce kullanıcıyla yönlü akış, kıvrım, eğim, kayalarda köpük ve yansıma seçeneklerini değerlendir. Göldeki aynalanmış kameranın eğimli yüzeylerdeki sınırlarını açıkla. Görüntü kalitesini önceleyen öneriyi sun ve uygulamadan önce onay bekle.
+Onay bekliyor · W03 · Orman nehri. roadmap/RIVER.md içindeki üç seçeneği sun. Öneri B, eğimli yatak, kayaların çevresinde önceden hesaplanan akış ve sürüklenen köpük. Eğimde ekran yansıması, düzlükte göl aynası. Uygulamadan önce kullanıcının seçimini bekle.
 
-Şimdi uygulanabilir işler öncelik sırasıyla W03.
+[W03 · Orman nehri](roadmap/RIVER.md)
 
 **Sonraya bırakılan doğrulamalar**
 
@@ -30,7 +30,7 @@ W03 · Nehir. Önce kullanıcıyla yönlü akış, kıvrım, eğim, kayalarda k�
 
 ## Yeni sohbette devam
 
-> Luma projesinde devam edelim. AGENTS.md ve ROADMAP.md dosyalarını oku, git durumunu ve npm run roadmap:next çıktısını kontrol et. Eski bir devam metniyle güncel kayıt çelişirse güncel sırayı izle. Bu kayıt hazırlanırken sıradaki iş W03 · Nehir. Önce kullanıcıyla yönlü akış, kıvrım, eğim, kayalarda köpük ve yansıma seçeneklerini değerlendir. Göldeki aynalanmış kameranın eğimli yüzeylerdeki sınırlarını açıkla. Görüntü kalitesini önceleyen öneriyi sun ve uygulamadan önce onay bekle. Kullanıcı D03 (Eşleşen UE5 referans karesi) ve D06 (M1 MacBook temel ölçümü) işlerini erteledi. Yeni kanıt veya yönlendirme gelene kadar bu işleri açık tut ve sıradaki işe devam et. Kaliteyi koru. Kapsam, mimari, ana kütüphane, TS API, GI veya gölge tekniği değişirse önce seçenek sun ve onayımı bekle. Test sonuçlarını ve sıradaki adımı yol haritasına işle.
+> Luma projesinde devam edelim. AGENTS.md ve ROADMAP.md dosyalarını oku, git durumunu ve npm run roadmap:next çıktısını kontrol et. Eski bir devam metniyle güncel kayıt çelişirse güncel sırayı izle. Onay bekliyor · W03 · Orman nehri. roadmap/RIVER.md içindeki üç seçeneği sun. Öneri B, eğimli yatak, kayaların çevresinde önceden hesaplanan akış ve sürüklenen köpük. Eğimde ekran yansıması, düzlükte göl aynası. Uygulamadan önce kullanıcının seçimini bekle. Kullanıcı D03 (Eşleşen UE5 referans karesi) ve D06 (M1 MacBook temel ölçümü) işlerini erteledi. Yeni kanıt veya yönlendirme gelene kadar bu işleri açık tut ve sıradaki işe devam et. Kaliteyi koru. Kapsam, mimari, ana kütüphane, TS API, GI veya gölge tekniği değişirse önce seçenek sun ve onayımı bekle. Test sonuçlarını ve sıradaki adımı yol haritasına işle.
 
 Aynı proje klasörünü aç. Bu dosya [plan.mjs](roadmap/plan.mjs) üzerinden üretilir. Düzenlemelerden sonra `npm run roadmap` ve `npm run check` çalıştır.
 
@@ -45,9 +45,9 @@ flowchart LR
   mvp --> LENS["Kamera ve görüntü kararlılığı · 5/5"]
   mvp --> PBR["Malzemeler ve modeller · 5/5"]
   mvp --> PROOF["Görsel kabul ve 60 FPS · 3/7"]
-  Luma --> support["Destekleyici işler · 19/19"]
+  Luma --> support["Destekleyici işler · 20/20"]
   support --> FOREST["Bitkiler ve uzak sahne · 9/9"]
-  support --> PERF["Hız ve kalite kontrolleri · 10/10"]
+  support --> PERF["Hız ve kalite kontrolleri · 11/11"]
   Luma --> future["MVP sonrası · 4/22"]
   future --> UI["Arayüz ve sahne araçları · 1/3"]
   future --> WATER["Özel su sistemi · 3/7"]
@@ -129,7 +129,7 @@ MVP sonrası oklar görüşme sırasını gösterir. Teknik bağımlılıklar il
 - [x] **F08 Çok uzak ağaçlarda impostor** · Uzak çamlar çok açılı görünümlere kademeli geçer. Işık ve rüzgâr korunur. [impostor.rs](src/renderer/impostor.rs) · [impostors.txt](output/impostors.txt)
 - [x] **F09 Görünmeyen nesneleri eleme** · Arazi veya duvarla tamamen kapanan nesneler için eşlenmiş kamera derinliği sınanır. [occlusion.rs](src/renderer/occlusion.rs) · [terrain.rs](src/renderer/terrain.rs) · [occlusion.txt](output/occlusion.txt)
 
-### Hız ve kalite kontrolleri · 10/10
+### Hız ve kalite kontrolleri · 11/11
 
 - [x] **P01 Sabit GI yüzeylerini yeniden kullanma** · Güneş hareketinde saklanan örnekler tam yüzey kaydıyla karşılaştırılır. [samples.rs](src/probes/samples.rs) · [gi-reuse-check.txt](output/gi-reuse-check.txt)
 - [x] **P02 GPU zaman ölçümü** · H tuşu, WebGPU paneli ve Metal aşama raporu hazırdır. Ölçüm desteklenmediğinde uygulama çalışır. [profile.rs](src/profile.rs) · [gpu-profile.html](output/gpu-profile.html) · [gpu-profile.png](output/playwright/gpu-profile.png)
@@ -141,6 +141,7 @@ MVP sonrası oklar görüşme sırasını gösterir. Teknik bağımlılıklar il
 - [x] **P08 Sürüm öncesi platform eşlemesi** · Dört sahnede 148 Metal ve WebGPU çifti ölçüldü. Kamera düzeltmesiyle kanal farkı 3’ü aşan konum sayısı 110.736’dan 2.730’a indi. Ufuk düzeltmesinden sonra 5.230 ve 3.031 ölçüldü. Ormanda kamera kesmesinde değişkenlik var. Ön koşullar P05. [index.html](output/platform/index.html) · [report.txt](output/platform/report.txt) · [camera.tsv](output/platform/camera.tsv) · [metrics.tsv](output/platform/metrics.tsv) · [horizon-repeat.tsv](output/platform/horizon-repeat.tsv) · [frames.js](output/platform/frames.js) · [check-platform.mjs](scripts/check-platform.mjs) · [platform_check.rs](examples/platform_check.rs) · [scene.rs](src/scene.rs)
 - [x] **P09 Yoğun ormanda kamera ve gölge filtresi** · M3 Pro’da altışar turda 1080p orman ortalaması 46,0 → 48,6 FPS. Kamera için %16,56 daha az bitki üçgeni, 16 kare boyunca eşleşen kamera ve gölge derinlikleri. 60 FPS hedefi açık. Ön koşullar F08, P02, P08. [forest-performance.md](output/forest-performance.md) · [forest-timing.tsv](output/forest-timing.tsv) · [forest-frames.tsv](output/forest-frames.tsv) · [nature.png](output/nature.png) · [nature.png](output/playwright/nature.png) · [tree_ranges.rs](src/renderer/tree_ranges.rs) · [shadow_test.rs](src/renderer/shadow_test.rs) · [lighting.wgsl](src/shaders/lighting.wgsl)
 - [x] **P10 Gövde arkasındaki bitkiler ve güneş gölgeleri** · M3 Pro 1080p turunda ormanda kameraya %8,1 ve güneşe %5,3 daha az bitki üçgeni gönderildi. Ormanda süre değişken. Gölde düşüş %4,9 ve %33,5. Göl turu aynı derlemede 37,9 → 39,6 FPS, ayrı oyuncu paketlerinde 42,1 → 44,2 FPS. 48 kamera derinliği, 27 güneş haritası çifti ve Metal ile WebGPU görüntüleri kontrol edildi. 60 FPS açık hedef. Ön koşullar P09, W07. [plant-culling.md](output/plant-culling.md) · [metal.txt](output/plant-culling/metal.txt) · [packages.tsv](output/plant-culling/packages.tsv) · [gpu.txt](output/plant-culling/gpu.txt) · [frames.tsv](output/plant-culling/frames.tsv) · [repeat.tsv](output/plant-culling/repeat.tsv) · [trunk.rs](src/renderer/trunk.rs) · [woods.rs](src/renderer/woods.rs) · [receivers.rs](src/renderer/receivers.rs) · [tree_ranges.rs](src/renderer/tree_ranges.rs) · [shadow_test.rs](src/renderer/shadow_test.rs) · [wind.rs](src/wind.rs) · [plant_culling.rs](examples/plant_culling.rs)
+- [x] **P11 Ağaç çizimlerini aynı üçgen sayısıyla birleştirme** · 1080p turda kameranın bitki çağrıları ormanda %33,0, gölde %28,5 azaldı. Aynanın toplam çağrıları %15,1 azaldı. Üçgenler, güneş çizimleri ve test edilen derinlikler korundu. M3 Pro oyuncu paketlerinde orman 50,6 → 50,3 FPS, göl 44,9 → 45,1 FPS. Düzenli hızlanma ölçülmedi. Ön koşullar P10. [tree-batches.md](output/tree-batches.md) · [metal.txt](output/tree-batches/metal.txt) · [packages.tsv](output/tree-batches/packages.tsv) · [frames.tsv](output/tree-batches/frames.tsv) · [tree_batches.rs](src/renderer/tree_batches.rs) · [shadow_test.rs](src/renderer/shadow_test.rs) · [plant_culling.rs](examples/plant_culling.rs)
 
 ## MVP sonrası
 
@@ -155,7 +156,7 @@ MVP sonrası oklar görüşme sırasını gösterir. Teknik bağımlılıklar il
 - [x] **W01 Göl ve kıyı için tasarım kararı** · C onaylandı. Tek seviyeli gölde tam çözünürlüklü aynalanmış kamera, gerçek tabana göre sığlık ve rüzgârlı yüzey. Diğer su türlerinin kararları ayrı. Ön koşullar UI01. [WATER.md](roadmap/WATER.md)
 - [x] **W02 Orman Gölü ve kıyı** · Rüzgâr, dalgalar, Fresnel, kırılma, emilim, sığlık ışığı ve ıslak kıyı. 37 Metal ve WebGPU çifti. M3 Pro’da sabit 1080p kare süresi 22,02 ms’den 28,46 ms’ye çıktı. Su kadraj dışındayken üç geçiş de atlandı. Ön koşullar W01. [README.md](output/lake/README.md) · [lake.mp4](output/lake/lake.mp4) · [lake.png](output/lake/lake.png) · [shore.png](output/lake/shore.png) · [low-webgpu.png](output/lake/low-webgpu.png) · [editor.png](output/lake/editor.png) · [parity.tsv](output/lake/parity.tsv) · [metal.txt](output/lake/metal.txt) · [webgpu.txt](output/lake/webgpu.txt) · [lake.ts](game/lake.ts) · [lake-land.mjs](scripts/lake-land.mjs) · [lakebed.glb](assets/nature/lakebed.glb) · [lake.rs](src/renderer/lake.rs) · [lake.wgsl](src/shaders/lake.wgsl) · [lake_check.rs](examples/lake_check.rs)
 - [x] **W07 Göl yansımasında görünmeyen ağaç ve yüzeyler** · Tam çözünürlükte rüzgâr ve dalga payıyla eleme. M3 Pro 1080p turunda yansıma ışığı %32,6 daha az piksel işledi, üçgen sayısı %5,6 azaldı. Tüm sahne 40,1 → 42,1 FPS. 16 ham tampon ve 68 eşlenmiş kare kontrol edildi. 60 FPS açık hedef. Ön koşullar W02. [visibility.md](output/lake/visibility.md) · [metal.txt](output/lake/visibility/metal.txt) · [webgpu.txt](output/lake/visibility/webgpu.txt) · [parity.tsv](output/lake/visibility/parity.tsv) · [metal-diff.tsv](output/lake/visibility/metal-diff.tsv) · [web-diff.tsv](output/lake/visibility/web-diff.tsv) · [lake_view.rs](src/renderer/lake_view.rs) · [lake_ranges.rs](src/renderer/lake_ranges.rs) · [shadow_test.rs](src/renderer/shadow_test.rs) · [lake_culling.rs](examples/lake_culling.rs)
-- [ ] **W03 Nehir** · Hazır · Önce kullanıcıyla yönlü akış, kıvrım, eğim, kayalarda köpük ve yansıma seçeneklerini değerlendir. Göldeki aynalanmış kameranın eğimli yüzeylerdeki sınırlarını açıkla. Görüntü kalitesini önceleyen öneriyi sun ve uygulamadan önce onay bekle. Ön koşullar W02.
+- [ ] **W03 Orman nehri** · Onay bekliyor · roadmap/RIVER.md içindeki üç seçeneği sun. Öneri B, eğimli yatak, kayaların çevresinde önceden hesaplanan akış ve sürüklenen köpük. Eğimde ekran yansıması, düzlükte göl aynası. Uygulamadan önce kullanıcının seçimini bekle. Ön koşullar W02. [RIVER.md](roadmap/RIVER.md)
 - [ ] **W04 Deniz** · Öneri · Kıyıya yaklaşan dalgalar, köpük şeridi ve derinliğe bağlı rengi deniz sahnesinde incele. Ön koşullar W01.
 - [ ] **W05 Okyanus** · Öneri · Ufka kadar çok ölçekli dalgalar, uzak ayrıntı ve güneş parıltısını hareketli kamerada değerlendir. Ön koşullar W01.
 - [ ] **W06 Su sahnelerinin bütçesi** · Öneri · Dört görünümü iki platformda aynı kameralarla karşılaştır. Kıyı hatalarını, hareketi ve kare maliyetini kaydet. Ön koşullar W02, W03, W04, W05.

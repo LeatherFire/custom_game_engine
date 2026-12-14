@@ -160,6 +160,7 @@ impl Engine {
             let water = self.renderer.water;
             let lake_culling = self.renderer.lake_culling;
             let plant_culling = self.renderer.plant_culling;
+            let tree_batching = self.renderer.tree_batching;
             let vegetation_lod = self.vegetation_lod();
             let tree_impostors = self.tree_impostors();
             let occlusion = self.occlusion();
@@ -179,6 +180,7 @@ impl Engine {
             self.renderer.water = water;
             self.renderer.lake_culling = lake_culling;
             self.renderer.plant_culling = plant_culling;
+            self.renderer.tree_batching = tree_batching;
             self.renderer.vegetation_lod = vegetation_lod;
             self.renderer.tree_impostors = tree_impostors;
             self.renderer.occlusion = occlusion;
@@ -335,6 +337,11 @@ impl Engine {
     /// Compare the current camera and sunlight culling with the previous path.
     pub fn set_plant_culling(&mut self, enabled: bool) {
         self.renderer.plant_culling = enabled;
+    }
+
+    /// Diagnostic switch for comparing tree draws with identical visibility.
+    pub fn set_tree_batching(&mut self, enabled: bool) {
+        self.renderer.tree_batching = enabled;
     }
 
     /// Camera parts and triangles hidden behind opaque bark, then indexed

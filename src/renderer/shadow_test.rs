@@ -746,3 +746,103 @@ fn plant_culling_preserves_camera_and_sun_depth() -> Result<(), Box<dyn std::err
     }
     Ok(())
 }
+
+#[test]
+#[ignore = "requires Metal and npm run build"]
+fn tree_batching_keeps_geometry_and_visible_surfaces() -> Result<(), Box<dyn std::error::Error>> {
+    let (mut before, a) = sized_target(960, 540)?;
+    let (mut after, b) = sized_target(960, 540)?;
+    before.set_tree_batching(false);
+    let dt = 1. / 60.;
+    for cap in [&mut before, &mut after] {
+        cap.set_dynamic_sky(false);
+        cap.set_local_reflections(false);
+        cap.set_probe_gi(false);
+    }
+    for (name, slot) in [("nature", 3), ("lake", 13)] {
+        let packet = Script::with_scene(slot)?.frame(dt, 0., [0.; 4])?;
+        let mut saved = [0_u64; 2];
+        let mut max_mean = 0_f64;
+        for tick in 0..16 {
+            let input = [
+                0.,
+                0.,
+                0.,
+                if tick == 0 {
+                    0.
+                } else {
+                    std::f32::consts::TAU / 16.
+                },
+            ];
+            let data: &[f32] = if tick == 0 { &packet } else { &[] };
+            before.render(&a, data, input, dt)?;
+            after.render(&b, data, input, dt)?;
+            assert_eq!(before.vegetation_triangles(), after.vegetation_triangles());
+            let (x, y) = (before.plant_work(), after.plant_work());
+            assert_eq!([x[0], x[1], x[3]], [y[0], y[1], y[3]]);
+            assert!(x[2] >= y[2]);
+            saved[0] += x[2] - y[2];
+            let (mut x, y) = (before.lake_work(), after.lake_work());
+            assert!(x[4] >= y[4]);
+            saved[1] += x[4] - y[4];
+            x[4] = y[4];
+            assert_eq!(x, y);
+            let depth = |e: &Engine| read_depth(e, e.renderer.depth.texture(), 0);
+            assert!(depth(&before)? == depth(&after)?, "{name} depth at {tick}");
+            let material =
+                |e: &Engine| read_layer(e, e.renderer.albedo.texture(), 0, TextureAspect::All, 4);
+            // Independently rendered texture gradients can differ even
+            // between two reference runs. Depth remains an exact check.
+            let sum: u64 = material(&before)?
+                .into_iter()
+                .zip(material(&after)?)
+                .map(|(x, y)| u64::from(x.abs_diff(y)))
+                .sum();
+            let mean = sum as f64 / (960. * 540. * 4.);
+            max_mean = max_mean.max(mean);
+            assert!(mean < 0.02, "{name} base color at {tick}: {mean}");
+            if tick == 0 {
+                let mesh = before
+                    .assets
+                    .meshes
+                    .values()
+                    .flatten()
+                    .find(|m| m.tree_ranges.is_some())
+                    .unwrap();
+                super::tree_batches::verify_runs(mesh);
+            }
+            if slot == 13 {
+                let mirror = |e: &Engine| {
+                    read_layer(
+                        e,
+                        e.renderer.lake_capture.as_ref().unwrap().radiance.texture(),
+                        0,
+                        TextureAspect::All,
+                        8,
+                    )
+                };
+                let old = mirror(&before)?;
+                let new = mirror(&after)?;
+                let [x, y, w, h] = after.renderer.mirror_rect;
+                assert_eq!(before.renderer.mirror_rect, after.renderer.mirror_rect);
+                for row in y..y + h {
+                    let start = ((row * 960 + x) * 8) as usize;
+                    let end = start + (w * 8) as usize;
+                    assert!(
+                        old[start..end]
+                            .chunks_exact(8)
+                            .zip(new[start..end].chunks_exact(8))
+                            .all(|(p, q)| p[6..] == q[6..]),
+                        "mirror depth at tick {tick} row {row}"
+                    );
+                }
+            }
+        }
+        println!(
+            "{name} · 16 frames · max mean material error {max_mean:.6} · removed {} camera and {} mirror draws",
+            saved[0], saved[1]
+        );
+        assert!(saved[0] > 0 && (slot != 13 || saved[1] > 0));
+    }
+    Ok(())
+}

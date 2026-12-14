@@ -1,4 +1,5 @@
 //! npm run build
+//! cargo run --release --locked --example plant_culling -- --scene nature --batching
 //! cargo run --release --locked --example plant_culling -- --scene nature
 //! cargo run --release --locked --example plant_culling -- --scene lake --profile
 #[cfg(not(target_os = "macos"))]
@@ -16,15 +17,16 @@ fn main() -> support::Result<()> {
     use std::time::Instant;
     use support::Capture;
 
-    const USAGE: &str = "plant_culling [--scene nature|lake] [--quick] [--profile]";
+    const USAGE: &str = "plant_culling [--scene nature|lake] [--quick] [--profile] [--batching]";
     const STILL: [f32; 4] = [0.; 4];
-    const COUNTERS: [&str; 6] = [
+    const COUNTERS: [&str; 7] = [
         "Kamera bitki üçgeni",
         "Güneş bitki üçgeni",
         "Gövde arkasında elenen parça",
         "Gövde arkasında elenen üçgen",
         "Kamera bitki çizim çağrısı",
         "Güneş bitki çizim çağrısı",
+        "Ayna toplam çizim çağrısı",
     ];
     #[derive(Default)]
     struct Samples {
@@ -36,8 +38,10 @@ fn main() -> support::Result<()> {
     let mut scene = None;
     let mut quick = false;
     let mut profile = false;
+    let mut batching = false;
     while let Some(arg) = args.next() {
         match arg.as_str() {
+            "--batching" if !batching => batching = true,
             "--quick" if !quick => quick = true,
             "--profile" if !profile => profile = true,
             "--scene" if scene.is_none() => scene = Some(args.next().ok_or(USAGE)?),
@@ -65,14 +69,20 @@ fn main() -> support::Result<()> {
     let prepare = |cap: &mut Capture, enabled| -> support::Result<()> {
         // Her blokta aynı kamera, saat, TAA ve aydınlatma döngüsü.
         cap.engine.set_sky_time(0.);
-        cap.engine.set_plant_culling(enabled);
+        cap.engine.set_plant_culling(batching || enabled);
+        cap.engine.set_tree_batching(batching && enabled);
         cap.settle(&packet)?;
         cap.engine.device.poll(wgpu::PollType::Wait)?;
         Ok(())
     };
+    let change = if batching {
+        "ağaç gruplama"
+    } else {
+        "yeni eleme"
+    };
     if profile {
         // GPU intervals can overlap. Never mix them into the normal timings.
-        println!("GPU turu · 32 ısınma · A önceki çizim · B yeni eleme · geçişler örtüşebilir");
+        println!("GPU turu · 32 ısınma · A önceki çizim · B {change} · geçişler örtüşebilir");
         for &enabled in order {
             prepare(&mut cap, enabled)?;
             cap.engine.set_gpu_profiling(true);
@@ -106,7 +116,7 @@ fn main() -> support::Result<()> {
     }
     println!("GPU profili kapalı");
     println!(
-        "A önceki çizim · B yeni eleme · blok başına 32 ısınma · GPU bitişi dahil, piksel okuması yok"
+        "A önceki çizim · B {change} · blok başına 32 ısınma · GPU bitişi dahil, piksel okuması yok"
     );
 
     for (label, frames, input) in [("Sabit", fixed, STILL), ("Tur", orbit, turn)] {
@@ -121,7 +131,10 @@ fn main() -> support::Result<()> {
                 cap.engine.device.poll(wgpu::PollType::Wait)?;
                 group.ms.push(start.elapsed().as_secs_f64() * 1000.);
                 let [(eye, _), (sun, _)] = cap.engine.vegetation_triangles();
-                let work = [eye, sun].into_iter().chain(cap.engine.plant_work());
+                let work = [eye, sun]
+                    .into_iter()
+                    .chain(cap.engine.plant_work())
+                    .chain([cap.engine.lake_work()[4]]);
                 for (total, count) in group.totals.iter_mut().zip(work) {
                     *total += count;
                 }
@@ -148,6 +161,9 @@ fn main() -> support::Result<()> {
             1000. / b.0
         );
         for (i, title) in COUNTERS.iter().enumerate() {
+            if a.2[i] == 0. && b.2[i] == 0. {
+                continue;
+            }
             println!("  {title}/kare · {:.2} → {:.2}", a.2[i], b.2[i]);
         }
         if a.2[0] == 0. || a.2[1] == 0. {

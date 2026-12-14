@@ -20,6 +20,7 @@ pub(crate) mod lake_view;
 pub(crate) mod occlusion;
 mod receivers;
 mod terrain;
+mod tree_batches;
 pub(crate) mod tree_ranges;
 pub(crate) mod trunk;
 mod woods;
@@ -113,6 +114,7 @@ pub struct Renderer {
     pub water: bool,
     pub lake_culling: bool,
     pub plant_culling: bool,
+    pub tree_batching: bool,
     pub plant_work: [u64; 4],
     pub lake_work: [u64; 6],
     #[cfg(test)]
@@ -397,6 +399,18 @@ impl Renderer {
         .create_view(&Default::default());
         #[cfg(not(test))]
         let depth = view("Scene depth", DEPTH);
+        #[cfg(test)]
+        let albedo = copyable_target(
+            device,
+            "Base and metalness",
+            width,
+            height,
+            1,
+            BASE,
+            TextureUsages::COPY_SRC,
+        )
+        .create_view(&Default::default());
+        #[cfg(not(test))]
         let albedo = view("Base and metalness", BASE);
         let normals = view("Normals and roughness", HDR);
         let background = bind(
@@ -519,6 +533,7 @@ impl Renderer {
             water: true,
             lake_culling: true,
             plant_culling: true,
+            tree_batching: true,
             plant_work: [0; 4],
             lake_work: [0; 6],
             #[cfg(test)]
@@ -1236,6 +1251,10 @@ impl Renderer {
                     }
                 }
             }
+        }
+        if self.tree_batching && self.plant_culling {
+            tree_batches::compact(&mut lists[0], &mut instances);
+            tree_batches::compact(&mut lists[LAKE], &mut instances);
         }
         if mirrored.is_some() {
             self.lake_work[3] = u64::from(sw) * u64::from(sh);
