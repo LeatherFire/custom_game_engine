@@ -1,4 +1,4 @@
-//! Compare native depth values directly, before lighting and temporal filtering.
+//! Offscreen Metal regression tests for depth rendering and GPU timing.
 use crate::{Engine, script::Script};
 use wgpu::*;
 
@@ -114,6 +114,73 @@ fn sized_target(
         })
         .create_view(&Default::default());
     Ok((engine, view))
+}
+
+#[test]
+#[ignore = "requires Metal and npm run build"]
+fn gpu_profile_tracks_mode_scene_and_resize() -> Result<(), Box<dyn std::error::Error>> {
+    fn collect(engine: &mut Engine) -> Result<Vec<&'static str>, Box<dyn std::error::Error>> {
+        engine.finish_gpu_profile()?;
+        let report = engine.gpu_profile().expect("missing completed GPU frame");
+        assert_eq!(report.frames, 1, "stale frames survived a reset");
+        Ok(report.rows.into_iter().map(|row| row.label).collect())
+    }
+
+    let (mut engine, view) = target()?;
+    assert!(!engine.gpu_profiling());
+    engine.set_gpu_profiling(true);
+    assert_eq!(engine.gpu_profiling(), engine.gpu_profiling_supported());
+    assert!(engine.gpu_profile().is_none());
+    if !engine.gpu_profiling() {
+        return Ok(());
+    }
+
+    let ridge = Script::with_scene(12)?.frame(1. / 60., 0., [0.; 4])?;
+    engine.render(&view, &ridge, [0.; 4], 0.)?;
+    let normal = collect(&mut engine)?;
+    assert!(normal.contains(&"Geometri (G-buffer)"));
+
+    // Leave a normal frame pending when switching to the split G-buffer.
+    engine.render(&view, &[], [0.; 4], 0.)?;
+    engine.set_gpu_profile_detail(true);
+    assert!(engine.gpu_profile().is_none());
+    engine.render(&view, &[], [0.; 4], 0.)?;
+    let detail = collect(&mut engine)?;
+    assert!(!detail.contains(&"Geometri (G-buffer)"));
+    for label in [
+        "Opak yüzeyler",
+        "Yapraklar ve maskeler",
+        "Uzak ağaç ve geçiş",
+    ] {
+        assert!(
+            !normal.contains(&label) && detail.contains(&label),
+            "{label}"
+        );
+    }
+
+    let main = Script::new()?.frame(1. / 60., 0., [0.; 4])?;
+    engine.render(&view, &main, [0.; 4], 0.)?;
+    let simple = collect(&mut engine)?;
+    assert!(simple.contains(&"Opak yüzeyler"));
+    assert!(!simple.contains(&"Uzak ağaç ve geçiş"));
+
+    // The compact chrome scene leaves its outer cascade empty when
+    // changing the sun. A clear-only pass must not invalidate the frame.
+    let chrome = Script::with_scene(6)?.frame(1. / 60., 0., [0.; 4])?;
+    engine.render(&view, &chrome, [0.; 4], 0.)?;
+    engine.set_gpu_profile_detail(false);
+    engine.render(&view, &sun(-0.65), [0.; 4], 0.)?;
+    let moving = collect(&mut engine)?;
+    assert!(moving.contains(&"Atmosfer"));
+    assert!(!moving.contains(&"Uzak gölge"));
+
+    engine.resize(320, 180);
+    assert!(engine.gpu_profiling());
+    assert!(engine.gpu_profile().is_none());
+    engine.set_gpu_profiling(false);
+    assert!(!engine.gpu_profiling());
+    assert!(engine.gpu_profile().is_none());
+    Ok(())
 }
 
 #[test]

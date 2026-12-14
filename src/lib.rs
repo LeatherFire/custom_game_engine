@@ -8,6 +8,7 @@ mod mesh;
 mod mips;
 mod pipeline;
 mod probes;
+pub mod profile;
 mod reflections;
 mod renderer;
 mod scene;
@@ -43,27 +44,41 @@ impl Engine {
         width: u32,
         height: u32,
     ) -> Result<Self, String> {
-        let adapter = instance
-            .request_adapter(&RequestAdapterOptions {
-                compatible_surface: surface,
-                power_preference: PowerPreference::HighPerformance,
-                force_fallback_adapter: false,
-            })
+        let options = RequestAdapterOptions {
+            compatible_surface: surface,
+            power_preference: PowerPreference::HighPerformance,
+            force_fallback_adapter: false,
+        };
+        let mut adapter = instance
+            .request_adapter(&options)
             .await
             .map_err(|e| format!("GPU unavailable: {e}"))?;
+        // Request only portable pass-boundary timing when advertised. An
+        // optional counter must never prevent the ordinary renderer starting.
+        let timestamps = adapter.features() & Features::TIMESTAMP_QUERY;
+        let descriptor = |required_features| DeviceDescriptor {
+            label: Some("Luma"),
+            required_features,
+            ..Default::default()
+        };
+        let (device, queue) = match adapter.request_device(&descriptor(timestamps)).await {
+            Err(_) if !timestamps.is_empty() => {
+                // WebGPU adapters allow only one device request.
+                adapter = instance
+                    .request_adapter(&options)
+                    .await
+                    .map_err(|e| e.to_string())?;
+                adapter.request_device(&descriptor(Features::empty())).await
+            }
+            result => result,
+        }
+        .map_err(|e| e.to_string())?;
         #[cfg(not(target_arch = "wasm32"))]
         eprintln!(
             "Luma | {:?} | {} | {width}×{height}",
             adapter.get_info().backend,
             adapter.get_info().name
         );
-        let (device, queue) = adapter
-            .request_device(&DeviceDescriptor {
-                label: Some("Luma"),
-                ..Default::default()
-            })
-            .await
-            .map_err(|e| e.to_string())?;
         let format = if let Some(s) = surface {
             let formats = s.get_capabilities(&adapter).formats;
             formats
@@ -111,6 +126,9 @@ impl Engine {
             view_formats: vec![],
         };
         surface.configure(&self.device, &config);
+        self.resize(width, height);
+    }
+    fn resize(&mut self, width: u32, height: u32) {
         if self.size != (width, height) {
             let reflections = self.renderer.local_reflections;
             let sky = self.dynamic_sky();
@@ -122,8 +140,11 @@ impl Engine {
             let tree_impostors = self.tree_impostors();
             let occlusion = self.occlusion();
             let time = self.renderer.clouds.seconds;
+            let profiler = self.renderer.profiler.take();
             self.renderer =
                 Renderer::new(&self.device, width, height, self.format, &self.environment);
+            self.renderer.profiler = profiler;
+            self.reset_gpu_profile();
             self.renderer.probe_gi = self.probe_gi;
             self.renderer.local_reflections = reflections;
             self.renderer.clouds.active = sky;
@@ -138,6 +159,58 @@ impl Engine {
             self.size = (width, height);
         }
     }
+    pub fn gpu_profiling_supported(&self) -> bool {
+        self.device.features().contains(Features::TIMESTAMP_QUERY)
+    }
+
+    pub fn gpu_profiling(&self) -> bool {
+        self.renderer.profiler.is_some()
+    }
+
+    /// Opt in to asynchronous timestamp collection. The disabled renderer
+    /// has no timing buffers, extra submissions, readbacks or GPU waits.
+    pub fn set_gpu_profiling(&mut self, enabled: bool) {
+        if !enabled {
+            self.renderer.profiler = None;
+        } else if self.gpu_profiling_supported() && !self.gpu_profiling() {
+            self.renderer.profiler = Some(profile::Profiler::new(&self.device, &self.queue, false));
+        }
+    }
+
+    /// Diagnostic only. Extra pass boundaries isolate masked geometry and
+    /// impostors but can change the cost on a tile-based GPU.
+    pub fn set_gpu_profile_detail(&mut self, detail: bool) {
+        if let Some(p) = &mut self.renderer.profiler
+            && p.detail != detail
+        {
+            p.detail = detail;
+            p.reset();
+        }
+    }
+
+    pub fn gpu_profile(&self) -> Option<profile::Report> {
+        self.renderer.profiler.as_ref()?.report()
+    }
+
+    /// Drain outstanding draws, then their query copies. Only for offscreen
+    /// tests and benchmarks. Interactive rendering polls without waiting.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn finish_gpu_profile(&mut self) -> Result<(), PollError> {
+        if let Some(p) = &mut self.renderer.profiler {
+            for _ in 0..2 {
+                self.device.poll(PollType::Wait)?;
+                p.collect(&self.device, &self.queue);
+            }
+        }
+        Ok(())
+    }
+
+    fn reset_gpu_profile(&mut self) {
+        if let Some(p) = &mut self.renderer.profiler {
+            p.reset();
+        }
+    }
+
     /// A/B control. Reset history so the two lighting modes never blend.
     pub fn set_probe_gi(&mut self, enabled: bool) {
         if self.probe_gi != enabled {
@@ -186,7 +259,10 @@ impl Engine {
         self.renderer.depth_of_field
     }
     pub fn set_depth_of_field(&mut self, enabled: bool) {
-        self.renderer.depth_of_field = enabled;
+        if self.renderer.depth_of_field != enabled {
+            self.renderer.depth_of_field = enabled;
+            self.reset_gpu_profile();
+        }
     }
     pub fn dynamic_sky(&self) -> bool {
         self.renderer.clouds.active
@@ -251,7 +327,10 @@ impl Engine {
     }
     /// Occlusion only removes fully hidden draws, so toggling it keeps history.
     pub fn set_occlusion(&mut self, enabled: bool) {
-        self.renderer.occlusion = enabled;
+        if self.renderer.occlusion != enabled {
+            self.renderer.occlusion = enabled;
+            self.reset_gpu_profile();
+        }
     }
     /// Shared weather clock for repeatable captures. Resizing keeps wind phase.
     pub fn set_sky_time(&mut self, seconds: f32) {

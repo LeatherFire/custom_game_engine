@@ -1,6 +1,7 @@
 //! A view-aligned, integrated scattering field shared by opaque and
 //! translucent surfaces. Each GPU invocation owns one column of air.
 use crate::pipeline::{HDR, bind};
+use crate::profile::{Stage, Timings};
 use wgpu::{BindingResource as R, *};
 
 const CODE: &str = concat!(
@@ -99,6 +100,7 @@ impl Fog {
         &self,
         queue: &Queue,
         encoder: &mut CommandEncoder,
+        timings: &mut Timings<'_>,
         camera: &crate::renderer::Frame,
     ) {
         if !self.active {
@@ -107,7 +109,7 @@ impl Fog {
         queue.write_buffer(&self.camera, 0, bytemuck::bytes_of(camera));
         let mut pass = encoder.begin_compute_pass(&ComputePassDescriptor {
             label: Some("Integrate view-aligned fog"),
-            timestamp_writes: None,
+            timestamp_writes: timings.compute(Stage::Fog),
         });
         pass.set_pipeline(&self.integrate);
         pass.set_bind_group(0, &self.inputs, &[]);

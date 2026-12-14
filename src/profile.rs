@@ -1,0 +1,590 @@
+//! Optional GPU timestamps at pass boundaries, shared by Metal and WebGPU.
+//! A full readback ring loses a sample instead of stalling the render thread.
+use std::{
+    collections::{BTreeMap, VecDeque},
+    sync::{
+        Arc,
+        atomic::{AtomicU8, Ordering},
+    },
+};
+use wgpu::*;
+
+const HISTORY: usize = 180;
+const SLOTS: usize = 4;
+const PASSES: usize = 64;
+const CAPACITY: u32 = (PASSES * 2) as u32;
+const BYTES: u64 = CAPACITY as u64 * QUERY_SIZE as u64;
+
+#[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd)]
+pub(crate) enum Stage {
+    Clouds,
+    Atmosphere,
+    NearShadow,
+    MidShadow,
+    FarShadow,
+    Overhead,
+    Fog,
+    GiCapture,
+    GiRelight,
+    GiTrace,
+    ReflectionCache,
+    ReflectionFaces,
+    ReflectionFilter,
+    Geometry,
+    Opaque,
+    Cutouts,
+    Trees,
+    Lighting,
+    Indirect,
+    Transparency,
+    Taa,
+    Exposure,
+    Focus,
+    Bloom,
+    Display,
+}
+
+impl Stage {
+    // On tile GPUs, vertices of several fullscreen triangles may run long
+    // before the image they sample exists. Estimate the remaining interval
+    // after the producer finishes. Independent work (e.g. shadows and the
+    // G-buffer) keeps its whole window. Keep the raw measurement as well.
+    fn input_ready(self, ends: &BTreeMap<Stage, u64>) -> u64 {
+        use Stage::*;
+        let end = |key| ends.get(&key).copied().unwrap_or_default();
+        match self {
+            Cutouts => end(Opaque),
+            Trees => end(Opaque).max(end(Cutouts)),
+            Lighting => ends.values().copied().max().unwrap_or_default(),
+            Indirect => end(Lighting),
+            Transparency => end(Indirect),
+            Taa => end(Indirect).max(end(Transparency)),
+            Exposure | Focus => end(Taa),
+            Bloom => end(Exposure).max(end(Focus)).max(end(Taa)),
+            Display => end(Bloom),
+            _ => 0,
+        }
+    }
+
+    fn label(self) -> &'static str {
+        match self {
+            Self::Clouds => "Bulutlar",
+            Self::Atmosphere => "Atmosfer",
+            Self::NearShadow => "Yakın gölge",
+            Self::MidShadow => "Orta gölge",
+            Self::FarShadow => "Uzak gölge",
+            Self::Overhead => "Üstten AO",
+            Self::Fog => "Hacimsel sis",
+            Self::GiCapture => "GI yüzey kaydı",
+            Self::GiRelight => "GI yeniden aydınlatma",
+            Self::GiTrace => "GI ışınları",
+            Self::ReflectionCache => "Yansıma yüzeyleri",
+            Self::ReflectionFaces => "Yerel yansımalar",
+            Self::ReflectionFilter => "Yansıma filtresi",
+            Self::Geometry => "Geometri (G-buffer)",
+            Self::Opaque => "Opak yüzeyler",
+            Self::Cutouts => "Yapraklar ve maskeler",
+            Self::Trees => "Uzak ağaç ve geçiş",
+            Self::Lighting => "Aydınlatma",
+            Self::Indirect => "SSGI + AO + SSR",
+            Self::Transparency => "Cam ve saydamlık",
+            Self::Taa => "TAA",
+            Self::Exposure => "Otomatik pozlama",
+            Self::Focus => "Alan derinliği",
+            Self::Bloom => "Bloom",
+            Self::Display => "AgX ve çıkış",
+        }
+    }
+}
+
+/// Recent completed frames. Intervals of different stages can overlap.
+pub struct Report {
+    pub frames: usize,
+    /// Busy slots, failed maps and invalid timestamps since the last reset.
+    pub skipped: usize,
+    /// Mean time from the earliest pass start to the latest pass end.
+    pub span_ms: f64,
+    pub p95_ms: f64,
+    pub rows: Vec<Row>,
+}
+
+pub struct Row {
+    pub label: &'static str,
+    /// Raw mean of pass windows including any wait for inputs.
+    pub window_ms: f64,
+    /// Time remaining after upstream images are ready, an estimate, not
+    /// exclusive GPU utilization. Cached frames count as zero for mean/p95.
+    pub mean_ms: f64,
+    pub p95_ms: f64,
+    pub active: usize,
+    pub active_ms: f64,
+}
+
+struct Sample {
+    span_ms: f64,
+    stages: Vec<(Stage, f64, f64)>,
+}
+
+impl Sample {
+    fn decode(stages: &[Stage], bytes: &[u8], period: f64) -> Option<Self> {
+        if stages.is_empty()
+            || bytes.len() != stages.len() * 16
+            || !(period.is_finite() && period > 0.)
+        {
+            return None;
+        }
+        let (mut first, mut last) = (u64::MAX, 0);
+        let mut intervals = Vec::with_capacity(stages.len());
+        for (&stage, pair) in stages.iter().zip(bytes.chunks_exact(16)) {
+            let a = u64::from_le_bytes(pair[..8].try_into().unwrap());
+            let b = u64::from_le_bytes(pair[8..].try_into().unwrap());
+            // WebGPU may quantize a short pass to the same tick at both ends.
+            if b < a || b == u64::MAX {
+                return None;
+            }
+            first = first.min(a);
+            last = last.max(b);
+            intervals.push((stage, a, b));
+        }
+        if first == last {
+            return None;
+        }
+        // Keep absolute ticks as integers. Adjacent render passes can overlap
+        // on Metal. Count a cubemap's six faces or a bloom chain only once
+        // during each covered interval, excluding gaps between their passes.
+        intervals.sort_unstable();
+        let ms = |ticks: u64| ticks as f64 * period * 1e-6;
+        // Stage variants are ordered by producer before consumer.
+        let mut ends = BTreeMap::new();
+        let mut stages = Vec::with_capacity(intervals.len());
+        for group in intervals.chunk_by(|a, b| a.0 == b.0) {
+            let stage = group[0].0;
+            let ready = stage.input_ready(&ends);
+            let mut window = 0;
+            let mut ticks = 0;
+            let mut until = 0;
+            for &(_, a, b) in group {
+                let start = a.max(until);
+                window += b.saturating_sub(start);
+                ticks += b.saturating_sub(start.max(ready));
+                until = until.max(b);
+            }
+            ends.insert(stage, until);
+            stages.push((stage, ms(ticks), ms(window)));
+        }
+        Some(Self {
+            span_ms: ms(last - first),
+            stages,
+        })
+    }
+}
+
+#[derive(Default)]
+struct History {
+    samples: VecDeque<Sample>,
+    skipped: usize,
+}
+
+fn summary(values: &mut [f64]) -> (f64, f64) {
+    let mean = values.iter().sum::<f64>() / values.len() as f64;
+    let rank = (values.len() * 95).div_ceil(100) - 1;
+    let p95 = *values.select_nth_unstable_by(rank, f64::total_cmp).1;
+    (mean, p95)
+}
+
+impl History {
+    fn add(&mut self, sample: Option<Sample>) {
+        if let Some(sample) = sample {
+            if self.samples.len() == HISTORY {
+                self.samples.pop_front();
+            }
+            self.samples.push_back(sample);
+        } else {
+            self.skipped += 1;
+        }
+    }
+
+    fn report(&self) -> Option<Report> {
+        let frames = self.samples.len();
+        if frames == 0 {
+            return None;
+        }
+        let mut spans = Vec::with_capacity(frames);
+        let mut times = BTreeMap::new();
+        for sample in &self.samples {
+            spans.push(sample.span_ms);
+            for &(stage, ms, window) in &sample.stages {
+                let (values, sum) = times
+                    .entry(stage)
+                    .or_insert_with(|| (Vec::with_capacity(frames), 0.));
+                values.push(ms);
+                *sum += window;
+            }
+        }
+        let (span_ms, p95_ms) = summary(&mut spans);
+        let mut rows: Vec<_> = times
+            .into_iter()
+            .map(|(stage, (mut times, window))| {
+                let active = times.len();
+                times.resize(frames, 0.);
+                let (mean_ms, p95_ms) = summary(&mut times);
+                Row {
+                    label: stage.label(),
+                    window_ms: window / frames as f64,
+                    mean_ms,
+                    p95_ms,
+                    active,
+                    active_ms: mean_ms * frames as f64 / active as f64,
+                }
+            })
+            .collect();
+        rows.sort_by(|a, b| b.mean_ms.total_cmp(&a.mean_ms));
+        Some(Report {
+            frames,
+            skipped: self.skipped,
+            span_ms,
+            p95_ms,
+            rows,
+        })
+    }
+}
+
+const IDLE: u8 = 0;
+const DRAWING: u8 = 1;
+const DRAWN: u8 = 2;
+const COPYING: u8 = 3;
+const READY: u8 = 4;
+const FAILED: u8 = 5;
+
+struct Slot {
+    queries: QuerySet,
+    resolve: Buffer,
+    readback: Buffer,
+    state: Arc<AtomicU8>,
+    stages: Vec<Stage>,
+    stale: bool,
+    overflow: bool,
+}
+
+impl Slot {
+    fn new(device: &Device) -> Self {
+        let buffer = |label, usage| {
+            device.create_buffer(&BufferDescriptor {
+                label: Some(label),
+                size: BYTES,
+                usage,
+                mapped_at_creation: false,
+            })
+        };
+        Self {
+            queries: device.create_query_set(&QuerySetDescriptor {
+                label: Some("GPU pass boundaries"),
+                ty: QueryType::Timestamp,
+                count: CAPACITY,
+            }),
+            resolve: buffer(
+                "GPU timestamps",
+                BufferUsages::QUERY_RESOLVE | BufferUsages::COPY_SRC,
+            ),
+            readback: buffer(
+                "GPU timing readback",
+                BufferUsages::COPY_DST | BufferUsages::MAP_READ,
+            ),
+            state: Arc::new(AtomicU8::new(IDLE)),
+            stages: Vec::with_capacity(PASSES),
+            stale: false,
+            overflow: false,
+        }
+    }
+
+    fn resolve(&self, encoder: &mut CommandEncoder) {
+        encoder.resolve_query_set(
+            &self.queries,
+            0..self.stages.len() as u32 * 2,
+            &self.resolve,
+            0,
+        );
+        encoder.copy_buffer_to_buffer(&self.resolve, 0, &self.readback, 0, self.size());
+    }
+
+    fn map(&self) {
+        let state = Arc::clone(&self.state);
+        state.store(COPYING, Ordering::Release);
+        self.readback
+            .map_async(MapMode::Read, ..self.size(), move |result| {
+                state.store(
+                    if result.is_ok() { READY } else { FAILED },
+                    Ordering::Release,
+                );
+            });
+    }
+
+    fn size(&self) -> u64 {
+        self.stages.len() as u64 * 2 * u64::from(QUERY_SIZE)
+    }
+}
+
+pub(crate) struct Profiler {
+    slots: [Slot; SLOTS],
+    period: f64,
+    history: History,
+    pub detail: bool,
+}
+
+impl Profiler {
+    pub fn new(device: &Device, queue: &Queue, detail: bool) -> Self {
+        Self {
+            slots: std::array::from_fn(|_| Slot::new(device)),
+            period: f64::from(queue.get_timestamp_period()),
+            history: History::default(),
+            detail,
+        }
+    }
+
+    pub fn reset(&mut self) {
+        self.history = History::default();
+        for slot in &mut self.slots {
+            // Results from the old scene may still arrive on the event loop.
+            slot.stale = true;
+        }
+    }
+
+    pub fn collect(&mut self, device: &Device, queue: &Queue) {
+        // On the browser the event loop runs the callbacks between frames.
+        #[cfg(not(target_arch = "wasm32"))]
+        let _ = device.poll(PollType::Poll);
+        // The Metal counter resolve blit can run ahead of the last fragment
+        // timestamp, even in another submission. Wait for the completion
+        // signal, never the CPU, then batch all available readbacks.
+        let mut copies = None;
+        let mut copying = [false; SLOTS];
+        for (index, slot) in self.slots.iter_mut().enumerate() {
+            let sample = match slot.state.load(Ordering::Acquire) {
+                DRAWN if !slot.stale && !slot.overflow => {
+                    let encoder = copies
+                        .get_or_insert_with(|| device.create_command_encoder(&Default::default()));
+                    slot.resolve(encoder);
+                    copying[index] = true;
+                    continue;
+                }
+                DRAWN => None,
+                READY => {
+                    let sample = Sample::decode(
+                        &slot.stages,
+                        &slot.readback.get_mapped_range(..slot.size()),
+                        self.period,
+                    );
+                    slot.readback.unmap();
+                    sample
+                }
+                FAILED => None,
+                _ => continue,
+            };
+            if !slot.stale {
+                self.history.add(sample);
+            }
+            slot.state.store(IDLE, Ordering::Release);
+        }
+        if let Some(encoder) = copies {
+            queue.submit([encoder.finish()]);
+            for (slot, map) in self.slots.iter().zip(copying) {
+                if map {
+                    slot.map();
+                }
+            }
+        }
+    }
+
+    pub fn report(&self) -> Option<Report> {
+        self.history.report()
+    }
+
+    fn acquire(&mut self, device: &Device, queue: &Queue) -> Option<&mut Slot> {
+        self.collect(device, queue);
+        let Some(slot) = self
+            .slots
+            .iter_mut()
+            .find(|s| s.state.load(Ordering::Acquire) == IDLE)
+        else {
+            self.history.skipped += 1;
+            return None;
+        };
+        slot.stages.clear();
+        slot.stale = false;
+        slot.overflow = false;
+        Some(slot)
+    }
+}
+
+/// An empty recorder never changes the pass descriptors or the draw order.
+pub(crate) struct Timings<'a> {
+    slot: Option<&'a mut Slot>,
+    pub detail: bool,
+}
+
+impl<'a> Timings<'a> {
+    pub fn begin(profiler: Option<&'a mut Profiler>, device: &Device, queue: &Queue) -> Self {
+        let detail = profiler.as_ref().is_some_and(|p| p.detail);
+        Self {
+            slot: profiler.and_then(|p| p.acquire(device, queue)),
+            detail,
+        }
+    }
+
+    fn pair(&mut self, stage: Stage) -> Option<(&QuerySet, u32)> {
+        let slot = self.slot.as_deref_mut()?;
+        if slot.stages.len() >= PASSES {
+            // Do not resolve a truncated set as if it covered the whole frame.
+            slot.overflow = true;
+            return None;
+        }
+        let start = slot.stages.len() as u32 * 2;
+        slot.stages.push(stage);
+        Some((&slot.queries, start))
+    }
+
+    // A clear-only Metal render pass may not run a fragment stage, so
+    // no end timestamp is written. Keep the clear, omit the query pair.
+    pub fn render_if(
+        &mut self,
+        stage: Stage,
+        draws: bool,
+    ) -> Option<RenderPassTimestampWrites<'_>> {
+        if draws { self.render(stage) } else { None }
+    }
+
+    pub fn render(&mut self, stage: Stage) -> Option<RenderPassTimestampWrites<'_>> {
+        let (query_set, i) = self.pair(stage)?;
+        Some(RenderPassTimestampWrites {
+            query_set,
+            beginning_of_pass_write_index: Some(i),
+            end_of_pass_write_index: Some(i + 1),
+        })
+    }
+
+    pub fn compute(&mut self, stage: Stage) -> Option<ComputePassTimestampWrites<'_>> {
+        let (query_set, i) = self.pair(stage)?;
+        Some(ComputePassTimestampWrites {
+            query_set,
+            beginning_of_pass_write_index: Some(i),
+            end_of_pass_write_index: Some(i + 1),
+        })
+    }
+
+    pub fn after_submit(self, queue: &Queue) {
+        if let Some(slot) = self.slot
+            && !slot.stages.is_empty()
+        {
+            let state = Arc::clone(&slot.state);
+            state.store(DRAWING, Ordering::Release);
+            queue.on_submitted_work_done(move || state.store(DRAWN, Ordering::Release));
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use Stage::*;
+
+    fn sample(pairs: &[(Stage, u64, u64)]) -> Option<Sample> {
+        let stages: Vec<_> = pairs.iter().map(|p| p.0).collect();
+        let bytes: Vec<_> = pairs
+            .iter()
+            .flat_map(|&(_, a, b)| [a, b])
+            .flat_map(u64::to_le_bytes)
+            .collect();
+        Sample::decode(&stages, &bytes, 1e6)
+    }
+
+    #[test]
+    fn overlapping_passes_preserve_precision_and_exclude_gaps() {
+        let n = 1_u64 << 58;
+        let frame = sample(&[
+            (ReflectionFaces, n + 7, n + 10),
+            (ReflectionFaces, n + 2, n + 8),
+            (ReflectionFaces, n + 12, n + 13),
+            (Geometry, n, n + 8),
+            (Exposure, n + 13, n + 13),
+        ])
+        .unwrap();
+        assert_eq!(frame.span_ms, 13.);
+        assert_eq!(
+            frame.stages,
+            [
+                (ReflectionFaces, 9., 9.),
+                (Geometry, 8., 8.),
+                (Exposure, 0., 0.)
+            ]
+        );
+    }
+
+    #[test]
+    fn dependent_estimates_preserve_independent_work_and_raw_windows() {
+        let frame = sample(&[
+            (NearShadow, 0, 6),
+            (Opaque, 1, 5),
+            (Cutouts, 3, 7),
+            (Trees, 5, 8),
+            (Lighting, 5, 10),
+            (Indirect, 5, 14),
+            (Taa, 6, 16),
+            (Exposure, 16, 17),
+            (Focus, 7, 18),
+            (Bloom, 7, 19),
+            (Bloom, 8, 20),
+            (Display, 7, 21),
+        ])
+        .unwrap();
+        assert_eq!(frame.span_ms, 21.);
+        assert_eq!(
+            frame.stages,
+            [
+                (NearShadow, 6., 6.),
+                (Opaque, 4., 4.),
+                (Cutouts, 2., 4.),
+                (Trees, 1., 3.),
+                (Lighting, 2., 5.),
+                (Indirect, 4., 9.),
+                (Taa, 2., 10.),
+                (Exposure, 1., 1.),
+                (Focus, 2., 11.),
+                (Bloom, 2., 13.),
+                (Display, 1., 14.)
+            ]
+        );
+    }
+
+    #[test]
+    fn malformed_or_stale_counters_do_not_create_samples() {
+        assert!(sample(&[]).is_none());
+        assert!(sample(&[(Geometry, 4, 4)]).is_none());
+        assert!(sample(&[(Geometry, 1, 3), (Display, 2, 0)]).is_none());
+        assert!(sample(&[(Geometry, 1, u64::MAX)]).is_none());
+        assert!(Sample::decode(&[Geometry], &[0; 12], 1.).is_none());
+        assert!(Sample::decode(&[Geometry], &[0; 16], f64::NAN).is_none());
+    }
+
+    #[test]
+    fn cached_and_skipped_frames_have_different_denominators() {
+        let mut history = History::default();
+        history.add(None);
+        assert!(history.report().is_none());
+        history.add(sample(&[(Clouds, 0, 500)]));
+        for i in 1..=HISTORY as u64 {
+            let mut stages = vec![(Geometry, 0, i)];
+            if i % 20 == 0 {
+                stages.push((GiTrace, 2, 12));
+            }
+            history.add(sample(&stages));
+        }
+        let report = history.report().unwrap();
+        assert_eq!((report.frames, report.skipped), (180, 1));
+        assert_eq!((report.span_ms, report.p95_ms), (90.5, 171.));
+        assert_eq!(report.rows.len(), 2);
+        let gi = &report.rows[1];
+        assert_eq!(gi.label, GiTrace.label());
+        assert_eq!((gi.active, gi.active_ms), (9, 10.));
+        assert_eq!((gi.mean_ms, gi.p95_ms), (0.5, 0.));
+    }
+}

@@ -2,6 +2,7 @@
 //! a rasterized scene cache, so it needs no native ray tracing extensions.
 mod samples;
 use crate::pipeline::{HDR, Pipelines, bind, pass};
+use crate::profile::{Stage, Timings};
 use glam::{Mat4, Vec3, Vec4};
 use wgpu::{BindingResource as R, *};
 
@@ -351,12 +352,17 @@ impl Probes {
         self.samples.ready().is_some()
     }
 
-    pub fn relight(&self, encoder: &mut CommandEncoder, frame: &BindGroup) {
+    pub fn relight(
+        &self,
+        encoder: &mut CommandEncoder,
+        timings: &mut Timings<'_>,
+        frame: &BindGroup,
+    ) {
         let (group, count) = self.samples.ready().expect("validated sample list");
         encoder.clear_buffer(&self.cells, 0, None);
         let mut pass = encoder.begin_compute_pass(&ComputePassDescriptor {
             label: Some("Relight GI surfaces"),
-            timestamp_writes: None,
+            timestamp_writes: timings.compute(Stage::GiRelight),
         });
         pass.set_pipeline(&self.relight);
         pass.set_bind_group(0, frame, &[]);
@@ -372,11 +378,19 @@ impl Probes {
     pub fn capture<'a>(
         &'a self,
         encoder: &'a mut CommandEncoder,
+        timestamp_writes: Option<RenderPassTimestampWrites<'_>>,
         frame: &BindGroup,
         recording: Option<&samples::Receipt>,
     ) -> RenderPass<'a> {
         encoder.clear_buffer(&self.cells, 0, None);
-        let mut rp = pass(encoder, "Capture GI surfaces", &[&self.dummy], None, false);
+        let mut rp = pass(
+            encoder,
+            "Capture GI surfaces",
+            &[&self.dummy],
+            None,
+            false,
+            timestamp_writes,
+        );
         if let Some(list) = recording {
             rp.set_pipeline(&self.record);
             rp.set_bind_group(3, &list.group, &[]);
@@ -390,6 +404,7 @@ impl Probes {
     pub fn update(
         &mut self,
         encoder: &mut CommandEncoder,
+        timings: &mut Timings<'_>,
         queue: &Queue,
         grid: Vec4,
         reset: bool,
@@ -401,7 +416,7 @@ impl Probes {
         queue.write_buffer(&self.params, 0, bytemuck::bytes_of(&update));
         let mut pass = encoder.begin_compute_pass(&ComputePassDescriptor {
             label: Some("Trace diffuse probes"),
-            timestamp_writes: None,
+            timestamp_writes: timings.compute(Stage::GiTrace),
         });
         pass.set_pipeline(&self.trace);
         pass.set_bind_group(0, &self.trace_bindings, &[]);

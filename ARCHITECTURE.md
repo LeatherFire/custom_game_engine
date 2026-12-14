@@ -13,6 +13,16 @@
 - [src/environment.rs](src/environment.rs) derlemeye gömülen [HDR panoramayı](assets/sky/LICENSE.md) bir kez açar. Güneş konumunu en parlak gök pikselinden çıkarır. Yönlü ışığın enerjisini iki kez eklememek için en parlak örnekleri sınırlar. [GPU filtresi](src/shaders/prefilter.wgsl) ham görüntüyü, altı GGX pürüzlülük seviyesini ve kosinüs ağırlıklı dolaylı ışığı tek dokuda saklar. Pencere boyutu değişse de bu doku korunur.
 - [src/pipeline.rs](src/pipeline.rs) bağlama düzenlerini, doku biçimlerini ve çizim hatlarını tanımlar. [src/renderer.rs](src/renderer.rs) geçişleri sabit bağımlılık sırasıyla kaydeder. [src/screen.rs](src/screen.rs) iki geçmiş tamponunu dönüşümlü kullanır. Kaynaklar kareler arasında korunur. Boyut değişiminde yeniden oluşturulur. Dinamik bir render grafı derleyicisi henüz yoktur.
 
+## GPU zaman ölçümü
+
+[Sayaçlar](src/profile.rs) Metal ve WebGPU için aynı wgpu `TIMESTAMP_QUERY` özelliğini kullanır. Ayrı bir profil kütüphanesi veya Metal'e özel çizim yolu eklemedik. Geçiş sınırlarını zaten bildiğimiz için iki platformda aynı etiketleri ve örnekleri kullanabiliyoruz. Ek özellik istenemezse yeni bir adaptörle temel aygıt oluşturma yolu denenir. Ölçüm kapalıyken sorgu kümesi, zaman tamponu ve sonuç okuma işi yoktur.
+
+Dört bağımsız kümenin her biri 64 geçişe kadar başlangıç ve bitiş damgası tutar. Metal testinde son geçişin bitişi yazılmadan sonuç kopyası başlayabildiği için önce `on_submitted_work_done` bildirimi beklenir. Bir sonraki uygun karede hazır kümeler birlikte kopyalanır. `map_async` tamamlanınca süreler CPU'da çözülür. Etkileşimli çizim boş küme bulamazsa o kareyi ölçmez. Yalnızca çevrimdışı ölçümün sonunda son sonuçları almak için GPU beklenir. Sahne, boyut veya ölçüm modu değişirse bekleyen eski veriler atılır. Sadece temizleme yapılan çizimlerde Metal bitiş damgası üretmeyebildiği için bu geçişlere sayaç eklenmez.
+
+Süreler kuyruktan alınan nanosaniye katsayısıyla hesaplanır. Büyük sayaç değerlerinin farkı tamsayı olarak alınır. Tarayıcı kısa bir geçişi sıfıra yuvarlayabilir. Aynı aşamanın örtüşen zaman aralıkları birleştirilir, aralarındaki boşluklar sayılmaz. Ham süreye ek olarak G-buffer parçaları ve ekran efektleri için ilgili girdi hazır olduktan sonra kalan süre hesaplanır. Örneğin TAA, aydınlatılmış görüntü ve varsa saydamlık tamamlandıktan sonra değerlendirilir. Bu tahmin erken başlayan köşe işini de dışarıda bırakabilir. Bağımsız geçişler örtüşür. Bir özelliği kapatmanın kazancını belirlemek için eşlenmiş kamera turları gerekir.
+
+En erken başlangıç ile en geç bitiş arasındaki GPU aralığı yalnızca ana çizim komutlarını kapsar. TypeScript, model yükleme, ilk çevre haritası ve ağaç görüntülerini hazırlama, sunum ve ekran yenilemesi bu ölçüme girmez. SSGI, AO ve SSR tek gölgelendiricide çalışır. Rapor bunları birlikte gösterir. Ayrıntılı modda opak, alfa maskeli ve uzak ağaç grupları için hedefler ve derinlik yeniden yüklenir. Çizim sırası korunur. Bu modun ek bellek trafiği sonuçları etkileyebilir.
+
 ## Görüntü kalitesi ve maliyet
 
 1. [Geometri](src/shaders/geometry.wgsl) önce opakları, sonra yaprak gibi alfa maskeli yüzeyleri çizer. Aynı geometriye ait örnekler oyun kimliği sırasıyla birlikte işlenir. Saydam geometri en son uzaktan yakına çizilir. Ortak ORM dokusunda kırmızı kanal AO, yeşil pürüzlülük, mavi metalik değerdir. Bu doku bir kez yüklenip örneklenir.

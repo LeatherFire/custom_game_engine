@@ -28,7 +28,7 @@ mod native {
     };
 
     type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
-    const USAGE: &str = "luma-engine [--scene main|car|architecture|nature|studio|studio-blue|chrome|sky|sunset|hall|atelier|atelier-detail|ridge] [--ssgi] [--ssr] [--static-sky] [--sky-time seconds] [--no-wind] [--no-lod] [--no-impostors] [--no-occlusion] [--simple-fog] [--dof] [--no-glass] [--model] [--capture image.png] [--bench|--bench-sun]";
+    const USAGE: &str = "luma-engine [--scene main|car|architecture|nature|studio|studio-blue|chrome|sky|sunset|hall|atelier|atelier-detail|ridge] [--ssgi] [--ssr] [--static-sky] [--sky-time seconds] [--no-wind] [--no-lod] [--no-impostors] [--no-occlusion] [--simple-fog] [--dof] [--no-glass] [--model] [--capture image.png] [--bench|--bench-sun] [--profile|--profile-detail]";
     const TITLE: &str = "Luma · Metal";
     const SCENES: [&str; 13] = [
         "main",
@@ -79,6 +79,8 @@ mod native {
         capture: Option<PathBuf>,
         bench: bool,
         moving_sun: bool,
+        profile: bool,
+        profile_detail: bool,
     }
 
     impl Options {
@@ -96,6 +98,13 @@ mod native {
             engine.set_transmission(!self.no_glass);
             if self.model {
                 engine.set_model(true);
+            }
+        }
+
+        fn start_profile(&self, engine: &mut Engine) {
+            if engine.gpu_profiling_supported() {
+                engine.set_gpu_profiling(true);
+                engine.set_gpu_profile_detail(self.profile_detail);
             }
         }
     }
@@ -129,6 +138,11 @@ mod native {
                         )?;
                 }
                 Some("--model") => options.model = true,
+                Some("--profile") => options.profile = true,
+                Some("--profile-detail") => {
+                    options.profile = true;
+                    options.profile_detail = true;
+                }
                 Some("--bench") => options.bench = true,
                 Some("--bench-sun") => {
                     options.moving_sun = true;
@@ -146,6 +160,12 @@ mod native {
                 }
                 Some("--help" | "-h") => {
                     println!("{USAGE}");
+                    println!(
+                        "H toggles live GPU timing. Add --profile to --bench or --bench-sun for per-pass timings."
+                    );
+                    println!(
+                        "--profile-detail splits the G-buffer to isolate draws and may add overhead."
+                    );
                     return Ok(());
                 }
                 _ => return Err(format!("Unknown argument {arg:?}. Usage: {USAGE}").into()),
@@ -237,6 +257,15 @@ mod native {
                             }
                             KeyCode::KeyO if down && !event.repeat => {
                                 live.engine.set_occlusion(!live.engine.occlusion());
+                                live.update_title(None);
+                            }
+                            KeyCode::KeyH if down && !event.repeat => {
+                                if live.engine.gpu_profiling() {
+                                    print_gpu_profile(&live.engine, live.profile_detail);
+                                    live.engine.set_gpu_profiling(false);
+                                } else {
+                                    self.options.start_profile(&mut live.engine);
+                                }
                                 live.update_title(None);
                             }
                             KeyCode::KeyF if down && !event.repeat => {
@@ -354,6 +383,7 @@ mod native {
         stats_start: Instant,
         frames: u32,
         script_error: Option<String>,
+        profile_detail: bool,
     }
 
     impl Live {
@@ -373,6 +403,9 @@ mod native {
                 size.height.max(1),
             ))?;
             options.apply(&mut engine);
+            if options.profile {
+                options.start_profile(&mut engine);
+            }
             let start = Instant::now();
             window.request_redraw();
             let live = Self {
@@ -388,6 +421,7 @@ mod native {
                 stats_start: start,
                 frames: 0,
                 script_error: None,
+                profile_detail: options.profile_detail,
             };
             live.update_title(None);
             Ok(live)
@@ -403,7 +437,28 @@ mod native {
         }
 
         fn update_title(&self, fps: Option<f32>) {
+            let rate = fps.map(|v| format!(" · {v:.1} FPS")).unwrap_or_default();
             let width = f64::from(self.window.inner_size().width) / self.window.scale_factor();
+            if self.engine.gpu_profiling() {
+                use std::fmt::Write;
+                let mode = if self.profile_detail {
+                    "GPU ayrıntı"
+                } else {
+                    "GPU"
+                };
+                let mut title = format!("{TITLE}{rate}  |  H {mode}");
+                if let Some(report) = self.engine.gpu_profile() {
+                    let _ = write!(title, " {:.2} ms", report.span_ms);
+                    let limit = if width >= 900. { 2 } else { 1 };
+                    for row in report.rows.iter().take(limit) {
+                        let _ = write!(title, "  |  {} {:.2} ms", row.label, row.mean_ms);
+                    }
+                } else {
+                    title.push_str(" ölçülüyor…");
+                }
+                self.window.set_title(&title);
+                return;
+            }
             let scenes = if width >= 1400. {
                 "1 Küp  2 Otomobil  3 Avlu  4 Orman  5/6 Işık  7 Krom  8 Gökyüzü  9 Gün batımı  0 Işık galerisi  T Cam atölyesi  Y Yakın plan  P Çam sırtı  M Fener"
             } else if width >= 1080. {
@@ -457,9 +512,13 @@ mod native {
             } else {
                 "Opak cam"
             };
-            let rate = fps.map(|v| format!(" · {v:.1} FPS")).unwrap_or_default();
+            let profile = if self.engine.gpu_profiling_supported() {
+                "H GPU ölçümü kapalı"
+            } else {
+                "GPU ölçümü desteklenmiyor"
+            };
             self.window.set_title(&format!(
-                "{TITLE}{rate}  |  O {occlusion}  |  {scenes}  |  W {wind}  L {lod}  V {glass}  F {fog}  B {lens}  G {mode}  R {specular}  C {sky}"
+                "{TITLE}{rate}  |  O {occlusion}  |  {profile}  |  {scenes}  |  W {wind}  L {lod}  V {glass}  F {fog}  B {lens}  G {mode}  R {specular}  C {sky}"
             ));
         }
 
@@ -535,6 +594,11 @@ mod native {
         });
         let view = output.create_view(&Default::default());
         for i in 0..WARMUP {
+            // A standalone capture profiles the saved frame, without
+            // advancing the simulation beyond the usual capture point.
+            if options.profile && !options.bench && i + 1 == WARMUP {
+                options.start_profile(&mut engine);
+            }
             let packet = script.frame(DT, i as f32 * DT, [0.; 4])?;
             engine.render(&view, &packet, [0.; 4], DT)?;
         }
@@ -544,6 +608,9 @@ mod native {
             println!("Saved 1920×1080 to {}", path.display());
         }
         if options.bench {
+            if options.profile {
+                options.start_profile(&mut engine);
+            }
             // Complete one orbit at a fixed simulation rate. Wait after every frame
             // to measure serialized CPU + GPU latency without a display refresh cap.
             let input = [0., 0., 0., std::f32::consts::TAU / SAMPLES as f32];
@@ -652,7 +719,61 @@ mod native {
                 );
             }
         }
+        if options.profile {
+            // The last frame has completed, but there is no next render
+            // to collect its asynchronous readback.
+            if engine.gpu_profiling() {
+                engine.finish_gpu_profile()?;
+            }
+            print_gpu_profile(&engine, options.profile_detail);
+        }
         Ok(())
+    }
+
+    fn print_gpu_profile(engine: &Engine, detail: bool) {
+        if !engine.gpu_profiling_supported() {
+            println!("Bu aygıt GPU zaman ölçümünü desteklemiyor.");
+            return;
+        }
+        let Some(report) = engine.gpu_profile() else {
+            println!("GPU zaman ölçümü için geçerli örnek alınamadı.");
+            return;
+        };
+        println!(
+            "GPU aralığı · {} kare ölçüldü · {} atlandı · ortalama {:.3} ms · p95 {:.3} ms",
+            report.frames, report.skipped, report.span_ms, report.p95_ms
+        );
+        if detail {
+            println!(
+                "Ayrıntılı ölçümde G-buffer bölünür. Ek çizim geçişleri süreleri etkileyebilir."
+            );
+        }
+        let width = report
+            .rows
+            .iter()
+            .map(|r| r.label.chars().count())
+            .max()
+            .unwrap_or(0)
+            .max(16);
+        println!(
+            "{:<width$} {:>11} {:>11} {:>11} {:>11} {:>12}",
+            "GPU aşaması", "Ort. ms", "Etkin ms", "p95 ms", "Ham ms", "Etkin kare"
+        );
+        for row in report.rows {
+            println!(
+                "{:<width$} {:>11.3} {:>11.3} {:>11.3} {:>11.3} {:>12}",
+                row.label, row.mean_ms, row.active_ms, row.p95_ms, row.window_ms, row.active
+            );
+        }
+        println!(
+            "Ham ms başlangıç ve bitiş arasındaki ortalama süredir. Tahminler, önceki görüntüyü beklerken geçen süreyi düşer."
+        );
+        println!(
+            "Ort. ve p95 tüm ölçülen kareleri kapsar. Etkin ms, aşamanın çalıştığı karelerin ortalamasıdır."
+        );
+        println!(
+            "GPU aralığı ilk aşamanın başlangıcından son bitişe kadar geçen süredir. Aşamalar örtüşebilir."
+        );
     }
 
     fn save_png(engine: &Engine, output: &wgpu::Texture, path: &Path) -> Result<()> {

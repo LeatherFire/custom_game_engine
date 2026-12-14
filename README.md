@@ -248,6 +248,25 @@ Gökyüzü ve parlak yansımalar aynı hacimsel bulut hesabını kullanır. Iş�
 
 Cam hesabı ekranda görülen yüzeylere ve yerel yansıma haritasına dayanır. Kadraj dışında, kesişen cisimlerde ve üst üste gelen cam katmanlarında hatalar görülebilir. Camın zemine düşürdüğü renkli ışık desenleri henüz hesaplanmıyor. Ayrıntılar için [malzeme kararlarına](ARCHITECTURE.md#cam-ve-malzeme-ayrıntıları) bakın.
 
+## GPU sürelerini ölçme
+
+**H** ile ölçümü açıp kapatın. Mac'te pencere başlığı ortalama GPU süresini ve en uzun bir veya iki aşamayı gösterir. Terminalden başlattıysanız **H** ile kapatırken tam tablo yazılır. Tarayıcıda en uzun sekiz aşamayı görebilirsiniz. Ölçüm varsayılan olarak kapalıdır. Zaman sayacı desteklenmiyorsa sahne çalışmayı sürdürür.
+
+[Çam sırtı ve canlı panel](http://127.0.0.1:5173/?scene=ridge&profile=1) · [Ayrıntılı bitki ölçümü](http://127.0.0.1:5173/?scene=ridge&profile=detail) · [Panel görüntüsü](output/playwright/gpu-profile.png) · [Metal ölçümlerini karşılaştır](output/gpu-profile.html)
+
+```sh
+npm run build
+cargo run --release --locked -- --scene ridge --bench --profile
+cargo run --release --locked -- --scene ridge --bench --profile-detail
+cargo run --release --locked -- --scene chrome --bench-sun --profile
+```
+
+**Standart ölçüm** çizim sırasını ve geçişleri korur. **Ayrıntılı ölçüm** opak yüzeyler, yapraklar dahil alfa maskeli yüzeyler ve uzak ağaçların geçişleri için ayrı çizim geçişleri açar. Bu ayrım süreleri etkileyebilir. Hız karşılaştırmaları için aynı sahneyi ölçüm kapalıyken de çalıştırın.
+
+Üstteki GPU süresi, ilk ölçülen geçişin başlangıcıyla son bitiş arasındaki süredir. Aşamalar örtüştüğü için satırları toplamayın. **Ham ms** geçişin zaman aralığını, **Ort. ms** ise önceki görüntünün hazır olmasını bekleyen aşamalar için bu bekleme çıkarıldıktan sonra kalan tahmini süreyi gösterir. **Etkin ms** yalnızca çalışılan kareleri sayar. Ortalama ve **p95** hesaplarına önbellekten kullanılan kareler sıfır süreyle girer. Karelerin %95'i p95 değerinde veya altında tamamlanır.
+
+Canlı panel son 180 geçerli kareye kadar veri toplar. `--bench` 32 ısınma karesinden sonra 180 karelik bir kamera turu çalıştırır. Tek başına `--capture` ile ölçüm açılırsa kaydedilen kare raporlanır. CPU ve GPU'yu her karede eşitleyen hız testi, pencere açıkken gördüğünüz FPS'den farklı sonuç verebilir.
+
 ## Doğrulama
 
 **`npm run test:render`** macOS üzerinde TypeScript sahnelerini derler ve 18 deneyi baştan çalıştırır. İlk başarısız ölçümde durur. Önceden kaydedilmiş görüntülere ihtiyaç duymaz. Diğer sistemlerde yalnız CPU doku testi çalışır. Aşağıdaki komutlar ayrı testleri, 1080p görüntüleri ve performans ölçümlerini üretmek içindir.

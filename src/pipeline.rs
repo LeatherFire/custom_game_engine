@@ -544,6 +544,7 @@ pub fn pass<'a>(
     colors: &[&TextureView],
     depth: Option<(&TextureView, DepthMode)>,
     load: bool,
+    timestamp_writes: Option<RenderPassTimestampWrites<'_>>,
 ) -> RenderPass<'a> {
     let colors = colors
         .iter()
@@ -578,7 +579,7 @@ pub fn pass<'a>(
             }),
             stencil_ops: None,
         }),
-        timestamp_writes: None,
+        timestamp_writes,
         occlusion_query_set: None,
     })
 }

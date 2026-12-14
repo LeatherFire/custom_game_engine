@@ -6,6 +6,7 @@ use glam::{Mat4, Vec3};
 use wgpu::{self as gpu, BindingResource, TextureFormat, TextureView};
 
 use crate::pipeline::{HDR, bind, target};
+use crate::profile::{Stage, Timings};
 macro_rules! shader {
     ($name:literal) => {
         concat!(
@@ -83,6 +84,8 @@ pub struct Screen {
 
 fn fullscreen(
     encoder: &mut gpu::CommandEncoder,
+    timings: &mut Timings<'_>,
+    stage: Stage,
     label: &'static str,
     pipeline: &gpu::RenderPipeline,
     inputs: &gpu::BindGroup,
@@ -90,6 +93,7 @@ fn fullscreen(
 ) {
     let mut pass = encoder.begin_render_pass(&gpu::RenderPassDescriptor {
         label: Some(label),
+        timestamp_writes: timings.render(stage),
         color_attachments: &[Some(gpu::RenderPassColorAttachment {
             view: output,
             depth_slice: None,
@@ -292,6 +296,7 @@ impl Screen {
         device: &gpu::Device,
         queue: &gpu::Queue,
         encoder: &mut gpu::CommandEncoder,
+        timings: &mut Timings<'_>,
         hdr: &TextureView,
         albedo: &TextureView,
         normal: &TextureView,
@@ -305,7 +310,7 @@ impl Screen {
         focus_distance: Option<f32>,
         frame: u32,
         dt: f32,
-        forward: impl FnOnce(&mut gpu::CommandEncoder, &TextureView),
+        forward: impl FnOnce(&mut gpu::CommandEncoder, &mut Timings<'_>, &TextureView),
     ) {
         use BindingResource::{Sampler, TextureView as Tex};
         let sources = [hdr, albedo, normal, depth, velocity];
@@ -378,6 +383,8 @@ impl Screen {
         let dst = &self.history[parity];
         fullscreen(
             encoder,
+            timings,
+            Stage::Indirect,
             "SSGI, AO and SSR",
             &self.indirect,
             &inputs.indirect[parity],
@@ -385,9 +392,11 @@ impl Screen {
         );
         // Glass sees the opaque scene including its AO and reflections.
         // Composite before TAA, exposure, bloom and focus.
-        forward(encoder, &self.lit);
+        forward(encoder, timings, &self.lit);
         fullscreen(
             encoder,
+            timings,
+            Stage::Taa,
             "TAA",
             &self.temporal,
             &inputs.temporal[parity],
@@ -396,7 +405,7 @@ impl Screen {
         {
             let mut pass = encoder.begin_compute_pass(&gpu::ComputePassDescriptor {
                 label: Some("Auto exposure"),
-                timestamp_writes: None,
+                timestamp_writes: timings.compute(Stage::Exposure),
             });
             pass.set_pipeline(&self.meter);
             pass.set_bind_group(0, &dst.meter, &[]);
@@ -407,6 +416,8 @@ impl Screen {
         let display = if focus_distance.is_some() {
             fullscreen(
                 encoder,
+                timings,
+                Stage::Focus,
                 "Near blur tiles",
                 &self.near_bounds,
                 &dst.near_bounds,
@@ -414,6 +425,8 @@ impl Screen {
             );
             fullscreen(
                 encoder,
+                timings,
+                Stage::Focus,
                 "Depth of field",
                 &self.focus,
                 &dst.focus,
@@ -425,6 +438,8 @@ impl Screen {
         };
         fullscreen(
             encoder,
+            timings,
+            Stage::Bloom,
             "Bright pass",
             &self.bright,
             &display.bright,
@@ -433,6 +448,8 @@ impl Screen {
         for i in 0..2 {
             fullscreen(
                 encoder,
+                timings,
+                Stage::Bloom,
                 "Blur",
                 &self.down,
                 &self.blur[i],
@@ -441,6 +458,8 @@ impl Screen {
         }
         fullscreen(
             encoder,
+            timings,
+            Stage::Display,
             "AgX display",
             &self.display,
             &display.display,

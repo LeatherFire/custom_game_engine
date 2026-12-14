@@ -214,6 +214,7 @@ impl Tree {
                 &targets.each_ref(),
                 Some((&depth, DepthMode::Perspective)),
                 false,
+                None,
             );
             rp.set_pipeline(&pipes.tree_bake);
             rp.set_bind_group(0, &view, &[]);
@@ -233,6 +234,7 @@ impl Tree {
                 &targets.each_ref(),
                 None,
                 false,
+                None,
             );
             rp.set_pipeline(&pipes.tree_mips);
             rp.set_bind_group(0, &view, &[]);

@@ -1,5 +1,5 @@
 use crate::Engine;
-use std::collections::HashSet;
+use std::{collections::HashSet, fmt::Write};
 use wasm_bindgen::prelude::*;
 use web_sys::HtmlCanvasElement;
 use wgpu::*;
@@ -54,6 +54,23 @@ impl WebEngine {
     }
     pub fn occluded_objects(&self) -> u32 {
         self.engine.occlusion_counts()[1]
+    }
+    pub fn set_gpu_profiling(&mut self, enabled: bool, detail: bool) -> bool {
+        self.engine.set_gpu_profiling(enabled);
+        if enabled {
+            self.engine.set_gpu_profile_detail(detail);
+        }
+        self.engine.gpu_profiling_supported()
+    }
+    // One read for the entire HUD. Labels come from the engine's fixed
+    // stage names. The first line holds sample count and GPU span in ms.
+    pub fn gpu_profile(&self) -> Option<String> {
+        let report = self.engine.gpu_profile()?;
+        let mut text = format!("{}\t{:.4}", report.frames, report.span_ms);
+        for row in report.rows.iter().take(8) {
+            write!(text, "\n{}\t{:.4}\t{}", row.label, row.mean_ms, row.active).ok()?;
+        }
+        Some(text)
     }
     pub fn set_sky_time(&mut self, seconds: f32) {
         self.engine.set_sky_time(seconds);

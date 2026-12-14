@@ -2,6 +2,7 @@
 //! origin. All six faces update together so moving objects never straddle
 //! two different capture times.
 use crate::pipeline::{BASE, COAT, DEPTH, HDR, bind, target};
+use crate::profile::{Stage, Timings};
 use glam::{Mat4, Vec3, Vec4};
 use wgpu::*;
 
@@ -154,10 +155,10 @@ impl Reflections {
         }
     }
 
-    pub fn filter(&self, encoder: &mut CommandEncoder) {
+    pub fn filter(&self, encoder: &mut CommandEncoder, timings: &mut Timings<'_>) {
         let mut pass = encoder.begin_compute_pass(&ComputePassDescriptor {
             label: Some("Local reflection mips"),
-            timestamp_writes: None,
+            timestamp_writes: timings.compute(Stage::ReflectionFilter),
         });
         pass.set_pipeline(&self.filter);
         for (i, group) in self.mips.iter().enumerate() {

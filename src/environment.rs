@@ -100,6 +100,7 @@ impl Environment {
                 &[&slice],
                 None,
                 false,
+                None,
             );
             rp.set_pipeline(&pipeline);
             rp.set_bind_group(0, &group, &[]);

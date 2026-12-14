@@ -1,6 +1,7 @@
 //! Angular cloud lighting shared by the primary camera, glossy surfaces and
 //! the sun. Regenerate a staggered subset of directions as the wind moves.
 use crate::pipeline::{HDR, bind};
+use crate::profile::{Stage, Timings};
 use bytemuck::{Pod, Zeroable};
 use glam::{Vec3, Vec4};
 use wgpu::{BindingResource as R, *};
@@ -247,6 +248,7 @@ impl Clouds {
     pub fn draw(
         &mut self,
         encoder: &mut CommandEncoder,
+        timings: &mut Timings<'_>,
         queue: &Queue,
         focus: Vec3,
         sun: Vec4,
@@ -284,7 +286,7 @@ impl Clouds {
         queue.write_buffer(&self.params, 0, bytemuck::bytes_of(&update));
         let mut pass = encoder.begin_compute_pass(&ComputePassDescriptor {
             label: Some("Volume clouds and filtering"),
-            timestamp_writes: None,
+            timestamp_writes: timings.compute(Stage::Clouds),
         });
         pass.set_pipeline(&self.integrate);
         pass.set_bind_group(0, &self.field, &[]);

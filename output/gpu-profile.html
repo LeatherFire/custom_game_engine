@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="tr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Luma · GPU süreleri</title>
+<style>
+:root { color-scheme:dark; --text:#f5f6ee; --muted:#abbcb8; --rule:#2a3a39; --accent:#a4e4c3 }
+* { box-sizing:border-box }
+body { margin:0; background:#101819; color:var(--text); font:15px/1.48 system-ui,sans-serif; font-variant-numeric:tabular-nums }
+main { width:min(100% - 40px,1080px); margin:0 auto; padding:25px 0 58px }
+header,.tools,.row,.stats { display:flex; align-items:center; gap:18px }
+header,.tools { justify-content:space-between; flex-wrap:wrap; gap:10px }
+header,b,label,.label { font-weight:550 }
+header { color:var(--muted); font-size:13px; padding-bottom:14px; border-bottom:1px solid var(--rule) }
+header b { color:var(--accent); font-size:17px; font-weight:700; letter-spacing:.16em }
+h1,h2,p { margin:0 }
+h1 { font-weight:580; letter-spacing:-.045em; font-size:clamp(32px,4vw,46px) }
+h2 { font-size:18px; font-weight:580 }
+.tools { margin:18px 0 14px }
+select { font:inherit; color:var(--text); background:#1c2829; border:1px solid #415251; border-radius:7px; padding:9px 12px; max-width:100%; cursor:pointer }
+select:focus-visible,summary:focus-visible { outline:2px solid var(--accent) }
+.intro { display:grid; grid-template-columns:1fr 34%; gap:30px; align-items:center; border-bottom:1px solid var(--rule); padding-bottom:22px }
+img { display:block; width:100%; border-radius:8px; aspect-ratio:2.18; object-fit:cover }
+.stats { justify-content:space-between; gap:10px; margin:8px 0 20px }
+.stats span { display:block; font-size:clamp(20px,2.4vw,28px); letter-spacing:-.035em; color:var(--text); font-weight:570 }
+.stats div:first-child span { color:var(--accent) }
+.stats div,.meta { font-size:13px; color:var(--muted) }
+#note { max-width:70ch }
+#hint { margin-bottom:12px; color:var(--muted); font-size:14px }
+.row { padding:6px 0; border-bottom:1px solid #ffffff0d; font-size:14px; gap:16px }
+.label { width:190px }
+.bar { flex:1; height:8px; background:#233233; border-radius:2px }
+.bar i { display:block; background:var(--accent); height:100%; border-radius:inherit }
+.time { width:88px; text-align:right; font-weight:600 }
+.count { color:var(--muted); width:96px; text-align:right; font-size:13px }
+.meta { display:flex; justify-content:space-between; gap:12px; flex-wrap:wrap; margin:12px 0 26px }
+details { border-top:1px solid var(--rule); padding:16px 0; max-width:100% }
+summary { cursor:pointer; font-weight:600 }
+details p { color:var(--muted); max-width:86ch; margin:12px 0 }
+code { font-size:13px; display:block; color:var(--accent); overflow-wrap:anywhere; margin:12px 0 }
+@media(max-width:760px) {
+  main { width:calc(100% - 32px); padding-top:14px }
+  header { gap:8px; font-size:12px }
+  .intro { grid-template-columns:1fr; gap:16px }
+  img { max-height:170px }
+  .stats { flex-wrap:wrap; margin:4px 0 16px }
+  .stats div { width:45% }
+  .row { display:grid; grid-template-columns:1fr auto auto; gap:8px; font-size:13px }
+  .bar { grid-row:2; grid-column:1/-1; height:4px }
+  .time,.label,.count { width:auto }
+  .count { font-size:12px }
+  .tools { margin-top:14px }
+}
+</style>
+<main>
+<header><b>LUMA</b><span>Metal &nbsp; / &nbsp; Apple M3 Pro &nbsp; / &nbsp; 1920 × 1080</span><span>14 Aralık 2026</span></header>
+<div class="tools"><h1>GPU süreleri</h1><select id="run" aria-label="Sahne ve ölçüm turu"></select></div>
+<section class="intro">
+<div aria-live="polite">
+  <div class="stats">
+    <div>GPU ortalaması<span id="gpu"></span></div>
+    <div>GPU p95<span id="p95"></span></div>
+    <div>CPU + GPU<span id="wall"></span></div>
+    <div>Test hızı<span id="fps"></span></div>
+  </div>
+  <p id="note"></p>
+</div>
+<img id="still" alt="Seçilen sahnenin örnek kadrajı">
+</section>
+<div class="tools"><h2>Çizim aşamaları</h2>
+<select id="metric" aria-label="Sıralama ve süre türü">
+<option value="1">Tüm karelerin ortalaması</option><option value="2">Etkin karelerin ortalaması</option>
+<option value="3">Yüzde 95 eşiği (p95)</option><option value="4">Ham zaman aralığı</option>
+</select></div>
+<p id="hint"></p>
+<div id="chart"></div>
+<div class="meta"><span>180 kare ölçüldü · 0 kare atlandı</span><span>Sağ sütun aşamanın çalıştığı kareleri gösterir.</span></div>
+<details open>
+<summary>60 FPS hedefine ne kadar yakınız?</summary>
+<p>60 FPS için kare başına 16,67 ms var. Çam sırtında ölçüm kapalıyken iki turun ortalaması 19,91 ms, yani 50,2 FPS oldu. Bu testte hedefe ulaşmak için kare süresinin yaklaşık 3,24 ms kısalması gerekiyor.</p>
+<p>Aynı kamerayla sırasıyla ölçüm kapalı, açık, açık ve kapalı olarak 20,04 / 20,07 / 19,84 / 19,77 ms ölçtük. Ölçüm açıkken ortalama fark 0,05 ms oldu. Bu fark turlar arasındaki değişimden küçük.</p>
+</details>
+<details>
+<summary>Yöntem, komut ve görüntü farkı</summary>
+<code id="command"></code>
+<p>Her tur öncesinde 32 kare ısınma var. Ardından kamera 180 karede tam tur dönüyor. CPU her karede GPU'yu bekliyor. Test hızı, CPU ve GPU'nun birlikte harcadığı ortalama süreden hesaplandı. Pencere açıkken FPS farklı olabilir.</p>
+<p id="wall95"></p>
+<p>GPU süresi ilk ölçülen geçişin başlangıcından sonuncunun bitişine kadar geçen zaman. Bazı işlemler üst üste biner. Satırları toplamayın. Bir aşamayı kaldırınca ne kadar kazanılacağı ayrı bir karşılaştırma gerektirir. SSGI, AO ve SSR aynı geçişte çalışır. Yalnızca temizlenen hedeflere ayrı sayaç konmaz.</p>
+<p>Çam sırtının 32. karesini ölçüm kapalıyken alınan görüntüyle karşılaştırdık. Standart ölçümde ortalama mutlak RGB farkı 0,00179/255, en yüksek kanal farkı 3/255 oldu. Ayrıntılı ölçümde ortalama 0,00189/255, en yüksek fark 10/255 oldu. 2.073.600 pikselden 5’inde fark 3/255'i aştı. İki kapalı çekim arasındaki ortalama fark 0,00125/255 oldu.</p>
+<p>Quality ayarları, gerçek 1080p ve Metal kullanıldı. Adaptör bağlıydı, pil %36–37 düzeyindeydi. Arka plan yükü denetlenmedi. M1 üzerinde ölçüm yapılmadı. Görseller sahne tanıtımı için arşivden alındı.</p>
+</details>
+</main>
+<script>
+const runs = [{"title": "Çam sırtı · 1. tur", "image": "ridge.png", "opts": "ridge --bench --profile", "caption": "Geometri 4,94 ms sürdü. Ekrandaki dolaylı ışık, ortam kapanması ve yansımalar aynı geçişte hesaplanıyor.", "avg": 20.07, "p95": 23.26, "fps": 49.8, "span": 17.636, "sp95": 20.979, "rows": [["Geometri (G-buffer)", 4.944, 4.944, 8.209, 4.944, 180],
+    ["SSGI + AO + SSR", 4.158, 4.158, 5.578, 10.791, 180],
+    ["Aydınlatma", 3.475, 3.475, 5.0, 6.654, 180],
+    ["Yakın gölge", 3.314, 3.314, 5.591, 3.314, 180],
+    ["Uzak gölge", 2.962, 2.962, 4.736, 2.962, 180],
+    ["Orta gölge", 2.889, 2.889, 4.585, 2.889, 180],
+    ["Bulutlar", 2.706, 2.706, 3.676, 2.706, 180],
+    ["Hacimsel sis", 0.94, 0.94, 1.201, 0.94, 180],
+    ["GI ışınları", 0.857, 1.837, 2.217, 0.857, 84],
+    ["TAA", 0.811, 0.811, 1.837, 11.582, 180],
+    ["Yerel yansımalar", 0.312, 9.373, 0.0, 0.312, 6],
+    ["Bloom", 0.283, 0.283, 1.471, 11.879, 180],
+    ["GI yüzey kaydı", 0.167, 5.005, 0.0, 0.167, 6],
+    ["AgX ve çıkış", 0.152, 0.152, 0.241, 11.817, 180],
+    ["Otomatik pozlama", 0.071, 0.071, 0.175, 0.071, 180],
+    ["Yansıma filtresi", 0.009, 0.261, 0.0, 0.009, 6]]},
+  {"title": "Çam sırtı · 2. tur", "image": "ridge.png", "opts": "ridge --bench --profile", "caption": "Yerel yansımalar 180 karede 6 kez yenilendi. Etkin karelerin ortalamasını seçerek bu seyrek işlemleri inceleyebilirsiniz.", "avg": 19.84, "p95": 23.1, "fps": 50.4, "span": 17.425, "sp95": 20.246, "rows": [["Geometri (G-buffer)", 4.914, 4.914, 7.695, 4.914, 180],
+    ["SSGI + AO + SSR", 4.155, 4.155, 5.433, 10.776, 180],
+    ["Aydınlatma", 3.501, 3.501, 4.873, 6.643, 180],
+    ["Yakın gölge", 3.248, 3.248, 4.562, 3.248, 180],
+    ["Uzak gölge", 2.978, 2.978, 4.879, 2.978, 180],
+    ["Orta gölge", 2.975, 2.975, 5.068, 2.975, 180],
+    ["Bulutlar", 2.715, 2.715, 3.631, 2.715, 180],
+    ["Hacimsel sis", 0.919, 0.919, 1.185, 0.919, 180],
+    ["GI ışınları", 0.851, 1.824, 2.234, 0.851, 84],
+    ["TAA", 0.794, 0.794, 1.382, 11.549, 180],
+    ["Yerel yansımalar", 0.314, 9.417, 0.0, 0.314, 6],
+    ["Bloom", 0.283, 0.283, 1.471, 11.844, 180],
+    ["GI yüzey kaydı", 0.17, 5.1, 0.0, 0.17, 6],
+    ["AgX ve çıkış", 0.151, 0.151, 0.204, 11.801, 180],
+    ["Otomatik pozlama", 0.068, 0.068, 0.166, 0.068, 180],
+    ["Yansıma filtresi", 0.009, 0.262, 0.0, 0.009, 6]]},
+  {"title": "Çam sırtı · Ayrıntı", "image": "ridge.png", "opts": "ridge --bench --profile-detail", "caption": "Bu turda geometriyi üçe ayırdık. Yaprak satırı diğer alfa maskelerini de kapsıyor. Ek çizim geçişleri süreyi etkileyebilir.", "avg": 19.64, "p95": 21.92, "fps": 50.9, "span": 17.193, "sp95": 19.848, "rows": [["SSGI + AO + SSR", 4.172, 4.172, 5.929, 10.352, 180],
+    ["Aydınlatma", 3.449, 3.449, 4.885, 6.197, 180],
+    ["Yakın gölge", 3.371, 3.371, 5.425, 3.371, 180],
+    ["Orta gölge", 3.193, 3.193, 5.362, 3.193, 180],
+    ["Opak yüzeyler", 3.085, 3.085, 4.9, 3.085, 180],
+    ["Bulutlar", 2.725, 2.725, 3.83, 2.725, 180],
+    ["Uzak gölge", 2.698, 2.698, 4.385, 2.698, 180],
+    ["Yapraklar ve maskeler", 2.269, 2.269, 4.117, 3.275, 180],
+    ["Hacimsel sis", 0.948, 0.948, 1.283, 0.948, 180],
+    ["GI ışınları", 0.84, 1.801, 2.237, 0.84, 84],
+    ["TAA", 0.789, 0.789, 1.567, 11.119, 180],
+    ["Uzak ağaç ve geçiş", 0.73, 1.251, 1.841, 1.449, 105],
+    ["Yerel yansımalar", 0.289, 8.665, 0.0, 0.289, 6],
+    ["Bloom", 0.284, 0.284, 1.464, 11.416, 180],
+    ["AgX ve çıkış", 0.16, 0.16, 0.306, 11.397, 180],
+    ["GI yüzey kaydı", 0.153, 4.584, 0.0, 0.153, 6],
+    ["Otomatik pozlama", 0.069, 0.069, 0.169, 0.069, 180],
+    ["Yansıma filtresi", 0.009, 0.257, 0.0, 0.009, 6]]},
+  {"title": "Orman", "image": "nature.png", "opts": "nature --bench --profile", "caption": "Yakın gölgeler ve geometri her karede güncelleniyor. En uzun tahmini süre 5,19 ms ile ekran uzayındaki ışık ve yansımalara ait.", "avg": 21.92, "p95": 25.39, "fps": 45.6, "span": 19.693, "sp95": 22.755, "rows": [["SSGI + AO + SSR", 5.188, 5.188, 6.064, 14.583, 180],
+    ["Aydınlatma", 4.583, 4.583, 5.767, 9.421, 180],
+    ["Geometri (G-buffer)", 4.568, 4.568, 7.109, 4.568, 180],
+    ["Yakın gölge", 4.399, 4.399, 6.571, 4.399, 180],
+    ["Orta gölge", 4.017, 4.017, 5.526, 4.017, 180],
+    ["Uzak gölge", 3.94, 3.94, 5.153, 3.94, 180],
+    ["Bulutlar", 2.613, 2.613, 3.741, 2.613, 180],
+    ["TAA", 0.824, 0.824, 1.61, 15.382, 180],
+    ["Hacimsel sis", 0.82, 0.82, 1.029, 0.82, 180],
+    ["GI ışınları", 0.769, 1.649, 2.067, 0.769, 84],
+    ["Yerel yansımalar", 0.416, 12.474, 0.0, 0.416, 6],
+    ["Bloom", 0.181, 0.181, 0.422, 15.571, 180],
+    ["AgX ve çıkış", 0.153, 0.153, 0.256, 15.325, 180],
+    ["Otomatik pozlama", 0.074, 0.074, 0.17, 0.074, 180],
+    ["GI yeniden aydınlatma", 0.047, 1.398, 0.0, 0.047, 6],
+    ["Yansıma filtresi", 0.009, 0.282, 0.0, 0.009, 6]]},
+  {"title": "Krom · Hareketli güneş", "image": "chrome.png", "opts": "chrome --bench-sun --profile", "caption": "Güneşin yönü her karede değişiyor. Atmosfer 180 kez, yerel yansımalar 19 kez güncellendi.", "avg": 12.03, "p95": 16.04, "fps": 83.2, "span": 10.177, "sp95": 14.061, "rows": [["SSGI + AO + SSR", 3.019, 3.019, 4.395, 7.516, 180],
+    ["Aydınlatma", 2.566, 2.566, 3.984, 4.542, 180],
+    ["Bulutlar", 2.295, 2.295, 2.772, 2.295, 180],
+    ["Geometri (G-buffer)", 1.336, 1.336, 5.304, 1.336, 180],
+    ["GI ışınları", 1.198, 1.198, 1.956, 1.198, 180],
+    ["Atmosfer", 0.797, 0.797, 1.445, 0.797, 180],
+    ["Yakın gölge", 0.758, 0.758, 1.378, 0.758, 180],
+    ["TAA", 0.749, 0.749, 1.716, 8.167, 180],
+    ["Hacimsel sis", 0.559, 0.559, 1.141, 0.559, 180],
+    ["Yerel yansımalar", 0.549, 5.201, 5.17, 0.549, 19],
+    ["Orta gölge", 0.497, 0.497, 1.245, 0.497, 180],
+    ["GI yüzey kaydı", 0.484, 1.935, 2.024, 0.484, 45],
+    ["Bloom", 0.225, 0.225, 1.31, 8.379, 180],
+    ["AgX ve çıkış", 0.141, 0.141, 0.261, 8.373, 180],
+    ["Yansıma filtresi", 0.076, 0.722, 0.713, 0.076, 19],
+    ["Otomatik pozlama", 0.075, 0.075, 0.166, 0.075, 180]]},
+  {"title": "Cam atölyesi · Alan derinliği", "image": "dof/atelier.png", "opts": "atelier --dof --bench --profile", "caption": "Alan derinliği bu turda açık. Odak dışı bölgeleri bulanıklaştırmak 4,33 ms, cam ve saydam yüzeyler 1,79 ms sürdü.", "avg": 20.86, "p95": 24.82, "fps": 47.9, "span": 19.04, "sp95": 22.68, "rows": [["SSGI + AO + SSR", 5.421, 5.421, 8.29, 11.086, 180],
+    ["Alan derinliği", 4.328, 4.328, 5.691, 17.234, 180],
+    ["Aydınlatma", 3.38, 3.38, 4.947, 5.692, 180],
+    ["Bulutlar", 2.282, 2.282, 2.938, 2.282, 180],
+    ["Cam ve saydamlık", 1.791, 1.791, 3.523, 12.839, 180],
+    ["Geometri (G-buffer)", 1.497, 1.497, 2.106, 1.497, 180],
+    ["TAA", 0.722, 0.722, 0.964, 12.981, 180],
+    ["Hacimsel sis", 0.382, 0.382, 0.516, 0.382, 180],
+    ["GI ışınları", 0.243, 0.52, 0.759, 0.243, 84],
+    ["Bloom", 0.232, 0.232, 1.188, 17.362, 180],
+    ["Yerel yansımalar", 0.231, 6.937, 0.0, 0.231, 6],
+    ["AgX ve çıkış", 0.17, 0.17, 0.296, 16.267, 180],
+    ["GI yüzey kaydı", 0.152, 4.548, 0.0, 0.152, 6],
+    ["Otomatik pozlama", 0.088, 0.088, 0.207, 0.088, 180],
+    ["Yansıma filtresi", 0.018, 0.53, 0.0, 0.018, 6]]}]
+const el = id => document.getElementById(id)
+const fmt = (n,places=2) => n.toFixed(places).replace('.',',')
+const descriptions = [
+  '',
+  'Önceki görüntü hazır olduktan sonra kalan tahmini süre. Önbellek kullanılan kareler sıfır sayılır.',
+  'Yalnızca aşamanın çalıştığı karelerdeki tahmini süre. Seyrek güncellemelerin maliyeti burada görünür.',
+  'Karelerin %95’inde tahmini süre bu değeri aşmadı. Önbellek kullanılan kareler sıfır sayılır.',
+  'Başlangıç ve bitiş arasındaki ortalama süre. Girdileri bekleme dahil olduğu için bazı aşamalar uzun görünebilir.'
+]
+runs.forEach((run,i) => el('run').add(new Option(run.title,i)))
+function show() {
+  const r = runs[el('run').value], m = +el('metric').value
+  el('still').src = r.image
+  el('note').textContent = r.caption
+  el('gpu').textContent = fmt(r.span)+' ms'
+  el('p95').textContent = fmt(r.sp95)+' ms'
+  el('wall').textContent = fmt(r.avg)+' ms'
+  el('fps').textContent = fmt(r.fps,1)+' FPS'
+  el('hint').textContent = descriptions[m]
+  el('command').textContent = 'cargo run --release --locked -- --scene '+r.opts
+  el('wall95').textContent = 'Bu turda CPU ve GPU birlikte değerlendirildiğinde p95 süresi '+fmt(r.p95)+' ms oldu.'
+  const rows = [...r.rows].sort((a,b)=>b[m]-a[m])
+  const chart = el('chart')
+  chart.replaceChildren()
+  for(const fields of rows){
+    const row = document.createElement('div')
+    row.className = 'row'
+    for(const [name,text] of [['label',fields[0]],['bar',''],['time',fmt(fields[m],3)+' ms'],['count',fields[5]+' / 180']]){
+      const item = document.createElement('span')
+      item.className = name
+      item.textContent = text
+      if(name === 'bar') {
+        const fill = document.createElement('i')
+        fill.style.width = fields[m] / rows[0][m] * 100 + '%'
+        item.append(fill)
+      }
+      row.append(item)
+    }
+    chart.append(row)
+  }
+}
+el('run').onchange = el('metric').onchange = show
+show()
+</script>
+</html>

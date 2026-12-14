@@ -1,6 +1,7 @@
 use crate::{
     assets::{Assets, Geometry},
     pipeline::*,
+    profile::{Profiler, Stage, Timings},
     reflections::{self, FACES, Reflections},
     scene::{Camera, Object, Scene, Shape},
     screen::Screen,
@@ -77,6 +78,7 @@ impl Buffers {
 }
 
 pub struct Renderer {
+    pub profiler: Option<Profiler>,
     pipes: Pipelines,
     buffers: Buffers,
     width: u32,
@@ -493,6 +495,7 @@ impl Renderer {
             depth_of_field: false,
             transmission: true,
             wind: true,
+            profiler: None,
             occlusion: true,
             occlusion_counts: [0; 2],
             tree_impostors: true,
@@ -560,6 +563,9 @@ impl Renderer {
             }
         }
         if reset {
+            if let Some(p) = &mut self.profiler {
+                p.reset();
+            }
             self.frame = 0;
         }
 
@@ -1003,13 +1009,27 @@ impl Renderer {
         if !instances.is_empty() {
             queue.write_buffer(&self.buffers.instances, 0, cast_slice(&instances));
         }
+        let mut timings = Timings::begin(self.profiler.as_mut(), device, queue);
         let mut encoder = device.create_command_encoder(&Default::default());
         let views = &self.buffers.views;
         queue.write_buffer(&views[0].0, 0, bytes_of(&frame));
-        self.clouds
-            .draw(&mut encoder, queue, camera.focus, sunlight, dt);
+        self.clouds.draw(
+            &mut encoder,
+            &mut timings,
+            queue,
+            camera.focus,
+            sunlight,
+            dt,
+        );
         if self.frame == 0 || frame.sunlight != self.last_sun {
-            let mut rp = pass(&mut encoder, "Atmosphere", &[&self.sky], None, false);
+            let mut rp = pass(
+                &mut encoder,
+                "Atmosphere",
+                &[&self.sky],
+                None,
+                false,
+                timings.render(Stage::Atmosphere),
+            );
             rp.set_pipeline(&self.pipes.sky);
             rp.set_bind_group(0, &views[0].1, &[]);
             rp.draw(0..3, 0..1);
@@ -1019,6 +1039,7 @@ impl Renderer {
             if updates[i] == ShadowUpdate::Reuse {
                 continue;
             }
+            let batches = &lists[i + 1];
             let view = &views[i + 1];
             let light_frame = Frame {
                 clip: frame.shadows[i],
@@ -1031,11 +1052,19 @@ impl Renderer {
                 &[],
                 Some((shadow, DepthMode::Shadow)),
                 updates[i] == ShadowUpdate::FillCenter,
+                timings.render_if(
+                    [
+                        Stage::NearShadow,
+                        Stage::MidShadow,
+                        Stage::FarShadow,
+                        Stage::Overhead,
+                    ][i],
+                    !batches.is_empty(),
+                ),
             );
             rp.set_pipeline(&self.pipes.shadow);
             rp.set_bind_group(0, &view.1, &[]);
             // As in the G-buffer, only cutouts need to fetch alpha.
-            let batches = &lists[i + 1];
             let split = batches.partition_point(|b| !b.mesh.masked);
             draw_inputs(&mut rp, &batches[..split], 1, Inputs::Position);
             draw_cutouts(
@@ -1046,13 +1075,13 @@ impl Renderer {
                 &self.pipes.leaf_shadow,
             );
         }
-        self.fog.draw(queue, &mut encoder, &frame);
+        self.fog.draw(queue, &mut encoder, &mut timings, &frame);
         let mut receipt = None;
         if self.probe_gi {
             if capture_gi {
                 self.captured_sun = sunlight;
                 if reuse_samples {
-                    self.probes.relight(&mut encoder, &views[0].1);
+                    self.probes.relight(&mut encoder, &mut timings, &views[0].1);
                 } else {
                     let batches = &lists[VIEW_COUNT];
                     if !geometry_changed {
@@ -1062,9 +1091,12 @@ impl Renderer {
                             .sum();
                         receipt = self.probes.record(device, triangles);
                     }
-                    let mut rp = self
-                        .probes
-                        .capture(&mut encoder, &views[0].1, receipt.as_ref());
+                    let mut rp = self.probes.capture(
+                        &mut encoder,
+                        timings.render_if(Stage::GiCapture, !batches.is_empty()),
+                        &views[0].1,
+                        receipt.as_ref(),
+                    );
                     draw(&mut rp, batches, 3);
                     drop(rp);
                     if let Some(readback) = &receipt {
@@ -1074,6 +1106,7 @@ impl Renderer {
             }
             self.probes.update(
                 &mut encoder,
+                &mut timings,
                 queue,
                 frame.grid,
                 self.frame == 0,
@@ -1102,6 +1135,8 @@ impl Renderer {
                         &surface.colors.each_ref(),
                         Some((&surface.depth, DepthMode::Perspective)),
                         false,
+                        timings
+                            .render_if(Stage::ReflectionCache, !lists[FIRST_FACE + i].is_empty()),
                     );
                     rp.set_pipeline(&self.pipes.reflected_geometry);
                     rp.set_bind_group(0, &view.1, &[]);
@@ -1113,6 +1148,7 @@ impl Renderer {
                     &[&targets[0], &targets[1]],
                     None,
                     false,
+                    timings.render(Stage::ReflectionFaces),
                 );
                 rp.set_pipeline(&self.pipes.capture);
                 rp.set_bind_group(0, &view.1, &[]);
@@ -1120,29 +1156,54 @@ impl Renderer {
                 rp.set_bind_group(2, &self.reflection_env, &[]);
                 rp.draw(0..3, 0..1);
             }
-            self.reflections.filter(&mut encoder);
+            self.reflections.filter(&mut encoder, &mut timings);
         }
         let (opaque, translucent) =
             lists[0].split_at(lists[0].partition_point(|b| !forward(b.mesh)));
         let (glass, blend) = translucent.split_at(translucent.partition_point(|b| !b.mesh.blend));
         {
+            // Keep the shipping G-buffer in one pass. Only an explicit
+            // detail run adds stores/loads to time cutouts and far trees.
+            let detail = timings.detail;
+            let solids = opaque.partition_point(|b| !b.mesh.masked);
+            let targets = [
+                &self.albedo,
+                &self.normals,
+                &self.emissive,
+                &self.velocity,
+                &self.coat,
+            ];
+            let depth = Some((&self.depth, DepthMode::Perspective));
             let mut rp = pass(
                 &mut encoder,
                 "G-buffer",
-                &[
-                    &self.albedo,
-                    &self.normals,
-                    &self.emissive,
-                    &self.velocity,
-                    &self.coat,
-                ],
-                Some((&self.depth, DepthMode::Perspective)),
+                &targets,
+                depth,
                 false,
+                if detail {
+                    timings.render_if(Stage::Opaque, solids > 0)
+                } else {
+                    timings.render_if(
+                        Stage::Geometry,
+                        !opaque.is_empty() || !tree_draws.is_empty(),
+                    )
+                },
             );
             rp.set_pipeline(&self.pipes.opaque);
             rp.set_bind_group(0, &views[0].1, &[]);
-            let solids = opaque.partition_point(|b| !b.mesh.masked);
             draw(&mut rp, &opaque[..solids], 1);
+            if detail && solids < opaque.len() {
+                drop(rp);
+                rp = pass(
+                    &mut encoder,
+                    "G-buffer cutouts",
+                    &targets,
+                    depth,
+                    true,
+                    timings.render(Stage::Cutouts),
+                );
+                rp.set_bind_group(0, &views[0].1, &[]);
+            }
             draw_cutouts(
                 &mut rp,
                 &opaque[solids..],
@@ -1150,13 +1211,32 @@ impl Renderer {
                 &self.pipes.masked,
                 &self.pipes.leaf,
             );
+            if detail && !tree_draws.is_empty() {
+                drop(rp);
+                rp = pass(
+                    &mut encoder,
+                    "G-buffer impostors",
+                    &targets,
+                    depth,
+                    true,
+                    timings.render(Stage::Trees),
+                );
+                rp.set_bind_group(0, &views[0].1, &[]);
+            }
             for draw in &tree_draws {
                 draw.record(&mut rp, &self.pipes);
             }
         }
         {
             let targets = [&self.hdr, self.screen.ambient_target(self.frame)];
-            let mut rp = pass(&mut encoder, "Lighting", &targets, None, false);
+            let mut rp = pass(
+                &mut encoder,
+                "Lighting",
+                &targets,
+                None,
+                false,
+                timings.render(Stage::Lighting),
+            );
             rp.set_pipeline(&self.pipes.lighting);
             rp.set_bind_group(0, &views[0].1, &[]);
             rp.set_bind_group(1, &self.gbuffer, &[]);
@@ -1167,6 +1247,7 @@ impl Renderer {
             device,
             queue,
             &mut encoder,
+            &mut timings,
             &self.hdr,
             &self.albedo,
             &self.normals,
@@ -1181,7 +1262,7 @@ impl Renderer {
                 .then(|| camera.eye.distance(camera.focus)),
             self.frame,
             dt,
-            |encoder, lit| {
+            |encoder, timings, lit| {
                 if translucent.is_empty() {
                     return;
                 }
@@ -1195,7 +1276,14 @@ impl Renderer {
                     );
                     // The opaque normals are also dead after SSR. Reuse the
                     // target for the outward normals and depth of back faces.
-                    let mut rp = pass(encoder, "Glass back faces", &[&self.normals], None, false);
+                    let mut rp = pass(
+                        encoder,
+                        "Glass back faces",
+                        &[&self.normals],
+                        None,
+                        false,
+                        timings.render(Stage::Transparency),
+                    );
                     rp.set_pipeline(&self.pipes.exits);
                     rp.set_bind_group(0, &views[0].1, &[]);
                     draw(&mut rp, translucent, 1);
@@ -1215,6 +1303,7 @@ impl Renderer {
                         &colors[..count],
                         Some((&self.depth, DepthMode::Perspective)),
                         true,
+                        timings.render(Stage::Transparency),
                     );
                     rp.set_pipeline(pipeline);
                     rp.set_bind_group(0, &views[0].1, &[]);
@@ -1225,6 +1314,7 @@ impl Renderer {
             },
         );
         queue.submit([encoder.finish()]);
+        timings.after_submit(queue);
         if let Some(readback) = receipt {
             readback.after_submit();
         }

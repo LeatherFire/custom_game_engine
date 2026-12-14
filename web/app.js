@@ -26,8 +26,89 @@ globalThis.readAsset = readAsset
 function resize() {
   const width = Math.max(1, Math.round(canvas.clientWidth * devicePixelRatio))
   const height = Math.max(1, Math.round(canvas.clientHeight * devicePixelRatio))
+  if (canvas.width === width && canvas.height === height) return false
   if (canvas.width !== width) canvas.width = width
   if (canvas.height !== height) canvas.height = height
+  return true
+}
+
+// Read a single summary a few times a second, independently of game packets.
+// The longest stage sets the chart scale because stages can overlap.
+function gpuPanel(engine) {
+  const panel = document.getElementById('gpu-profile')
+  const detail = params.get('profile') === 'detail'
+  panel.querySelector('footer div').hidden = !detail
+  const message = panel.querySelector('p')
+  const report = panel.querySelector('div')
+  const span = report.querySelector('strong')
+  const samples = report.querySelector('span')
+  const list = report.querySelector('ol')
+  const ms = value => Number(value).toFixed(2).replace('.', ',') + ' ms'
+  const rows = []
+  let next = 0
+  let enabled = false
+  let supported = false
+
+  function pending() {
+    report.hidden = true
+    message.hidden = false
+    panel.dataset.state = supported ? 'waiting' : 'unsupported'
+    message.textContent = supported ? 'Ölçümler bekleniyor…' : 'Bu oturumda GPU süreleri okunamıyor.'
+  }
+  function set(active) {
+    if (enabled || active) supported = engine.set_gpu_profiling(active, detail)
+    enabled = active
+    panel.hidden = !enabled
+    document.body.dataset.profile = enabled ? 'on' : 'off'
+    if (enabled) pending()
+    else panel.dataset.state = 'off'
+    next = 0
+  }
+  set(detail || params.get('profile') === '1')
+  return {
+    invalidate() {
+      if (enabled && supported) pending()
+      next = 0
+    },
+    toggle() {
+      set(!enabled)
+      const url = new URL(location.href)
+      if (enabled) url.searchParams.set('profile', detail ? 'detail' : '1')
+      else url.searchParams.delete('profile')
+      history.replaceState(null, '', url)
+    },
+    update(now, final) {
+      if (!enabled || !supported || (now < next && !final)) return
+      next = now + 400
+      const text = engine.gpu_profile()
+      if (!text) return pending()
+      const [summary, ...stages] = text.split('\n')
+      const [frames, interval] = summary.split('\t')
+      span.textContent = ms(interval)
+      samples.textContent = frames + ' kare ortalaması'
+      let peak = 0
+      stages.forEach((stage, i) => {
+        if (!rows[i]) {
+          const row = document.createElement('li')
+          row.append(document.createElement('span'), document.createElement('small'), document.createElement('span'))
+          list.append(row)
+          rows.push(row)
+        }
+        const [label, mean, active] = stage.split('\t')
+        const row = rows[i]
+        row.hidden = false
+        row.children[0].textContent = label
+        row.children[1].textContent = active === frames ? '' : active + '/' + frames
+        row.children[2].textContent = ms(mean)
+        peak = Math.max(peak, Number(mean))
+        row.style.setProperty('--bar', (peak ? Number(mean) / peak * 100 : 0) + '%')
+      })
+      for (let i = stages.length; i < rows.length; i++) rows[i].hidden = true
+      message.hidden = true
+      report.hidden = false
+      panel.dataset.state = 'ready'
+    },
+  }
 }
 
 async function start() {
@@ -38,6 +119,7 @@ async function start() {
   await init()
   resize()
   const engine = await create_engine(canvas)
+  const profile = gpuPanel(engine)
   const keys = new Set()
   let probes = params.get('gi') !== 'ssgi'
   let reflections = params.get('reflections') !== 'ssr'
@@ -94,6 +176,7 @@ async function start() {
     history.replaceState(null, '', url)
     document.body.dataset.gi = probes ? 'hybrid' : 'ssgi'
     nextStats = 0
+    profile.invalidate()
     updateTitle()
   }
   function updateTitle(hidden) {
@@ -143,6 +226,7 @@ async function start() {
   }, { passive: false })
   addEventListener('keydown', event => {
     if (capture || event.metaKey || event.ctrlKey || event.altKey) return
+    if (!event.repeat && event.code === 'KeyH') profile.toggle()
     if (!event.repeat && event.code === 'KeyW') {
       wind = !wind
       lighting()
@@ -210,7 +294,7 @@ async function start() {
   let last = performance.now(), scriptError
   function render(now) {
     try {
-      resize()
+      if (resize()) profile.invalidate()
       const dt = capture ? 1 / 60 : Math.min(0.1, Math.max(0, (now - last) / 1000))
       last = now
       time += dt
@@ -242,6 +326,7 @@ async function start() {
         updateTitle(engine.occluded_objects())
         nextStats = now + 500
       }
+      if (!loading) profile.update(now, capture && settledFrames === 31)
       // Match native --capture for the demos, including TAA jitter
       // and exposure adaptation. Live playback never stops at this point.
       if (capture && !loading && ++settledFrames === 32) {
