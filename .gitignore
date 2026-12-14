@@ -9,6 +9,7 @@
 /output/Luma.zip
 /output/.luma-*/
 /output/*-frames/
+/output/playwright/platform-frames-*/
 .env
 .env.*
 !.env.example

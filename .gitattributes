@@ -1,5 +1,6 @@
 * text=auto
 *.glb binary
 *.hdr binary
+output/platform/*.jpg filter=lfs diff=lfs merge=lfs -text
 output/**/*.png filter=lfs diff=lfs merge=lfs -text
 output/**/*.mp4 filter=lfs diff=lfs merge=lfs -text

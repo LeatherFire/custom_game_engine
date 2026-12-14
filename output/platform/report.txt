@@ -1,0 +1,92 @@
+Luma · Metal ve WebGPU eşlemesi · P08 · 14 Aralık 2026
+
+Sonuç
+
+Kamera hareketinde iki hedefin aynı pikselleri kaplaması iyileşti. Her turda
+306.892.800 piksel karşılaştırıldı. Herhangi bir renk kanalında farkı 3/255’i
+aşanların sayısı ilk kayıtta 110.736 iken kamera düzeltmesiyle 2.730’a indi.
+İkinci bağımsız kayıtta 2.818 bulundu. Aynı konum birden çok karede sayılabilir.
+Azalma yaklaşık %97,5. Bu oran yalnızca bu eşiğin üzerindeki farklara aittir.
+
+Ormanda 24. karede (1586, 812) konumunda Metal 181,151,119 ve WebGPU 83,88,0
+verdi. Tek bir kanaldaki en büyük fark 119. İnce kenarlarda yerel farklar
+sürüyor. Ayrıntıyı index.html içinde veya #nature/24 bağlantısıyla açın.
+Görüntüler ortalamada çok yakın. Bu test UE5’e yakınlığı, tek platformdaki
+titreşimi veya tarayıcı FPS’ini ölçmez.
+
+Düzenek
+
+Apple M3 Pro, macOS 26.6, yerel Metal ve Chrome 159.0.8154.58 WebGPU.
+1920 × 1080, Quality, DDGI + SSGI, yerel yansıma + SSR, dinamik gök,
+rüzgâr, LOD, impostor, görünürlük elemesi, hacimsel sis ve cam açık.
+Alan derinliği ve süre paneli kapalı. Fener yerleşik değiştirilmemiş
+Lantern.glb örneği. Varlık künyeleri assets/LICENSE.md içinde.
+
+npm run test:platform
+Sabit TypeScript oyun paketi dist/game.js SHA-256
+0e300ce626a0c2ece900e2d29ec8f3aa71d97ca43cd93c1be8ac8346b9efaffe
+
+A sürümü c92550e kamera hesabını yeni kayıt aracıyla kullanır. B sürümü
+Camera::orbit ara işlemlerini f64 yapar ve sonucu f32’ye yuvarlar. Yerel
+ve WASM kamera hesaplarını ayrıca aynı girdilerle çalıştırınca A’da son
+bitlerde biriken farklar görüldü. B’de bu rotadaki göz konumları ve kamera
+matrisleri eşleşti. Bu gözlem başka rotalar veya işlemciler için garanti vermez.
+B’de 33 WGSL kaynağı hem Metal test programında hem WASM dosyasında arandı.
+Tekrar turunda oyun, web kodu, modeller ve derlenmiş dosyaların SHA-256
+değerleri çekimin başı ve sonu arasında da kontrol edildi.
+
+Her hedef 1/60 saniyelik sabit adımla çalışır. 0 numaralı kayıt 32. karedir.
+1–12 arasında kamera döner ve yaklaşır. 13–24 arasında geri döner. 25–28
+arasında durur. 29’da açı aniden değişir. 30–36 arasında kamera sabit kalır.
+Sahne zamanla ilerler. 4 × 37 çift ve 4 × 36 ardışık değişim vardır.
+Kayıpsız çıktılarda her 8 bit sRGB kanalının mutlak farkı ortalanır.
+Hareket farkı iki platformdaki imzalı renk değişimlerinin mutlak farkıdır.
+Kasten bir kare gecikmiş WebGPU karşılığı, B’nin iki turunda da hareket ve
+kesme içeren 100 karenin her birinde en az 155 kat daha yüksek hata verdi.
+
+Ölçümler · before.tsv (A), metrics.tsv (B) ve repeat.tsv (B tekrarı)
+Sahne          Tur   Sabit RGB   Tüm RGB   Hareket   En büyük    >3    >10   >32
+Küp ve küre     A     0,019405  0,025645  0,047642      20       123      9     0
+                B     0,019404  0,021000  0,039466      14        35      4     0
+                B2    0,019404  0,021000  0,039465      14        35      4     0
+Fener           A     0,016067  0,025350  0,046555     147       350     54     9
+                B     0,016067  0,017300  0,032884      16        69      3     0
+                B2    0,016067  0,017300  0,032884      16        69      3     0
+Orman           A     0,077290  0,096350  0,172827     224    75.671 20.361 4.004
+                B     0,077286  0,075841  0,141743     119     1.823    394    62
+                B2    0,077159  0,075750  0,141459     119     2.103    441    63
+Cam atölyesi    A     0,041451  0,053320  0,096827     190    34.592  8.494 1.849
+                B     0,041368  0,041576  0,078022     103       803     85     7
+                B2    0,041250  0,041495  0,077875     103       611     74     7
+
+İnceleyici B turunu gösterir. Konum bulmak için 640 × 360 JPEG önizlemeleri,
+piksel incelemesi için kaynak boyutunda 128 × 128 PNG kesitleri kullanılır.
+Kare başına ilk 4.096 konum işaretlenir. Sayılarda bu sınır uygulanmaz.
+Tüm PNG’ler, çekim sırası, derleme kaydı ve yeni inceleyici her çalıştırmada
+output/playwright/platform-frames-*/ dizinine yeniden yazılır.
+
+Kamera maliyeti · Metal · 1080p
+
+A ve B ayrı release derlemeleri. --bench, ölçüm paneli kapalı, 32 ısınma
+ve 180 ölçüm karesi. CPU her kare sonunda GPU’yu bekledi. Sürüm sırası
+A B B A. Temel sahnede ek olarak B A A B ve A B B A çalıştırıldı.
+Adaptör bağlı, pil %42. Arka plan yükü ve adaptör gücü sabitlenmedi.
+
+Her hücrede bir turun ortalama ve p95 süreleri ms cinsinden verilir.
+Sahne             A                 B                 B                 A
+Küp ve küre     11,31/12,68       14,32/20,42       11,49/12,80       11,70/14,20
+Orman           21,54/25,68       21,39/25,65       21,11/24,38       20,88/24,25
+Cam atölyesi    16,21/20,47       15,89/20,51       16,11/20,50       16,13/20,81
+Fener            8,94/11,16        8,92/11,08        8,96/11,10        8,88/11,07
+
+Ek turlar         B                 A                 A                 B
+Küp ve küre     10,91/12,69       10,93/12,70       11,00/12,68       10,96/12,62
+                  A                 B                 B                 A
+Küp ve küre     10,96/12,64       10,96/12,68       10,87/12,66       10,85/12,71
+
+İlk B turundaki 14,32 ms tekrarlanmadı. Temel sahnede altışar turun
+ortalaması A için 11,125 ve B için 11,585 ms. Ortancaları 10,98 ve
+10,96 ms. Sistem yükünün payı bilinmiyor. Tutarlı bir hız farkı görülmedi.
+B’de ortanca tur süresinden hesaplanan hız temel sahnede 91,2, fenerde
+111,9, ormanda 47,1 ve cam atölyesinde 62,5 FPS. Orman 16,67 ms bütçesini
+aşıyor. Atölye de bazı karelerde bu süreyi aşıyor. M1 ölçümü hâlâ açık.

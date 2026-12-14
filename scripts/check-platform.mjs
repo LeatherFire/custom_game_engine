@@ -1,0 +1,190 @@
+// Run with npm run test:platform. No browser dependency is linked into the engine.
+import { execFile, execFileSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
+import { once } from 'node:events'
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
+import { createServer } from 'node:http'
+import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { promisify } from 'node:util'
+import { serve } from './dev.mjs'
+
+const scenes = ['main', 'lantern', 'nature', 'atelier']
+const execute = promisify(execFile)
+const run = (file, ...args) => execFileSync(file, args, { stdio: 'inherit' })
+const read = path => readFileSync(path, 'utf8')
+
+// Runs in an isolated Playwright CLI session. Wait for the exact frame and
+// a paint, never advance the simulation by the wall time of a screenshot.
+async function capture(page, { origin, scene, steps, out }) {
+  const errors = []
+  const consoleMessage = m => {
+    if (m.type() === 'error') errors.push(m.text())
+  }
+  const pageError = e => errors.push(String(e))
+  page.on('console', consoleMessage)
+  page.on('pageerror', pageError)
+  try {
+    await page.setViewportSize({ width: 1920, height: 1080 })
+    await page.goto(origin + '/?capture=1&step=1&scene=' + scene)
+    for (const [i, input] of steps.entries()) {
+      if (i) {
+        await page.evaluate(data => dispatchEvent(new CustomEvent('luma-step', { detail: data })), input)
+      }
+      await page.waitForSelector('body[data-capture-frame="' + (32 + i) + '"]', { timeout: 25000 })
+      if (errors.length) throw Error(errors.join('\n'))
+      if (!i) {
+        const valid = await page.evaluate(name => {
+          const canvas = document.querySelector('canvas')
+          const info = document.body.dataset
+          return canvas.width === 1920 && canvas.height === 1080 && devicePixelRatio === 1 &&
+            info.scene === name && info.ready === 'true' && info.gi === 'hybrid' && info.profile === 'off' &&
+            info.reflections === 'local' && info.glass === 'on' && info.wind === 'on' && info.sky === 'dynamic' &&
+            info.lod === 'on' && info.occlusion === 'on' && info.impostors === 'on' && info.fog === 'volume' && info.dof === 'off'
+        }, scene)
+        if (!valid) throw Error('Unexpected scene settings or resolution')
+      }
+      await page.screenshot({ path: out + '/' + scene + '-' + String(i).padStart(2, '0') + '.png' })
+    }
+    if (errors.length) throw Error(errors.join('\n'))
+    return 'Captured ' + scene + ' ' + steps.length
+  } finally {
+    page.off('console', consoleMessage)
+    page.off('pageerror', pageError)
+  }
+}
+
+export async function recordWeb(dir) {
+  const out = join(dir, 'web')
+  mkdirSync(out)
+  const steps = read(join(dir, 'route.tsv')).trim().split('\n').map((line, i) => {
+    const [index, , ...values] = line.split('\t')
+    const input = values.map(Number)
+    if (+index !== i || values.length !== 4 || !input.every(Number.isFinite)) throw Error('Invalid camera path')
+    return input
+  })
+  const server = createServer(serve)
+  server.listen(0, '127.0.0.1')
+  await once(server, 'listening')
+  const origin = 'http://127.0.0.1:' + server.address().port
+  const session = 'luma' + process.pid
+  const cli = process.env.PWCLI ? [process.env.PWCLI] : ['npx', '--yes', '--package', '@playwright/cli@0.1.26', 'playwright-cli']
+  const command = async (...args) => {
+    const { stdout } = await execute(cli[0], [...cli.slice(1), '--session', session, ...args], { timeout: 120000 })
+    if (stdout.includes('### Error')) throw Error(stdout.slice(0, 900))
+    return stdout
+  }
+  try {
+    await command('open', 'about:blank', '--browser', 'chrome')
+    for (const scene of scenes) {
+      const data = JSON.stringify({ origin, scene, steps, out })
+      const result = await command('run-code', 'page => (' + capture.toString() + ')(page,' + data + ')')
+      const marker = 'Captured ' + scene + ' ' + steps.length
+      if (!result.includes(marker)) throw Error(result.slice(0, 600))
+      console.log('WebGPU ·', marker)
+    }
+  } finally {
+    server.close()
+    await command('close')
+  }
+}
+
+function verifyBuild(binary, wasm) {
+  const sources = readdirSync('src', { recursive: true }).filter(p => p.endsWith('.wgsl')).sort()
+  for (const file of [binary, wasm]) {
+    const bytes = readFileSync(file)
+    const missing = sources.filter(p => !bytes.includes(readFileSync(join('src', p))))
+    if (missing.length) throw Error('Shader source mismatch in ' + file + ' · ' + missing.join(', '))
+  }
+  return sources.length
+}
+
+export function summarize(rows) {
+  const moving = rows.filter(r => r.phase === 'forward' || r.phase === 'return' || r.phase === 'cut')
+  const mean = (values, key) => values.reduce((a,r) => a + r[key], 0) / values.length
+  const expected = ['still', ...Array(12).fill('forward'), ...Array(12).fill('return'),
+    ...Array(4).fill('pause'), 'cut', ...Array(7).fill('settle')]
+  if (rows.length !== expected.length || rows.some((r,i) =>
+    r.frame !== i || r.phase !== expected[i] || r.scene !== rows[0].scene)) {
+    throw Error('Eksik veya sırasız kare')
+  }
+  for (const row of rows) {
+    const values = [row.mae, row.gt3, row.gt10, row.gt32]
+    if (row.frame) values.push(row.temporal, row.lag)
+    if (values.some(value => !Number.isFinite(value) || value < 0) ||
+        row.gt3 > 1920 * 1080 || row.gt3 < row.gt10 || row.gt10 < row.gt32) {
+      throw Error('Geçersiz ölçüm · ' + row.scene + ' ' + row.frame)
+    }
+  }
+  const lagged = moving.find(r => r.mae >= r.lag)
+  if (lagged) throw Error('Kare sırasını kontrol edin · ' + lagged.scene + ' ' + lagged.frame)
+  return {
+    still: rows[0].mae,
+    rgb: mean(rows, 'mae'),
+    temporal: mean(rows.slice(1), 'temporal'),
+    worst: rows.reduce((a,r) => r.mae > a.mae ? r : a).frame,
+    counts: [3, 10, 32].map(limit => rows.reduce((n,r) => n + r['gt' + limit], 0)),
+  }
+}
+
+export function review(dir) {
+  const [header, ...lines] = read(join(dir, 'metrics.tsv')).trimEnd().split('\n')
+  const keys = header.split('\t')
+  const details = read(join(dir, 'details.jsonl')).trimEnd().split('\n')
+  if (lines.length !== scenes.length * 37 || details.length !== lines.length) throw Error('Eksik ölçüm')
+  const rows = lines.map((line, i) => {
+    const fields = line.split('\t')
+    const frame = Object.fromEntries(keys.map((key,j) => {
+      if (key === 'scene' || key === 'phase') return [key, fields[j]]
+      if ((key === 'temporal' || key === 'lag') && fields[j] === '' && fields[1] === '0') return [key, null]
+      if (!fields[j] || !Number.isFinite(+fields[j])) throw Error('Geçersiz ölçüm · ' + key)
+      return [key, +fields[j]]
+    }))
+    const [markers, metal, web] = JSON.parse(details[i])
+    const peak = Math.max(...metal.map((v,c) => Math.abs(v - web[c])))
+    if (peak !== frame.peak || markers.length !== Math.min(frame.gt3, 4096)) throw Error('Piksel kaydı uyuşmuyor')
+    return { ...frame, markers, metal, web }
+  })
+  const data = {}
+  for (const scene of scenes) {
+    const frames = rows.filter(r => r.scene === scene)
+    const stats = summarize(frames)
+    data[scene] = {frames,stats}
+    console.log(scene, '· RGB', stats.rgb.toFixed(6), '· hareket', stats.temporal.toFixed(6),
+      '· en yüksek ortalama fark', stats.worst, '· eşikleri aşanlar', stats.counts.join('/'))
+  }
+  const out = join(dir, 'review')
+  writeFileSync(join(out, 'frames.js'), 'const captures = ' + JSON.stringify(data) + '\n')
+  copyFileSync('output/platform/index.html', join(out, 'index.html'))
+  console.log('Karşılaştırma ·', join(out, 'index.html'))
+}
+
+async function main() {
+  if (process.platform !== 'darwin') throw Error('Metal ölçümü için macOS gerekir.')
+  process.chdir(fileURLToPath(new URL('../', import.meta.url)))
+  process.env.CARGO_BUILD_JOBS ??= '2'
+  run(process.execPath, 'scripts/bundle.mjs')
+  run('cargo', 'build', '--locked', '--release', '--example', 'platform_check')
+  run('cargo', 'build', '--locked', '--release', '--lib', '--target', 'wasm32-unknown-unknown')
+  const target = JSON.parse(execFileSync('cargo', ['metadata', '--locked', '--format-version=1', '--no-deps'])).target_directory
+  const binary = join(target, 'release/examples/platform_check')
+  const wasm = join(target, 'wasm32-unknown-unknown/release/luma_engine.wasm')
+  const local = '.tools/wasm-bindgen'
+  run(existsSync(local) ? local : 'wasm-bindgen', '--target', 'web', '--out-dir', 'dist', '--out-name', 'luma', wasm)
+  const shaderCount = verifyBuild(binary, 'dist/luma_bg.wasm')
+  mkdirSync('output/playwright', { recursive: true })
+  const dir = mkdtempSync('output/playwright/platform-frames-')
+  console.log('Kayıtlar ·', dir)
+  const hash = path => createHash('sha256').update(readFileSync(path)).digest('hex')
+  const models = readdirSync('assets', { recursive: true }).filter(p => p.endsWith('.glb')).sort()
+  const files = ['dist/game.js', 'dist/host.js', 'web/app.js', 'dist/luma.js', 'dist/luma_bg.wasm', binary,
+    ...models.map(model => join('assets', model))]
+  const hashes = files.map(hash)
+  run(binary, '--record', dir)
+  await recordWeb(dir)
+  if (files.some((f,i) => hash(f) !== hashes[i])) throw Error('Build changed during capture')
+  writeFileSync(join(dir, 'build.txt'), [shaderCount + ' WGSL', ...files.map((f,i) => hashes[i] + '  ' + f)].join('\n') + '\n')
+  run(binary, '--compare', dir)
+  review(dir)
+}
+if (process.argv[1] === fileURLToPath(import.meta.url)) await main()

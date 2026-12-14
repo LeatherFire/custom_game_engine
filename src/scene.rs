@@ -46,16 +46,19 @@ impl Camera {
         if x == 0. && y == 0. && z == 0. && key == 0. {
             return;
         }
-        let d = self.eye - self.focus;
-        let r = (d.length() * (z * 0.001).exp()).clamp(0.15, 120.);
+        // One camera per frame. Keep orbital math in f64 until the final
+        // position. Native and WASM f32 trig can differ by a bit that then
+        // accumulates across inputs, shifting subpixel coverage on leaves.
+        let [x, y, z, key] = [x, y, z, key].map(f64::from);
+        let focus = self.focus.as_dvec3();
+        let d = self.eye.as_dvec3() - focus;
+        let radius = (d.length() * (z * 0.001).exp()).clamp(0.15, 120.);
         let phi = d.x.atan2(d.z) - x * 0.006 - key;
-        let theta = (d.normalize().y.asin() + y * 0.006).clamp(-1.54, 1.54);
-        self.eye = self.focus
-            + r * Vec3::new(
-                phi.sin() * theta.cos(),
-                theta.sin(),
-                phi.cos() * theta.cos(),
-            );
+        let theta = (d.y.atan2(d.x.hypot(d.z)) + y * 0.006).clamp(-1.54, 1.54);
+        let (az, cz) = phi.sin_cos();
+        let (ay, cy) = theta.sin_cos();
+        let direction = glam::DVec3::new(az * cy, ay, cz * cy);
+        self.eye = (focus + radius * direction).as_vec3();
     }
 }
 
@@ -208,6 +211,28 @@ impl Scene {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn orbit_returns_to_the_same_view_and_stays_finite_at_the_poles() {
+        let mut camera = Camera::default();
+        let original = camera.eye;
+        for input in [[2., 0.5, -4., 0.], [-2., -0.5, 4., 0.]] {
+            for _ in 0..12 {
+                camera.orbit(input);
+            }
+        }
+        assert!(original.distance(camera.eye) < 1e-6);
+        let before = camera.eye;
+        camera.orbit([0.; 4]);
+        assert_eq!(camera.eye, before);
+        for sign in [-1., 1.] {
+            camera.eye = camera.focus + sign * Vec3::Y;
+            camera.orbit([1., sign * 100., 0., 0.]);
+            let direction = camera.eye - camera.focus;
+            assert!(direction.is_finite() && direction.y * sign > 0.99);
+            assert!(direction.cross(Vec3::Y).length() > 0.01);
+        }
+    }
+
     #[test]
     fn batch_update_and_delete() {
         let mut s = Scene::default();

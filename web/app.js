@@ -292,17 +292,17 @@ async function start() {
   }
 
   let last = performance.now(), scriptError
-  function render(now) {
+  function render(now, step) {
     try {
       if (resize()) profile.invalidate()
-      const dt = capture ? 1 / 60 : Math.min(0.1, Math.max(0, (now - last) / 1000))
+      const dt = capture ? Math.fround(1 / 60) : Math.min(0.1, Math.max(0, (now - last) / 1000))
       last = now
       time += dt
-      const key = (Number(keys.has('ArrowRight')) - Number(keys.has('ArrowLeft'))) * dt
+      let key = (Number(keys.has('ArrowRight')) - Number(keys.has('ArrowLeft'))) * dt
+      if (capture) [dx, dy, wheel, key] = step ?? [0, 0, 0, 0]
       let packet
       try {
-        if (capture) dx = dy = wheel = 0
-        packet = globalThis.engineFrame(dt, capture ? settledFrames * dt : time, dx, dy, wheel, key)
+        packet = globalThis.engineFrame(dt, capture ? Math.fround(settledFrames * dt) : time, dx, dy, wheel, key)
         scriptError = undefined
       } catch (error) {
         // Keep polling for fixes even if a later game tick throws.
@@ -329,8 +329,20 @@ async function start() {
       if (!loading) profile.update(now, capture && settledFrames === 31)
       // Match native --capture for the demos, including TAA jitter
       // and exposure adaptation. Live playback never stops at this point.
-      if (capture && !loading && ++settledFrames === 32) {
+      if (capture && !loading && ++settledFrames >= 32) {
         document.body.dataset.captured = 'true'
+        document.body.dataset.captureFrame = String(settledFrames)
+        // The comparison tool advances one frame at a time. Hold this
+        // image until the browser has captured it, even on slow machines.
+        if (params.get('step') === '1') {
+          addEventListener('luma-step', ({ detail }) => {
+            if (!Array.isArray(detail) || detail.length !== 4 || !detail.every(Number.isFinite)) {
+              fail(new Error('Geçersiz kamera girdisi'))
+              return
+            }
+            requestAnimationFrame(now => render(now, detail))
+          }, { once: true })
+        }
         return
       }
       requestAnimationFrame(render)

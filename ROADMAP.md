@@ -4,17 +4,17 @@
 
 Küp, küre, zemin ve güneş ilk karede sinematik görünsün. Kaliteli bir glTF modeli ek ayar istemesin. Aynı sade TypeScript kodunu önce Mac’te, sonra tarayıcıda çalıştır.
 
-**2/4 başarı ölçütü doğrulandı. 45/69 iş tamamlandı.** 2026-12-14
+**2/4 başarı ölçütü doğrulandı. 46/69 iş tamamlandı.** 2026-12-14
 
-MVP **30/34** · Destekleyici işler **15/17** · MVP sonrası öneriler **0/18**
+MVP **30/34** · Destekleyici işler **16/17** · MVP sonrası öneriler **0/18**
 
 Sayılar kayıtlı sonuçları gösterir. İş yükleri farklıdır. Kapsam büyüdükçe toplam değişir. Bir test koşusu ayrı bir iş sayılmaz.
 
 ## Sıradaki iş
 
-P08 · Sürüm öncesi platform eşlemesi. Aynı sürümden temel sahne, fener, orman ve camın sabit ve hareketli Metal/WebGPU görüntülerini yeniden karşılaştır.
+P06 · Önceki ışık örneklerini güvenle kullanma. İlk piksel bazlı prototip hareket farkını artırdı ve elendi. Yüzey ve ışığın kararlı kaldığı bölgeleri doğrulayan bir aday dene. P05 ve hız karşılaştırması desteklemedikçe varsayılana alma.
 
-Şimdi uygulanabilir işler öncelik sırasıyla P08, P06.
+Şimdi uygulanabilir işler öncelik sırasıyla P06.
 
 Dış kaynak bekleyen işler · D03 Eşleşen UE5 referans karesi · D06 M1 MacBook temel ölçümü
 
@@ -27,7 +27,7 @@ Dış kaynak bekleyen işler · D03 Eşleşen UE5 referans karesi · D06 M1 MacB
 
 ## Yeni sohbette devam
 
-> Luma projesinde devam edelim. AGENTS.md ve ROADMAP.md dosyalarını oku, git durumunu ve npm run roadmap:next çıktısını kontrol et. Eski bir devam metniyle güncel kayıt çelişirse güncel sırayı izle. Bu kayıt hazırlanırken sıradaki iş P08 · Sürüm öncesi platform eşlemesi. Aynı sürümden temel sahne, fener, orman ve camın sabit ve hareketli Metal/WebGPU görüntülerini yeniden karşılaştır. Kaliteyi koru. Kapsam, mimari, ana kütüphane, TS API, GI veya gölge tekniği değişirse önce seçenek sun ve onayımı bekle. Test sonuçlarını ve sıradaki adımı yol haritasına işle.
+> Luma projesinde devam edelim. AGENTS.md ve ROADMAP.md dosyalarını oku, git durumunu ve npm run roadmap:next çıktısını kontrol et. Eski bir devam metniyle güncel kayıt çelişirse güncel sırayı izle. Bu kayıt hazırlanırken sıradaki iş P06 · Önceki ışık örneklerini güvenle kullanma. İlk piksel bazlı prototip hareket farkını artırdı ve elendi. Yüzey ve ışığın kararlı kaldığı bölgeleri doğrulayan bir aday dene. P05 ve hız karşılaştırması desteklemedikçe varsayılana alma. Kaliteyi koru. Kapsam, mimari, ana kütüphane, TS API, GI veya gölge tekniği değişirse önce seçenek sun ve onayımı bekle. Test sonuçlarını ve sıradaki adımı yol haritasına işle.
 
 Aynı proje klasörünü aç. Bu dosya [plan.mjs](roadmap/plan.mjs) üzerinden üretilir. Düzenlemelerden sonra `npm run roadmap` ve `npm run check` çalıştır.
 
@@ -42,9 +42,9 @@ flowchart LR
   mvp --> LENS["Kamera ve görüntü kararlılığı · 5/5"]
   mvp --> PBR["Malzemeler ve modeller · 5/5"]
   mvp --> PROOF["Görsel kabul ve 60 FPS · 3/7"]
-  Luma --> support["Destekleyici işler · 15/17"]
+  Luma --> support["Destekleyici işler · 16/17"]
   support --> FOREST["Bitkiler ve uzak sahne · 9/9"]
-  support --> PERF["Hız ve kalite kontrolleri · 6/8"]
+  support --> PERF["Hız ve kalite kontrolleri · 7/8"]
   Luma --> future["MVP sonrası öneriler · 0/18"]
   future --> WATER["Özel su sistemi · 0/6"]
   WATER --> LAND["Prosedürel arazi · 0/2"]
@@ -125,7 +125,7 @@ MVP sonrası oklar görüşme sırasını gösterir. Teknik bağımlılıklar il
 - [x] **F08 Çok uzak ağaçlarda impostor** · Uzak çamlar çok açılı görünümlere kademeli geçer. Işık ve rüzgâr korunur. [impostor.rs](src/renderer/impostor.rs) · [impostors.txt](output/impostors.txt)
 - [x] **F09 Görünmeyen nesneleri eleme** · Arazi veya duvarla tamamen kapanan nesneler için eşlenmiş kamera derinliği sınanır. [occlusion.rs](src/renderer/occlusion.rs) · [terrain.rs](src/renderer/terrain.rs) · [occlusion.txt](output/occlusion.txt)
 
-### Hız ve kalite kontrolleri · 6/8
+### Hız ve kalite kontrolleri · 7/8
 
 - [x] **P01 Sabit GI yüzeylerini yeniden kullanma** · Güneş hareketinde saklanan örnekler tam yüzey kaydıyla karşılaştırılır. [samples.rs](src/probes/samples.rs) · [gi-reuse-check.txt](output/gi-reuse-check.txt)
 - [x] **P02 GPU zaman ölçümü** · H tuşu, WebGPU paneli ve Metal aşama raporu hazırdır. Ölçüm desteklenmediğinde uygulama çalışır. [profile.rs](src/profile.rs) · [gpu-profile.html](output/gpu-profile.html) · [gpu-profile.png](output/playwright/gpu-profile.png)
@@ -134,7 +134,7 @@ MVP sonrası oklar görüşme sırasını gösterir. Teknik bağımlılıklar il
 - [x] **P05 Hareketli ışık için referans sekansı** · Üç sahnede 108 eşlenmiş kareyle kamera hareketi, güneş değişimi ve kamera kesmesi sırasında renk ve ardışık kare farkları ölçülür. Ön koşullar P04. [light_motion.rs](examples/light_motion.rs) · [adaptive-light.txt](output/adaptive-light.txt)
 - [ ] **P06 Önceki ışık örneklerini güvenle kullanma** · Hazır · İlk piksel bazlı prototip hareket farkını artırdı ve elendi. Yüzey ve ışığın kararlı kaldığı bölgeleri doğrulayan bir aday dene. P05 ve hız karşılaştırması desteklemedikçe varsayılana alma. Ön koşullar P05. [adaptive-light.txt](output/adaptive-light.txt)
 - [x] **P07 İlk model yükleme maliyeti** · Altı sahnede motor önbelleği boşken ilk kare, ağaç kaydı ve sabit kareler ayrıldı. Ormanın ilk karesi M3 Pro’da 516 ms’den 316 ms’ye indi. İlk yükleme hâlâ duraklayabilir. Ön koşullar P02. [load-check.txt](output/load-check.txt) · [load.rs](src/load.rs) · [mesh.rs](src/mesh.rs) · [mips.rs](src/mips.rs) · [texture_check.rs](examples/texture_check.rs)
-- [ ] **P08 Sürüm öncesi platform eşlemesi** · Hazır · Aynı sürümden temel sahne, fener, orman ve camın sabit ve hareketli Metal/WebGPU görüntülerini yeniden karşılaştır. Ön koşullar P05.
+- [x] **P08 Sürüm öncesi platform eşlemesi** · Dört sahnede 148 Metal ve WebGPU çifti iki kez ölçüldü. Kamera düzeltmesiyle kanal farkı 3’ü aşan piksel sayısı 110.736’dan 2.730’a indi. Tekrarda 2.818 bulundu. Ön koşullar P05. [index.html](output/platform/index.html) · [report.txt](output/platform/report.txt) · [metrics.tsv](output/platform/metrics.tsv) · [frames.js](output/platform/frames.js) · [check-platform.mjs](scripts/check-platform.mjs) · [platform_check.rs](examples/platform_check.rs) · [scene.rs](src/scene.rs)
 
 ## MVP sonrası öneriler
 

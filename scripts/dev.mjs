@@ -68,7 +68,7 @@ export async function resource(url) {
   return { type: types[extname(target)] ?? 'application/octet-stream', body: await readFile(target) }
 }
 
-async function serve(request, response) {
+export async function serve(request, response) {
   if (!['GET', 'HEAD'].includes(request.method)) {
     response.writeHead(405).end()
     return

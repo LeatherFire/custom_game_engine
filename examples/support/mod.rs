@@ -51,7 +51,11 @@ impl Capture {
     }
 
     pub fn tick(&mut self, packet: &[f32]) -> Result<()> {
-        self.engine.render(&self.view, packet, [0.; 4], 1. / 60.)?;
+        self.tick_with_input(packet, [0.; 4])
+    }
+
+    pub fn tick_with_input(&mut self, packet: &[f32], input: [f32; 4]) -> Result<()> {
+        self.engine.render(&self.view, packet, input, 1. / 60.)?;
         Ok(())
     }
 

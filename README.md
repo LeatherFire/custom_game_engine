@@ -271,6 +271,14 @@ cargo run --release --locked -- --model --bench-load
 
 [M3 Pro ölçümünde](output/load-check.txt) ormanın ilk karesi 516 ms’den 316 ms’ye, çam sırtınınki 372 ms’den 238 ms’ye, fenerinki 269 ms’den 159 ms’ye indi. [Yükleyici](ARCHITECTURE.md#ilk-kare-ve-model-hazırlığı) Mac’te büyük dokuları paralel çözüyor. İki platform da malzeme dokularını aynı filtreyle daha az geçici bellek kullanarak küçültüyor. İlk gösterimde hâlâ kısa süreli duraklama olabilir. Sürekli FPS artışı doğrulanmadı.
 
+## Metal ve WebGPU görüntülerini karşılaştırma
+
+[Çevrimdışı kare inceleyiciyi](output/platform/index.html) açıp grafikte bir kare seçin. Beyaz çizgi iki platformun önizlemelerini ayırır. Sağdaki büyütmeler aynı konumdan kesilmiş kayıpsız pikselleri gösterir. Örneğin **Orman** sahnesinde **En büyük kanal farkı** ölçüsünü seçip **En yüksek değere git** düğmesine basın. [Ölçüm raporu](output/platform/report.txt) ve [kare tablosu](output/platform/metrics.tsv) ilk kaydı açıklar.
+
+Yeni bir karşılaştırma için macOS'ta `npm run test:platform` çalıştırın. Kurulu Chrome, WebGPU, `wasm32-unknown-unknown`, kilit dosyasındaki sürümle uyumlu `wasm-bindgen` ve proje bağımlılıkları gerekir. Playwright CLI ilk çalıştırmada npx üzerinden gelir. Yerel çalıştırıcı kullanacaksanız `PWCLI` ile yolunu belirtin.
+
+Komut iki hedefi derler. Küp ve küre, fener, orman ve cam atölyesi için aynı oyun paketini, sabit zaman adımını ve kamera rotasını kullanır. 148 çift 1080p PNG, ölçümler ve ayrı bir `review/index.html` inceleyicisi `output/playwright/platform-frames-*/` altında yeni bir dizine yazılır. Her çalıştırma için yaklaşık 1 GB boş alan ayırın. Kayıt süresince oyun dosyalarını değiştirmeyin. Test eksik veya gecikmiş karelere karşı denetimler yapar. Görsel kabul için ölçümleri ve ayrıntıları ayrıca inceleyin.
+
 ## GPU sürelerini ölçme
 
 **H** ile ölçümü açıp kapatın. Mac'te pencere başlığı ortalama GPU süresini ve en uzun bir veya iki aşamayı gösterir. Terminalden başlattıysanız **H** ile kapatırken tam tablo yazılır. Tarayıcıda en uzun sekiz aşamayı görebilirsiniz. Ölçüm varsayılan olarak kapalıdır. Zaman sayacı desteklenmiyorsa sahne çalışmayı sürdürür.

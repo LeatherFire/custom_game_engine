@@ -1,0 +1,355 @@
+<!doctype html>
+<html lang="tr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Luma · Metal ve WebGPU karşılaştırması</title>
+<style>
+:root{color-scheme:dark;--ink:#eff4f6;--soft:#adbec9;--night:#111921;--panel:#1a2934;--line:#354752;--cyan:#85deda;--gold:#ffc071}
+*{box-sizing:border-box}
+body{margin:0;background:var(--night);color:var(--ink);font:15px/1.44 "Avenir Next",system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main{width:min(1310px,95%);margin:0 auto;padding-bottom:44px}
+button,select,input{font:inherit;cursor:pointer;color:inherit;accent-color:var(--cyan)}
+button,select{border:none;background:none;border-radius:6px;font-weight:550;padding:7px 12px}
+button:hover,select:hover{background:#273b48}
+button:disabled{opacity:.38;cursor:auto}
+button:focus-visible,input:focus-visible,summary:focus-visible,select:focus-visible{outline:2px solid var(--cyan);outline-offset:4px}
+button[aria-pressed=true]{background:var(--cyan);color:#0a2024}
+header,nav,.row,.group,.label,.transport,.zoomHead{display:flex;align-items:center}
+header,nav,.row,.zoomHead{justify-content:space-between;gap:12px}
+header{padding:20px 0 18px;border-bottom:1px solid var(--line)}
+.brand{gap:10px;color:var(--cyan);font-size:22px;font-weight:650;letter-spacing:.02em}
+h1,h2,p,figure{margin:0}
+h1{font-size:clamp(16px,2vw,23px);font-weight:540;letter-spacing:-.03em;color:var(--ink);padding-left:18px;margin-left:8px;border-left:1px solid var(--line)}
+.small,figcaption,dt,.hint{font-size:13px;color:var(--soft)}
+nav{padding:16px 0}
+#scenes{gap:4px}
+label{cursor:pointer}
+.label{gap:7px;font-size:14px}
+input[type=checkbox]{height:16px;width:16px}
+.board{display:grid;grid-template-columns:minmax(0,1fr) clamp(332px,31%,400px);gap:clamp(18px,2.6vw,34px)}
+#stage{position:relative;background:#0a1116;aspect-ratio:16/9;isolation:isolate;border-radius:8px;overflow:hidden}
+#stage canvas{display:block;position:absolute;width:100%;height:100%}
+#stage:has(:focus-visible){outline:2px solid var(--cyan);outline-offset:4px}
+#split{appearance:none;margin:0;inset:0;width:100%;height:100%;background:transparent;position:absolute;cursor:ew-resize;outline:none}
+#split::-webkit-slider-thumb{appearance:none;width:1px;height:100%}
+#split::-moz-range-thumb{border:0;width:1px;background:transparent}
+#grip{pointer-events:none;position:absolute;left:50%;top:0;height:100%;width:2px;background:#f1f6f8;box-shadow:0 0 9px #0007}
+#grip svg{position:absolute;top:50%;left:1px;transform:translate(-50%,-50%);filter:drop-shadow(0 2px 4px #0006)}
+.tag{position:absolute;top:14px;padding:4px 10px;background:#09131ad9;border-radius:4px;font-size:13px;font-weight:600;pointer-events:none}
+.left{left:14px}.right{right:14px}
+#status{position:absolute;inset:0;display:grid;place-items:center;background:var(--panel);padding:22px;z-index:1;text-align:center}
+#status[hidden]{display:none}
+aside{display:flex;flex-direction:column;justify-content:space-between;gap:13px}
+h2{font-size:18px;font-weight:570;letter-spacing:-.025em}
+#zoom{padding:5px 11px;border:1px solid var(--line);color:var(--soft);font-size:13px}
+.crops{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.crops canvas{display:block;width:100%;aspect-ratio:1;image-rendering:pixelated;border-radius:5px;background:var(--panel)}
+figcaption{margin-top:6px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:3px}
+figcaption span{font-size:12px;color:var(--ink)}
+figcaption span:before{display:inline-block;content:"";width:9px;height:9px;margin-right:5px;border:1px solid #c6d6df80;background:var(--rgb);vertical-align:-1px;border-radius:2px}
+dl{margin:0}
+dl div{padding:6px 0;display:flex;justify-content:space-between;align-items:baseline;gap:8px;border-top:1px solid var(--line)}
+dd{margin:0;font-weight:560}
+#peak,#spot{color:var(--gold)}
+#spot{font-size:13px}
+#details{margin:6px 0}
+.controls{padding-top:14px;margin-top:17px;border-top:1px solid var(--line)}
+.transport{gap:7px}
+#play{padding:8px 19px;background:var(--cyan);color:#082326;min-width:112px}
+#play:hover{background:#a6efec}
+.step{background:var(--panel);width:38px;height:38px;padding:10px}
+.step svg{display:block;fill:currentColor}
+#current{margin-left:6px;font-weight:600}
+#phase{color:var(--soft)}
+#jump{font-size:13px;color:var(--gold)}
+.timeline{margin-top:15px}
+.timeline select{padding:3px 0;color:var(--soft);font-size:13px;background-color:var(--night)}
+#chart{height:78px;position:relative;background:repeating-linear-gradient(to bottom,var(--line) 0,transparent 1px,transparent 50%);margin:10px 0 0;border-bottom:1px solid var(--line)}
+#bars{display:flex;height:100%;align-items:end}
+#bars div{flex:1;position:relative;background-color:#507a86;border-inline:2px solid var(--night);border-radius:4px 4px 0 0}
+#bars .active{background:var(--gold)}
+#bars .cut{box-shadow:inset 0 3px var(--ink)}
+#seek{margin:0;appearance:none;background:transparent;position:absolute;inset:0;width:100%;height:100%;cursor:crosshair}
+#seek::-webkit-slider-thumb{appearance:none;width:2.7027%;height:78px;border-inline:1px solid var(--gold)}
+#seek::-moz-range-thumb{border:1px solid var(--gold);width:2.7027%;height:78px;background:transparent}
+.axis{display:grid;grid-template-columns:1fr 12fr 12fr 4fr 1fr 7fr;text-align:center;color:var(--soft);font-size:12px;margin-top:6px}
+.axis span{border-left:1px solid var(--line)}
+.axis span:first-child{border:0}
+.hint{margin-top:16px}
+details{border-top:1px solid var(--line);margin-top:19px;padding:14px 0;font-size:14px;color:var(--soft)}
+summary{cursor:pointer;color:var(--ink);width:fit-content}
+details p{max-width:76ch;margin-top:10px}
+@media(max-width:1020px){
+  .board{grid-template-columns:minmax(0,1fr) 285px;align-items:center}
+  aside{gap:7px}
+  .crops{margin-top:6px}
+  dl div{padding:3px 0}
+  #details{margin:1px 0}
+  .hint{font-size:12px}
+}
+@media(max-width:840px){
+  main{display:flex;flex-direction:column;width:min(96%,690px);padding:0 6px 25px}
+  header{padding:13px 0}
+  .brand{gap:5px;font-size:18px}
+  h1{padding-left:10px;margin-left:5px}
+  header>.small{display:none}
+  .board{display:contents}
+  #stage{order:1}
+  .controls{order:2;border:none;margin-top:0}
+  aside{order:3;margin-top:19px;gap:11px}
+  details{order:4}
+  .crops{max-width:500px;width:100%;margin:8px auto 0}
+  dl div{padding:6px 0}
+  .row,nav{flex-wrap:wrap;gap:7px}
+  nav{padding:10px 0}
+  #scenes{width:100%;justify-content:space-between;gap:0}
+  #scenes button{padding:7px 6px;font-size:clamp(12px,3.3vw,15px)}
+  .label,.small,.hint,#phase,#current{font-size:12px}
+  .transport{width:100%;gap:5px}
+  #play{min-width:80px;font-size:13px;padding:8px 9px}
+  #jump{padding:4px 0}
+  .timeline{margin-top:9px}
+  #bars div{border-width:1px}
+  .axis span:nth-child(4){font-size:0}
+  .tag{font-size:11px;padding:3px 7px;top:10px}
+}
+</style>
+<main>
+<header>
+  <div class="group brand">
+    <svg width="31" height="31" viewBox="0 0 36 36" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"><path d="M17 3 3 28l25 4 5-9-16-2 6-11-6-7Z"/><path d="m5 25 24 4M13 12l5 5"/></svg>
+    Luma <h1>Metal ve WebGPU karşılaştırması</h1>
+  </div>
+  <span class="small">148 kare çifti &nbsp; / &nbsp; 1920 × 1080</span>
+</header>
+<nav aria-label="Sahneler">
+  <div class="group" id="scenes">
+    <button data-key="main">Küp ve küre</button>
+    <button data-key="lantern">Fener</button>
+    <button data-key="nature" aria-pressed="true">Orman</button>
+    <button data-key="atelier">Cam atölyesi</button>
+  </div>
+  <label class="label"><input id="marks" type="checkbox"> Farkı 3’ü aşan pikselleri işaretle</label>
+</nav>
+<section class="board" aria-label="Görüntü ve piksel incelemesi">
+  <div id="stage">
+    <canvas id="view" width="1280" height="720" aria-label="Solda Metal, sağda WebGPU önizlemesi"></canvas>
+    <div class="tag left">Metal</div><div class="tag right">WebGPU</div>
+    <div id="grip"><svg width="36" height="36" viewBox="0 0 36 36"><circle cx="18" cy="18" r="17" fill="#eff4f6"/><path d="m14 13-5 5 5 5m8-10 5 5-5 5" stroke="#111921" stroke-width="2" fill="none"/></svg></div>
+    <input id="split" type="range" min="0" max="100" value="50" aria-label="Metal önizlemesinin payı">
+    <p id="status" role="status">Kareler yükleniyor…</p>
+  </div>
+  <aside>
+    <div>
+      <div class="zoomHead"><h2>En farklı piksel</h2>
+        <select id="zoom" aria-label="Ayrıntı genişliği"><option value="128">128 × 128</option><option value="64" selected>64 × 64</option><option value="24">24 × 24</option></select>
+      </div>
+      <div class="crops">
+        <figure><canvas id="metal" width="256" height="256" aria-label="Metal ayrıntısı"></canvas><figcaption>Metal <span id="metalRGB"></span></figcaption></figure>
+        <figure><canvas id="web" width="256" height="256" aria-label="WebGPU ayrıntısı"></canvas><figcaption>WebGPU <span id="webRGB"></span></figcaption></figure>
+      </div>
+      <div class="row" id="details"><span id="spot"></span><span class="small">Orijinal pikseller</span></div>
+    </div>
+    <dl>
+      <div><dt>En büyük kanal farkı</dt><dd id="peak"></dd></div>
+      <div><dt>Farkı 3’ü aşan pikseller</dt><dd id="count"></dd></div>
+      <div><dt>Ortalama RGB farkı</dt><dd id="mae"></dd></div>
+      <div><dt>Hareket farkı</dt><dd id="temporal"></dd></div>
+    </dl>
+  </aside>
+</section>
+<section class="controls" aria-label="Oynatıcı">
+  <div class="row">
+    <div class="transport">
+      <button id="play">Oynat</button>
+      <button class="step" id="prev" aria-label="Önceki kare"><svg viewBox="0 0 16 16"><path d="M2 2h2v12H2zm12 0v12L5 8Z"/></svg></button>
+      <button class="step" id="next" aria-label="Sonraki kare"><svg viewBox="0 0 16 16"><path d="M14 2h-2v12h2zM2 2v12l9-6Z"/></svg></button>
+      <span id="current"></span><span id="phase"></span>
+    </div>
+    <button id="jump">En yüksek değere git</button>
+  </div>
+  <div class="timeline">
+    <div class="row">
+      <select id="measure" aria-label="Grafik ölçümü"><option value="gt3">Farkı 3’ü aşan pikseller</option><option value="mae">Ortalama RGB farkı</option><option value="temporal">Hareket farkı</option><option value="peak">En büyük kanal farkı</option></select>
+      <span class="small" id="max"></span>
+    </div>
+    <div id="chart">
+      <div id="bars" aria-hidden="true"></div>
+      <input id="seek" type="range" min="0" max="36" value="0" aria-label="Karşılaştırma karesi">
+    </div>
+    <div class="axis"><span>0</span><span>İleri</span><span>Geri</span><span>Durak</span><span>↗</span><span>Sabit</span></div>
+  </div>
+  <p class="hint">Önizlemeyi bölmek için beyaz çizgiyi sürükle. Bir kareyi incelemek için grafikten seç veya ok tuşlarını kullan. Sarı çerçeve en farklı pikseli gösterir.</p>
+</section>
+<details>
+  <summary>Ölçümleri nasıl okumalıyım?</summary>
+  <p>İki platform da sabit 1/60 saniyelik adımlarla ilerler. 32. kare burada 0 numarasıyla gösterilir. Kamera 12 adımda ilerler, aynı yoldan döner ve durur. 29. karede açı bir anda değişir. Son yedi karede kamera sabit kalır. Önizleme saniyede 8 kare oynar.</p>
+  <p>Ölçümler 1920 × 1080 PNG’lerin 8 bitlik sRGB kanallarından hesaplanır. Ortalama RGB farkı her kanaldaki mutlak farkın tüm görüntüdeki ortalamasıdır. Hareket farkı, ardışık iki karede renklerin ne kadar değiştiğini iki platform arasında karşılaştırır. Tek platformdaki titreşimi veya FPS’i ölçmez.</p>
+  <p>En az bir kanalında fark 3’ü aşan piksel bir kez sayılır. İşaretler ilk 4.096 konumu gösterir. Her sütun bir kareyi temsil eder. Grafik seçili sahnenin en yüksek değerine göre ölçeklenir.</p>
+  <p>Büyük görünüm, sahnedeki konumu bulmak için küçültülmüş JPEG önizlemelerinden oluşur. Hassas karşılaştırma için aynı konumdan alınmış iki kayıpsız PNG ayrıntısını kullan. Kaydırma çizgisi solda Metal’i, sağda WebGPU’yu gösterir.</p>
+</details>
+</main>
+<script src="frames.js"></script>
+<script>
+const $=id=>document.getElementById(id)
+const labels={still:'Başlangıç',forward:'İleri',return:'Geri',pause:'Duraklama',cut:'Açı değişimi',settle:'Sabit'}
+const number=(n,places=4)=>n==null?'—':n.toLocaleString('tr-TR',{minimumFractionDigits:places,maximumFractionDigits:places})
+const clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v))
+if(typeof captures==='undefined'){
+  $('status').textContent='Ölçüm dosyası bulunamadı. frames.js dosyasını kontrol et.'
+  for(const control of document.querySelectorAll('button,input,select'))control.disabled=true
+}else startViewer()
+function startViewer(){
+const hash=location.hash.slice(1).split('/')
+let scene=Object.hasOwn(captures,hash[0])?hash[0]:'nature'
+let index=clamp(parseInt(hash[1],10)||0,0,36)
+let sprites=null,timer=null,version=0,highest=0
+function draw(){
+  if(!sprites)return
+  const frame=captures[scene].frames[index], col=index%6, row=Math.floor(index/6)
+  const ctx=$('view').getContext('2d')
+  const split=Number($('split').value)
+  $('grip').style.left=split+'%'
+  document.querySelector('.left').hidden=split<22
+  document.querySelector('.right').hidden=split>78
+  ctx.drawImage(sprites[1],col*640,row*360,640,360,0,0,1280,720)
+  ctx.save()
+  ctx.beginPath()
+  ctx.rect(0,0,1280*split/100,720)
+  ctx.clip()
+  ctx.drawImage(sprites[0],col*640,row*360,640,360,0,0,1280,720)
+  ctx.restore()
+  if($('marks').checked){
+    ctx.fillStyle='rgba(4,11,18,.7)'
+    ctx.fillRect(0,0,1280,720)
+    ctx.fillStyle='#78fff2'
+    for(const p of frame.markers){
+      ctx.fillRect((p%1920+.5)/1.5-2,(Math.floor(p/1920)+.5)/1.5-2,5,5)
+    }
+  }
+  const side=Number($('zoom').value)
+  const sx=clamp(frame.x-side/2,0,1920-side), sy=clamp(frame.y-side/2,0,1080-side)
+  const u=sx-clamp(frame.x-64,0,1920-128), v=sy-clamp(frame.y-64,0,1080-128)
+  function box(context,x,y,w,stroke){
+    context.strokeStyle='#0d1820'
+    context.lineWidth=stroke+3
+    context.strokeRect(x,y,w,w)
+    context.strokeStyle='#ffc071'
+    context.lineWidth=stroke
+    context.strokeRect(x,y,w,w)
+  }
+  box(ctx,sx/1.5,sy/1.5,side/1.5,3)
+  for(const [j,id] of ['metal','web'].entries()){
+    const rgb=frame[id].join(', ')
+    $(id+'RGB').textContent=rgb
+    $(id+'RGB').style.setProperty('--rgb','rgb('+rgb+')')
+    const crop=$(id).getContext('2d')
+    crop.imageSmoothingEnabled=false
+    crop.drawImage(sprites[2],(col*2+j)*128+u,row*128+v,side,side,0,0,256,256)
+    const k=256/side
+    box(crop,(frame.x-sx)*k-4,(frame.y-sy)*k-4,k+8,2)
+  }
+  $('current').textContent='Kare '+index+' / 36'
+  $('phase').textContent=labels[frame.phase]
+  $('seek').value=index
+  $('seek').setAttribute('aria-valuetext','Kare '+index+', '+labels[frame.phase])
+  $('spot').textContent='X '+frame.x+'   ·   Y '+frame.y
+  $('peak').textContent=frame.peak+' / 255'
+  $('count').textContent=number(frame.gt3,0)+' / 2.073.600'
+  $('mae').textContent=number(frame.mae)
+  $('temporal').textContent=number(frame.temporal)
+  $('prev').disabled=index===0
+  $('next').disabled=index===36
+  for(const [i,bar] of Array.from($('bars').children).entries())bar.classList.toggle('active',i===index)
+}
+function chart(){
+  const key=$('measure').value, frames=captures[scene].frames
+  const values=frames.map(r=>r[key]??0)
+  const max=Math.max(...values)
+  highest=values.indexOf(max)
+  $('max').textContent='En yüksek '+number(max,['mae','temporal'].includes(key)?4:0)+' · Kare '+highest
+  $('bars').replaceChildren(...values.map((v,i)=>{
+    const bar=document.createElement('div')
+    if(frames[i].phase==='cut')bar.className='cut'
+    bar.style.height=max&&v?Math.max(3,v/max*100)+'%':'0px'
+    return bar
+  }))
+}
+function link(){
+  try{history.replaceState(null,'','#'+scene+'/'+index)}catch{}
+}
+function stop(){
+  clearInterval(timer)
+  timer=null
+  $('play').textContent='Oynat'
+  link()
+}
+function seek(i){
+  index=clamp(i,0,36)
+  stop()
+  draw()
+}
+function play(){
+  if(timer)return stop()
+  if(!sprites)return
+  if(index===36)index=0
+  draw()
+  $('play').textContent='Duraklat'
+  timer=setInterval(()=>{
+    index++
+    draw()
+    if(index===36)stop()
+  },125)
+}
+async function load(key){
+  scene=key
+  stop()
+  sprites=null
+  const requested=++version
+  for(const btn of $('scenes').children)btn.setAttribute('aria-pressed',btn.dataset.key===scene)
+  $('status').textContent='Kareler yükleniyor…'
+  $('status').hidden=false
+  $('play').disabled=true
+  try{
+    const imgs=await Promise.all(['metal.jpg','web.jpg','crops.png'].map(async suffix=>{
+      const img=new Image()
+      img.src=scene+'-'+suffix
+      await img.decode()
+      return img
+    }))
+    if(requested!==version)return
+    sprites=imgs
+    chart()
+    draw()
+    $('status').hidden=true
+    $('play').disabled=false
+  }catch{
+    if(requested===version)$('status').textContent='Görüntüler yüklenemedi. Git LFS ile gelen dosyaları kontrol et.'
+  }
+}
+$('play').onclick=play
+$('seek').oninput=e=>seek(+e.target.value)
+$('prev').onclick=()=>seek(index-1)
+$('next').onclick=()=>seek(index+1)
+$('jump').onclick=()=>seek(highest)
+$('split').oninput=draw
+$('zoom').onchange=draw
+$('marks').onchange=draw
+$('measure').onchange=()=>{chart();draw()}
+for(const btn of $('scenes').children)btn.onclick=()=>load(btn.dataset.key)
+window.addEventListener('keydown',e=>{
+  if(e.altKey||e.ctrlKey||e.metaKey||e.target.matches('input,select,summary'))return
+  if(e.key==='ArrowRight'||e.key==='ArrowLeft'){
+    e.preventDefault()
+    seek(index+(e.key==='ArrowRight'?1:-1))
+  }
+  if(e.code==='Space'&&!e.target.closest('button')){
+    e.preventDefault()
+    play()
+  }
+})
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()})
+load(scene)
+}
+</script>
+</html>
