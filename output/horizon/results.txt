@@ -1,0 +1,80 @@
+Luma · Geniş zeminin ufuk çizgisi · 14 Aralık 2026
+
+MacBook Pro, Apple M3 Pro, macOS 26.6, Metal, release. Eski sürüm 7dedd9f.
+Yeni sürümde düzlemin ölçüsü, TypeScript komutları ve uzak nesnelerin
+görüş mesafesi korunur. Örnek ve ana sahne 200 m genişliğindedir.
+
+Neden
+
+Uzak ağaçlar görünsün diye pusun son geçişi 350–490 m aralığına taşındı.
+Bu, merkezden 100 m uzakta biten düz zemini gökyüzünden keskin biçimde
+ayırıyordu. 1.280 m genişlikteki denemede sınır ileri taşındı ancak ufukta
+hâlâ ince bir çizgi vardı. Genel pus sınırını 110 m’ye döndürmek uzaktaki
+siluetleri de gizlerdi. Bu nedenle zemin boyutunu ve uzak pus sınırını koruduk.
+
+Artık yalnızca geniş prosedürel zeminlerin kenarlarında, bakış yataya yakın
+ve nokta 30 metreden uzaktayken pus daha erken gökyüzüne yaklaşır. Dar
+kenarı 90 m veya daha küçük platformlar kapsam dışı. Her iki kenarı da
+180 m’den uzun bir zeminde etki tam güce ulaşabilir. Yakın veya yukarıdan
+görülen sınır korunur. Düzlemin gerçekten sona ermesi istenen geniş bir
+platformda uzaktaki kenar gereğinden çok yumuşayabilir. Bu, sonlu bir
+yüzeyin görünümü için bir yaklaşımdır. Geometri eklemez.
+
+Kamera dönerken · 960 × 540
+
+cargo run --release --locked --example horizon_check
+
+Göz yüksekliği 2,35 m. Bakış açısı yatayda 0° ile 45° arasında 1,5° adımla
+değişir. Ufuk için 31 karede, 275–321 satırlarında ortadaki 16 pikselin
+RGB ortalamaları alındı. Bir önceki satırla mutlak kanal farklarının en
+büyüğü aşağıda. Ölçek 0–255. Düşük değer daha yumuşak geçişe işaret eder.
+
+                           Hacimsel sis              Basit sis
+                           Eski     Yeni             Eski     Yeni
+Geniş zeminin ufku         65,88     4,94            62,50     5,81
+Uzak 40 m platform         48,00    48,00            43,31    43,31
+10 m ilerideki kenar       84,06    84,06            80,88    80,88
+150 m'de nesne kontrastı   42,75    42,81            43,81    43,75
+
+Son üç satırda kenar veya siluetin görünmesi istenir. Son satır bir kutu
+ile arkasındaki göğün renk farkıdır. Göğe karışan bir kutu kontrolü geçemez.
+Aynı yüzeydeki taş deseninin hareket testinde 8 m’de titreşim 0,394’ten
+0,393’e, ayrıntı kontrastı 2,785’ten 2,785’e geldi. 2,67 m’de titreşim
+0,636’dan 0,632’ye ve kontrast 5,810’dan 5,809’a geldi. Bu farklar çok küçük.
+
+Sabit kare · 1920 × 1080
+
+Hacimsel sis, dinamik gökyüzü, 32. kare, 1/60 saniye. Üst soldan itibaren
+sıfır tabanlı piksel konumları. Aynı satır ortalaması ölçüsünü daha geniş
+bir aralıkta kullandık. Üst ve alt sınırlar dahil.
+
+Sahne           X            Y           Eski     Yeni
+Küp ve küre    660–1259     184–260      28,26     1,74
+Fener          220–680      455–518      28,58     3,13
+
+Eski görüntüler bu dizinde metal.png ve lantern.png. Karşılaştırma
+galerisinde Ufuk çizgisi seçilebilir. Bunlar tüm görüntü için kalite
+puanları değildir. Pozlama iki sürümde de otomatik. Ölçüm şeridinin
+80 satır altından kare sonuna kadar ortalama mutlak RGB değişimi
+temel sahnede 1,24 ve fenerde 1,28 düzeyinde.
+
+Kare süresi · 1920 × 1080 · Quality
+
+A eski, B yeni. Panel kapalı, 32 ısınma, 180 kare, GPU her karede beklenir.
+Her tur için ortalama / p95, ms. Testler üst üste bindirilmeden çalıştırıldı.
+Güç adaptörü bağlı, pil yaklaşık %40. Diğer sistem yükü sabitlenmedi.
+
+Sahne            A                B              B               A
+Küp ve küre    15,75/18,97    11,53/13,93    11,78/13,81    11,60/13,95
+Fener           9,72/11,99     9,61/11,81     9,72/11,96     9,57/11,87
+Orman          23,87/28,61    23,78/28,08    23,78/28,55    23,84/27,88
+
+Tekrar           B                A              A               B
+Küp ve küre    11,73/13,62    11,64/13,38    11,80/14,22    11,73/13,35
+
+Eski sürümün ilk turu yavaş. Ters sıra tekrarında A 11,72 ms ve B 11,73 ms.
+Hız kazancı iddiası yok. ZIP içinden yapılan ayrı dokuz turda da yeni
+sürümün ilk turu 15,30 ms sürdü. 59 kare bütçeyi aştı. İkinci ve üçüncü
+tur 11,88 ms ve 11,69 ms sürdü. Neden tek başına bu veriden belirlenemez.
+Yeni paketin 1.620 ham süresi ve koşulları ../mac-metal.html içinde.
+M1 için ayrıca ölçüm gerekir.

@@ -189,6 +189,7 @@ fn material(v:Raster,front:bool,base:vec4f,dx:vec2f,dy:vec2f,curvature:f32) -> G
     let metal=mr.b*mat.pbr.x*params.x;
     var rough=mr.g*mat.pbr.y*params.y;
     var albedo=base.rgb*objects[v.instance].tint.rgb;
+    var edge_haze=0.;
     if params.z>0.5 {
         // Ground UVs span one unit across the plane. Convert their existing
         // gradients to metres, including foreshortening at grazing angles.
@@ -207,6 +208,13 @@ fn material(v:Raster,front:bool,base:vec4f,dx:vec2f,dy:vec2f,curvature:f32) -> G
         albedo*=1.+.44*mottle+grain*.41*weight.x-.27*aggregate;
         normal=normalize(n+vec3f(grain*weight.x,0.,(noise(p*86.)-.5)*weight.y)*.235);
         rough+=.14*mottle;
+
+        // On broad, finite ground planes round the transition across both
+        // axes. The shape of the band follows a rotated or scaled plane.
+        let extent=vec2f(length(axes[0]),length(axes[1]));
+        let margin=(.5-abs(v.uv-.5))*extent;
+        let inside=smoothstep(vec2f(2.),vec2f(72.),margin);
+        edge_haze=smoothstep(90.,180.,min(extent.x,extent.y))*(1.-inside.x*inside.y);
     }
     var g:GBuffer;
     g.base=vec4f(albedo,metal);
@@ -221,7 +229,9 @@ fn material(v:Raster,front:bool,base:vec4f,dx:vec2f,dy:vec2f,curvature:f32) -> G
         // Thin alpha-tested leaves have unresolved normal variation.
         g.normal.w=max(g.normal.w,.62);
     }
-    g.emissive=vec4f(emissive,ao);
+    // Procedural stone always has unit material occlusion. The unused
+    // [1,2] range of its half-float alpha carries the horizon weight.
+    g.emissive=vec4f(emissive,ao+edge_haze);
     let previous_uv=v.prev.xy/max(v.prev.z,.001)*vec2f(.5,-.5)+.5;
     g.velocity=v.pos.xy*frame.viewport.xy-previous_uv;
     return g;

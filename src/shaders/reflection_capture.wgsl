@@ -31,6 +31,6 @@ fn capture_reflection(@builtin(position) pixel:vec4f) -> ReflectedSurface {
 }
 
 // Cubemap directions do not share the main camera's view volume.
-fn air_light(p:vec3f,pixel:vec2f,surface:vec3f)->vec4f {
-    return simple_air(p,pixel,surface);
+fn air_light(p:vec3f,pixel:vec2f,surface:vec3f,edge:f32)->vec4f {
+    return simple_air(p,pixel,surface,edge);
 }

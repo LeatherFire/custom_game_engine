@@ -188,6 +188,7 @@
     if (scene === 'nature') options.wind = 'Rüzgârda gölge maliyeti'
     if (lightingNotes[scene]) options.lighting = 'Işık, gölge ve yansımalar'
     if (scene === 'main') Object.assign(options,{three:modes.three,lit:modes.lit})
+    if (scene === 'main' || scene === 'lantern') options.horizon = 'Ufuk çizgisi'
     if (external) options.ue = 'UE5 ve Luma'
     if (!Object.hasOwn(options,mode)) mode = defaultMode()
     select.replaceChildren(...Object.entries(options).map(([id,title])=>new Option(title,id)))
@@ -204,6 +205,8 @@
     get('aside').hidden = scene !== 'car'
     const current = ['Luma · Metal',native+'.png']
     const pairs = {
+      horizon: [['Önceki zemin','horizon/'+current[1]],['Yumuşak ufuk',current[1]],
+        'Zeminin gökyüzüyle birleştiği yere bakın. Aynı 200 metrelik zeminin yalnızca uzaktaki kenarları pusa karışır. Otomatik pozlama iki karede de açık.'],
       wind: [['Önceki gölgeler','wind-shadows/previous.png'],['Güncel gölgeler','wind-shadows/current.png'],
         'Rüzgâr iki görüntüde de açık. Aynı andaki ince yapraklara ve patikadaki gölgelere bakın. M3 Pro’da 1080p kamera turunda ortalama kare süresi 23,73 ms’den 22,28 ms’ye indi.'],
       lighting: [['Önceki aydınlatma','light-before/'+current[1]],['Güncel aydınlatma',current[1]],

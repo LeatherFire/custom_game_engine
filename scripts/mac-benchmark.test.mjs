@@ -71,6 +71,11 @@ test('the bundled measurement has nine complete runs and no personal paths or ba
   const {meta, target, data} = parseReport(table)
   assert.equal(meta.gpu,'Apple M3 Pro')
   assert.equal(target,false)
-  for (const scene of Object.values(data)) assert.equal(scene.total,540)
-  assert.deepEqual([data.main.over, data.lantern.over, data.nature.over], [9,1,540])
+  for (const [name,scene] of Object.entries(data)) {
+    const frames = table.split('\n').filter(row => row.startsWith('run\t'+name+'\t'))
+      .flatMap(row => row.split('\t').at(-1).split(',').map(Number))
+    assert.equal(frames.length,540)
+    assert.equal(scene.total,540)
+    assert.equal(scene.over,frames.filter(ns => ns*60 > 1e9).length)
+  }
 })

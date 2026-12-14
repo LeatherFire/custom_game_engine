@@ -59,7 +59,7 @@ Cam atölyesi    A     0,041451  0,053320  0,096827     190    34.592  8.494 1.8
                 B     0,041368  0,041576  0,078022     103       803     85     7
                 B2    0,041250  0,041495  0,077875     103       611     74     7
 
-P06 sonrası aynı çekim · metrics.tsv · 34 WGSL kaynağı doğrulandı
+P06 sonrası aynı çekim · ambient.tsv · 34 WGSL kaynağı doğrulandı
 
 Sahne                 Sabit RGB   Tüm RGB   Hareket   En büyük    >3    >10   >32
 Küp ve küre           0,019404  0,021000  0,039466      14        35      4     0
@@ -71,7 +71,44 @@ Bu turda 2.490 konumda fark 3'ü aştı. Orman ve cam aynı derlemenin
 tekrarında da farklı sayılar verebiliyor. P06’nın etkisini değerlendirmek
 için ayrıca output/ambient-reuse.txt içindeki eşlenmiş testlere bakın.
 
-İnceleyici P06 sonrasını gösterir. 640 × 360 JPEG önizlemeleri konum bulmak,
+Ufuk geçişi · metrics.tsv (1) ve horizon-repeat.tsv (2)
+
+Sahne          Tur   Sabit RGB   Tüm RGB   Hareket   En büyük    >3    >10   >32
+Küp ve küre     1     0,019541  0,021069  0,039604      14        32      4     0
+                2     0,019542  0,021070  0,039604      14        32      4     0
+Fener           1     0,016335  0,017508  0,033297      15        62      1     0
+                2     0,016334  0,017507  0,033296      15        62      1     0
+Orman           1     0,077297  0,076342  0,142162     119     4.163    663    69
+                2     0,078384  0,076086  0,142220     119     1.842    402    62
+Cam atölyesi    1     0,041365  0,041616  0,078074     103       973    124     9
+                2     0,041481  0,041627  0,078073     103     1.095    166    10
+
+İki turda aynı çalıştırılabilir dosyalar, oyun ve varlıklar kullanıldı.
+SHA-256 değerleri öncesinde ve sonrasında doğrulandı. Toplam 5.230 ve
+3.031 pikselde herhangi bir kanal farkı 3’ü aştı. İlk turda en büyük
+sapmanın yoğunlaştığı kesiti inceleyebilmek için görüntüleri o turdan aldık.
+Ormanın 29. karesinde (kamera kesmesi) ilk turda 509, ikincide 10 piksel
+eşiği aştı. 29–36 aralığında toplamlar 2.728 ve 326. İki Metal turunun
+kendi arasındaki 29. kare farkı 421 piksel, iki WebGPU turununki 344.
+Bu yüzden bu oynaklığın tamamını platform farkı sayamayız. Küp ve küreyle
+fenerin sayıları iki turda da aynı. Ormanda prosedürel düzlem kullanılmıyor.
+
+Kesme anında değişen ilk veriyi aramak için aynı rotayı yalnızca ormanda
+tekrarlayan yerel Metal tanı derlemeleri kullandık. Beş ayrı çalıştırmada
+29. karenin Depth32Float kopyaları aynıydı. Yüzey rengi ve normal dokuları
+farklıydı. Başka bir tanı derlemesinde altı kez örnek konumunu (UV),
+nesne sırasını ve iki UV türev bileşenini 16 bit kayan noktayla kaydettik.
+Bu hassasiyette UV ve nesne sırası eşleşirken türevler farklı değerler
+aldı. Ham girdi ve aydınlatma kopyaları yalnızca deney amaçlıdır.
+
+dpdxFine / dpdyFine ve açık gradyanla renk örnekleme (5 deneme), centroid
+(4) ve sample (6) seçenekleri değişkenliği gidermedi. İlk beş örnekte
+kararlı görünen sample seçeneği altıncıda ayrıştı. Bu seçenekler ürüne
+eklenmedi. GPU içindeki kesin neden saptanmadı. Gözlem yalnızca farkın
+yüzey aşamasında da bulunduğunu gösterir. Tüm sapmaları tek bir hesapla
+açıklamak veya her çalıştırmanın birebir aynı olacağını söylemek mümkün değil.
+
+İnceleyici ufuk geçişi sonrası ilk turu gösterir. 640 × 360 JPEG önizlemeleri konum bulmak,
 piksel incelemesi için kaynak boyutunda 128 × 128 PNG kesitleri kullanılır.
 Kare başına ilk 4.096 konum işaretlenir. Sayılarda bu sınır uygulanmaz.
 Tüm PNG’ler, çekim sırası, derleme kaydı ve yeni inceleyici her çalıştırmada

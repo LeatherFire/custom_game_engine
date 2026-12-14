@@ -141,6 +141,10 @@ Dört komşu görünümün kaydı harmanlanır. Derinlik kamera ışını boyunc
 
 [Uzak pus](src/shaders/lighting.wgsl) hem hacimsel hem basit sis yolunda ilk 30 metreyi korur. Eski geçiş 110 metrede yüzey rengini tamamen arka plana dönüştürüyordu. Yeni geçiş 30 metrede aynı değer ve eğimle başlar, 60 metreden sonra açık atmosfer rengini kullanır ve 350–490 metre arasında uzak kırpma düzlemine yaklaşırken gökyüzüne karışır. Bu genel değişiklik görüntü tabanlı çizim kapalıyken de geçerlidir.
 
+[Geniş zeminler](src/shaders/geometry.wgsl) için ayrı bir sınır hesabı gerekir. Varsayılan 200 m düzlemin kenarı merkezden 100 m uzakta, pusun 490 m’de bittiği noktanın çok önündedir. Düzlemi 1.280 m’ye büyütme denemesinde ufuk hâlâ belirgindi. Ayrıca bu seçenek zeminin fiziksel boyutunu değiştiriyordu. Genel pus eğrisini kısaltmak da uzaktaki ağacı yeniden kaybettirirdi.
+
+Taş zeminin her kenarına olan uzaklık UV ve model eksenlerinden metre olarak hesaplanır. İki eksendeki 2–72 m geçişin çarpımı köşede keskin bir kırılma oluşturmaz. Etki kısa kenar 90–180 m arasında büyür. Taşın malzeme AO değeri 1 olduğu için mevcut yarı duyarlıklı emisyon tamponunun alfa kanalında 1’in üstündeki aralığa bu ağırlık yazılabilir. Aydınlatma, malzeme kapanmasını 1 ile sınırlar. Kalan ağırlık 30–68 m izleme mesafesinde artar, bakış yükselince azalır. Hacimsel sis, basit sis ve yansıma aynı uzak hava hesabını kullanır. Yeni geçiş, doku veya TS ayarı gerekmez. İşlem görsel bir yaklaşımdır. Bilerek geniş ve alçaktan görülen keskin bir platformun uzak sınırı da yumuşayabilir. [Sınama ve karşılaştırma](output/horizon/results.txt) bu sınırları açıklar.
+
 ### Kameradan tamamen örtülen nesneler
 
 [CPU görünürlük kontrolü](src/renderer/occlusion.rs) ana kamera için çalışır. Güncel kamera ve model dönüşümlerini kullanır. Önceki kareden kalan derinlik verisine veya GPU'dan yanıt beklemeye gerek duymaz. Bu yaklaşım mevcut Metal ve WebGPU çizim gruplarını korur. GPU'da derinlik piramidi ve dolaylı çizim daha genel yüzeyleri destekleyebilir. Bu sürümde ek GPU geçişleri açmadan doğrulanabilen iki tür engel kullanılır.

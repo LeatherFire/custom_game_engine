@@ -212,7 +212,7 @@ fn fresnel(f0:vec3f,cosine:f32)->vec3f{
 // to a live cloud image by 110 m used to hide every distant silhouette.
 // Use clear-air scattering over land, merging with the actual background
 // only as we approach the 500 m camera limit.
-fn distant_air(nearby:vec4f, dir:vec3f, dist:f32) -> vec4f {
+fn distant_air(nearby:vec4f, dir:vec3f, dist:f32, edge:f32) -> vec4f {
     if dist<=18. {return nearby;}
     if dist<=30. {
         return mix(nearby,vec4f(background(dir),0.),smoothstep(18.,110.,dist));
@@ -221,7 +221,13 @@ fn distant_air(nearby:vec4f, dir:vec3f, dist:f32) -> vec4f {
     let initial=t*t*(3.-2.*t);
     let slope=(6.*t*(1.-t)/92.)/(1.-initial);
     let d=dist-30.;
-    let far=smoothstep(350.,490.,dist);
+    var far=smoothstep(350.,490.,dist);
+    // Only distant, grazing views of a broad procedural floor fade earlier.
+    // Keep real silhouettes, small platforms and nearby edges intact.
+    if edge>0. {
+        let shallow=1.-smoothstep(.08,.20,abs(dir.y));
+        far=mix(far,1.,edge*shallow*smoothstep(30.,68.,dist));
+    }
     let trans=(1.-initial)*exp(-slope*d/(1.+.002*d))*(1.-far);
     let clear=smoothstep(30.,60.,dist)*(1.-far);
     var haze=atmosphere_color(dir);
@@ -231,7 +237,7 @@ fn distant_air(nearby:vec4f, dir:vec3f, dist:f32) -> vec4f {
 
 // Sample the existing shadow atlas along the viewing ray. This is only
 // in-scattering: it does not change the surface shadowing or indirect light.
-fn simple_air(p:vec3f, pixel:vec2f, surface:vec3f) -> vec4f {
+fn simple_air(p:vec3f, pixel:vec2f, surface:vec3f, edge:f32) -> vec4f {
     const AIR_STEPS=8;
     let path=p-frame.eye.xyz;
     let dist=length(path);
@@ -258,7 +264,7 @@ fn simple_air(p:vec3f, pixel:vec2f, surface:vec3f) -> vec4f {
     let in_scatter=step_size*(.00025*column*atmosphere_color(dir)+.00095*lit*sunlight()*(forward+.038));
     let trans=exp(-column*step_size*.0026);
     let nearby=vec4f(trans*surface+in_scatter,trans);
-    return distant_air(nearby,dir,dist);
+    return distant_air(nearby,dir,dist,edge);
 }
 
 struct SurfaceLight {
@@ -383,7 +389,8 @@ fn shade_surface(p:vec3f,base:vec4f,nr:vec4f,em:vec4f,coat:vec2f,pixel:vec2f,
     let reflected=ao*spec_env*grazing*(1.-rough*.65)*mix(.47,1.,sheen);
     let diffuse_back=leaf*(.16+.48*saturate(-n.y));
     let indirect=(diffuse*(1.-grazing)+diffuse_back)*ambient_diffuse+reflected;
-    var ambient=indirect*em.a;
+    let occlusion=min(1.,em.a);
+    var ambient=indirect*occlusion;
     let contact=select(mix(.52,1.,ao),1.,frame.ground.w< -9000.);
     // Transmission replaces only the diffuse lobe. A polished surface
     // retains its reflected light even when all its diffuse light passes through.
@@ -399,7 +406,7 @@ fn shade_surface(p:vec3f,base:vec4f,nr:vec4f,em:vec4f,coat:vec2f,pixel:vec2f,
         let spec=a4/(PI*den*den);
         let masking=.5/max(.0001,nl*sqrt(nv*nv*(1.-a4)+a4)+nv*sqrt(nl*nl*(1.-a4)+a4));
         let coat_sun=coat.x*(.04+.96*pow(1.-saturate(dot(v,h)),5.));
-        let coat_env=reflected_environment(p,reflection,rc)*em.a*ao;
+        let coat_env=reflected_environment(p,reflection,rc)*occlusion*ao;
         ambient*=1.-f_coat;
         result=result*(1.-f_coat)+f_coat*coat_env+coat_sun*spec*masking*nl*direct_visibility*sunlight();
     } else if through>0. {
@@ -410,7 +417,7 @@ fn shade_surface(p:vec3f,base:vec4f,nr:vec4f,em:vec4f,coat:vec2f,pixel:vec2f,
         let phase=(.48+1.56*f2*f2)/PI;
         result+=leaf*sunlight()*(phase*through*direct_visibility);
     }
-    let air=air_light(p,pixel,result);
+    let air=air_light(p,pixel,result,em.a-1.);
     let weights=vec3f(.2126,.7152,.0722);
     let share=dot(reflected,weights)/max(.00001,dot(indirect,weights));
     return SurfaceLight(air.rgb,vec4f(ambient*air.a,share));

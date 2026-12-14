@@ -177,7 +177,9 @@ Bulutlar tüm sahnelerde kendiliğinden hareket eder. Güneşin yönü `scene.su
 
 ![Işık odasında sağdaki kaide ve zemine duvardan seken ışık](output/playwright/gi.png)
 
-Galeri toplam 77 görüntü çifti sunar. **Metal ve WebGPU** seçeneği aynı sürümün iki platformdaki çıktısını karşılaştırır. Küp ve küre için iki Three.js referansı da var. UE5 karesi seçildiğinde dosya yalnızca yerel tarayıcıda açılır.
+Galeri toplam 80 görüntü çifti sunar. **Metal ve WebGPU** seçeneği aynı sürümün iki platformdaki çıktısını karşılaştırır. Küp ve küre için iki Three.js referansı da var. UE5 karesi seçildiğinde dosya yalnızca yerel tarayıcıda açılır.
+
+**Ufuk çizgisi** seçeneği [temel sahnede](http://127.0.0.1:5173/compare/?scene=main&mode=horizon&view=wipe) ve [fenerde](http://127.0.0.1:5173/compare/?scene=lantern&mode=horizon&view=wipe) düz zeminin uzaktaki sınırını gösterir. Kamera yere yakınken geniş zeminlerin uzak kenarları gökyüzüne yumuşak geçer. [Ölçümler](output/horizon/results.txt) küçük platformları, yakındaki kenarları ve 150 metredeki bir nesneyi de kapsar.
 
 ![Three.js ve Luma, aynı sahne](output/playwright/comparison.png)
 
@@ -289,9 +291,11 @@ Her çalıştırma yeni bir `Sonuc-*` klasörü oluşturur. `Luma.html` dosyası
 
 | Sahne | Ortalama | p95 | FPS | 60 FPS süresini aşan kare |
 | --- | ---: | ---: | ---: | ---: |
-| Küp ve küre | 11,59 ms | 14,70 ms | 86,3 | 9 / 540 |
-| Fener GLB | 9,68 ms | 12,89 ms | 103,4 | 1 / 540 |
-| Orman | 23,93 ms | 29,00 ms | 41,8 | 540 / 540 |
+| Küp ve küre | 12,96 ms | 18,02 ms | 77,2 | 64 / 540 |
+| Fener GLB | 9,77 ms | 11,99 ms | 102,4 | 0 / 540 |
+| Orman | 23,94 ms | 28,24 ms | 41,8 | 540 / 540 |
+
+Ufuk düzeltmesiyle paketlenen sürümde temel sahnenin ilk turunda 59, ikinci turunda 1, üçüncü turunda 4 kare sınırı aştı. İlk tur dahil üçü de raporda. [Dönüşümlü hız testinde](output/horizon/results.txt) eski sürümün de ilk turu daha yavaştı.
 
 Her satır 540 kareyi birlikte değerlendirir. FPS, toplam kare sayısının toplam saniyeye oranıdır. p95 için sıralı sürelerin %95’ine karşılık gelen sıra yukarı yuvarlanır. Sınır kontrolü yuvarlama öncesi 1/60 saniye üzerinden yapılır. Ölçümde işlemci her karede GPU’yu bekler. Pencere sunumu ve ilk yükleme dahil değildir. Adaptör bağlıydı, pil %39–40 arasındaydı. Güç ve arka plan yükü sonuçları etkileyebilir. **M1 MacBook doğrulaması hâlâ açık.**
 
@@ -324,7 +328,7 @@ Hareketli karşılaştırma için proje dizininde `npm run build` sonrasında re
 
 ## Doğrulama
 
-**`npm run test:render`** macOS üzerinde TypeScript sahnelerini derler ve 18 deneyi baştan çalıştırır. İlk başarısız ölçümde durur. Önceden kaydedilmiş görüntülere ihtiyaç duymaz. Diğer sistemlerde yalnız CPU doku testi çalışır. Aşağıdaki komutlar ayrı testleri, 1080p görüntüleri ve performans ölçümlerini üretmek içindir.
+**`npm run test:render`** macOS üzerinde TypeScript sahnelerini derler ve 19 deneyi baştan çalıştırır. İlk başarısız ölçümde durur. Önceden kaydedilmiş görüntülere ihtiyaç duymaz. Diğer sistemlerde yalnız CPU doku testi çalışır. Aşağıdaki komutlar ayrı testleri, 1080p görüntüleri ve performans ölçümlerini üretmek içindir.
 
 ```sh
 npm test
@@ -362,6 +366,7 @@ cargo run --release --locked --example foliage_check -- --fast --hd
 cargo run --release --locked --example contact_check
 cargo run --release --locked --example wall_check
 cargo run --release --locked --example ground_check -- output/ground.png
+cargo run --release --locked --example horizon_check
 cargo run --release --locked --example texture_check -- --forest
 cargo run --release --locked --example exposure_check
 cargo run --release --locked --example gi_check

@@ -25,6 +25,7 @@ const gallery = new Set([
   'compare.html', 'sky-later.png', 'hall.png', 'atelier.png', 'opaque/atelier.png',
   'atelier-detail.png', 'dof/atelier-detail.png',
   'wind-shadows/previous.png', 'wind-shadows/current.png',
+  'horizon/metal.png', 'horizon/lantern.png',
   ...skyScenes.map(id => `${id}.png`),
   ...opticsScenes.flatMap(id => [`simple/${id}.png`, `dof/${id}.png`]),
   ...[...nativeScenes, ...skyScenes].map(id => `static/${id}.png`),
