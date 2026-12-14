@@ -281,27 +281,36 @@ fn wind_resumes_after_filling_a_static_center() -> Result<(), Box<dyn std::error
 #[ignore = "requires Metal and npm run build"]
 fn paused_wind_restores_shadows_outside_the_previous_view() -> Result<(), Box<dyn std::error::Error>>
 {
-    let (mut engine, view) = target()?;
-    engine.set_dynamic_sky(false);
-    engine.set_probe_gi(false);
-    engine.set_local_reflections(false);
-    let dt = 1. / 60.;
-    let scene = Script::with_scene(3)?.frame(dt, 0., [0.; 4])?;
-    engine.render(&view, &scene, [0.; 4], dt)?;
-    engine.render(&view, &[], [0.; 4], 0.)?;
-    assert_eq!(engine.renderer.view_limited, [true; 3]);
-    let partial = read_middle(&engine)?;
-    // A stationary weather clock would normally leave shadow depths cached.
-    engine.render(&view, &[], [0., 0., 0., std::f32::consts::PI], 0.)?;
-    assert_eq!(engine.renderer.view_limited, [false; 3]);
-    let restored = read_middle(&engine)?;
-    assert!(partial != restored, "no offscreen shadow work was removed");
-    engine.game.dirty = true;
-    engine.render(&view, &[], [0.; 4], 0.)?;
-    assert!(
-        restored == read_middle(&engine)?,
-        "stale depths after a camera turn"
-    );
+    for slot in [3, 13] {
+        let (mut engine, view) = target()?;
+        engine.set_dynamic_sky(false);
+        engine.set_probe_gi(false);
+        engine.set_local_reflections(false);
+        let dt = 1. / 60.;
+        let scene = Script::with_scene(slot)?.frame(dt, 0., [0.; 4])?;
+        engine.render(&view, &scene, [0.; 4], dt)?;
+        engine.render(&view, &[], [0.; 4], 0.)?;
+        if slot == 3 {
+            assert_eq!(engine.renderer.view_limited, [true; 3]);
+        } else {
+            assert!(
+                engine.renderer.view_limited[1],
+                "expected a limited middle map with a lake"
+            );
+        }
+        let partial = read_middle(&engine)?;
+        // A stationary weather clock would normally leave shadow depths cached.
+        engine.render(&view, &[], [0., 0., 0., std::f32::consts::PI], 0.)?;
+        assert_eq!(engine.renderer.view_limited, [false; 3]);
+        let restored = read_middle(&engine)?;
+        assert!(partial != restored, "no offscreen shadow work was removed");
+        engine.game.dirty = true;
+        engine.render(&view, &[], [0.; 4], 0.)?;
+        assert!(
+            restored == read_middle(&engine)?,
+            "stale depths after a camera turn"
+        );
+    }
     Ok(())
 }
 
@@ -313,6 +322,8 @@ fn tree_ranges_preserve_camera_and_sun_depth() -> Result<(), Box<dyn std::error:
     let (mut full, full_view) = sized_target(640, 360)?;
     let (mut trimmed, trimmed_view) = sized_target(640, 360)?;
     for (engine, view) in [(&mut full, &full_view), (&mut trimmed, &trimmed_view)] {
+        // Isolate the original camera prefix test from sun and trunk culling.
+        engine.set_plant_culling(false);
         engine.set_dynamic_sky(false);
         engine.set_probe_gi(false);
         engine.set_local_reflections(false);
@@ -582,5 +593,156 @@ fn lake_preserves_mirror_texels() -> Result<(), Box<dyn std::error::Error>> {
     println!("{checked} RGBA16F texels compared, {different} differences");
     assert!(checked > 0);
     assert_eq!(different, 0);
+    Ok(())
+}
+
+// A small grove on the other side of a real pine. Moving just this pine
+// must reveal every hidden part on the same frame, without changing its
+// contribution to any sunlight map.
+fn behind_pine() -> Vec<f32> {
+    let mut camera = [0.; 16];
+    camera[0] = 6.;
+    camera[2..8].copy_from_slice(&[0., 1.35, 3., 0., 1., -6.]);
+    camera[14] = 45.;
+    let mut packet = [[0.; 16], camera, sun(0.6)].as_flattened().to_vec();
+    let mut model = |id: f32, name: &str, x: f32, y: f32, z: f32, size: f32| {
+        let mut op = [0.; 16];
+        op[0] = 5.;
+        op[1] = id;
+        op[2..5].copy_from_slice(&[x, y, z]);
+        op[5..8].fill(size);
+        op[9..14].fill(1.);
+        op[15] = name.len() as f32;
+        packet.extend(op);
+        packet.extend(name.bytes().map(f32::from));
+    };
+    model(1., "assets/nature/pine.glb", 0., 0., 0., 1.15);
+    for i in 0..18 {
+        let x = (i % 3) as f32 * 0.18 - 0.18;
+        let z = -5. - (i / 3) as f32;
+        model(
+            2. + i as f32,
+            if i % 2 == 0 {
+                "assets/nature/grass.glb"
+            } else {
+                "assets/nature/fern.glb"
+            },
+            x,
+            0.,
+            z,
+            0.85,
+        );
+    }
+    // Foreground plants must never be hidden by the tree behind them.
+    model(20., "assets/nature/fern.glb", 0., 0.95, 1., 0.35);
+    packet
+}
+
+#[test]
+#[ignore = "requires Metal and npm run build"]
+fn plant_culling_preserves_camera_and_sun_depth() -> Result<(), Box<dyn std::error::Error>> {
+    let dt = 1. / 60.;
+    let (mut old, a) = sized_target(960, 540)?;
+    let (mut new, b) = sized_target(960, 540)?;
+    old.set_plant_culling(false);
+    for cap in [&mut old, &mut new] {
+        cap.set_dynamic_sky(false);
+        cap.set_probe_gi(false);
+        cap.set_local_reflections(false);
+        // Ask for complete maps. Separately exercise view-dependent
+        // shadows in the orbit and paused-wind tests.
+        cap.set_volumetric_fog(false);
+    }
+    for (name, packet) in [
+        ("pine", behind_pine()),
+        ("nature", Script::with_scene(3)?.frame(dt, 0., [0.; 4])?),
+        ("lake", Script::with_scene(13)?.frame(dt, 0., [0.; 4])?),
+    ] {
+        let mut hidden = 0;
+        let mut saved = [0u64; 2];
+        for tick in 0..16 {
+            let mut change = [0.; 16];
+            let pine = name == "pine";
+            let mut input = [0.; 4];
+            let data: &[f32] = if tick == 0 {
+                &packet
+            } else if pine {
+                change[0] = 7.;
+                change[1] = 1.;
+                change[2] = [
+                    0., 0.03, 0.12, 0.22, 0.34, 0.45, 0.60, 0.85, 1.6, 2., 3., 4., 3., 0.42, 0.1,
+                    0.,
+                ][tick];
+                change[5..8].fill(1.15);
+                change[8] = tick as f32 * 0.43;
+                &change
+            } else {
+                input[3] = std::f32::consts::TAU / 16.;
+                &[]
+            };
+            old.render(&a, data, input, dt)?;
+            new.render(&b, data, input, dt)?;
+            let work = new.plant_work();
+            if pine && (tick == 0 || tick == 15) {
+                assert!(work[0] > 0);
+            }
+            if pine && tick == 11 {
+                assert_eq!(work[0], 0);
+            }
+            hidden += work[0];
+            for (i, out) in saved.iter_mut().enumerate() {
+                let before = old.vegetation_triangles()[i].0;
+                let after = new.vegetation_triangles()[i].0;
+                assert!(after <= before);
+                *out += before - after;
+            }
+            let depth = |e: &Engine| read_depth(e, e.renderer.depth.texture(), 0);
+            assert!(
+                depth(&old)? == depth(&new)?,
+                "{name} camera depth at tick {tick}"
+            );
+            if matches!(tick, 0 | 7 | 15) {
+                for layer in 0..3 {
+                    let sun = |e: &Engine| {
+                        read_depth(e, e.renderer.shadows[layer].texture(), layer as u32)
+                    };
+                    let d1 = sun(&old)?;
+                    let d2 = sun(&new)?;
+                    if d1 != d2 {
+                        // Only the unused center of the outermost cascade can
+                        // change. Compare in the actual snapped middle view.
+                        assert_eq!(layer, 2, "{name} tick {tick}");
+                        let views = super::cascades(new.game.sun, new.game.camera.focus);
+                        let to_inner = views[1] * views[2].inverse();
+                        let side = super::MAP_SIZE as usize;
+                        for (i, (x, y)) in d1.chunks_exact(4).zip(d2.chunks_exact(4)).enumerate() {
+                            if x == y {
+                                continue;
+                            }
+                            let u = (i % side) as f32 + 0.5;
+                            let v = (i / side) as f32 + 0.5;
+                            let ndc = glam::Vec3::new(
+                                2. * u / side as f32 - 1.,
+                                1. - 2. * v / side as f32,
+                                0.,
+                            );
+                            assert!(
+                                to_inner
+                                    .transform_point3(ndc)
+                                    .truncate()
+                                    .abs()
+                                    .max_element()
+                                    < super::SHADOW_CORE,
+                                "{name} far map changed at {u} {v}"
+                            );
+                        }
+                    }
+                }
+            }
+        }
+        println!(
+            "{name}: 16 camera depth pairs, 9 sun map pairs, {hidden} fully hidden parts, {saved:?} camera/sun triangles saved"
+        );
+    }
     Ok(())
 }

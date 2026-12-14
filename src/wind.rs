@@ -77,6 +77,18 @@ impl Plant {
     }
 }
 
+// Tighter per-frame bound for the eye and for volatile shadow draws.
+// Both bend and flex in plant_tilt lie in [0,1]. Bound each horizontal
+// component separately, then apply the quadratic terms of tilt_vector.
+// Never use this to decide whether a shadow map can stay cached.
+pub fn pose_padding(min: Vec3, max: Vec3, wind: Vec4) -> Vec3 {
+    let tilt = wind.xy().abs() + wind.w.abs();
+    let top = max.y.max(0.);
+    let d = tilt.dot(min.abs().max(max.abs()).xz());
+    let lateral = tilt * (top + 0.5 * d);
+    Vec3::new(lateral.x, d + 0.5 * top * tilt.length_squared(), lateral.y) + Vec3::splat(0.0001)
+}
+
 /// Four vertical bands per tree part, covering trunk and tapered crowns.
 /// The convex hull of all bands covers triangles crossing band boundaries.
 pub struct TreeBounds {
@@ -118,6 +130,38 @@ impl TreeBounds {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn pose_encloses_tilt_vector_at_flutter_extrema() {
+        let min = Vec3::new(-0.7, -0.5, -0.45);
+        let max = Vec3::new(0.1, 2., 0.9);
+        for plant in [Plant::Tree, Plant::Blade, Plant::Frond] {
+            for step in 0..32 {
+                let m = Mat4::from_rotation_y(step as f32 * 0.61);
+                let wind = plant.bend(m, step as f64 * 0.37);
+                let pad = pose_padding(min, max, wind);
+                for sign in [
+                    Vec2::ONE,
+                    Vec2::NEG_ONE,
+                    Vec2::new(-1., 1.),
+                    Vec2::new(1., -1.),
+                ] {
+                    let tilt = wind.xy() + wind.w * sign;
+                    for p in [
+                        max,
+                        Vec3::new(min.x, max.y, min.z),
+                        max.with_x(min.x),
+                        max.with_z(min.z),
+                    ] {
+                        let d = tilt.dot(p.xz());
+                        let dx = tilt * (p.y - 0.5 * d);
+                        let dy = d + 0.5 * p.y * tilt.length_squared();
+                        assert!(Vec3::new(dx.x, dy, dx.y).abs().cmple(pad).all());
+                    }
+                }
+            }
+        }
+    }
 
     #[test]
     fn only_plant_names_select_a_response() {

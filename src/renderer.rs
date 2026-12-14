@@ -21,6 +21,8 @@ pub(crate) mod occlusion;
 mod receivers;
 mod terrain;
 pub(crate) mod tree_ranges;
+pub(crate) mod trunk;
+mod woods;
 
 #[repr(C)]
 #[derive(Clone, Copy, Pod, Zeroable)]
@@ -110,6 +112,8 @@ pub struct Renderer {
     pub transmission: bool,
     pub water: bool,
     pub lake_culling: bool,
+    pub plant_culling: bool,
+    pub plant_work: [u64; 4],
     pub lake_work: [u64; 6],
     #[cfg(test)]
     mirror_rect: [u32; 4],
@@ -514,6 +518,8 @@ impl Renderer {
             transmission: true,
             water: true,
             lake_culling: true,
+            plant_culling: true,
+            plant_work: [0; 4],
             lake_work: [0; 6],
             #[cfg(test)]
             mirror_rect: [0; 4],
@@ -735,6 +741,9 @@ impl Renderer {
         };
         let mut trees = std::collections::BTreeMap::new();
         let mut objects = Vec::with_capacity(scene.world.len() as usize);
+        self.plant_work = [0; 4];
+        let mut woods = woods::Woods::new(width, height);
+        let use_trunks = self.plant_culling && self.occlusion;
         let mut canopy = 0.;
         for (_, o) in scene.world.query_mut::<&mut Object>() {
             if o.shape == Shape::Ground {
@@ -831,6 +840,9 @@ impl Renderer {
                                 c.hidden(o.transform, meshes, proxy.map(|(tree, _)| tree))
                             })
                         });
+                    if use_trunks && seen && proxy.is_none() && mesh.trunk.is_some() {
+                        woods.add(mesh, local_clip, o.lod);
+                    }
                     objects.push((
                         mesh,
                         item,
@@ -857,6 +869,7 @@ impl Renderer {
                 o.previous = o.transform;
             }
         }
+        woods.finish();
         self.occlusion_counts = culling.map_or([0; 2], |c| c.counts);
         frame.eye.w = canopy.min(1.);
         let enabled = self.local_reflections && glossy;
@@ -892,15 +905,28 @@ impl Renderer {
                     && moving
                     && !geometry_changed
                     && !capture_reflections
-                    && mirrored.is_none()
+                    && (mirrored.is_none() || self.plant_culling)
                     && self.fog.active
                     && (i == 2 || !capture_gi)
                     && (i != 0 || frame.ground.w <= -9000.);
             }
         }
-        let receivers = limit_to_view
-            .contains(&true)
-            .then(|| receivers::Receivers::new(frame.inverse, camera.eye, scene.sun));
+        let receivers = limit_to_view.contains(&true).then(|| {
+            receivers::Receivers::new(frame.inverse, camera.eye, scene.sun, self.plant_culling)
+        });
+        // A lake is a second receiver volume. The crop includes every
+        // reflected tap, and the air integral stays on the same view ray.
+        let reflected_receivers =
+            mirrored
+                .filter(|_| sw > 0 && receivers.is_some())
+                .map(|mirror| {
+                    receivers::Receivers::new(
+                        mirror * frame.inverse * mirror_view.crop.inverse(),
+                        mirror.transform_point3(camera.eye),
+                        scene.sun,
+                        true,
+                    )
+                });
         self.view_limited = [false; 3];
         self.previous_weather = weather;
         if updates[1] != ShadowUpdate::Reuse {
@@ -928,8 +954,9 @@ impl Renderer {
             }
         });
         let mut instances = Vec::new();
-        let mut skipped_tree_triangles = 0_u64;
-        let mut reduced: [Vec<InstanceData>; crate::lod::STEPS] =
+        let mut skipped_tree_triangles = [0_u64; 2];
+        let mut sun_trees = Vec::new();
+        let mut reduced: [Vec<(InstanceData, Range<u32>)>; crate::lod::STEPS] =
             std::array::from_fn(|_| Vec::new());
         const LAKE: usize = VIEW_COUNT + 1;
         const FIRST_FACE: usize = LAKE + 1;
@@ -1063,12 +1090,32 @@ impl Renderer {
                         // Count moving casters before rejecting them. They may
                         // cast into the view on a later frame.
                         self.windy_cascades[i - 1] |= item.tint.w != 0.;
+                        // Evaluate the current pose only after all cache
+                        // decisions. A moving plant can re-enter next frame.
+                        let (min, max) = if self.plant_culling && item.tint.w != 0. {
+                            let pad = crate::wind::pose_padding(mesh.min, mesh.max, item.wind);
+                            let (lo, hi) = (mesh.min - pad, mesh.max + pad);
+                            if !visible(clip_from_local, lo, hi) {
+                                continue;
+                            }
+                            (lo, hi)
+                        } else {
+                            (min, max)
+                        };
                         if limit_to_view[i - 1]
                             && let Some(area) = &receivers
                             && !area.overlaps(i - 1, item.model, min, max, tree)
                         {
-                            self.view_limited[i - 1] = true;
-                            continue;
+                            // Mirror fog can clamp out-of-bounds samples to
+                            // the last cascade edge. Retain that entire rim.
+                            let reflected = reflected_receivers.as_ref().is_some_and(|mirror| {
+                                (i == 3 && !inside_shadow_core(clip_from_local, min, max))
+                                    || mirror.overlaps(i - 1, item.model, min, max, tree)
+                            });
+                            if !reflected {
+                                self.view_limited[i - 1] = true;
+                                continue;
+                            }
                         }
                     }
                     // Never feed eye-dependent choices into cached lighting.
@@ -1082,36 +1129,69 @@ impl Renderer {
                         }
                         _ => 0,
                     };
-                    if level > 0
-                        && let Some(levels) = &mesh.lod
-                        && levels[level - 1].start != 0
+                    let lod_range = mesh
+                        .lod
+                        .as_ref()
+                        .and_then(|ranges| level.checked_sub(1).map(|k| ranges[k].clone()))
+                        .filter(|r| r.start != 0);
+                    let mut range = lod_range.clone().unwrap_or(0..mesh.count);
+                    if i == LAKE
+                        && self.lake_culling
+                        && let Some(ranges) = &mesh.lake_ranges
                     {
-                        reduced[level - 1].push(item);
-                    } else {
-                        let range = if i == LAKE
-                            && self.lake_culling
-                            && let Some(ranges) = &mesh.lake_ranges
-                        {
-                            let Some(range) =
-                                ranges.visible(clip_from_local, item.model, frame.lake.y)
-                            else {
-                                continue;
-                            };
-                            range
-                        } else if (i == 0 || i == LAKE)
+                        let Some(visible) =
+                            ranges.visible(clip_from_local, item.model, frame.lake.y)
+                        else {
+                            continue;
+                        };
+                        range = visible;
+                    } else if (i == 0 || i == LAKE)
+                        && lod_range.is_none()
+                        && let Some(ranges) = &mesh.tree_ranges
+                    {
+                        range.end = ranges.visible_end(clip_from_local);
+                    }
+                    if self.plant_culling {
+                        if i == 0 && mesh.plant.is_some() && !forward(mesh) && !range.is_empty() {
+                            range = woods.camera_range(
+                                mesh,
+                                clip_from_local,
+                                level,
+                                range,
+                                item.wind,
+                                &mut self.plant_work,
+                            );
+                        } else if (1..=3).contains(&i)
                             && let Some(ranges) = &mesh.tree_ranges
                         {
-                            let end = ranges.visible_end(clip_from_local);
-                            if end == 0 {
-                                if i == 0 {
-                                    skipped_tree_triangles += u64::from(mesh.count / 3);
-                                }
-                                continue;
+                            let inner = (i == 3 && updates[2] == ShadowUpdate::Outer)
+                                .then(|| frame.shadows[1] * item.model);
+                            // Keep instancing when the saved work would only
+                            // amount to a small fraction of one tree.
+                            let shortened = ranges.sun_range(level, clip_from_local, inner);
+                            if shortened.is_empty()
+                                || shortened.len() + tree_ranges::MIN_CUT_INDICES < range.len()
+                            {
+                                range = shortened;
                             }
-                            0..end
-                        } else {
-                            0..mesh.count
-                        };
+                        }
+                    }
+                    if range.is_empty() {
+                        if i <= 3 && mesh.plant.is_some() {
+                            skipped_tree_triangles[usize::from(i > 0)] += u64::from(mesh.count / 3);
+                        }
+                        continue;
+                    }
+                    if self.plant_culling
+                        && (1..=3).contains(&i)
+                        && mesh.tree_ranges.is_some()
+                        && range != lod_range.clone().unwrap_or(0..mesh.count)
+                    {
+                        // Only the shortened spans need the extra sort.
+                        sun_trees.push((range, item));
+                    } else if lod_range.is_some() {
+                        reduced[level - 1].push((item, range));
+                    } else {
                         if range != indices {
                             flush(instances.len() as u32, indices);
                             indices = range;
@@ -1126,18 +1206,33 @@ impl Renderer {
                     }
                 }
                 flush(instances.len() as u32, indices);
-                if grouped && let Some(levels) = &mesh.lod {
-                    for (indices, bucket) in levels.iter().zip(&mut reduced) {
-                        if bucket.is_empty() {
-                            continue;
-                        }
+                if !sun_trees.is_empty() {
+                    // Depth-only rendering has no color ties to preserve.
+                    // Coalesce identical ranges across full detail and LOD.
+                    sun_trees.sort_unstable_by_key(|(r, _)| (r.start, r.end));
+                    for run in sun_trees.chunk_by(|a, b| a.0 == b.0) {
                         let start = instances.len() as u32;
-                        instances.append(bucket);
+                        instances.extend(run.iter().map(|(_, item)| *item));
                         list.push(Batch {
                             mesh,
-                            indices: indices.clone(),
+                            indices: run[0].0.clone(),
                             instances: start..instances.len() as u32,
                         });
+                    }
+                    sun_trees.clear();
+                }
+                if grouped && mesh.lod.is_some() {
+                    for bucket in &mut reduced {
+                        for run in bucket.chunk_by(|a, b| a.1 == b.1) {
+                            let start = instances.len() as u32;
+                            instances.extend(run.iter().map(|(item, _)| *item));
+                            list.push(Batch {
+                                mesh,
+                                indices: run[0].1.clone(),
+                                instances: start..instances.len() as u32,
+                            });
+                        }
+                        bucket.clear();
                     }
                 }
             }
@@ -1158,10 +1253,12 @@ impl Renderer {
         self.vegetation_triangles = [(0, 0); 2];
         // Keep the full-detail baseline after object culling, before trimming
         // any ranges, even when the last visible index was zero.
-        self.vegetation_triangles[0].1 = skipped_tree_triangles;
+        self.vegetation_triangles[0].1 = skipped_tree_triangles[0];
+        self.vegetation_triangles[1].1 = skipped_tree_triangles[1];
         for (view, batches) in lists[..4].iter().enumerate() {
             let (submitted, original) = &mut self.vegetation_triangles[usize::from(view > 0)];
             for b in batches.iter().filter(|b| b.mesh.plant.is_some()) {
+                self.plant_work[2 + usize::from(view > 0)] += 1;
                 *submitted += (b.indices.len() / 3) as u64 * b.instances.len() as u64;
                 *original += u64::from(b.mesh.count / 3) * b.instances.len() as u64;
             }

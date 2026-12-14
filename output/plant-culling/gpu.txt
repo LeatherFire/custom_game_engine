@@ -1,0 +1,46 @@
+Luma | Metal | Apple M3 Pro | 1920×1080
+Metal · nature · 1920×1080 · 1/60 s adım · panel kapalı
+GPU turu · 32 ısınma · A önceki çizim · B yeni eleme · geçişler örtüşebilir
+A · 120 kare · toplam GPU aralığı 20.0276 ms
+  Geometri (G-buffer) · 120 kare · 4.8036 ms
+  Yakın gölge · 120 kare · 4.4815 ms
+  Orta gölge · 120 kare · 4.2512 ms
+  Uzak gölge · 120 kare · 3.8187 ms
+B · 120 kare · toplam GPU aralığı 19.4886 ms
+  Geometri (G-buffer) · 120 kare · 4.7177 ms
+  Yakın gölge · 120 kare · 4.4812 ms
+  Orta gölge · 120 kare · 4.1647 ms
+  Uzak gölge · 120 kare · 3.8209 ms
+B · 120 kare · toplam GPU aralığı 19.2505 ms
+  Geometri (G-buffer) · 120 kare · 4.6693 ms
+  Yakın gölge · 120 kare · 4.1768 ms
+  Orta gölge · 120 kare · 3.9987 ms
+  Uzak gölge · 120 kare · 3.5758 ms
+A · 120 kare · toplam GPU aralığı 19.4037 ms
+  Geometri (G-buffer) · 120 kare · 4.6973 ms
+  Yakın gölge · 120 kare · 4.4123 ms
+  Orta gölge · 120 kare · 4.2081 ms
+  Uzak gölge · 120 kare · 3.7497 ms
+Luma | Metal | Apple M3 Pro | 1920×1080
+Metal · lake · 1920×1080 · 1/60 s adım · panel kapalı
+GPU turu · 32 ısınma · A önceki çizim · B yeni eleme · geçişler örtüşebilir
+A · 120 kare · toplam GPU aralığı 24.0588 ms
+  Geometri (G-buffer) · 120 kare · 7.4019 ms
+  Uzak gölge · 120 kare · 4.4607 ms
+  Orta gölge · 120 kare · 4.0973 ms
+  Yakın gölge · 120 kare · 1.9204 ms
+B · 120 kare · toplam GPU aralığı 22.4399 ms
+  Geometri (G-buffer) · 120 kare · 7.1615 ms
+  Uzak gölge · 120 kare · 3.6282 ms
+  Orta gölge · 120 kare · 3.2868 ms
+  Yakın gölge · 120 kare · 2.0538 ms
+B · 120 kare · toplam GPU aralığı 22.7905 ms
+  Geometri (G-buffer) · 120 kare · 7.1111 ms
+  Uzak gölge · 120 kare · 3.6393 ms
+  Orta gölge · 120 kare · 3.5695 ms
+  Yakın gölge · 120 kare · 2.2328 ms
+A · 120 kare · toplam GPU aralığı 23.7168 ms
+  Geometri (G-buffer) · 120 kare · 7.2008 ms
+  Uzak gölge · 120 kare · 4.3334 ms
+  Orta gölge · 120 kare · 4.0828 ms
+  Yakın gölge · 120 kare · 2.1190 ms

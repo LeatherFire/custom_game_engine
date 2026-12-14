@@ -21,10 +21,11 @@ struct Interval {
 pub(super) struct Receivers {
     eye: Vec3,
     spans: [Interval; 4],
+    sides: Vec<Vec3>,
 }
 
 impl Receivers {
-    pub fn new(inverse: Mat4, eye: Vec3, sun: Vec3) -> Self {
+    pub fn new(inverse: Mat4, eye: Vec3, sun: Vec3, directed: bool) -> Self {
         // Reverse Z: z=0 gives the far corners. The hull of these four
         // points and the eye also includes the full fog integration rays.
         let rays = [[-1., -1.], [1., -1.], [1., 1.], [-1., 1.]]
@@ -43,7 +44,22 @@ impl Receivers {
             }
             Interval { axis, lo, hi }
         });
-        Self { eye, spans }
+        // Extrude the receiver hull only towards the light. A frustum side
+        // facing the sun remains a separating plane even when the sun is
+        // inside the image and all four projected intervals are very wide.
+        let mut sides = Vec::new();
+        if directed {
+            for i in 0..4 {
+                let mut axis = light_axis(rays[i], rays[(i + 1) % 4]);
+                if axis.dot(rays[(i + 2) % 4]) < 0. {
+                    axis = -axis;
+                }
+                if axis.dot(sun) > 0.0001 && rays.iter().all(|r| axis.dot(*r) > -0.001) {
+                    sides.push(axis);
+                }
+            }
+        }
+        Self { eye, spans, sides }
     }
 
     pub fn overlaps(
@@ -62,6 +78,15 @@ impl Receivers {
         let guard = bias + (radius + 2.) * texel + 0.01;
         let center = model.transform_point3((min + max) * 0.5) - self.eye;
         let extent = (max - min) * 0.5;
+        // Near-map blocker search and PCF tilt their comparison depth
+        // by at most 1/0.16 times the radial footprint (lighting.wgsl).
+        let behind = if cascade == 0 { 22. * texel / 0.16 } else { 0. };
+        if self.sides.iter().any(|&n| {
+            let a = model.transpose() * n.extend(0.);
+            n.dot(center) + a.truncate().abs().dot(extent) + guard + behind < 0.
+        }) {
+            return false;
+        }
         self.spans.iter().all(|span| {
             let axis = span.axis;
             let local = Vec3::new(
@@ -98,6 +123,31 @@ mod tests {
     }
 
     #[test]
+    fn looking_into_the_sun_never_requires_a_caster_behind_the_eye() {
+        let camera = Camera {
+            eye: Vec3::ZERO,
+            focus: Vec3::NEG_Z,
+            fov: 50.,
+        };
+        let inverse = jittered_clip(camera, 1920., 1080., 5).inverse();
+        let keep = |sun: Vec3, z: f32, directed: bool| {
+            Receivers::new(inverse, Vec3::ZERO, sun, directed).overlaps(
+                0,
+                Mat4::from_translation(Vec3::Z * z),
+                Vec3::ZERO,
+                Vec3::ZERO,
+                None,
+            )
+        };
+        assert!(keep(Vec3::NEG_Z, 4., false));
+        assert!(!keep(Vec3::NEG_Z, 4., true));
+        assert!(keep(Vec3::NEG_Z, -4., true));
+        assert!(keep(Vec3::Z, 4., true));
+        // Always allow for tilted comparisons in the near map.
+        assert!(keep(Vec3::NEG_Z, 0.45, true));
+    }
+
+    #[test]
     fn offscreen_casters_reaching_camera_rays_or_filter_taps_survive() {
         let camera = Camera {
             eye: Vec3::ZERO,
@@ -106,7 +156,7 @@ mod tests {
         };
         for sample in 1..=16 {
             let inverse = jittered_clip(camera, 640., 360., sample).inverse();
-            let area = Receivers::new(inverse, camera.eye, Vec3::Y);
+            let area = Receivers::new(inverse, camera.eye, Vec3::Y, true);
             for (cascade, reach) in [0.12, 0.06, 0.29].into_iter().enumerate() {
                 let retained = |p| {
                     area.overlaps(

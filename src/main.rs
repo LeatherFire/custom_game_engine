@@ -780,6 +780,7 @@ mod native {
             let mut plants = [(0u64, 0u64); 2];
             let mut impostors = [0u64; 2];
             let mut occlusion = [0u64; 2];
+            let mut plant_work = [0u64; 4];
             for (i, ms) in samples.iter_mut().enumerate() {
                 let start = Instant::now();
                 let mut packet = script.frame(DT, (WARMUP + i) as f32 * DT, input)?;
@@ -810,6 +811,9 @@ mod native {
                 {
                     *drawn += n;
                     *full += original;
+                }
+                for (total, count) in plant_work.iter_mut().zip(engine.plant_work()) {
+                    *total += count;
                 }
                 for (total, count) in impostors.iter_mut().zip(engine.impostor_counts()) {
                     *total += u64::from(count);
@@ -892,6 +896,13 @@ mod native {
                     let saved = 100. * (full as f64 - drawn as f64) / full as f64;
                     println!("Plant triangles · {pass} · {drawn}/{full} · {saved:.2}% saved");
                 }
+            }
+            if plant_work != [0; 4] {
+                let [parts, triangles, eye, sun] = plant_work;
+                println!(
+                    "Trunk occlusion · {SAMPLES}-frame totals · {parts} hidden parts · {triangles} hidden triangles"
+                );
+                println!("Indexed plant draws · {SAMPLES}-frame totals · {eye} camera · {sun} sun");
             }
             if impostors != [0, 0] {
                 let [replaced, transitioning] = impostors;

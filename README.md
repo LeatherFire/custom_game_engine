@@ -122,7 +122,9 @@ Karşılaştırmada kamera ve güneş sabit. Eski kare önceki motor ve modelle 
 
 ## Uzak ağaçlar ve bitkiler
 
-[Ormandaki son hız ve görüntü karşılaştırmasında](output/forest-performance.md) M3 Pro üzerinde 1080p Quality ayarlarıyla altışar turun ortalaması 46,0 FPS’ten 48,6 FPS’e çıktı. Kadraj dışında kalan ağaç parçaları için kameraya %16,56 daha az bitki üçgeni gönderildi. Gölge filtresinde okuma düzeni değişti. Örnek sayıları ve görüntü çözünürlüğü korundu. 60 FPS hedefi açık.
+[Gövde arkasındaki bitkiler ve güneş gölgeleri](output/plant-culling.md) için motor kadrajdaki opak gövdeleri ve o anki rüzgârı kullanır. Yaprak aralıklarını açık tutar. Kameradan gizlenen bir bitki gölgesi görünüyorsa güneş geçişinde çizilir. Göl yansımasına düşen gölgeler de korunur. `--bench` çıktısında gövde arkasında elenen malzeme parçalarını, üçgenleri ve bitki çizim çağrılarını ayrı görebilirsiniz.
+
+[Önceki orman karşılaştırmasında](output/forest-performance.md) M3 Pro üzerinde 1080p Quality ayarlarıyla altışar turun ortalaması 46,0 FPS’ten 48,6 FPS’e çıktı. Kadraj dışında kalan ağaç parçaları için kameraya %16,56 daha az bitki üçgeni gönderildi. Gölge filtresinde okuma düzeni değişti. Örnek sayıları ve görüntü çözünürlüğü korundu. 60 FPS hedefi açık.
 
 **4** ile ormanı açıp patikaya yaklaşın ve geri çekilin. LOD varsayılan olarak açık. **L** ile tam ayrıntıya geçip tekrar açabilirsiniz. Yakın planda özgün model kullanılır. Uzakta gövde, dal, ot ve yaprak yüzeylerindeki üçgen sayısı kademeli olarak azalır. Çamın iğnelerini taşıyan 2.520 yüzey her seviyede kalır.
 

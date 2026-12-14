@@ -22,6 +22,9 @@ fn main() -> support::Result<()> {
         cap.engine.set_gpu_profiling(false);
         cap.engine.set_sky_time(0.);
         cap.engine.set_wind(true);
+        // Isolate the mirror. Receiver culling now follows the mirror
+        // crop, which would also change the number of sun casters.
+        cap.engine.set_plant_culling(false);
         cap.engine.set_lake_culling(cull);
         cap.settle(scene)?;
         cap.engine.device.poll(wgpu::PollType::Wait)?;

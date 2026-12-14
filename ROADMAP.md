@@ -4,9 +4,9 @@
 
 Küp, küre, zemin ve güneş ilk karede sinematik görünsün. Kaliteli bir glTF modeli ek ayar istemesin. Aynı sade TypeScript kodunu önce Mac’te, sonra tarayıcıda çalıştır.
 
-**2/4 başarı ölçütü doğrulandı. 52/74 iş tamamlandı.** 2026-12-14
+**2/4 başarı ölçütü doğrulandı. 53/75 iş tamamlandı.** 2026-12-15
 
-MVP **30/34** · Destekleyici işler **18/18** · MVP sonrası **4/22**
+MVP **30/34** · Destekleyici işler **19/19** · MVP sonrası **4/22**
 
 Sayılar kayıtlı sonuçları gösterir. İş yükleri farklıdır. Kapsam büyüdükçe toplam değişir. Bir test koşusu ayrı bir iş sayılmaz.
 
@@ -45,9 +45,9 @@ flowchart LR
   mvp --> LENS["Kamera ve görüntü kararlılığı · 5/5"]
   mvp --> PBR["Malzemeler ve modeller · 5/5"]
   mvp --> PROOF["Görsel kabul ve 60 FPS · 3/7"]
-  Luma --> support["Destekleyici işler · 18/18"]
+  Luma --> support["Destekleyici işler · 19/19"]
   support --> FOREST["Bitkiler ve uzak sahne · 9/9"]
-  support --> PERF["Hız ve kalite kontrolleri · 9/9"]
+  support --> PERF["Hız ve kalite kontrolleri · 10/10"]
   Luma --> future["MVP sonrası · 4/22"]
   future --> UI["Arayüz ve sahne araçları · 1/3"]
   future --> WATER["Özel su sistemi · 3/7"]
@@ -129,7 +129,7 @@ MVP sonrası oklar görüşme sırasını gösterir. Teknik bağımlılıklar il
 - [x] **F08 Çok uzak ağaçlarda impostor** · Uzak çamlar çok açılı görünümlere kademeli geçer. Işık ve rüzgâr korunur. [impostor.rs](src/renderer/impostor.rs) · [impostors.txt](output/impostors.txt)
 - [x] **F09 Görünmeyen nesneleri eleme** · Arazi veya duvarla tamamen kapanan nesneler için eşlenmiş kamera derinliği sınanır. [occlusion.rs](src/renderer/occlusion.rs) · [terrain.rs](src/renderer/terrain.rs) · [occlusion.txt](output/occlusion.txt)
 
-### Hız ve kalite kontrolleri · 9/9
+### Hız ve kalite kontrolleri · 10/10
 
 - [x] **P01 Sabit GI yüzeylerini yeniden kullanma** · Güneş hareketinde saklanan örnekler tam yüzey kaydıyla karşılaştırılır. [samples.rs](src/probes/samples.rs) · [gi-reuse-check.txt](output/gi-reuse-check.txt)
 - [x] **P02 GPU zaman ölçümü** · H tuşu, WebGPU paneli ve Metal aşama raporu hazırdır. Ölçüm desteklenmediğinde uygulama çalışır. [profile.rs](src/profile.rs) · [gpu-profile.html](output/gpu-profile.html) · [gpu-profile.png](output/playwright/gpu-profile.png)
@@ -140,6 +140,7 @@ MVP sonrası oklar görüşme sırasını gösterir. Teknik bağımlılıklar il
 - [x] **P07 İlk model yükleme maliyeti** · Altı sahnede motor önbelleği boşken ilk kare, ağaç kaydı ve sabit kareler ayrıldı. Ormanın ilk karesi M3 Pro’da 516 ms’den 316 ms’ye indi. İlk yükleme hâlâ duraklayabilir. Ön koşullar P02. [load-check.txt](output/load-check.txt) · [load.rs](src/load.rs) · [mesh.rs](src/mesh.rs) · [mips.rs](src/mips.rs) · [texture_check.rs](examples/texture_check.rs)
 - [x] **P08 Sürüm öncesi platform eşlemesi** · Dört sahnede 148 Metal ve WebGPU çifti ölçüldü. Kamera düzeltmesiyle kanal farkı 3’ü aşan konum sayısı 110.736’dan 2.730’a indi. Ufuk düzeltmesinden sonra 5.230 ve 3.031 ölçüldü. Ormanda kamera kesmesinde değişkenlik var. Ön koşullar P05. [index.html](output/platform/index.html) · [report.txt](output/platform/report.txt) · [camera.tsv](output/platform/camera.tsv) · [metrics.tsv](output/platform/metrics.tsv) · [horizon-repeat.tsv](output/platform/horizon-repeat.tsv) · [frames.js](output/platform/frames.js) · [check-platform.mjs](scripts/check-platform.mjs) · [platform_check.rs](examples/platform_check.rs) · [scene.rs](src/scene.rs)
 - [x] **P09 Yoğun ormanda kamera ve gölge filtresi** · M3 Pro’da altışar turda 1080p orman ortalaması 46,0 → 48,6 FPS. Kamera için %16,56 daha az bitki üçgeni, 16 kare boyunca eşleşen kamera ve gölge derinlikleri. 60 FPS hedefi açık. Ön koşullar F08, P02, P08. [forest-performance.md](output/forest-performance.md) · [forest-timing.tsv](output/forest-timing.tsv) · [forest-frames.tsv](output/forest-frames.tsv) · [nature.png](output/nature.png) · [nature.png](output/playwright/nature.png) · [tree_ranges.rs](src/renderer/tree_ranges.rs) · [shadow_test.rs](src/renderer/shadow_test.rs) · [lighting.wgsl](src/shaders/lighting.wgsl)
+- [x] **P10 Gövde arkasındaki bitkiler ve güneş gölgeleri** · M3 Pro 1080p turunda ormanda kameraya %8,1 ve güneşe %5,3 daha az bitki üçgeni gönderildi. Ormanda süre değişken. Gölde düşüş %4,9 ve %33,5. Göl turu aynı derlemede 37,9 → 39,6 FPS, ayrı oyuncu paketlerinde 42,1 → 44,2 FPS. 48 kamera derinliği, 27 güneş haritası çifti ve Metal ile WebGPU görüntüleri kontrol edildi. 60 FPS açık hedef. Ön koşullar P09, W07. [plant-culling.md](output/plant-culling.md) · [metal.txt](output/plant-culling/metal.txt) · [packages.tsv](output/plant-culling/packages.tsv) · [gpu.txt](output/plant-culling/gpu.txt) · [frames.tsv](output/plant-culling/frames.tsv) · [repeat.tsv](output/plant-culling/repeat.tsv) · [trunk.rs](src/renderer/trunk.rs) · [woods.rs](src/renderer/woods.rs) · [receivers.rs](src/renderer/receivers.rs) · [tree_ranges.rs](src/renderer/tree_ranges.rs) · [shadow_test.rs](src/renderer/shadow_test.rs) · [wind.rs](src/wind.rs) · [plant_culling.rs](examples/plant_culling.rs)
 
 ## MVP sonrası
 

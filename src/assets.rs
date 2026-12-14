@@ -46,6 +46,7 @@ pub struct Geometry {
     pub impostor: Option<Box<crate::renderer::impostor::Tree>>,
     pub plant: Option<(crate::wind::Plant, f32)>,
     pub wind_padding: glam::Vec3,
+    pub trunk: Option<Box<crate::renderer::trunk::Trunk>>,
     pub tree_ranges: Option<Box<crate::renderer::tree_ranges::TreeRanges>>,
     pub tree_bounds: Option<Box<crate::wind::TreeBounds>>,
     pub min: glam::Vec3,
@@ -294,9 +295,13 @@ fn upload(
         (None, None)
     };
     let count = mesh.indices.len() as u32;
-    // Only the original index stream has these bounds. The LOD builder
-    // appends independent ranges, which keep their own complete draws.
-    let tree_ranges = if matches!(plant, Some((crate::wind::Plant::Tree, _)))
+    let trunk = match plant {
+        Some((crate::wind::Plant::Tree, height)) => {
+            crate::renderer::trunk::Trunk::new(&mesh, height)
+        }
+        _ => None,
+    };
+    let mut tree_ranges = if matches!(plant, Some((crate::wind::Plant::Tree, _)))
         && mesh.material.alpha_cutoff != -2.
         && mesh.material.transmission == 0.
     {
@@ -312,6 +317,9 @@ fn upload(
             crate::lod::build(&mesh.vertices, &mut mesh.indices, plant, locked)
         })
         .filter(|_| mesh.indices.len() > count as usize);
+    if let (Some(ranges), Some(levels)) = (&mut tree_ranges, &lod) {
+        ranges.add_levels(&mesh.vertices, &mesh.indices, levels);
+    }
     let vertex = crate::vertices::Streams::upload(device, &mesh.vertices);
     let (index, index_format) = if let Some(compact) = compact_indices(&mesh.indices) {
         (
@@ -537,6 +545,7 @@ fn upload(
         occluder,
         impostor: None,
         wind_padding: plant.map_or(glam::Vec3::ZERO, |(kind, _)| kind.padding(min, max)),
+        trunk,
         tree_ranges,
         tree_bounds: matches!(plant, Some((crate::wind::Plant::Tree, _)))
             .then(|| Box::new(crate::wind::TreeBounds::new(&mesh.vertices, min.y, max.y))),

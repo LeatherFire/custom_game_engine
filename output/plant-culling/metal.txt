@@ -1,0 +1,100 @@
+Luma | Metal | Apple M3 Pro | 1920×1080
+Metal · nature · 1920×1080 · 1/60 s adım · panel ve profil kapalı
+A önceki çizim · B yeni eleme · blok başına 32 ısınma · GPU bitişi dahil, piksel okuması yok
+Sabit A · 32 kare · 25.087 ms
+Sabit B · 32 kare · 24.114 ms
+Sabit B · 32 kare · 24.492 ms
+Sabit A · 32 kare · 24.299 ms
+Sabit A → B · 24.693 → 24.303 ms (-1.58%) · p95 28.479 → 27.404 ms · 40.5 → 41.1 FPS
+  Kamera bitki üçgeni/kare · 1776344.50 → 1645238.06
+  Güneş bitki üçgeni/kare · 3179486.62 → 2949966.41
+  Gövde arkasında elenen parça/kare · 0.00 → 10.44
+  Gövde arkasında elenen üçgen/kare · 0.00 → 24912.69
+  Kamera bitki çizim çağrısı/kare · 130.38 → 167.28
+  Güneş bitki çizim çağrısı/kare · 19.03 → 35.56
+Tur A · 120 kare · 21.841 ms
+Tur B · 120 kare · 21.664 ms
+Tur B · 120 kare · 21.720 ms
+Tur A · 120 kare · 21.852 ms
+Tur A → B · 21.847 → 21.692 ms (-0.71%) · p95 26.943 → 25.806 ms · 45.8 → 46.1 FPS
+  Kamera bitki üçgeni/kare · 1130580.69 → 1039393.59
+  Güneş bitki üçgeni/kare · 2424016.69 → 2296741.58
+  Gövde arkasında elenen parça/kare · 0.00 → 6.17
+  Gövde arkasında elenen üçgen/kare · 0.00 → 17409.12
+  Kamera bitki çizim çağrısı/kare · 73.30 → 90.80
+  Güneş bitki çizim çağrısı/kare · 19.09 → 34.11
+Luma | Metal | Apple M3 Pro | 1920×1080
+Metal · nature · 1920×1080 · 1/60 s adım · panel ve profil kapalı
+A önceki çizim · B yeni eleme · blok başına 32 ısınma · GPU bitişi dahil, piksel okuması yok
+Sabit A · 32 kare · 24.545 ms
+Sabit B · 32 kare · 24.675 ms
+Sabit B · 32 kare · 24.621 ms
+Sabit A · 32 kare · 24.279 ms
+Sabit A → B · 24.412 → 24.648 ms (+0.97%) · p95 27.066 → 28.456 ms · 41.0 → 40.6 FPS
+  Kamera bitki üçgeni/kare · 1776344.50 → 1645238.06
+  Güneş bitki üçgeni/kare · 3179486.62 → 2949966.41
+  Gövde arkasında elenen parça/kare · 0.00 → 10.44
+  Gövde arkasında elenen üçgen/kare · 0.00 → 24912.69
+  Kamera bitki çizim çağrısı/kare · 130.38 → 167.28
+  Güneş bitki çizim çağrısı/kare · 19.03 → 35.56
+Tur A · 120 kare · 22.078 ms
+Tur B · 120 kare · 22.089 ms
+Tur B · 120 kare · 22.038 ms
+Tur A · 120 kare · 21.886 ms
+Tur A → B · 21.982 → 22.064 ms (+0.37%) · p95 26.873 → 27.230 ms · 45.5 → 45.3 FPS
+  Kamera bitki üçgeni/kare · 1130580.69 → 1039393.59
+  Güneş bitki üçgeni/kare · 2424016.69 → 2296741.58
+  Gövde arkasında elenen parça/kare · 0.00 → 6.17
+  Gövde arkasında elenen üçgen/kare · 0.00 → 17409.12
+  Kamera bitki çizim çağrısı/kare · 73.30 → 90.80
+  Güneş bitki çizim çağrısı/kare · 19.09 → 34.11
+Luma | Metal | Apple M3 Pro | 1920×1080
+Metal · lake · 1920×1080 · 1/60 s adım · panel ve profil kapalı
+A önceki çizim · B yeni eleme · blok başına 32 ısınma · GPU bitişi dahil, piksel okuması yok
+Sabit A · 32 kare · 30.236 ms
+Sabit B · 32 kare · 28.427 ms
+Sabit B · 32 kare · 28.107 ms
+Sabit A · 32 kare · 32.909 ms
+Sabit A → B · 31.572 → 28.267 ms (-10.47%) · p95 35.119 → 32.287 ms · 31.7 → 35.4 FPS
+  Kamera bitki üçgeni/kare · 3399502.50 → 3287447.62
+  Güneş bitki üçgeni/kare · 6164557.00 → 4327430.28
+  Gövde arkasında elenen parça/kare · 0.00 → 11.62
+  Gövde arkasında elenen üçgen/kare · 0.00 → 73975.12
+  Kamera bitki çizim çağrısı/kare · 39.75 → 65.25
+  Güneş bitki çizim çağrısı/kare · 21.00 → 39.25
+Tur A · 120 kare · 26.123 ms
+Tur B · 120 kare · 25.123 ms
+Tur B · 120 kare · 25.293 ms
+Tur A · 120 kare · 25.812 ms
+Tur A → B · 25.967 → 25.208 ms (-2.92%) · p95 30.462 → 29.786 ms · 38.5 → 39.7 FPS
+  Kamera bitki üçgeni/kare · 1530650.64 → 1455822.24
+  Güneş bitki üçgeni/kare · 6164557.00 → 4100056.48
+  Gövde arkasında elenen parça/kare · 0.00 → 8.95
+  Gövde arkasında elenen üçgen/kare · 0.00 → 47169.62
+  Kamera bitki çizim çağrısı/kare · 38.62 → 47.44
+  Güneş bitki çizim çağrısı/kare · 21.00 → 41.77
+Luma | Metal | Apple M3 Pro | 1920×1080
+Metal · lake · 1920×1080 · 1/60 s adım · panel ve profil kapalı
+A önceki çizim · B yeni eleme · blok başına 32 ısınma · GPU bitişi dahil, piksel okuması yok
+Sabit A · 32 kare · 31.242 ms
+Sabit B · 32 kare · 28.561 ms
+Sabit B · 32 kare · 28.300 ms
+Sabit A · 32 kare · 29.921 ms
+Sabit A → B · 30.581 → 28.431 ms (-7.03%) · p95 34.182 → 31.354 ms · 32.7 → 35.2 FPS
+  Kamera bitki üçgeni/kare · 3399502.50 → 3287447.62
+  Güneş bitki üçgeni/kare · 6164557.00 → 4327430.28
+  Gövde arkasında elenen parça/kare · 0.00 → 11.62
+  Gövde arkasında elenen üçgen/kare · 0.00 → 73975.12
+  Kamera bitki çizim çağrısı/kare · 39.75 → 65.25
+  Güneş bitki çizim çağrısı/kare · 21.00 → 39.25
+Tur A · 120 kare · 26.034 ms
+Tur B · 120 kare · 25.173 ms
+Tur B · 120 kare · 25.370 ms
+Tur A · 120 kare · 27.656 ms
+Tur A → B · 26.845 → 25.271 ms (-5.86%) · p95 31.707 → 29.438 ms · 37.3 → 39.6 FPS
+  Kamera bitki üçgeni/kare · 1530650.64 → 1455822.24
+  Güneş bitki üçgeni/kare · 6164557.00 → 4100056.48
+  Gövde arkasında elenen parça/kare · 0.00 → 8.95
+  Gövde arkasında elenen üçgen/kare · 0.00 → 47169.62
+  Kamera bitki çizim çağrısı/kare · 38.62 → 47.44
+  Güneş bitki çizim çağrısı/kare · 21.00 → 41.77
