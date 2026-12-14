@@ -1,8 +1,8 @@
 const canvas = document.querySelector('canvas')
 const status = document.getElementById('status')
-const scenes = ['main', 'car', 'architecture', 'nature', 'studio', 'studio-blue', 'chrome', 'sky', 'sunset', 'hall', 'atelier', 'atelier-detail', 'ridge']
-const labels = ['Küp ve küre', 'Otomobil', 'Avlu', 'Orman', 'Işık odası', 'Işık odası · Mavi', 'Krom', 'Gökyüzü', 'Gün batımı', 'Işık galerisi', 'Cam atölyesi', 'Yakın plan', 'Çam sırtı']
-const sceneKeys = [...Array.from('1234567890', digit => 'Digit' + digit), 'KeyT', 'KeyY', 'KeyP']
+const scenes = ['main', 'car', 'architecture', 'nature', 'studio', 'studio-blue', 'chrome', 'sky', 'sunset', 'hall', 'atelier', 'atelier-detail', 'ridge', 'lake']
+const labels = ['Küp ve küre', 'Otomobil', 'Avlu', 'Orman', 'Işık odası', 'Işık odası · Mavi', 'Krom', 'Gökyüzü', 'Gün batımı', 'Işık galerisi', 'Cam atölyesi', 'Yakın plan', 'Çam sırtı', 'Orman Gölü']
+const sceneKeys = [...Array.from('1234567890', digit => 'Digit' + digit), 'KeyT', 'KeyY', 'KeyP', 'KeyJ']
 const params = new URLSearchParams(location.search)
 const capture = params.get('capture') === '1'
 
@@ -125,6 +125,9 @@ async function start() {
   let reflections = params.get('reflections') !== 'ssr'
   let dynamicSky = params.get('sky') !== 'static'
   let wind = params.get('wind') !== 'off'
+  const water = params.get('water') !== 'off'
+  engine.set_water(water)
+  document.body.dataset.water = water ? 'on' : 'off'
   let lod = params.get('lod') !== 'off'
   let impostors = params.get('impostors') !== 'off'
   let occlusion = params.get('occlusion') !== 'off'

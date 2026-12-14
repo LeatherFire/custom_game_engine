@@ -157,6 +157,7 @@ impl Engine {
             let focus = self.depth_of_field();
             let transmission = self.transmission();
             let wind = self.wind();
+            let water = self.renderer.water;
             let vegetation_lod = self.vegetation_lod();
             let tree_impostors = self.tree_impostors();
             let occlusion = self.occlusion();
@@ -173,6 +174,7 @@ impl Engine {
             self.renderer.depth_of_field = focus;
             self.renderer.transmission = transmission;
             self.renderer.wind = wind;
+            self.renderer.water = water;
             self.renderer.vegetation_lod = vegetation_lod;
             self.renderer.tree_impostors = tree_impostors;
             self.renderer.occlusion = occlusion;
@@ -304,6 +306,15 @@ impl Engine {
             self.renderer.wind = enabled;
             self.game.reset = true;
             self.sample.reset = true;
+        }
+    }
+    /// Measure the same scene and camera with and without the lake surface.
+    pub fn set_water(&mut self, enabled: bool) {
+        if self.renderer.water != enabled {
+            self.renderer.water = enabled;
+            self.game.reset = true;
+            self.sample.reset = true;
+            self.reset_gpu_profile();
         }
     }
     /// Last frame's (submitted, full detail) plant triangle counts for the

@@ -34,3 +34,18 @@ fn capture_reflection(@builtin(position) pixel:vec4f) -> ReflectedSurface {
 fn air_light(p:vec3f,pixel:vec2f,surface:vec3f,edge:f32)->vec4f {
     return simple_air(p,pixel,surface,edge);
 }
+
+// The sun disc is integrated by the water BRDF. Store view depth with
+// the sky and terrain so attached reflections stay pinned at their base.
+@fragment
+fn lake_light(@builtin(position) pixel:vec4f) -> @location(0) vec4f {
+    let ij=vec2i(pixel.xy);
+    let z=textureLoad(depth,ij,0);
+    let uv=pixel.xy*frame.viewport.xy;
+    let h=frame.inv_clip*vec4f(uv*vec2f(2.,-2.)+vec2f(-1.,1.),z,1.);
+    let p=h.xyz/h.w;
+    if z<=0. {return vec4f(background(normalize(p-frame.eye.xyz)),500.);}
+    let surface=shade(p,textureLoad(albedo,ij,0),textureLoad(normals,ij,0),
+        textureLoad(emission,ij,0),textureLoad(coat,ij,0).xy,pixel.xy);
+    return vec4f(surface.color,1./h.w);
+}

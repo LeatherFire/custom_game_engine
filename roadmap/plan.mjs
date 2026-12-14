@@ -88,12 +88,9 @@ export const groups = [
     idea('UI03', 'Native sahne editörü', 'Arazi ve nesne yerleştirme aşamasında masaüstü editöründe seçim, dönüşüm, geri alma ve kaydetmeyi tasarla. TypeScript dosyalarındaki kullanıcı değişikliklerini koru.', ['UI01']),
   ] },
   { id: 'WATER', scope: 'future', title: 'Özel su sistemi', items: [
-    {
-      ...next('W01', 'Göl ve kıyı için tasarım kararı', 'roadmap/WATER.md içindeki üç seçeneği incele. Öneri C, göle özel aynalanmış kamera ve gerçek derinliğe göre sığlık. W02 uygulamasından önce kullanıcının seçimini bekle.', ['UI01'], 'decision'),
-      files: ['roadmap/WATER.md'],
-    },
-    next('W02', 'Göl ve kıyı', 'Onaylanan yöntemle küçük dalgaları, sığlığı, kıyı temasını ve manzara yansımasını göster. Metal ve WebGPU’da hareketli kamerayla görüntüyü ve ek kare maliyetini karşılaştır.', ['W01']),
-    idea('W03', 'Nehir', 'Yönlü akış, kıvrım, akıntı hızı ve kayaların etrafında köpüğü ayrı bir sahnede göster.', ['W01']),
+    done('W01', 'Göl ve kıyı için tasarım kararı', 'C onaylandı. Tek seviyeli gölde tam çözünürlüklü aynalanmış kamera, gerçek tabana göre sığlık ve rüzgârlı yüzey. Diğer su türlerinin kararları ayrı.', 'roadmap/WATER.md', ['UI01']),
+    done('W02', 'Orman Gölü ve kıyı', 'Rüzgâr, dalgalar, Fresnel, kırılma, emilim, sığlık ışığı ve ıslak kıyı. 37 Metal ve WebGPU çifti. M3 Pro’da sabit 1080p kare süresi 22,02 ms’den 28,46 ms’ye çıktı. Su kadraj dışındayken üç geçiş de atlandı.', 'output/lake/README.md output/lake/lake.mp4 output/lake/lake.png output/lake/shore.png output/lake/low-webgpu.png output/lake/editor.png output/lake/parity.tsv output/lake/metal.txt output/lake/webgpu.txt game/lake.ts scripts/lake-land.mjs assets/nature/lakebed.glb src/renderer/lake.rs src/shaders/lake.wgsl examples/lake_check.rs', ['W01']),
+    next('W03', 'Nehir', 'Önce kullanıcıyla yönlü akış, kıvrım, eğim, kayalarda köpük ve yansıma seçeneklerini değerlendir. Göldeki aynalanmış kameranın eğimli yüzeylerdeki sınırlarını açıkla. Görüntü kalitesini önceleyen öneriyi sun ve uygulamadan önce onay bekle.', ['W02']),
     idea('W04', 'Deniz', 'Kıyıya yaklaşan dalgalar, köpük şeridi ve derinliğe bağlı rengi deniz sahnesinde incele.', ['W01']),
     idea('W05', 'Okyanus', 'Ufka kadar çok ölçekli dalgalar, uzak ayrıntı ve güneş parıltısını hareketli kamerada değerlendir.', ['W01']),
     idea('W06', 'Su sahnelerinin bütçesi', 'Dört görünümü iki platformda aynı kameralarla karşılaştır. Kıyı hatalarını, hareketi ve kare maliyetini kaydet.', ['W02', 'W03', 'W04', 'W05']),
@@ -131,4 +128,4 @@ export const goals = [
   { title: 'Bir glTF modeli aynı kalite hattında', needs: ['M01','M02','M03'], note: 'Değiştirilmemiş fener örneği. Statik glTF alt kümesi sınandı.' },
   { title: 'M1 MacBook’ta 1080p ve 60 FPS', needs: ['D06','D07'], note: 'M3 Pro ölçümü ayrı tutulur. Yoğun ormanda M1 için 60 FPS sözü vermek erken.' },
 ]
-export const priority = ['UI01','W01']
+export const priority = ['W03']

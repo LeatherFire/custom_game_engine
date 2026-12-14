@@ -216,6 +216,17 @@ fn material(v:Raster,front:bool,base:vec4f,dx:vec2f,dy:vec2f,curvature:f32) -> G
         let inside=smoothstep(vec2f(2.),vec2f(72.),margin);
         edge_haze=smoothstep(90.,180.,min(extent.x,extent.y))*(1.-inside.x*inside.y);
     }
+    // Damp mineral surfaces just above the actual water line. Leave plants
+    // and distant, unrelated ground at the same elevation untouched.
+    if any(frame.lake_axes!=vec4f(0.)) && mat.pbr.z<0. && metal<.1 {
+        let height=v.world.y-frame.lake.y;
+        if height>-.06 && height<.24 && inside_lake(v.world) {
+            let rim=.065+.135*noise(v.world.xz*5.3+v.world.y);
+            let wet=(1.-smoothstep(.008,rim,height))*smoothstep(-.06,-.003,height);
+            albedo*=1.-.38*wet;
+            rough=mix(rough,min(.25,rough),wet*.88);
+        }
+    }
     var g:GBuffer;
     g.base=vec4f(albedo,metal);
     g.normal=vec4f(normal,filtered_roughness(clamp(rough,.048,1.),variance));

@@ -1,0 +1,7 @@
+Luma | Metal | Apple M3 Pro | 1920×1080
+Metal 1920×1080 · lake · DDGI + SSGI · Local + SSR · dynamic sky · scene sun · wind on · water on · LOD on · impostors on · occlusion on · volumetric fog · DoF off · transmission on · 180 frames · CPU + GPU (serialized)
+mean 24.34 ms · p95 28.15 ms · 41.1 FPS
+Plant triangles · camera · 275459017/303023845 · 9.10% saved
+Plant triangles · sun · 1109620260/1156966380 · 4.09% saved
+Tree impostors · 180-frame totals · 237 replaced · 2198 transitioning
+Camera occlusion · 180-frame totals · 0 tested · 0 hidden

@@ -260,7 +260,14 @@ fn distant_air(nearby:vec4f, dir:vec3f, dist:f32, edge:f32) -> vec4f {
 // in-scattering: it does not change the surface shadowing or indirect light.
 fn simple_air(p:vec3f, pixel:vec2f, surface:vec3f, edge:f32) -> vec4f {
     const AIR_STEPS=8;
-    let path=p-frame.eye.xyz;
+    var origin=frame.eye.xyz;
+    // A negative canopy flag denotes the planar capture. Its virtual
+    // eye sits underground. The real eye-to-water leg is integrated later.
+    if frame.eye.w<0. {
+        let start=(frame.lake.y-origin.y)/max(.0001,p.y-origin.y);
+        origin=mix(origin,p,min(.9999,start));
+    }
+    let path=p-origin;
     let dist=length(path);
     let dir=path/max(dist,.0001);
     let mu=dot(frame.sunlight.xyz,dir);
@@ -269,7 +276,7 @@ fn simple_air(p:vec3f, pixel:vec2f, surface:vec3f, edge:f32) -> vec4f {
     var column=0.;
     var lit=0.;
     for(var i=0;i<AIR_STEPS;i++){
-        let pos=frame.eye.xyz+dir*((f32(i)+jitter)*step_size);
+        let pos=origin+dir*((f32(i)+jitter)*step_size);
         var cascade=1;
         var q=(frame.shadows[1]*vec4f(pos,1.)).xyz;
         if max(abs(q.x),abs(q.y))>.98{
@@ -341,6 +348,22 @@ fn leaf_transmittance(albedo:vec3f)->vec3f {
     return min(budget,albedo*mix(.38,.95,pigment));
 }
 
+// Approximate caustic folds on the actual illuminated bed. Project toward
+// the refracted sun so the pattern slides with the light, never the camera.
+fn shallow_caustics(p:vec3f, sun_dir:vec3f)->f32 {
+    let depth=frame.lake.y-p.y;
+    if depth<=0. || depth>=1.9 || frame.lake.w<0. || !inside_lake(p) {return 1.;}
+    let incoming=refract(-sun_dir,vec3f(0.,1.,0.),1./1.333);
+    let q=(p.xz-incoming.xz*(depth/max(.1,-incoming.y)))*12.;
+    let t=frame.lake.w;
+    let cell=q+1.23*sin(q.yx*1.3+vec2f(t*1.7,t*1.2))+.75*cos(q*.72-t*1.5);
+    let a=sin(cell.x+.27*cell.y+t*.78)+cos(cell.y*1.21-t*.82);
+    let b=sin(cell.y-.48*cell.x-t)+cos(cell.x*1.14+t*.63);
+    let folds=exp(-9.*a*a)+exp(-12.*b*b);
+    let strength=smoothstep(.0,.2,depth)*(1.-smoothstep(.6,1.9,depth))
+        *(1.-smoothstep(6.,20.,distance(p,frame.eye.xyz)));
+    return 1.+strength*(1.22*folds-.42);
+}
 fn shade_surface(p:vec3f,base:vec4f,nr:vec4f,em:vec4f,coat:vec2f,pixel:vec2f,
                  dielectric:f32, transmitted:vec4f)->SurfaceLight {
     let n=normalize(nr.xyz);
@@ -376,6 +399,9 @@ fn shade_surface(p:vec3f,base:vec4f,nr:vec4f,em:vec4f,coat:vec2f,pixel:vec2f,
     if nl+through>0. {
         direct_visibility=visibility(p,select(n,-n,through>0.),nl+through,pixel)*cloud_sun(p);
         direct=((1.-f)*diffuse/PI+distribution*smith*f*sheen)*sunlight()*nl*direct_visibility;
+        if any(frame.lake_axes!=vec4f(0.)) {
+            direct*=shallow_caustics(p,l);
+        }
     }
     let reflection=reflect(-v,n);
     // Approximate the diffuse cosine lobe and the specular lobe separately.

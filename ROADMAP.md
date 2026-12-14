@@ -4,17 +4,17 @@
 
 Küp, küre, zemin ve güneş ilk karede sinematik görünsün. Kaliteli bir glTF modeli ek ayar istemesin. Aynı sade TypeScript kodunu önce Mac’te, sonra tarayıcıda çalıştır.
 
-**2/4 başarı ölçütü doğrulandı. 49/73 iş tamamlandı.** 2026-12-14
+**2/4 başarı ölçütü doğrulandı. 51/73 iş tamamlandı.** 2026-12-14
 
-MVP **30/34** · Destekleyici işler **18/18** · MVP sonrası **1/21**
+MVP **30/34** · Destekleyici işler **18/18** · MVP sonrası **3/21**
 
 Sayılar kayıtlı sonuçları gösterir. İş yükleri farklıdır. Kapsam büyüdükçe toplam değişir. Bir test koşusu ayrı bir iş sayılmaz.
 
 ## Sıradaki iş
 
-Onay bekliyor · W01 · Göl ve kıyı için tasarım kararı. roadmap/WATER.md içindeki üç seçeneği incele. Öneri C, göle özel aynalanmış kamera ve gerçek derinliğe göre sığlık. W02 uygulamasından önce kullanıcının seçimini bekle.
+W03 · Nehir. Önce kullanıcıyla yönlü akış, kıvrım, eğim, kayalarda köpük ve yansıma seçeneklerini değerlendir. Göldeki aynalanmış kameranın eğimli yüzeylerdeki sınırlarını açıkla. Görüntü kalitesini önceleyen öneriyi sun ve uygulamadan önce onay bekle.
 
-[W01 · Göl ve kıyı için tasarım kararı](roadmap/WATER.md)
+Şimdi uygulanabilir işler öncelik sırasıyla W03.
 
 **Sonraya bırakılan doğrulamalar**
 
@@ -30,7 +30,7 @@ Onay bekliyor · W01 · Göl ve kıyı için tasarım kararı. roadmap/WATER.md 
 
 ## Yeni sohbette devam
 
-> Luma projesinde devam edelim. AGENTS.md ve ROADMAP.md dosyalarını oku, git durumunu ve npm run roadmap:next çıktısını kontrol et. Eski bir devam metniyle güncel kayıt çelişirse güncel sırayı izle. Onay bekliyor · W01 · Göl ve kıyı için tasarım kararı. roadmap/WATER.md içindeki üç seçeneği incele. Öneri C, göle özel aynalanmış kamera ve gerçek derinliğe göre sığlık. W02 uygulamasından önce kullanıcının seçimini bekle. Kullanıcı D03 (Eşleşen UE5 referans karesi) ve D06 (M1 MacBook temel ölçümü) işlerini erteledi. Yeni kanıt veya yönlendirme gelene kadar bu işleri açık tut ve sıradaki işe devam et. Kaliteyi koru. Kapsam, mimari, ana kütüphane, TS API, GI veya gölge tekniği değişirse önce seçenek sun ve onayımı bekle. Test sonuçlarını ve sıradaki adımı yol haritasına işle.
+> Luma projesinde devam edelim. AGENTS.md ve ROADMAP.md dosyalarını oku, git durumunu ve npm run roadmap:next çıktısını kontrol et. Eski bir devam metniyle güncel kayıt çelişirse güncel sırayı izle. Bu kayıt hazırlanırken sıradaki iş W03 · Nehir. Önce kullanıcıyla yönlü akış, kıvrım, eğim, kayalarda köpük ve yansıma seçeneklerini değerlendir. Göldeki aynalanmış kameranın eğimli yüzeylerdeki sınırlarını açıkla. Görüntü kalitesini önceleyen öneriyi sun ve uygulamadan önce onay bekle. Kullanıcı D03 (Eşleşen UE5 referans karesi) ve D06 (M1 MacBook temel ölçümü) işlerini erteledi. Yeni kanıt veya yönlendirme gelene kadar bu işleri açık tut ve sıradaki işe devam et. Kaliteyi koru. Kapsam, mimari, ana kütüphane, TS API, GI veya gölge tekniği değişirse önce seçenek sun ve onayımı bekle. Test sonuçlarını ve sıradaki adımı yol haritasına işle.
 
 Aynı proje klasörünü aç. Bu dosya [plan.mjs](roadmap/plan.mjs) üzerinden üretilir. Düzenlemelerden sonra `npm run roadmap` ve `npm run check` çalıştır.
 
@@ -48,9 +48,9 @@ flowchart LR
   Luma --> support["Destekleyici işler · 18/18"]
   support --> FOREST["Bitkiler ve uzak sahne · 9/9"]
   support --> PERF["Hız ve kalite kontrolleri · 9/9"]
-  Luma --> future["MVP sonrası · 1/21"]
+  Luma --> future["MVP sonrası · 3/21"]
   future --> UI["Arayüz ve sahne araçları · 1/3"]
-  future --> WATER["Özel su sistemi · 0/6"]
+  future --> WATER["Özel su sistemi · 2/6"]
   WATER --> LAND["Prosedürel arazi · 0/2"]
   LAND --> WORLD["Büyük sahne ve açık dünya · 0/3"]
   WORLD --> PHYS["Fizik · 0/2"]
@@ -149,11 +149,11 @@ MVP sonrası oklar görüşme sırasını gösterir. Teknik bağımlılıklar il
 - [ ] **UI02 Oyuncu için menü ve göstergeler** · Öneri · İlk oynanabilir örnekten önce menü, metin, gösterge, ölçekleme ve girdi odağını Mac ve web üzerinde sına. TypeScript arayüzü için önce onay al.
 - [ ] **UI03 Native sahne editörü** · Öneri · Arazi ve nesne yerleştirme aşamasında masaüstü editöründe seçim, dönüşüm, geri alma ve kaydetmeyi tasarla. TypeScript dosyalarındaki kullanıcı değişikliklerini koru. Ön koşullar UI01.
 
-### Özel su sistemi · 0/6
+### Özel su sistemi · 2/6
 
-- [ ] **W01 Göl ve kıyı için tasarım kararı** · Onay bekliyor · roadmap/WATER.md içindeki üç seçeneği incele. Öneri C, göle özel aynalanmış kamera ve gerçek derinliğe göre sığlık. W02 uygulamasından önce kullanıcının seçimini bekle. Ön koşullar UI01. [WATER.md](roadmap/WATER.md)
-- [ ] **W02 Göl ve kıyı** · Ön koşul bekliyor · Onaylanan yöntemle küçük dalgaları, sığlığı, kıyı temasını ve manzara yansımasını göster. Metal ve WebGPU’da hareketli kamerayla görüntüyü ve ek kare maliyetini karşılaştır. Ön koşullar W01.
-- [ ] **W03 Nehir** · Öneri · Yönlü akış, kıvrım, akıntı hızı ve kayaların etrafında köpüğü ayrı bir sahnede göster. Ön koşullar W01.
+- [x] **W01 Göl ve kıyı için tasarım kararı** · C onaylandı. Tek seviyeli gölde tam çözünürlüklü aynalanmış kamera, gerçek tabana göre sığlık ve rüzgârlı yüzey. Diğer su türlerinin kararları ayrı. Ön koşullar UI01. [WATER.md](roadmap/WATER.md)
+- [x] **W02 Orman Gölü ve kıyı** · Rüzgâr, dalgalar, Fresnel, kırılma, emilim, sığlık ışığı ve ıslak kıyı. 37 Metal ve WebGPU çifti. M3 Pro’da sabit 1080p kare süresi 22,02 ms’den 28,46 ms’ye çıktı. Su kadraj dışındayken üç geçiş de atlandı. Ön koşullar W01. [README.md](output/lake/README.md) · [lake.mp4](output/lake/lake.mp4) · [lake.png](output/lake/lake.png) · [shore.png](output/lake/shore.png) · [low-webgpu.png](output/lake/low-webgpu.png) · [editor.png](output/lake/editor.png) · [parity.tsv](output/lake/parity.tsv) · [metal.txt](output/lake/metal.txt) · [webgpu.txt](output/lake/webgpu.txt) · [lake.ts](game/lake.ts) · [lake-land.mjs](scripts/lake-land.mjs) · [lakebed.glb](assets/nature/lakebed.glb) · [lake.rs](src/renderer/lake.rs) · [lake.wgsl](src/shaders/lake.wgsl) · [lake_check.rs](examples/lake_check.rs)
+- [ ] **W03 Nehir** · Hazır · Önce kullanıcıyla yönlü akış, kıvrım, eğim, kayalarda köpük ve yansıma seçeneklerini değerlendir. Göldeki aynalanmış kameranın eğimli yüzeylerdeki sınırlarını açıkla. Görüntü kalitesini önceleyen öneriyi sun ve uygulamadan önce onay bekle. Ön koşullar W02.
 - [ ] **W04 Deniz** · Öneri · Kıyıya yaklaşan dalgalar, köpük şeridi ve derinliğe bağlı rengi deniz sahnesinde incele. Ön koşullar W01.
 - [ ] **W05 Okyanus** · Öneri · Ufka kadar çok ölçekli dalgalar, uzak ayrıntı ve güneş parıltısını hareketli kamerada değerlendir. Ön koşullar W01.
 - [ ] **W06 Su sahnelerinin bütçesi** · Öneri · Dört görünümü iki platformda aynı kameralarla karşılaştır. Kıyı hatalarını, hareketi ve kare maliyetini kaydet. Ön koşullar W02, W03, W04, W05.

@@ -25,6 +25,7 @@ pub struct Assets {
 }
 
 pub struct Geometry {
+    pub lake: Option<Box<glam::Mat4>>,
     pub vertex: crate::vertices::Streams,
     pub index: Buffer,
     pub index_format: IndexFormat,
@@ -505,6 +506,7 @@ fn upload(
         ],
     );
     Ok(Geometry {
+        lake: mesh.lake,
         vertex,
         index,
         index_format,

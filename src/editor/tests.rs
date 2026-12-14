@@ -71,7 +71,10 @@ fn native_panel_keeps_the_full_scene_at_both_densities() {
     for scale in [1., 2.] {
         let mut ui = Fixture::new(scale, 580.);
         assert_eq!(ui.click(500., 190.), None);
-        assert_eq!(ui.click(1160., 78.), Some(Action::Select(13)));
+        assert_eq!(
+            ui.click(1160., 78.),
+            Some(Action::Select(crate::native::SCENES.len()))
+        );
         assert_eq!(ui.click(1192., 78.), Some(Action::Select(1)));
         assert_eq!(ui.click(1070., 276.), Some(Action::Reset));
         assert_eq!(ui.click(1184., 369.), Some(Action::Wind));

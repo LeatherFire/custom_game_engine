@@ -21,7 +21,7 @@ test('generated game runs with no DOM or Node globals', async () => {
 test('each demo starts with a reset, survives reload and idles without per-object calls', async () => {
   const start = runInNewContext(await readFile('dist/game.js', 'utf8'))
   const scenes = new Set()
-  for (let slot = 0; slot < 13; slot++) {
+  for (let slot = 0; slot < 14; slot++) {
     const frame = start('{}', slot)
     const packet = frame(0)
     assert.equal(packet[0], 0)
@@ -29,19 +29,37 @@ test('each demo starts with a reset, survives reload and idles without per-objec
     assert.equal(frame(0).length, 0)
     assert.deepEqual(start(frame(), slot)(0), packet)
   }
-  assert.equal(scenes.size, 13)
-  assert.throws(() => start('{}', 13), /Invalid scene/)
+  assert.equal(scenes.size, 14)
+  assert.throws(() => start('{}', 14), /Invalid scene/)
 })
 
-test('glass workshop loads a GLB with transmissive volume materials', async () => {
+async function demoModels(slot) {
   const start = runInNewContext(await readFile('dist/game.js', 'utf8'))
-  const packet = start('{}', 10)(0)
-  const path = 'assets/atelier/still-life.glb'
+  const packet = start('{}', slot)(0)
   const models = []
   for (let i = 0; i < packet.length; i += 16 + packet[i + 15]) {
     if (packet[i] === 5) models.push(Buffer.from(packet.subarray(i + 16, i + 16 + packet[i + 15])).toString())
   }
-  assert.ok(models.includes(path))
+  return models
+}
+
+test('forest lake loads its bed exactly once alongside the forest', async () => {
+  const path = 'assets/nature/lakebed.glb'
+  const models = await demoModels(13)
+  assert.equal(models.filter(model => model === path).length, 1)
+  assert.ok(models.includes('assets/nature/pine.glb'))
+  const { type, body } = await resource('/' + path)
+  assert.equal(type, 'model/gltf-binary')
+  assert.equal(body.toString('ascii', 0, 4), 'glTF')
+  const gltf = JSON.parse(body.toString('utf8', 20, 20 + body.readUInt32LE(12)))
+  const markers = gltf.nodes.filter(node => node.name === 'LumaLake')
+  assert.equal(markers.length, 1)
+  assert.equal(markers[0].mesh, undefined)
+})
+
+test('glass workshop loads a GLB with transmissive volume materials', async () => {
+  const path = 'assets/atelier/still-life.glb'
+  assert.ok((await demoModels(10)).includes(path))
   const { type, body } = await resource('/' + path)
   assert.equal(type, 'model/gltf-binary')
   assert.equal(body.toString('ascii', 0, 4), 'glTF')

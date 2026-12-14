@@ -1,0 +1,6 @@
+Luma | Metal | Apple M3 Pro | 1920×1080
+load scene=main detail=false ms setup=1436.995 first=270.415 total=1707.409 settle_mean=21.685 fixed_mean=21.173 fixed_p95=24.090
+Luma | Metal | Apple M3 Pro | 1920×1080
+load scene=main detail=false ms setup=2591.827 first=261.176 total=2853.004 settle_mean=21.710 fixed_mean=20.441 fixed_p95=22.574
+Luma | Metal | Apple M3 Pro | 1920×1080
+load scene=main detail=false ms setup=137.216 first=264.510 total=401.726 settle_mean=28.244 fixed_mean=28.456 fixed_p95=31.759

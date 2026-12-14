@@ -1,0 +1,21 @@
+Metal 1920×1080 · sabit kamera · 1/60 s adım · 32 ısınma + 32 kare
+Profil kapalı, kare başına GPU beklemeli çizim. Ayrı GPU geçiş süreleri örtüşebilir.
+Göl · su kapalı · ortalama 22.021 ms · p95 25.733 ms
+  Göl geçişi sayısı 0 · 8 GPU örneği
+Göl · su açık · ortalama 28.456 ms · p95 31.724 ms
+  Göl yansıma geometrisi · 8/8 kare · tahmin 8.484 ms · ham 8.484 ms
+  Göl yansıma ışığı · 8/8 kare · tahmin 6.788 ms · ham 7.930 ms
+  Göl yüzeyi · 8/8 kare · tahmin 1.172 ms · ham 12.872 ms
+  Göl geçişi sayısı 3 · 8 GPU örneği
+Göl · su açık, rüzgâr kapalı · ortalama 23.964 ms · p95 26.388 ms
+  Göl yansıma geometrisi · 8/8 kare · tahmin 9.252 ms · ham 9.252 ms
+  Göl yansıma ışığı · 8/8 kare · tahmin 1.656 ms · ham 5.504 ms
+  Göl yüzeyi · 8/8 kare · tahmin 0.927 ms · ham 8.987 ms
+  Göl geçişi sayısı 3 · 8 GPU örneği
+Kadraj dışı · su açık · ortalama 14.983 ms · p95 17.244 ms
+  Göl geçişi sayısı 0 · 8 GPU örneği
+Kadraj dışı · su kapalı · ortalama 15.539 ms · p95 17.831 ms
+  Göl geçişi sayısı 0 · 8 GPU örneği
+Su açık eksi kapalı · göl +6.434 ms · kadraj dışı -0.557 ms
+Yansıma bölgesi · parlaklık farkının standart sapması /255 · su açık-kapalı 10.530
+32–64. kare farkı · rüzgâr açık 3.445 · kapalı 0.391

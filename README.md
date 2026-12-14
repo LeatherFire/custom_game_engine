@@ -6,7 +6,7 @@ Luma bir çalışma adı. Rust ve wgpu ile yazılan motor, aynı TypeScript oyun
 
 ## Kaldığımız yerden devam
 
-[Native sahne paneli](#luma-editor) hazır. Sıradaki konu göl ve kıyı. Tarayıcı oyun hedefi olarak kalacak. UE5 ve M1 doğrulamalarını daha sonra ele alacağız.
+[Native sahne paneli](#luma-editor) ve [Orman Gölü](#orman-gölü) hazır. Sıradaki konu nehir akışı. Tarayıcı oyun hedefi olarak kalacak. UE5 ve M1 doğrulamalarını daha sonra ele alacağız.
 
 [İş ağacını](roadmap/index.html) yerel klasörde tarayıcıyla açın. Her işin kabul koşuluna, ön koşullarına ve varsa kanıtlarına gidebilirsiniz. **Yeni sohbette devam** düğmesi, o anki sıraya göre bir metin hazırlar. Aynı klasörde `npm run roadmap:next` de çalışır. GitHub üzerinden [yazılı planı](ROADMAP.md) okuyabilirsiniz.
 
@@ -25,7 +25,7 @@ open "output/Luma Editor.app"
 
 ![Luma Editor ile orman sahnesi](output/editor-forest.png)
 
-- **Sahne** · Önizlemeye tıklayıp 14 görünüm arasından seçin. Ok düğmeleri sırayla ilerler. Listede Esc geri döner. Tuşla gezinmek için Tab ve Enter kullanın.
+- **Sahne** · Önizlemeye tıklayıp 15 görünüm arasından seçin. Ok düğmeleri sırayla ilerler. Listede Esc geri döner. Tuşla gezinmek için Tab ve Enter kullanın.
 - **Kamera** · Sürükleyin, sağ ve sol oklarla dönün, tekerlekle yaklaşın. **K** başlangıç kadrajına döner. Oyunun saati ilerlemeye devam eder.
 - **Atmosfer** · **W** rüzgârı, **F** hacimsel ve basit sis arasında geçişi, **C** dinamik bulutları ve sabit panoramayı kontrol eder.
 - **Panel** · Sağ üstteki simge veya **U** paneli gizler. Geri açmak için **U** kullanın. Alt satırda FPS, kare süresi ve 3B alanın gerçek piksel boyutu görünür.
@@ -63,9 +63,18 @@ Derlemeden sonra **output/Luma.app** dosyasını Finder'da çift tıklayın. Pak
 | **T** | [Cam atölyesi](output/atelier.png) | [atelier.ts](game/atelier.ts) |
 | **Y** | [Atölyede yakın plan](output/atelier-detail.png) | [atelier.ts](game/atelier.ts) |
 | **P** | [Çam sırtı](output/ridge.png) | [ridge.ts](game/ridge.ts) |
+| **J** | [Orman Gölü](output/lake/lake.png) | [lake.ts](game/lake.ts) |
 | **M** | [Fener](output/lantern.png) | [Yerleşik model görünümü](src/scene.rs) |
 
 Sürükleyerek veya sağ ve sol ok tuşlarıyla kamerayı döndürün. Tekerlekle yaklaşın. Sayı tuşları sahneyi başlangıç kamerasıyla açar. **M** ile fenerden önceki sahneye dönün. **Esc** Mac penceresini kapatır.
+
+## Orman Gölü
+
+[11 saniyelik Metal kaydı](output/lake/lake.mp4) · [Sığ kıyı](output/lake/shore.png) · [Su hizasında WebGPU](output/lake/low-webgpu.png) · [Ölçümler ve sınırlar](output/lake/README.md)
+
+Mac uygulamasında **J** tuşuyla göle geçin. **W** rüzgârı durdurduğunda dalgalar yatışır, **K** editörde ilk kameraya döner. Geliştirme için `npm run editor -- --scene lake` çalıştırın. Tarayıcı oyununda `npm run web` ile [gölü](http://127.0.0.1:5173/?scene=lake) veya [kuru yatağı](http://127.0.0.1:5173/?scene=lake&water=off) açın.
+
+[Sahne](game/lake.ts) normal bir GLB modeli yükler. Modeldeki boş `LumaLake` düğümü su seviyesini ve yüzeyin sınırlarını verir. Kıyıyı gerçek arazi ve kayaların suyla kesişimi belirler. [Teknik açıklama](ARCHITECTURE.md#orman-gölü)
 
 ## Yüzey çakışması ve kamera hareketi
 
@@ -364,6 +373,8 @@ Hareketli karşılaştırma için proje dizininde `npm run build` sonrasında re
 
 ```sh
 npm test
+cargo run --release --locked --example lake_check
+npm run test:platform -- --scene lake
 cargo test --locked --all-targets
 cargo test --release --locked --lib -- --ignored --test-threads=1
 cargo run --release --locked --example wind_check

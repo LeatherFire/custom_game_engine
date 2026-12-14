@@ -63,7 +63,12 @@ fn integrate_air(@builtin(global_invocation_id) id:vec3u) {
         let near=mix(.22,.78,alignment);
         let layer=exp(-.185*altitude);
         let woods=canopy*smoothstep(4.,13.,mid)*(1.-smoothstep(1.,4.,altitude));
-        let density=(.0015+.009*layer)*mix(near,1.,smoothstep(1.,7.,mid))+.016*layer*woods;
+        // An open stretch of water has no forest understory. Keep low
+        // mist over the surface, without filling the basin with shafts.
+        var density=(.0015+.009*layer)*mix(near,1.,smoothstep(1.,7.,mid))+.016*layer*woods;
+        if any(frame.lake_axes!=vec4f(0.)) {
+            density*=mix(.135,1.,smoothstep(.94,1.72,basin_radius(p)));
+        }
         let ds=1.-exp(-density*len);
         // Two stratified shadow tests per slab. Only occlusion is jittered,
         // so uniform illumination stays stable even before TAA resolves.

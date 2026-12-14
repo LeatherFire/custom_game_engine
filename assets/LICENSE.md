@@ -5,6 +5,12 @@
 - [Woodland](nature/LICENSE.md) with Poly Haven models and textures.
 - [Daylight and reflections](sky/LICENSE.md) from the Kloofendal HDR panorama by Greg Zaal.
 
+## Forest lake
+
+[lakebed.glb](nature/lakebed.glb) combines original terrain and gravel geometry with the [Forest Ground 04](nature/LICENSE.md) PBR maps by Rob Tuytel and Rico Cilliers, distributed by Poly Haven under CC0 1.0. The maps are copied from `nature/floor.glb` and tinted with procedural vertex colors. [The generator](../scripts/lake-land.mjs) shares the height field with the [lake scene](../game/lake.ts). Rebuild from the project root with `node scripts/lake-land.mjs` using Node 25.
+
+SHA-256 `4557e9549234202de1dda814bda5a9f1f291e1371e11ea8ec465b57a6f359ba1`
+
 ## Glass workshop
 
 The geometry, ornaments and embedded textures in [still-life.glb](atelier/still-life.glb) were created procedurally for Luma. The project source contains the generator in `scripts/atelier.mjs`, the finish maps in `scripts/atelier-surfaces.mjs` and the draped textile in `scripts/atelier-cloth.mjs`. No third-party scene files, photographs or textures are embedded in this asset.

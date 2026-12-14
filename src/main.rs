@@ -32,9 +32,9 @@ mod native {
     };
 
     type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
-    const USAGE: &str = "luma-engine [--scene main|car|architecture|nature|studio|studio-blue|chrome|sky|sunset|hall|atelier|atelier-detail|ridge] [--ssgi] [--ssr] [--static-sky] [--sky-time seconds] [--no-wind] [--no-lod] [--no-impostors] [--no-occlusion] [--simple-fog] [--dof] [--no-glass] [--model] [--capture image.png] [--bench|--bench-frames|--bench-sun|--bench-load|--bench-load-detail] [--profile|--profile-detail]";
+    const USAGE: &str = "luma-engine [--scene main|car|architecture|nature|studio|studio-blue|chrome|sky|sunset|hall|atelier|atelier-detail|ridge|lake] [--ssgi] [--ssr] [--static-sky] [--sky-time seconds] [--no-wind] [--no-water] [--no-lod] [--no-impostors] [--no-occlusion] [--simple-fog] [--dof] [--no-glass] [--model] [--capture image.png] [--bench|--bench-frames|--bench-sun|--bench-load|--bench-load-detail] [--profile|--profile-detail]";
     const TITLE: &str = "Luma · Metal";
-    pub(crate) const SCENES: [&str; 13] = [
+    pub(crate) const SCENES: [&str; 14] = [
         "main",
         "car",
         "architecture",
@@ -48,6 +48,7 @@ mod native {
         "atelier",
         "atelier-detail",
         "ridge",
+        "lake",
     ];
     const KEYS: [KeyCode; SCENES.len()] = [
         KeyCode::Digit1,
@@ -63,6 +64,7 @@ mod native {
         KeyCode::KeyT,
         KeyCode::KeyY,
         KeyCode::KeyP,
+        KeyCode::KeyJ,
     ];
 
     #[derive(Default)]
@@ -72,6 +74,7 @@ mod native {
         static_sky: bool,
         sky_time: f32,
         no_wind: bool,
+        no_water: bool,
         no_lod: bool,
         no_impostors: bool,
         no_occlusion: bool,
@@ -98,6 +101,7 @@ mod native {
             engine.set_local_reflections(!self.ssr);
             engine.set_dynamic_sky(!self.static_sky);
             engine.set_wind(!self.no_wind);
+            engine.set_water(!self.no_water);
             engine.set_vegetation_lod(!self.no_lod);
             engine.set_tree_impostors(!self.no_impostors);
             engine.set_occlusion(!self.no_occlusion);
@@ -131,6 +135,7 @@ mod native {
                 Some("--ssgi") => options.ssgi = true,
                 Some("--static-sky") => options.static_sky = true,
                 Some("--no-wind") => options.no_wind = true,
+                Some("--no-water") => options.no_water = true,
                 Some("--no-lod") => options.no_lod = true,
                 Some("--no-impostors") => options.no_impostors = true,
                 Some("--no-occlusion") => options.no_occlusion = true,
@@ -582,11 +587,11 @@ mod native {
         #[cfg(not(feature = "editor"))]
         fn player_title(&self, width: f64, rate: &str) {
             let scenes = if width >= 1400. {
-                "1 Küp  2 Otomobil  3 Avlu  4 Orman  5/6 Işık  7 Krom  8 Gökyüzü  9 Gün batımı  0 Işık galerisi  T Cam atölyesi  Y Yakın plan  P Çam sırtı  M Fener"
+                "1 Küp  2 Otomobil  3 Avlu  4 Orman  5/6 Işık  7 Krom  8 Gökyüzü  9 Gün batımı  0 Işık galerisi  T Cam atölyesi  Y Yakın plan  P Çam sırtı  J Orman Gölü  M Fener"
             } else if width >= 1080. {
-                "1–7 Sahneler  8 Gökyüzü  9 Gün batımı  0 Işık galerisi  T Cam atölyesi  Y Yakın plan  P Çam sırtı  M Fener"
+                "1–7 Sahneler  8 Gökyüzü  9 Gün batımı  0 Işık galerisi  T Cam atölyesi  Y Yakın plan  P Çam sırtı  J Orman Gölü  M Fener"
             } else {
-                "1–9  0 Galeri  T Atölye  Y Yakın  P Çam sırtı  M Fener"
+                "1–9  0 Galeri  T Atölye  Y Yakın  P Çam sırtı  J Göl  M Fener"
             };
             let mode = if self.engine.probe_gi() {
                 "Hibrit GI"
@@ -870,8 +875,13 @@ mod native {
             } else {
                 "occlusion on"
             };
+            let water = match (scene, options.no_water) {
+                ("lake", true) => " · water off",
+                ("lake", false) => " · water on",
+                _ => "",
+            };
             println!(
-                "Metal 1920×1080 · {scene} · {mode} · {specular} · {sky} · {light} · {wind} · {lod} · {culling} · {fog} · {lens} · {glass} · {SAMPLES} frames · CPU + GPU (serialized)"
+                "Metal 1920×1080 · {scene} · {mode} · {specular} · {sky} · {light} · {wind}{water} · {lod} · {culling} · {fog} · {lens} · {glass} · {SAMPLES} frames · CPU + GPU (serialized)"
             );
             println!(
                 "mean {mean:.2} ms · p95 {p95:.2} ms · {:.1} FPS",

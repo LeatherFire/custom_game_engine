@@ -22,6 +22,8 @@ pub struct Mesh {
     pub vertices: Vec<Vertex>,
     pub indices: Vec<u32>,
     pub material: Material,
+    /// Optional empty glTF node, retained once on the first material batch.
+    pub lake: Option<Box<Mat4>>,
 }
 
 /// Color and emissive images are sRGB. All other maps and factors are linear.
@@ -602,6 +604,7 @@ pub fn load_document(
     }
 
     let mut batches = BTreeMap::new();
+    let mut lake = None;
     let mut pending: Vec<_> = scene.nodes().map(|n| (n, Mat4::IDENTITY)).collect();
     let mut visited = vec![false; document.nodes().len()];
     while let Some((node, parent)) = pending.pop() {
@@ -613,7 +616,15 @@ pub fn load_document(
             continue;
         }
         pending.extend(node.children().map(|n| (n, world)));
-        let Some(src) = node.mesh() else { continue };
+        let Some(src) = node.mesh() else {
+            if node.name() == Some("LumaLake") {
+                if lake.is_some() {
+                    return Err("Only one LumaLake node per model is supported".into());
+                }
+                lake = Some(Box::new(world));
+            }
+            continue;
+        };
         for prim in src.primitives() {
             if prim.mode() != gltf::mesh::Mode::Triangles {
                 return Err(format!("Unsupported glTF primitive {:?}", prim.mode()));
@@ -643,7 +654,9 @@ pub fn load_document(
     if batches.is_empty() {
         return Err("glTF scene has no visible mesh".into());
     }
-    Ok(batches.into_values().collect())
+    let mut meshes: Vec<_> = batches.into_values().collect();
+    meshes[0].lake = lake;
+    Ok(meshes)
 }
 
 fn append(
@@ -816,6 +829,32 @@ fn generate_tangents(vertices: &mut [Vertex], indices: &[u32]) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn lake_marker_bakes_parent_transform_once_and_ignores_unused_nodes() {
+        let data: Vec<_> = [0_f32, 0., 0., 1., 0., 0., 0., 1., 0.]
+            .into_iter()
+            .flat_map(f32::to_le_bytes)
+            .collect();
+        let doc = r#"{
+            "asset":{"version":"2.0"}, "scenes":[{"nodes":[0]}],
+            "nodes":[{"mesh":0,"translation":[5,1,-2],"children":[1]},
+                {"name":"LumaLake","translation":[0,2,0],"scale":[7,1,4]},
+                {"name":"LumaLake"}],
+            "meshes":[{"primitives":[{"attributes":{"POSITION":0}}]}],
+            "buffers":[{"uri":"tri.bin","byteLength":36}],
+            "bufferViews":[{"buffer":0,"byteLength":36}],
+            "accessors":[{"bufferView":0,"componentType":5126,"count":3,
+                "type":"VEC3","max":[1,1,0],"min":[0,0,0]}]
+        }"#;
+        let read = |s: &str| load(s.as_bytes(), |_| Some(data.clone()));
+        let meshes = read(doc).unwrap();
+        assert_eq!(meshes.len(), 1);
+        let marker = meshes[0].lake.as_deref().unwrap();
+        assert_eq!(marker.transform_point3(Vec3::ONE), Vec3::new(12., 4., 2.));
+        let duplicate = doc.replace("\"children\":[1]", "\"children\":[1,2]");
+        assert!(read(&duplicate).is_err());
+    }
 
     // Two primitives in one material batch, only the first has vertex colors.
     fn tinted_triangles(kind: u32, channels: u32, normalized: bool) -> Result<Vec<Mesh>, String> {

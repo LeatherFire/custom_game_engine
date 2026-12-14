@@ -43,6 +43,9 @@ impl WebEngine {
     pub fn set_wind(&mut self, enabled: bool) {
         self.engine.set_wind(enabled);
     }
+    pub fn set_water(&mut self, enabled: bool) {
+        self.engine.set_water(enabled);
+    }
     pub fn set_vegetation_lod(&mut self, enabled: bool) {
         self.engine.set_vegetation_lod(enabled);
     }

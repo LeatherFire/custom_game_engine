@@ -61,6 +61,7 @@ const REFLECTION: &str = concat!(
 );
 const CAPTURE: &str = include_str!("shaders/reflection_capture.wgsl");
 const REFLECTED_GEOMETRY: &str = include_str!("shaders/reflection_geometry.wgsl");
+const LAKE: &str = include_str!("shaders/lake.wgsl");
 
 pub struct Pipelines {
     pub shadow: RenderPipeline,
@@ -80,6 +81,9 @@ pub struct Pipelines {
     pub background: BindGroupLayout,
     pub capture: RenderPipeline,
     pub reflected_geometry: RenderPipeline,
+    pub lake_geometry: RenderPipeline,
+    pub lake_light: RenderPipeline,
+    pub lake: RenderPipeline,
     pub capture_env: BindGroupLayout,
     pub lighting: RenderPipeline,
     pub sky: RenderPipeline,
@@ -189,7 +193,7 @@ impl Pipelines {
         );
         let background = layout(
             device,
-            "Opaque light, linear depth and glass exits",
+            "Opaque light with linear depth and exit or mirror image",
             &[float, float],
         );
         let gbuffer = layout(
@@ -268,7 +272,7 @@ impl Pipelines {
                 })
                 .collect::<Vec<_>>();
             let vertices = match vs {
-                "fullscreen" | "tree_vertex" => &[][..],
+                "fullscreen" | "tree_vertex" | "lake_vertex" => &[][..],
                 "depth_vertex" => Inputs::Position.layouts(),
                 "shadow_vertex" | "leaf_shadow_vertex" => Inputs::Mask.layouts(),
                 _ => Inputs::Surface.layouts(),
@@ -404,13 +408,37 @@ impl Pipelines {
             surface_formats,
             Some(DepthMode::Perspective),
         );
-        let reflected_geometry = make(
-            "Reflection geometry",
-            &[COMMON, GEOMETRY, REFLECTED_GEOMETRY],
-            &[&frame, &materials],
-            "vertex",
-            Some("reflection_geometry"),
-            &[BASE, HDR, HDR, COAT],
+        let reflect = |label, fs| {
+            make(
+                label,
+                &[COMMON, GEOMETRY, REFLECTED_GEOMETRY],
+                &[&frame, &materials],
+                "vertex",
+                Some(fs),
+                &[BASE, HDR, HDR, COAT],
+                Some(DepthMode::Perspective),
+                false,
+            )
+        };
+        let reflected_geometry = reflect("Reflection geometry", "reflection_geometry");
+        let lake_geometry = reflect("Lake mirror geometry", "lake_geometry");
+        let lake_light = make(
+            "Lake mirror lighting",
+            &[COMMON, LIGHT, DEFERRED, CAPTURE],
+            &[&frame, &gbuffer, &capture_env],
+            "fullscreen",
+            Some("lake_light"),
+            &[HDR],
+            None,
+            false,
+        );
+        let lake = make(
+            "Lake optics",
+            &[COMMON, LIGHT, REFLECTION, LAKE],
+            &[&frame, &background, &env],
+            "lake_vertex",
+            Some("lake_surface"),
+            &[HDR, VELOCITY],
             Some(DepthMode::Perspective),
             false,
         );
@@ -492,6 +520,9 @@ impl Pipelines {
             background,
             capture,
             reflected_geometry,
+            lake_geometry,
+            lake_light,
+            lake,
             capture_env,
             lighting,
             sky,
@@ -607,6 +638,7 @@ mod tests {
             [COMMON, GEOMETRY, LIGHT, REFLECTION, FORWARD].concat(),
             [COMMON, GEOMETRY, REFLECTED_GEOMETRY].concat(),
             [COMMON, LIGHT, DEFERRED, CAPTURE].concat(),
+            [COMMON, LIGHT, REFLECTION, LAKE].concat(),
         ] {
             let m = naga::front::wgsl::parse_str(&shader)
                 .unwrap_or_else(|e| panic!("{}", e.emit_to_string(&shader)));

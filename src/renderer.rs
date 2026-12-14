@@ -14,6 +14,7 @@ use wgpu::{BindingResource as R, *};
 
 mod ambient;
 pub(crate) mod impostor;
+mod lake;
 pub(crate) mod occlusion;
 mod receivers;
 mod terrain;
@@ -34,6 +35,8 @@ pub(crate) struct Frame {
     grid: Vec4,
     reflection: Vec4,
     weather: Vec4,
+    lake: Vec4,
+    lake_axes: Vec4,
 }
 #[repr(C)]
 #[derive(Clone, Copy, Pod, Zeroable)]
@@ -46,10 +49,11 @@ struct InstanceData {
     previous_wind: Vec4,
 }
 
+const MIRROR: usize = VIEW_COUNT + FACES;
 struct Buffers {
     capacity: usize,
     instances: Buffer,
-    views: [(Buffer, BindGroup); VIEW_COUNT + FACES],
+    views: [(Buffer, BindGroup); MIRROR + 1],
 }
 impl Buffers {
     fn new(device: &Device, pipes: &Pipelines, capacity: usize) -> Self {
@@ -102,6 +106,8 @@ pub struct Renderer {
     pub fog: crate::fog::Fog,
     pub depth_of_field: bool,
     pub transmission: bool,
+    pub water: bool,
+    lake_capture: Option<lake::Capture>,
     pub wind: bool,
     pub occlusion: bool,
     pub occlusion_counts: [u32; 2],
@@ -500,6 +506,8 @@ impl Renderer {
             fog,
             depth_of_field: false,
             transmission: true,
+            water: true,
+            lake_capture: None,
             wind: true,
             profiler: None,
             occlusion: true,
@@ -540,21 +548,32 @@ impl Renderer {
         if reset {
             assets.retry_failed();
         }
-        let camera = scene.camera;
         // A polished convex object is an ideal capture centre. Prefer a
         // large, smooth metal sphere near the focus, otherwise use the focus.
-        let mut center = camera.focus;
+        let mut center = scene.camera.focus;
         let mut score = 0.;
         let mut glossy = false;
+        let mut lake = None;
         for (_, o) in scene.world.query_mut::<&Object>() {
             reset |= assets.prepare(&o.shape, device, queue, &self.pipes, self.strict_assets)?;
+            if let Some(marker) = assets
+                .meshes
+                .get(&o.shape)
+                .and_then(|g| g.first())
+                .and_then(|m| m.lake.as_deref())
+            {
+                if lake.is_some() {
+                    return Err("Only one lake per scene is supported".into());
+                }
+                lake = Some(lake::Lake::new(o.transform * *marker)?);
+            }
             if self.local_reflections
                 && o.shape == Shape::Sphere
                 && o.roughness < 0.46
                 && o.metallic > 0.35
             {
                 let pos = o.transform.w_axis.truncate();
-                let dist = pos.distance_squared(camera.focus);
+                let dist = pos.distance_squared(scene.camera.focus);
                 let size = o
                     .transform
                     .x_axis
@@ -568,6 +587,13 @@ impl Renderer {
                 }
             }
         }
+        if let Some(lake) = lake {
+            // Above-water orbit only. Apply even in dry comparison captures.
+            scene.camera.eye.y = scene.camera.eye.y.max(lake.center.y + 0.18);
+        } else {
+            self.lake_capture = None;
+        }
+        let camera = scene.camera;
         #[cfg(target_os = "macos")]
         crate::load::flush_assets(device, queue)?;
         if reset {
@@ -580,6 +606,12 @@ impl Renderer {
         let (width, height) = (self.width as f32, self.height as f32);
         let sample = self.frame % 16 + 1;
         let clip = jittered_clip(camera, width, height, sample);
+        let mirrored = lake
+            .filter(|s| self.water && s.visible(clip))
+            .map(|s| s.mirror());
+        if mirrored.is_some() && self.lake_capture.is_none() {
+            self.lake_capture = Some(lake::Capture::new(device, &self.pipes, &self.hdr));
+        }
         // Both projections use this frame's sample. Their difference records
         // real motion only, leaving the temporal resolve on a fixed pixel grid.
         let previous = if self.frame == 0 { camera } else { self.prev };
@@ -629,6 +661,16 @@ impl Renderer {
             ground: Vec4::new(0.16, 0.14, 0.12, -10000.),
             grid: crate::probes::origin(camera.focus, self.probe_gi),
             reflection: Vec4::ZERO,
+            lake: lake.map_or(Vec4::ZERO, |s| {
+                s.center.extend(if !self.water {
+                    -2.
+                } else if !self.wind {
+                    -1.
+                } else {
+                    self.clouds.seconds as f32
+                })
+            }),
+            lake_axes: lake.map_or(Vec4::ZERO, |s| s.axes),
             weather: Vec4::new(
                 camera.focus.x,
                 camera.focus.z,
@@ -781,7 +823,7 @@ impl Renderer {
         let capture_reflections = enabled && update_requested;
         // Simple air starts at the middle cascade, including in cubemap
         // captures. The volumetric view and probe lighting both try near first.
-        let needs_center = !self.fog.active || capture_reflections;
+        let needs_center = !self.fog.active || capture_reflections || mirrored.is_some();
         let mut updates = shadow_updates(
             geometry_changed,
             self.last_sun,
@@ -809,6 +851,7 @@ impl Renderer {
                     && moving
                     && !geometry_changed
                     && !capture_reflections
+                    && mirrored.is_none()
                     && self.fog.active
                     && (i == 2 || !capture_gi)
                     && (i != 0 || frame.ground.w <= -9000.);
@@ -847,13 +890,18 @@ impl Renderer {
         let mut skipped_tree_triangles = 0_u64;
         let mut reduced: [Vec<InstanceData>; crate::lod::STEPS] =
             std::array::from_fn(|_| Vec::new());
-        const FIRST_FACE: usize = VIEW_COUNT + 1;
+        const LAKE: usize = VIEW_COUNT + 1;
+        const FIRST_FACE: usize = LAKE + 1;
         let mut lists: [Vec<Batch>; FIRST_FACE + FACES] = std::array::from_fn(|_| Vec::new());
         for (i, list) in lists.iter_mut().enumerate() {
             let vp = match i {
                 0 => clip,
                 VIEW_COUNT if !capture_gi || reuse_samples => continue,
                 VIEW_COUNT => crate::probes::bounds(frame.grid),
+                LAKE => match mirrored {
+                    Some(m) => clip * m,
+                    None => continue,
+                },
                 FIRST_FACE.. if !capture_reflections || !geometry_changed => break,
                 FIRST_FACE.. => cube_views[i - FIRST_FACE],
                 _ if updates[i - 1] == ShadowUpdate::Reuse => continue,
@@ -865,12 +913,12 @@ impl Renderer {
             }
             // Stable bucketing only within one material part. Keep the
             // original order across tint/finish changes and blended draws.
-            let grouped = self.vegetation_lod && matches!(i, 0 | 2 | 3);
+            let grouped = self.vegetation_lod && matches!(i, 0 | 2 | 3 | LAKE);
             for group in objects.chunk_by(|a, b| {
                 std::ptr::eq(a.0, b.0)
                     && (!grouped
                         || a.0.lod.is_none()
-                        || i != 0
+                        || (i != 0 && i != LAKE)
                         || (a.1.tint == b.1.tint
                             && a.1.params.x == b.1.params.x
                             && a.1.params.y == b.1.params.y))
@@ -904,7 +952,7 @@ impl Renderer {
                     if i >= FIRST_FACE && skip_capture {
                         continue;
                     }
-                    if i >= 4 {
+                    if i >= 4 && i != LAKE {
                         item.tint.w = 0.;
                     }
                     let pad = if item.tint.w != 0. {
@@ -913,6 +961,9 @@ impl Renderer {
                         Vec3::ZERO
                     };
                     let (min, max) = (mesh.min - pad, mesh.max + pad);
+                    if i == LAKE && !reaches_above(item.model, min, max, frame.lake.y) {
+                        continue;
+                    }
                     let clip_from_local = vp * item.model;
                     if i > 0 && (forward(mesh) || !visible(clip_from_local, min, max)) {
                         continue;
@@ -967,7 +1018,7 @@ impl Renderer {
                     // Never feed eye-dependent choices into cached lighting.
                     // The outer maps have a fixed texel footprint in world space.
                     let level = match (i, mesh.plant) {
-                        (0, _) => level,
+                        (0 | LAKE, _) => level,
                         (2 | 3, Some(plant)) if self.vegetation_lod && mesh.lod.is_some() => {
                             let density = crate::lod::scale(item.model) * MAP_SIZE as f32
                                 / (2. * SUN_RADII[i - 1]);
@@ -981,12 +1032,14 @@ impl Renderer {
                     {
                         reduced[level - 1].push(item);
                     } else {
-                        if i == 0
+                        if (i == 0 || i == LAKE)
                             && let Some(ranges) = &mesh.tree_ranges
                         {
                             let end = ranges.visible_end(clip_from_local);
                             if end == 0 {
-                                skipped_tree_triangles += u64::from(mesh.count / 3);
+                                if i == 0 {
+                                    skipped_tree_triangles += u64::from(mesh.count / 3);
+                                }
                                 continue;
                             }
                             if end != index_end {
@@ -1196,6 +1249,45 @@ impl Renderer {
             }
             self.reflections.filter(&mut encoder, &mut timings);
         }
+        let water = self.lake_capture.as_ref().zip(mirrored);
+        if let Some((lake, mirror)) = water {
+            // World reflection preserves projection jitter and reverses winding.
+            // Its own frustum may include trees hidden from the main camera.
+            let reflected = Frame {
+                clip: clip * mirror,
+                previous_clip: previous_clip * mirror,
+                inverse: mirror * frame.inverse,
+                eye: mirror.transform_point3(camera.eye).extend(-1.),
+                ..frame
+            };
+            let view = &views[MIRROR];
+            queue.write_buffer(&view.0, 0, bytes_of(&reflected));
+            let mut rp = pass(
+                &mut encoder,
+                "Lake reflected shore",
+                &[&self.albedo, &self.normals, &self.emissive, &self.coat],
+                Some((&self.depth, DepthMode::Perspective)),
+                false,
+                timings.render_if(Stage::LakeGeometry, !lists[LAKE].is_empty()),
+            );
+            rp.set_pipeline(&self.pipes.lake_geometry);
+            rp.set_bind_group(0, &view.1, &[]);
+            draw(&mut rp, &lists[LAKE], 1);
+            drop(rp);
+            let mut rp = pass(
+                &mut encoder,
+                "Lake reflected light",
+                &[&lake.radiance],
+                None,
+                false,
+                timings.render(Stage::LakeLight),
+            );
+            rp.set_pipeline(&self.pipes.lake_light);
+            rp.set_bind_group(0, &view.1, &[]);
+            rp.set_bind_group(1, &self.gbuffer, &[]);
+            rp.set_bind_group(2, &self.reflection_env, &[]);
+            rp.draw(0..3, 0..1);
+        }
         let (opaque, translucent) =
             lists[0].split_at(lists[0].partition_point(|b| !forward(b.mesh)));
         let (glass, blend) = translucent.split_at(translucent.partition_point(|b| !b.mesh.blend));
@@ -1301,11 +1393,31 @@ impl Renderer {
             self.frame,
             dt,
             |encoder, timings, lit| {
-                if translucent.is_empty() {
+                if translucent.is_empty() && water.is_none() {
                     return;
                 }
+                if let Some((lake, _)) = water {
+                    encoder.copy_texture_to_texture(
+                        lit.texture().as_image_copy(),
+                        self.hdr.texture().as_image_copy(),
+                        self.hdr.texture().size(),
+                    );
+                    let mut rp = pass(
+                        encoder,
+                        "Lake surface",
+                        &[lit, &self.velocity],
+                        Some((&self.depth, DepthMode::Perspective)),
+                        true,
+                        timings.render(Stage::LakeSurface),
+                    );
+                    rp.set_pipeline(&self.pipes.lake);
+                    rp.set_bind_group(0, &views[0].1, &[]);
+                    rp.set_bind_group(1, &lake.images, &[]);
+                    rp.set_bind_group(2, &self.env, &[]);
+                    rp.draw(0..6, 0..1);
+                }
                 // Screen lighting has consumed HDR. Reuse it as a read-only
-                // snapshot, with linear view depth in alpha, only for glass.
+                // snapshot, with linear view depth in alpha, including water.
                 if self.transmission && translucent.iter().any(|b| b.mesh.transmissive) {
                     encoder.copy_texture_to_texture(
                         lit.texture().as_image_copy(),

@@ -6,10 +6,10 @@ import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdir
 import { createServer } from 'node:http'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { promisify } from 'node:util'
+import { parseArgs, promisify } from 'node:util'
 import { serve } from './dev.mjs'
 
-const scenes = ['main', 'lantern', 'nature', 'atelier']
+const standard = ['main', 'lantern', 'nature', 'atelier']
 const execute = promisify(execFile)
 const run = (file, ...args) => execFileSync(file, args, { stdio: 'inherit' })
 const read = path => readFileSync(path, 'utf8')
@@ -27,9 +27,23 @@ async function capture(page, { origin, scene, steps, out }) {
   try {
     await page.setViewportSize({ width: 1920, height: 1080 })
     await page.goto(origin + '/?capture=1&step=1&scene=' + scene)
-    for (const [i, input] of steps.entries()) {
+    for (const [i, step] of steps.entries()) {
       if (i) {
-        await page.evaluate(data => dispatchEvent(new CustomEvent('luma-step', { detail: data })), input)
+        await page.evaluate(({ input, camera }) => {
+          if (camera.length) {
+            // Match the native camera cut without changing the live game.
+            const frame = globalThis.engineFrame
+            globalThis.engineFrame = (...args) => {
+              globalThis.engineFrame = frame
+              const packet = frame(...args)
+              const next = new Float32Array(packet.length + camera.length)
+              next.set(packet)
+              next.set(camera, packet.length)
+              return next
+            }
+          }
+          dispatchEvent(new CustomEvent('luma-step', { detail: input }))
+        }, step)
       }
       await page.waitForSelector('body[data-capture-frame="' + (32 + i) + '"]', { timeout: 25000 })
       if (errors.length) throw Error(errors.join('\n'))
@@ -39,7 +53,7 @@ async function capture(page, { origin, scene, steps, out }) {
           const info = document.body.dataset
           return canvas.width === 1920 && canvas.height === 1080 && devicePixelRatio === 1 &&
             info.scene === name && info.ready === 'true' && info.gi === 'hybrid' && info.profile === 'off' &&
-            info.reflections === 'local' && info.glass === 'on' && info.wind === 'on' && info.sky === 'dynamic' &&
+            info.reflections === 'local' && info.glass === 'on' && info.wind === 'on' && info.water === 'on' && info.sky === 'dynamic' &&
             info.lod === 'on' && info.occlusion === 'on' && info.impostors === 'on' && info.fog === 'volume' && info.dof === 'off'
         }, scene)
         if (!valid) throw Error('Unexpected scene settings or resolution')
@@ -54,14 +68,17 @@ async function capture(page, { origin, scene, steps, out }) {
   }
 }
 
-export async function recordWeb(dir) {
+export async function recordWeb(dir, scenes = standard) {
   const out = join(dir, 'web')
   mkdirSync(out)
   const steps = read(join(dir, 'route.tsv')).trim().split('\n').map((line, i) => {
-    const [index, , ...values] = line.split('\t')
-    const input = values.map(Number)
-    if (+index !== i || values.length !== 4 || !input.every(Number.isFinite)) throw Error('Invalid camera path')
-    return input
+    const [index, phase, ...values] = line.split('\t')
+    const commands = values.map(Number)
+    const camera = commands.slice(4)
+    const cut = scenes.includes('lake') && phase === 'cut'
+    if (+index !== i || values.length !== (cut ? 20 : 4) || !commands.every(Number.isFinite) ||
+        (cut && camera[0] !== 6)) throw Error('Invalid camera path')
+    return {input: commands.slice(0, 4), camera}
   })
   const server = createServer(serve)
   server.listen(0, '127.0.0.1')
@@ -127,7 +144,7 @@ export function summarize(rows) {
   }
 }
 
-export function review(dir) {
+export function review(dir, scenes = standard) {
   const [header, ...lines] = read(join(dir, 'metrics.tsv')).trimEnd().split('\n')
   const keys = header.split('\t')
   const details = read(join(dir, 'details.jsonl')).trimEnd().split('\n')
@@ -154,6 +171,12 @@ export function review(dir) {
       '· en yüksek ortalama fark', stats.worst, '· eşikleri aşanlar', stats.counts.join('/'))
   }
   const out = join(dir, 'review')
+  // The archived comparison viewer has four fixed tabs. Lake runs have
+  // their own raw pairs, contact sheets and metrics, without that viewer.
+  if (scenes.includes('lake')) {
+    console.log('Göl · manzara 00 / su hizası 12 / sığ kıyı 36 ·', join(dir, 'metrics.tsv'))
+    return
+  }
   writeFileSync(join(out, 'frames.js'), 'const captures = ' + JSON.stringify(data) + '\n')
   copyFileSync('output/platform/index.html', join(out, 'index.html'))
   console.log('Karşılaştırma ·', join(out, 'index.html'))
@@ -161,16 +184,22 @@ export function review(dir) {
 
 async function main() {
   if (process.platform !== 'darwin') throw Error('Metal ölçümü için macOS gerekir.')
+  const { values } = parseArgs({options: {scene: {type: 'string'}, 'no-build': {type: 'boolean'}}})
+  if (values.scene !== undefined && values.scene !== 'lake') throw Error('Seçenekler · [--scene lake] [--no-build]')
+  const scenes = values.scene ? [values.scene] : standard
+  const args = values.scene ? ['--lake'] : []
   process.chdir(fileURLToPath(new URL('../', import.meta.url)))
   process.env.CARGO_BUILD_JOBS ??= '2'
-  run(process.execPath, 'scripts/bundle.mjs')
-  run('cargo', 'build', '--locked', '--release', '--example', 'platform_check')
-  run('cargo', 'build', '--locked', '--release', '--lib', '--target', 'wasm32-unknown-unknown')
   const target = JSON.parse(execFileSync('cargo', ['metadata', '--locked', '--format-version=1', '--no-deps'])).target_directory
   const binary = join(target, 'release/examples/platform_check')
   const wasm = join(target, 'wasm32-unknown-unknown/release/luma_engine.wasm')
   const local = '.tools/wasm-bindgen'
-  run(existsSync(local) ? local : 'wasm-bindgen', '--target', 'web', '--out-dir', 'dist', '--out-name', 'luma', wasm)
+  if (!values['no-build']) {
+    run(process.execPath, 'scripts/bundle.mjs')
+    run('cargo', 'build', '--locked', '--release', '--example', 'platform_check')
+    run('cargo', 'build', '--locked', '--release', '--lib', '--target', 'wasm32-unknown-unknown')
+    run(existsSync(local) ? local : 'wasm-bindgen', '--target', 'web', '--out-dir', 'dist', '--out-name', 'luma', wasm)
+  }
   const shaderCount = verifyBuild(binary, 'dist/luma_bg.wasm')
   mkdirSync('output/playwright', { recursive: true })
   const dir = mkdtempSync('output/playwright/platform-frames-')
@@ -180,11 +209,11 @@ async function main() {
   const files = ['dist/game.js', 'dist/host.js', 'web/app.js', 'dist/luma.js', 'dist/luma_bg.wasm', binary,
     ...models.map(model => join('assets', model))]
   const hashes = files.map(hash)
-  run(binary, '--record', dir)
-  await recordWeb(dir)
+  run(binary, '--record', dir, ...args)
+  await recordWeb(dir, scenes)
   if (files.some((f,i) => hash(f) !== hashes[i])) throw Error('Build changed during capture')
   writeFileSync(join(dir, 'build.txt'), [shaderCount + ' WGSL', ...files.map((f,i) => hashes[i] + '  ' + f)].join('\n') + '\n')
-  run(binary, '--compare', dir)
-  review(dir)
+  run(binary, '--compare', dir, ...args)
+  review(dir, scenes)
 }
 if (process.argv[1] === fileURLToPath(import.meta.url)) await main()
