@@ -287,6 +287,12 @@ cargo run --release --example compare
 
 [Pozlama testi](examples/exposure_check.rs) gri zemin üzerinde dört piksel genişliğinde parlak bir şeridi 128 konuma taşır. Uyum sonrası pozlama aralığı [önceki ölçümde](output/camera-before/exposure-check.txt) 0,029264 EV, [güncel ölçümde](output/exposure-check.txt) 0,000000 EV çıktı. Aydınlık ve karanlık arasında geçişte 30 ve 60 Hz sonuçları arasındaki en büyük fark 0,000003 EV oldu.
 
+### Saydam yaprak pikselleri
+
+Motor uygun yaprak dokularında gölgeler için yalnızca saydamlık kanalını okur. Ana görüntüde saydam bölgeler için gereksiz renk ve yüzey hesaplarını atlar. Doku çözünürlüğü ve yaprak kenarlarının görünürlük eşiği değişmez. Ek ayar gerekmez.
+
+[Ölçümlerde](output/leaf-alpha.txt) dört orman dokusu için yaklaşık 5,33 MiB ek alan kullanıldı. M3 Pro'da 1080p orman turunun ortalama kare süresi 22,64 ms'den 22,46 ms'ye indi. İki turdaki bu küçük fark donanıma ve o anki yüke göre değişebilir. [Teknik ayrıntılar](ARCHITECTURE.md#saydam-yaprak-pikselleri) · [Canlı orman](http://127.0.0.1:5173/?scene=nature)
+
 ### Uzak yapraklar ve ince dallar
 
 Bu bölümdeki video ve tablo, orman sahnesinin önceki güneş yönüyle yapılan TAA deneyini gösterir. Aynı testi çapraz güneş ışığıyla tekrarladığımızda elde edilen değerler [yaprak ölçümlerinde](output/leaf-check.txt) yer alır.

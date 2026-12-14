@@ -33,6 +33,7 @@ pub struct Geometry {
     pub blend: bool,
     pub transmissive: bool,
     pub masked: bool,
+    pub leaf_mask: Option<BindGroup>,
     pub min_roughness: f32,
     pub glossy_coat: bool,
     pub thin_foliage: bool,
@@ -196,6 +197,22 @@ fn compact_indices(indices: &[u32]) -> Option<Vec<u16>> {
     indices.iter().map(|&i| u16::try_from(i).ok()).collect()
 }
 
+fn thin_foliage(m: &mesh::Material) -> bool {
+    m.alpha_cutoff >= 0. && m.double_sided && m.coat[0] == 0. && m.metallic < 0.02
+}
+
+// Both specialized passes omit the vertex color. A single tinted vertex,
+// non-unit alpha factor or transmissive material requires the general path.
+fn texture_only_leaf(mesh: &Mesh) -> bool {
+    let m = &mesh.material;
+    thin_foliage(m)
+        && m.transmission == 0.
+        && m.alpha_cutoff > 0.
+        && m.base_map.is_some()
+        && m.color[3] == 1.
+        && mesh.vertices.iter().all(|v| v.color == [255; 4])
+}
+
 fn upload(
     mesh: Mesh,
     device: &Device,
@@ -225,6 +242,8 @@ fn upload(
             IndexFormat::Uint32,
         )
     };
+    let thin_foliage = thin_foliage(&mesh.material);
+    let texture_only = texture_only_leaf(&mesh);
     let m = mesh.material;
     let material = buffer(
         BufferUsages::UNIFORM,
@@ -277,10 +296,11 @@ fn upload(
     } else {
         None
     };
-    let map = |data: Option<RgbaImage>,
-               srgb: bool,
-               coverage: bool,
-               fallback: [u8; 4]|
+    let mut leaf_mask = None;
+    let mut map = |data: Option<RgbaImage>,
+                   srgb: bool,
+                   coverage: bool,
+                   fallback: [u8; 4]|
      -> Result<TextureView, String> {
         let mut img = data.unwrap_or_else(|| RgbaImage::from_pixel(1, 1, Rgba(fallback)));
         let (width, height) = img.dimensions();
@@ -288,7 +308,7 @@ fn upload(
             return Err("Unsupported texture dimensions".into());
         }
         let levels = width.max(height).ilog2() + 1;
-        let texture = device.create_texture(&TextureDescriptor {
+        let descriptor = TextureDescriptor {
             size: Extent3d {
                 width,
                 height,
@@ -305,7 +325,16 @@ fn upload(
             },
             usage: TextureUsages::COPY_DST | TextureUsages::TEXTURE_BINDING,
             view_formats: &[],
+        };
+        let texture = device.create_texture(&descriptor);
+        let alpha = (coverage && texture_only).then(|| {
+            device.create_texture(&TextureDescriptor {
+                label: Some("Shadow alpha"),
+                format: TextureFormat::R8Unorm,
+                ..descriptor
+            })
         });
+        let mut channel = Vec::new();
         let mask = mask_cutoff
             .filter(|_| coverage)
             .and_then(|cutoff| crate::mips::MaskCoverage::new(&img, cutoff));
@@ -328,28 +357,49 @@ fn upload(
             {
                 mask.adjust(&mut img);
             }
-            queue.write_texture(
-                TexelCopyTextureInfo {
-                    texture: &texture,
-                    mip_level,
-                    origin: Origin3d::ZERO,
-                    aspect: TextureAspect::All,
-                },
-                &img,
-                TexelCopyBufferLayout {
-                    offset: 0,
-                    bytes_per_row: Some(width * 4),
-                    rows_per_image: None,
-                },
-                Extent3d {
-                    width,
-                    height,
-                    depth_or_array_layers: 1,
-                },
-            );
+            let write = |target: &Texture, bytes: &[u8], stride: u32| {
+                queue.write_texture(
+                    TexelCopyTextureInfo {
+                        texture: target,
+                        mip_level,
+                        origin: Origin3d::ZERO,
+                        aspect: TextureAspect::All,
+                    },
+                    bytes,
+                    TexelCopyBufferLayout {
+                        bytes_per_row: Some(stride),
+                        ..Default::default()
+                    },
+                    Extent3d {
+                        width,
+                        height,
+                        depth_or_array_layers: 1,
+                    },
+                );
+            };
+            write(&texture, &img, width * 4);
+            // The mask must use the adjusted alpha bytes at every level.
+            // The next mip above was generated from the unadjusted image.
+            if let Some(mask) = &alpha {
+                channel.clear();
+                channel.extend(img.pixels().map(|p| p[3]));
+                write(mask, &channel, width);
+            }
             if let Some(next) = next {
                 img = next;
             }
+        }
+        if let Some(alpha) = alpha {
+            let shadow = bind(
+                device,
+                &pipeline.shadow_material,
+                &[
+                    material.as_entire_binding(),
+                    R::Sampler(&sampler),
+                    R::TextureView(&alpha.create_view(&Default::default())),
+                ],
+            );
+            leaf_mask = Some(shadow);
         }
         Ok(texture.create_view(&Default::default()))
     };
@@ -395,17 +445,14 @@ fn upload(
         blend: m.alpha_cutoff == -2.,
         transmissive: m.transmission > 0.,
         masked: m.alpha_cutoff >= 0.,
+        leaf_mask,
         min_roughness,
         glossy_coat,
         plant: None,
         wind_padding: glam::Vec3::ZERO,
         tree_bounds: tree
             .then(|| Box::new(crate::wind::TreeBounds::new(&mesh.vertices, min.y, max.y))),
-        // The material shader clamps thin leaf roughness to at least 0.62.
-        thin_foliage: m.alpha_cutoff >= 0.
-            && m.double_sided
-            && m.coat[0] == 0.
-            && m.metallic < 0.02,
+        thin_foliage,
         min,
         max,
     })
@@ -414,6 +461,33 @@ fn upload(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn leaf_shortcut_requires_an_unmodified_texture_mask() {
+        let mut leaf = mesh::ground();
+        leaf.material.double_sided = true;
+        leaf.material.metallic = 0.;
+        leaf.material.alpha_cutoff = 0.41;
+        leaf.material.color = [0.3, 1., 0.6, 1.];
+        assert!(!texture_only_leaf(&leaf));
+        leaf.material.base_map = Some(RgbaImage::new(3, 5));
+        assert!(texture_only_leaf(&leaf));
+        for component in 0..4 {
+            leaf.vertices[1].color[component] = 254;
+            assert!(!texture_only_leaf(&leaf));
+            leaf.vertices[1].color[component] = 255;
+        }
+        leaf.material.color[3] = 0.95;
+        assert!(!texture_only_leaf(&leaf));
+        leaf.material.color[3] = 1.;
+        leaf.material.transmission = 0.2;
+        assert!(!texture_only_leaf(&leaf));
+        leaf.material.transmission = 0.;
+        for cutoff in [-2., -1., 0.] {
+            leaf.material.alpha_cutoff = cutoff;
+            assert!(!texture_only_leaf(&leaf));
+        }
+    }
 
     #[test]
     fn compact_triangle_indices_never_wrap() {

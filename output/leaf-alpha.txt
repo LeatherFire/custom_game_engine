@@ -1,0 +1,78 @@
+Luma • Yaprakların saydam bölgeleri • 14 Aralık 2026
+Önceki sürüm 536f480. Apple M3 Pro, adaptör bağlı, pil %25–26.
+Aynı orman, kamera, rüzgâr, gölge çözünürlüğü ve filtreler.
+
+1. Tam sahne • Metal • 1920 × 1080
+
+Her sürümde npm run build ardından aşağıdaki komutu çalıştırın.
+cargo run --release --locked -- --scene nature --bench --capture orman.png
+
+Varsayılan Quality ayarları. Isınma 32 kare, kamera turu 180 kare.
+CPU her karede GPU'yu bekledi. Çalıştırma sırası ve sonuçlar
+
+Sürüm         Ortalama ms       p95 ms      FPS
+Önce              22,65          25,56     44,1
+Sonra             22,38          25,31     44,7
+Sonra             22,54          25,44     44,4
+Önce              22,62          25,40     44,2
+
+İki turda ortalama 22,635 → 22,460 ms, %0,77 daha kısa.
+Ortalama kare sürelerinden hesaplanan hız 44,2 → 44,5 FPS.
+Fark küçük. Arka plan yükü ve güç koşulları denetlenmedi.
+İki tur kalıcı bir FPS artışını doğrulamaya yetmez. M1 ölçümü yapılmadı.
+
+2. Ayrı geçiş süreleri • Metal • 1920 × 1080
+
+Geçici ölçüm derlemesinde aynı karede aynı tamponlar, çizim sırası ve
+nesnelerle genel MASK ve yaprağa özel çizim yolları sırayla çalıştırıldı.
+Başlangıç kamerası ve game/nature.ts patika koordinatlarında yakın plan
+(kamera 0,50 / 0,67 / 4,05, hedef 1,58 / 0,42 / 2,35, görüş 33 derece).
+25. karenin üç güneş gölge geçişi ve ana malzeme geçişi ayrı ayrı ölçüldü.
+Bir komut tamponunda sekiz tekrar. İlk ısınma çiftleri dışarıda bırakıldı.
+Her yol ve açı için 12 grup. Gönderimden GPU'nun bitimine kadar geçen süre
+sekize bölündü. CPU komut kaydı hariç. Süreler tüm geçişi kapsıyor.
+
+Açı      Geçiş                    Önce ms     Sonra ms    Azalma
+Genel    Üç güneş gölgesi          4,6553       4,4867     %3,62
+Genel    Ana malzemeler            3,3781       3,3153     %1,86
+Yakın    Üç güneş gölgesi          3,6172       3,4999     %3,24
+Yakın    Ana malzemeler            1,8487       1,7839     %3,51
+
+Dört adet 1024 × 1024 R8Unorm maske, her biri 11 mip seviyesi.
+Hizalama hariç ek doku verisi 5.592.404 bayt, yaklaşık 5,33 MiB.
+Ana görünüm RGBA taban rengini bir defa okur. Saydamlık için ikinci bir
+okuma yapmak denemelerde ek yük getirdi. Gölge çizimi yalnızca R8 kullanır.
+Yeni render geçişi eklenmedi. Genel MASK malzemeleri desteklenmeye devam eder.
+
+3. Görüntü doğrulaması
+
+Kalıcı Metal testi için proje kökünde npm run build ardından
+cargo test --release --locked --lib leaf_alpha_depth_matches_filtered_rgba -- --ignored
+
+Aynı örnekler ve rüzgâr anında, R8 ve RGBA yollarında orta gölge haritasının
+4.194.304 derinlik değeri birebir eşleşti. Ayrıca önceki ve yeni sürümün ilk
+karedeki dört katmanı ve üç farklı rüzgâr ve güneş anındaki üçer güneş katmanı
+için hesaplanan 13 derinlik özeti eşleşti.
+
+Görüntü farkları 255 üzerinden mutlak RGB kanal farklarının ortalamasıdır.
+İki sürümün 1080p kamera turundan önceki karelerinde ortalama 0,00257,
+tek kanalda en fazla 6 fark görüldü.
+
+Metal • 640 × 360 • wind-shadows/results.txt bölüm 4 ile aynı 3 × 48 kare
+Önceki sürüm iki kez çalıştırıldı. İlk çekim hem tekrarla hem yeni sürümle
+karşılaştırıldı.
+
+Grup                                 Önce → tekrar    Önce → sonra     En farklı kare*
+Sabit güneş ve hacimsel sis              0,0001359       0,0003023         0,0034389
+Dönen güneş, sabit gök, hacimsel sis     0,0002284       0,0000726         0,0009968
+Dönen güneş, dinamik gök, basit sis      0,0001333       0,0002084         0,0024725
+
+* İki sürüm arasındaki en yüksek kare ortalaması. Tek kanal farkı en çok 30.
+33.177.600 pikselden 285'inde en az bir kanal 3'ten fazla değişti.
+Eski sürümün kendi tekrarında 283 piksel bu sınırı geçti. En büyük fark 45 idi.
+
+WebGPU • Chrome • 640 × 360 • wind-shadows/results.txt bölüm 3 ile aynı çekimler
+32. karedeki ortalama mutlak fark
+Sabit kamera 0,00008, dönen kamera 0,00000, rüzgârsız 0,00026.
+Üç çekimde de gölge üçgeni sayıları aynı kaldı. Konsolda uyarı veya hata yok.
+Yeni sürümde Leaf depth ve Leaf material pass kullanıldığı doğrulandı.

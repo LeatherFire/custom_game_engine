@@ -116,6 +116,20 @@ struct ShadowVertex {
     if textureSample(base_tex,textures,v.uv).a*mat.color.a*v.alpha < mat.pbr.z {discard;}
 }
 
+// White vertex colors, unit material opacity. Binding 2 is the exact
+// filtered alpha chain in R8Unorm. No vertex color interpolation needed.
+struct LeafShadow {
+    @builtin(position) pos:vec4f,
+    @location(0) uv:vec2f,
+};
+@vertex fn leaf_shadow_vertex(@location(0) pos:vec3f,@location(2) uv:vec2f,
+                              @builtin(instance_index) index:u32) -> LeafShadow {
+    return LeafShadow(shadow_position(pos,index),uv);
+}
+@fragment fn leaf_shadow_mask(v:LeafShadow) {
+    if textureSample(base_tex,textures,v.uv).r < mat.pbr.z {discard;}
+}
+
 fn base_color(uv:vec2f, color:vec4f)->vec4f {
     return textureSample(base_tex,textures,uv)*mat.color*color;
 }
@@ -141,10 +155,11 @@ struct GBuffer {
 };
 // Approximate unresolved normal variation over the pixel footprint.
 // Evaluate derivatives before any alpha or back-face discard.
-fn normal_variance(n:vec3f) -> f32 {
-    let x=dpdx(n);
-    let y=dpdy(n);
+fn gradient_variance(x:vec3f,y:vec3f) -> f32 {
     return (dot(x,x)+dot(y,y))/12.;
+}
+fn normal_variance(n:vec3f) -> f32 {
+    return gradient_variance(dpdx(n),dpdy(n));
 }
 fn filtered_roughness(r:f32,variance:f32) -> f32 {
     // In this GGX model the squared width is perceptual roughness^4.
@@ -222,6 +237,19 @@ fn material(v:Raster,front:bool,base:vec4f,dx:vec2f,dy:vec2f,curvature:f32) -> G
     let base=base_color(v.uv,v.color);
     if base.a<mat.pbr.z {discard;}
     return material(v,front,base,dx,dy,curvature);
+}
+
+// Only for white vertex colors and a unit material alpha. Keep gradients
+// uniform across the quad, but delay tint and variance until after the test.
+@fragment fn leaf_geometry(v:Raster,@builtin(front_facing) front:bool) -> GBuffer {
+    let dx=dpdx(v.uv);
+    let dy=dpdy(v.uv);
+    let nx=dpdx(v.normal);
+    let ny=dpdy(v.normal);
+    let texel=textureSample(base_tex,textures,v.uv);
+    if texel.a<mat.pbr.z {discard;}
+    let curvature=gradient_variance(nx,ny);
+    return material(v,front,texel*mat.color,dx,dy,curvature);
 }
 
 // Only the far boundary of a closed medium can be an exit surface.

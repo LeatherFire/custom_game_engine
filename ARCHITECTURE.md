@@ -93,6 +93,18 @@ Rust, bulutlarla aynı saatten ve kökün dünya konumundan esintiyi hesaplar. D
 
 ## Yoğun bitki örtüsü
 
+### Saydam yaprak pikselleri
+
+[Yükleyici](src/assets.rs) çift yüzlü, alfa eşiği pozitif, verniksiz, kırılmasız ve metal oranı 0,02'nin altında olan maskeli malzemeleri denetler. Taban renk dokusu varsa, malzeme alfası 1 ve bütün köşe renkleri opak beyazsa görünürlüğü yalnız doku belirler. Diğer malzemelerde köşe rengi, malzeme çarpanı ve mevcut glTF davranışı korunur.
+
+[Gölge çizimi](src/shaders/geometry.wgsl) bu durumda her doku seviyesinin alan düzeltmesinden sonraki alfa baytlarını ayrı bir R8Unorm dokudan okur. Sonraki seviye her zamanki gibi düzeltilmemiş görüntüden üretilir. Renk ve gölge aynı örnekleyiciyi, UV koordinatlarını ve eşiği kullanır. Gölge çiziminde köşe renginin piksel başına ara değeri hesaplanmaz.
+
+Ana kamera taban renk dokusunu bir kez okur. Komşu piksellere ihtiyaç duyan türevler alfa testinden önce, renk çarpımı ve normal değişimi hesabı testten sonra yapılır. [Çizici](src/renderer.rs) aynı yolu kullanan ardışık malzemeleri birlikte gönderir. Derinliklerin eşit olduğu yüzeylerde sıralama korunur. Yeni geçiş veya oyun kodu çağrısı eklenmez.
+
+[Metal testi](src/renderer/shadow_test.rs) aynı rüzgâr anını genel ve tek kanallı yolla çizerek orta gölge haritasının her derinlik değerini karşılaştırır. [Ölçümlerde](output/leaf-alpha.txt) dört orman maskesi yaklaşık 5,33 MiB ek doku alanı kullandı.
+
+### Yaprak ışığı ve doku filtreleme
+
 [Yüzey ışığı](src/shaders/lighting.wgsl) çift yüzlü, verniksiz, metal oranı düşük ve alfa maskeli ince yüzeyleri yaprak gibi ele alır. Kırılma kullanan cam ayrı kalır. Malzemenin gerçek kalınlığı bilinmediği için geçirgenlik yaklaşık hesaplanır. Rengin doygunluğu ve yüzeyin yansıttığı pay, her kanalın geçireceği ışığı sınırlar. Güneşe doğru bakıldığında ışık geçirgenliği geniş bir açı içinde artar. Normal gözlemciden uzaklaştıkça parlak yansıma azalır. Yaprağın alt yüzüne sızan dağınık ışık, mevcut ortam ışığından tahmin edilir. Güneş görünürlüğü ve bulut hesabı iki yüz için ortaktır. Bu yaklaşım kesik dokulu bir çiti de ince yüzey sayabilir.
 
 [Çizici](src/renderer.rs) sahnedeki parçaları gezerken kameranın üstündeki ince bitki örtüsünü tahmin eder. Her parçanın sınır kutusunun yatay alanı, görüş yönüne izdüşümü ve kameraya uzaklığı kullanılır. Üst üste gelen taçlar ayrı sayılabildiği için toplam etki sınırlandırılır. Bu değer kamera konumunun dördüncü bileşeniyle [hacimsel sis hesabına](src/shaders/fog.wgsl) gider. Ek pus ilk 4 metrede sıfırdır, 13 metreye kadar artar ve dünya yüksekliği 1 ile 4 metre arasında söner. Yüksek dağlık arazide yerel zemin yüksekliğini henüz izlemez. Basit sis ve yerel yansıma kameraları bu ek pusu kullanmaz. Yeni doku, gölge örneği veya çizim geçişi eklenmez.

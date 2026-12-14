@@ -49,6 +49,33 @@ fn sun(angle: f32) -> [f32; 16] {
     cmd
 }
 
+#[test]
+#[ignore = "requires Metal and npm run build"]
+fn leaf_alpha_depth_matches_filtered_rgba() -> Result<(), Box<dyn std::error::Error>> {
+    let (mut engine, view) = target()?;
+    engine.set_dynamic_sky(false);
+    engine.set_probe_gi(false);
+    engine.set_local_reflections(false);
+    let scene = Script::with_scene(3)?.frame(1. / 60., 0., [0.; 4])?;
+    engine.set_sky_time(1.25);
+    engine.render(&view, &scene, [0.; 4], 0.)?;
+    let optimized = read_middle(&engine)?;
+    // Reuse the exact same meshes, UVs, camera, wind and sampler. Without
+    // the extra binding the shadow draw samples the original RGBA texture.
+    let mut count = 0;
+    for mesh in engine.assets.meshes.values_mut().flatten() {
+        if mesh.leaf_mask.take().is_some() {
+            assert!(mesh.masked && mesh.thin_foliage);
+            count += 1;
+        }
+    }
+    assert!(count >= 4, "expected pine, grass, fern and flower masks");
+    engine.game.dirty = true;
+    engine.render(&view, &[], [0.; 4], 0.)?;
+    assert!(optimized == read_middle(&engine)?, "leaf coverage changed");
+    Ok(())
+}
+
 fn target() -> Result<(Engine, TextureView), Box<dyn std::error::Error>> {
     let instance = Instance::new(&InstanceDescriptor {
         backends: Backends::METAL,

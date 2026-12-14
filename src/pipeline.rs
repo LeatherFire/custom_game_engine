@@ -64,6 +64,8 @@ pub struct Pipelines {
     pub masked_shadow: RenderPipeline,
     pub opaque: RenderPipeline,
     pub masked: RenderPipeline,
+    pub leaf: RenderPipeline,
+    pub leaf_shadow: RenderPipeline,
     pub transparent: RenderPipeline,
     pub glass: RenderPipeline,
     pub exits: RenderPipeline,
@@ -75,6 +77,7 @@ pub struct Pipelines {
     pub sky: RenderPipeline,
     pub frame: BindGroupLayout,
     pub materials: BindGroupLayout,
+    pub shadow_material: BindGroupLayout,
     pub gbuffer: BindGroupLayout,
     pub env: BindGroupLayout,
 }
@@ -165,6 +168,11 @@ impl Pipelines {
                 float,
             ],
         );
+        let shadow_material = layout(
+            device,
+            "Shadow alpha only",
+            &[(S::FRAGMENT, uniform), sampler, float],
+        );
         let background = layout(
             device,
             "Opaque light, linear depth and glass exits",
@@ -240,7 +248,7 @@ impl Pipelines {
             let vertices = match vs {
                 "fullscreen" => &[][..],
                 "depth_vertex" => Inputs::Position.layouts(),
-                "shadow_vertex" => Inputs::Mask.layouts(),
+                "shadow_vertex" | "leaf_shadow_vertex" => Inputs::Mask.layouts(),
                 _ => Inputs::Surface.layouts(),
             };
             device.create_render_pipeline(&RenderPipelineDescriptor {
@@ -289,36 +297,45 @@ impl Pipelines {
             Some(DepthMode::Shadow),
             false,
         );
-        let masked_shadow = make(
+        let cutout_depth = |name, layout: &BindGroupLayout, vs, fs| {
+            make(
+                name,
+                &[COMMON, GEOMETRY],
+                &[&frame, layout],
+                vs,
+                Some(fs),
+                &[],
+                Some(DepthMode::Shadow),
+                false,
+            )
+        };
+        let masked_shadow = cutout_depth(
             "Alpha-tested depth",
-            &[COMMON, GEOMETRY],
-            &[&frame, &materials],
+            &materials,
             "shadow_vertex",
-            Some("shadow_mask"),
-            &[],
-            Some(DepthMode::Shadow),
-            false,
+            "shadow_mask",
         );
-        let opaque = make(
-            "Material pass",
-            &[COMMON, GEOMETRY],
-            &[&frame, &materials],
-            "vertex",
-            Some("geometry"),
-            &[BASE, HDR, HDR, VELOCITY, COAT],
-            Some(DepthMode::Perspective),
-            false,
+        let leaf_shadow = cutout_depth(
+            "Leaf depth",
+            &shadow_material,
+            "leaf_shadow_vertex",
+            "leaf_shadow_mask",
         );
-        let masked = make(
-            "Alpha-tested material pass",
-            &[COMMON, GEOMETRY],
-            &[&frame, &materials],
-            "vertex",
-            Some("masked_geometry"),
-            &[BASE, HDR, HDR, VELOCITY, COAT],
-            Some(DepthMode::Perspective),
-            false,
-        );
+        let surface = |name, fs| {
+            make(
+                name,
+                &[COMMON, GEOMETRY],
+                &[&frame, &materials],
+                "vertex",
+                Some(fs),
+                &[BASE, HDR, HDR, VELOCITY, COAT],
+                Some(DepthMode::Perspective),
+                false,
+            )
+        };
+        let opaque = surface("Material pass", "geometry");
+        let masked = surface("Alpha-tested material pass", "masked_geometry");
+        let leaf = surface("Leaf material pass", "leaf_geometry");
         let reflected_geometry = make(
             "Reflection geometry",
             &[COMMON, GEOMETRY, REFLECTED_GEOMETRY],
@@ -394,6 +411,8 @@ impl Pipelines {
             masked_shadow,
             opaque,
             masked,
+            leaf,
+            leaf_shadow,
             transparent,
             glass,
             exits,
@@ -405,6 +424,7 @@ impl Pipelines {
             sky,
             frame,
             materials,
+            shadow_material,
             gbuffer,
             env,
         }

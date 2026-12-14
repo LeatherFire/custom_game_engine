@@ -121,7 +121,12 @@ fn draw(render: &mut RenderPass, batches: &[Batch], projections: u32) {
 fn draw_inputs(render: &mut RenderPass, batches: &[Batch], projections: u32, inputs: Inputs) {
     for (mesh, instances) in batches {
         if inputs != Inputs::Position {
-            render.set_bind_group(1, &mesh.material, &[]);
+            let group = if inputs == Inputs::Mask {
+                mesh.leaf_mask.as_ref().unwrap_or(&mesh.material)
+            } else {
+                &mesh.material
+            };
+            render.set_bind_group(1, group, &[]);
         }
         mesh.vertex.bind(render, inputs);
         render.set_index_buffer(mesh.index.slice(..), mesh.index_format);
@@ -130,6 +135,21 @@ fn draw_inputs(render: &mut RenderPass, batches: &[Batch], projections: u32, inp
             0,
             (instances.start * projections)..(instances.end * projections),
         );
+    }
+}
+
+// Batch only adjacent materials, preserving the existing order at equal depths.
+fn draw_cutouts(
+    render: &mut RenderPass,
+    batches: &[Batch],
+    inputs: Inputs,
+    general: &RenderPipeline,
+    leaf: &RenderPipeline,
+) {
+    let simple = |b: &Batch| b.0.leaf_mask.is_some();
+    for group in batches.chunk_by(|a, b| simple(a) == simple(b)) {
+        render.set_pipeline(if simple(&group[0]) { leaf } else { general });
+        draw_inputs(render, group, 1, inputs);
     }
 }
 
@@ -836,10 +856,13 @@ impl Renderer {
             let batches = &lists[i + 1];
             let split = batches.partition_point(|(mesh, _)| !mesh.masked);
             draw_inputs(&mut rp, &batches[..split], 1, Inputs::Position);
-            if split < batches.len() {
-                rp.set_pipeline(&self.pipes.masked_shadow);
-                draw_inputs(&mut rp, &batches[split..], 1, Inputs::Mask);
-            }
+            draw_cutouts(
+                &mut rp,
+                &batches[split..],
+                Inputs::Mask,
+                &self.pipes.masked_shadow,
+                &self.pipes.leaf_shadow,
+            );
         }
         self.fog.draw(queue, &mut encoder, &frame);
         let mut receipt = None;
@@ -938,10 +961,13 @@ impl Renderer {
             rp.set_bind_group(0, &views[0].1, &[]);
             let solids = opaque.partition_point(|(mesh, _)| !mesh.masked);
             draw(&mut rp, &opaque[..solids], 1);
-            if solids < opaque.len() {
-                rp.set_pipeline(&self.pipes.masked);
-                draw(&mut rp, &opaque[solids..], 1);
-            }
+            draw_cutouts(
+                &mut rp,
+                &opaque[solids..],
+                Inputs::Surface,
+                &self.pipes.masked,
+                &self.pipes.leaf,
+            );
         }
         {
             let targets = [&self.hdr, self.screen.ambient_target(self.frame)];
