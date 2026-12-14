@@ -1,0 +1,24 @@
+Luma | Metal | Apple M3 Pro | 1920×1080
+Metal 1920×1080 · sky · DDGI + SSGI · Local + SSR · dynamic sky · moving sun · volumetric fog · DoF off · transmission on · 180 frames · CPU + GPU (serialized)
+mean 9.29 ms · p95 12.11 ms · 107.7 FPS
+Luma | Metal | Apple M3 Pro | 1920×1080
+Metal 1920×1080 · sky · DDGI + SSGI · Local + SSR · static sky · moving sun · volumetric fog · DoF off · transmission on · 180 frames · CPU + GPU (serialized)
+mean 7.35 ms · p95 9.79 ms · 136.1 FPS
+Luma | Metal | Apple M3 Pro | 1920×1080
+Metal 1920×1080 · chrome · DDGI + SSGI · Local + SSR · dynamic sky · moving sun · volumetric fog · DoF off · transmission on · 180 frames · CPU + GPU (serialized)
+mean 12.20 ms · p95 16.07 ms · 82.0 FPS
+Luma | Metal | Apple M3 Pro | 1920×1080
+Metal 1920×1080 · chrome · DDGI + SSGI · Local + SSR · static sky · moving sun · volumetric fog · DoF off · transmission on · 180 frames · CPU + GPU (serialized)
+mean 10.41 ms · p95 14.47 ms · 96.0 FPS
+Luma | Metal | Apple M3 Pro | 1920×1080
+Metal 1920×1080 · studio · DDGI + SSGI · Local + SSR · dynamic sky · moving sun · volumetric fog · DoF off · transmission on · 180 frames · CPU + GPU (serialized)
+mean 11.25 ms · p95 14.82 ms · 88.9 FPS
+Luma | Metal | Apple M3 Pro | 1920×1080
+Metal 1920×1080 · studio · DDGI + SSGI · Local + SSR · static sky · moving sun · volumetric fog · DoF off · transmission on · 180 frames · CPU + GPU (serialized)
+mean 9.36 ms · p95 13.40 ms · 106.8 FPS
+Luma | Metal | Apple M3 Pro | 1920×1080
+Metal 1920×1080 · nature · DDGI + SSGI · Local + SSR · dynamic sky · moving sun · volumetric fog · DoF off · transmission on · 180 frames · CPU + GPU (serialized)
+mean 27.96 ms · p95 39.26 ms · 35.8 FPS
+Luma | Metal | Apple M3 Pro | 1920×1080
+Metal 1920×1080 · nature · DDGI + SSGI · Local + SSR · static sky · moving sun · volumetric fog · DoF off · transmission on · 180 frames · CPU + GPU (serialized)
+mean 25.80 ms · p95 36.12 ms · 38.8 FPS

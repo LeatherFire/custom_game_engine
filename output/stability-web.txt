@@ -1,0 +1,28 @@
+Chrome · WebGPU · WASM · Apple M3 Pro · 32 warmup frames at 1/60 s
+Replay of the Metal fixtures with zero controller input. Canvas readback via drawImage and getImageData.
+512×256 · 0.5 mm gap · camera z 54.5–57.5 m · 32 frames
+Minimum front coverage · left 100.00% · right 100.00% · exact tie stability 100.00% · failed frames 0/32
+
+512×320 · 80 registered pairs · 5 frames apart · static sky and screen-space GI · wall gap 2.5 m
+Slats /255 · registered RMS change 6.528 · spatial RMS contrast 39.869
+Card /255 · excess red behind edge 0.021 · red contrast 186.038
+First column /255 · excess red 0.547 · absolute red difference 13.613
+
+512×320 · 80 registered pairs · 5 frames apart · static sky and screen-space GI · wall gap 6 cm
+Slats /255 · registered RMS change 6.532 · spatial RMS contrast 39.879
+Card /255 · excess red behind edge 1.331 · red contrast 184.872
+First column /255 · excess red 0.000 · absolute red difference 13.230
+
+256×256 · 2 cm opaque divider · open red minus neutral 0.16662 centre / 0.17393 whole
+Receiver to divider centre 18 cm · residual centre 0.00% · whole 0.05%
+Receiver to divider centre 23 cm · residual centre 0.00% · whole 0.00%
+Receiver to divider centre 31 cm · residual centre 0.00% · whole 0.00%
+Receiver to divider centre 47 cm · residual centre 1.50% · whole 1.57%
+Receiver to divider centre 70 cm · residual centre 0.00% · whole 0.00%
+
+768×384 · static sky · built-in ground
+Floor contrast /255 · flush 12.776 · planted 12.813 · lifted 7.540 · buried 7.141 · control 7.141
+
+512×320 · 64 registered pairs · static sky and screen-space GI
+Ground 8 m /255 · registered RMS change 0.395 · spatial contrast 2.784
+Ground 2.67 m /255 · registered RMS change 0.637 · spatial contrast 5.809

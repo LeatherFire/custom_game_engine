@@ -1,0 +1,8 @@
+Metal
+Amber · RGB share [0.548, 0.317, 0.134] · absorbed channel share drop 0.199 · two-pixel contrast 1.231 → 13.917
+Beryl · RGB share [0.204, 0.416, 0.380] · absorbed channel share drop 0.140 · two-pixel contrast 0.671 → 11.187
+Garnet · RGB share [0.623, 0.184, 0.193] · absorbed channel share drop 0.146 · two-pixel contrast 2.073 → 11.588
+WebGPU
+Amber · RGB share [0.548, 0.317, 0.134] · absorbed channel share drop 0.199 · two-pixel contrast 1.230 → 13.916
+Beryl · RGB share [0.204, 0.416, 0.380] · absorbed channel share drop 0.140 · two-pixel contrast 0.671 → 11.186
+Garnet · RGB share [0.623, 0.184, 0.193] · absorbed channel share drop 0.146 · two-pixel contrast 2.073 → 11.588

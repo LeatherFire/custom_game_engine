@@ -1,0 +1,3 @@
+output/simple/hall.png / WebGPU fog=simple.png · 1920×1080 · mean absolute RGB difference 0.072111/255 · 99.99817% pixels within 3 per channel
+output/dof/hall.png / WebGPU dof=1.png · 1920×1080 · mean absolute RGB difference 0.059497/255 · 99.99908% pixels within 3 per channel
+output/dof/nature.png / WebGPU nature&dof=1.png · 1920×1080 · mean absolute RGB difference 0.063717/255 · 99.99990% pixels within 3 per channel

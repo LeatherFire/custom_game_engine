@@ -1,0 +1,15 @@
+Bilinear repeat + trilinear CPU sampling · 541² UVs · 25 steps, LOD 0–6
+strips · ordinary · cutoff 0.28 · 31.50% → 90.94% · max drift 59.44 pp · max step 7.60 pp
+strips · adjusted · cutoff 0.28 · 31.50% → 31.17% · max drift 7.53 pp · max step 7.19 pp
+strips · ordinary · cutoff 0.41 · 30.73% → 0.00% · max drift 30.73 pp · max step 8.27 pp
+strips · adjusted · cutoff 0.41 · 30.73% → 30.90% · max drift 6.85 pp · max step 7.03 pp
+strips · ordinary · cutoff 0.50 · 30.21% → 0.00% · max drift 30.21 pp · max step 5.68 pp
+strips · adjusted · cutoff 0.50 · 30.21% → 30.23% · max drift 7.16 pp · max step 7.18 pp
+pine · ordinary · cutoff 0.28 · 69.92% → 78.71% · max drift 8.78 pp · max step 1.52 pp
+pine · adjusted · cutoff 0.28 · 69.92% → 69.96% · max drift 0.51 pp · max step 0.39 pp
+fern · ordinary · cutoff 0.41 · 15.71% → 13.32% · max drift 2.39 pp · max step 1.22 pp
+fern · adjusted · cutoff 0.41 · 15.71% → 15.65% · max drift 0.17 pp · max step 0.12 pp
+flower · ordinary · cutoff 0.41 · 44.42% → 46.78% · max drift 2.53 pp · max step 0.32 pp
+flower · adjusted · cutoff 0.41 · 44.42% → 44.46% · max drift 0.37 pp · max step 0.41 pp
+grass · ordinary · cutoff 0.41 · 17.80% → 8.34% · max drift 9.46 pp · max step 0.99 pp
+grass · adjusted · cutoff 0.41 · 17.80% → 17.79% · max drift 0.57 pp · max step 0.56 pp

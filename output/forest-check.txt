@@ -1,0 +1,44 @@
+Luma · Apple M3 Pro · Metal · 1920×1080 · 180 kare · hareketli kamera
+Her kare CPU ve GPU tamamlanınca ölçüldü. 32 ısınma karesi dahil edilmedi.
+Aynı orman sahnesi, dinamik gökyüzü, DDGI + SSGI ve yerel yansımalar.
+Her kipte önce birleşik, ilk, opak, opak, ilk ve birleşik sürüm sırasıyla ölçüldü.
+
+baseline    Dinamik gökyüzü eklendikten sonraki ilk sürüm.
+shadow      Opak gölge geçişi, küçük indeksler, sıfır katkılı gökyüzü hesaplarını atlama,
+            ince yapraklarda ön ve arka yüz için ortak gölge filtresi.
+combined    Bunlara ek olarak önceden hesaplanmış örnek konumları ve GI yüzey
+            kaydında gereksiz malzeme okumalarının kaldırılması.
+
+bench combined mean 19.83 ms · p95 22.38 ms · 50.4 FPS
+bench baseline mean 20.14 ms · p95 23.95 ms · 49.7 FPS
+bench shadow mean 20.09 ms · p95 23.34 ms · 49.8 FPS
+bench shadow mean 19.13 ms · p95 23.25 ms · 52.3 FPS
+bench baseline mean 19.82 ms · p95 23.45 ms · 50.5 FPS
+bench combined mean 19.34 ms · p95 23.35 ms · 51.7 FPS
+bench-sun combined mean 27.38 ms · p95 38.90 ms · 36.5 FPS
+bench-sun baseline mean 29.92 ms · p95 40.29 ms · 33.4 FPS
+bench-sun shadow mean 27.90 ms · p95 38.58 ms · 35.8 FPS
+bench-sun shadow mean 27.77 ms · p95 38.62 ms · 36.0 FPS
+bench-sun baseline mean 29.99 ms · p95 40.36 ms · 33.3 FPS
+bench-sun combined mean 27.63 ms · p95 37.12 ms · 36.2 FPS
+
+İki koşudaki ortalama kare süresi, ms
+                    baseline   shadow   combined
+Güneş sabit           19.980   19.610     19.585
+Güneş hareketli       29.955   27.835     27.505
+
+Son aşamanın sabit güneşteki farkı ölçüm dalgalanmaları içinde.
+Son paket ayrıca benchmark.txt ve sun-benchmark.txt içinde tek turla ölçüldü.
+
+İlk sürüm ile son paketin aynı kameradan 32. kare karşılaştırması
+metal.png · 1920×1080 · mean absolute RGB difference 0.000411/255 · 100.00000% pixels within 3 per channel
+lantern.png · 1920×1080 · mean absolute RGB difference 0.000413/255 · 100.00000% pixels within 3 per channel
+chrome.png · 1920×1080 · mean absolute RGB difference 0.001072/255 · 99.99947% pixels within 3 per channel
+sky.png · 1920×1080 · mean absolute RGB difference 0.000272/255 · 99.99995% pixels within 3 per channel
+sunset.png · 1920×1080 · mean absolute RGB difference 0.000862/255 · 99.99995% pixels within 3 per channel
+car.png · 1920×1080 · mean absolute RGB difference 0.001006/255 · 99.99995% pixels within 3 per channel
+architecture.png · 1920×1080 · mean absolute RGB difference 0.002859/255 · 100.00000% pixels within 3 per channel
+studio.png · 1920×1080 · mean absolute RGB difference 0.002333/255 · 99.99961% pixels within 3 per channel
+studio-blue.png · 1920×1080 · mean absolute RGB difference 0.002234/255 · 99.99961% pixels within 3 per channel
+nature.png · 1920×1080 · mean absolute RGB difference 0.014575/255 · 99.99918% pixels within 3 per channel
+sky-later.png · 1920×1080 · mean absolute RGB difference 0.000268/255 · 100.00000% pixels within 3 per channel

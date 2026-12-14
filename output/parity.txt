@@ -1,0 +1,13 @@
+metal.png / playwright/web.png · 1920×1080 · mean absolute RGB difference 0.020/255 · 100.00% pixels within 3 per channel
+lantern.png / playwright/web-model.png · 1920×1080 · mean absolute RGB difference 0.016/255 · 100.00% pixels within 3 per channel
+chrome.png / playwright/chrome.png · 1920×1080 · mean absolute RGB difference 0.027/255 · 100.00% pixels within 3 per channel
+sky.png / playwright/sky.png · 1920×1080 · mean absolute RGB difference 0.020/255 · 100.00% pixels within 3 per channel
+sunset.png / playwright/sunset.png · 1920×1080 · mean absolute RGB difference 0.020/255 · 100.00% pixels within 3 per channel
+car.png / playwright/car.png · 1920×1080 · mean absolute RGB difference 0.037/255 · 100.00% pixels within 3 per channel
+architecture.png / playwright/architecture.png · 1920×1080 · mean absolute RGB difference 0.031/255 · 100.00% pixels within 3 per channel
+studio.png / playwright/studio.png · 1920×1080 · mean absolute RGB difference 0.030/255 · 100.00% pixels within 3 per channel
+studio-blue.png / playwright/studio-blue.png · 1920×1080 · mean absolute RGB difference 0.030/255 · 100.00% pixels within 3 per channel
+nature.png / playwright/nature.png · 1920×1080 · mean absolute RGB difference 0.068/255 · 100.00% pixels within 3 per channel
+hall.png / playwright/hall.png · 1920×1080 · mean absolute RGB difference 0.060/255 · 100.00% pixels within 3 per channel
+atelier.png / playwright/atelier.png · 1920×1080 · mean absolute RGB difference 0.041/255 · 100.00% pixels within 3 per channel
+atelier-detail.png / playwright/atelier-detail.png · 1920×1080 · mean absolute RGB difference 0.044/255 · 100.00% pixels within 3 per channel

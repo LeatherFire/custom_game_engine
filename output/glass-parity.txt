@@ -1,0 +1,4 @@
+output/dof/atelier-detail.png / WebGPU atelier-detail&dof=1.png · 1920×1080 · mean absolute RGB difference 0.042307/255 · 99.99990% pixels within 3 per channel
+output/opaque/atelier.png / WebGPU atelier&glass=off.png · 1920×1080 · mean absolute RGB difference 0.033818/255 · 99.99855% pixels within 3 per channel
+output/dof/atelier.png / WebGPU atelier&dof=1.png · 1920×1080 · mean absolute RGB difference 0.038980/255 · 99.99908% pixels within 3 per channel
+output/simple/atelier.png / WebGPU atelier&fog=simple.png · 1920×1080 · mean absolute RGB difference 0.042583/255 · 99.99812% pixels within 3 per channel

@@ -1,0 +1,2 @@
+Ground 8 m /255 · registered RMS change 0.395 · spatial contrast 2.786 · mean 135.174
+Ground 2.67 m /255 · registered RMS change 0.636 · spatial contrast 5.809 · mean 132.667

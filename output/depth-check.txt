@@ -1,0 +1,2 @@
+Metal 512×256 · 0.5 mm gap · camera z 54.5–57.5 m · 32 frames
+Minimum front coverage · left 100.00% · right 100.00% · exact tie stability 100.00% · failed frames 0/32

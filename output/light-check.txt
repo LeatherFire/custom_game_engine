@@ -1,0 +1,6 @@
+Before /255 · sphere shadow peak drop 31.09 · plinth halo excess 26.76
+Before /255 · cube contact contrast 21.60 · sphere contact 15.34 · shadow 80.03 · lit floor 127.93
+Before /255 · reflected fin contrast 18.17 · sun 245.71 · sky 129.15
+Current /255 · sphere shadow peak drop 0.27 · plinth halo excess -2.72
+Current /255 · cube contact contrast 30.73 · sphere contact 9.51 · shadow 78.30 · lit floor 131.98
+Current /255 · reflected fin contrast 18.29 · sun 245.23 · sky 126.66

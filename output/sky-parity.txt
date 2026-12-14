@@ -1,0 +1,2 @@
+output/sky-later.png / WebGPU skyTime=20.png · 1920×1080 · mean absolute RGB difference 0.019700/255 · 100.00000% pixels within 3 per channel
+output/static/sky.png / WebGPU sky=static.png · 1920×1080 · mean absolute RGB difference 0.018836/255 · 99.99986% pixels within 3 per channel
