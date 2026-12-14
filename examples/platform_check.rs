@@ -1,5 +1,6 @@
 //! npm run test:platform · paired Metal / WebGPU capture at 1080p.
 //! npm run test:platform -- --scene lake · low pass and shoreline cut.
+//! npm run test:platform -- --scene river · pool, rapids and bank close-up.
 //! The native side writes the shared inputs before the browser replays them.
 #[cfg(target_os = "macos")]
 pub mod support;
@@ -18,24 +19,25 @@ fn main() -> support::Result<()> {
         args.next()
             .ok_or("Expected --record DIR or --compare DIR")?,
     );
-    let lake = match args.next().as_deref().and_then(|s| s.to_str()) {
-        None => false,
-        Some("--lake") => true,
-        _ => return Err("Expected --lake or no arguments after DIR".into()),
+    let route = match args.next().as_deref().and_then(|s| s.to_str()) {
+        None => check::Route::Standard,
+        Some("--lake") => check::Route::Lake,
+        Some("--river") => check::Route::River,
+        _ => return Err("Expected --lake, --river or no arguments after DIR".into()),
     };
     if args.next().is_some() {
         return Err("Unexpected argument".into());
     }
     match mode.as_deref().and_then(|s| s.to_str()) {
-        Some("--record") => check::record(&dir, lake),
-        Some("--compare") => check::compare(&dir, lake),
+        Some("--record") => check::record(&dir, route),
+        Some("--compare") => check::compare(&dir, route),
         _ => Err("Expected --record DIR or --compare DIR".into()),
     }
 }
 
 #[cfg(target_os = "macos")]
 mod check {
-    use super::support::{Capture, Result};
+    use super::support::{Capture, Record, Result};
     use image::RgbImage;
     use luma_engine::script::Script;
     use std::{fs, io::Write, path::Path};
@@ -43,56 +45,86 @@ mod check {
     const SIZE: (u32, u32) = (1920, 1080);
     const LAST: usize = 36;
 
-    fn scenes(lake: bool) -> &'static [(&'static str, u8)] {
-        if lake {
-            &[("lake", 13)]
-        } else {
-            &[("main", 0), ("lantern", 0), ("nature", 3), ("atelier", 10)]
+    #[derive(Clone, Copy, PartialEq, Eq)]
+    pub enum Route {
+        Standard,
+        Lake,
+        River,
+    }
+
+    fn scenes(route: Route) -> &'static [(&'static str, u8)] {
+        match route {
+            Route::Standard => &[("main", 0), ("lantern", 0), ("nature", 3), ("atelier", 10)],
+            Route::Lake => &[("lake", 13)],
+            Route::River => &[("river", 14)],
         }
     }
 
     // Frame 0 is the ordinary 32nd capture. Drag and zoom, reverse the
     // whole path, pause, then orbit far enough to discard camera history.
-    fn step(i: usize, lake: bool) -> (&'static str, [f32; 4]) {
+    fn step(i: usize, route: Route) -> (&'static str, [f32; 4]) {
         match i {
             0 => ("still", [0.; 4]),
+            // The river uses explicit poses. Never orbit on top of a pose.
+            1..=12 if route == Route::River => ("forward", [0.; 4]),
+            13..=24 if route == Route::River => ("return", [0.; 4]),
             // Orbit down towards the waterline, then retrace the same arc.
-            1..=12 if lake => ("forward", [0.84, -1.8, -37., 0.]),
-            13..=24 if lake => ("return", [-0.84, 1.8, 37., 0.]),
+            1..=12 if route == Route::Lake => ("forward", [0.84, -1.8, -37., 0.]),
+            13..=24 if route == Route::Lake => ("return", [-0.84, 1.8, 37., 0.]),
             1..=12 => ("forward", [2., 0.5, -4., 0.]),
             13..=24 => ("return", [-2., -0.5, 4., 0.]),
             25..=28 => ("pause", [0.; 4]),
-            29 if lake => ("cut", [0.; 4]),
+            29 if route != Route::Standard => ("cut", [0.; 4]),
             29 => ("cut", [-84., 4., 0., 0.]),
             _ => ("settle", [0.; 4]),
         }
     }
 
-    // Orbit alone cannot move the target from the middle of the lake to
-    // the shoreline. Replay this exact camera record once on both hosts.
-    fn camera(i: usize, lake: bool) -> &'static [f32] {
-        if lake && i == 29 {
-            &[
-                6., 0., 0., 2.4, 26., 0., 0., 23., 0., 1., 1., 1., 0., 1., 46., 0.,
-            ]
-        } else {
-            &[]
-        }
+    // Each record is written to route.tsv so the browser replays the same
+    // f32 pose instead of interpolating a second path in JavaScript.
+    fn camera(i: usize, route: Route) -> Option<Record> {
+        let (pose, fov) = match (route, i) {
+            (Route::Lake, 29) => ([0., 2.4, 26., 0., 0., 23.], 46.),
+            (Route::River, 1..=24) => {
+                // The camera passes the mirror-to-slope transition at z=0
+                // and looks upstream at the boulders on the first bend.
+                let pool = [2.7, 1.85, 4.8, -1.5, 0.41, -6.4];
+                let low = [0.75, 0.39, 0., -1.55, 0.17, -4.];
+                let rapids = [-1.2, 1.25, -4.6, -1.85, 0.55, -9.16];
+                let j = i.min(24 - i);
+                let (a, b, k) = if j <= 6 {
+                    (pool, low, j)
+                } else {
+                    (low, rapids, j - 6)
+                };
+                let t = k as f32 / 6.;
+                (std::array::from_fn(|n| (1. - t) * a[n] + t * b[n]), 48.)
+            }
+            (Route::River, 29) => ([-2.65, 1.76, 0.1, -1.9, 0.07, -1.9], 48.),
+            _ => return None,
+        };
+        let mut cmd = [0.; 16];
+        cmd[0] = 6.;
+        cmd[2..8].copy_from_slice(&pose);
+        cmd[9..12].fill(1.);
+        cmd[13] = 1.;
+        cmd[14] = fov;
+        Some(cmd)
     }
 
-    pub fn record(dir: &Path, lake: bool) -> Result<()> {
+    pub fn record(dir: &Path, route: Route) -> Result<()> {
         let metal = dir.join("metal");
         fs::create_dir(&metal)?;
-        let mut route = fs::File::create_new(dir.join("route.tsv"))?;
+        let mut path = fs::File::create_new(dir.join("route.tsv"))?;
         for i in 0..=LAST {
-            let (phase, [x, y, z, key]) = step(i, lake);
-            write!(route, "{i}\t{phase}\t{x}\t{y}\t{z}\t{key}")?;
-            for value in camera(i, lake) {
-                write!(route, "\t{value}")?;
+            let (phase, [x, y, z, key]) = step(i, route);
+            write!(path, "{i}\t{phase}\t{x}\t{y}\t{z}\t{key}")?;
+            for value in camera(i, route).into_iter().flatten() {
+                write!(path, "\t{value}")?;
             }
-            writeln!(route)?;
+            writeln!(path)?;
         }
-        for &(name, slot) in scenes(lake) {
+        for &(name, slot) in scenes(route) {
             let mut script = Script::with_scene(slot)?;
             let mut target = Capture::new(SIZE.0, SIZE.1)?;
             target.engine.set_model(name == "lantern");
@@ -103,9 +135,11 @@ mod check {
             }
             for i in 0..=LAST {
                 if i > 0 {
-                    let input = step(i, lake).1;
+                    let input = step(i, route).1;
                     let mut packet = script.frame(dt, (31 + i) as f32 * dt, input)?;
-                    packet.extend_from_slice(camera(i, lake));
+                    if let Some(cmd) = camera(i, route) {
+                        packet.extend(cmd);
+                    }
                     target.tick_with_input(&packet, input)?;
                 }
                 image::save_buffer(
@@ -226,14 +260,14 @@ mod check {
         }
     }
 
-    pub fn compare(dir: &Path, lake: bool) -> Result<()> {
+    pub fn compare(dir: &Path, route: Route) -> Result<()> {
         let review = dir.join("review");
         fs::create_dir_all(&review)?;
         let mut details = fs::File::create(dir.join("details.jsonl"))?;
         let mut table =
             String::from("scene\tframe\tphase\tmae\ttemporal\tlag\tpeak\tx\ty\tgt3\tgt10\tgt32\n");
         let channels = f64::from(SIZE.0 * SIZE.1 * 3);
-        for &(name, _) in scenes(lake) {
+        for &(name, _) in scenes(route) {
             let mut sheet = Review::new();
             let mut previous = None;
             for i in 0..=LAST {
@@ -247,7 +281,7 @@ mod check {
                 };
                 let metal = read("metal")?;
                 let web = read("web")?;
-                let phase = step(i, lake).0;
+                let phase = step(i, route).0;
                 let s = difference(&metal, &web, previous.as_ref().map(|(a, b)| (a, b)));
                 let mae = s.sum as f64 / channels;
                 let [gt3, gt10, gt32] = s.over;
@@ -284,6 +318,29 @@ mod check {
     #[cfg(test)]
     mod tests {
         use super::*;
+
+        #[test]
+        fn water_routes_keep_the_same_phases_and_do_not_compound_camera_motion() {
+            for i in 0..=LAST {
+                assert_eq!(step(i, Route::River).0, step(i, Route::Standard).0);
+                assert_eq!(step(i, Route::Lake).0, step(i, Route::Standard).0);
+                assert!(camera(i, Route::Standard).is_none());
+                assert_eq!(camera(i, Route::Lake).is_some(), i == 29);
+                assert_eq!(camera(i, Route::River).is_some(), matches!(i, 1..=24 | 29));
+                assert_eq!(step(i, Route::River).1, [0.; 4]);
+            }
+            for i in 1..=12 {
+                let pose = camera(i, Route::River).unwrap();
+                assert_eq!(pose, camera(24 - i, Route::River).unwrap());
+                assert_eq!(pose[0], 6.);
+                assert!(pose.iter().all(|n| n.is_finite()));
+                let t = (-pose[4] / 36.).clamp(0., 1.);
+                assert!(pose[3] > 3.6 * t * t * (3. - 2. * t));
+            }
+            assert_eq!(camera(6, Route::River).unwrap()[4], 0.);
+            assert!(camera(12, Route::River).unwrap()[4] < 0.);
+            assert!(camera(24, Route::River).unwrap()[4] > 0.);
+        }
 
         #[test]
         fn differences_use_signed_motion_and_count_each_pixel_once() {

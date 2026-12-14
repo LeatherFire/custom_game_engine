@@ -61,6 +61,7 @@ const REFLECTION: &str = concat!(
 );
 const CAPTURE: &str = include_str!("shaders/reflection_capture.wgsl");
 const REFLECTED_GEOMETRY: &str = include_str!("shaders/reflection_geometry.wgsl");
+const RIVER: &str = include_str!("shaders/river.wgsl");
 const LAKE: &str = include_str!("shaders/lake.wgsl");
 
 pub struct Pipelines {
@@ -87,6 +88,7 @@ pub struct Pipelines {
     pub lake_leaf: RenderPipeline,
     pub lake_light: RenderPipeline,
     pub lake: RenderPipeline,
+    pub river: RenderPipeline,
     pub capture_env: BindGroupLayout,
     pub lighting: RenderPipeline,
     pub sky: RenderPipeline,
@@ -277,7 +279,7 @@ impl Pipelines {
             let vertices = match vs {
                 "fullscreen" | "tree_vertex" | "lake_vertex" => &[][..],
                 "depth_vertex" => Inputs::Position.layouts(),
-                "shadow_vertex" | "leaf_shadow_vertex" => Inputs::Mask.layouts(),
+                "shadow_vertex" | "leaf_shadow_vertex" | "river_vertex" => Inputs::Mask.layouts(),
                 _ => Inputs::Surface.layouts(),
             };
             device.create_render_pipeline(&RenderPipelineDescriptor {
@@ -453,6 +455,16 @@ impl Pipelines {
             Some(DepthMode::Perspective),
             false,
         );
+        let river = make(
+            "River optics",
+            &[COMMON, LIGHT, REFLECTION, LAKE, RIVER],
+            &[&frame, &background, &env],
+            "river_vertex",
+            Some("river_surface"),
+            &[HDR, VELOCITY],
+            Some(DepthMode::Perspective),
+            false,
+        );
         let capture = make(
             "Light the reflection face",
             &[COMMON, LIGHT, DEFERRED, CAPTURE],
@@ -537,6 +549,7 @@ impl Pipelines {
             lake_leaf,
             lake_light,
             lake,
+            river,
             capture_env,
             lighting,
             sky,
@@ -653,6 +666,7 @@ mod tests {
             [COMMON, GEOMETRY, REFLECTED_GEOMETRY].concat(),
             [COMMON, LIGHT, DEFERRED, CAPTURE].concat(),
             [COMMON, LIGHT, REFLECTION, LAKE].concat(),
+            [COMMON, LIGHT, REFLECTION, LAKE, RIVER].concat(),
         ] {
             let m = naga::front::wgsl::parse_str(&shader)
                 .unwrap_or_else(|e| panic!("{}", e.emit_to_string(&shader)));

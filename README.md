@@ -6,7 +6,7 @@ Luma bir çalışma adı. Rust ve wgpu ile yazılan motor, aynı TypeScript oyun
 
 ## Kaldığımız yerden devam
 
-[Native sahne paneli](#luma-editor) ve [Orman Gölü](#orman-gölü) hazır. Sıradaki konu nehir akışı. Tarayıcı oyun hedefi olarak kalacak. UE5 ve M1 doğrulamalarını daha sonra ele alacağız.
+[Native sahne paneli](#luma-editor), [Orman Gölü](#orman-gölü) ve [Orman Nehri](#orman-nehri) hazır. Sıradaki konu deniz kıyısı için teknik seçim. Tarayıcı oyun hedefi olarak kalacak. UE5 ve M1 doğrulamalarını daha sonra ele alacağız.
 
 [İş ağacını](roadmap/index.html) yerel klasörde tarayıcıyla açın. Her işin kabul koşuluna, ön koşullarına ve varsa kanıtlarına gidebilirsiniz. **Yeni sohbette devam** düğmesi, o anki sıraya göre bir metin hazırlar. Aynı klasörde `npm run roadmap:next` de çalışır. GitHub üzerinden [yazılı planı](ROADMAP.md) okuyabilirsiniz.
 
@@ -64,9 +64,18 @@ Derlemeden sonra **output/Luma.app** dosyasını Finder'da çift tıklayın. Pak
 | **Y** | [Atölyede yakın plan](output/atelier-detail.png) | [atelier.ts](game/atelier.ts) |
 | **P** | [Çam sırtı](output/ridge.png) | [ridge.ts](game/ridge.ts) |
 | **J** | [Orman Gölü](output/lake/lake.png) | [lake.ts](game/lake.ts) |
+| **N** | [Orman Nehri](output/river/river.png) | [river.ts](game/river.ts) |
 | **M** | [Fener](output/lantern.png) | [Yerleşik model görünümü](src/scene.rs) |
 
 Sürükleyerek veya sağ ve sol ok tuşlarıyla kamerayı döndürün. Tekerlekle yaklaşın. Sayı tuşları sahneyi başlangıç kamerasıyla açar. **M** ile fenerden önceki sahneye dönün. **Esc** Mac penceresini kapatır.
+
+## Orman Nehri
+
+[11 saniyelik Metal kaydı](output/river/river.mp4) · [Kayaların çevresindeki akıntı](output/river/top.png) · [Islak kıyı](output/river/bank.png) · [WebGPU](output/river/low-webgpu.png) · [Testler ve ölçümler](output/river/README.md)
+
+**N** ile nehre geçin. **W** ile rüzgârı durdurduğunuzda su akmaya devam eder. Editörde `npm run editor -- --scene river`, tarayıcıda `npm run web` ardından [nehir](http://127.0.0.1:5173/?scene=river) veya [kuru yatak](http://127.0.0.1:5173/?scene=river&water=off) kullanılabilir.
+
+Nehir 36 metrede 3,6 metre alçalır. Akıntı sabit kayaların arasından geçer ve köpüğü aşağı taşır. Eğimde ekranda görülen yüzeyler yansır. Su düzleşirken gölün yansıma kamerası devreye girer. [Sahnedeki](game/river.ts) kayaları ya da yatağı değiştirince Node 25 ile `node scripts/river-land.mjs` çalıştırıp GLB içindeki akış haritasını yenileyin.
 
 ## Orman Gölü
 
@@ -381,6 +390,7 @@ cargo run --release --locked --example lake_check
 cargo run --release --locked --example lake_culling
 cargo run --release --locked --example lake_culling -- --bench
 npm run test:platform -- --scene lake
+npm run test:platform -- --scene river
 cargo test --locked --all-targets
 cargo test --release --locked --lib -- --ignored --test-threads=1
 cargo run --release --locked --example wind_check

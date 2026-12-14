@@ -5,6 +5,7 @@ import architecture from '../game/architecture'
 import nature from '../game/nature'
 import ridge from '../game/ridge'
 import lake from '../game/lake'
+import river from '../game/river'
 import studio from '../game/studio'
 import sky from '../game/sky'
 import hall from '../game/hall'
@@ -14,7 +15,7 @@ import { createScene, type Scene } from './engine'
 const scenes = [
   main, car, architecture, nature,
   studio, (scene: Scene) => studio(scene, '#2255ea'),
-  chrome, sky, (scene: Scene) => sky(scene, true), hall, atelier, detail, ridge, lake,
+  chrome, sky, (scene: Scene) => sky(scene, true), hall, atelier, detail, ridge, lake, river,
 ]
 
 export default function start(saved: string, slot = 0) {

@@ -37,6 +37,7 @@ scenes![
     ("Atölye · Yakın plan", "Y", "atelier-detail"),
     ("Çam sırtı", "P", "ridge"),
     ("Orman Gölü", "J", "lake"),
+    ("Orman Nehri", "N", "river"),
     ("Fener", "M", "lantern"),
 ];
 

@@ -223,7 +223,7 @@ fn material(v:Raster,front:bool,base:vec4f,dx:vec2f,dy:vec2f,curvature:f32) -> G
     // Damp mineral surfaces just above the actual water line. Leave plants
     // and distant, unrelated ground at the same elevation untouched.
     if any(frame.lake_axes!=vec4f(0.)) && mat.pbr.z<0. && metal<.1 {
-        let height=v.world.y-frame.lake.y;
+        let height=v.world.y-water_level(v.world.xz);
         if height>-.06 && height<.24 && inside_lake(v.world) {
             let rim=.065+.135*noise(v.world.xz*5.3+v.world.y);
             let wet=(1.-smoothstep(.008,rim,height))*smoothstep(-.06,-.003,height);

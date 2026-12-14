@@ -10,6 +10,8 @@ import { parseArgs, promisify } from 'node:util'
 import { serve } from './dev.mjs'
 
 const standard = ['main', 'lantern', 'nature', 'atelier']
+const phases = ['still', ...Array(12).fill('forward'), ...Array(12).fill('return'),
+  ...Array(4).fill('pause'), 'cut', ...Array(7).fill('settle')]
 const execute = promisify(execFile)
 const run = (file, ...args) => execFileSync(file, args, { stdio: 'inherit' })
 const read = path => readFileSync(path, 'utf8')
@@ -31,7 +33,7 @@ async function capture(page, { origin, scene, steps, out }) {
       if (i) {
         await page.evaluate(({ input, camera }) => {
           if (camera.length) {
-            // Match the native camera cut without changing the live game.
+            // Match this frame's native pose without changing the live game.
             const frame = globalThis.engineFrame
             globalThis.engineFrame = (...args) => {
               globalThis.engineFrame = frame
@@ -75,11 +77,14 @@ export async function recordWeb(dir, scenes = standard) {
     const [index, phase, ...values] = line.split('\t')
     const commands = values.map(Number)
     const camera = commands.slice(4)
-    const cut = scenes.includes('lake') && phase === 'cut'
-    if (+index !== i || values.length !== (cut ? 20 : 4) || !commands.every(Number.isFinite) ||
-        (cut && camera[0] !== 6)) throw Error('Invalid camera path')
+    const pose = (scenes.includes('lake') && phase === 'cut') ||
+      (scenes.includes('river') && ['forward', 'return', 'cut'].includes(phase))
+    if (+index !== i || phase !== phases[i] || values.length !== (pose ? 20 : 4) ||
+        !commands.every(Number.isFinite) || (pose && (camera[0] !== 6 ||
+          camera[15] !== 0 || commands.slice(0, 4).some(v => v !== 0)))) throw Error('Invalid camera path')
     return {input: commands.slice(0, 4), camera}
   })
+  if (steps.length !== phases.length) throw Error('Incomplete camera path')
   const server = createServer(serve)
   server.listen(0, '127.0.0.1')
   await once(server, 'listening')
@@ -119,10 +124,8 @@ function verifyBuild(binary, wasm) {
 export function summarize(rows) {
   const moving = rows.filter(r => r.phase === 'forward' || r.phase === 'return' || r.phase === 'cut')
   const mean = (values, key) => values.reduce((a,r) => a + r[key], 0) / values.length
-  const expected = ['still', ...Array(12).fill('forward'), ...Array(12).fill('return'),
-    ...Array(4).fill('pause'), 'cut', ...Array(7).fill('settle')]
-  if (rows.length !== expected.length || rows.some((r,i) =>
-    r.frame !== i || r.phase !== expected[i] || r.scene !== rows[0].scene)) {
+  if (rows.length !== phases.length || rows.some((r,i) =>
+    r.frame !== i || r.phase !== phases[i] || r.scene !== rows[0].scene)) {
     throw Error('Eksik veya sırasız kare')
   }
   for (const row of rows) {
@@ -148,7 +151,7 @@ export function review(dir, scenes = standard) {
   const [header, ...lines] = read(join(dir, 'metrics.tsv')).trimEnd().split('\n')
   const keys = header.split('\t')
   const details = read(join(dir, 'details.jsonl')).trimEnd().split('\n')
-  if (lines.length !== scenes.length * 37 || details.length !== lines.length) throw Error('Eksik ölçüm')
+  if (lines.length !== scenes.length * phases.length || details.length !== lines.length) throw Error('Eksik ölçüm')
   const rows = lines.map((line, i) => {
     const fields = line.split('\t')
     const frame = Object.fromEntries(keys.map((key,j) => {
@@ -171,8 +174,12 @@ export function review(dir, scenes = standard) {
       '· en yüksek ortalama fark', stats.worst, '· eşikleri aşanlar', stats.counts.join('/'))
   }
   const out = join(dir, 'review')
-  // The archived comparison viewer has four fixed tabs. Lake runs have
+  // The archived comparison viewer has four fixed tabs. Water runs have
   // their own raw pairs, contact sheets and metrics, without that viewer.
+  if (scenes.includes('river')) {
+    console.log('Nehir · manzara 00 / su hizası 06 / akıntı 12 / kıyı 36 ·', join(dir, 'metrics.tsv'))
+    return
+  }
   if (scenes.includes('lake')) {
     console.log('Göl · manzara 00 / su hizası 12 / sığ kıyı 36 ·', join(dir, 'metrics.tsv'))
     return
@@ -185,9 +192,11 @@ export function review(dir, scenes = standard) {
 async function main() {
   if (process.platform !== 'darwin') throw Error('Metal ölçümü için macOS gerekir.')
   const { values } = parseArgs({options: {scene: {type: 'string'}, 'no-build': {type: 'boolean'}}})
-  if (values.scene !== undefined && values.scene !== 'lake') throw Error('Seçenekler · [--scene lake] [--no-build]')
+  if (values.scene !== undefined && !['lake', 'river'].includes(values.scene)) {
+    throw Error('Seçenekler · [--scene lake|river] [--no-build]')
+  }
   const scenes = values.scene ? [values.scene] : standard
-  const args = values.scene ? ['--lake'] : []
+  const args = values.scene ? ['--' + values.scene] : []
   process.chdir(fileURLToPath(new URL('../', import.meta.url)))
   process.env.CARGO_BUILD_JOBS ??= '2'
   const target = JSON.parse(execFileSync('cargo', ['metadata', '--locked', '--format-version=1', '--no-deps'])).target_directory

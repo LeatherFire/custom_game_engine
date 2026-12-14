@@ -1,10 +1,10 @@
 # Luma · Orman nehri
 
-**15 Aralık 2026 · [W03](index.html#W03) · Seçim bekleniyor**
+**15 Aralık 2026 · [W03](index.html#W03) · B onaylandı ve uygulandı**
 
-İlk sahnede çamlar arasından kıvrılarak inen bir nehir düşünelim. Su dar geçitte hızlansın, kayanın iki yanından dolaşsın. Köpük aşağı taşınıp dağılsın. Akıntı geniş bir düzlükte yavaşlayınca ağaçların yansıması belirginleşsin.
+Mac’te veya tarayıcıda **N** tuşuyla [Orman Nehri](../game/river.ts) açılır. Su dar geçitte hızlanır, kayaları dolaşır. Köpük akıntıyla taşınır. Akıntı düzlükte yavaşlayınca ağaçların yansıması belirginleşir. [11 saniyelik kayıt](../output/river/river.mp4) · [Ölçümler](../output/river/README.md)
 
-## Akıntıyı nasıl oluşturalım?
+## Değerlendirilen seçenekler
 
 | Seçenek | Su ve köpük | Yansıma ve sınırlar |
 | --- | --- | --- |
@@ -12,18 +12,18 @@
 | **B · Eğimli nehir ve akış haritası** | Yüzey yatakla birlikte alçalır. Sabit kayalar ve kıyılar çevresinde yön ve hız önceden hesaplanır. Dalgalar ve köpük bu haritayı izler. | Eğimde ekrandaki yüzeyleri, sakin düzlükte gölün aynasını kullanırız. Yer değiştiren kaya için akış haritasını yenilemek gerekir. |
 | C · Canlı sığ su simülasyonu | Yükseklik ve hızı GPU’da küçük hücrelerde güncelleriz. Hareketli engeller suyu saptırabilir. Köpük yerel akışa göre oluşur. | B’deki yansıma yöntemi yine gerekir. Ek hesaplama ve bellek maliyeti var. Kararlılık ve su miktarı ayrıca sınanmalı. |
 
-**Önerim B.** Sabit kayalı ilk sahnede kıvrım, eğim ve köpüğü yakından izleyebiliriz. Rüzgâr durduğunda akıntı sürer. C’yi hareketli engeller veya değişen su seviyesi gerektiğinde yeniden değerlendirelim.
+## Neden B?
 
-## Gölde çalışan ayna nerede yanılır?
+İlk nehirdeki kayalar sabit. Akış alanını [yatakla birlikte](../scripts/river-land.mjs) üreterek gerçek eğimi koruyoruz. Her karede sıvı denklemlerini yeniden çözmüyoruz. Rüzgâr durduğunda akıntı sürüyor. Hareketli engeller veya değişen su seviyesi gerekirse C yeniden değerlendirilebilir.
 
-Yatay kıvrım tek başına sorun yaratmaz. Su alçaldığında veya eğimi değiştiğinde tek bir yatay ayna, kıyıdaki kayayı yanlış yükseklikte gösterebilir. Aynayı yalnız düz ve sakin bölümde kullanalım. Eğimli bölümde [ekran yansımasını](../src/screen/indirect.wgsl) suya uyarlayalım. Ekranın dışında kalan ağacın ayrıntısı kaybolabilir. Bu bölgelerde çevre ışığına yumuşak geçişi ve iki yöntem arasındaki sınırı hareket hâlinde sınayalım.
+## Gölün hangi parçaları ortak?
 
-[Gölün ışık kırılması ve su rengi hesabını](../src/shaders/lake.wgsl) koruyup derinliği ve kıyı ıslaklığını yerel su yüksekliğine bağlayalım. Yeni kütüphane veya TypeScript API değişikliği önermiyorum.
+[Yansıma kamerası](../src/renderer/lake.rs) düz suda doğru yükseklikte görüntü veriyor. Eğimde aynı kamerayı kullanırsak kıyıdaki kayanın yansıması yerinden kayar. [Nehir gölgelendiricisi](../src/shaders/river.wgsl) eğimde opak görüntünün derinliğini tarıyor. Ekran dışındaki ayrıntılar için çevre ışığına geçiyor. Düzlüğün ilk 2,6 metresinde iki yansımayı harmanlıyor.
 
-## Onaydan sonra nasıl doğrulayacağız?
+[Fresnel ve kırılma](../src/shaders/lake.wgsl) gölle ortak. Suyun derinliği, kıyı ıslaklığı ve sığlık ışığı yerel su yüksekliğini izliyor. Ana kütüphane ve TypeScript API’si değişmedi. Yatak dokuları ve engel geometrisinin [kaynakları](../assets/nature/LICENSE.md) CC0. Akış üreticisi ve su kodu bu proje için yazıldı.
 
-1. Yukarıdan akış yönünü, su hizasından kaya çevresini ve kıyıyı izle. Köpüğün kayadan geçmediğini, sığ kıyıda kuru taşların görüntüsünün uzamadığını kontrol et.
-2. Kamerayı eğimden düzlüğe taşı. Yansımada sıçrama, çift ağaç ve kadraj kenarında parlak çizgi ara. Aynı rotayı Metal ve WebGPU’da karşılaştır.
-3. 1080p’de panel kapalıyken su açık, kapalı ve kadraj dışındayken ortalama kare süresi, p95 ve yansıma maliyetini kaydet. [Gölü](../output/plant-culling.md) aynı sürümde yeniden kontrol et.
+## Doğrulama
 
-**W03 uygulaması için A, B veya C seçiminizi bekliyoruz.**
+- [Yukarıdan](../output/river/top.png) taşların iki yanındaki akış, [yakından](../output/river/bank.png) ıslak kıyı ve sığ su kontrol edildi. Örnekleme aralığı nedeniyle küçük taşların çevresinde akış yaklaşık kalabilir.
+- [37 karelik rotada](../output/river/parity.tsv) aynı TS sahnesi Metal ve WebGPU’da düz sudan eğime, sonra geri ve kıyıya taşındı. Geçişte belirgin bir ayna sıçraması görülmedi.
+- [Metal ölçümünde](../output/river/metal.txt) su açık, kapalı ve görüş dışındayken yüzey ve yansıma geçişleri sayıldı. [Önceki göl sürümü](../output/river/lake-check.tsv) aynı kameralarda iki platformda yeniden kontrol edildi.

@@ -24,6 +24,15 @@ pub struct Mesh {
     pub material: Material,
     /// Optional empty glTF node, retained once on the first material batch.
     pub lake: Option<Box<Mat4>>,
+    pub river: Option<Box<RiverMesh>>,
+}
+
+/// Baked in model coordinates, outside the opaque material batches.
+pub struct RiverMesh {
+    pub vertices: Vec<Vertex>,
+    pub indices: Vec<u32>,
+    pub rise: f32,
+    pub run: f32,
 }
 
 /// Color and emissive images are sRGB. All other maps and factors are linear.
@@ -605,6 +614,7 @@ pub fn load_document(
 
     let mut batches = BTreeMap::new();
     let mut lake = None;
+    let mut river = None;
     let mut pending: Vec<_> = scene.nodes().map(|n| (n, Mat4::IDENTITY)).collect();
     let mut visited = vec![false; document.nodes().len()];
     while let Some((node, parent)) = pending.pop() {
@@ -616,6 +626,47 @@ pub fn load_document(
             continue;
         }
         pending.extend(node.children().map(|n| (n, world)));
+        if let Some(profile) = node.extension_value("LUMA_river") {
+            if river.is_some() || world != Mat4::IDENTITY {
+                return Err("Expected one LUMA_river mesh in model coordinates".into());
+            }
+            let positive = |key: &str| {
+                profile
+                    .get(key)
+                    .and_then(|v| v.as_f64())
+                    .map(|n| n as f32)
+                    .filter(|v| v.is_finite() && *v > 0.0001)
+                    .ok_or_else(|| format!("Invalid LUMA_river {key}"))
+            };
+            let rise = positive("rise")?;
+            let run = positive("run")?;
+            let src = node.mesh().ok_or("Missing LUMA_river mesh")?;
+            let mut surface = Mesh::default();
+            for prim in src.primitives() {
+                validate_river_primitive(&prim)?;
+                // The velocity field always uses set zero, even if an ordinary
+                // glTF viewer's fallback material samples another UV set.
+                append(&mut surface, prim, &buffers, world, Some(0))?;
+            }
+            if surface.indices.is_empty()
+                || surface.vertices.iter().any(|v| {
+                    let [_, y, z] = v.position;
+                    let t = (-z / run).clamp(0., 1.);
+                    !Vec3::from(v.position).is_finite()
+                        || !Vec2::from(v.uv).is_finite()
+                        || (y - rise * t * t * (3. - 2. * t)).abs() > 0.002
+                })
+            {
+                return Err("Invalid LUMA_river height profile or velocity".into());
+            }
+            river = Some(Box::new(RiverMesh {
+                vertices: surface.vertices,
+                indices: surface.indices,
+                rise,
+                run,
+            }));
+            continue;
+        }
         let Some(src) = node.mesh() else {
             if node.name() == Some("LumaLake") {
                 if lake.is_some() {
@@ -648,28 +699,66 @@ pub fn load_document(
                     })
                 }
             };
-            append(batch, prim, &buffers, world)?;
+            let set = material_uv_set(batch.material.coat_uv, prim.material())?;
+            append(batch, prim, &buffers, world, set)?;
         }
     }
     if batches.is_empty() {
         return Err("glTF scene has no visible mesh".into());
     }
     let mut meshes: Vec<_> = batches.into_values().collect();
+    if river.is_some() && lake.is_some() {
+        return Err("Use only one water surface per model".into());
+    }
+    meshes[0].river = river;
     meshes[0].lake = lake;
     Ok(meshes)
 }
 
-fn append(
-    mesh: &mut Mesh,
-    prim: gltf::Primitive<'_>,
-    buffers: &[Vec<u8>],
-    world: Mat4,
-) -> Result<(), String> {
-    let reader = prim.reader(|b| Some(&buffers[b.index()]));
-    let mat = prim.material();
+fn validate_river_primitive(prim: &gltf::Primitive<'_>) -> Result<(), String> {
+    use gltf::{
+        Semantic,
+        accessor::{DataType, Dimensions},
+    };
+    // The glTF reader assumes compatible attribute shapes and index types.
+    // Velocities in metres/second can be negative or greater than one.
+    let floats = |a: gltf::Accessor<'_>, shape| {
+        a.data_type() == DataType::F32 && !a.normalized() && a.dimensions() == shape
+    };
+    if prim.mode() != gltf::mesh::Mode::Triangles
+        || !prim
+            .get(&Semantic::TexCoords(0))
+            .is_some_and(|a| floats(a, Dimensions::Vec2))
+        || prim.get(&Semantic::Colors(0)).is_none()
+    {
+        return Err(
+            "LUMA_river needs triangles, float2 velocity in TEXCOORD_0 and foam in COLOR_0".into(),
+        );
+    }
+    if !prim
+        .get(&Semantic::Positions)
+        .is_some_and(|a| floats(a, Dimensions::Vec3))
+        || prim
+            .get(&Semantic::Normals)
+            .is_some_and(|a| !floats(a, Dimensions::Vec3))
+        || prim
+            .get(&Semantic::Tangents)
+            .is_some_and(|a| !floats(a, Dimensions::Vec4))
+        || prim.indices().is_some_and(|a| {
+            a.dimensions() != Dimensions::Scalar
+                || a.normalized()
+                || !matches!(a.data_type(), DataType::U8 | DataType::U16 | DataType::U32)
+        })
+    {
+        return Err("Invalid LUMA_river geometry accessor".into());
+    }
+    Ok(())
+}
+
+fn material_uv_set(coat_uv: Option<u32>, mat: gltf::Material<'_>) -> Result<Option<u32>, String> {
     let pbr = mat.pbr_metallic_roughness();
     let mut sets = [
-        mesh.material.coat_uv,
+        coat_uv,
         pbr.base_color_texture().map(|t| t.tex_coord()),
         pbr.metallic_roughness_texture().map(|t| t.tex_coord()),
         mat.normal_texture().map(|t| t.tex_coord()),
@@ -688,6 +777,17 @@ fn append(
     if sets.any(|other| Some(other) != set) {
         return Err("Multiple UV sets on one glTF material are unsupported".into());
     }
+    Ok(set)
+}
+
+fn append(
+    mesh: &mut Mesh,
+    prim: gltf::Primitive<'_>,
+    buffers: &[Vec<u8>],
+    world: Mat4,
+    set: Option<u32>,
+) -> Result<(), String> {
+    let reader = prim.reader(|b| Some(&buffers[b.index()]));
     let mut uv = reader
         .read_tex_coords(set.unwrap_or(0))
         .map(|s| s.into_f32());
@@ -854,6 +954,109 @@ mod tests {
         assert_eq!(marker.transform_point3(Vec3::ONE), Vec3::new(12., 4., 2.));
         let duplicate = doc.replace("\"children\":[1]", "\"children\":[1,2]");
         assert!(read(&duplicate).is_err());
+    }
+
+    // One bed and one ribbon. The fallback material deliberately uses UV1.
+    fn river_glb(
+        edit: impl FnOnce(&mut gltf::json::Value, &mut [u8]),
+    ) -> Result<Vec<Mesh>, String> {
+        let mut doc = gltf::json::deserialize::from_str(
+            r#"{
+            "asset":{"version":"2.0"}, "extensionsUsed":["LUMA_river"],
+            "scenes":[{"nodes":[0,1]}],
+            "nodes":[{"mesh":0,"translation":[0,-2,0]},
+                     {"mesh":1,"extensions":{"LUMA_river":{"rise":2,"run":4}}},
+                     {"mesh":1,"extensions":{"LUMA_river":{"rise":2,"run":4}}},
+                     {"name":"LumaLake"}],
+            "meshes":[{"primitives":[{"attributes":{"POSITION":0}}]},
+                      {"primitives":[{"material":0,"attributes":{"POSITION":0,
+                        "TEXCOORD_0":1,"COLOR_0":2,"TEXCOORD_1":3}}]}],
+            "materials":[{"pbrMetallicRoughness":{"baseColorTexture":{"index":0,"texCoord":1}}}],
+            "textures":[{"source":0}], "images":[{"uri":"preview.png"}],
+            "buffers":[{"byteLength":72}],
+            "bufferViews":[{"buffer":0,"byteLength":36},
+                {"buffer":0,"byteOffset":36,"byteLength":24},
+                {"buffer":0,"byteOffset":60,"byteLength":12,"byteStride":4}],
+            "accessors":[{"bufferView":0,"componentType":5126,"count":3,
+                "type":"VEC3","min":[0,0,-2],"max":[1,1,0]},
+                {"bufferView":1,"componentType":5126,"count":3,"type":"VEC2"},
+                {"bufferView":2,"componentType":5121,"count":3,"type":"VEC4","normalized":true},
+                {"bufferView":2,"componentType":5121,"count":3,"type":"VEC2","normalized":true}]
+        }"#,
+        )
+        .unwrap();
+        let mut data: Vec<_> = [
+            0_f32, 0., 0., 1., 0., 0., 0., 1., -2., // positions
+            -0.25, 1.5, 0., 0., 0.5, 2., // signed velocities
+        ]
+        .into_iter()
+        .flat_map(f32::to_le_bytes)
+        .collect();
+        data.extend([10, 20, 30, 255, 0, 0, 0, 255, 255, 0, 0, 255]);
+        edit(&mut doc, &mut data);
+        let glb = gltf::Glb {
+            header: gltf::binary::Header {
+                magic: *b"glTF",
+                version: 2,
+                length: 0,
+            },
+            json: doc.to_string().into_bytes().into(),
+            bin: Some(data.into()),
+        };
+        load(&glb.to_vec().unwrap(), |_| None)
+    }
+
+    #[test]
+    fn river_preserves_signed_velocity_and_masks_outside_opaque_geometry() {
+        let meshes = river_glb(|_, _| {}).unwrap();
+        assert_eq!(meshes.len(), 1);
+        assert_eq!(meshes[0].vertices.len(), 3);
+        assert_eq!(meshes[0].vertices[0].position, [0., -2., 0.]);
+        let river = meshes[0].river.as_deref().unwrap();
+        assert_eq!((river.rise, river.run), (2., 4.));
+        assert_eq!(river.indices, [0, 1, 2]);
+        assert_eq!(river.vertices[2].position, [0., 1., -2.]);
+        assert_eq!(river.vertices[0].uv, [-0.25, 1.5]);
+        assert_eq!(river.vertices[0].color, [10, 20, 30, 255]);
+    }
+
+    #[test]
+    fn river_rejects_duplicate_water_and_misplaced_surfaces() {
+        // The second river and the lake are otherwise outside the active scene.
+        for extra in [2, 3] {
+            let result = river_glb(|doc, _| doc["scenes"][0]["nodes"] = vec![0, 1, extra].into());
+            assert!(result.is_err(), "extra node {extra}");
+        }
+        let moved = river_glb(|doc, _| doc["nodes"][1]["translation"] = vec![0, 1, 0].into());
+        assert!(moved.is_err());
+    }
+
+    #[test]
+    fn river_rejects_invalid_profile_and_non_finite_flow() {
+        for (key, value) in [("run", 0.), ("rise", -1.), ("rise", 1e64), ("run", 8.)] {
+            let result =
+                river_glb(|doc, _| doc["nodes"][1]["extensions"]["LUMA_river"][key] = value.into());
+            assert!(result.is_err(), "{key} = {value}");
+        }
+        assert!(
+            river_glb(|_, data| data[36..40].copy_from_slice(&f32::NAN.to_le_bytes())).is_err()
+        );
+    }
+
+    #[test]
+    fn river_rejects_incompatible_accessors_before_reading() {
+        for key in ["TEXCOORD_0", "COLOR_0"] {
+            let missing = river_glb(|doc, _| {
+                let attrs = &mut doc["meshes"][1]["primitives"][0]["attributes"];
+                attrs.as_object_mut().unwrap().remove(key);
+            });
+            assert!(missing.is_err(), "missing {key}");
+        }
+        assert!(river_glb(|doc, _| doc["accessors"][1]["componentType"] = 5125.into()).is_err());
+        assert!(river_glb(|doc, _| doc["accessors"][1]["type"] = "SCALAR".into()).is_err());
+        assert!(
+            river_glb(|doc, _| doc["meshes"][1]["primitives"][0]["indices"] = 1.into()).is_err()
+        );
     }
 
     // Two primitives in one material batch, only the first has vertex colors.

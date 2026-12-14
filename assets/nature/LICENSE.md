@@ -9,7 +9,7 @@ The source models and textures listed below are available under [CC0 1.0 Univers
 | `grass.glb` | [Grass Medium 01](https://polyhaven.com/a/grass_medium_01) | Rob Tuytel and Rico Cilliers | Selected grass meshes and textures |
 | `stone.glb` | [Rock Moss Set 02](https://polyhaven.com/a/rock_moss_set_02) | Kless Gyzen | Selected rocks arranged into a cluster |
 | `stump.glb` | [Tree Stump 01](https://polyhaven.com/a/tree_stump_01) | Rob Tuytel | Stump mesh and textures |
-| `floor.glb` | [Forest Ground 04](https://polyhaven.com/a/forest_ground_04) | Rob Tuytel and Rico Cilliers | Ground textures on the Luma terrain mesh |
+| `floor.glb`, `riverbed.glb` | [Forest Ground 04](https://polyhaven.com/a/forest_ground_04) | Rob Tuytel and Rico Cilliers | Ground textures on the Luma terrain and riverbed meshes |
 | `pine.glb` | [Pine Bark](https://polyhaven.com/a/pine_bark) | Dimitrios Savva | Bark textures on the Luma pine mesh |
 | `pine.glb` | [Pine Tree 01](https://polyhaven.com/a/pine_tree_01) | Rob Tuytel and Rico Cilliers | Twig textures on the Luma pine mesh |
 

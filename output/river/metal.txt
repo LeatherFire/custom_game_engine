@@ -1,0 +1,41 @@
+Luma | Metal | Apple M3 Pro | 1920×1080
+Metal 1920×1080 · sabit kamera · 1/60 s adım · 32 ısınma + 32 kare
+Profil kapalı, kare başına GPU beklemeli çizim. Ayrı GPU geçiş süreleri örtüşebilir.
+Parlaklık farkı · x 590..1300 ve y 520..910 içinde standart sapma /255
+river · su kapalı · ortalama 23.340 ms · p95 24.385 ms
+  8 GPU örneğinde beklenen su geçişleri doğrulandı.
+river · su açık · ortalama 31.661 ms · p95 33.427 ms
+  Su yansıma geometrisi · 8/8 kare · tahmin 8.047 ms · ham 8.047 ms
+  Su yansıma ışığı · 8/8 kare · tahmin 5.877 ms · ham 7.806 ms
+  Su yüzeyi · 8/8 kare · tahmin 2.652 ms · ham 16.685 ms
+  8 GPU örneğinde beklenen su geçişleri doğrulandı.
+river · su açık eksi kapalı +8.321 ms · parlaklık farkı 40.234 · 32–64. kare farkı açık 14.234, kapalı 2.719
+slope · su kapalı · ortalama 20.293 ms · p95 22.358 ms
+  8 GPU örneğinde beklenen su geçişleri doğrulandı.
+slope · su açık · ortalama 22.735 ms · p95 24.013 ms
+  Su yüzeyi · 8/8 kare · tahmin 1.731 ms · ham 14.015 ms
+  8 GPU örneğinde beklenen su geçişleri doğrulandı.
+slope · su açık eksi kapalı +2.442 ms · parlaklık farkı 35.268 · 32–64. kare farkı açık 19.868, kapalı 0.783
+top · su kapalı · ortalama 18.508 ms · p95 19.530 ms
+  8 GPU örneğinde beklenen su geçişleri doğrulandı.
+top · su açık · ortalama 20.987 ms · p95 22.465 ms
+  Su yüzeyi · 8/8 kare · tahmin 1.811 ms · ham 12.864 ms
+  8 GPU örneğinde beklenen su geçişleri doğrulandı.
+top · su açık eksi kapalı +2.479 ms · parlaklık farkı 26.896 · 32–64. kare farkı açık 21.017, kapalı 5.388
+bank · su kapalı · ortalama 19.318 ms · p95 20.980 ms
+  8 GPU örneğinde beklenen su geçişleri doğrulandı.
+bank · su açık · ortalama 21.903 ms · p95 23.446 ms
+  Su yüzeyi · 8/8 kare · tahmin 1.731 ms · ham 15.015 ms
+  8 GPU örneğinde beklenen su geçişleri doğrulandı.
+bank · su açık eksi kapalı +2.585 ms · parlaklık farkı 34.108 · 32–64. kare farkı açık 22.780, kapalı 0.725
+away · su kapalı · ortalama 6.786 ms · p95 8.693 ms
+  8 GPU örneğinde beklenen su geçişleri doğrulandı.
+away · su açık · ortalama 7.703 ms · p95 10.133 ms
+  8 GPU örneğinde beklenen su geçişleri doğrulandı.
+away · su açık eksi kapalı +0.917 ms · parlaklık farkı 0.002 · 32–64. kare farkı açık 0.214, kapalı 0.214
+still-air · su kapalı · ortalama 15.545 ms · p95 17.538 ms
+  8 GPU örneğinde beklenen su geçişleri doğrulandı.
+still-air · su açık · ortalama 17.101 ms · p95 19.110 ms
+  Su yüzeyi · 8/8 kare · tahmin 1.626 ms · ham 11.405 ms
+  8 GPU örneğinde beklenen su geçişleri doğrulandı.
+still-air · su açık eksi kapalı +1.557 ms · parlaklık farkı 36.797 · 32–64. kare farkı açık 19.832, kapalı 0.775

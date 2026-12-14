@@ -19,6 +19,7 @@ pub(crate) mod lake_ranges;
 pub(crate) mod lake_view;
 pub(crate) mod occlusion;
 mod receivers;
+pub(crate) mod river;
 mod terrain;
 mod tree_batches;
 pub(crate) mod tree_ranges;
@@ -42,6 +43,9 @@ pub(crate) struct Frame {
     weather: Vec4,
     lake: Vec4,
     lake_axes: Vec4,
+    river: Vec4,
+    river_extent: Vec4,
+    river_banks: [Vec4; 8],
 }
 #[repr(C)]
 #[derive(Clone, Copy, Pod, Zeroable)]
@@ -586,19 +590,22 @@ impl Renderer {
         let mut glossy = false;
         let mut lake = None;
         let mut lake_object = None;
+        let mut river_object = None;
         for (_, o) in scene.world.query_mut::<&Object>() {
             reset |= assets.prepare(&o.shape, device, queue, &self.pipes, self.strict_assets)?;
-            if let Some(marker) = assets
-                .meshes
-                .get(&o.shape)
-                .and_then(|g| g.first())
-                .and_then(|m| m.lake.as_deref())
-            {
-                if lake.is_some() {
-                    return Err("Only one lake per scene is supported".into());
+            if let Some(mesh) = assets.meshes.get(&o.shape).and_then(|g| g.first()) {
+                if (mesh.lake.is_some() || mesh.river.is_some())
+                    && (lake.is_some() || river_object.is_some())
+                {
+                    return Err("Only one water surface per scene is supported".into());
                 }
-                lake = Some(lake::Lake::new(o.transform * *marker)?);
-                lake_object = Some((&o.shape, o.transform));
+                if let Some(marker) = mesh.lake.as_deref() {
+                    lake = Some(lake::Lake::new(o.transform * *marker)?);
+                    lake_object = Some((&o.shape, o.transform));
+                }
+                if mesh.river.is_some() {
+                    river_object = Some((&o.shape, o.transform));
+                }
             }
             if self.local_reflections
                 && o.shape == Shape::Sphere
@@ -620,7 +627,17 @@ impl Renderer {
                 }
             }
         }
-        if let Some(lake) = lake {
+        let river = river_object.and_then(|(shape, model)| {
+            Some((assets.meshes.get(shape)?.first()?.river.as_deref()?, model))
+        });
+        if let Some((surface, model)) = river {
+            lake = surface.pool(model)?;
+            scene.camera.eye.y = scene
+                .camera
+                .eye
+                .y
+                .max(surface.eye_floor(model, scene.camera.eye));
+        } else if let Some(lake) = lake {
             // Above-water orbit only. Apply even in dry comparison captures.
             scene.camera.eye.y = scene.camera.eye.y.max(lake.center.y + 0.18);
         } else {
@@ -639,8 +656,10 @@ impl Renderer {
         let (width, height) = (self.width as f32, self.height as f32);
         let sample = self.frame % 16 + 1;
         let clip = jittered_clip(camera, width, height, sample);
+        let river_visible =
+            self.water && river.is_some_and(|(surface, model)| surface.visible(clip * model));
         let mirrored = lake
-            .filter(|s| self.water && s.visible(clip))
+            .filter(|s| self.water && (river.is_none() || river_visible) && s.visible(clip))
             .map(|s| s.mirror());
         let mirror_view = if let Some(surface) = lake
             && mirrored.is_some()
@@ -656,7 +675,7 @@ impl Renderer {
                 camera,
                 clip,
                 [self.width, self.height],
-                self.wind,
+                self.wind || river.is_some(),
             )
         } else {
             lake_view::View::full(self.width, self.height)
@@ -671,7 +690,7 @@ impl Renderer {
                 [0; 4]
             };
         }
-        if mirrored.is_some() && self.lake_capture.is_none() {
+        if (mirrored.is_some() || river_visible) && self.lake_capture.is_none() {
             self.lake_capture = Some(lake::Capture::new(device, &self.pipes, &self.hdr));
         }
         // Both projections use this frame's sample. Their difference records
@@ -723,16 +742,34 @@ impl Renderer {
             ground: Vec4::new(0.16, 0.14, 0.12, -10000.),
             grid: crate::probes::origin(camera.focus, self.probe_gi),
             reflection: Vec4::ZERO,
-            lake: lake.map_or(Vec4::ZERO, |s| {
-                s.center.extend(if !self.water {
-                    -2.
-                } else if !self.wind {
-                    -1.
-                } else {
-                    self.clouds.seconds as f32
-                })
+            river: river.map_or(Vec4::ZERO, |(s, m)| {
+                s.profile(m, mirrored.is_some() && sw > 0)
             }),
-            lake_axes: lake.map_or(Vec4::ZERO, |s| s.axes),
+            river_extent: river.map_or(Vec4::ZERO, |(s, _)| s.extent),
+            river_banks: river.map_or([Vec4::ZERO; 8], |(s, _)| s.banks),
+            lake: if let Some((_, model)) = river {
+                // The river current continues when foliage wind is disabled.
+                model.w_axis.truncate().extend(if self.water {
+                    self.clouds.seconds as f32
+                } else {
+                    -2.
+                })
+            } else {
+                lake.map_or(Vec4::ZERO, |s| {
+                    s.center.extend(if !self.water {
+                        -2.
+                    } else if !self.wind {
+                        -1.
+                    } else {
+                        self.clouds.seconds as f32
+                    })
+                })
+            },
+            lake_axes: if let Some((_, m)) = river {
+                Vec4::new(m.x_axis.x, m.x_axis.z, m.z_axis.x, m.z_axis.z)
+            } else {
+                lake.map_or(Vec4::ZERO, |s| s.axes)
+            },
             weather: Vec4::new(
                 camera.focus.x,
                 camera.focus.z,
@@ -1453,8 +1490,11 @@ impl Renderer {
             }
             self.reflections.filter(&mut encoder, &mut timings);
         }
-        let water = self.lake_capture.as_ref().zip(mirrored).filter(|_| sw > 0);
-        if let Some((lake, mirror)) = water {
+        let water = self
+            .lake_capture
+            .as_ref()
+            .filter(|_| river_visible || (mirrored.is_some() && sw > 0));
+        if let Some((lake, mirror)) = water.zip(mirrored).filter(|_| sw > 0) {
             // World reflection preserves projection jitter and reverses winding.
             // Its own frustum may include trees hidden from the main camera.
             let reflected = Frame {
@@ -1615,7 +1655,7 @@ impl Renderer {
                 if translucent.is_empty() && water.is_none() {
                     return;
                 }
-                if let Some((lake, _)) = water {
+                if let Some(lake) = water {
                     encoder.copy_texture_to_texture(
                         lit.texture().as_image_copy(),
                         self.hdr.texture().as_image_copy(),
@@ -1629,11 +1669,19 @@ impl Renderer {
                         true,
                         timings.render(Stage::LakeSurface),
                     );
-                    rp.set_pipeline(&self.pipes.lake);
+                    rp.set_pipeline(if river_visible {
+                        &self.pipes.river
+                    } else {
+                        &self.pipes.lake
+                    });
                     rp.set_bind_group(0, &views[0].1, &[]);
                     rp.set_bind_group(1, &lake.images, &[]);
                     rp.set_bind_group(2, &self.env, &[]);
-                    rp.draw(0..6, 0..1);
+                    if let Some((surface, _)) = river {
+                        surface.draw(&mut rp);
+                    } else {
+                        rp.draw(0..6, 0..1);
+                    }
                 }
                 // Screen lighting has consumed HDR. Reuse it as a read-only
                 // snapshot, with linear view depth in alpha, including water.

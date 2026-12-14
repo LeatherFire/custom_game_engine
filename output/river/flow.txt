@@ -1,0 +1,13 @@
+{
+  still: 13089,
+  swift: 15051,
+  turned: 8737,
+  covered: 11124,
+  spray: 8181,
+  peaks: 16379,
+  shore: 1768,
+  water: 27495,
+  forward: 33879,
+  against: 177,
+  calmSpeed: 0.27947316091727714
+}

@@ -38,6 +38,17 @@
 
 Bu çözüm mevcut görünürlük, rüzgâr sınırları ve malzeme kodunu genişletir. Ayrı bir derinlik ön geçişi, önceki kareden görünürlük tahmini veya yeni bir kütüphane gerekmez. Kuru zeminin arkasında kaldığı kanıtlanamayan nesneler, aralıkların ortasındaki su altı üçgenleri ve dikdörtgen içinde kalıp örneklenmeyen pikseller hâlâ işlenebilir.
 
+## Orman Nehri
+
+[W03 kararı](roadmap/RIVER.md) ile sabit engelli nehir için akış haritası seçildi. TypeScript [sahnede](game/river.ts) mevcut model yükleme komutunu kullanır. Nehir için her karede yeni veri gönderilmez.
+
+1. [Üretici](scripts/river-land.mjs) 12,5 cm aralıklı örneklerde kıyıyı ve suyun üstüne çıkan kaya üçgenlerini işaretler. Akım fonksiyonunun gradyanına dik yönü alır. Hızı eğim ve daralma belirler. Köpük kaynakları akış yönünde zayıflayarak yayılır. Yatak, kayalar ve akış aynı yerel koordinatları paylaşır. Yüzeyin 62.893 köşesinde hız ve maskeler saklanır.
+2. [GLB okuyucu](src/mesh.rs) model koordinatlarındaki düğümü `LUMA_river` uzantısıyla tanır. `rise` ve `run` pozitif uzunluklardır. Yükseklik `rise * smoothstep(0, 1, -z / run)` ile uyumlu olmalıdır. `TEXCOORD_0` işaretli iki kayan nokta değeriyle X ve Z hızlarını m/s cinsinden taşır. `COLOR_0` kırmızıda köpük, yeşilde dalga şiddeti, mavide kıyı payı taşır. Su üçgenleri opak geometri, GI ve gölge listelerine girmez. Model dikey eksen çevresinde dönebilir, taşınabilir ve pozitif ölçeklenebilir. Sahne başına tek su yüzeyi desteklenir.
+3. [Çizici](src/renderer/river.rs) su şeridini üçgen gruplarıyla görünürlük testinden geçirir. Kıyı ıslaklığı ve sığ su ışığı için yatay sınırları 16 dilimde tutar. Sınırlar tutucudur. Su seviyesi her noktada yerel Z ile hesaplanır. Kamera yüksekliğinde aynı profil korunur.
+4. [Su gölgelendiricisi](src/shaders/river.wgsl) iki zaman fazını harmanlar. Dalga ve köpük deseni hız alanı boyunca taşınırken gerilme birikmez. Eğimin yansıması su öncesi HDR ve derinlik görüntüsünde aranır. Bulunmayan ışınlar çevreye döner. Düzlükte ilk 2,6 m boyunca göl aynasına geçilir. Eğim tek başına görünüyorsa ayna çizilmez. Tüm şerit kadraj dışındaysa yüzey de çizilmez. Kırılma ve Fresnel hesabı [gölle](src/shaders/lake.wgsl) ortaktır.
+
+[Ölçümler, görüntüler ve sınırlamalar](output/river/README.md)
+
 ## Native sahne paneli
 
 [Editör](src/editor/mod.rs) yalnız macOS ve `editor` özelliği birlikte seçildiğinde derlenir. [Mac paketleyicisi](scripts/package-macos.mjs) uygulama adı, paket kimliği ve [lisans bildirimlerini](scripts/mac/Editor-Licenses.txt) oyuncudan ayırır. [Panel](src/editor/panel.rs) kendi önizleme JPEG’lerini içerir. Bunlar örnek sahnelerin sabit görüntüleridir. Kısayollar ve düğmeler aynı motor durumunu okur. Girdi panelde başlarsa kameraya gitmez. Kamera komutu sahnedeki son yazılmış pozu geri çağırır ve gerekiyorsa geçmişi sıfırlar. Script, oyun nesneleri ve hava saati korunur.
@@ -316,4 +327,4 @@ Güncel öncelikler, tamamlanma koşulları ve dış bağımlılıklar [yol hari
 
 Sabit yüzey listesinin ilk oluşturma maliyetini ve sonraki karelerdeki kazancı ayrı ölçün. [1080p orman turlarını](output/quality-check.txt) aynı güç koşullarında, arka plan yükünü kaydederek M3 Pro ve M1 üzerinde tekrarlayın. [Hareket testini](examples/motion_check.rs) eğik çizgiler ve saydam yüzeylerle genişletin. Işığın değişim hızını ve ilk yükleme sırasında kalan duraklamaları değerlendirin.
 
-MVP sonrasında suya ayrı bir geliştirme aşaması ayrılacak. Göl yüzeyindeki küçük dalgalar ve kıyı sığlığı, nehirde yönlü akıntı ve engeller, deniz ve okyanusta değişen ölçeklerde dalgalar ve köpük ayrı örnek sahnelerde ele alınacak. Avludaki sabit havuz geometrisi bu çalışmayı kapsamıyor. Arazi, açık dünya akışı, fizik, animasyon ve ses ayrı aşamalardır. Ana kütüphane, TS API, mimari, GI, gölge tekniği veya kapsam değişiminden önce seçenekleri ve öneriyi proje sahibiyle değerlendirin.
+MVP sonrasında göl ve nehir ayrı örnek sahnelerde çalışıyor. Deniz ve okyanusta değişen ölçeklerde dalgaları ve köpüğü ayrıca ele alacağız. Avludaki sabit havuz geometrisi bu çalışmayı kapsamıyor. Arazi, açık dünya akışı, fizik, animasyon ve ses ayrı aşamalardır. Ana kütüphane, TS API, mimari, GI, gölge tekniği veya kapsam değişiminden önce seçenekleri ve öneriyi proje sahibiyle değerlendirin.
