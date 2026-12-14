@@ -1,11 +1,11 @@
-@group(2) @binding(7) var clouds:texture_2d<f32>;
-// Build a camera-independent surface cache. Project each triangle along all
-// three axes, so hidden and back-facing geometry can also intercept rays.
-@group(2) @binding(0) var<storage,read_write> surfaces:array<atomic<u32>>;
-@group(2) @binding(1) var cascades:texture_depth_2d_array;
-@group(2) @binding(2) var shadow_filter:sampler_comparison;
-@group(2) @binding(3) var linear_sampler:sampler;
-@group(2) @binding(4) var panorama:texture_2d<f32>;
+// Capture all three projections, including hidden and back-facing surfaces.
+struct SampleList {
+    count:atomic<u32>,
+    overflow:atomic<u32>,
+    entries:array<StoredSample>,
+};
+fn store3(v:vec3f)->array<f32,3> { return array<f32,3>(v.x,v.y,v.z); }
+@group(3) @binding(0) var<storage,read_write> recorded:SampleList;
 
 struct Projection {
     @builtin(position) position:vec4f,
@@ -27,7 +27,7 @@ struct Projection {
     return Projection(vec4f(uv*2.-1.,.5,1.),p,n,v.uv,index/3u,v.color);
 }
 
-@fragment fn cache_surface(v:Projection) -> @location(0) f32 {
+fn surface_input(v:Projection) -> SurfaceSample {
     let base=base_color(v.uv,v.color);
     let dx=dpdx(v.uv);
     let dy=dpdy(v.uv);
@@ -43,33 +43,27 @@ struct Projection {
         emission*=textureSampleGrad(emissive_tex,textures,v.uv,dx,dy).rgb;
     }
     let n=normalize(v.normal);
-    let cos_l=dot(n,frame.sunlight.xyz);
     let thin=mat.pbr.w>.5 && mat.pbr.z>=0.;
-    let nl=select(max(0.,cos_l),abs(cos_l)*.65,thin);
-    let point=v.world+select(n,-n,thin && cos_l<0.)*.012;
-    var q=(frame.shadows[0]*vec4f(point,1.)).xyz;
-    var level=0;
-    if max(abs(q.x),abs(q.y))>.96 {
-        q=(frame.shadows[1]*vec4f(point,1.)).xyz;
-        level=1;
+    let diffuse=base.rgb*objects[v.instance].tint.rgb*(1.-metal);
+    return SurfaceSample(v.world,cell_index(vec3u(cell)),n,u32(thin),diffuse,emission);
+}
+
+@fragment fn cache_surface(v:Projection) -> @location(0) f32 {
+    light_sample(surface_input(v));
+    return 0.;
+}
+
+@fragment fn record_surface(v:Projection) -> @location(0) f32 {
+    let sample=surface_input(v);
+    let capacity=arrayLength(&recorded.entries);
+    let index=atomicAdd(&recorded.count,1u);
+    if index<capacity {
+        recorded.entries[index]=StoredSample(store3(sample.world),store3(sample.normal),
+            store3(sample.diffuse),store3(sample.emission),sample.cell|(sample.thin<<31u));
+    } else if index==capacity {
+        atomicStore(&recorded.overflow,1u);
     }
-    let vis=textureSampleCompareLevel(cascades,shadow_filter,q.xy*vec2f(.5,-.5)+.5,level,q.z-.00003);
-    let lit=solar_flux(frame.sunlight)*(nl*vis/PI)*cloud_sun(v.world);
-    let sky_uv=vec2f(atan2(n.x,n.z+.0000001)/(2.*PI)+frame.panorama.x,.5-asin(clamp(n.y,-1.,1.))/PI);
-    var fill=textureSampleLevel(panorama,linear_sampler,sky_uv,7.).rgb*(.43*smoothstep(-.10,.33,frame.sunlight.y)*frame.sunlight.w);
-    if frame.panorama.w>0. {
-        let incoming=probe_light(v.world,n);
-        let weight=field_weight(v.world);
-        fill=fill*mix(1.,incoming.a,weight)+.74*weight*incoming.rgb;
-    }
-    let outgoing=emission+base.rgb*objects[v.instance].tint.rgb*(1.-metal)*(lit+fill);
-    // RGB uses a square-root encoding. Store the dominant face for back-hit
-    // rejection, plus a brightness rank to resolve collisions deterministically.
-    let a=abs(n);
-    let axis=select(select(2u,1u,a.y>a.z),0u,a.x>=max(a.y,a.z));
-    let face=select(1u+axis*2u+u32(n[axis]<0.),7u,thin);
-    let rgb=pack4x8unorm(vec4f(sqrt(clamp(outgoing*.25,vec3f(0.),vec3f(1.))),0.));
-    let rank=u32(31.*sqrt(saturate(dot(outgoing,vec3f(.21,.72,.07))*.5)));
-    atomicMax(&surfaces[cell_index(vec3u(cell))],rgb|(face<<24u)|(rank<<27u));
+    // The current frame always gets full lighting, even on overflow.
+    light_sample(sample);
     return 0.;
 }

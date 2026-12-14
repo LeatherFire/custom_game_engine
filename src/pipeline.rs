@@ -150,7 +150,7 @@ impl Pipelines {
             device,
             "View and instance buffer",
             &[
-                (S::VERTEX_FRAGMENT, uniform),
+                (S::VERTEX_FRAGMENT | S::COMPUTE, uniform),
                 (
                     S::VERTEX_FRAGMENT,
                     B::Buffer {

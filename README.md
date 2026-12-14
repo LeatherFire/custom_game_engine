@@ -294,6 +294,19 @@ Aşağıdaki başlangıç ölçümleri Reversed-Z ve ilk kamera düzeltmeleri ek
 
 ### Performans ve platform karşılaştırması
 
+#### Ormanda hareketli güneş
+
+Geometri sabitse motor bir yaprağın konumunu, yönünü ve rengini saklayıp ışığı yeniden hesaplayabilir. Bu sayede güneş ve bulutlar hareket ederken yoğun sahnelerde aynı üçgenlerin dolaylı ışık için tekrar çizilmesi önlenir. İlk kayıt süre ve en çok 64 MiB ek bellek gerektirir. Bir nesne değişince veya liste sığmadığında motor tam çizime döner. TypeScript tarafında ayar gerekmez.
+
+[Kısa Metal ve WebGPU kontrolünde](output/gi-reuse-check.txt) sekiz Metal karesi karşılaştırıldı. Kayıtlı yüzeylerden hesaplanan ışıkla tam çizim arasındaki en büyük kare ortalaması 255 üzerinden 0,000723 renk farkıydı. Düşük pil ve değişken arka plan yükü nedeniyle yeni bir 1080p performans sonucu verilmedi.
+
+```sh
+npm run build
+cargo test --locked --release --lib retained_forest -- --ignored --nocapture
+```
+
+#### Yüzeyleri yeniden kullanmadan önceki ölçümler
+
 [14 Aralık deneyi](output/quality-check.txt) önceki sürümle (`fa6214a`) gereksiz gölge ve yansıma hesaplarını atlayan sürümü karşılaştırır. M3 Pro'da dört tur ortalaması, 1080p ve aynı kalite ayarlarıyla ölçüldü.
 
 | Sahne | Önce | Sonra |

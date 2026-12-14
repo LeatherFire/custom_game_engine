@@ -447,6 +447,8 @@ impl Renderer {
                     || self.captured_sun.distance(sunlight) > 0.018);
         let second_bounce = self.probe_gi && !redraw_shadows && self.probes.second_bounce();
         let capture_gi = self.probe_gi && (geometry_changed || relight || second_bounce);
+        self.probes.begin_frame(device, geometry_changed);
+        let reuse_samples = capture_gi && self.probes.can_relight();
         // Reuse the previous field during small sun movements. Geometry
         // changes and lighting cuts must rebuild from the current surfaces.
         let reuse = !geometry_changed && sunlight.distance(self.captured_sun) < 0.1;
@@ -552,7 +554,7 @@ impl Renderer {
         for (i, list) in lists.iter_mut().enumerate() {
             let vp = match i {
                 0 => clip,
-                VIEW_COUNT if !capture_gi => continue,
+                VIEW_COUNT if !capture_gi || reuse_samples => continue,
                 VIEW_COUNT => crate::probes::bounds(frame.grid),
                 FIRST_FACE.. if !capture_reflections || !geometry_changed => break,
                 FIRST_FACE.. => cube_views[i - FIRST_FACE],
@@ -640,11 +642,30 @@ impl Renderer {
             }
         }
         self.fog.draw(queue, &mut encoder, &frame);
+        let mut receipt = None;
         if self.probe_gi {
             if capture_gi {
                 self.captured_sun = sunlight;
-                let mut rp = self.probes.capture(&mut encoder, &views[0].1);
-                draw(&mut rp, &lists[VIEW_COUNT], 3);
+                if reuse_samples {
+                    self.probes.relight(&mut encoder, &views[0].1);
+                } else {
+                    let batches = &lists[VIEW_COUNT];
+                    if !geometry_changed {
+                        let triangles = batches
+                            .iter()
+                            .map(|(mesh, range)| u64::from(mesh.count / 3) * range.len() as u64)
+                            .sum();
+                        receipt = self.probes.record(device, triangles);
+                    }
+                    let mut rp = self
+                        .probes
+                        .capture(&mut encoder, &views[0].1, receipt.as_ref());
+                    draw(&mut rp, batches, 3);
+                    drop(rp);
+                    if let Some(readback) = &receipt {
+                        readback.copy(&mut encoder);
+                    }
+                }
             }
             self.probes.update(
                 &mut encoder,
@@ -793,6 +814,9 @@ impl Renderer {
             },
         );
         queue.submit([encoder.finish()]);
+        if let Some(readback) = receipt {
+            readback.after_submit();
+        }
         self.frame = self.frame.wrapping_add(1);
         self.prev = camera;
         scene.reset = false;
@@ -915,3 +939,6 @@ mod tests {
         }
     }
 }
+
+#[cfg(all(test, target_os = "macos"))]
+mod relight_test;

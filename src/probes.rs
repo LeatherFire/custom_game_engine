@@ -1,22 +1,33 @@
 //! Diffuse probe field for Metal and browser WebGPU. The ray pass traverses
 //! a rasterized scene cache, so it needs no native ray tracing extensions.
+mod samples;
 use crate::pipeline::{HDR, Pipelines, bind, pass};
 use glam::{Mat4, Vec3, Vec4};
 use wgpu::{BindingResource as R, *};
 
+macro_rules! surface_shader {
+    ($path:literal) => {
+        concat!(
+            include_str!("shaders/frame.wgsl"),
+            "\n",
+            include_str!("shaders/probe_grid.wgsl"),
+            "\n",
+            include_str!("shaders/probe_sample.wgsl"),
+            "\n",
+            include_str!("shaders/cloud_sample.wgsl"),
+            "\n",
+            include_str!("shaders/probe_lighting.wgsl"),
+            "\n",
+            include_str!($path)
+        )
+    };
+}
 const SURFACES: &str = concat!(
-    include_str!("shaders/frame.wgsl"),
-    "\n",
     include_str!("shaders/geometry.wgsl"),
     "\n",
-    include_str!("shaders/probe_grid.wgsl"),
-    "\n",
-    include_str!("shaders/probe_sample.wgsl"),
-    "\n",
-    include_str!("shaders/cloud_sample.wgsl"),
-    "\n",
-    include_str!("shaders/probe_surface.wgsl")
+    surface_shader!("shaders/probe_surface.wgsl")
 );
+const RELIGHT: &str = surface_shader!("shaders/probe_relight.wgsl");
 const TRACE: &str = concat!(
     include_str!("shaders/probe_grid.wgsl"),
     "\n",
@@ -33,6 +44,9 @@ pub struct Probes {
     pub irradiance: TextureView,
     pub distances: TextureView,
     raster: RenderPipeline,
+    record: RenderPipeline,
+    samples: samples::Samples,
+    relight: ComputePipeline,
     raster_bindings: BindGroup,
     cells: Buffer,
     dummy: TextureView,
@@ -190,8 +204,9 @@ impl Probes {
             ],
         );
         use BindingType as B;
+        let stages = ShaderStages::FRAGMENT | ShaderStages::COMPUTE;
         let image = (
-            ShaderStages::FRAGMENT,
+            stages,
             B::Texture {
                 sample_type: TextureSampleType::Float { filterable: true },
                 view_dimension: TextureViewDimension::D2,
@@ -203,7 +218,7 @@ impl Probes {
             "GI capture resources",
             &[
                 (
-                    ShaderStages::FRAGMENT,
+                    stages,
                     B::Buffer {
                         ty: BufferBindingType::Storage { read_only: false },
                         has_dynamic_offset: false,
@@ -211,21 +226,15 @@ impl Probes {
                     },
                 ),
                 (
-                    ShaderStages::FRAGMENT,
+                    stages,
                     B::Texture {
                         sample_type: TextureSampleType::Depth,
                         view_dimension: TextureViewDimension::D2Array,
                         multisampled: false,
                     },
                 ),
-                (
-                    ShaderStages::FRAGMENT,
-                    B::Sampler(SamplerBindingType::Comparison),
-                ),
-                (
-                    ShaderStages::FRAGMENT,
-                    B::Sampler(SamplerBindingType::Filtering),
-                ),
+                (stages, B::Sampler(SamplerBindingType::Comparison)),
+                (stages, B::Sampler(SamplerBindingType::Filtering)),
                 image,
                 image,
                 image,
@@ -246,12 +255,21 @@ impl Probes {
                 R::TextureView(clouds),
             ],
         );
-        let module = shader("GI capture", SURFACES);
-        let pipeline_layout = device.create_pipeline_layout(&PipelineLayoutDescriptor {
-            label: Some("GI capture layout"),
-            bind_group_layouts: &[&pipes.frame, &pipes.materials, &layout],
+        let samples = samples::Samples::new(device);
+        let relight_layout = device.create_pipeline_layout(&PipelineLayoutDescriptor {
+            label: Some("GI relight layout"),
+            bind_group_layouts: &[&pipes.frame, &samples.layout, &layout],
             push_constant_ranges: &[],
         });
+        let relight = device.create_compute_pipeline(&ComputePipelineDescriptor {
+            label: Some("Relight retained GI samples"),
+            layout: Some(&relight_layout),
+            module: &shader("GI relight", RELIGHT),
+            entry_point: Some("relight"),
+            compilation_options: Default::default(),
+            cache: None,
+        });
+        let module = shader("GI capture", SURFACES);
         // The pass only needs raster coverage. WebGPU requires an attachment.
         let dummy = device
             .create_texture(&TextureDescriptor {
@@ -269,32 +287,45 @@ impl Probes {
                 view_formats: &[],
             })
             .create_view(&Default::default());
-        let raster = device.create_render_pipeline(&RenderPipelineDescriptor {
-            label: Some("GI three-axis surface capture"),
-            layout: Some(&pipeline_layout),
-            vertex: VertexState {
-                module: &module,
-                entry_point: Some("project_surface"),
-                buffers: &[crate::pipeline::mesh_layout()],
-                compilation_options: Default::default(),
-            },
-            primitive: PrimitiveState::default(),
-            depth_stencil: None,
-            multisample: Default::default(),
-            fragment: Some(FragmentState {
-                module: &module,
-                entry_point: Some("cache_surface"),
-                targets: &[Some(TextureFormat::R8Unorm.into())],
-                compilation_options: Default::default(),
-            }),
-            multiview: None,
-            cache: None,
-        });
+        let make_raster = |entry, groups: &[&BindGroupLayout]| {
+            let pipeline_layout = device.create_pipeline_layout(&PipelineLayoutDescriptor {
+                label: Some("GI capture layout"),
+                bind_group_layouts: groups,
+                push_constant_ranges: &[],
+            });
+            device.create_render_pipeline(&RenderPipelineDescriptor {
+                label: Some(entry),
+                layout: Some(&pipeline_layout),
+                vertex: VertexState {
+                    module: &module,
+                    entry_point: Some("project_surface"),
+                    buffers: &[crate::pipeline::mesh_layout()],
+                    compilation_options: Default::default(),
+                },
+                primitive: PrimitiveState::default(),
+                depth_stencil: None,
+                multisample: Default::default(),
+                fragment: Some(FragmentState {
+                    module: &module,
+                    entry_point: Some(entry),
+                    targets: &[Some(TextureFormat::R8Unorm.into())],
+                    compilation_options: Default::default(),
+                }),
+                multiview: None,
+                cache: None,
+            })
+        };
+        let groups = [&pipes.frame, &pipes.materials, &layout, &samples.layout];
+        let raster = make_raster("cache_surface", &groups[..3]);
+        let record = make_raster("record_surface", &groups);
         Self {
             irradiance,
             distances,
             raster,
+            record,
             raster_bindings,
+            samples,
+            relight,
             cells,
             dummy,
             trace,
@@ -312,14 +343,46 @@ impl Probes {
     pub fn second_bounce(&self) -> bool {
         self.schedule.age == STRIDE
     }
+    pub fn begin_frame(&mut self, device: &Device, changed: bool) {
+        self.samples.begin_frame(device, changed);
+    }
+
+    pub fn can_relight(&self) -> bool {
+        self.samples.ready().is_some()
+    }
+
+    pub fn relight(&self, encoder: &mut CommandEncoder, frame: &BindGroup) {
+        let (group, count) = self.samples.ready().expect("validated sample list");
+        encoder.clear_buffer(&self.cells, 0, None);
+        let mut pass = encoder.begin_compute_pass(&ComputePassDescriptor {
+            label: Some("Relight GI surfaces"),
+            timestamp_writes: None,
+        });
+        pass.set_pipeline(&self.relight);
+        pass.set_bind_group(0, frame, &[]);
+        pass.set_bind_group(1, group, &[]);
+        pass.set_bind_group(2, &self.raster_bindings, &[]);
+        pass.dispatch_workgroups(count.div_ceil(64), 1, 1);
+    }
+
+    pub fn record(&mut self, device: &Device, triangles: u64) -> Option<samples::Receipt> {
+        self.samples.record(device, triangles)
+    }
+
     pub fn capture<'a>(
         &'a self,
         encoder: &'a mut CommandEncoder,
         frame: &BindGroup,
+        recording: Option<&samples::Receipt>,
     ) -> RenderPass<'a> {
         encoder.clear_buffer(&self.cells, 0, None);
         let mut rp = pass(encoder, "Capture GI surfaces", &[&self.dummy], None, false);
-        rp.set_pipeline(&self.raster);
+        if let Some(list) = recording {
+            rp.set_pipeline(&self.record);
+            rp.set_bind_group(3, &list.group, &[]);
+        } else {
+            rp.set_pipeline(&self.raster);
+        }
         rp.set_bind_group(0, frame, &[]);
         rp.set_bind_group(2, &self.raster_bindings, &[]);
         rp
@@ -364,7 +427,7 @@ mod tests {
     }
     #[test]
     fn probe_shaders_fit_baseline() {
-        for source in [SURFACES, TRACE] {
+        for source in [SURFACES, RELIGHT, TRACE] {
             let module = naga::front::wgsl::parse_str(source)
                 .unwrap_or_else(|e| panic!("{}", e.emit_to_string(source)));
             naga::valid::Validator::new(

@@ -1,0 +1,41 @@
+Luma · 14 Aralık 2026 · Sabit yüzeylerle hareketli güneş kontrolü
+
+Apple M3 Pro, Metal, release, 320 × 180. Pil %14–15, adaptör bağlı.
+Arka plan yükü denetlenmedi. Bu kısa testin amacı görüntü doğrulaması.
+1080p performansını veya pilin ölçümlere etkisini buradan çıkaramayız.
+
+npm run build
+cargo test --locked --release --lib retained_forest -- --ignored --nocapture
+
+İki geçişte aynı orman sahnesi ve kamera kullanılır. Güneş her adımda
+0,034 radyan döner. Bu, her karede yüzey ışığını yenilemeye yetecek
+kadar hızlıdır. Normal 180 karelik turda ışık daha yavaş değişir.
+
+İlk geçişte her karede tam çizim yapılır. İkincide ilk dört sabit
+geometri karesinden sonra saklanan yüzeyler kullanılır. 5–12. kareler
+karşılaştırılır. Her ölçümde CPU, GPU'yu bekler. Ekrana sunum ve
+görüntünün geri okunması süreye dahil edilmez.
+
+                                  Tam çizim    İlk kayıt karesi    Yeniden kullanım
+İlk kısa deneme, ms                  24,511            42,951                15,787
+Sekiz görüntü çiftli kontrol, ms     51,862            50,550                15,723
+
+İlk kayıt sütunu o karenin toplam süresidir. Diğer sütunlar sekiz
+karenin ortalamasıdır. İlk denemede yalnız son görüntü geri okundu.
+İkinci denemede karşılaştırılan sekiz karenin her biri ayrı okundu.
+Ölçüm sırası ve yük değişimleri nedeniyle hızlanma oranı verilmedi.
+
+İkinci denemede en yüksek kare ortalaması 0,000723/255 mutlak sRGB
+farkıydı. Test sınırı 0,02/255. Sonradan küp eklenince motor eski
+listeyi bıraktı. Ormanın Metal kaydında 1.192.512 örnek gözlendi.
+Kayıtlı veri yaklaşık 59,14 MiB, ayrılan liste en çok 64 MiB.
+
+WebGPU · Chrome · 480 × 270
+Yalnız deneme sekmesinde oyun komutlarına aynı hızda güneş hareketi
+eklendi. Model yüklenirken geçen kareler dahil, 14 tam yüzey geçişi
+ve 22 yeniden aydınlatma geçişi gözlendi. Konsol hatası veya uyarısı
+yoktu. Bu kontrol tarayıcının yeni yolu kullandığını doğrular.
+
+Sonraki performans ölçümünde sabit güç ve benzer arka plan yüküyle
+1080p turlarını iki sırada da çalıştırın. İlk kayıt süresini ayrıca
+raporlayın. Fiziksel M1 üzerinde henüz ölçüm yapılmadı.
