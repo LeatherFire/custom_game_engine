@@ -37,6 +37,9 @@ pub const VIEW_COUNT: usize = 5; // camera, three sun cascades and the AO view
 
 const COMMON: &str = include_str!("shaders/frame.wgsl");
 const GEOMETRY: &str = include_str!("shaders/geometry.wgsl");
+const TREES: &str = include_str!("shaders/impostor.wgsl");
+pub const TREE_MAPS: [TextureFormat; 3] =
+    [BASE, TextureFormat::Rgba8Unorm, TextureFormat::Rgba8Unorm];
 const SKY: &str = include_str!("shaders/sky.wgsl");
 const LIGHT: &str = concat!(
     include_str!("shaders/probe_grid.wgsl"),
@@ -66,6 +69,11 @@ pub struct Pipelines {
     pub masked: RenderPipeline,
     pub leaf: RenderPipeline,
     pub leaf_shadow: RenderPipeline,
+    pub tree_bake: RenderPipeline,
+    pub tree_mips: RenderPipeline,
+    pub tree_fade: RenderPipeline,
+    pub tree_draw: RenderPipeline,
+    pub tree_layout: BindGroupLayout,
     pub transparent: RenderPipeline,
     pub glass: RenderPipeline,
     pub exits: RenderPipeline,
@@ -168,6 +176,12 @@ impl Pipelines {
                 float,
             ],
         );
+        // The atlas reuses bindings 0..4 from the geometry shader.
+        let tree_layout = layout(
+            device,
+            "Tree impostor atlas",
+            &[(S::VERTEX_FRAGMENT, uniform), sampler, float, float, float],
+        );
         let shadow_material = layout(
             device,
             "Shadow alpha only",
@@ -246,7 +260,7 @@ impl Pipelines {
                 })
                 .collect::<Vec<_>>();
             let vertices = match vs {
-                "fullscreen" => &[][..],
+                "fullscreen" | "tree_vertex" => &[][..],
                 "depth_vertex" => Inputs::Position.layouts(),
                 "shadow_vertex" | "leaf_shadow_vertex" => Inputs::Mask.layouts(),
                 _ => Inputs::Surface.layouts(),
@@ -336,6 +350,52 @@ impl Pipelines {
         let opaque = surface("Material pass", "geometry");
         let masked = surface("Alpha-tested material pass", "masked_geometry");
         let leaf = surface("Leaf material pass", "leaf_geometry");
+        let tree_pass =
+            |label, group: &BindGroupLayout, vs, fs, formats: &[TextureFormat], depth| {
+                make(
+                    label,
+                    &[COMMON, GEOMETRY, TREES],
+                    &[&frame, group],
+                    vs,
+                    Some(fs),
+                    formats,
+                    depth,
+                    false,
+                )
+            };
+        let tree_bake = tree_pass(
+            "Tree atlas capture",
+            &materials,
+            "bake_vertex",
+            "bake_tree",
+            &TREE_MAPS,
+            Some(DepthMode::Perspective),
+        );
+        let tree_mips = tree_pass(
+            "Tree atlas mips",
+            &tree_layout,
+            "fullscreen",
+            "tree_mip",
+            &TREE_MAPS,
+            None,
+        );
+        let surface_formats = &[BASE, HDR, HDR, VELOCITY, COAT];
+        let tree_draw = tree_pass(
+            "Tree impostors",
+            &tree_layout,
+            "tree_vertex",
+            "tree_surface",
+            surface_formats,
+            Some(DepthMode::Perspective),
+        );
+        let tree_fade = tree_pass(
+            "Tree mesh transition",
+            &materials,
+            "vertex",
+            "tree_transition",
+            surface_formats,
+            Some(DepthMode::Perspective),
+        );
         let reflected_geometry = make(
             "Reflection geometry",
             &[COMMON, GEOMETRY, REFLECTED_GEOMETRY],
@@ -413,6 +473,11 @@ impl Pipelines {
             masked,
             leaf,
             leaf_shadow,
+            tree_bake,
+            tree_mips,
+            tree_layout,
+            tree_draw,
+            tree_fade,
             transparent,
             glass,
             exits,
@@ -526,6 +591,7 @@ mod tests {
         use naga::valid::{Capabilities, ValidationFlags, Validator};
         for shader in [
             [COMMON, GEOMETRY].concat(),
+            [COMMON, GEOMETRY, TREES].concat(),
             [COMMON, SKY].concat(),
             [COMMON, LIGHT, REFLECTION, DEFERRED].concat(),
             [COMMON, GEOMETRY, LIGHT, REFLECTION, FORWARD].concat(),

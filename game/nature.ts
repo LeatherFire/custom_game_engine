@@ -3,7 +3,7 @@ import type { Scene } from '../ts/engine'
 // Same height field used when modelling floor.glb. The path bends between
 // the near rocks, then curves back into the stand of pines.
 const trail = (z: number) => 0.92 + 1.44 * Math.sin(z * 0.59)
-function height(x: number, z: number) {
+export function height(x: number, z: number) {
   const { sin, cos, abs, hypot, min, max } = Math
   const rim = min(1, max(0, (abs(x - trail(z)) - 0.48) / 2.1))
   const slope = max(0, hypot(x, z) - 5)

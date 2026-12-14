@@ -11,6 +11,7 @@ use glam::{Mat4, Vec3, Vec4};
 use std::ops::Range;
 use wgpu::{BindingResource as R, *};
 
+pub(crate) mod impostor;
 mod receivers;
 
 #[repr(C)]
@@ -95,6 +96,8 @@ pub struct Renderer {
     pub depth_of_field: bool,
     pub transmission: bool,
     pub wind: bool,
+    pub tree_impostors: bool,
+    pub impostor_counts: [u32; 2],
     pub vegetation_lod: bool,
     pub vegetation_triangles: [(u64, u64); 2],
     previous_weather: f64,
@@ -474,6 +477,8 @@ impl Renderer {
             depth_of_field: false,
             transmission: true,
             wind: true,
+            tree_impostors: true,
+            impostor_counts: [0; 2],
             vegetation_lod: true,
             vegetation_triangles: [(0, 0); 2],
             previous_weather: 0.,
@@ -608,6 +613,7 @@ impl Renderer {
         };
         let weather = self.clouds.seconds;
         let focal = crate::lod::pixel_scale(width, height, camera.fov);
+        let mut trees = std::collections::BTreeMap::new();
         let mut objects = Vec::with_capacity(scene.world.len() as usize);
         let mut canopy = 0.;
         for (_, o) in scene.world.query_mut::<&mut Object>() {
@@ -633,6 +639,7 @@ impl Renderer {
                     wind: Vec4::ZERO,
                     previous_wind: Vec4::ZERO,
                 };
+                let mut proxy = None;
                 let plant = meshes.first().and_then(|m| m.plant);
                 // Keep the whole plant on one step. Evaluate its closest
                 // wind-padded extent even when the weather is paused.
@@ -651,12 +658,16 @@ impl Renderer {
                             )
                         })
                         .fold(0., f32::max);
-                    o.lod = crate::lod::select(
-                        plant,
-                        density * crate::lod::scale(o.transform),
-                        o.id,
-                        if reset { 0 } else { o.lod },
-                    );
+                    let density = density * crate::lod::scale(o.transform);
+                    if self.tree_impostors
+                        && let Some(tree) = meshes[0].impostor.as_deref()
+                    {
+                        let fade = tree.fraction(density * plant.1, camera.eye, o.transform, o.id);
+                        if fade > 0. {
+                            proxy = Some((tree, fade));
+                        }
+                    }
+                    o.lod = crate::lod::select(plant, density, o.id, if reset { 0 } else { o.lod });
                 } else {
                     o.lod = 0;
                 }
@@ -675,6 +686,26 @@ impl Renderer {
                     } else {
                         plant.bend(o.previous, self.previous_weather)
                     };
+                }
+                if let Some((tree, fade)) = proxy {
+                    // Negative ground flag denotes a camera-only replacement.
+                    // All parts share the same per-object coverage pattern.
+                    item.params.z = -fade;
+                    item.params.w = (o.id.wrapping_mul(0x85ebca6b) as f32) / u32::MAX as f32;
+                    let local_clip = clip * o.transform;
+                    if meshes.iter().any(|m| {
+                        visible(local_clip, m.min - m.wind_padding, m.max + m.wind_padding)
+                    }) {
+                        trees
+                            .entry(&o.shape)
+                            .or_insert_with(|| impostor::Group {
+                                tree,
+                                meshes,
+                                items: Vec::new(),
+                            })
+                            .items
+                            .push((o.id, item));
+                    }
                 }
                 // The procedural stone finish can lower floor roughness by 0.07.
                 let cutoff = if o.shape == Shape::Ground { 0.69 } else { 0.62 };
@@ -784,11 +815,21 @@ impl Renderer {
                     && (!grouped
                         || a.0.lod.is_none()
                         || i != 0
-                        || (a.1.tint == b.1.tint && a.1.params == b.1.params))
+                        || (a.1.tint == b.1.tint
+                            && a.1.params.x == b.1.params.x
+                            && a.1.params.y == b.1.params.y))
             }) {
                 let mesh = group[0].0;
                 let start = instances.len() as u32;
                 for &(_, mut item, skip_capture, (_, _, _, level)) in group {
+                    if item.params.z < 0. {
+                        if i == 0 {
+                            continue;
+                        }
+                        // Shadows and cached lighting always see real geometry.
+                        item.params.z = 0.;
+                        item.params.w = f32::from(self.transmission);
+                    }
                     if i == 4
                         && frame.ground.w > -9000.
                         && (item.params.z > 0.
@@ -911,6 +952,15 @@ impl Renderer {
                 *original += u64::from(b.mesh.count / 3) * b.instances.len() as u64;
             }
         }
+        self.impostor_counts = [0; 2];
+        let tree_draws: Vec<_> = trees
+            .into_values()
+            .map(|group| {
+                let draw = group.prepare(device, queue, &self.pipes, &mut instances);
+                draw.count(&mut self.impostor_counts, &mut self.vegetation_triangles[0]);
+                draw
+            })
+            .collect();
         if instances.len() > self.buffers.capacity {
             self.buffers = Buffers::new(device, &self.pipes, instances.len().next_power_of_two());
         }
@@ -1064,6 +1114,9 @@ impl Renderer {
                 &self.pipes.masked,
                 &self.pipes.leaf,
             );
+            for draw in &tree_draws {
+                draw.record(&mut rp, &self.pipes);
+            }
         }
         {
             let targets = [&self.hdr, self.screen.ambient_target(self.frame)];

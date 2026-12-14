@@ -38,6 +38,7 @@ pub struct Geometry {
     pub min_roughness: f32,
     pub glossy_coat: bool,
     pub thin_foliage: bool,
+    pub impostor: Option<Box<crate::renderer::impostor::Tree>>,
     pub plant: Option<(crate::wind::Plant, f32)>,
     pub wind_padding: glam::Vec3,
     pub tree_bounds: Option<Box<crate::wind::TreeBounds>>,
@@ -183,8 +184,9 @@ impl Assets {
                 .fold(0., f32::max);
             (height > 1e-5).then_some((kind, height))
         });
+        let tree = crate::renderer::impostor::Tree::new(plant, &meshes);
         let locks = plant.map(|_| crate::lod::seams(&meshes));
-        let uploaded = meshes
+        let mut uploaded = meshes
             .into_iter()
             .enumerate()
             .map(|(part, m)| {
@@ -198,6 +200,10 @@ impl Assets {
                 )
             })
             .collect::<Result<Vec<_>, String>>()?;
+        // Only the first part owns the optional atlas of the entire model.
+        if let Some(first) = uploaded.first_mut() {
+            first.impostor = tree;
+        }
         self.meshes.insert(shape.clone(), uploaded);
         Ok(true)
     }
@@ -468,6 +474,7 @@ fn upload(
         min_roughness,
         glossy_coat,
         plant,
+        impostor: None,
         wind_padding: plant.map_or(glam::Vec3::ZERO, |(kind, _)| kind.padding(min, max)),
         tree_bounds: matches!(plant, Some((crate::wind::Plant::Tree, _)))
             .then(|| Box::new(crate::wind::TreeBounds::new(&mesh.vertices, min.y, max.y))),

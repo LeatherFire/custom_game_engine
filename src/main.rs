@@ -28,9 +28,9 @@ mod native {
     };
 
     type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
-    const USAGE: &str = "luma-engine [--scene main|car|architecture|nature|studio|studio-blue|chrome|sky|sunset|hall|atelier|atelier-detail] [--ssgi] [--ssr] [--static-sky] [--sky-time seconds] [--no-wind] [--no-lod] [--simple-fog] [--dof] [--no-glass] [--model] [--capture image.png] [--bench|--bench-sun]";
+    const USAGE: &str = "luma-engine [--scene main|car|architecture|nature|studio|studio-blue|chrome|sky|sunset|hall|atelier|atelier-detail|ridge] [--ssgi] [--ssr] [--static-sky] [--sky-time seconds] [--no-wind] [--no-lod] [--no-impostors] [--simple-fog] [--dof] [--no-glass] [--model] [--capture image.png] [--bench|--bench-sun]";
     const TITLE: &str = "Luma · Metal";
-    const SCENES: [&str; 12] = [
+    const SCENES: [&str; 13] = [
         "main",
         "car",
         "architecture",
@@ -43,6 +43,7 @@ mod native {
         "hall",
         "atelier",
         "atelier-detail",
+        "ridge",
     ];
     const KEYS: [KeyCode; SCENES.len()] = [
         KeyCode::Digit1,
@@ -57,6 +58,7 @@ mod native {
         KeyCode::Digit0,
         KeyCode::KeyT,
         KeyCode::KeyY,
+        KeyCode::KeyP,
     ];
 
     #[derive(Default)]
@@ -67,6 +69,7 @@ mod native {
         sky_time: f32,
         no_wind: bool,
         no_lod: bool,
+        no_impostors: bool,
         simple_fog: bool,
         dof: bool,
         no_glass: bool,
@@ -84,6 +87,7 @@ mod native {
             engine.set_dynamic_sky(!self.static_sky);
             engine.set_wind(!self.no_wind);
             engine.set_vegetation_lod(!self.no_lod);
+            engine.set_tree_impostors(!self.no_impostors);
             engine.set_sky_time(self.sky_time);
             engine.set_volumetric_fog(!self.simple_fog);
             engine.set_depth_of_field(self.dof);
@@ -108,6 +112,7 @@ mod native {
                 Some("--static-sky") => options.static_sky = true,
                 Some("--no-wind") => options.no_wind = true,
                 Some("--no-lod") => options.no_lod = true,
+                Some("--no-impostors") => options.no_impostors = true,
                 Some("--simple-fog") => options.simple_fog = true,
                 Some("--dof") => options.dof = true,
                 Some("--no-glass") => options.no_glass = true,
@@ -220,6 +225,11 @@ mod native {
                             KeyCode::KeyL if down && !event.repeat => {
                                 live.engine
                                     .set_vegetation_lod(!live.engine.vegetation_lod());
+                                live.update_title(None);
+                            }
+                            KeyCode::KeyI if down && !event.repeat => {
+                                live.engine
+                                    .set_tree_impostors(!live.engine.tree_impostors());
                                 live.update_title(None);
                             }
                             KeyCode::KeyF if down && !event.repeat => {
@@ -388,11 +398,11 @@ mod native {
         fn update_title(&self, fps: Option<f32>) {
             let width = f64::from(self.window.inner_size().width) / self.window.scale_factor();
             let scenes = if width >= 1400. {
-                "1 Küp  2 Otomobil  3 Avlu  4 Orman  5/6 Işık  7 Krom  8 Gökyüzü  9 Gün batımı  0 Işık galerisi  T Cam atölyesi  Y Yakın plan  M Fener"
+                "1 Küp  2 Otomobil  3 Avlu  4 Orman  5/6 Işık  7 Krom  8 Gökyüzü  9 Gün batımı  0 Işık galerisi  T Cam atölyesi  Y Yakın plan  P Çam sırtı  M Fener"
             } else if width >= 1080. {
-                "1–7 Sahneler  8 Gökyüzü  9 Gün batımı  0 Işık galerisi  T Cam atölyesi  Y Yakın plan  M Fener"
+                "1–7 Sahneler  8 Gökyüzü  9 Gün batımı  0 Işık galerisi  T Cam atölyesi  Y Yakın plan  P Çam sırtı  M Fener"
             } else {
-                "1–9  0 Galeri  T Atölye  Y Yakın  M Fener"
+                "1–9  0 Galeri  T Atölye  Y Yakın  P Çam sırtı  M Fener"
             };
             let mode = if self.engine.probe_gi() {
                 "Hibrit GI"
@@ -414,10 +424,10 @@ mod native {
             } else {
                 "Rüzgâr kapalı"
             };
-            let lod = if self.engine.vegetation_lod() {
-                "LOD açık"
-            } else {
-                "LOD kapalı"
+            let lod = match (self.engine.vegetation_lod(), self.engine.tree_impostors()) {
+                (false, _) => "LOD kapalı",
+                (true, true) => "LOD açık  I Impostor açık",
+                (true, false) => "LOD açık  I Impostor kapalı",
             };
             let fog = if self.engine.volumetric_fog() {
                 "Hacimsel sis"
@@ -526,6 +536,7 @@ mod native {
             let input = [0., 0., 0., std::f32::consts::TAU / SAMPLES as f32];
             let mut samples = [0_f64; SAMPLES];
             let mut plants = [(0u64, 0u64); 2];
+            let mut impostors = [0u64; 2];
             for (i, ms) in samples.iter_mut().enumerate() {
                 let start = Instant::now();
                 let mut packet = script.frame(DT, (WARMUP + i) as f32 * DT, input)?;
@@ -547,6 +558,9 @@ mod native {
                 {
                     *drawn += n;
                     *full += original;
+                }
+                for (total, count) in impostors.iter_mut().zip(engine.impostor_counts()) {
+                    *total += u64::from(count);
                 }
             }
             samples.sort_unstable_by(f64::total_cmp);
@@ -580,7 +594,11 @@ mod native {
             } else {
                 "wind on"
             };
-            let lod = if options.no_lod { "LOD off" } else { "LOD on" };
+            let lod = match (options.no_lod, options.no_impostors) {
+                (true, _) => "LOD off",
+                (false, true) => "LOD on · impostors off",
+                (false, false) => "LOD on · impostors on",
+            };
             let glass = if options.no_glass {
                 "transmission off"
             } else {
@@ -595,9 +613,15 @@ mod native {
             );
             for (pass, (drawn, full)) in ["camera", "sun"].into_iter().zip(plants) {
                 if full > 0 {
-                    let saved = 100. * (full - drawn) as f64 / full as f64;
+                    let saved = 100. * (full as f64 - drawn as f64) / full as f64;
                     println!("Plant triangles · {pass} · {drawn}/{full} · {saved:.2}% saved");
                 }
+            }
+            if impostors != [0, 0] {
+                let [replaced, transitioning] = impostors;
+                println!(
+                    "Tree impostors · {SAMPLES}-frame totals · {replaced} replaced · {transitioning} transitioning"
+                );
             }
         }
         Ok(())

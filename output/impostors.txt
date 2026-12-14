@@ -1,0 +1,103 @@
+Luma • Çok uzak ağaçlar • 14 Aralık 2026
+Apple M3 Pro, adaptör bağlı, pil yaklaşık %33. Arka plan yükü denetlenmedi.
+Tüm karşılaştırmalarda aynı derleme, aynı pus, geometrik LOD ve rüzgâr açık.
+Açık ve kapalı ifadeleri yalnızca Impostor Rendering için kullanılıyor.
+Metal ölçümlerinde her turda 32 ısınma karesinin ardından CPU her karede
+GPU'nun bitmesini bekledi. İlk doku üretimi bu sürelerin dışında kaldı.
+
+1. Metal • 219 uzak çam • Sabit kamera • 1920 × 1080
+
+cargo run --release --locked --example impostor_check -- --bench
+
+60 karelik tur     Ortalama ms     p95 ms     Kamera üçgeni / kare
+Kapalı                10,763       13,436          2.050.059
+Açık                   9,920       11,834              3.504
+Açık                   9,892       11,211              3.504
+Kapalı                10,836       13,313          2.050.059
+
+Son geometrik LOD ile çam başına 9.361 üçgen, uzak görünüm ile 16 üçgen.
+Ana kameraya gönderilen ağaç üçgenleri %99,83 azaldı. Ortalama kare süresi
+10,7995 → 9,906 ms (%8,27 azalma). Bu süreler 92,6 → 101,0 FPS'ye karşılık
+geliyor. Buradaki bütün ağaçlar geçiş aralığının ötesinde.
+
+2. Metal • Çam sırtı • Hareketli kamera • 1920 × 1080
+
+npm run build
+cargo run --release --locked -- --scene ridge --bench --capture ridge-on.png
+cargo run --release --locked -- --scene ridge --bench --capture ridge-off.png --no-impostors
+
+Quality, DDGI + SSGI, yerel yansımalar ve SSR, dinamik gökyüzü, hacimsel sis.
+İkinci blokta sıra tersine çevrildi ve --capture seçeneği kaldırıldı.
+
+180 karelik tur    Ortalama ms     p95 ms       FPS
+Kapalı                22,30         28,14       44,9
+Açık                  20,40         24,19       49,0
+Açık                  20,18         25,16       49,6
+Kapalı                20,38         23,81       49,1
+
+Açık                  20,63         25,12       48,5
+Kapalı                20,56         23,79       48,6
+Kapalı                20,63         23,67       48,5
+Açık                  20,58         25,27       48,6
+
+Tüm turlarda ortalama 20,9675 → 20,4475 ms (47,7 → 48,9 FPS). İlk kapalı
+tur daha yavaştı. İkinci blokta 20,595 → 20,605 ms ölçüldü. Bu sahnede
+tekrarlanabilir bir FPS kazancı görülmedi. M1 üzerinde ölçüm yapılmadı.
+
+180 kare boyunca gönderilen bitki üçgenleri
+                        Kapalı             Açık            Azalma
+Ana kamera           454.195.903       362.054.882         %20,29
+Üç güneş gölgesi     804.705.242       804.705.242          %0,00
+
+Açıkken kareler boyunca 9.879 kez sadece uzak görünüm, 8.439 kez iki
+temsil birlikte kullanıldı. Bunlar benzersiz ağaç sayıları değildir.
+Görünürlük elemesi uzak görünümde ağacı bütün olarak değerlendirdiği
+için sadeleştirme öncesi sayılar az değişiyor. Tabloda doğrudan GPU'ya
+gönderilen üçgenler karşılaştırılıyor.
+
+Başlangıç karesinde RGB mutlak fark ortalaması 0,00889 / 255. Piksellerin
+%99,928'inde üç kanalda da fark en fazla 3. En yüksek tek kanal farkı 57.
+Bu değerler tüm kareyi kapsadığı için ağaçlardaki farklar ayrıca ölçüldü.
+
+3. Metal • Yaklaşma ve uzaklaşma • 640 × 360
+
+cargo run --release --locked --example impostor_check
+
+75 çam, iki geçiş yönü, aynı kamera ve rüzgârla 120 eşlenmiş kare. Merkezde
+320 × 120 piksel ölçüldü. 37 karede yalnızca geometri, 70 karede en az bir
+geçiş, 13 karede geçiş olmadan uzak görünüm kullanıldı.
+
+Kare      Uzak görünüm     Geçiş       Kamera üçgeni
+  1             75             0             1.200
+ 30              2            45           581.134
+ 60              0             0           262.108
+ 90              5            43           562.428
+120             75             0             1.200
+
+RGB mutlak fark ortalaması                                      1,446 / 255
+En yüksek kare ortalaması                                       3,683 / 255
+Ardışık renk değişimlerinin farkı, en yüksek kare ortalaması    5,522 / 255
+Uzakta parlaklık kontrastı (RMS)                                19,920 → 20,858
+
+Sonuçlar tek tek ince dallarda değişimin görünmeyeceğini garanti etmez.
+Uzakta gövde rüzgârı yaklaşık izlenir. Bir modelin 96 görünümü yaklaşık
+18,68 MiB ek doku belleği kullanır. Aynı modelin örnekleri bu alanı paylaşır.
+impostors.mp4, 1280 × 720 çözünürlükte 30 kare/s hızla ilk 5 saniye Çam
+sırtı sahnesini, son 6 saniye 147 çama yaklaşmayı ve geri dönüşü gösterir.
+
+4. Chrome WebGPU • Çam sırtı • 640 × 360
+
+/?scene=ridge&capture=1 ve /?scene=ridge&capture=1&impostors=off
+İlk karede drawIndexed ve draw çağrılarından tüm geometri sayıldı.
+
+Görünüm              Kapalı          Açık       Çizim çağrısı
+Ana kamera          6.842.304      3.901.269       16 → 19
+Yakın gölge           793.369        793.369        6 → 6
+Orta gölge          2.343.572      2.343.572       12 → 12
+Uzak gölge          3.789.009      3.789.009        8 → 8
+
+Geçişler dahil 480 ağaçta görüntü tabanlı çizim kullanıldı. Ana kameradaki
+üçgen sayısı %42,98 azaldı. RGB mutlak fark ortalaması 0,22394 / 255.
+Piksellerin %98,089'unda her kanalda fark en fazla 3. En yüksek fark 79.
+I ve L tuşları ve 768 × 432 boyutuna geçiş denendi. Doku kümesi bir kez
+üretildi. Konsolda hata veya uyarı yoktu. Tarayıcıda FPS ölçülmedi.

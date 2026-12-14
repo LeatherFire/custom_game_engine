@@ -34,6 +34,7 @@ Derlemeden sonra **output/Luma.app** dosyasını Finder'da çift tıklayın. Pak
 | **0** | [Işık galerisi](output/hall.png) | [hall.ts](game/hall.ts) |
 | **T** | [Cam atölyesi](output/atelier.png) | [atelier.ts](game/atelier.ts) |
 | **Y** | [Atölyede yakın plan](output/atelier-detail.png) | [atelier.ts](game/atelier.ts) |
+| **P** | [Çam sırtı](output/ridge.png) | [ridge.ts](game/ridge.ts) |
 | **M** | [Fener](output/lantern.png) | [Yerleşik model görünümü](src/scene.rs) |
 
 Sürükleyerek veya sağ ve sol ok tuşlarıyla kamerayı döndürün. Tekerlekle yaklaşın. Sayı tuşları sahneyi başlangıç kamerasıyla açar. **M** ile fenerden önceki sahneye dönün. **Esc** Mac penceresini kapatır.
@@ -89,6 +90,16 @@ Karşılaştırmada kamera ve güneş sabit. Eski kare önceki motor ve modelle 
 [6 saniyelik kamera hareketi](output/lod.mp4) · [Canlı orman](http://127.0.0.1:5173/?scene=nature) · [Tam ayrıntı](http://127.0.0.1:5173/?scene=nature&lod=off) · [Görüntü ve maliyet ölçümleri](output/lod.txt)
 
 Mac'te karşılaştırma için `--scene nature --no-lod`, tarayıcıda `?scene=nature&lod=off` kullanılabilir. `--bench` kamera ve güneş gölgeleri için çizilen bitki üçgenlerini tam ayrıntıdaki sayıyla karşılaştırır. [Bitki tanıma kuralları](ARCHITECTURE.md#bitkilerin-rüzgâra-tepkisi) rüzgâr kapalıyken de geçerlidir. TypeScript kodunda değişiklik gerekmez.
+
+### Çok uzaktaki çamlar
+
+**P** ile Çam sırtı sahnesini açın. Karşı yamaçtaki ağaçlara bakarken tekerlekle yaklaşın, sonra geri çekilin. **I** yalnızca uzak ağaçların görüntü tabanlı çizimini (Impostor Rendering) değiştirir. **L** kapalıyken her iki yöntem de devreden çıkar. Normal orman patikasında ağaçlar bu özelliği etkinleştirecek kadar uzakta olmayabilir.
+
+[Canlı yamaç](http://127.0.0.1:5173/?scene=ridge) · [Yalnızca geometrik LOD](http://127.0.0.1:5173/?scene=ridge&impostors=off) · [11 saniyelik kamera kaydı](output/impostors.mp4) · [Görüntü ve hız ölçümleri](output/impostors.txt)
+
+![Öndeki çamların arasından görünen uzak sırtlar](output/ridge.png)
+
+Motor aynı çamı 96 açıdan bir kez kaydeder. Her karede en yakın dört görünümü harmanlar. Güneş, sis ve rüzgâr çalışmaya devam eder. Ağaç ekranda büyüdükçe motor özgün üç boyutlu dalları kademeli olarak geri getirir. Geçişte ince dalların ve yaprakların bazı pikselleri değişebilir. Bu özellik [uygun ağaç modellerinde](ARCHITECTURE.md#çok-uzak-ağaçların-çizimi) varsayılan olarak açıktır. Mac'te `--scene ridge --no-impostors` ile karşılaştırabilirsiniz.
 
 ## Ormanda rüzgâr
 
@@ -165,7 +176,7 @@ npm ci
 npm run dev
 ```
 
-Doğrudan otomobili açmak için `npm run dev -- --scene car` kullanın. Diğer seçenekler `main`, `architecture`, `nature`, `studio`, `studio-blue`, `chrome`, `sky`, `sunset`, `hall`, `atelier` ve `atelier-detail`. Fener için `--model` kullanılır. DDGI'yi kapatmak için Mac'te `--ssgi`, tarayıcıda `?scene=studio&gi=ssgi` kullanın. Yerel yansımaları kapatmak için `--ssr` veya `?scene=chrome&reflections=ssr` kullanın. Sabit panorama için `--static-sky` veya `?scene=sky&sky=static` kullanın. Rüzgâr saatini 20 saniye ileriden başlatmak için `--sky-time 20` veya `?scene=sky&skyTime=20` ekleyin.
+Doğrudan otomobili açmak için `npm run dev -- --scene car` kullanın. Diğer seçenekler `main`, `architecture`, `nature`, `studio`, `studio-blue`, `chrome`, `sky`, `sunset`, `hall`, `atelier`, `atelier-detail` ve `ridge`. Fener için `--model` kullanılır. DDGI'yi kapatmak için Mac'te `--ssgi`, tarayıcıda `?scene=studio&gi=ssgi` kullanın. Yerel yansımaları kapatmak için `--ssr` veya `?scene=chrome&reflections=ssr` kullanın. Sabit panorama için `--static-sky` veya `?scene=sky&sky=static` kullanın. Rüzgâr saatini 20 saniye ileriden başlatmak için `--sky-time 20` veya `?scene=sky&skyTime=20` ekleyin.
 
 Camı opak görmek için `--scene atelier --no-glass` veya `?scene=atelier&glass=off` kullanın. Galeride basit sis için `--scene hall --simple-fog` veya `?scene=hall&fog=simple`, sığ alan derinliği için `--scene hall --dof` veya `?scene=hall&dof=1` kullanın. Yeni bir TypeScript ayarı gerekmez. Kapalı salonlarda kamerayı tam tur döndürürseniz duvarların dışına çıkabilirsiniz.
 
@@ -231,7 +242,7 @@ Cam hesabı ekranda görülen yüzeylere ve yerel yansıma haritasına dayanır.
 
 ## Doğrulama
 
-**`npm run test:render`** macOS üzerinde TypeScript sahnelerini derler ve 16 deneyi baştan çalıştırır. İlk başarısız ölçümde durur. Önceden kaydedilmiş görüntülere ihtiyaç duymaz. Diğer sistemlerde yalnız CPU doku testi çalışır. Aşağıdaki komutlar ayrı testleri, 1080p görüntüleri ve performans ölçümlerini üretmek içindir.
+**`npm run test:render`** macOS üzerinde TypeScript sahnelerini derler ve 17 deneyi baştan çalıştırır. İlk başarısız ölçümde durur. Önceden kaydedilmiş görüntülere ihtiyaç duymaz. Diğer sistemlerde yalnız CPU doku testi çalışır. Aşağıdaki komutlar ayrı testleri, 1080p görüntüleri ve performans ölçümlerini üretmek içindir.
 
 ```sh
 npm test
@@ -258,6 +269,9 @@ cargo run --release --locked --example motion_check -- --near output/motion-near
 cargo run --release --locked --example motion_check -- --far
 cargo run --release --locked --example leaf_check
 cargo run --release --locked --example lod_check
+cargo run --release --locked --example impostor_check
+cargo run --release --locked --example impostor_check -- --bench
+cargo run --release --locked -- --scene ridge --capture output/ridge.png --bench
 cargo run --release --locked --example foliage_check -- --hd
 cargo run --release --locked --example foliage_check -- --fast --hd
 cargo run --release --locked --example contact_check

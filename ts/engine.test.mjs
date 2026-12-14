@@ -21,7 +21,7 @@ test('generated game runs with no DOM or Node globals', async () => {
 test('each demo starts with a reset, survives reload and idles without per-object calls', async () => {
   const start = runInNewContext(await readFile('dist/game.js', 'utf8'))
   const scenes = new Set()
-  for (let slot = 0; slot < 12; slot++) {
+  for (let slot = 0; slot < 13; slot++) {
     const frame = start('{}', slot)
     const packet = frame(0)
     assert.equal(packet[0], 0)
@@ -29,8 +29,8 @@ test('each demo starts with a reset, survives reload and idles without per-objec
     assert.equal(frame(0).length, 0)
     assert.deepEqual(start(frame(), slot)(0), packet)
   }
-  assert.equal(scenes.size, 12)
-  assert.throws(() => start('{}', 12), /Invalid scene/)
+  assert.equal(scenes.size, 13)
+  assert.throws(() => start('{}', 13), /Invalid scene/)
 })
 
 test('glass workshop loads a GLB with transmissive volume materials', async () => {

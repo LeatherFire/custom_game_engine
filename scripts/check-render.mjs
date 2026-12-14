@@ -8,7 +8,7 @@ if (process.platform === 'darwin') {
     cwd: new URL('../', import.meta.url), stdio: 'inherit',
   })
   checks.push(['depth'], ['motion'], ['motion', '--near'], ['motion', '--far'],
-    ['leaf'], ['wind'], ['lod'], ['foliage'], ['foliage', '--fast'], ['ground'], ['contact'],
+    ['leaf'], ['wind'], ['lod'], ['impostor'], ['foliage'], ['foliage', '--fast'], ['ground'], ['contact'],
     ['wall'], ['gi'], ['reflection'], ['exposure'])
 } else {
   console.warn('Metal testleri macOS gerektiriyor. Yalnızca CPU doku testi çalışacak.')

@@ -12,6 +12,5 @@ fn air_light(p:vec3f,pixel:vec2f,surface:vec3f)->vec4f {
     let z=(.5+layer_fraction(dist)*(size.z-1.))/size.z;
     let air=textureSampleLevel(air_volume,linear_sampler,vec3f(xy,z),0.);
     let nearby=vec4f(air.a*surface+air.rgb,air.a);
-    if dist<=18. {return nearby;}
-    return mix(nearby,vec4f(background(path/dist),0.),smoothstep(18.,110.,dist));
+    return distant_air(nearby,path/max(dist,.0001),dist);
 }

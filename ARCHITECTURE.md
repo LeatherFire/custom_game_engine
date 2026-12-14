@@ -103,7 +103,19 @@ Her adımda birbirine komşu olmayan köşeler mevcut bir kenar boyunca birleşt
 
 Her bitki parçası bir görünümde tek seviyede çizilir. Aynı geometri ve yüzey ayarlarına sahip bitkiler seviyeye göre gruplanır. Her grubun içinde oyun kimliği sırası korunur. Yakın güneş gölgesi, ortam kapanması, dolaylı ışık ve yansıma kayıtları tam ayrıntıda kalır. Orta ve uzak güneş gölgelerinde bağımsız eşik 0,16 gölge haritası pikselidir. Böylece kamera uzaklığı değiştiğinde önbellekteki gölgelerin geometrisi değişmez.
 
-[Hareket testi](examples/lod_check.rs) aynı rüzgârla 120 kamera konumunda tam ayrıntı ve LOD görüntülerini karşılaştırır. Ardışık karelerdeki renk değişimlerinin farkını da ölçer. [Sonuçlar](output/lod.txt) orman sahnesine aittir. Bu sürüm açık dünya akışı, ağaçların düz resimle temsili veya genel amaçlı model sadeleştirme içermez.
+[Hareket testi](examples/lod_check.rs) aynı rüzgârla 120 kamera konumunda tam ayrıntı ve LOD görüntülerini karşılaştırır. Ardışık karelerdeki renk değişimlerinin farkını da ölçer. [Sonuçlar](output/lod.txt) orman sahnesine aittir. Bu testte uzak ağaçların görüntü tabanlı çizimi her iki turda da kapalıdır. Açık dünya akışı ve genel amaçlı model sadeleştirme ayrı çalışmalardır.
+
+### Çok uzak ağaçların çizimi
+
+[Seçim ve kayıt](src/renderer/impostor.rs) yalnızca rüzgâr sisteminin ağaç olarak tanıdığı, kökü yerel orijinde olan ve en az 512 üçgen içeren modelleri kapsar. Yatay yarıçapı yarı yüksekliğinin %2,5–100 aralığının dışında kalan modeller ile cam, alfa karışımı, emisyon veya vernik içeren modeller geometrik LOD kullanır. Ölçek eksenleri farklıysa veya bakış yüksekliği yataya göre 9 dereceye ulaşırsa yine geometri çizilir. Açı sınırına yaklaşırken görüntü tabanlı katkı azalır. Gölge haritaları, ortam kapanması, GI ve yansıma kayıtları mevcut geometrik yollarını korur.
+
+Bir model ilk kez uzakta görünürken GPU, özgün malzemelerle 32 yatay açı ve −9°, 0°, +9° eğimlerde 80 × 160 piksellik görünümler üretir. [Çizim kodu](src/shaders/impostor.wgsl) renk ve kaplama, yerel normal ve pürüzlülük, derinlik ve malzeme bilgilerini üç dokuda tutar. Boş alanların bütün kanalları sıfırdır. Dört doku seviyesinde örnekleme sınırları komşu karelere taşmaz. Her modelin atlası tüm örnekler tarafından paylaşılır ve model bellekte kaldığı sürece saklanır. Dört seviye toplam yaklaşık 18,68 MiB yer tutar. İlk kayıt sırasında ayrıca geçici bir derinlik tamponu gerekir.
+
+Ölçü, [geometrik LOD](src/lod.rs) ile aynı ihtiyatlı ekran ölçeğidir. Sabit nesne kimliği geçişin başlangıcını 84–94 piksel, bitişini 63–69 piksel aralığına dağıtır. Arada iki çizim birbirini tamamlayan sabit piksel maskeleri kullanır. Her pikseli en fazla bir temsil doldurur. Eğim de geçişe katılır. Yeterince uzakta her ağaç için sekiz parçalı, 16 üçgenli bir şerit çizilir. Çok sayıda ağaç aynı çizim çağrısına katılabilir.
+
+Dört komşu görünümün kaydı harmanlanır. Derinlik kamera ışını boyunca düzeltilir. Güncel ve önceki konumlar aynı derinlik kaymasını ve kendi rüzgâr anını kullanır. Motor her karede ışık, gölge ve sisi diğer yüzeylerle birlikte hesaplar. Şerit, gövdenin hareketini yaklaşık izler. Tek tek dalların salınımı, yaprak aralıkları ve üst üste binen yüzeylerin derinliği birebir korunamaz. İlk kayıt maliyeti, geçişte iki temsilin çizilmesi ve ek doku belleği toplam kazancı etkiler. [Karşılaştırma](examples/impostor_check.rs) aynı sahneyi geometrik LOD ile ve görüntü tabanlı çizim açıkken ölçer.
+
+[Uzak pus](src/shaders/lighting.wgsl) hem hacimsel hem basit sis yolunda ilk 30 metreyi korur. Eski geçiş 110 metrede yüzey rengini tamamen arka plana dönüştürüyordu. Yeni geçiş 30 metrede aynı değer ve eğimle başlar, 60 metreden sonra açık atmosfer rengini kullanır ve 350–490 metre arasında uzak kırpma düzlemine yaklaşırken gökyüzüne karışır. Bu genel değişiklik görüntü tabanlı çizim kapalıyken de geçerlidir.
 
 ### Saydam yaprak pikselleri
 

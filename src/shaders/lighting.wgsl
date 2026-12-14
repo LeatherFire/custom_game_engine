@@ -192,6 +192,27 @@ fn sky_visibility(p:vec3f,n:vec3f,pixel:vec2f) -> f32 {
 fn fresnel(f0:vec3f,cosine:f32)->vec3f{
     return f0+(1.-f0)*pow(1.-saturate(cosine),5.);
 }
+// Continue the near blend at 30 m with the same value and slope. Fading
+// to a live cloud image by 110 m used to hide every distant silhouette.
+// Use clear-air scattering over land, merging with the actual background
+// only as we approach the 500 m camera limit.
+fn distant_air(nearby:vec4f, dir:vec3f, dist:f32) -> vec4f {
+    if dist<=18. {return nearby;}
+    if dist<=30. {
+        return mix(nearby,vec4f(background(dir),0.),smoothstep(18.,110.,dist));
+    }
+    let t=12./92.;
+    let initial=t*t*(3.-2.*t);
+    let slope=(6.*t*(1.-t)/92.)/(1.-initial);
+    let d=dist-30.;
+    let far=smoothstep(350.,490.,dist);
+    let trans=(1.-initial)*exp(-slope*d/(1.+.002*d))*(1.-far);
+    let clear=smoothstep(30.,60.,dist)*(1.-far);
+    var haze=atmosphere_color(dir);
+    if clear<1. {haze=mix(background(dir),haze,clear);}
+    return mix(vec4f(haze,0.),nearby,trans);
+}
+
 // Sample the existing shadow atlas along the viewing ray. This is only
 // in-scattering: it does not change the surface shadowing or indirect light.
 fn simple_air(p:vec3f, pixel:vec2f, surface:vec3f) -> vec4f {
@@ -221,8 +242,7 @@ fn simple_air(p:vec3f, pixel:vec2f, surface:vec3f) -> vec4f {
     let in_scatter=step_size*(.00025*column*atmosphere_color(dir)+.00095*lit*sunlight()*(forward+.038));
     let trans=exp(-column*step_size*.0026);
     let nearby=vec4f(trans*surface+in_scatter,trans);
-    if dist<=18. {return nearby;}
-    return mix(nearby,vec4f(background(dir),0.),smoothstep(18.,110.,dist));
+    return distant_air(nearby,dir,dist);
 }
 
 struct SurfaceLight {

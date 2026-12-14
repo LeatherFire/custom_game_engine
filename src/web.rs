@@ -46,6 +46,9 @@ impl WebEngine {
     pub fn set_vegetation_lod(&mut self, enabled: bool) {
         self.engine.set_vegetation_lod(enabled);
     }
+    pub fn set_tree_impostors(&mut self, enabled: bool) {
+        self.engine.set_tree_impostors(enabled);
+    }
     pub fn set_sky_time(&mut self, seconds: f32) {
         self.engine.set_sky_time(seconds);
     }

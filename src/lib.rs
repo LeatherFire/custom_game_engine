@@ -119,6 +119,7 @@ impl Engine {
             let transmission = self.transmission();
             let wind = self.wind();
             let vegetation_lod = self.vegetation_lod();
+            let tree_impostors = self.tree_impostors();
             let time = self.renderer.clouds.seconds;
             self.renderer =
                 Renderer::new(&self.device, width, height, self.format, &self.environment);
@@ -130,6 +131,7 @@ impl Engine {
             self.renderer.transmission = transmission;
             self.renderer.wind = wind;
             self.renderer.vegetation_lod = vegetation_lod;
+            self.renderer.tree_impostors = tree_impostors;
             self.renderer.clouds.seconds = time;
             self.size = (width, height);
         }
@@ -219,6 +221,23 @@ impl Engine {
             self.renderer.vegetation_lod = enabled;
             self.game.reset = true;
             self.sample.reset = true;
+        }
+    }
+    /// Last camera frame's [fully replaced, transitioning] tree counts.
+    pub fn impostor_counts(&self) -> [u32; 2] {
+        self.renderer.impostor_counts
+    }
+    /// Preference retained while vegetation LOD is disabled.
+    pub fn tree_impostors(&self) -> bool {
+        self.renderer.tree_impostors
+    }
+    pub fn set_tree_impostors(&mut self, enabled: bool) {
+        if self.tree_impostors() != enabled {
+            self.renderer.tree_impostors = enabled;
+            if self.vegetation_lod() {
+                self.game.reset = true;
+                self.sample.reset = true;
+            }
         }
     }
     /// Shared weather clock for repeatable captures. Resizing keeps wind phase.

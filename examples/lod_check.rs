@@ -38,6 +38,7 @@ fn main() -> support::Result<()> {
     let start = |w, h, lod| -> support::Result<Capture> {
         let mut capture = Capture::new(w, h)?;
         capture.engine.set_vegetation_lod(lod);
+        capture.engine.set_tree_impostors(false);
         capture.engine.set_wind(true);
         capture.engine.set_sky_time(0.);
         capture.settle(&scene)?;
