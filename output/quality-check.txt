@@ -1,0 +1,83 @@
+Luma · 14 Aralık 2026 · Metal · Apple M3 Pro · 1920 × 1080
+
+A  fa6214a
+B  Uzak gölge haritasında gereksiz nesneleri eleme, yerel yansıma ve cam
+   yüzeylerde sonuca katkısı sıfır olan hesapları atlama.
+
+Her tur ayrı bir release sürecinde 32 ısınma ve 180 ölçüm karesi içerir.
+Kamera bir tam tur döner. CPU her karede GPU'yu bekler. Pencere sunumu,
+ilk yükleme ve görüntülerin diske kaydedilmesi ölçüme dahil değildir.
+Dinamik gökyüzü, hacimsel sis, DDGI + SSGI, yerel yansımalar + SSR ve
+cam geçirgenliği açık. Alan derinliği kapalı. Çözünürlük sabit.
+
+cargo build --release --locked
+target/release/luma-engine --scene nature --bench-sun
+target/release/luma-engine --scene nature --bench
+target/release/luma-engine --scene atelier --bench
+target/release/luma-engine --scene atelier-detail --bench
+
+İlk geçişte yukarıdaki sahne sırasıyla A B B A, ikincide ters sahne
+sırasıyla B A A B çalıştırıldı. Her satırdaki dört tur kronolojik sırada.
+p95 sütunları her turun ayrı %95 kare süresini gösterir. FPS, 1000'in
+dört turdaki ortalama kare süresine bölünmesiyle hesaplandı. Girdi
+süreleri uygulamanın yazdırdığı iki ondalık basamakla sınırlıdır.
+
+     Ortalama kare süresi (ms)      p95 (ms)                    FPS
+Orman, hareketli güneş
+A    28.36 27.62 27.24 27.97       40.18 40.38 39.16 38.95     36.0
+B    27.99 28.22 26.90 27.15       39.38 40.48 39.08 39.13     36.3
+Orman, sabit güneş
+A    19.14 18.83 18.93 18.78       23.28 21.98 23.28 21.09     52.9
+B    19.17 19.08 18.87 19.20       22.20 22.72 21.02 23.36     52.4
+Cam atölyesi
+A    17.27 16.99 17.95 18.29       22.02 21.98 22.12 23.57     56.7
+B    16.81 16.89 18.94 17.52       22.13 20.87 26.00 23.32     57.0
+Atölye, yakın plan
+A    18.05 18.36 18.12 19.02       20.86 21.93 20.86 22.18     54.4
+B    18.06 17.84 18.08 18.32       20.89 20.79 21.11 22.21     55.3
+
+Farklar küçük. Tur sürelerinin dağılımları örtüşüyor. Dört sahnede de
+16,67 ms hedefinin üzerinde kalındı. Bu makinede M1 sonucu ölçülemez.
+
+Metal görüntü kontrolü
+Süre ölçümünden ayrı bir çalıştırmada ısınmanın son karesi ve turun
+1, 30, 60, 90, 120, 150 ve 180. kareleri kaydedildi. Hareketli güneşli
+orman hem hacimsel hem basit sisle, atölye iki kamerayla sınandı.
+32 görüntü çifti, tonlama sonrası kanal başına mutlak sRGB farkı (0–255).
+
+                       Ortalama     En yüksek kare      Her kanalda farkı
+                                    ortalaması          ≤3 olan en düşük oran
+A ile A tekrarı        0.000229     0.001412            %99.99740
+A ile B                0.000139     0.000622            %99.99908
+
+Aynı sürümün tekrarı da piksel düzeyinde küçük farklar üretti.
+Bu karşılaştırma örneklenen karelerle sınırlıdır.
+
+Ek deney · Hareketli güneşli ormanda tekrar çizimin maliyeti
+
+B'nin geçici bir kopyasında her kare aynı çizim listeleriyle çalıştı.
+Normal     Değişiklik yok.
+Gölge      Güneşin üç gölge haritası her güncellemede iki kez çizildi.
+Yüzey      GI yüzeyleri her güncellemede iki kez temizlendi ve çizildi.
+           Işık sondalarının güncelleme sayısı sabit kaldı.
+Her tur 180 gölge ve 45 GI yüzey güncellemesi içerdi. Deney sırası ve ms
+
+             Ortalama    p95
+Normal          27.81    39.00
+Gölge           31.50    42.93
+Yüzey           29.82    50.02
+Yüzey           30.95    52.78
+Gölge           31.61    42.89
+Normal          27.92    40.42
+
+Normal turlara göre ek gölge çizimi kare başına ortalama 3,69 ms,
+ek GI yüzey kaydı 2,52 ms ekledi. İkincisi dört karede bir yapıldı.
+Bu fark kayıt başına yaklaşık 10,1 ms'ye karşılık geliyor. Önbellek
+ve paralel GPU çalışması bu değerleri etkileyebilir. Deney, bir geçiş
+tekrarlandığında toplam sürenin ne kadar değiştiğini ölçer.
+
+Chrome ve WebGPU
+Yeni WASM ile 13 sahne 1920 × 1080 çözünürlükte yeniden açıldı. Kayıtlı
+WebGPU görüntülerine göre en büyük kare ortalaması 0,000788/255 (otomobil).
+Her kanalda farkı en fazla 3 olan piksel oranı tüm karelerde en az
+%99,99749 oldu. Tarayıcı konsolunda hata veya uyarı görülmedi.

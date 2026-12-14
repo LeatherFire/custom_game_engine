@@ -100,17 +100,18 @@ fn refracted_light(v:Raster,g:GBuffer,ior:f32,thickness:f32)->vec3f {
                 confidence=hit.z;
                 let border=min(uv,1.-uv);
                 if confidence<1. || min(border.x,border.y)<.03 {
-                    fallback=local_specular(exit_point,outgoing,g.normal.w,environment(outgoing,g.normal.w));
+                    fallback=reflected_environment(exit_point,outgoing,g.normal.w);
                 }
             } else {
                 // Total internal reflection. Approximate one trapped bounce.
                 let bounced=reflect(ray,back.xyz);
-                fallback=local_specular(exit_point,bounced,g.normal.w,environment(bounced,g.normal.w));
+                fallback=reflected_environment(exit_point,bounced,g.normal.w);
                 confidence=0.;
                 path*=2.;
             }
         }
     }
+    if confidence==0. {return fallback*exp(-mat.absorption.rgb*path);}
     var light=background_tap(uv,depth,fallback);
     // Gather a narrow cone for frosted materials. The TAA jitter sequence
     // rotates it. Clear glass only requires the centre sample.

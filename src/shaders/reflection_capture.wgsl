@@ -1,6 +1,6 @@
 // Single-bounce capture. The cubemap is not bound for reading in this pass.
-fn local_specular(p:vec3f, d:vec3f, r:f32, fallback:vec3f)->vec3f {
-    return fallback;
+fn local_reflection(p:vec3f, d:vec3f, r:f32)->vec4f {
+    return vec4f(0.);
 }
 struct ReflectedSurface {
     @location(0) radiance:vec4f,

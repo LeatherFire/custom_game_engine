@@ -57,6 +57,8 @@ fn sunlight() -> vec3f {
 }
 fn environment(d:vec3f, r:f32) -> vec3f {
     let width=.05+r*r*.7;
+    // Both blends below select the dynamic sky exactly in this range.
+    if frame.weather.w>0. && r<=.31 && d.y>=width {return celestial(d,r).rgb;}
     let incoming=radiance(d,6.*pow(r,1./1.45));
     let ground=frame.ground.w>= -9000.;
     let floor_light=frame.ground.rgb*(sunlight()*max(0.,frame.sunlight.y)/PI+vec3f(.15,.2,.29)*frame.sunlight.w);
@@ -229,6 +231,43 @@ struct SurfaceLight {
     // the share of the base reflection within the ambient term.
     ambient:vec4f,
 }
+// The local cubemap stores premultiplied light and coverage. A fully
+// covered ray needs neither a sky lookup nor a floor shadow filter.
+fn reflected_environment(p:vec3f,d:vec3f,r:f32)->vec3f {
+    let local=local_reflection(p,d,r);
+    if local.a==1. {return local.rgb;}
+    return environment(d,r)*(1.-local.a)+local.rgb;
+}
+
+fn surface_reflection(p:vec3f,spec_dir:vec3f,rough:f32,pixel:vec2f,l:vec3f)->vec3f {
+    let local=local_reflection(p,spec_dir,rough);
+    if local.a==1. {return local.rgb;}
+    var spec_env=environment(spec_dir,rough);
+    // The analytic sky fallback has no local occlusion. Use the actual
+    // sun map when a glossy reflection hits the floor outside the screen.
+    if spec_dir.y<0. && p.y>frame.ground.w+.001 && frame.ground.w> -9000. && rough<.58 {
+        let t=(frame.ground.w-p.y)/spec_dir.y;
+        let floor_pos=p+spec_dir*t;
+        // Approximate the roughness cone footprint in the near sun map.
+        let light_uv=(frame.shadows[0]*vec4f(floor_pos,1.)).xyz;
+        let angle=fract(dot(pixel,vec2f(.754877,.56984)))*2.*PI;
+        let spread=clamp(rough*rough*3.2*t,.02,.94);
+        let kernel=rotation(angle)*(spread*.25);
+        var shadow=0.;
+        for(var i=0;i<16;i++){
+            let o=kernel*DISK[i];
+            let position=floor_pos+vec3f(o.x,0.,o.y);
+            let q=(frame.shadows[0]*vec4f(position,1.)).xyz;
+            shadow+=textureSampleCompareLevel(atlas,compare,q.xy*vec2f(.5,-.5)+.5,0,q.z-.00004);
+        }
+        shadow=mix(1.,shadow/16.,.78*(1.-smoothstep(.68,.99,max(abs(light_uv.x),abs(light_uv.y)))));
+        let floor_light=frame.ground.rgb*(sunlight()*max(0.,l.y)*shadow*cloud_sun(floor_pos)/PI+vec3f(.13,.17,.25)*frame.sunlight.w);
+        let weight=smoothstep(0.,.34,-spec_dir.y)*(1.-smoothstep(.22,.58,rough))*(1.-smoothstep(7.,15.,t));
+        spec_env=mix(spec_env,floor_light,weight);
+    }
+    return spec_env*(1.-local.a)+local.rgb;
+}
+
 fn shade_surface(p:vec3f,base:vec4f,nr:vec4f,em:vec4f,coat:vec2f,pixel:vec2f,
                  dielectric:f32, transmitted:vec4f)->SurfaceLight {
     let n=normalize(nr.xyz);
@@ -259,30 +298,7 @@ fn shade_surface(p:vec3f,base:vec4f,nr:vec4f,em:vec4f,coat:vec2f,pixel:vec2f,
     let reflection=reflect(-v,n);
     // Approximate the diffuse cosine lobe and the specular lobe separately.
     let spec_dir=normalize(mix(reflection,n,rough*rough*.62));
-    var spec_env=environment(spec_dir,rough);
-    // The analytic sky fallback has no local occlusion. Use the actual
-    // sun map when a glossy reflection hits the floor outside the screen.
-    if spec_dir.y<0. && p.y>frame.ground.w+.001 && frame.ground.w> -9000. && rough<.58 {
-        let t=(frame.ground.w-p.y)/spec_dir.y;
-        let floor_pos=p+spec_dir*t;
-        // Approximate the roughness cone footprint in the near sun map.
-        let light_uv=(frame.shadows[0]*vec4f(floor_pos,1.)).xyz;
-        let angle=fract(dot(pixel,vec2f(.754877,.56984)))*2.*PI;
-        let spread=clamp(rough*rough*3.2*t,.02,.94);
-        let kernel=rotation(angle)*(spread*.25);
-        var shadow=0.;
-        for(var i=0;i<16;i++){
-            let o=kernel*DISK[i];
-            let position=floor_pos+vec3f(o.x,0.,o.y);
-            let q=(frame.shadows[0]*vec4f(position,1.)).xyz;
-            shadow+=textureSampleCompareLevel(atlas,compare,q.xy*vec2f(.5,-.5)+.5,0,q.z-.00004);
-        }
-        shadow=mix(1.,shadow/16.,.78*(1.-smoothstep(.68,.99,max(abs(light_uv.x),abs(light_uv.y)))));
-        let floor_light=frame.ground.rgb*(sunlight()*max(0.,l.y)*shadow*cloud_sun(floor_pos)/PI+vec3f(.13,.17,.25)*frame.sunlight.w);
-        let weight=smoothstep(0.,.34,-spec_dir.y)*(1.-smoothstep(.22,.58,rough))*(1.-smoothstep(7.,15.,t));
-        spec_env=mix(spec_env,floor_light,weight);
-    }
-    spec_env=local_specular(p,spec_dir,rough,spec_env);
+    let spec_env=surface_reflection(p,spec_dir,rough,pixel,l);
     let grazing=f0+(max(vec3f(1.-rough),f0)-f0)*pow(1.-saturate(nv),5.);
     var ao=1.;
     let height=p.y-frame.ground.w;
@@ -327,7 +343,7 @@ fn shade_surface(p:vec3f,base:vec4f,nr:vec4f,em:vec4f,coat:vec2f,pixel:vec2f,
         let spec=a4/(PI*den*den);
         let masking=.5/max(.0001,nl*sqrt(nv*nv*(1.-a4)+a4)+nv*sqrt(nl*nl*(1.-a4)+a4));
         let coat_sun=coat.x*(.04+.96*pow(1.-saturate(dot(v,h)),5.));
-        let coat_env=local_specular(p,reflection,rc,environment(reflection,rc))*em.a*ao;
+        let coat_env=reflected_environment(p,reflection,rc)*em.a*ao;
         ambient*=1.-f_coat;
         result=result*(1.-f_coat)+f_coat*coat_env+coat_sun*spec*masking*nl*direct_visibility*sunlight();
     } else if through>0. {

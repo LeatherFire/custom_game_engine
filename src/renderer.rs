@@ -156,10 +156,12 @@ fn camera_cut(previous: Camera, camera: Camera) -> bool {
         || shift > 0.35 * before.length().min(now.length()).max(0.5)
         || (camera.fov / previous.fov - 1.).abs() > 0.2
 }
+const SUN_RADII: [f32; 3] = [5., 20., 90.];
+
 fn cascades(sun: Vec3, focus: Vec3) -> [Mat4; 3] {
     let rotation = Mat4::look_to_rh(Vec3::ZERO, -sun, up(sun));
     let center = rotation.transform_point3(focus);
-    [5., 20., 90.].map(|r| {
+    SUN_RADII.map(|r| {
         let texel = 2. * r / MAP_SIZE as f32;
         let x = (center.x / texel).round() * texel;
         let y = (center.y / texel).round() * texel;
@@ -172,6 +174,20 @@ fn cascades(sun: Vec3, focus: Vec3) -> [Mat4; 3] {
             -center.z + 160.,
         ) * rotation
     })
+}
+
+// The far map is read only outside 0.96 of the middle map (lighting.wgsl
+// and fog.wgsl). Their orthographic views share the same sun direction.
+// Leave 60 cm for normal offsets, the far PCF disk and bilinear taps.
+// Test the entire projected box, including rotated and scaled instances.
+const MIDDLE_CORE: f32 = 0.93;
+
+fn inside_middle_shadow(m: Mat4, min: Vec3, max: Vec3) -> bool {
+    let center = ((min + max) * 0.5).extend(1.);
+    let extent = (max - min) * 0.5;
+    [m.row(0), m.row(1)]
+        .into_iter()
+        .all(|row| row.dot(center).abs() + row.truncate().abs().dot(extent) < MIDDLE_CORE)
 }
 
 // Keep the underside map fixed to the world grid when the focus moves.
@@ -558,6 +574,12 @@ impl Renderer {
                 if i > 0 && forward(mesh) || !visible(vp * item.model, mesh.min, mesh.max) {
                     continue;
                 }
+                // Only the far sun cascade has an unused interior. Simple
+                // fog and reflection captures can read the entire middle map.
+                if i == 3 && inside_middle_shadow(frame.shadows[1] * item.model, mesh.min, mesh.max)
+                {
+                    continue;
+                }
                 let start = instances.len() as u32;
                 instances.push(item);
                 if let Some((last, range)) = list.last_mut()
@@ -858,6 +880,28 @@ mod tests {
         assert!(!inside(20., -2.));
         assert!(!inside(0., 2.));
         assert!(!inside(0., -505.));
+    }
+
+    #[test]
+    fn far_shadow_culling_leaves_room_for_filtering_and_normal_offsets() {
+        let margin = (0.96 - MIDDLE_CORE) * SUN_RADII[1];
+        let texel = 2. * SUN_RADII[2] / MAP_SIZE as f32;
+        assert!(margin > (1.6 + 1.) * texel + 0.04 + 0.011);
+        let mid = cascades(Vec3::Z, Vec3::ZERO)[1];
+        let half = Vec3::splat(0.5);
+        let inside = |x, y, angle| {
+            let model = Mat4::from_translation(Vec3::new(x, y, 0.)) * Mat4::from_rotation_z(angle);
+            inside_middle_shadow(mid * model, -half, half)
+        };
+        assert!(inside(18., 0., 0.));
+        assert!(!inside(18., 0., std::f32::consts::FRAC_PI_4));
+        assert!(!inside(0., -18.2, 0.));
+        assert!(!inside(-18.7, 0., 0.));
+        assert!(!inside_middle_shadow(
+            mid,
+            -Vec3::splat(30.),
+            Vec3::splat(30.)
+        ));
     }
 
     #[test]

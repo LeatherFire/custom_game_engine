@@ -5,11 +5,11 @@
 // Start with a continuous projection onto a room-sized sphere, clipped by
 // the floor. A sharp reflection can refine that estimate using the actual
 // plane equation. On rough surfaces the footprint spans many planes.
-fn local_specular(p:vec3f, d:vec3f, r:f32, fallback:vec3f)->vec3f {
-    if frame.reflection.w==0. || r>=.62 {return fallback;}
+fn local_reflection(p:vec3f, d:vec3f, r:f32)->vec4f {
+    if frame.reflection.w==0. || r>=.62 {return vec4f(0.);}
     let origin=p-frame.reflection.xyz;
     let dist=length(origin);
-    if dist>=12. {return fallback;}
+    if dist>=12. {return vec4f(0.);}
     let lateral=origin-d*dot(origin,d);
     let extent=max(5.6,1.35*dist);
     let travel=sqrt(max(.01,extent*extent-dot(lateral,lateral)))-dot(origin,d);
@@ -19,7 +19,7 @@ fn local_specular(p:vec3f, d:vec3f, r:f32, fallback:vec3f)->vec3f {
     }
     let projected=origin+d*path;
     let distance2=dot(projected,projected);
-    if distance2<1e-8 {return fallback;}
+    if distance2<1e-8 {return vec4f(0.);}
     let estimate=projected*inverseSqrt(distance2);
     var dir=estimate;
     // A short ray, e.g. down to the stone under a brass rim, sees only a
@@ -46,5 +46,5 @@ fn local_specular(p:vec3f, d:vec3f, r:f32, fallback:vec3f)->vec3f {
     let lod=log2(1.+.71*f32(textureDimensions(room).x)*r*r*clamp(footprint,.22,1.15));
     let sample=textureSampleLevel(room,linear_sampler,dir,lod);
     let weight=(1.-smoothstep(4.,12.,dist))*(1.-smoothstep(.30,.62,r));
-    return fallback*(1.-sample.a*weight)+sample.rgb*weight;
+    return sample*weight;
 }

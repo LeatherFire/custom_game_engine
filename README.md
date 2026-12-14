@@ -2,7 +2,7 @@
 
 Luma bir çalışma adı. Rust ve wgpu ile yazılan motor, aynı TypeScript oyununu macOS'ta Metal, tarayıcıda WebGPU üzerinde çalıştırıyor. Varsayılan **Quality** profili çizim çözünürlüğünü otomatik olarak düşürmüyor.
 
-[Mac uygulamasını oluşturma](#mac-uygulamasını-oluşturma) · [Karşılaştırma galerisi](output/compare.html) · [Ölçümler](output/benchmark.txt)
+[Mac uygulamasını oluşturma](#mac-uygulamasını-oluşturma) · [Karşılaştırma galerisi](output/compare.html) · [Ölçümler](#performans-ve-platform-karşılaştırması)
 
 ## Mac uygulamasını oluşturma
 
@@ -293,6 +293,19 @@ Aşağıdaki başlangıç ölçümleri Reversed-Z ve ilk kamera düzeltmeleri ek
 [Cam testi](examples/glass_check.rs) her kürenin içindeki bir bölgeyi aynı malzemenin geçirgenliği sıfırlanmış haliyle karşılaştırır. [Renk oranlarını ve iki piksel aralığındaki kontrastı](output/glass-check.txt) ölçer. Bu kontrol, optik doğruluğu veya kırılma açısını ölçmez.
 
 ### Performans ve platform karşılaştırması
+
+[14 Aralık deneyi](output/quality-check.txt) önceki sürümle (`fa6214a`) gereksiz gölge ve yansıma hesaplarını atlayan sürümü karşılaştırır. M3 Pro'da dört tur ortalaması, 1080p ve aynı kalite ayarlarıyla ölçüldü.
+
+| Sahne | Önce | Sonra |
+|---|---:|---:|
+| Orman, hareketli güneş | 36,0 FPS | 36,3 FPS |
+| Orman, sabit güneş | 52,9 FPS | 52,4 FPS |
+| Cam atölyesi | 56,7 FPS | 57,0 FPS |
+| Atölye, yakın plan | 54,4 FPS | 55,3 FPS |
+
+Farklar turlar arasındaki dalgalanmaya yakın. Bu sonuçlar genel bir hızlanma göstermiyor. Hareketli güneşte her dört kareden birinde dolaylı ışık için yüzeyler yeniden kaydediliyor. Bu işlem tekrarlanınca o karelerin süresi yaklaşık 10 ms arttı. 32 örnek görüntüde iki sürüm arasındaki ortalama renk farkı, önceki sürümün kendi tekrarları arasındaki farktan küçük kaldı.
+
+#### Önceki sürümde tüm sahneler
 
 [Apple M3 Pro ölçümü](output/benchmark.txt) 32 ısınma karesinden sonra hareketli kamerayla 180 kare boyunca her kare sonunda GPU'yu bekler. Görüntü 1920 × 1080, pencere sunumu kapalıdır. İlk model yükleme süresi hariçtir. Aşağıda güneş sabit, bulutlar hareketli, hibrit GI ve yerel yansımalar açık. Varsayılanda hacimsel sis açık, alan derinliği kapalıdır. Karşılaştırmalarda tek değişiklik [basit sise dönüş](output/simple/benchmark.txt) veya [B ile alan derinliğinin açılmasıdır](output/dof/benchmark.txt). Yakın planda basit sis ölçülmedi. Gün batımında yalnız varsayılan ölçüldü. [Sabit panorama](output/static/benchmark.txt), [yerel yansımalar kapalı](output/ssr/benchmark.txt) ve [DDGI kapalı](output/ssgi/benchmark.txt) ölçümleri de mevcuttur.
 
