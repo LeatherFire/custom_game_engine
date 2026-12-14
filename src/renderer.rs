@@ -17,6 +17,7 @@ pub(crate) mod impostor;
 pub(crate) mod occlusion;
 mod receivers;
 mod terrain;
+pub(crate) mod tree_ranges;
 
 #[repr(C)]
 #[derive(Clone, Copy, Pod, Zeroable)]
@@ -843,6 +844,7 @@ impl Renderer {
             }
         });
         let mut instances = Vec::new();
+        let mut skipped_tree_triangles = 0_u64;
         let mut reduced: [Vec<InstanceData>; crate::lod::STEPS] =
             std::array::from_fn(|_| Vec::new());
         const FIRST_FACE: usize = VIEW_COUNT + 1;
@@ -874,7 +876,20 @@ impl Renderer {
                             && a.1.params.y == b.1.params.y))
             }) {
                 let mesh = group[0].0;
-                let start = instances.len() as u32;
+                // A tree can end at a different triangle for each instance.
+                // Merge adjacent equal prefixes without reordering depth ties.
+                let mut start = instances.len() as u32;
+                let mut index_end = mesh.count;
+                let mut flush = |end, count| {
+                    if end > start {
+                        list.push(Batch {
+                            mesh,
+                            indices: 0..count,
+                            instances: start..end,
+                        });
+                        start = end;
+                    }
+                };
                 for &(_, mut item, (draw_camera, skip_capture), (_, _, _, level)) in group {
                     if i == 0 && !draw_camera {
                         continue;
@@ -966,17 +981,23 @@ impl Renderer {
                     {
                         reduced[level - 1].push(item);
                     } else {
+                        if i == 0
+                            && let Some(ranges) = &mesh.tree_ranges
+                        {
+                            let end = ranges.visible_end(clip_from_local);
+                            if end == 0 {
+                                skipped_tree_triangles += u64::from(mesh.count / 3);
+                                continue;
+                            }
+                            if end != index_end {
+                                flush(instances.len() as u32, index_end);
+                                index_end = end;
+                            }
+                        }
                         instances.push(item);
                     }
                 }
-                let end = instances.len() as u32;
-                if end > start {
-                    list.push(Batch {
-                        mesh,
-                        indices: 0..mesh.count,
-                        instances: start..end,
-                    });
-                }
+                flush(instances.len() as u32, index_end);
                 if grouped && let Some(levels) = &mesh.lod {
                     for (indices, bucket) in levels.iter().zip(&mut reduced) {
                         if bucket.is_empty() {
@@ -994,6 +1015,9 @@ impl Renderer {
             }
         }
         self.vegetation_triangles = [(0, 0); 2];
+        // Keep the full-detail baseline after object culling, before trimming
+        // any ranges, even when the last visible index was zero.
+        self.vegetation_triangles[0].1 = skipped_tree_triangles;
         for (view, batches) in lists[..4].iter().enumerate() {
             let (submitted, original) = &mut self.vegetation_triangles[usize::from(view > 0)];
             for b in batches.iter().filter(|b| b.mesh.plant.is_some()) {

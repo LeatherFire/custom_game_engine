@@ -91,6 +91,8 @@ Karşılaştırmada kamera ve güneş sabit. Eski kare önceki motor ve modelle 
 
 ## Uzak ağaçlar ve bitkiler
 
+[Ormandaki son hız ve görüntü karşılaştırmasında](output/forest-performance.md) M3 Pro üzerinde 1080p Quality ayarlarıyla altışar turun ortalaması 46,0 FPS’ten 48,6 FPS’e çıktı. Kadraj dışında kalan ağaç parçaları için kameraya %16,56 daha az bitki üçgeni gönderildi. Gölge filtresinde okuma düzeni değişti. Örnek sayıları ve görüntü çözünürlüğü korundu. 60 FPS hedefi açık.
+
 **4** ile ormanı açıp patikaya yaklaşın ve geri çekilin. LOD varsayılan olarak açık. **L** ile tam ayrıntıya geçip tekrar açabilirsiniz. Yakın planda özgün model kullanılır. Uzakta gövde, dal, ot ve yaprak yüzeylerindeki üçgen sayısı kademeli olarak azalır. Çamın iğnelerini taşıyan 2.520 yüzey her seviyede kalır.
 
 [6 saniyelik kamera hareketi](output/lod.mp4) · [Canlı orman](http://127.0.0.1:5173/?scene=nature) · [Tam ayrıntı](http://127.0.0.1:5173/?scene=nature&lod=off) · [Görüntü ve maliyet ölçümleri](output/lod.txt)
@@ -295,7 +297,7 @@ Her çalıştırma yeni bir `Sonuc-*` klasörü oluşturur. `Luma.html` dosyası
 
 Donanım adı ve uygulama, oyun paketi, fener dosyası özetleri raporun içinden gelir. Bu bilgiler cihazın kaynağını kanıtlamaz. Orman varlıkları ayrıca özetlenmez. D06 ve D07 için kaynağı, koşulları ve her sahnenin sürelerini ayrıca inceleyin.
 
-[Apple M3 Pro üzerinde 1.620 kareyi inceleyin](output/mac-metal.html) · 1920 × 1080 · Quality · Metal · ayrıntılı GPU ölçümü kapalı
+[Önceki Mac paketinde Apple M3 Pro üzerinde alınan 1.620 kareyi inceleyin](output/mac-metal.html) · 1920 × 1080 · Quality · Metal · ayrıntılı GPU ölçümü kapalı
 
 | Sahne | Ortalama | p95 | FPS | 60 FPS süresini aşan kare |
 | --- | ---: | ---: | ---: | ---: |

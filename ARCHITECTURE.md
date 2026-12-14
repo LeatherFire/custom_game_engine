@@ -117,6 +117,14 @@ Rust, bulutlarla aynı saatten ve kökün dünya konumundan esintiyi hesaplar. D
 
 ## Yoğun bitki örtüsü
 
+### Kamera dışında kalan ağaç parçaları
+
+[Grup sınırları](src/renderer/tree_ranges.rs) yalnız en az 1.024 üçgen içeren, saydam karışım veya kırılma kullanmayan ağaç parçalarında tutuluyor. Özgün indisler yükleme sırasında sekiz ardışık gruba ayrılıyor. Her grup için tüm üçgen köşelerinin sınırı, en geniş rüzgâr hareketi ve 0,001 yerel birimlik pay saklanıyor. Kamera çiziminde o karenin kaydırılmış izdüşümüyle sondan başa doğru ilk potansiyel kesişime kadar arama yapılıyor. Bir dal sınırı geçtiğinde gruptaki tüm üçgenler korunuyor. Karışık indis sıraları yalnızca eleme fırsatını azaltıyor.
+
+Yeni bir geometri işleme kütüphanesi veya GPU geçişi eklemeden mevcut çizim gruplarını genişlettik. Aynı bitiş indisine sahip komşu örnekler birlikte gönderiliyor. Farklı bitişler ek çizim çağrısı getirebiliyor. Daha düşük LOD için üretilen indisler, uzaktaki görüntü tabanlı ağaçlar ve kamera dışı geçişler bu kısaltmayı kullanmıyor. `--no-lod` özgün geometriyi seçiyor, görüş alanı denetimi sürüyor. Bitki sayacındaki payda nesne elemesinden sonraki tam geometri.
+
+[Mevcut gölge filtresinde](src/shaders/lighting.wgsl) 12 engelleyici ve 8 veya 20 karşılaştırma örneğini dörderli okuyoruz. Güneş haritasının çizimi, sapma payı, dağılım ve örnek sırası aynı. [P09 ölçümü](output/forest-performance.md) daha az üçgenin tek başına kazancını ve aydınlatma süresini ayırıyor.
+
 ### Bitkilerde ayrıntı düzeyi
 
 [LOD üreticisi](src/lod.rs) rüzgâr sisteminin tanıdığı tek bitkili modelleri yükleme sırasında işler. Özgün indisler tamponun başında kalır. En çok dört sadeleştirilmiş indis aralığı aynı köşelere, UV'lere, malzemelere ve rüzgâr hesabına başvurur. Kazanç %2'yi aşmazsa yeni aralık eklenmez. Bu seçim ikinci bir model dosyası veya kare başına ağ aktarımı gerektirmez. İlk yüklemede CPU işi ve ek indis belleği getirir.

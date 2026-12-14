@@ -127,11 +127,23 @@ fn visibility(p:vec3f,n:vec3f,ndotl:f32, pixel:vec2f) -> f32 {
         var separation=0.;
         var count=0.;
         let search=spin*(22./sqrt(12.)/res);
-        for(var i=0;i<12;i++){
-            let offset=search*DISK[i];
-            let d=textureLoad(atlas,vec2i((uv+offset)*res),level,0);
-            let gap=z+dot(slope,offset)-d;
-            if gap>.000008 {separation+=gap;count+=1.;}
+        // Issue four independent depth reads before applying the blocker
+        // test. Keep the original disk, slope bias, threshold and sum order.
+        for(var i=0;i<12;i+=4){
+            let a=search*DISK[i];
+            let b=search*DISK[i+1];
+            let c=search*DISK[i+2];
+            let d=search*DISK[i+3];
+            let depths=vec4f(
+                textureLoad(atlas,vec2i((uv+a)*res),level,0),
+                textureLoad(atlas,vec2i((uv+b)*res),level,0),
+                textureLoad(atlas,vec2i((uv+c)*res),level,0),
+                textureLoad(atlas,vec2i((uv+d)*res),level,0));
+            let gaps=z+vec4f(dot(slope,a),dot(slope,b),dot(slope,c),dot(slope,d))-depths;
+            let blocker=gaps>vec4f(.000008);
+            let g=select(vec4f(0.),gaps,blocker);
+            separation=separation+g.x+g.y+g.z+g.w;
+            count+=dot(select(vec4f(0.),vec4f(1.),blocker),vec4f(1.));
         }
         radius=clamp((separation/max(1.,count))*320.*.032*res/10.,1.1,22.);
         // A contact-sized footprint needs only eight bilinear comparisons.
@@ -140,9 +152,18 @@ fn visibility(p:vec3f,n:vec3f,ndotl:f32, pixel:vec2f) -> f32 {
     }
     var result=0.;
     let kernel=spin*(radius/(sqrt(f32(taps))*res));
-    for(var i=0;i<taps;i++){
-        let offset=kernel*DISK[i];
-        result+=textureSampleCompareLevel(atlas,compare,uv+offset,level,z+dot(slope,offset));
+    // Both kernels (8 and 20) cover whole groups of four. Each comparison
+    // still uses its own bilinear footprint and receiver depth.
+    for(var i=0;i<taps;i+=4){
+        let a=kernel*DISK[i];
+        let b=kernel*DISK[i+1];
+        let c=kernel*DISK[i+2];
+        let d=kernel*DISK[i+3];
+        let p0=textureSampleCompareLevel(atlas,compare,uv+a,level,z+dot(slope,a));
+        let p1=textureSampleCompareLevel(atlas,compare,uv+b,level,z+dot(slope,b));
+        let p2=textureSampleCompareLevel(atlas,compare,uv+c,level,z+dot(slope,c));
+        let p3=textureSampleCompareLevel(atlas,compare,uv+d,level,z+dot(slope,d));
+        result=result+p0+p1+p2+p3;
     }
     return result/f32(taps);
 }

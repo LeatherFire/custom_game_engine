@@ -297,6 +297,64 @@ fn paused_wind_restores_shadows_outside_the_previous_view() -> Result<(), Box<dy
 
 #[test]
 #[ignore = "requires Metal and npm run build"]
+fn tree_ranges_preserve_camera_and_sun_depth() -> Result<(), Box<dyn std::error::Error>> {
+    let dt = 1. / 60.;
+    let scene = Script::with_scene(3)?.frame(dt, 0., [0.; 4])?;
+    let (mut full, full_view) = sized_target(640, 360)?;
+    let (mut trimmed, trimmed_view) = sized_target(640, 360)?;
+    for (engine, view) in [(&mut full, &full_view), (&mut trimmed, &trimmed_view)] {
+        engine.set_dynamic_sky(false);
+        engine.set_probe_gi(false);
+        engine.set_local_reflections(false);
+        engine.set_wind(true);
+        engine.render(view, &scene, [0.; 4], dt)?;
+    }
+    // Disable only the prefix optimization after both engines load the
+    // same meshes. LOD, occlusion, wind and frame history remain identical.
+    let mut removed = 0;
+    for mesh in full.assets.meshes.values_mut().flatten() {
+        if mesh.tree_ranges.take().is_some() {
+            removed += 1;
+        }
+    }
+    assert!(removed >= 2, "expected both pine bark and foliage");
+
+    let mut saved = 0;
+    for tick in 0..16 {
+        // Cover all 16 jitter samples at changing angles and wind phases.
+        let input = [0., 0., 0., 0.065];
+        full.render(&full_view, &[], input, dt)?;
+        trimmed.render(&trimmed_view, &[], input, dt)?;
+        let [camera, sun] = full.vegetation_triangles();
+        let [clipped, clipped_sun] = trimmed.vegetation_triangles();
+        assert_eq!(sun, clipped_sun, "shadow counts at tick {tick}");
+        assert_eq!(camera.1, clipped.1, "full mesh count at tick {tick}");
+        assert!(clipped.0 <= camera.0);
+        saved += camera.0 - clipped.0;
+        assert!(
+            read_depth(&full, full.renderer.depth.texture(), 0)?
+                == read_depth(&trimmed, trimmed.renderer.depth.texture(), 0)?,
+            "camera depth at tick {tick}"
+        );
+        for layer in 0..3 {
+            assert!(
+                read_depth(&full, full.renderer.shadows[layer].texture(), layer as u32)?
+                    == read_depth(
+                        &trimmed,
+                        trimmed.renderer.shadows[layer].texture(),
+                        layer as u32
+                    )?,
+                "shadow depth in cascade {layer} at tick {tick}"
+            );
+        }
+    }
+    assert!(saved > 0, "expected at least one clipped tree");
+    println!("Camera triangles skipped across 16 frames: {saved}");
+    Ok(())
+}
+
+#[test]
+#[ignore = "requires Metal and npm run build"]
 fn occlusion_preserves_camera_depth() -> Result<(), Box<dyn std::error::Error>> {
     // Replay all 16 subpixel positions with moving foliage. Move an
     // opaque wall in and out, then cross to the opposite slope.
