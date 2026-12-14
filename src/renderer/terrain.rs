@@ -48,7 +48,7 @@ impl Axis {
     }
 }
 
-pub(super) struct Terrain {
+pub(crate) struct Terrain {
     x: Axis,
     z: Axis,
     y: Vec<f32>,
@@ -57,8 +57,9 @@ pub(super) struct Terrain {
 
 // Each triangle uses three of the four corners of one cell. Mark the
 // missing corner. Two opposite omissions cover that cell without a hole.
-// Triangle order and winding are immaterial in the two-sided opaque pass.
-fn complete(indices: &[u32], width: usize, height: usize) -> bool {
+// The reflected pass can discard back faces. For that pass also require
+// +Y winding, computed exactly in grid coordinates after checking the cell.
+fn complete(indices: &[u32], width: usize, height: usize, upward: bool) -> bool {
     let count = (width - 1) * (height - 1);
     if indices.len() != 6 * count {
         return false;
@@ -81,6 +82,13 @@ fn complete(indices: &[u32], width: usize, height: usize) -> bool {
         if bits.count_ones() != 3 {
             return false;
         }
+        if upward {
+            let [[ax, az], [bx, bz], [cx, cz]] =
+                corners.map(|(u, v)| [(u - x) as i32, (v - z) as i32]);
+            if (bz - az) * (cx - ax) <= (bx - ax) * (cz - az) {
+                return false;
+            }
+        }
         cells[z * (width - 1) + x] |= 0b1111 ^ bits;
     }
     cells.into_iter().all(|m| matches!(m, 0b1001 | 0b0110))
@@ -88,20 +96,54 @@ fn complete(indices: &[u32], width: usize, height: usize) -> bool {
 
 impl Terrain {
     pub(super) fn from_mesh(mesh: &Mesh) -> Option<Self> {
+        Self::read(mesh, false)
+    }
+
+    // The importer batches primitives sharing a material. A lake basin can
+    // be followed by gravel in the same batch. Accept only a complete,
+    // upward-facing grid with an independent vertex and triangle prefix.
+    pub(crate) fn from_lake_mesh(mesh: &Mesh) -> Option<Self> {
+        mesh.lake.as_ref()?;
+        Self::read(mesh, true)
+    }
+
+    // Heights are row-major: y[z_index * x.len() + x_index].
+    pub(crate) fn grid(&self) -> (&[f32], &[f32], &[f32]) {
+        (&self.x.points, &self.z.points, &self.y)
+    }
+
+    fn read(mesh: &Mesh, lake: bool) -> Option<Self> {
         if mesh.material.alpha_cutoff != -1. || mesh.material.transmission != 0. {
             return None;
         }
         let vertices = &mesh.vertices;
         let first_z = vertices.first()?.position[2];
         let width = vertices.iter().position(|v| v.position[2] != first_z)?;
-        let height = vertices.len().checked_div(width)?;
-        if width < 3
-            || height < 3
-            || width * height != vertices.len()
-            || mesh.indices.len() != (width - 1) * (height - 1) * 6
-        {
+        if width < 3 {
             return None;
         }
+        let height = if lake {
+            vertices
+                .chunks_exact(width)
+                .take_while(|row| row.iter().all(|v| v.position[2] == row[0].position[2]))
+                .count()
+        } else {
+            vertices.len() / width
+        };
+        if height < 3 {
+            return None;
+        }
+        let n = width * height;
+        let count = (width - 1) * (height - 1) * 6;
+        let indices = mesh.indices.get(..count)?;
+        if lake {
+            if mesh.indices[count..].iter().any(|&i| (i as usize) < n) {
+                return None;
+            }
+        } else if n != vertices.len() || count != mesh.indices.len() {
+            return None;
+        }
+        let vertices = &vertices[..n];
         let x: Vec<_> = vertices[..width].iter().map(|v| v.position[0]).collect();
         let z: Vec<_> = vertices
             .iter()
@@ -121,7 +163,7 @@ impl Terrain {
             scale = scale.max(p.abs().max_element());
             y.push(p.y);
         }
-        complete(&mesh.indices, width, height).then_some(Self {
+        complete(indices, width, height, lake).then_some(Self {
             x: Axis::new(x),
             z: Axis::new(z),
             y,
@@ -268,6 +310,43 @@ mod tests {
         m.material.alpha_cutoff = -1.;
         m.material.transmission = 0.25;
         assert!(Terrain::from_mesh(&m).is_none());
+    }
+
+    #[test]
+    fn lake_requires_opaque_upward_grid_and_independent_extra_geometry() {
+        let mut m = ridge(2);
+        assert!(Terrain::from_lake_mesh(&m).is_none());
+        m.lake = Some(Box::new(glam::Mat4::IDENTITY));
+        m.vertices.extend_from_within(0..3);
+        m.indices.extend([25, 26, 27]);
+        assert!(Terrain::from_mesh(&m).is_none());
+        let grid = Terrain::from_lake_mesh(&m).unwrap();
+        let (x, z, y) = grid.grid();
+        assert_eq!((x.len(), z.len(), y.len()), (5, 5, 25));
+        assert_eq!(y[2 * x.len() + 2], 3.);
+        m.indices.swap(0, 1);
+        assert!(Terrain::from_lake_mesh(&m).is_none());
+        m.indices.swap(0, 1);
+        m.material.alpha_cutoff = 0.5;
+        assert!(Terrain::from_lake_mesh(&m).is_none());
+        m.material.alpha_cutoff = -1.;
+        *m.indices.last_mut().unwrap() = 24;
+        assert!(Terrain::from_lake_mesh(&m).is_none());
+    }
+
+    #[test]
+    fn imported_lake_grid_excludes_batched_gravel() {
+        let bytes = std::fs::read(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/assets/nature/lakebed.glb"
+        ))
+        .unwrap();
+        let meshes = crate::mesh::load(&bytes, |_| None).unwrap();
+        let grid = Terrain::from_lake_mesh(&meshes[0]).unwrap();
+        let (x, z, y) = grid.grid();
+        assert_eq!((x.len(), z.len()), (251, 208));
+        assert!(y.len() < meshes[0].vertices.len());
+        assert!(grid.above(Vec3::ZERO, Vec3::ONE));
     }
 
     #[test]

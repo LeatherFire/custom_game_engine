@@ -65,10 +65,9 @@ fn wind_position(p:vec3f,height:f32,wind:vec4f)->vec3f {
     return tilt_vector(p,plant_tilt(p,height,wind));
 }
 
-@vertex fn vertex(v:Vertex,@builtin(instance_index) index:u32) -> Raster {
-    let obj=objects[index];
+// The lake uses the exact same pose, but needs no motion history.
+fn surface_vertex(v:Vertex,index:u32,obj:Instance) -> Raster {
     var position=v.pos;
-    var previous=v.pos;
     var normal=v.normal;
     var tangent=v.tangent.xyz;
     if obj.tint.w!=0. {
@@ -76,7 +75,6 @@ fn wind_position(p:vec3f,height:f32,wind:vec4f)->vec3f {
         position=tilt_vector(v.pos,tilt);
         normal=tilt_vector(normal,tilt);
         tangent=tilt_vector(tangent,tilt);
-        previous=wind_position(v.pos,obj.tint.w,obj.previous_wind);
     }
     let world=obj.model*vec4f(position,1.);
     let m=mat3x3f(obj.model[0].xyz,obj.model[1].xyz,obj.model[2].xyz);
@@ -87,9 +85,15 @@ fn wind_position(p:vec3f,height:f32,wind:vec4f)->vec3f {
     o.normal=normalize(m*(normal*inv_scale));
     o.uv=v.uv;
     o.tangent=vec4f(normalize(m*tangent),v.tangent.w);
-    o.prev=(frame.previous_clip*(obj.previous*vec4f(previous,1.))).xyw;
     o.instance=index;
     o.color=v.color;
+    return o;
+}
+@vertex fn vertex(v:Vertex,@builtin(instance_index) index:u32) -> Raster {
+    let obj=objects[index];
+    var o=surface_vertex(v,index,obj);
+    let previous=wind_position(v.pos,obj.tint.w,obj.previous_wind);
+    o.prev=(frame.previous_clip*(obj.previous*vec4f(previous,1.))).xyw;
     return o;
 }
 fn shadow_position(pos:vec3f,index:u32)->vec4f {
@@ -262,15 +266,18 @@ fn material(v:Raster,front:bool,base:vec4f,dx:vec2f,dy:vec2f,curvature:f32) -> G
 
 // Only for white vertex colors and a unit material alpha. Keep gradients
 // uniform across the quad, but delay tint and variance until after the test.
-@fragment fn leaf_geometry(v:Raster,@builtin(front_facing) front:bool) -> GBuffer {
+fn leaf_material(v:Raster,front:bool,clip_underwater:bool) -> GBuffer {
     let dx=dpdx(v.uv);
     let dy=dpdy(v.uv);
     let nx=dpdx(v.normal);
     let ny=dpdy(v.normal);
     let texel=textureSample(base_tex,textures,v.uv);
-    if texel.a<mat.pbr.z {discard;}
+    if texel.a<mat.pbr.z || (clip_underwater && v.world.y<frame.lake.y) {discard;}
     let curvature=gradient_variance(nx,ny);
     return material(v,front,texel*mat.color,dx,dy,curvature);
+}
+@fragment fn leaf_geometry(v:Raster,@builtin(front_facing) front:bool) -> GBuffer {
+    return leaf_material(v,front,false);
 }
 
 // Only the far boundary of a closed medium can be an exit surface.

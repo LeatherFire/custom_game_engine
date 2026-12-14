@@ -70,7 +70,7 @@ Sürükleyerek veya sağ ve sol ok tuşlarıyla kamerayı döndürün. Tekerlekl
 
 ## Orman Gölü
 
-[11 saniyelik Metal kaydı](output/lake/lake.mp4) · [Sığ kıyı](output/lake/shore.png) · [Su hizasında WebGPU](output/lake/low-webgpu.png) · [Ölçümler ve sınırlar](output/lake/README.md)
+[11 saniyelik Metal kaydı](output/lake/lake.mp4) · [Sığ kıyı](output/lake/shore.png) · [Su hizasında WebGPU](output/lake/low-webgpu.png) · [İlk ölçümler](output/lake/README.md) · [Yansıma optimizasyonu ve güncel ölçümler](output/lake/visibility.md)
 
 Mac uygulamasında **J** tuşuyla göle geçin. **W** rüzgârı durdurduğunda dalgalar yatışır, **K** editörde ilk kameraya döner. Geliştirme için `npm run editor -- --scene lake` çalıştırın. Tarayıcı oyununda `npm run web` ile [gölü](http://127.0.0.1:5173/?scene=lake) veya [kuru yatağı](http://127.0.0.1:5173/?scene=lake&water=off) açın.
 
@@ -374,6 +374,8 @@ Hareketli karşılaştırma için proje dizininde `npm run build` sonrasında re
 ```sh
 npm test
 cargo run --release --locked --example lake_check
+cargo run --release --locked --example lake_culling
+cargo run --release --locked --example lake_culling -- --bench
 npm run test:platform -- --scene lake
 cargo test --locked --all-targets
 cargo test --release --locked --lib -- --ignored --test-threads=1

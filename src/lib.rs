@@ -158,6 +158,7 @@ impl Engine {
             let transmission = self.transmission();
             let wind = self.wind();
             let water = self.renderer.water;
+            let lake_culling = self.renderer.lake_culling;
             let vegetation_lod = self.vegetation_lod();
             let tree_impostors = self.tree_impostors();
             let occlusion = self.occlusion();
@@ -175,6 +176,7 @@ impl Engine {
             self.renderer.transmission = transmission;
             self.renderer.wind = wind;
             self.renderer.water = water;
+            self.renderer.lake_culling = lake_culling;
             self.renderer.vegetation_lod = vegetation_lod;
             self.renderer.tree_impostors = tree_impostors;
             self.renderer.occlusion = occlusion;
@@ -317,6 +319,17 @@ impl Engine {
             self.reset_gpu_profile();
         }
     }
+    /// Compare the mirror optimizations with the original full frame pass.
+    pub fn set_lake_culling(&mut self, enabled: bool) {
+        self.renderer.lake_culling = enabled;
+    }
+
+    /// Last mirror submission: triangles, plant triangles, tree roots (first
+    /// part), light pixels, indexed draws and submitted part instances.
+    pub fn lake_work(&self) -> [u64; 6] {
+        self.renderer.lake_work
+    }
+
     /// Last frame's (submitted, full detail) plant triangle counts for the
     /// eye and for the three sun maps combined. Excludes cached views.
     pub fn vegetation_triangles(&self) -> [(u64, u64); 2] {

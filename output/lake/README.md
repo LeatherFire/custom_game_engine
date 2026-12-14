@@ -1,5 +1,7 @@
 # Orman Gölü · W02
 
+Bu sayfa ilk göl sürümünü belgeler. [W07 yansıma optimizasyonu ve güncel ölçümler](visibility.md)
+
 14 Aralık 2026 · Apple M3 Pro · 1920 × 1080 · Quality
 
 [11 saniyelik çekim](lake.mp4) · [Native editör](editor.png) · [Kıyı yakın planı](shore.png) · [WebGPU ile su hizası](low-webgpu.png) · [Teknik karar](../../roadmap/WATER.md)

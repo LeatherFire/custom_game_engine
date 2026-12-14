@@ -7,6 +7,16 @@ fn read_middle(engine: &Engine) -> Result<Vec<u8>, PollError> {
 }
 
 fn read_depth(engine: &Engine, texture: &Texture, layer: u32) -> Result<Vec<u8>, PollError> {
+    read_layer(engine, texture, layer, TextureAspect::DepthOnly, 4)
+}
+
+fn read_layer(
+    engine: &Engine,
+    texture: &Texture,
+    layer: u32,
+    aspect: TextureAspect,
+    bytes: u32,
+) -> Result<Vec<u8>, PollError> {
     let size = Extent3d {
         width: texture.width(),
         height: texture.height(),
@@ -14,7 +24,7 @@ fn read_depth(engine: &Engine, texture: &Texture, layer: u32) -> Result<Vec<u8>,
     };
     let staging = engine.device.create_buffer(&BufferDescriptor {
         label: Some("Depth readback"),
-        size: u64::from(size.width * size.height * 4),
+        size: u64::from(size.width * size.height * bytes),
         usage: BufferUsages::MAP_READ | BufferUsages::COPY_DST,
         mapped_at_creation: false,
     });
@@ -26,13 +36,13 @@ fn read_depth(engine: &Engine, texture: &Texture, layer: u32) -> Result<Vec<u8>,
                 y: 0,
                 z: layer,
             },
-            aspect: TextureAspect::DepthOnly,
+            aspect,
             ..texture.as_image_copy()
         },
         TexelCopyBufferInfo {
             buffer: &staging,
             layout: TexelCopyBufferLayout {
-                bytes_per_row: Some(size.width * 4),
+                bytes_per_row: Some(size.width * bytes),
                 ..Default::default()
             },
         },
@@ -512,5 +522,65 @@ fn retained_ambient_bounds_cover_the_whole_filter() -> Result<(), Box<dyn std::e
         engine.render(&view, &[], [0.; 4], dt)?;
         verify(&engine)?;
     }
+    Ok(())
+}
+
+#[test]
+#[ignore = "requires Metal and npm run build"]
+fn lake_preserves_mirror_texels() -> Result<(), Box<dyn std::error::Error>> {
+    let (mut engine, view) = sized_target(1920, 1080)?;
+    let scene = Script::with_scene(13)?.frame(1. / 60., 0., [0.; 4])?;
+    engine.set_probe_gi(false);
+    engine.set_dynamic_sky(false);
+    engine.set_local_reflections(false);
+    engine.render(&view, &scene, [0.; 4], 0.)?;
+    let read = |engine: &Engine| {
+        read_layer(
+            engine,
+            engine
+                .renderer
+                .lake_capture
+                .as_ref()
+                .unwrap()
+                .radiance
+                .texture(),
+            0,
+            TextureAspect::All,
+            8,
+        )
+    };
+    let mut checked = 0;
+    let mut different = 0;
+    for i in 0..16 {
+        // Reuse a single scene and device. Freeze the weather clock and
+        // replay the same projection jitter, changing only the mirror pass.
+        engine.set_lake_culling(false);
+        engine.render(&view, &[], [0., 0., 0., if i == 0 { 0. } else { 0.36 }], 0.)?;
+        let reference = read(&engine)?;
+        engine.renderer.frame -= 1;
+        engine.set_lake_culling(true);
+        engine.render(&view, &[], [0.; 4], 1. / 60.)?;
+        let result = read(&engine)?;
+        let [x, y, w, h] = engine.renderer.mirror_rect;
+        let mut changed = 0;
+        let mut depth = 0;
+        for row in y..y + h {
+            let a = ((row * 1920 + x) * 8) as usize;
+            let b = a + (w * 8) as usize;
+            for (p, q) in reference[a..b]
+                .chunks_exact(8)
+                .zip(result[a..b].chunks_exact(8))
+            {
+                checked += 1;
+                changed += u64::from(p != q);
+                depth += u64::from(p[6..] != q[6..]);
+            }
+        }
+        different += changed;
+        println!("sample {i} {w}x{h} {changed} different including {depth} depth");
+    }
+    println!("{checked} RGBA16F texels compared, {different} differences");
+    assert!(checked > 0);
+    assert_eq!(different, 0);
     Ok(())
 }

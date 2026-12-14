@@ -82,6 +82,9 @@ pub struct Pipelines {
     pub capture: RenderPipeline,
     pub reflected_geometry: RenderPipeline,
     pub lake_geometry: RenderPipeline,
+    pub lake_surface: RenderPipeline,
+    pub lake_single: RenderPipeline,
+    pub lake_leaf: RenderPipeline,
     pub lake_light: RenderPipeline,
     pub lake: RenderPipeline,
     pub capture_env: BindGroupLayout,
@@ -286,7 +289,12 @@ impl Pipelines {
                     buffers: vertices,
                     compilation_options: Default::default(),
                 },
-                primitive: PrimitiveState::default(),
+                primitive: PrimitiveState {
+                    // Reflection reverses winding. Only single-sided meshes
+                    // can reject their original back faces before shading.
+                    cull_mode: (fs == Some("lake_single")).then_some(Face::Front),
+                    ..Default::default()
+                },
                 depth_stencil: depth.map(|mode| DepthStencilState {
                     format: DEPTH,
                     depth_write_enabled: !blend,
@@ -408,20 +416,23 @@ impl Pipelines {
             surface_formats,
             Some(DepthMode::Perspective),
         );
-        let reflect = |label, fs| {
+        let reflect = |label, vs, fs| {
             make(
                 label,
                 &[COMMON, GEOMETRY, REFLECTED_GEOMETRY],
                 &[&frame, &materials],
-                "vertex",
+                vs,
                 Some(fs),
                 &[BASE, HDR, HDR, COAT],
                 Some(DepthMode::Perspective),
                 false,
             )
         };
-        let reflected_geometry = reflect("Reflection geometry", "reflection_geometry");
-        let lake_geometry = reflect("Lake mirror geometry", "lake_geometry");
+        let reflected_geometry = reflect("Reflection geometry", "vertex", "reflection_geometry");
+        let lake_geometry = reflect("Lake mirror geometry", "vertex", "lake_geometry");
+        let lake_surface = reflect("Lake mirror surfaces", "mirror_vertex", "lake_geometry");
+        let lake_single = reflect("Lake mirror single-sided", "mirror_vertex", "lake_single");
+        let lake_leaf = reflect("Lake mirror foliage", "mirror_vertex", "lake_leaf");
         let lake_light = make(
             "Lake mirror lighting",
             &[COMMON, LIGHT, DEFERRED, CAPTURE],
@@ -521,6 +532,9 @@ impl Pipelines {
             capture,
             reflected_geometry,
             lake_geometry,
+            lake_surface,
+            lake_single,
+            lake_leaf,
             lake_light,
             lake,
             capture_env,

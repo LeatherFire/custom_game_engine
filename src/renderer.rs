@@ -15,6 +15,8 @@ use wgpu::{BindingResource as R, *};
 mod ambient;
 pub(crate) mod impostor;
 mod lake;
+pub(crate) mod lake_ranges;
+pub(crate) mod lake_view;
 pub(crate) mod occlusion;
 mod receivers;
 mod terrain;
@@ -107,6 +109,10 @@ pub struct Renderer {
     pub depth_of_field: bool,
     pub transmission: bool,
     pub water: bool,
+    pub lake_culling: bool,
+    pub lake_work: [u64; 6],
+    #[cfg(test)]
+    mirror_rect: [u32; 4],
     lake_capture: Option<lake::Capture>,
     pub wind: bool,
     pub occlusion: bool,
@@ -507,6 +513,10 @@ impl Renderer {
             depth_of_field: false,
             transmission: true,
             water: true,
+            lake_culling: true,
+            lake_work: [0; 6],
+            #[cfg(test)]
+            mirror_rect: [0; 4],
             lake_capture: None,
             wind: true,
             profiler: None,
@@ -554,6 +564,7 @@ impl Renderer {
         let mut score = 0.;
         let mut glossy = false;
         let mut lake = None;
+        let mut lake_object = None;
         for (_, o) in scene.world.query_mut::<&Object>() {
             reset |= assets.prepare(&o.shape, device, queue, &self.pipes, self.strict_assets)?;
             if let Some(marker) = assets
@@ -566,6 +577,7 @@ impl Renderer {
                     return Err("Only one lake per scene is supported".into());
                 }
                 lake = Some(lake::Lake::new(o.transform * *marker)?);
+                lake_object = Some((&o.shape, o.transform));
             }
             if self.local_reflections
                 && o.shape == Shape::Sphere
@@ -609,6 +621,35 @@ impl Renderer {
         let mirrored = lake
             .filter(|s| self.water && s.visible(clip))
             .map(|s| s.mirror());
+        let mirror_view = if let Some(surface) = lake
+            && mirrored.is_some()
+            && self.lake_culling
+        {
+            let basin = lake_object.and_then(|(shape, model)| {
+                let mesh = assets.meshes.get(shape)?.first()?;
+                Some((mesh.basin.as_deref()?, model))
+            });
+            lake_view::View::new(
+                surface,
+                basin,
+                camera,
+                clip,
+                [self.width, self.height],
+                self.wind,
+            )
+        } else {
+            lake_view::View::full(self.width, self.height)
+        };
+        let [sx, sy, sw, sh] = mirror_view.rect;
+        self.lake_work = [0; 6];
+        #[cfg(test)]
+        {
+            self.mirror_rect = if mirrored.is_some() {
+                mirror_view.rect
+            } else {
+                [0; 4]
+            };
+        }
         if mirrored.is_some() && self.lake_capture.is_none() {
             self.lake_capture = Some(lake::Capture::new(device, &self.pipes, &self.hdr));
         }
@@ -899,8 +940,8 @@ impl Renderer {
                 VIEW_COUNT if !capture_gi || reuse_samples => continue,
                 VIEW_COUNT => crate::probes::bounds(frame.grid),
                 LAKE => match mirrored {
-                    Some(m) => clip * m,
-                    None => continue,
+                    Some(m) if sw > 0 => mirror_view.crop * (clip * m),
+                    _ => continue,
                 },
                 FIRST_FACE.. if !capture_reflections || !geometry_changed => break,
                 FIRST_FACE.. => cube_views[i - FIRST_FACE],
@@ -924,21 +965,21 @@ impl Renderer {
                             && a.1.params.y == b.1.params.y))
             }) {
                 let mesh = group[0].0;
-                // A tree can end at a different triangle for each instance.
-                // Merge adjacent equal prefixes without reordering depth ties.
+                // Each instance can expose a different range. Merge adjacent
+                // equal ranges without reordering depth ties.
                 let mut start = instances.len() as u32;
-                let mut index_end = mesh.count;
-                let mut flush = |end, count| {
+                let mut indices = 0..mesh.count;
+                let mut flush = |end, indices| {
                     if end > start {
                         list.push(Batch {
                             mesh,
-                            indices: 0..count,
+                            indices,
                             instances: start..end,
                         });
                         start = end;
                     }
                 };
-                for &(_, mut item, (draw_camera, skip_capture), (_, _, _, level)) in group {
+                for &(_, mut item, (draw_camera, skip_capture), (_, part, _, level)) in group {
                     if i == 0 && !draw_camera {
                         continue;
                     }
@@ -967,6 +1008,21 @@ impl Renderer {
                     let clip_from_local = vp * item.model;
                     if i > 0 && (forward(mesh) || !visible(clip_from_local, min, max)) {
                         continue;
+                    }
+                    if i == LAKE
+                        && self.lake_culling
+                        && let Some(bounds) = mesh.tree_bounds.as_deref()
+                    {
+                        let [x, y, _, w] = clip_from_local
+                            .transpose()
+                            .to_cols_array_2d()
+                            .map(Vec4::from_array);
+                        if [w + x, w - x, w + y, w - y]
+                            .iter()
+                            .any(|&plane| bounds.span(plane).1 < -0.001)
+                        {
+                            continue;
+                        }
                     }
                     // Test the union on each light axis, never discard individual
                     // bands. A long branch can cross from one band into another.
@@ -1032,7 +1088,17 @@ impl Renderer {
                     {
                         reduced[level - 1].push(item);
                     } else {
-                        if (i == 0 || i == LAKE)
+                        let range = if i == LAKE
+                            && self.lake_culling
+                            && let Some(ranges) = &mesh.lake_ranges
+                        {
+                            let Some(range) =
+                                ranges.visible(clip_from_local, item.model, frame.lake.y)
+                            else {
+                                continue;
+                            };
+                            range
+                        } else if (i == 0 || i == LAKE)
                             && let Some(ranges) = &mesh.tree_ranges
                         {
                             let end = ranges.visible_end(clip_from_local);
@@ -1042,15 +1108,24 @@ impl Renderer {
                                 }
                                 continue;
                             }
-                            if end != index_end {
-                                flush(instances.len() as u32, index_end);
-                                index_end = end;
-                            }
+                            0..end
+                        } else {
+                            0..mesh.count
+                        };
+                        if range != indices {
+                            flush(instances.len() as u32, indices);
+                            indices = range;
                         }
                         instances.push(item);
                     }
+                    if i == LAKE
+                        && part == 0
+                        && matches!(mesh.plant, Some((crate::wind::Plant::Tree, _)))
+                    {
+                        self.lake_work[2] += 1;
+                    }
                 }
-                flush(instances.len() as u32, index_end);
+                flush(instances.len() as u32, indices);
                 if grouped && let Some(levels) = &mesh.lod {
                     for (indices, bucket) in levels.iter().zip(&mut reduced) {
                         if bucket.is_empty() {
@@ -1065,6 +1140,19 @@ impl Renderer {
                         });
                     }
                 }
+            }
+        }
+        if mirrored.is_some() {
+            self.lake_work[3] = u64::from(sw) * u64::from(sh);
+            self.lake_work[4] = lists[LAKE].len() as u64;
+            for b in &lists[LAKE] {
+                let n = b.instances.len() as u64;
+                let count = (b.indices.len() / 3) as u64 * n;
+                self.lake_work[0] += count;
+                if b.mesh.plant.is_some() {
+                    self.lake_work[1] += count;
+                }
+                self.lake_work[5] += n;
             }
         }
         self.vegetation_triangles = [(0, 0); 2];
@@ -1249,7 +1337,7 @@ impl Renderer {
             }
             self.reflections.filter(&mut encoder, &mut timings);
         }
-        let water = self.lake_capture.as_ref().zip(mirrored);
+        let water = self.lake_capture.as_ref().zip(mirrored).filter(|_| sw > 0);
         if let Some((lake, mirror)) = water {
             // World reflection preserves projection jitter and reverses winding.
             // Its own frustum may include trees hidden from the main camera.
@@ -1270,9 +1358,23 @@ impl Renderer {
                 false,
                 timings.render_if(Stage::LakeGeometry, !lists[LAKE].is_empty()),
             );
-            rp.set_pipeline(&self.pipes.lake_geometry);
+            rp.set_scissor_rect(sx, sy, sw, sh);
             rp.set_bind_group(0, &view.1, &[]);
-            draw(&mut rp, &lists[LAKE], 1);
+            if self.lake_culling {
+                // Keep draw order across program changes for exact depth ties.
+                let kind = |b: &Batch| (b.mesh.double_sided, b.mesh.leaf_mask.is_some());
+                for group in lists[LAKE].chunk_by(|a, b| kind(a) == kind(b)) {
+                    rp.set_pipeline(match kind(&group[0]) {
+                        (false, _) => &self.pipes.lake_single,
+                        (true, true) => &self.pipes.lake_leaf,
+                        (true, false) => &self.pipes.lake_surface,
+                    });
+                    draw(&mut rp, group, 1);
+                }
+            } else {
+                rp.set_pipeline(&self.pipes.lake_geometry);
+                draw(&mut rp, &lists[LAKE], 1);
+            }
             drop(rp);
             let mut rp = pass(
                 &mut encoder,
@@ -1282,6 +1384,7 @@ impl Renderer {
                 false,
                 timings.render(Stage::LakeLight),
             );
+            rp.set_scissor_rect(sx, sy, sw, sh);
             rp.set_pipeline(&self.pipes.lake_light);
             rp.set_bind_group(0, &view.1, &[]);
             rp.set_bind_group(1, &self.gbuffer, &[]);

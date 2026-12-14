@@ -1,0 +1,11 @@
+HeadlessChrome/159.0.0.0 · canlı WebGPU 1920×1080 · varsayılan göl kamerası · rüzgâr ve bulutlar açık
+Profil kapalı · 40 ısınma, 60 rAF aralığı/tur · sahne adımı, tuval ve GPU gönderimi doğrulandı
+Tur 1 · su kapalı · 17.50 ms · p95 16.80 ms · 57.1 kare/sn
+Tur 2 · su açık · 25.55 ms · p95 33.40 ms · 39.1 kare/sn
+Tur 3 · su açık · 22.78 ms · p95 33.40 ms · 43.9 kare/sn
+  Ayrı canlı GPU profili · 36 kare · 22,98 ms · ilk 8 aşamadaki göl geçişleri Göl yansıma geometrisi 6,90 ms, Göl yansıma ışığı 1,60 ms
+Tur 4 · su kapalı · 18.89 ms · p95 33.30 ms · 52.9 kare/sn
+  Ayrı canlı GPU profili · 37 kare · 18,19 ms · ilk 8 aşamadaki göl geçişleri yok
+Toplam 120 aralık · su kapalı · 18.20 ms · p95 33.30 ms · 55.0 kare/sn
+Toplam 120 aralık · su açık · 24.17 ms · p95 33.40 ms · 41.4 kare/sn
+Ekran yenilemesi ve tarayıcı zamanlaması dahildir. GPU geçiş süreleri örtüşebilir.

@@ -1,0 +1,132 @@
+14 Aralık 2026 · Apple M3 Pro · panel ve profil kapalı
+
+Metal · Orman Gölü · 1920×1080 · 1/60 s adım · panel ve profil kapalı
+Luma | Metal | Apple M3 Pro | 1920×1080
+A eleme kapalı · B açık · her blokta 32 ısınma · GPU bitişi dahil, piksel okuması yok
+Sabit A · 48 kare · 30.649 ms
+Sabit B · 48 kare · 26.270 ms
+Sabit B · 48 kare · 26.486 ms
+Sabit A · 48 kare · 28.474 ms
+Sabit A → B · 29.561 → 26.378 ms (-10.77%) · p95 36.566 → 29.319 ms · 33.8 → 37.9 FPS
+  Üçgen/kare · 5179390.5 → 4939814.0
+  Bitki üçgeni/kare · 3534965.6 → 3478753.0
+  Ağaç/kare · 367.0 → 356.0
+  Işık pikseli/kare · 2073600.0 → 1445880.0
+  Çizim çağrısı/kare · 39.3 → 47.9
+  Örnek/kare · 839.4 → 825.6
+Tur A · 180 kare · 25.001 ms
+Tur B · 180 kare · 23.800 ms
+Tur B · 180 kare · 23.836 ms
+Tur A · 180 kare · 24.561 ms
+Tur A → B · 24.781 → 23.818 ms (-3.89%) · p95 29.116 → 26.880 ms · 40.4 → 42.0 FPS
+  Üçgen/kare · 2552375.7 → 2409330.3
+  Bitki üçgeni/kare · 1559512.1 → 1545969.5
+  Ağaç/kare · 153.3 → 150.5
+  Işık pikseli/kare · 2073600.0 → 1397792.0
+  Çizim çağrısı/kare · 35.0 → 42.9
+  Örnek/kare · 405.8 → 402.0
+
+Metal · Orman Gölü · 1920×1080 · 1/60 s adım · panel ve profil kapalı
+Luma | Metal | Apple M3 Pro | 1920×1080
+A eleme kapalı · B açık · her blokta 32 ısınma · GPU bitişi dahil, piksel okuması yok
+Sabit A · 48 kare · 28.314 ms
+Sabit B · 48 kare · 26.726 ms
+Sabit B · 48 kare · 26.210 ms
+Sabit A · 48 kare · 27.959 ms
+Sabit A → B · 28.136 → 26.468 ms (-5.93%) · p95 30.868 → 29.383 ms · 35.5 → 37.8 FPS
+  Üçgen/kare · 5179390.5 → 4939814.0
+  Bitki üçgeni/kare · 3534965.6 → 3478753.0
+  Ağaç/kare · 367.0 → 356.0
+  Işık pikseli/kare · 2073600.0 → 1445880.0
+  Çizim çağrısı/kare · 39.3 → 47.9
+  Örnek/kare · 839.4 → 825.6
+Tur A · 180 kare · 24.676 ms
+Tur B · 180 kare · 23.754 ms
+Tur B · 180 kare · 23.711 ms
+Tur A · 180 kare · 25.405 ms
+Tur A → B · 25.040 → 23.733 ms (-5.22%) · p95 29.222 → 27.013 ms · 39.9 → 42.1 FPS
+  Üçgen/kare · 2552375.7 → 2409330.3
+  Bitki üçgeni/kare · 1559512.1 → 1545969.5
+  Ağaç/kare · 153.3 → 150.5
+  Işık pikseli/kare · 2073600.0 → 1397792.0
+  Çizim çağrısı/kare · 35.0 → 42.9
+  Örnek/kare · 405.8 → 402.0
+
+Metal · Orman Gölü · 1920×1080 · 1/60 s adım · panel ve profil kapalı
+Luma | Metal | Apple M3 Pro | 1920×1080
+Luma | Metal | Apple M3 Pro | 1920×1080
+Luma | Metal | Apple M3 Pro | 1920×1080
+A eleme kapalı · B açık · 32 ısınma · yansıma sayaçları A → B
+A/A bir kontrol çifti, A/B iki referansla eşit ağırlıklı iki çift. Tepe ve blok için en kötü değer.
+İki kolda toplam sınır · RGB MAE ≤ 0.02/255 · en az bir kanalı 2'yi aşan piksel ≤ %0.03 · 8×8 MAE ≤ 12/255
+Sabit · 8 kare · farklı piksel A/A 74242, A/B ort. 40725.0 · son karede üçgen 5174585 → 4941389, ağaç 367 → 356, ışık pikseli 2073600 → 1445760
+Su hizasına · 12 kare · farklı piksel A/A 43952, A/B ort. 26066.0 · son karede üçgen 4445171 → 4204053, ağaç 328 → 321, ışık pikseli 2073600 → 1188480
+Dönüş · 12 kare · farklı piksel A/A 23409, A/B ort. 13021.0 · son karede üçgen 5174585 → 4941389, ağaç 367 → 356, ışık pikseli 2073600 → 1445760
+Kıyı · 8 kare · farklı piksel A/A 9387, A/B ort. 4693.5 · son karede üçgen 1383682 → 1196330, ağaç 97 → 88, ışık pikseli 2073600 → 2073600
+Yüksek · 8 kare · farklı piksel A/A 23446, A/B ort. 12494.0 · son karede üçgen 5841528 → 5682940, ağaç 424 → 414, ışık pikseli 2073600 → 1870080
+Kenar · 8 kare · farklı piksel A/A 7290, A/B ort. 4044.0 · son karede üçgen 815318 → 0, ağaç 60 → 0, ışık pikseli 2073600 → 0
+Ters · 4 kare · farklı piksel A/A 3040, A/B ort. 1520.0 · son karede üçgen 0 → 0, ağaç 0 → 0, ışık pikseli 0 → 0
+Rüzgârsız · 8 kare · farklı piksel A/A 3350, A/B ort. 1675.0 · son karede üçgen 5078389 → 4887448, ağaç 357 → 355, ışık pikseli 2073600 → 1121280
+68 eşlenmiş kare · mutlak RGB kanal farkları 0–255 · birebir eşitlik testi değildir
+A/A · farklı piksel 188116/141004800 · RGB MAE 0.0005213 · >2 %0.0008907 · tepe 64 · en yüksek 8×8 MAE 2.0365
+A/B · farklı piksel 208477/282009600 · RGB MAE 0.0002923 · >2 %0.0005347 · tepe 64 · en yüksek 8×8 MAE 2.0365
+
+sample 0 1920x753 0 different including 0 depth
+sample 1 1920x761 0 different including 0 depth
+sample 2 1920x750 0 different including 0 depth
+sample 3 1920x743 0 different including 0 depth
+sample 4 1920x737 0 different including 0 depth
+sample 5 1920x727 0 different including 0 depth
+sample 6 1920x711 0 different including 0 depth
+sample 7 1920x696 0 different including 0 depth
+sample 8 1920x697 0 different including 0 depth
+sample 9 1920x696 0 different including 0 depth
+sample 10 1920x705 0 different including 0 depth
+sample 11 1920x708 0 different including 0 depth
+sample 12 1920x720 0 different including 0 depth
+sample 13 1920x728 0 different including 0 depth
+sample 14 1920x740 0 different including 0 depth
+sample 15 1920x746 0 different including 0 depth
+22306560 RGBA16F texels compared, 0 differences
+
+Önceki Mac oyuncusu · 8b73202 · 180 kare
+Luma | Metal | Apple M3 Pro | 1920×1080
+Metal 1920×1080 · lake · DDGI + SSGI · Local + SSR · dynamic sky · scene sun · wind on · water on · LOD on · impostors on · occlusion on · volumetric fog · DoF off · transmission on · 180 frames · CPU + GPU (serialized)
+mean 24.98 ms · p95 29.18 ms · 40.0 FPS
+Plant triangles · camera · 275459017/303023845 · 9.10% saved
+Plant triangles · sun · 1109620260/1156966380 · 4.09% saved
+Tree impostors · 180-frame totals · 237 replaced · 2198 transitioning
+Camera occlusion · 180-frame totals · 0 tested · 0 hidden
+
+Yeni Mac oyuncusu · W07 · 180 kare
+Luma | Metal | Apple M3 Pro | 1920×1080
+Metal 1920×1080 · lake · DDGI + SSGI · Local + SSR · dynamic sky · scene sun · wind on · water on · LOD on · impostors on · occlusion on · volumetric fog · DoF off · transmission on · 180 frames · CPU + GPU (serialized)
+mean 24.10 ms · p95 27.85 ms · 41.5 FPS
+Plant triangles · camera · 275459017/303023845 · 9.10% saved
+Plant triangles · sun · 1109620260/1156966380 · 4.09% saved
+Tree impostors · 180-frame totals · 237 replaced · 2198 transitioning
+Camera occlusion · 180-frame totals · 0 tested · 0 hidden
+
+Ayrı su ve geçiş kontrolü
+Luma | Metal | Apple M3 Pro | 1920×1080
+Metal 1920×1080 · sabit kamera · 1/60 s adım · 32 ısınma + 32 kare
+Profil kapalı, kare başına GPU beklemeli çizim. Ayrı GPU geçiş süreleri örtüşebilir.
+Göl · su kapalı · ortalama 22.901 ms · p95 27.307 ms
+  Göl geçişi sayısı 0 · 8 GPU örneği
+Göl · su açık · ortalama 26.749 ms · p95 30.373 ms
+  Göl yansıma geometrisi · 8/8 kare · tahmin 8.185 ms · ham 8.185 ms
+  Göl yansıma ışığı · 8/8 kare · tahmin 6.180 ms · ham 7.071 ms
+  Göl yüzeyi · 8/8 kare · tahmin 0.853 ms · ham 11.710 ms
+  Göl geçişi sayısı 3 · 8 GPU örneği
+Göl · su açık, rüzgâr kapalı · ortalama 22.442 ms · p95 25.009 ms
+  Göl yansıma geometrisi · 8/8 kare · tahmin 7.942 ms · ham 7.942 ms
+  Göl yansıma ışığı · 8/8 kare · tahmin 1.640 ms · ham 5.184 ms
+  Göl yüzeyi · 8/8 kare · tahmin 1.030 ms · ham 9.335 ms
+  Göl geçişi sayısı 3 · 8 GPU örneği
+Kadraj dışı · su açık · ortalama 15.137 ms · p95 17.416 ms
+  Göl geçişi sayısı 0 · 8 GPU örneği
+Kadraj dışı · su kapalı · ortalama 15.295 ms · p95 17.437 ms
+  Göl geçişi sayısı 0 · 8 GPU örneği
+Su açık eksi kapalı · göl +3.848 ms · kadraj dışı -0.158 ms
+Yansıma bölgesi · parlaklık farkının standart sapması /255 · su açık-kapalı 10.530
+32–64. kare farkı · rüzgâr açık 3.445 · kapalı 0.391

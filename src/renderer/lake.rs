@@ -58,8 +58,21 @@ pub(super) struct Capture {
 impl Capture {
     pub fn new(device: &Device, pipes: &Pipelines, hdr: &TextureView) -> Self {
         let size = hdr.texture().size();
-        let radiance = target(device, "Lake mirror", size.width, size.height, 1, HDR)
-            .create_view(&Default::default());
+        let copies = if cfg!(test) {
+            TextureUsages::COPY_SRC
+        } else {
+            TextureUsages::empty()
+        };
+        let radiance = copyable_target(
+            device,
+            "Lake mirror",
+            size.width,
+            size.height,
+            1,
+            HDR,
+            copies,
+        )
+        .create_view(&Default::default());
         let images = bind(
             device,
             &pipes.background,

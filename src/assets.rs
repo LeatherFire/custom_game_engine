@@ -26,6 +26,9 @@ pub struct Assets {
 
 pub struct Geometry {
     pub lake: Option<Box<glam::Mat4>>,
+    pub basin: Option<Box<crate::renderer::lake_view::Basin>>,
+    pub lake_ranges: Option<Box<crate::renderer::lake_ranges::LakeRanges>>,
+    pub double_sided: bool,
     pub vertex: crate::vertices::Streams,
     pub index: Buffer,
     pub index_format: IndexFormat,
@@ -282,6 +285,14 @@ fn upload(
     } else {
         None
     };
+    let (basin, lake_ranges) = if plant.is_none() {
+        (
+            crate::renderer::lake_view::Basin::new(&mesh),
+            crate::renderer::lake_ranges::LakeRanges::new(&mesh),
+        )
+    } else {
+        (None, None)
+    };
     let count = mesh.indices.len() as u32;
     // Only the original index stream has these bounds. The LOD builder
     // appends independent ranges, which keep their own complete draws.
@@ -507,6 +518,9 @@ fn upload(
     );
     Ok(Geometry {
         lake: mesh.lake,
+        basin,
+        lake_ranges,
+        double_sided: m.double_sided,
         vertex,
         index,
         index_format,
