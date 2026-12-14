@@ -3,6 +3,8 @@ mod assets;
 mod clouds;
 mod environment;
 mod fog;
+#[cfg(target_os = "macos")]
+pub mod load;
 mod lod;
 mod mesh;
 mod mips;

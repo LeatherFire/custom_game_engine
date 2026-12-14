@@ -1,4 +1,4 @@
-//! CPU mipmaps for glTF base color and emissive textures.
+//! CPU mipmaps for glTF color and data textures.
 use image::{Rgba, RgbaImage};
 use std::sync::LazyLock;
 
@@ -67,6 +67,52 @@ pub fn downsample(img: &RgbaImage, coverage: bool) -> RgbaImage {
     })
 }
 
+/// A 2:1 triangle filter for linear data maps (normals, ORM, optics).
+/// Stream one vertically filtered row instead of a full RGBA32F image.
+/// Keep vertical-then-horizontal f32 order, even at the truncated edges.
+pub fn linear_mip(img: &RgbaImage) -> RgbaImage {
+    use glam::Vec4;
+    let (width, height) = img.dimensions();
+    if width < 4 || height < 4 || !width.is_multiple_of(2) || !height.is_multiple_of(2) {
+        return image::imageops::resize(
+            img,
+            (width / 2).max(1),
+            (height / 2).max(1),
+            image::imageops::FilterType::Triangle,
+        );
+    }
+    // Projected pixel centres are half-way between the two central taps.
+    // At either edge the missing tap has zero weight. Renormalize the rest.
+    fn taps(i: usize, n: usize) -> ([usize; 4], [f32; 4]) {
+        let a = 2 * i;
+        if i == 0 {
+            ([0, 0, 1, 2], [0., 3. / 7., 3. / 7., 1. / 7.])
+        } else if i + 1 == n {
+            ([a - 1, a, a + 1, a + 1], [1. / 7., 3. / 7., 3. / 7., 0.])
+        } else {
+            ([a - 1, a, a + 1, a + 2], [0.125, 0.375, 0.375, 0.125])
+        }
+    }
+    let mut dst = RgbaImage::new(width / 2, height / 2);
+    let w = width as usize;
+    let src = img.as_raw().as_chunks::<4>().0;
+    let mut row = vec![Vec4::ZERO; w];
+    for (y, out) in dst.chunks_exact_mut(w * 2).enumerate() {
+        let (ys, k) = taps(y, height as usize / 2);
+        let [a, b, c, d] = ys.map(|i| &src[i * w..][..w]);
+        let v = |p: [u8; 4]| Vec4::from_array(p.map(f32::from));
+        for x in 0..w {
+            row[x] = v(a[x]) * k[0] + v(b[x]) * k[1] + v(c[x]) * k[2] + v(d[x]) * k[3];
+        }
+        for (x, pixel) in out.as_chunks_mut::<4>().0.iter_mut().enumerate() {
+            let ([a, b, c, d], k) = taps(x, w / 2);
+            let value = row[a] * k[0] + row[b] * k[1] + row[c] * k[2] + row[d] * k[3];
+            *pixel = value.to_array().map(|channel| channel.round() as u8);
+        }
+    }
+    dst
+}
+
 // Keep four fractional bits so a threshold between two alpha codes
 // survives binning. Small maps need extra samples to estimate coverage.
 const MAX_BIN: usize = 255 * 16;
@@ -91,6 +137,11 @@ fn histogram<const N: usize>(img: &RgbaImage) -> [u32; MAX_BIN + 1] {
         let mut left = column(width - 1);
         for x in 0..width {
             let right = column(x);
+            // All bilinear samples in a constant cell land in one bin.
+            if left == right && left[0] == left[1] {
+                bins[16 * left[0]] += (N * N) as u32;
+                continue;
+            }
             for v in (1..d).step_by(2) {
                 let a = left[0] * (d - v) + left[1] * v;
                 let b = right[0] * (d - v) + right[1] * v;
@@ -154,6 +205,41 @@ mod tests {
     use super::*;
 
     #[test]
+    fn linear_mips_match_triangle_byte_for_byte() {
+        let mut seed = 42u32;
+        for (w, h) in [
+            (1, 16),
+            (16, 2),
+            (4, 4),
+            (4, 38),
+            (46, 4),
+            (13, 21),
+            (16, 11),
+            (22, 18),
+            (512, 256),
+            (1024, 1024),
+        ] {
+            let mut src = RgbaImage::from_fn(w, h, |x, y| {
+                seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
+                let mut rgba = seed.to_le_bytes();
+                rgba[3] = if (x + y) % 2 == 0 { 255 } else { 0 };
+                Rgba(rgba)
+            });
+            while src.dimensions() != (1, 1) {
+                let expected = image::imageops::resize(
+                    &src,
+                    (src.width() / 2).max(1),
+                    (src.height() / 2).max(1),
+                    image::imageops::FilterType::Triangle,
+                );
+                let mip = linear_mip(&src);
+                assert!(mip == expected, "input {:?}", src.dimensions());
+                src = mip;
+            }
+        }
+    }
+
+    #[test]
     fn averages_linear_light_and_preserves_constant_colors() {
         let stripes = RgbaImage::from_fn(2, 2, |x, _| Rgba([255 * x as u8, 0, 0, 255]));
         assert_eq!(downsample(&stripes, false)[(0, 0)].0, [188, 0, 0, 255]);
@@ -188,6 +274,19 @@ mod tests {
         assert_eq!(last.dimensions(), (1, 1));
         assert_eq!(last[(0, 0)].0, [255, 0, 0, 34]);
         assert_eq!(downsample(&last, true), last);
+    }
+
+    #[test]
+    fn constant_alpha_cells_count_every_subsample() {
+        for (size, samples) in [(11, 64), (129, 4)] {
+            for a in [0, 1, 117, 254, 255] {
+                let img = RgbaImage::from_pixel(size, 7, Rgba([0, 0, 0, a]));
+                let bins = alpha_histogram(&img);
+                let total = size * 7 * samples;
+                assert_eq!(bins[16 * usize::from(a)], total);
+                assert_eq!(bins.iter().sum::<u32>(), total);
+            }
+        }
     }
 
     #[test]

@@ -61,8 +61,16 @@ fn relative(model: &str, uri: &str) -> Option<String> {
 impl Assets {
     #[cfg(not(target_arch = "wasm32"))]
     fn read(&mut self, name: &str) -> Result<Option<Vec<Mesh>>, String> {
-        let bytes = std::fs::read(name).map_err(|e| format!("{name}: {e}"))?;
-        mesh::load(&bytes, |uri| std::fs::read(relative(name, uri)?).ok()).map(Some)
+        let read = |path: &str| {
+            #[cfg(target_os = "macos")]
+            let _file = crate::load::span(|r, d| {
+                r.read += d;
+                r.files += 1;
+            });
+            std::fs::read(path)
+        };
+        let bytes = read(name).map_err(|e| format!("{name}: {e}"))?;
+        mesh::load(&bytes, |uri| read(&relative(name, uri)?).ok()).map(Some)
     }
 
     #[cfg(target_arch = "wasm32")]
@@ -97,7 +105,7 @@ impl Assets {
         if pending {
             return Ok(None);
         }
-        mesh::load(doc, |uri| self.files.get(&relative(name, uri)?).cloned()).map(Some)
+        mesh::load_document(scene, |uri| self.files.get(&relative(name, uri)?).cloned()).map(Some)
     }
 
     pub fn retry_failed(&mut self) {
@@ -145,6 +153,15 @@ impl Assets {
         if self.meshes.contains_key(shape) {
             return Ok(false);
         }
+        #[cfg(target_os = "macos")]
+        let _asset = crate::load::span(if matches!(shape, Shape::Model(_) | Shape::Lantern) {
+            |r, d| {
+                r.assets += d;
+                r.models += 1;
+            }
+        } else {
+            |r, d| r.assets += d
+        });
         let meshes = match shape {
             Shape::Ground => vec![mesh::ground()],
             Shape::Box => vec![mesh::cube()],
@@ -266,7 +283,11 @@ fn upload(
     let count = mesh.indices.len() as u32;
     let lod = plant
         .filter(|_| mesh.material.alpha_cutoff != -2. && mesh.material.transmission == 0.)
-        .map(|plant| crate::lod::build(&mesh.vertices, &mut mesh.indices, plant, locked))
+        .map(|plant| {
+            #[cfg(target_os = "macos")]
+            let _lod = crate::load::span(|r, d| r.lod += d);
+            crate::lod::build(&mesh.vertices, &mut mesh.indices, plant, locked)
+        })
         .filter(|_| mesh.indices.len() > count as usize);
     let vertex = crate::vertices::Streams::upload(device, &mesh.vertices);
     let (index, index_format) = if let Some(compact) = compact_indices(&mesh.indices) {
@@ -373,29 +394,34 @@ fn upload(
             })
         });
         let mut channel = Vec::new();
-        let mask = mask_cutoff
-            .filter(|_| coverage)
-            .and_then(|cutoff| crate::mips::MaskCoverage::new(&img, cutoff));
+        let mask = mask_cutoff.filter(|_| coverage).and_then(|cutoff| {
+            #[cfg(target_os = "macos")]
+            let _mask = crate::load::span(|r, d| r.coverage += d);
+            crate::mips::MaskCoverage::new(&img, cutoff)
+        });
         for mip_level in 0..levels {
             let (width, height) = img.dimensions();
             let next = (mip_level + 1 < levels).then(|| {
                 if srgb {
+                    #[cfg(target_os = "macos")]
+                    let _srgb = crate::load::span(|r, d| r.srgb += d);
                     crate::mips::downsample(&img, coverage)
                 } else {
-                    image::imageops::resize(
-                        &img,
-                        (width / 2).max(1),
-                        (height / 2).max(1),
-                        image::imageops::FilterType::Triangle,
-                    )
+                    #[cfg(target_os = "macos")]
+                    let _linear = crate::load::span(|r, d| r.linear += d);
+                    crate::mips::linear_mip(&img)
                 }
             });
             if mip_level > 0
                 && let Some(mask) = &mask
             {
+                #[cfg(target_os = "macos")]
+                let _mask = crate::load::span(|r, d| r.coverage += d);
                 mask.adjust(&mut img);
             }
             let write = |target: &Texture, bytes: &[u8], stride: u32| {
+                #[cfg(target_os = "macos")]
+                let _write = crate::load::span(|r, d| r.writes += d);
                 queue.write_texture(
                     TexelCopyTextureInfo {
                         texture: target,

@@ -96,6 +96,39 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 .find(|m| m.alpha_mode() == gltf::material::AlphaMode::Mask)
                 .ok_or("Missing masked material")?;
             let pbr = m.pbr_metallic_roughness();
+            // Check the same linear maps and all minification levels used in the renderer.
+            for map in [
+                m.normal_texture().map(|t| t.texture()),
+                pbr.metallic_roughness_texture().map(|t| t.texture()),
+            ]
+            .into_iter()
+            .flatten()
+            {
+                let gltf::image::Source::View { view, .. } = map.source().source() else {
+                    return Err("Expected embedded data map".into());
+                };
+                let mut src =
+                    image::load_from_memory(&blob[view.offset()..view.offset() + view.length()])?
+                        .into_rgba8();
+                while src.dimensions() != (1, 1) {
+                    let expected = image::imageops::resize(
+                        &src,
+                        (src.width() / 2).max(1),
+                        (src.height() / 2).max(1),
+                        image::imageops::FilterType::Triangle,
+                    );
+                    let mip = mips::linear_mip(&src);
+                    if mip != expected {
+                        return Err(format!(
+                            "{name} texture {} differs at {:?}",
+                            map.index(),
+                            mip.dimensions()
+                        )
+                        .into());
+                    }
+                    src = mip;
+                }
+            }
             let map = pbr
                 .base_color_texture()
                 .ok_or("Missing base map")?

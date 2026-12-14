@@ -254,6 +254,23 @@ Gökyüzü ve parlak yansımalar aynı hacimsel bulut hesabını kullanır. Iş�
 
 Cam hesabı ekranda görülen yüzeylere ve yerel yansıma haritasına dayanır. Kadraj dışında, kesişen cisimlerde ve üst üste gelen cam katmanlarında hatalar görülebilir. Camın zemine düşürdüğü renkli ışık desenleri henüz hesaplanmıyor. Ayrıntılar için [malzeme kararlarına](ARCHITECTURE.md#cam-ve-malzeme-ayrıntıları) bakın.
 
+## İlk model yüklemesini ölçme
+
+Mac'te her komut sahneyi yeni bir süreçte, 1920 × 1080 ve varsayılan kaliteyle açar.
+
+```sh
+npm run build
+cargo run --release --locked -- --scene nature --bench-load
+cargo run --release --locked -- --scene ridge --bench-load-detail
+cargo run --release --locked -- --model --bench-load
+```
+
+`--bench-load` ile motor kurulumu (`setup`), ilk kare (`first`) ve ikisinin toplamı (`total`) milisaniye cinsinden yazılır. İlk 32 kareden sonra aynı kamerada 60 karenin ortalaması ve 95. yüzdeliği gelir. Ölçüm GPU bitişini bekler. İşletim sistemi dosya önbelleğini temizlemez.
+
+`--bench-load-detail` dosya okuma, resim çözme, dokuların küçük seviyelerini üretme ve uzaktaki ağaçların ilk kayıtlarını ayırır. Ek beklemeler nedeniyle hız karşılaştırmasını normal `--bench-load` ile yapın. `later` satırı kalan 91 karede yeni bir model, dosya veya ağaç kaydı olup olmadığını gösterir.
+
+[M3 Pro ölçümünde](output/load-check.txt) ormanın ilk karesi 516 ms’den 316 ms’ye, çam sırtınınki 372 ms’den 238 ms’ye, fenerinki 269 ms’den 159 ms’ye indi. [Yükleyici](ARCHITECTURE.md#ilk-kare-ve-model-hazırlığı) Mac’te büyük dokuları paralel çözüyor. İki platform da malzeme dokularını aynı filtreyle daha az geçici bellek kullanarak küçültüyor. İlk gösterimde hâlâ kısa süreli duraklama olabilir. Sürekli FPS artışı doğrulanmadı.
+
 ## GPU sürelerini ölçme
 
 **H** ile ölçümü açıp kapatın. Mac'te pencere başlığı ortalama GPU süresini ve en uzun bir veya iki aşamayı gösterir. Terminalden başlattıysanız **H** ile kapatırken tam tablo yazılır. Tarayıcıda en uzun sekiz aşamayı görebilirsiniz. Ölçüm varsayılan olarak kapalıdır. Zaman sayacı desteklenmiyorsa sahne çalışmayı sürdürür.

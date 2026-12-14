@@ -28,7 +28,7 @@ mod native {
     };
 
     type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
-    const USAGE: &str = "luma-engine [--scene main|car|architecture|nature|studio|studio-blue|chrome|sky|sunset|hall|atelier|atelier-detail|ridge] [--ssgi] [--ssr] [--static-sky] [--sky-time seconds] [--no-wind] [--no-lod] [--no-impostors] [--no-occlusion] [--simple-fog] [--dof] [--no-glass] [--model] [--capture image.png] [--bench|--bench-sun] [--profile|--profile-detail]";
+    const USAGE: &str = "luma-engine [--scene main|car|architecture|nature|studio|studio-blue|chrome|sky|sunset|hall|atelier|atelier-detail|ridge] [--ssgi] [--ssr] [--static-sky] [--sky-time seconds] [--no-wind] [--no-lod] [--no-impostors] [--no-occlusion] [--simple-fog] [--dof] [--no-glass] [--model] [--capture image.png] [--bench|--bench-sun|--bench-load|--bench-load-detail] [--profile|--profile-detail]";
     const TITLE: &str = "Luma · Metal";
     const SCENES: [&str; 13] = [
         "main",
@@ -78,6 +78,8 @@ mod native {
         scene: u8,
         capture: Option<PathBuf>,
         bench: bool,
+        bench_load: bool,
+        load_detail: bool,
         moving_sun: bool,
         profile: bool,
         profile_detail: bool,
@@ -143,6 +145,11 @@ mod native {
                     options.profile = true;
                     options.profile_detail = true;
                 }
+                Some("--bench-load") => options.bench_load = true,
+                Some("--bench-load-detail") => {
+                    options.bench_load = true;
+                    options.load_detail = true;
+                }
                 Some("--bench") => options.bench = true,
                 Some("--bench-sun") => {
                     options.moving_sun = true;
@@ -160,6 +167,9 @@ mod native {
                 }
                 Some("--help" | "-h") => {
                     println!("{USAGE}");
+                    println!(
+                        "--bench-load measures startup and fixed-camera frames. --bench-load-detail also drains uploads and waits for tree atlases separately."
+                    );
                     println!(
                         "H toggles live GPU timing. Add --profile to --bench or --bench-sun for per-pass timings."
                     );
@@ -183,7 +193,10 @@ mod native {
         if options.moving_sun && options.model {
             return Err("--bench-sun needs a TypeScript scene, not the built-in model".into());
         }
-        if options.capture.is_some() || options.bench {
+        if options.bench_load && (options.capture.is_some() || options.bench || options.profile) {
+            return Err("Run the load benchmark separately from captures, GPU profiling and orbit benchmarks".into());
+        }
+        if options.capture.is_some() || options.bench || options.bench_load {
             return headless(options);
         }
         let mut app = App {
@@ -573,6 +586,7 @@ mod native {
         const DT: f32 = 1. / 60.;
         const WARMUP: usize = 32;
         const SAMPLES: usize = 180;
+        let start = Instant::now();
         let mut script = Script::with_scene(options.scene)?;
         let size = wgpu::Extent3d {
             width: 1920,
@@ -593,6 +607,9 @@ mod native {
             usage: wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::COPY_SRC,
         });
         let view = output.create_view(&Default::default());
+        if options.bench_load {
+            return bench_load(&options, &mut script, &mut engine, &view, start);
+        }
         for i in 0..WARMUP {
             // A standalone capture profiles the saved frame, without
             // advancing the simulation beyond the usual capture point.
@@ -726,6 +743,102 @@ mod native {
                 engine.finish_gpu_profile()?;
             }
             print_gpu_profile(&engine, options.profile_detail);
+        }
+        Ok(())
+    }
+
+    // One fresh process per scene. Include the TS packet and GPU completion
+    // in frame latency. Keep frame numbers identical to --capture.
+    fn bench_load(
+        options: &Options,
+        script: &mut Script,
+        engine: &mut Engine,
+        view: &wgpu::TextureView,
+        start: Instant,
+    ) -> Result<()> {
+        use std::time::Duration;
+        const DT: f32 = 1. / 60.;
+        const SETTLE: usize = 32;
+        const SAMPLES: usize = 60;
+        let ms = |d: Duration| d.as_secs_f64() * 1000.;
+        if options.load_detail {
+            engine.device.poll(wgpu::PollType::Wait)?;
+        }
+        let setup = start.elapsed();
+        let mut samples = [0.; SAMPLES];
+        let mut cold = Duration::ZERO;
+        let mut warmup = Duration::ZERO;
+        let mut later = [0; 3];
+        let mut report = luma_engine::load::Report::default();
+        for i in 0..SETTLE + SAMPLES {
+            let frame_start = Instant::now();
+            let mut frame = || -> Result<()> {
+                let packet = script.frame(DT, i as f32 * DT, [0.; 4])?;
+                engine.render(view, &packet, [0.; 4], DT)?;
+                engine.device.poll(wgpu::PollType::Wait)?;
+                Ok(())
+            };
+            if options.load_detail {
+                let (result, r) = luma_engine::load::trace(frame);
+                result?;
+                if i == 0 {
+                    report = r;
+                } else {
+                    later[0] += r.models;
+                    later[1] += r.files;
+                    later[2] += r.atlases;
+                }
+            } else {
+                frame()?;
+            }
+            let elapsed = frame_start.elapsed();
+            if i == 0 {
+                cold = elapsed;
+            } else if i < SETTLE {
+                warmup += elapsed;
+            } else {
+                samples[i - SETTLE] = ms(elapsed);
+            }
+        }
+        samples.sort_by(f64::total_cmp);
+        let scene = if options.model {
+            "lantern"
+        } else {
+            SCENES[options.scene as usize]
+        };
+        println!(
+            "load scene={scene} detail={} ms setup={:.3} first={:.3} total={:.3} settle_mean={:.3} fixed_mean={:.3} fixed_p95={:.3}",
+            options.load_detail,
+            ms(setup),
+            ms(cold),
+            ms(setup + cold),
+            ms(warmup) / (SETTLE - 1) as f64,
+            samples.iter().sum::<f64>() / SAMPLES as f64,
+            samples[(SAMPLES * 95).div_ceil(100) - 1]
+        );
+        if options.load_detail {
+            let r = report;
+            println!(
+                "cold models={} files={} images={} atlases={} ms assets={:.3} read={:.3} decode={:.3} lod={:.3} linear={:.3} srgb={:.3} coverage={:.3} writes={:.3} drain={:.3} bake={:.3}",
+                r.models,
+                r.files,
+                r.images,
+                r.atlases,
+                ms(r.assets),
+                ms(r.read),
+                ms(r.decode),
+                ms(r.lod),
+                ms(r.linear),
+                ms(r.srgb),
+                ms(r.coverage),
+                ms(r.writes),
+                ms(r.drain),
+                ms(r.bake)
+            );
+            println!(
+                "later models={} files={} atlases={}",
+                later[0], later[1], later[2]
+            );
         }
         Ok(())
     }

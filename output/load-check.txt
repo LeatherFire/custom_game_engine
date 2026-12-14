@@ -1,0 +1,138 @@
+Luma · P07 · İlk model yüklemesi · 14 Aralık 2026
+Apple M3 Pro · Metal · 1920 × 1080 · Quality
+
+Özet
+Ormandaki ilk kare ortalama 200 ms, çam sırtında 134 ms, fenerde
+109 ms kısaldı. Sabit karelerde genel bir hızlanma saptanmadı.
+İlk yükleme hâlâ 16,67 ms bütçesinin çok üstünde. Rakamlar M1 veya
+tarayıcı açılış süreleri için kullanılamaz.
+
+A  0b3c0a5 üzerindeki yükleyici ve iki yeni ölçüm komutu
+B  Aynı ölçüm komutları, en çok iki yardımcıyla doku çözme, tek satırlık
+   doğrusal filtre ve aynı alfaya sahip hücreleri toplu sayma
+   WebGPU tarafında hazır glTF belgesi doğrudan yükleyiciye geçiyor.
+
+npm run build
+cargo build --locked --release
+target/release/luma-engine --scene nature --bench-load
+target/release/luma-engine --scene ridge --bench-load-detail
+target/release/luma-engine --scene ridge --no-impostors --bench-load-detail
+target/release/luma-engine --model --bench-load
+cargo run --locked --release --example texture_check -- --forest
+
+Her koşuda yeni süreç, boş motor önbelleği ve aynı TS paketi kullanıldı.
+İşletim sistemi dosya ve sürücü önbellekleri temizlenmedi. Adaptör takılı,
+ana seride pil %41. Güç sınırı, sıcaklık ve arka plan yükü denetlenmedi.
+İlk keşif çalıştırmasında kurulum tek başına 2727 ms sürdü. Sonraki
+işlemler daha kısaydı. Aşağıdaki eşlenmiş seriler bir cihazdaki ilk
+kurulumun veya Finder'dan açılışın garantisi değildir.
+
+Normal koşu · ms · sürüm başına aritmetik ortalama
+Kamera sabit, zaman adımı 1/60 s, rüzgâr ve bulutlar açık. Pencere sunumu,
+PNG yazımı ve GPU profil paneli kapalı. Her karenin sonunda GPU bekleniyor.
+İlk kare ilk TS paketinden GPU bitişine kadar. Toplam buna TS ve motor
+kurulumunu ekler. Isınma 2–32. karelerin, sabit süre 33–92. karelerin
+ortalaması. P95 her koşudaki 60 sabit karenin 57. sırasının ortalaması.
+N, sürüm başına süreç sayısı. Tüm sahnelerde A B B A sırası izlendi.
+Fener, atölye ve temel sahnede sabit kareler dalgalandığı için B A A B
+ek kontrolü de ortalamalara dahil edildi.
+
+Sahne         Sürüm  N   Kurulum     İlk    Toplam   Isınma    Sabit    P95
+nature          A    2  107.59  515.79  623.38   25.34   23.70   24.61
+nature          B    2   99.10  315.73  414.83   27.09   23.58   24.14
+ridge           A    2  100.78  371.73  472.51   22.88   21.75   23.08
+ridge           B    2   96.79  237.88  334.68   22.69   21.49   23.53
+lantern         A    4   88.95  268.57  357.53    9.27    9.09   10.60
+lantern         B    4   86.93  159.27  246.20   10.45   10.43   15.13
+atelier         A    4   94.39  252.69  347.08   21.60   20.64   24.44
+atelier         B    4   91.52  167.50  259.02   20.36   21.72   27.86
+car             A    2   90.90   86.35  177.25   14.34   14.16   15.85
+car             B    2   90.86   83.15  174.01   14.44   14.05   15.78
+main            A    4   93.00   43.72  136.72   11.99   11.44   12.89
+main            B    4   90.00   46.29  136.29   12.79   12.23   16.39
+
+Sabit karelerdeki ilk dalgalanmanın büyüklüğü ek kontrolde tekrarlanmadı.
+B A A B serisinde ortalama sabit kare süresi A ve B için fenerde 9,12
+ve 9,32 ms, atölyede 21,21 ve 21,26 ms, ana sahnede 11,73 ve 11,45 ms.
+Model gerektirmeyen ana sahnede ilk kare kazancı yok. Sürüm başına
+iki veya dört koşu küçük performans farklarından sonuç çıkarmaya yetmez.
+
+Ayrıntılı koşu · ms · ilk kare
+Kurulum sonunda ve ilk doku gönderiminden sonra ek bekleme var. İlk ağaç
+kaydı da ana çizimden önce tamamlanıyor. Bu süreleri normal koşuya ekleme.
+Orman ve çam sırtı B A A B, diğerleri B A sırasıyla çalıştırıldı.
+
+Hazırlık, önbellekte olmayan şekillerin toplam süresi. Okuma, çözme, LOD,
+doğrusal filtre, sRGB filtre, alfa kapsamı ve doku yazma çağrıları bunun
+içinde. Kalan süre glTF doğrulaması, geometri, malzeme ve tampon hazırlığı
+gibi işlemleri içerir. Paralel çalışan çözücülerin süreleri toplanmaz.
+Aktarım, bekleyen yazımların ayrıca gönderilip tamamlanmasıdır. Atlas,
+96 görünümü ve üç küçültme geçişini hazırlama ve GPU bitişini beklemedir.
+
+Sahne          S  Hazırlık Okuma   Çözme    LOD  Doğrusal   sRGB   Alfa   Yazma  Aktarım  Atlas
+nature         A  413.95    4.05  169.10    9.58  111.00   29.21   44.11   27.61   12.09    0.00
+nature         B  209.40    4.27   70.02    9.36   40.31   29.28   13.84   22.19   15.81    0.00
+ridge          A  309.20    2.99  123.19    8.14   86.73   21.80   32.66   17.91    8.94   21.80
+ridge          B  155.78    3.28   49.94    7.85   29.78   21.61   10.93   16.35   10.84   17.12
+lantern        A  209.74    1.22   88.05    0.00   78.02   28.64    0.00   11.70    7.86    0.00
+lantern        B  103.34    2.79   37.86    0.00   20.14   28.60    0.00   11.55    6.53    0.00
+atelier        A  166.47    3.25   63.04    0.00   56.41   12.47    0.00   12.75   10.29    0.00
+atelier        B  103.46    5.22   32.02    0.00   23.35   12.03    0.00   11.56   10.24    0.00
+car            A   26.93    0.85    6.37    0.00    3.45    0.99    0.00    1.94    3.12    0.00
+car            B   27.35    2.19    6.33    0.00    1.58    1.00    0.00    2.06    3.12    0.00
+main           A    0.72    0.00    0.00    0.00    0.00    0.00    0.00    0.11    1.33    0.00
+main           B    0.84    0.00    0.00    0.00    0.00    0.00    0.00    0.13    1.48    0.00
+
+Ormanda ilk açılışta 7 model ve 24 doku, çam sırtında 5 model ve
+18 doku çözüldü. Baskın süreler resim çözme ve malzeme dokularının
+küçük seviyelerini üretme. Model dosyası okuma iki sahnede de 5 ms altında
+kaldı. Çam sırtında her süreçte bir atlas kaydı oldu. Yeni sürümde
+18,338 ve 15,901 ms ölçüldü. --no-impostors kontrolünde 0 kayıt ve 0 ms.
+Atlas algoritması değişmedi. Buradaki dalgalanmayı kazanç saymıyoruz.
+Ormanda bu kamerada hiçbir ağacın atlası gerekmedi. Ayrıntılı 17 koşunun
+her birinde 2–92. karelerde ek model, dosya okuma ve atlas sayıları sıfır.
+
+Görüntü kontrolü · 1920 × 1080 · 32. kare
+Önceki çalışmadan diskte kalmış ikili dosyadaki common.wgsl ve
+indirect.wgsl metinleri farklıydı. O dosyayla alınan ilk görsel kıyas
+elendi. Temiz referans git archive 0b3c0a5 ile ayrı bir dizinde derlendi.
+Referans, süre testlerindeki A ve B ve yeni Mac paketinde 33 WGSL
+kaynağının tamamı doğrulandı. Kalite ayarları ve TS paketi aynı.
+
+target/release/luma-engine --scene ridge --capture ridge.png
+target/release/luma-engine --model --capture lantern.png
+Diğerleri için --scene ve tablodaki adı kullan. Renk farkı 8 bit sRGB,
+MAE kanal başına ortalama mutlak fark. Piksel sayısı üç kanaldaki en
+büyük farkın eşiği geçtiği konumları sayar. A/A eski sürümün tekrarı.
+A/B temiz referans ile yeni yükleyiciyi karşılaştırır.
+
+scene	pair	MAE8	max8	px>0	px>3	px>10	px>32	peak_xy
+ridge	A/A	0.00000000	0	0	0	0	0	-
+ridge	A/B	0.00000000	0	0	0	0	0	-
+nature	A/B	0.00000788	1	45	0	0	0	1054,20
+lantern	A/B	0.00000000	0	0	0	0	0	-
+atelier	A/B	0.00006398	7	312	3	0	0	459,799
+car	A/B	0.00000225	1	13	0	0	0	665,129
+main	A/B	0.00000000	0	0	0	0	0	-
+architecture	A/B	0.00001881	4	103	1	0	0	250,833
+
+Ormanda 2.073.600 pikselin 45’inde en çok bir kod basamağı fark var.
+Yeni sürüm kendi tekrarında da küçük farklar üretebiliyor. Ormanda
+B/B MAE 0,00014 ve en büyük fark 3. Fenerin B/B farkı sıfır.
+Çam, eğrelti, çiçek ve çim maskeli malzemelerindeki normal ve metalik
+pürüzlülük haritaları her seviyede image Triangle referansıyla bayt bayt
+eşleşti. 25 ölçekteki alfa deneyi output/texture-check.txt ile aynı.
+
+Yeni Metal ile Chrome WebGPU · sabit kamera · ?scene=AD&capture=1
+Yedi sahne 1920 × 1080 olarak tamamlandı. Konsol uyarısı veya hata yok.
+Aynı B sürümünden ayrı bir Metal çekimi kullanıldı. Hareketli görüntü
+karşılaştırması P08 kapsamında. Bu tablo web hızını ölçmez.
+
+Sahne             MAE    En büyük fark
+main            0.01940       6
+nature          0.07724      38
+ridge           0.02592      13
+lantern         0.01607       3
+atelier         0.04135      11
+car             0.03709      12
+architecture    0.03265      16

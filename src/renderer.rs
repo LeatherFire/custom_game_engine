@@ -562,6 +562,8 @@ impl Renderer {
                 }
             }
         }
+        #[cfg(target_os = "macos")]
+        crate::load::flush_assets(device, queue)?;
         if reset {
             if let Some(p) = &mut self.profiler {
                 p.reset();
@@ -1003,6 +1005,8 @@ impl Renderer {
                 draw
             })
             .collect();
+        #[cfg(target_os = "macos")]
+        crate::load::finish_atlases(device)?;
         if instances.len() > self.buffers.capacity {
             self.buffers = Buffers::new(device, &self.pipes, instances.len().next_power_of_two());
         }

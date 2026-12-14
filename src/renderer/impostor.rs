@@ -119,6 +119,11 @@ impl Tree {
         pipes: &Pipelines,
         meshes: &[Geometry],
     ) -> BindGroup {
+        #[cfg(target_os = "macos")]
+        let _bake = crate::load::span(|r, d| {
+            r.atlases += 1;
+            r.bake += d;
+        });
         let uniform = |bytes: &[u8], usage| {
             device.create_buffer_init(&BufferInitDescriptor {
                 label: Some("Tree capture constants"),

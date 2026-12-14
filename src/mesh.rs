@@ -311,6 +311,62 @@ fn pack_coat(
     Ok(())
 }
 
+struct Encoded<'a> {
+    index: usize,
+    bytes: std::borrow::Cow<'a, [u8]>,
+}
+
+impl Encoded<'_> {
+    fn decode(&self) -> Result<RgbaImage, String> {
+        image::load_from_memory(&self.bytes)
+            .map(|im| im.into_rgba8())
+            .map_err(|e| format!("glTF texture {}: {e}", self.index))
+    }
+}
+
+// Resolve sidecars on the caller. Only the independent, compressed image
+// slices go to helpers. No worker touches wgpu, the resolver or scene state.
+fn decode_maps(maps: [Option<Encoded<'_>>; 3]) -> Result<[Option<RgbaImage>; 3], String> {
+    #[cfg(target_os = "macos")]
+    let _decode = crate::load::decode(maps.iter().flatten().count());
+    let decode = |i: usize| maps[i].as_ref().map(Encoded::decode).transpose();
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        // At most two short-lived helpers per material. Keep one large
+        // image on this thread. Small textures do not pay thread startup.
+        let large = maps
+            .each_ref()
+            .map(|m| m.as_ref().is_some_and(|e| e.bytes.len() >= 64 * 1024));
+        if large.iter().filter(|&&b| b).count() >= 2 {
+            return std::thread::scope(|scope| {
+                let local = large.iter().rposition(|&b| b);
+                let mut jobs = Vec::with_capacity(2);
+                let mut results = [Ok(None), Ok(None), Ok(None)];
+                for (i, &big) in large.iter().enumerate() {
+                    if big
+                        && Some(i) != local
+                        && let Ok(job) =
+                            std::thread::Builder::new().spawn_scoped(scope, move || decode(i))
+                    {
+                        jobs.push((i, job));
+                    } else {
+                        // Also covers a failed thread allocation.
+                        results[i] = decode(i);
+                    }
+                }
+                for (i, job) in jobs {
+                    results[i] = job
+                        .join()
+                        .unwrap_or_else(|_| Err("Image decoder failed".into()));
+                }
+                let [normal, mr, base] = results;
+                Ok([normal?, mr?, base?])
+            });
+        }
+    }
+    Ok([decode(0)?, decode(1)?, decode(2)?])
+}
+
 fn material(
     document: &gltf::Document,
     mat: gltf::Material<'_>,
@@ -318,28 +374,43 @@ fn material(
     external: Resolver<'_>,
 ) -> Result<Material, String> {
     let pbr = mat.pbr_metallic_roughness();
-    let map = |texture: gltf::Texture<'_>| -> Result<RgbaImage, String> {
-        let bytes;
-        let slice = match texture.source().source() {
+    let source = |texture: gltf::Texture<'_>| -> Result<Encoded<'_>, String> {
+        use std::borrow::Cow;
+        let bytes = match texture.source().source() {
             gltf::image::Source::View { view, .. } => {
                 let start = view.offset();
                 let end = start
                     .checked_add(view.length())
                     .ok_or("Invalid image size")?;
-                buffers[view.buffer().index()]
-                    .get(start..end)
-                    .ok_or("Truncated glTF image")?
+                Cow::Borrowed(
+                    buffers[view.buffer().index()]
+                        .get(start..end)
+                        .ok_or("Truncated glTF image")?,
+                )
             }
-            gltf::image::Source::Uri { uri, .. } => {
-                bytes = resource(uri, external)?;
-                &bytes
-            }
+            gltf::image::Source::Uri { uri, .. } => Cow::Owned(resource(uri, external)?),
         };
-        image::load_from_memory(slice)
-            .map(|im| im.into_rgba8())
-            .map_err(|e| format!("glTF texture {}: {e}", texture.index()))
+        Ok(Encoded {
+            index: texture.index(),
+            bytes,
+        })
     };
-    let normal_map = mat.normal_texture().map(|t| map(t.texture())).transpose()?;
+    let map = |texture: gltf::Texture<'_>| -> Result<RgbaImage, String> {
+        let data = source(texture)?;
+        #[cfg(target_os = "macos")]
+        let _decode = crate::load::decode(1);
+        data.decode()
+    };
+    let mr = pbr.metallic_roughness_texture();
+    let [normal_map, mut mr_map, base_map] = decode_maps([
+        mat.normal_texture()
+            .map(|t| source(t.texture()))
+            .transpose()?,
+        mr.as_ref().map(|t| source(t.texture())).transpose()?,
+        pbr.base_color_texture()
+            .map(|t| source(t.texture()))
+            .transpose()?,
+    ])?;
     let transmission = mat.transmission();
     let volume = mat.volume();
     let tr = transmission.as_ref().and_then(|t| t.transmission_texture());
@@ -351,8 +422,6 @@ fn material(
     });
     // glTF often stores occlusion, roughness and metalness together.
     // Decode the image once and keep occlusion in the unused red channel.
-    let mr = pbr.metallic_roughness_texture();
-    let mut mr_map = mr.as_ref().map(|t| map(t.texture())).transpose()?;
     let mut ao_map = None;
     let mut packed_ao = false;
     if let Some(info) = mat.occlusion_texture() {
@@ -453,10 +522,7 @@ fn material(
         coat,
         coat_uv,
         double_sided: mat.double_sided(),
-        base_map: pbr
-            .base_color_texture()
-            .map(|t| map(t.texture()))
-            .transpose()?,
+        base_map,
         mr_map,
         normal_map,
         normal_scale: mat.normal_texture().map_or(0., |t| t.scale()),
@@ -481,9 +547,19 @@ fn material(
 
 /// Load a static glTF/GLB scene. The caller resolves sidecar URIs relative to its asset root.
 /// Group primitives sharing a material so textures are decoded and uploaded only once.
+#[cfg(any(not(target_arch = "wasm32"), test))]
 pub fn load(bytes: &[u8], external: impl Fn(&str) -> Option<Vec<u8>>) -> Result<Vec<Mesh>, String> {
-    let gltf::Gltf { document, mut blob } =
-        gltf::Gltf::from_slice(bytes).map_err(|e| e.to_string())?;
+    load_document(
+        gltf::Gltf::from_slice(bytes).map_err(|e| e.to_string())?,
+        external,
+    )
+}
+
+pub fn load_document(
+    scene: gltf::Gltf,
+    external: impl Fn(&str) -> Option<Vec<u8>>,
+) -> Result<Vec<Mesh>, String> {
+    let gltf::Gltf { document, mut blob } = scene;
     let scene = document
         .default_scene()
         .or_else(|| document.scenes().next())
@@ -772,6 +848,32 @@ mod tests {
             }}"#
         );
         load(doc.as_bytes(), |_| Some(bytes.clone()))
+    }
+
+    #[test]
+    fn grouped_decoder_keeps_slots_and_reports_bad_texture_indices() {
+        let image = |index: usize| {
+            let img = RgbaImage::from_pixel(2, 2, image::Rgba([index as u8; 4]));
+            let mut bytes = std::io::Cursor::new(Vec::new());
+            img.write_to(&mut bytes, image::ImageFormat::Png).unwrap();
+            // Exercise the worker path without allocating large decoded textures.
+            let mut bytes = bytes.into_inner();
+            bytes.resize(65_536, 0);
+            Some(Encoded {
+                index,
+                bytes: bytes.into(),
+            })
+        };
+        let [normal, mr, base] = decode_maps([image(2), None, image(4)]).unwrap();
+        assert_eq!(normal.unwrap()[(0, 0)].0, [2; 4]);
+        assert!(mr.is_none());
+        assert_eq!(base.unwrap()[(0, 0)].0, [4; 4]);
+        let bad = Some(Encoded {
+            index: 6,
+            bytes: vec![0; 65_536].into(),
+        });
+        let error = decode_maps([image(1), bad, image(3)]).unwrap_err();
+        assert!(error.contains("glTF texture 6"));
     }
 
     #[test]

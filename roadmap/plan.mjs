@@ -70,7 +70,7 @@ export const groups = [
     done('P04', 'Uyarlamalı ekran ışığı · katkısız örnekler', 'Aynı 14 örnekle gereksiz renk okumalarını atla. Metal’de eşlenmiş hız ve RGB sonuçlarını, WebGPU’da çalışan sahneyi kaydet.', 'src/screen/indirect.wgsl output/adaptive-light.txt', ['P02']),
     done('P05', 'Hareketli ışık için referans sekansı', 'Üç sahnede 108 eşlenmiş kareyle kamera hareketi, güneş değişimi ve kamera kesmesi sırasında renk ve ardışık kare farkları ölçülür.', 'examples/light_motion.rs output/adaptive-light.txt', ['P04']),
     { ...next('P06', 'Önceki ışık örneklerini güvenle kullanma', 'İlk piksel bazlı prototip hareket farkını artırdı ve elendi. Yüzey ve ışığın kararlı kaldığı bölgeleri doğrulayan bir aday dene. P05 ve hız karşılaştırması desteklemedikçe varsayılana alma.', ['P05']), files: ['output/adaptive-light.txt'] },
-    next('P07', 'İlk model yükleme maliyeti', 'Soğuk model yükleme, ilk ağaç kayıtları ve sonraki sabit kareleri ayrı ölç. Büyük duraklamaların kaynağını bul.', ['P02']),
+    done('P07', 'İlk model yükleme maliyeti', 'Altı sahnede motor önbelleği boşken ilk kare, ağaç kaydı ve sabit kareler ayrıldı. Ormanın ilk karesi M3 Pro’da 516 ms’den 316 ms’ye indi. İlk yükleme hâlâ duraklayabilir.', 'output/load-check.txt src/load.rs src/mesh.rs src/mips.rs examples/texture_check.rs', ['P02']),
     next('P08', 'Sürüm öncesi platform eşlemesi', 'Aynı sürümden temel sahne, fener, orman ve camın sabit ve hareketli Metal/WebGPU görüntülerini yeniden karşılaştır.', ['P05']),
   ] },
   { id: 'WATER', scope: 'future', title: 'Özel su sistemi', items: [
@@ -114,4 +114,4 @@ export const goals = [
   { title: 'Bir glTF modeli aynı kalite hattında', needs: ['M01','M02','M03'], note: 'Değiştirilmemiş fener örneği. Statik glTF alt kümesi sınandı.' },
   { title: 'M1 MacBook’ta 1080p ve 60 FPS', needs: ['D06','D07'], note: 'M3 Pro ölçümü ayrı tutulur. Yoğun ormanda M1 için 60 FPS sözü vermek erken.' },
 ]
-export const priority = ['P07','P08','P06']
+export const priority = ['P08','P06']
