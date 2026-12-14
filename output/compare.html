@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="tr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Luma · Görüntü karşılaştırması</title>
+<style>
+  :root{color-scheme:dark;--paper:#f2f1ee;--accent:#ffbd82;--muted:#aeafb3;--rule:#333539}
+  *{box-sizing:border-box}
+  body{background:#121315;color:var(--paper);margin:0;font:15px/1.55 -apple-system,BlinkMacSystemFont,system-ui,sans-serif}
+  main{max-width:2360px;margin:auto;padding:0 clamp(22px,3vw,68px) 24px}
+  header,nav,.controls,.description,.title,.modes,footer{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  header,.controls,.description,footer{justify-content:space-between}
+  header{border-bottom:1px solid var(--rule);padding:18px 0;gap:16px}
+  h1{font-size:clamp(20px,1.5vw,30px);font-weight:480;letter-spacing:-.035em;margin:0}
+  b{color:var(--accent);font-weight:680;letter-spacing:-.045em}
+  .title svg{width:28px;height:28px;color:var(--accent)}
+  h1 b{margin-right:20px}
+  nav{gap:4px;min-width:0}
+  nav button,#live{white-space:nowrap}
+  a{color:inherit;text-decoration:none}
+  a:hover{text-decoration:underline}
+  button,label,select,#live{font:500 clamp(13px,.93vw,18px)/1.3 -apple-system,BlinkMacSystemFont,system-ui;cursor:pointer;border-radius:7px;border:1px solid transparent;padding:9px 13px;color:#c0c0c5;background:transparent}
+  button:hover,label:hover,label:focus-within,button[aria-pressed=true]{background:#2a2b2f;color:white}
+  nav button[aria-pressed=true]{color:#ffd1a7;background:#3c2e24}
+  #live{color:var(--accent);border-color:#674832}
+  .controls{padding:20px 0 12px;gap:10px}
+  .modes{gap:8px;min-width:0}
+  select{border-color:#44464a;background:#1c1d20;color:white;max-width:100%}
+  .views{border-radius:9px;background:#1b1c1e;padding:3px;display:flex}
+  .views button{padding:7px 14px}
+  label{color:var(--muted)}
+  input[type=file]{position:absolute;width:1px;height:1px;opacity:0}
+  .description{gap:4px;font-size:clamp(17px,1.16vw,24px);font-weight:550;letter-spacing:-.02em;padding:10px 0}
+  .description a:last-child{text-align:right}
+  .description small{color:var(--muted);font-size:70%;font-weight:400;letter-spacing:0;margin-inline:12px}
+  .description a:first-child small{margin-left:0;color:var(--accent)}
+  .description a:last-child small{margin-right:0;color:var(--accent)}
+  #viewer{--cut:50%;position:relative;display:grid;grid-template-columns:1fr 1fr;gap:clamp(8px,1vw,24px)}
+  .pane{min-width:0}
+  .frame{display:block;overflow:hidden;border-radius:5px}
+  img{width:100%;display:block;aspect-ratio:16/9;object-fit:contain;background:#070809;border-radius:5px}
+  i,#divider{display:none}
+  .wipe #viewer{display:block}
+  .wipe{max-width:min(100%,max(650px,calc((100vh - 310px)*1.7778)));margin:auto}
+  .wipe .pane:first-child{position:absolute;inset:0;clip-path:inset(0 calc(100% - var(--cut)) 0 0);z-index:1}
+  .wipe #divider{display:block;position:absolute;inset:0;opacity:0;margin:0;width:100%;height:100%;z-index:3;cursor:ew-resize;touch-action:pan-y}
+  .wipe #viewer:focus-within{outline:2px solid var(--accent);outline-offset:4px}
+  .wipe i{display:block;position:absolute;top:0;bottom:0;left:var(--cut);transform:translateX(-1px);width:2px;background:white;z-index:2;box-shadow:0 1px 5px #0006}
+  .wipe i::after{content:'‹  ›';font:600 22px/35px system-ui;text-align:center;color:white;background:#131416cc;white-space:pre;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:40px;height:40px;border:2px solid white;border-radius:50%}
+  footer{color:var(--muted);font-size:clamp(13px,.92vw,18px);padding:15px 0;align-items:baseline;gap:10px}
+  p{margin:0;max-width:100ch}
+  footer span{font:12px ui-monospace,monospace;color:#93959a;letter-spacing:.04em}
+  aside{color:#999ba0;font-size:13px}
+  aside a{text-decoration:underline}
+  [hidden]{display:none!important}
+  @media(min-width:1441px) and (max-width:1660px){
+    nav button{padding-inline:8px}
+  }
+  @media(max-width:1440px){
+    header{gap:8px}
+    nav{order:1;flex-basis:100%}
+  }
+  @media(max-width:840px){
+    nav{gap:2px}button,.views button,label,select,#live{font-size:13px;padding:8px 9px}
+    .description{font-size:15px}.description small{margin-inline:6px}h1 b{margin-right:12px}
+    .controls{padding:12px 0 2px}.modes{gap:3px}header{gap:8px;padding:14px 0}
+    .side #viewer{grid-template-columns:1fr;gap:12px}
+    .side .description{display:none}
+    .side .pane:before{content:attr(data-title);display:block;padding:8px 0}
+  }
+</style>
+<main>
+  <header>
+    <div class="title">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" d="M4 22 12 5h7l-8 17Zm11 0L23 5l5 17ZM4 27h24"/></svg>
+      <h1><b>Luma</b> Görüntü karşılaştırması</h1>
+    </div>
+    <nav aria-label="Sahne"></nav>
+    <a id="live">Canlı sahneyi aç ↗</a>
+  </header>
+  <div class="controls">
+    <div class="modes">
+      <select aria-label="Karşılaştırma türü"></select>
+      <label>UE5 karesi seç<input type="file" accept="image/png,image/jpeg,image/webp"></label>
+    </div>
+    <div class="views">
+      <button id="detail" aria-pressed="false" hidden>Ayrıntı</button>
+      <button data-view="side">Yan yana</button>
+      <button data-view="wipe">Kaydır</button>
+    </div>
+  </div>
+  <section>
+    <div class="description"><a></a><a></a></div>
+    <div id="viewer">
+      <a class="pane"><span class="frame"><img></span></a>
+      <a class="pane"><span class="frame"><img></span></a>
+      <i aria-hidden="true"></i>
+      <input type="range" min="0" max="100" value="50" id="divider" aria-label="Soldaki görüntünün payı">
+    </div>
+    <footer><p aria-live="polite"></p><span>1920 × 1080</span></footer>
+    <aside hidden><a href="https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CarConcept">Car Concept</a> © 2024 Darmstadt Graphics Group GmbH · Eric Chadwick · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> · Luma uyarlamasında malzemeler ve dokular düzenlendi, logolar kaldırıldı.</aside>
+  </section>
+</main>
+<script>
+  const scenes = {
+    main: ['Küp ve küre','metal','web','Zemindeki teması ve bakır küredeki çevre yansımasını karşılaştırın.'],
+    car: ['Otomobil','car','car','Gövdenin vernik katmanı, camdaki çevre yansıması ve farların parlaklığı değişti.'],
+    architecture: ['Avlu','architecture','architecture','Kemerlerin altındaki gölgeleri, havuzdaki yansımayı ve uzaktaki kapının ayrıntılarını karşılaştırın.'],
+    nature: ['Orman','nature','nature','Ağaç örtüsünün gökyüzü ışığını nasıl kestiğine ve uzaktaki sisin yoğunluğuna bakın.'],
+    studio: ['Işık odası','studio','studio'],
+    chrome: ['Krom','chrome','chrome'],
+    sky: ['Gökyüzü','sky','sky'],
+    hall: ['Işık galerisi','hall','hall'],
+    atelier: ['Cam atölyesi','atelier','atelier','Tezgâhın, pirinç kaidelerin ve çinilerin ışığa nasıl tepki verdiğini karşılaştırın.'],
+    'atelier-detail': ['Yakın plan','atelier-detail','atelier-detail','Yüzeylerdeki ince izleri ve parlamaları inceleyin. Canlı sahnede Y ile yaklaşın, T ile atölyenin tamamını görün.'],
+    lantern: ['Fener','lantern','web-model','Microsoft Lantern modelinde cam, metal ve ışıklı yüzeyleri karşılaştırın.']
+  }
+  const modes = { reflection:'Yerel yansımalar', gi:'SSGI ve Hibrit GI', before:'Önce ve şimdi', platform:'Metal ve WebGPU', three:'Three.js ve Luma', lit:'Three.js + gölge ve Luma' }
+  const clouds = 'Panorama ve dinamik gökyüzü'
+  const materialChange = 'Malzemeler · Önce ve şimdi'
+  // Same centre and magnification for both 1920×1080 captures.
+  const lightingDetail = {
+    main: [1325,766,3.5,'Bakır kürenin gölgesinde, temas noktasının sağındaki açık renkli lekeye bakın.'],
+    studio: [566,663,3.4,'Yeşil kürenin pirinç ayağının çevresindeki açık renkli halkayı inceleyin.'],
+    chrome: [960,653,2], car: [937,752,2.1], architecture: [800,810,2.25],
+    hall: [1030,520,1.7], atelier: [990,719,1.95], 'atelier-detail': [1285,608,1.65]
+  }
+  const lightingNotes = {
+    main: 'Küpün tabanındaki gölgeyi ve kürenin alt yarısında görünen zemini karşılaştırın.',
+    car: 'Lastiklerin yere değdiği noktalara ve kaportadaki yansımalara bakın.',
+    architecture: 'Kemerlerin altındaki gölgeleri ve havuzdaki yansımaları karşılaştırın.',
+    studio: 'Beyaz kaidenin dibindeki gölgeye ve duvardaki ışık şeritlerine bakın.',
+    chrome: 'Krom küredeki sütunların yansımasını ve taş kaidenin altındaki gölgeyi inceleyin.',
+    hall: 'Heykelin kıvrımlarındaki parlamaları ve zemindeki yansımaları karşılaştırın.',
+    atelier: 'Pirinç kaidelerin tezgâha düşen gölgelerine ve camdaki pencere yansımalarına bakın.',
+    'atelier-detail': 'Kırmızı kürenin tabanındaki pirinci ve kavanozların altındaki gölgeleri inceleyin.'
+  }
+  const optics = {fog:'Hacimsel sis', dof:'Alan derinliği'}
+  const platformNote = 'Aynı TypeScript ve WGSL kodu macOS ve Chrome üzerinde çalışıyor. İki görüntü de sahne yüklendikten sonraki 32. karede kaydedildi.'
+  const get = selector => document.querySelector(selector)
+  const all = selector => [...document.querySelectorAll(selector)]
+  const params = new URLSearchParams(location.search)
+  const select = get('select')
+  const divider = get('#divider')
+  let scene = Object.hasOwn(scenes,params.get('scene')) ? params.get('scene') : 'main'
+  const featured = {sky:'clouds', chrome:'reflection', hall:'fog', atelier:'glass', 'atelier-detail':'before'}
+  const defaultMode = (key = scene) => featured[key] || 'gi'
+  let mode = params.get('mode') || (scene === 'main' ? 'three' : defaultMode())
+  let view = params.get('view') === 'wipe' ? 'wipe' : 'side'
+  let zoom = params.get('zoom') === '1'
+  let external
+  for (const [key,[name]] of Object.entries(scenes)) {
+    const button = document.createElement('button')
+    button.dataset.scene = key
+    button.textContent = name
+    button.onclick = () => {
+      if (scene !== key && external) {
+        URL.revokeObjectURL(external)
+        external = undefined
+      }
+      const keepLighting = mode === 'lighting' && lightingNotes[key]
+      if (scene !== key && featured[key] && !keepLighting) mode = defaultMode(key)
+      scene = key
+      render()
+    }
+    get('nav').append(button)
+  }
+  function render() {
+    const [name,native,web,notes] = scenes[scene]
+    let options
+    if (scene === 'atelier-detail') {
+      options = {before:materialChange, dof:optics.dof, platform:modes.platform}
+    } else if (scene === 'atelier') {
+      options = {glass:'Camda ışık geçişi', before:materialChange, ...optics, platform:modes.platform}
+    } else if (scene === 'hall') {
+      options = {...optics, platform:modes.platform}
+    } else if (scene === 'sky') {
+      options = {clouds, sunset:'Gündüz ve gün batımı', motion:'Bulutların hareketi', ...optics, platform:'Gündüz · Metal ve WebGPU', 'dusk-platform':'Gün batımı · Metal ve WebGPU'}
+    } else {
+      options = {reflection:modes.reflection, gi:modes.gi, clouds, ...optics, platform:modes.platform}
+    }
+    if (scene === 'studio') {
+      options.wall = 'Kırmızı ve mavi duvar'
+      options.control = 'Aynı deney · Sadece SSGI'
+    }
+    if (notes) options.before ??= modes.before
+    if (lightingNotes[scene]) options.lighting = 'Işık, gölge ve yansımalar'
+    if (scene === 'main') Object.assign(options,{three:modes.three,lit:modes.lit})
+    if (external) options.ue = 'UE5 ve Luma'
+    if (!Object.hasOwn(options,mode)) mode = defaultMode()
+    select.replaceChildren(...Object.entries(options).map(([id,title])=>new Option(title,id)))
+    select.value = mode
+    document.title = 'Luma · '+name+' · '+options[mode]
+    for (const el of all('[data-scene]')) el.setAttribute('aria-pressed',el.dataset.scene === scene)
+    for (const el of all('[data-view]')) el.setAttribute('aria-pressed',el.dataset.view === view)
+    const live = new URL('/',location.protocol === 'file:' ? 'http://127.0.0.1:5173/' : location.origin)
+    live.searchParams.set('scene',mode === 'sunset' || mode === 'dusk-platform' ? 'sunset' : scene)
+    if (mode === 'dof') live.searchParams.set('dof','1')
+    get('#live').href = live
+    get('#live').hidden = location.protocol === 'file:'
+    get('section').className = view
+    get('aside').hidden = scene !== 'car'
+    const current = ['Luma · Metal',native+'.png']
+    const pairs = {
+      lighting: [['Önceki aydınlatma','light-before/'+current[1]],['Güncel aydınlatma',current[1]],
+        'Kamera, model ve güneş sabit. '+lightingNotes[scene]],
+      glass: [['Opak cam','opaque/atelier.png'],['Saydam cam',current[1]],
+        'Camın içinden bakıldığında arka plandaki çizgilerin nasıl eğildiğini ve renklerin nasıl değiştiğini inceleyin. Canlı sahnede T ile atölyeyi açın, V ile iki görünüm arasında geçiş yapın.'],
+      fog: [['Basit sis','simple/'+native+'.png'],['Hacimsel sis',current[1]],
+        (scene === 'hall' ? 'Açıklıklardan süzülen ışığın havada oluşturduğu huzmelere bakın. Canlı sahnede 0 ile galeriyi açın.' :
+          'Aynı kamera ve güneş açısında ışığın havada nasıl dağıldığını karşılaştırın.')+
+        ' F tuşuyla iki sis yöntemi arasında geçiş yapın.'],
+      dof: [['Alan derinliği kapalı',current[1]],['Alan derinliği açık','dof/'+native+'.png'],
+        'Kameranın hedefindeki ayrıntılar net kalırken öndeki ve arkadaki yüzeylerin nasıl değiştiğine bakın. Canlı sahnede B tuşuyla alan derinliğini açıp kapatın.'],
+      clouds: [['Sabit panorama','static/'+native+'.png'],['Dinamik gökyüzü',current[1]],
+        'Kamera ve güneşin konumu aynı. Canlı sahnede C tuşuyla sabit panorama ve dinamik gökyüzü arasında geçiş yapın.'+
+        (scene === 'sky' ? ' Gündüz için 8, gün batımı için 9 tuşuna basın.' : '')],
+      sunset: [['Gündüz','sky.png'],['Gün batımı','sunset.png'],
+        'Güneş ufka yaklaşınca gökyüzünün rengini ve gölgelerin yönünü karşılaştırın. Canlı sahnede 8 ile gündüzü, 9 ile gün batımını açın.'],
+      motion: [['Başlangıç','sky.png'],['20 saniye sonra','sky-later.png'],
+        'Kamera ve güneş sabit. Kaydır görünümünde bulutların 20 saniyede nasıl yer değiştirdiğini inceleyin.'],
+      'dusk-platform': [['Gün batımı · Metal','sunset.png'],['Gün batımı · WebGPU','playwright/sunset.png'],platformNote],
+      reflection: [['Ekran ve gökyüzü','ssr/'+native+'.png'],['Yerel yansımalar',current[1]],
+        'Her iki karede de ekran uzayı yansımaları (SSR) açık. İkinci karede motor, kadraj dışında kalan yüzeyleri yansıtmak için otomatik olarak yerel bir yansıma haritası oluşturuyor.'+
+        (scene === 'chrome' ? ' Krom kürede kameranın arkasındaki ayrıntılara bakın.' : '')+
+        ' Canlı sahnede R tuşuyla geçiş yapın.'],
+      wall: [['Kırmızı duvar','studio.png'],['Mavi duvar','studio-blue.png'],
+        'Yalnızca kameranın sağında, kadraj dışında kalan duvarın rengi değişiyor. Sağdaki beyaz kaide ve zemindeki gölgeye bakın. Canlı sahnede 5 ve 6 tuşlarıyla deneyin.'],
+      control: [['Kırmızı duvar · SSGI','ssgi/studio.png'],['Mavi duvar · SSGI','ssgi/studio-blue.png'],
+        'Dolaylı ışık için ölçüm noktaları kapalı. Sağdaki kaide ve gölgede renk değişimini karşılaştırın. Yerel yansımalar iki karede de açık.'],
+      gi: [['SSGI','ssgi/'+native+'.png'],['Hibrit GI · SSGI + DDGI',current[1]],
+        'Her iki karede de ekran uzayında dolaylı ışık (SSGI) açık. İkinci karede sahneye yerleştirilen ışık ölçüm noktaları (DDGI) kadraj dışından gelen ışığı da hesaba katıyor.'+
+        (scene === 'studio' ? ' Canlı sahnede G tuşuyla geçiş yapın. 5 ve 6 tuşları kadraj dışındaki duvarın rengini değiştirir.' : '')],
+      before: [['Önceki Luma','before/'+native+'.png'],['Güncel Luma',current[1]],(scene.startsWith('atelier') ? 'Kamera ve güneş aynı. Yeni sürümde yüzeyler, seramik formları ve kumaş değişti. ' : 'Aynı sahne ve kamera, iki Metal sürümü. ')+notes],
+      platform: [current,['Luma · WebGPU','playwright/'+web+'.png'],platformNote],
+      three: [['Three.js · Varsayılan','playwright/three.png'],current,'Kamera, güneş yönü ve PBR değerleri eşleşiyor. Three.js varsayılan WebGL ayarlarında çalışıyor. Luma otomatik olarak gökyüzü, gölge, küpe pah ve zemine taş dokusu ekliyor.'],
+      lit: [['Three.js · Ek ışık ve gölge','playwright/three-lit.png'],current,'Three.js sahnesinde ek gökyüzü ışığı, mavi arka plan, kenar yumuşatma ve 2048² PCF gölge haritası açık. Luma varsayılan ayarlarda.'],
+      ue: [['UE5 · Yerel dosya',external],current,'Seçtiğiniz dosya yalnızca bu tarayıcıda açılır. Doğru karşılaştırma için kamerayı, sahne ölçeğini ve güneş yönünü eşleştirin.']
+    }
+    const pair = pairs[mode]
+    const detail = mode === 'lighting' && zoom
+    get('#detail').hidden = mode !== 'lighting'
+    get('#detail').setAttribute('aria-pressed', String(detail))
+    const [cx,cy,scale,note] = detail ? lightingDetail[scene] : [960,540,1]
+    all('.pane').forEach((el,j)=>{
+      const [title,path] = pair[j]
+      const link = all('.description a')[j]
+      el.href = link.href = path
+      el.dataset.title = title
+      el.tabIndex = view === 'wipe' ? -1 : 0
+      link.textContent = title
+      const marker = document.createElement('small')
+      marker.textContent = j === 0 ? 'A' : 'B'
+      if (j === 0) link.prepend(marker)
+      else link.append(marker)
+      const img = el.querySelector('img')
+      img.style.transform = detail
+        ? `scale(${scale}) translate(${50-cx/19.2}%, ${50-cy/10.8}%)`
+        : ''
+      img.src = path
+      img.alt = name+' · '+title
+    })
+    get('footer p').textContent = note || pair[2]
+    get('footer span').textContent = (detail ? scale.toLocaleString('tr')+'× · ' : '')+'1920 × 1080'
+    get('footer span').hidden = mode === 'ue'
+    if (location.protocol !== 'file:') {
+      const query = new URLSearchParams({scene,mode:mode==='ue'?defaultMode():mode,view})
+      if (detail) query.set('zoom','1')
+      history.replaceState(null,'','?'+query)
+    }
+  }
+  select.onchange = ()=>{ mode = select.value; render() }
+  get('#detail').onclick = ()=>{ zoom = !zoom; render() }
+  all('[data-view]').forEach(el=>el.onclick=()=>{ view = el.dataset.view; render() })
+  divider.oninput = ()=>get('#viewer').style.setProperty('--cut',divider.value+'%')
+  get('input[type=file]').onchange = event=>{
+    const file = event.target.files[0]
+    if (!file) return
+    if (external) URL.revokeObjectURL(external)
+    external = URL.createObjectURL(file)
+    mode = 'ue'
+    render()
+    event.target.value = ''
+  }
+  render()
+</script>
+</html>

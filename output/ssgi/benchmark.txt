@@ -1,0 +1,30 @@
+Luma | Metal | Apple M3 Pro | 1920×1080
+Saved 1920×1080 to output/ssgi/chrome.png
+Metal 1920×1080 · chrome · SSGI · Local + SSR · dynamic sky · scene sun · volumetric fog · DoF off · transmission on · 180 frames · CPU + GPU (serialized)
+mean 10.18 ms · p95 12.48 ms · 98.2 FPS
+Luma | Metal | Apple M3 Pro | 1920×1080
+Saved 1920×1080 to output/ssgi/car.png
+Metal 1920×1080 · car · SSGI · Local + SSR · dynamic sky · scene sun · volumetric fog · DoF off · transmission on · 180 frames · CPU + GPU (serialized)
+mean 11.08 ms · p95 14.58 ms · 90.3 FPS
+Luma | Metal | Apple M3 Pro | 1920×1080
+Saved 1920×1080 to output/ssgi/metal.png
+Metal 1920×1080 · main · SSGI · Local + SSR · dynamic sky · scene sun · volumetric fog · DoF off · transmission on · 180 frames · CPU + GPU (serialized)
+mean 10.23 ms · p95 11.82 ms · 97.7 FPS
+Luma | Metal | Apple M3 Pro | 1920×1080
+Saved 1920×1080 to output/ssgi/studio.png
+Metal 1920×1080 · studio · SSGI · Local + SSR · dynamic sky · scene sun · volumetric fog · DoF off · transmission on · 180 frames · CPU + GPU (serialized)
+mean 8.38 ms · p95 12.07 ms · 119.3 FPS
+Luma | Metal | Apple M3 Pro | 1920×1080
+Saved 1920×1080 to output/ssgi/architecture.png
+Metal 1920×1080 · architecture · SSGI · Local + SSR · dynamic sky · scene sun · volumetric fog · DoF off · transmission on · 180 frames · CPU + GPU (serialized)
+mean 11.72 ms · p95 14.45 ms · 85.4 FPS
+Luma | Metal | Apple M3 Pro | 1920×1080
+Saved 1920×1080 to output/ssgi/nature.png
+Metal 1920×1080 · nature · SSGI · Local + SSR · dynamic sky · scene sun · volumetric fog · DoF off · transmission on · 180 frames · CPU + GPU (serialized)
+mean 17.82 ms · p95 20.87 ms · 56.1 FPS
+Luma | Metal | Apple M3 Pro | 1920×1080
+Saved 1920×1080 to output/ssgi/studio-blue.png
+Luma | Metal | Apple M3 Pro | 1920×1080
+Saved 1920×1080 to output/ssgi/lantern.png
+Metal 1920×1080 · lantern · SSGI · Local + SSR · dynamic sky · scene sun · volumetric fog · DoF off · transmission on · 180 frames · CPU + GPU (serialized)
+mean 8.36 ms · p95 9.44 ms · 119.7 FPS

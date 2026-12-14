@@ -1,0 +1,30 @@
+Luma | Metal | Apple M3 Pro | 1920×1080
+Saved 1920×1080 to output/ssr/chrome.png
+Metal 1920×1080 · chrome · DDGI + SSGI · SSR · dynamic sky · scene sun · volumetric fog · DoF off · transmission on · 180 frames · CPU + GPU (serialized)
+mean 10.64 ms · p95 13.15 ms · 93.9 FPS
+Luma | Metal | Apple M3 Pro | 1920×1080
+Saved 1920×1080 to output/ssr/car.png
+Metal 1920×1080 · car · DDGI + SSGI · SSR · dynamic sky · scene sun · volumetric fog · DoF off · transmission on · 180 frames · CPU + GPU (serialized)
+mean 12.50 ms · p95 18.52 ms · 80.0 FPS
+Luma | Metal | Apple M3 Pro | 1920×1080
+Saved 1920×1080 to output/ssr/metal.png
+Metal 1920×1080 · main · DDGI + SSGI · SSR · dynamic sky · scene sun · volumetric fog · DoF off · transmission on · 180 frames · CPU + GPU (serialized)
+mean 11.42 ms · p95 13.78 ms · 87.6 FPS
+Luma | Metal | Apple M3 Pro | 1920×1080
+Saved 1920×1080 to output/ssr/studio.png
+Metal 1920×1080 · studio · DDGI + SSGI · SSR · dynamic sky · scene sun · volumetric fog · DoF off · transmission on · 180 frames · CPU + GPU (serialized)
+mean 9.50 ms · p95 13.17 ms · 105.3 FPS
+Luma | Metal | Apple M3 Pro | 1920×1080
+Saved 1920×1080 to output/ssr/architecture.png
+Metal 1920×1080 · architecture · DDGI + SSGI · SSR · dynamic sky · scene sun · volumetric fog · DoF off · transmission on · 180 frames · CPU + GPU (serialized)
+mean 12.72 ms · p95 14.69 ms · 78.6 FPS
+Luma | Metal | Apple M3 Pro | 1920×1080
+Saved 1920×1080 to output/ssr/nature.png
+Metal 1920×1080 · nature · DDGI + SSGI · SSR · dynamic sky · scene sun · volumetric fog · DoF off · transmission on · 180 frames · CPU + GPU (serialized)
+mean 18.84 ms · p95 21.57 ms · 53.1 FPS
+Luma | Metal | Apple M3 Pro | 1920×1080
+Saved 1920×1080 to output/ssr/studio-blue.png
+Luma | Metal | Apple M3 Pro | 1920×1080
+Saved 1920×1080 to output/ssr/lantern.png
+Metal 1920×1080 · lantern · DDGI + SSGI · SSR · dynamic sky · scene sun · volumetric fog · DoF off · transmission on · 180 frames · CPU + GPU (serialized)
+mean 8.97 ms · p95 10.58 ms · 111.5 FPS

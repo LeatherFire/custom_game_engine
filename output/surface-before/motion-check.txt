@@ -1,0 +1,3 @@
+Slats /255 · registered RMS change 6.527 · spatial RMS contrast 39.873
+Card /255 · excess red behind edge 0.406 · red contrast 186.053
+First column /255 · excess red 74.561 · absolute red difference 74.561 · card depth 1.50 m

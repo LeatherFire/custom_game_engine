@@ -1,0 +1,81 @@
+import { execFileSync } from 'node:child_process'
+import { existsSync, lstatSync } from 'node:fs'
+import { copyFile, cp, mkdir, mkdtemp, rename, rm, writeFile } from 'node:fs/promises'
+import { basename, join, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+if (process.platform !== 'darwin') throw new Error('Luma.app oluşturmak için macOS gerekiyor.')
+process.chdir(fileURLToPath(new URL('../', import.meta.url)))
+
+const run = (tool, ...args) => execFileSync(tool, args, { stdio: 'inherit' })
+const read = (tool, ...args) => execFileSync(tool, args, { encoding: 'utf8' }).trim()
+const identifier = 'local.luma.engine'
+const output = resolve('output/Luma.app')
+if (existsSync(output)) {
+  const plist = join(output, 'Contents/Info.plist')
+  if (!lstatSync(output).isDirectory() ||
+      read('plutil', '-extract', 'CFBundleIdentifier', 'raw', plist) !== identifier) {
+    throw new Error(`Mevcut dosya Luma paketi değil. ${output}`)
+  }
+}
+
+run(process.execPath, 'scripts/bundle.mjs')
+run('cargo', 'build', '--release', '--locked', '--bin', 'luma-engine')
+const metadata = JSON.parse(read('cargo', 'metadata', '--format-version=1', '--locked', '--no-deps'))
+const version = metadata.packages.find(p => p.name === 'luma-engine').version.split(/[-+]/)[0]
+
+// Keep the last working app intact until the entire new bundle passes verification.
+await mkdir('output', { recursive: true })
+const staging = await mkdtemp('output/.luma-')
+const bundle = join(staging, 'Luma.app')
+const contents = join(bundle, 'Contents')
+const resources = join(contents, 'Resources')
+const icons = join(staging, 'Luma.iconset')
+const previous = join(staging, 'Previous.app')
+try {
+  await mkdir(join(contents, 'MacOS'), { recursive: true })
+  await mkdir(join(resources, 'dist'), { recursive: true })
+  await copyFile(join(metadata.target_directory, 'release/luma-engine'), join(contents, 'MacOS/Luma'))
+  await copyFile('dist/game.js', join(resources, 'dist/game.js'))
+  await cp('assets', join(resources, 'assets'), {
+    recursive: true,
+    filter(file) {
+      // The HDR panorama is compiled into the executable.
+      if (file === join('assets', 'sky', 'day.hdr') || basename(file).startsWith('.')) return false
+      if (lstatSync(file).isSymbolicLink()) throw new Error(`Sembolik bağlantı paketlenemez. ${file}`)
+      return true
+    },
+  })
+
+  await mkdir(icons)
+  run('swift', 'scripts/icon.swift', icons)
+  run('iconutil', '-c', 'icns', icons, '-o', join(resources, 'Luma.icns'))
+  const plist = join(contents, 'Info.plist')
+  await writeFile(plist, JSON.stringify({
+    CFBundleName: 'Luma',
+    CFBundleIdentifier: identifier,
+    CFBundleExecutable: 'Luma',
+    CFBundlePackageType: 'APPL',
+    CFBundleIconFile: 'Luma.icns',
+    CFBundleShortVersionString: version,
+    CFBundleVersion: version,
+    CFBundleInfoDictionaryVersion: '6.0',
+    NSHighResolutionCapable: true,
+  }))
+  run('plutil', '-convert', 'xml1', plist)
+  run('codesign', '--force', '--sign', '-', '--timestamp=none', bundle)
+  run('codesign', '--verify', '--strict', bundle)
+
+  if (existsSync(output)) await rename(output, previous)
+  try {
+    await rename(bundle, output)
+  } catch (error) {
+    if (existsSync(previous)) await rename(previous, output)
+    throw error
+  }
+  await rm(previous, { recursive: true, force: true })
+  console.log(`Luma ${version} hazır. ${output}`)
+} finally {
+  // If restoring an existing app failed, keep the backup for recovery.
+  if (!existsSync(previous)) await rm(staging, { recursive: true, force: true })
+}

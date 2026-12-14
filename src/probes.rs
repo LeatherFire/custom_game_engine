@@ -1,0 +1,402 @@
+//! Diffuse probe field for Metal and browser WebGPU. The ray pass traverses
+//! a rasterized scene cache, so it needs no native ray tracing extensions.
+use crate::pipeline::{HDR, Pipelines, bind, pass};
+use glam::{Mat4, Vec3, Vec4};
+use wgpu::{BindingResource as R, *};
+
+const SURFACES: &str = concat!(
+    include_str!("shaders/frame.wgsl"),
+    "\n",
+    include_str!("shaders/geometry.wgsl"),
+    "\n",
+    include_str!("shaders/probe_grid.wgsl"),
+    "\n",
+    include_str!("shaders/probe_sample.wgsl"),
+    "\n",
+    include_str!("shaders/cloud_sample.wgsl"),
+    "\n",
+    include_str!("shaders/probe_surface.wgsl")
+);
+const TRACE: &str = concat!(
+    include_str!("shaders/probe_grid.wgsl"),
+    "\n",
+    include_str!("shaders/probe_trace.wgsl")
+);
+// The same dimensions are checked against probe_grid.wgsl in the unit tests.
+const GRID: [u32; 3] = [20, 10, 20];
+const TILE: u32 = 8;
+const SPACING: f32 = 0.8;
+const STRIDE: u32 = 4;
+const REFINEMENTS: u32 = 7;
+
+pub struct Probes {
+    pub irradiance: TextureView,
+    pub distances: TextureView,
+    raster: RenderPipeline,
+    raster_bindings: BindGroup,
+    cells: Buffer,
+    dummy: TextureView,
+    trace: ComputePipeline,
+    trace_bindings: BindGroup,
+    params: Buffer,
+    schedule: Schedule,
+}
+
+pub fn origin(focus: Vec3, enabled: bool) -> Vec4 {
+    let center = (focus / SPACING).round();
+    let first = (center - Vec3::new(9.5, 3.5, 9.5)) * SPACING;
+    first.extend(if enabled { SPACING } else { 0. })
+}
+
+// Frustum culling for the field itself, independently of camera visibility.
+pub fn bounds(grid: Vec4) -> Mat4 {
+    let first = grid.truncate() - Vec3::splat(0.45 * SPACING);
+    let extent = Vec3::from_array(GRID.map(|n| n as f32)) * SPACING;
+    Mat4::from_translation(Vec3::new(-1., -1., 0.))
+        * Mat4::from_scale(Vec3::new(2., 2., 1.) / extent)
+        * Mat4::from_translation(-first)
+}
+
+#[derive(Default)]
+struct Schedule {
+    origin: Option<Vec4>,
+    age: u32,
+    cycle: u32,
+    changed: bool,
+}
+#[derive(Debug, Clone, Copy, bytemuck::Pod, bytemuck::Zeroable)]
+#[repr(C)]
+struct Update {
+    phase: u32,
+    stride: u32,
+    offset: u32,
+    blend: f32,
+}
+impl Schedule {
+    // First use and grid changes need full coverage. Thereafter a quarter
+    // of the field is refreshed at a time. Static scenes converge and sleep.
+    fn next(&mut self, grid: Vec4, reset: bool, dirty: bool) -> Option<Update> {
+        if reset || self.origin != Some(grid) {
+            self.origin = Some(grid);
+            self.age = 0;
+            self.cycle = 0;
+            self.changed = false;
+            return Some(Update {
+                phase: 0,
+                stride: 1,
+                offset: 0,
+                blend: 1.,
+            });
+        }
+        if dirty {
+            self.age = 0;
+            self.changed = true;
+        }
+        if self.age >= STRIDE * REFINEMENTS {
+            return None;
+        }
+        let update = Update {
+            phase: self.cycle / STRIDE + 1,
+            stride: STRIDE,
+            offset: self.cycle % STRIDE,
+            // Minimize stale light after movement. Keep the full first
+            // sample when refining a freshly initialized field.
+            blend: 1. / (if self.changed { 1.08 } else { 2. } + (self.age / STRIDE) as f32),
+        };
+        self.cycle = self.cycle.wrapping_add(1);
+        self.age += 1;
+        Some(update)
+    }
+}
+
+impl Probes {
+    pub fn new(
+        device: &Device,
+        pipes: &Pipelines,
+        shadows: &TextureView,
+        compare: &Sampler,
+        panorama: &TextureView,
+        linear: &Sampler,
+        clouds: &TextureView,
+    ) -> Self {
+        let volume = u64::from(GRID.iter().product::<u32>());
+        let extent = Extent3d {
+            width: GRID[0] * GRID[1] * TILE,
+            height: GRID[2] * TILE,
+            depth_or_array_layers: 1,
+        };
+        let atlas = |label| {
+            device
+                .create_texture(&TextureDescriptor {
+                    label: Some(label),
+                    size: extent,
+                    dimension: TextureDimension::D2,
+                    sample_count: 1,
+                    mip_level_count: 1,
+                    format: HDR,
+                    usage: TextureUsages::TEXTURE_BINDING | TextureUsages::STORAGE_BINDING,
+                    view_formats: &[],
+                })
+                .create_view(&Default::default())
+        };
+        let irradiance = atlas("Probe irradiance + sky access");
+        let distances = atlas("Probe visibility moments");
+        let buffer = |label, size, usage| {
+            device.create_buffer(&BufferDescriptor {
+                label: Some(label),
+                size,
+                usage,
+                mapped_at_creation: false,
+            })
+        };
+        let cells = buffer(
+            "GI surface cache",
+            volume * 1000 * 4,
+            BufferUsages::STORAGE | BufferUsages::COPY_DST,
+        );
+        let history = buffer(
+            "GI temporal field",
+            volume * u64::from(TILE * TILE) * 32,
+            BufferUsages::STORAGE,
+        );
+        let params = buffer(
+            "GI update schedule",
+            size_of::<Update>() as u64,
+            BufferUsages::UNIFORM | BufferUsages::COPY_DST,
+        );
+        let shader = |label, src: &'static str| {
+            device.create_shader_module(ShaderModuleDescriptor {
+                label: Some(label),
+                source: ShaderSource::Wgsl(src.into()),
+            })
+        };
+        let trace = device.create_compute_pipeline(&ComputePipelineDescriptor {
+            label: Some("Probe ray integration"),
+            layout: None,
+            module: &shader("Probe tracing", TRACE),
+            entry_point: Some("trace"),
+            compilation_options: Default::default(),
+            cache: None,
+        });
+        let trace_bindings = bind(
+            device,
+            &trace.get_bind_group_layout(0),
+            &[
+                params.as_entire_binding(),
+                cells.as_entire_binding(),
+                history.as_entire_binding(),
+                R::TextureView(&irradiance),
+                R::TextureView(&distances),
+            ],
+        );
+        use BindingType as B;
+        let image = (
+            ShaderStages::FRAGMENT,
+            B::Texture {
+                sample_type: TextureSampleType::Float { filterable: true },
+                view_dimension: TextureViewDimension::D2,
+                multisampled: false,
+            },
+        );
+        let layout = crate::pipeline::layout(
+            device,
+            "GI capture resources",
+            &[
+                (
+                    ShaderStages::FRAGMENT,
+                    B::Buffer {
+                        ty: BufferBindingType::Storage { read_only: false },
+                        has_dynamic_offset: false,
+                        min_binding_size: None,
+                    },
+                ),
+                (
+                    ShaderStages::FRAGMENT,
+                    B::Texture {
+                        sample_type: TextureSampleType::Depth,
+                        view_dimension: TextureViewDimension::D2Array,
+                        multisampled: false,
+                    },
+                ),
+                (
+                    ShaderStages::FRAGMENT,
+                    B::Sampler(SamplerBindingType::Comparison),
+                ),
+                (
+                    ShaderStages::FRAGMENT,
+                    B::Sampler(SamplerBindingType::Filtering),
+                ),
+                image,
+                image,
+                image,
+                image,
+            ],
+        );
+        let raster_bindings = bind(
+            device,
+            &layout,
+            &[
+                cells.as_entire_binding(),
+                R::TextureView(shadows),
+                R::Sampler(compare),
+                R::Sampler(linear),
+                R::TextureView(panorama),
+                R::TextureView(&irradiance),
+                R::TextureView(&distances),
+                R::TextureView(clouds),
+            ],
+        );
+        let module = shader("GI capture", SURFACES);
+        let pipeline_layout = device.create_pipeline_layout(&PipelineLayoutDescriptor {
+            label: Some("GI capture layout"),
+            bind_group_layouts: &[&pipes.frame, &pipes.materials, &layout],
+            push_constant_ranges: &[],
+        });
+        // The pass only needs raster coverage. WebGPU requires an attachment.
+        let dummy = device
+            .create_texture(&TextureDescriptor {
+                label: Some("GI raster footprint"),
+                size: Extent3d {
+                    width: GRID[0] * 20,
+                    height: GRID[0] * 20,
+                    depth_or_array_layers: 1,
+                },
+                format: TextureFormat::R8Unorm,
+                dimension: TextureDimension::D2,
+                mip_level_count: 1,
+                sample_count: 1,
+                usage: TextureUsages::RENDER_ATTACHMENT,
+                view_formats: &[],
+            })
+            .create_view(&Default::default());
+        let raster = device.create_render_pipeline(&RenderPipelineDescriptor {
+            label: Some("GI three-axis surface capture"),
+            layout: Some(&pipeline_layout),
+            vertex: VertexState {
+                module: &module,
+                entry_point: Some("project_surface"),
+                buffers: &[crate::pipeline::mesh_layout()],
+                compilation_options: Default::default(),
+            },
+            primitive: PrimitiveState::default(),
+            depth_stencil: None,
+            multisample: Default::default(),
+            fragment: Some(FragmentState {
+                module: &module,
+                entry_point: Some("cache_surface"),
+                targets: &[Some(TextureFormat::R8Unorm.into())],
+                compilation_options: Default::default(),
+            }),
+            multiview: None,
+            cache: None,
+        });
+        Self {
+            irradiance,
+            distances,
+            raster,
+            raster_bindings,
+            cells,
+            dummy,
+            trace,
+            trace_bindings,
+            params,
+            schedule: Schedule::default(),
+        }
+    }
+    pub fn start_of_cycle(&self) -> bool {
+        self.schedule.cycle.is_multiple_of(STRIDE)
+    }
+
+    // Once every probe has seen the current geometry, inject a second
+    // diffuse bounce. Never read the previous scene's field after a reset.
+    pub fn second_bounce(&self) -> bool {
+        self.schedule.age == STRIDE
+    }
+    pub fn capture<'a>(
+        &'a self,
+        encoder: &'a mut CommandEncoder,
+        frame: &BindGroup,
+    ) -> RenderPass<'a> {
+        encoder.clear_buffer(&self.cells, 0, None);
+        let mut rp = pass(encoder, "Capture GI surfaces", &[&self.dummy], None, false);
+        rp.set_pipeline(&self.raster);
+        rp.set_bind_group(0, frame, &[]);
+        rp.set_bind_group(2, &self.raster_bindings, &[]);
+        rp
+    }
+    pub fn update(
+        &mut self,
+        encoder: &mut CommandEncoder,
+        queue: &Queue,
+        grid: Vec4,
+        reset: bool,
+        dirty: bool,
+    ) {
+        let Some(update) = self.schedule.next(grid, reset, dirty) else {
+            return;
+        };
+        queue.write_buffer(&self.params, 0, bytemuck::bytes_of(&update));
+        let mut pass = encoder.begin_compute_pass(&ComputePassDescriptor {
+            label: Some("Trace diffuse probes"),
+            timestamp_writes: None,
+        });
+        pass.set_pipeline(&self.trace);
+        pass.set_bind_group(0, &self.trace_bindings, &[]);
+        pass.dispatch_workgroups(GRID[0] / update.stride, GRID[1], GRID[2]);
+    }
+}
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn unchanged_camera_region_keeps_registered_probes() {
+        let grid = origin(Vec3::ZERO, true);
+        assert_eq!(grid, origin(Vec3::splat(0.3), true));
+        assert_eq!(origin(Vec3::ZERO, false).w, 0.);
+        let clip = bounds(grid);
+        let corner = grid.truncate() - Vec3::splat(SPACING * 0.45);
+        assert!(
+            clip.transform_point3(corner)
+                .abs_diff_eq(Vec3::new(-1., -1., 0.), 1e-5)
+        );
+        let opposite = corner + Vec3::from_array(GRID.map(|n| n as f32)) * SPACING;
+        assert!(clip.transform_point3(opposite).abs_diff_eq(Vec3::ONE, 1e-5));
+    }
+    #[test]
+    fn probe_shaders_fit_baseline() {
+        for source in [SURFACES, TRACE] {
+            let module = naga::front::wgsl::parse_str(source)
+                .unwrap_or_else(|e| panic!("{}", e.emit_to_string(source)));
+            naga::valid::Validator::new(
+                naga::valid::ValidationFlags::all(),
+                naga::valid::Capabilities::empty(),
+            )
+            .validate(&module)
+            .unwrap_or_else(|e| panic!("{}", e.emit_to_string(source)));
+            assert!(source.contains(&format!(
+                "const GRID = vec3u({}, {}, {});",
+                GRID[0], GRID[1], GRID[2]
+            )));
+            assert!(source.contains(&format!("const TILE = {TILE}u;")));
+        }
+    }
+    #[test]
+    fn refreshes_all_columns_then_sleeps_until_a_change() {
+        let grid = origin(Vec3::ZERO, true);
+        let mut plan = Schedule::default();
+        assert_eq!(plan.next(grid, true, true).unwrap().stride, 1);
+        let mut visits = [0; GRID[0] as usize];
+        while let Some(step) = plan.next(grid, false, false) {
+            for x in (step.offset..GRID[0]).step_by(step.stride as usize) {
+                visits[x as usize] += 1;
+            }
+        }
+        assert!(visits.iter().all(|&count| count == REFINEMENTS));
+        assert!(plan.next(grid, false, true).is_some());
+        assert_eq!(
+            plan.next(origin(Vec3::X, true), false, true).unwrap().blend,
+            1.
+        );
+        assert_eq!(plan.next(grid, true, false).unwrap().stride, 1);
+    }
+}

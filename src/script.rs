@@ -1,0 +1,289 @@
+//! Apple JavaScriptCore host. A bundle evaluates to a factory taking a JSON
+//! snapshot and scene slot. Its callback takes six inputs, or none to save.
+use std::{
+    ffi::{CString, c_char, c_void},
+    fs,
+    path::Path,
+    ptr::null_mut,
+    time::{Duration, Instant, SystemTime},
+};
+
+const BUNDLE: &str = "dist/game.js";
+
+pub struct Script {
+    current: Vm,
+    slot: u8,
+    modified: SystemTime,
+    last_check: Instant,
+}
+
+impl Script {
+    pub fn new() -> Result<Self, String> {
+        Self::with_scene(0)
+    }
+
+    pub fn with_scene(slot: u8) -> Result<Self, String> {
+        let path = Path::new(BUNDLE);
+        let modified = modified(path)?;
+        let source = fs::read_to_string(path).map_err(|e| e.to_string())?;
+        Ok(Self {
+            current: Vm::start(&source, "{}", slot)?,
+            slot,
+            modified,
+            last_check: Instant::now(),
+        })
+    }
+
+    pub fn frame(&mut self, dt: f32, time: f32, input: [f32; 4]) -> Result<Vec<f32>, String> {
+        let [x, y, z, w] = input;
+        let args = [dt, time, x, y, z, w];
+        if self.last_check.elapsed() >= Duration::from_millis(150) {
+            self.last_check = Instant::now();
+            let path = Path::new(BUNDLE);
+            if let Ok(stamp) = modified(path)
+                && stamp != self.modified
+            {
+                self.modified = stamp;
+                match fs::read_to_string(path)
+                    .map_err(|e| e.to_string())
+                    .and_then(|source| self.reload(&source, args))
+                {
+                    Ok(commands) => {
+                        eprintln!("Reloaded {BUNDLE}");
+                        return Ok(commands);
+                    }
+                    Err(error) => eprintln!("Kept previous game: {error}"),
+                }
+            }
+        }
+        self.current.frame(args)
+    }
+
+    fn reload(&mut self, source: &str, args: [f32; 6]) -> Result<Vec<f32>, String> {
+        // Give the candidate its own VM, including its own mutable state.
+        let candidate = Vm::start(source, &self.current.save()?, self.slot)?;
+        let commands = candidate.frame(args)?;
+        self.current = candidate;
+        Ok(commands)
+    }
+}
+
+fn modified(path: &Path) -> Result<SystemTime, String> {
+    fs::metadata(path)
+        .and_then(|meta| meta.modified())
+        .map_err(|error| format!("{}: {error}. Run `npm run build` first.", path.display()))
+}
+
+// Opaque references from JavaScriptCore's C API. A Vm is thread-local. No
+// value escapes its context, including during replacement of the game.
+type Context = *mut c_void;
+type Value = *mut c_void;
+type JsString = *mut c_void;
+const FLOAT32_ARRAY: u32 = 7; // kJSTypedArrayTypeFloat32Array in JSValueRef.h
+
+#[link(name = "JavaScriptCore", kind = "framework")]
+unsafe extern "C" {
+    fn JSGlobalContextCreate(class: Value) -> Context;
+    fn JSGlobalContextRelease(ctx: Context);
+    fn JSStringCreateWithUTF8CString(text: *const c_char) -> JsString;
+    fn JSStringGetMaximumUTF8CStringSize(text: JsString) -> usize;
+    fn JSStringGetUTF8CString(text: JsString, bytes: *mut u8, size: usize) -> usize;
+    fn JSStringRelease(text: JsString);
+    fn JSEvaluateScript(
+        ctx: Context,
+        code: JsString,
+        this: Value,
+        url: JsString,
+        line: i32,
+        exception: *mut Value,
+    ) -> Value;
+    fn JSValueToStringCopy(ctx: Context, value: Value, exception: *mut Value) -> JsString;
+    fn JSValueMakeString(ctx: Context, text: JsString) -> Value;
+    fn JSValueMakeNumber(ctx: Context, number: f64) -> Value;
+    fn JSValueIsObject(ctx: Context, value: Value) -> bool;
+    fn JSObjectIsFunction(ctx: Context, value: Value) -> bool;
+    fn JSObjectCallAsFunction(
+        ctx: Context,
+        function: Value,
+        this: Value,
+        count: usize,
+        args: *const Value,
+        exception: *mut Value,
+    ) -> Value;
+    fn JSValueProtect(ctx: Context, value: Value);
+    fn JSValueUnprotect(ctx: Context, value: Value);
+    fn JSValueGetTypedArrayType(ctx: Context, value: Value, exception: *mut Value) -> u32;
+    fn JSObjectGetTypedArrayLength(ctx: Context, value: Value, exception: *mut Value) -> usize;
+    fn JSObjectGetTypedArrayBytesPtr(
+        ctx: Context,
+        value: Value,
+        exception: *mut Value,
+    ) -> *const f32;
+}
+
+struct Vm {
+    ctx: Context,
+    tick: Value,
+}
+
+impl Drop for Vm {
+    fn drop(&mut self) {
+        // SAFETY: this VM uniquely owns its context and the single protection.
+        unsafe {
+            if !self.tick.is_null() {
+                JSValueUnprotect(self.ctx, self.tick);
+            }
+            JSGlobalContextRelease(self.ctx);
+        }
+    }
+}
+
+impl Vm {
+    fn start(source: &str, state: &str, slot: u8) -> Result<Self, String> {
+        let source = CString::new(source).map_err(|e| e.to_string())?;
+        let state = CString::new(state).map_err(|e| e.to_string())?;
+        // SAFETY: all strings are NUL-terminated and copied into JavaScriptCore.
+        // Only callable JS objects become entry points.
+        unsafe {
+            let ctx = JSGlobalContextCreate(null_mut());
+            if ctx.is_null() {
+                return Err("JavaScriptCore context creation failed".into());
+            }
+            let mut vm = Vm {
+                ctx,
+                tick: null_mut(),
+            };
+            let code = JSStringCreateWithUTF8CString(source.as_ptr());
+            let mut exception = null_mut();
+            let factory = JSEvaluateScript(ctx, code, null_mut(), null_mut(), 1, &mut exception);
+            JSStringRelease(code);
+            let init = vm.check_function(factory, exception)?;
+            // Stack-local references are rooted by JSC. Only the long-lived
+            // callback leaves this stack frame and needs explicit protection.
+            let text = JSStringCreateWithUTF8CString(state.as_ptr());
+            let snapshot = JSValueMakeString(ctx, text);
+            JSStringRelease(text);
+            let tick = vm.call(init, &[snapshot, JSValueMakeNumber(ctx, slot.into())])?;
+            vm.tick = vm.check_function(tick, null_mut())?;
+            JSValueProtect(ctx, vm.tick);
+            Ok(vm)
+        }
+    }
+
+    fn check_function(&self, value: Value, exception: Value) -> Result<Value, String> {
+        self.check(value, exception)?;
+        // SAFETY: JSObjectIsFunction requires a JS object, checked first.
+        if unsafe { JSValueIsObject(self.ctx, value) && JSObjectIsFunction(self.ctx, value) } {
+            Ok(value)
+        } else {
+            Err("Game bundle must provide a callable entry point".into())
+        }
+    }
+
+    fn check(&self, value: Value, exception: Value) -> Result<Value, String> {
+        if !exception.is_null() {
+            return Err(self.stringify(exception)?);
+        }
+        if value.is_null() {
+            return Err("JavaScriptCore returned no value".into());
+        }
+        Ok(value)
+    }
+
+    fn stringify(&self, value: Value) -> Result<String, String> {
+        // SAFETY: the temporary copy is released after serialization.
+        unsafe {
+            let text = JSValueToStringCopy(self.ctx, value, null_mut());
+            if text.is_null() {
+                return Err("JavaScript value could not be converted to text".into());
+            }
+            let mut bytes = vec![0; JSStringGetMaximumUTF8CStringSize(text)];
+            let len = JSStringGetUTF8CString(text, bytes.as_mut_ptr(), bytes.len());
+            JSStringRelease(text);
+            bytes.truncate(len.saturating_sub(1));
+            Ok(String::from_utf8_lossy(&bytes).into_owned())
+        }
+    }
+
+    fn call(&self, function: Value, args: &[Value]) -> Result<Value, String> {
+        // SAFETY: both call sites supply previously checked functions, plus
+        // stack-local argument slots from the same context.
+        let mut exception = null_mut();
+        let result = unsafe {
+            JSObjectCallAsFunction(
+                self.ctx,
+                function,
+                null_mut(),
+                args.len(),
+                args.as_ptr(),
+                &mut exception,
+            )
+        };
+        self.check(result, exception)
+    }
+
+    fn save(&self) -> Result<String, String> {
+        self.stringify(self.call(self.tick, &[])?)
+    }
+
+    fn frame(&self, values: [f32; 6]) -> Result<Vec<f32>, String> {
+        // SAFETY: the engine ABI accepts only Float32Array. The backing store
+        // pointer is borrowed until the next JSC call, so copy it immediately.
+        unsafe {
+            let args = values.map(|v| JSValueMakeNumber(self.ctx, v.into()));
+            let result = self.call(self.tick, &args)?;
+            if JSValueGetTypedArrayType(self.ctx, result, null_mut()) != FLOAT32_ARRAY {
+                return Err("Game must return a Float32Array".into());
+            }
+            let len = JSObjectGetTypedArrayLength(self.ctx, result, null_mut());
+            if len == 0 {
+                return Ok(Vec::new());
+            }
+            let data = JSObjectGetTypedArrayBytesPtr(self.ctx, result, null_mut());
+            if data.is_null() {
+                return Err("Command buffer is detached".into());
+            }
+            Ok(std::slice::from_raw_parts(data, len).to_vec())
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn reload_preserves_state_and_rejects_broken_updates() {
+        let source = r#"(s, slot) => {
+            if (slot !== 2) throw Error('lost scene');
+            let n = JSON.parse(s).n ?? 0;
+            return dt => dt === undefined
+                ? JSON.stringify({n})
+                : new Float32Array([++n, dt]);
+        }"#;
+        let mut script = Script {
+            current: Vm::start(source, "{}", 2).unwrap(),
+            slot: 2,
+            modified: SystemTime::now(),
+            last_check: Instant::now(),
+        };
+        let args = [0.5; 6];
+        assert_eq!(script.current.frame(args).unwrap(), [1., 0.5]);
+        for broken in [
+            "let =",
+            "42",
+            "() => () => 42",
+            "() => () => { throw Error('bad') }",
+        ] {
+            assert!(script.reload(broken, args).is_err());
+        }
+        assert_eq!(script.current.frame(args).unwrap(), [2., 0.5]);
+        assert_eq!(script.reload(source, args).unwrap(), [3., 0.5]);
+    }
+
+    #[test]
+    fn empty_frame() {
+        let vm = Vm::start("() => () => new Float32Array()", "{}", 0).unwrap();
+        assert!(vm.frame([0.; 6]).unwrap().is_empty());
+    }
+}

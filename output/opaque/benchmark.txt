@@ -1,0 +1,4 @@
+Luma | Metal | Apple M3 Pro | 1920×1080
+Saved 1920×1080 to output/opaque/atelier.png
+Metal 1920×1080 · atelier · DDGI + SSGI · Local + SSR · dynamic sky · scene sun · volumetric fog · DoF off · transmission off · 180 frames · CPU + GPU (serialized)
+mean 16.73 ms · p95 21.65 ms · 59.8 FPS

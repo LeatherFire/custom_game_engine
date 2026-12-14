@@ -1,0 +1,395 @@
+//! File IO and GPU uploads happen only on first use, never per drawn instance.
+use crate::{
+    mesh::{self, Mesh},
+    pipeline::{Pipelines, bind},
+    scene::Shape,
+};
+use image::{Rgba, RgbaImage};
+use std::{
+    collections::HashMap,
+    path::{Component, Path},
+};
+use wgpu::{
+    util::{BufferInitDescriptor, DeviceExt},
+    *,
+};
+
+#[derive(Default)]
+pub struct Assets {
+    pub meshes: HashMap<Shape, Vec<Geometry>>,
+    failures: std::collections::HashSet<Shape>,
+    #[cfg(target_arch = "wasm32")]
+    pub requests: Vec<String>,
+    #[cfg(target_arch = "wasm32")]
+    pub files: HashMap<String, Vec<u8>>,
+}
+
+pub struct Geometry {
+    pub vertex: Buffer,
+    pub index: Buffer,
+    pub index_format: IndexFormat,
+    pub count: u32,
+    pub material: BindGroup,
+    pub blend: bool,
+    pub transmissive: bool,
+    pub masked: bool,
+    pub min_roughness: f32,
+    pub glossy_coat: bool,
+    pub thin_foliage: bool,
+    pub min: glam::Vec3,
+    pub max: glam::Vec3,
+}
+
+fn valid(name: &str) -> bool {
+    let p = Path::new(name);
+    p.starts_with("assets")
+        && p.components()
+            .all(|c| matches!(c, Component::Normal(_) | Component::CurDir))
+}
+fn relative(model: &str, uri: &str) -> Option<String> {
+    let path = Path::new(model).parent()?.join(uri.replace("%20", " "));
+    let path = path.to_str()?;
+    valid(path).then(|| path.to_owned())
+}
+impl Assets {
+    #[cfg(not(target_arch = "wasm32"))]
+    fn read(&mut self, name: &str) -> Result<Option<Vec<Mesh>>, String> {
+        let bytes = std::fs::read(name).map_err(|e| format!("{name}: {e}"))?;
+        mesh::load(&bytes, |uri| std::fs::read(relative(name, uri)?).ok()).map(Some)
+    }
+
+    #[cfg(target_arch = "wasm32")]
+    fn read(&mut self, name: &str) -> Result<Option<Vec<Mesh>>, String> {
+        // Queue the document first, then all of its external files in parallel.
+        if !self.files.contains_key(name) {
+            if !self.requests.iter().any(|s| s == name) {
+                self.requests.push(name.to_owned());
+            }
+            return Ok(None);
+        }
+        let doc = &self.files[name];
+        let scene = gltf::Gltf::from_slice(doc).map_err(|e| e.to_string())?;
+        let buffers = scene.buffers().filter_map(|b| match b.source() {
+            gltf::buffer::Source::Uri(s) => Some(s),
+            _ => None,
+        });
+        let images = scene.images().filter_map(|b| match b.source() {
+            gltf::image::Source::Uri { uri, .. } => Some(uri),
+            _ => None,
+        });
+        let mut pending = false;
+        for uri in buffers.chain(images).filter(|s| !s.starts_with("data:")) {
+            let file = relative(name, uri).ok_or("Invalid asset path")?;
+            if !self.files.contains_key(&file) {
+                pending = true;
+                if !self.requests.contains(&file) {
+                    self.requests.push(file);
+                }
+            }
+        }
+        if pending {
+            return Ok(None);
+        }
+        mesh::load(doc, |uri| self.files.get(&relative(name, uri)?).cloned()).map(Some)
+    }
+
+    pub fn retry_failed(&mut self) {
+        if !self.failures.is_empty() {
+            self.failures.clear();
+            #[cfg(target_arch = "wasm32")]
+            self.files.clear();
+        }
+    }
+
+    // Missing artwork should never take down the game loop. Interactive
+    // sessions keep drawing the remaining scene until the next TS edit.
+    pub fn prepare(
+        &mut self,
+        shape: &Shape,
+        device: &Device,
+        queue: &Queue,
+        pipeline: &Pipelines,
+        strict: bool,
+    ) -> Result<bool, String> {
+        if self.failures.contains(shape) {
+            return Ok(false);
+        }
+        match self.ensure(shape, device, queue, pipeline) {
+            Err(error) if !strict => {
+                self.failures.insert(shape.clone());
+                let message = format!("Cannot load {shape:?}: {error}");
+                #[cfg(target_arch = "wasm32")]
+                web_sys::console::error_1(&message.into());
+                #[cfg(not(target_arch = "wasm32"))]
+                eprintln!("{message}");
+                Ok(false)
+            }
+            result => result,
+        }
+    }
+
+    fn ensure(
+        &mut self,
+        shape: &Shape,
+        device: &Device,
+        queue: &Queue,
+        pipeline: &Pipelines,
+    ) -> Result<bool, String> {
+        if self.meshes.contains_key(shape) {
+            return Ok(false);
+        }
+        let meshes = match shape {
+            Shape::Ground => vec![mesh::ground()],
+            Shape::Box => vec![mesh::cube()],
+            Shape::Sphere => vec![mesh::sphere()],
+            Shape::Model(_) | Shape::Lantern => {
+                let path = if let Shape::Model(p) = shape {
+                    p.as_str()
+                } else {
+                    "assets/sample.glb"
+                };
+                if !valid(path) {
+                    return Err(format!("Use a model inside assets/: {path}"));
+                }
+                let Some(mut meshes) = self.read(path)? else {
+                    return Ok(false);
+                };
+                if *shape == Shape::Lantern {
+                    mesh::fit(&mut meshes);
+                }
+                meshes
+            }
+        };
+        let uploaded = meshes
+            .into_iter()
+            .map(|m| upload(m, device, queue, pipeline))
+            .collect::<Result<Vec<_>, String>>()?;
+        self.meshes.insert(shape.clone(), uploaded);
+        Ok(true)
+    }
+}
+
+// One upload feeds the camera, cascades, GI and all reflection faces.
+// Keep the original u32 stream if any merged primitive needs the full range.
+fn compact_indices(indices: &[u32]) -> Option<Vec<u16>> {
+    indices.iter().map(|&i| u16::try_from(i).ok()).collect()
+}
+
+fn upload(
+    mesh: Mesh,
+    device: &Device,
+    queue: &Queue,
+    pipeline: &Pipelines,
+) -> Result<Geometry, String> {
+    let buffer = |usage, contents: &[u8]| {
+        device.create_buffer_init(&BufferInitDescriptor {
+            label: None,
+            contents,
+            usage,
+        })
+    };
+    let vertex = buffer(BufferUsages::VERTEX, bytemuck::cast_slice(&mesh.vertices));
+    let (index, index_format) = if let Some(compact) = compact_indices(&mesh.indices) {
+        (
+            buffer(BufferUsages::INDEX, bytemuck::cast_slice(&compact)),
+            IndexFormat::Uint16,
+        )
+    } else {
+        (
+            buffer(BufferUsages::INDEX, bytemuck::cast_slice(&mesh.indices)),
+            IndexFormat::Uint32,
+        )
+    };
+    let m = mesh.material;
+    let material = buffer(
+        BufferUsages::UNIFORM,
+        bytemuck::cast_slice(&[
+            m.color,
+            [
+                m.emissive[0],
+                m.emissive[1],
+                m.emissive[2],
+                f32::from(m.emissive_map.is_some()),
+            ],
+            [
+                m.metallic,
+                m.roughness,
+                m.alpha_cutoff,
+                f32::from(m.double_sided),
+            ],
+            [
+                m.coat[0],
+                m.coat[1],
+                f32::from(m.packed_ao),
+                f32::from(m.ao_map.is_some() && (!m.packed_ao || m.coat[0] > 0.)),
+            ],
+            [m.transmission, m.thickness, m.ior, m.normal_scale],
+            [
+                m.absorption[0],
+                m.absorption[1],
+                m.absorption[2],
+                f32::from(m.mapped_optics),
+            ],
+        ]),
+    );
+    let sampler = device.create_sampler(&SamplerDescriptor {
+        address_mode_u: AddressMode::Repeat,
+        address_mode_v: AddressMode::Repeat,
+        mag_filter: FilterMode::Linear,
+        min_filter: FilterMode::Linear,
+        mipmap_filter: FilterMode::Linear,
+        anisotropy_clamp: 4,
+        ..Default::default()
+    });
+    // Only MASK has a hard discard. A single threshold cannot describe
+    // varying vertex alpha, so leave that case on ordinary filtered mips.
+    let mask_cutoff = if m.alpha_cutoff > 0. && m.color[3] > 0. {
+        mesh.vertices.first().and_then(|v| {
+            let alpha = v.color[3];
+            (alpha > 0 && mesh.vertices.iter().all(|v| v.color[3] == alpha))
+                .then(|| m.alpha_cutoff / (m.color[3] * (f32::from(alpha) / 255.)))
+        })
+    } else {
+        None
+    };
+    let map = |data: Option<RgbaImage>,
+               srgb: bool,
+               coverage: bool,
+               fallback: [u8; 4]|
+     -> Result<TextureView, String> {
+        let mut img = data.unwrap_or_else(|| RgbaImage::from_pixel(1, 1, Rgba(fallback)));
+        let (width, height) = img.dimensions();
+        if width.max(height) > device.limits().max_texture_dimension_2d || width.min(height) == 0 {
+            return Err("Unsupported texture dimensions".into());
+        }
+        let levels = width.max(height).ilog2() + 1;
+        let texture = device.create_texture(&TextureDescriptor {
+            size: Extent3d {
+                width,
+                height,
+                depth_or_array_layers: 1,
+            },
+            label: Some("Material map"),
+            mip_level_count: levels,
+            sample_count: 1,
+            dimension: TextureDimension::D2,
+            format: if srgb {
+                TextureFormat::Rgba8UnormSrgb
+            } else {
+                TextureFormat::Rgba8Unorm
+            },
+            usage: TextureUsages::COPY_DST | TextureUsages::TEXTURE_BINDING,
+            view_formats: &[],
+        });
+        let mask = mask_cutoff
+            .filter(|_| coverage)
+            .and_then(|cutoff| crate::mips::MaskCoverage::new(&img, cutoff));
+        for mip_level in 0..levels {
+            let (width, height) = img.dimensions();
+            let next = (mip_level + 1 < levels).then(|| {
+                if srgb {
+                    crate::mips::downsample(&img, coverage)
+                } else {
+                    image::imageops::resize(
+                        &img,
+                        (width / 2).max(1),
+                        (height / 2).max(1),
+                        image::imageops::FilterType::Triangle,
+                    )
+                }
+            });
+            if mip_level > 0
+                && let Some(mask) = &mask
+            {
+                mask.adjust(&mut img);
+            }
+            queue.write_texture(
+                TexelCopyTextureInfo {
+                    texture: &texture,
+                    mip_level,
+                    origin: Origin3d::ZERO,
+                    aspect: TextureAspect::All,
+                },
+                &img,
+                TexelCopyBufferLayout {
+                    offset: 0,
+                    bytes_per_row: Some(width * 4),
+                    rows_per_image: None,
+                },
+                Extent3d {
+                    width,
+                    height,
+                    depth_or_array_layers: 1,
+                },
+            );
+            if let Some(next) = next {
+                img = next;
+            }
+        }
+        Ok(texture.create_view(&Default::default()))
+    };
+    use BindingResource as R;
+    let white = [255; 4];
+    let min_roughness = m.roughness
+        * m.mr_map.as_ref().map_or(1., |img| {
+            f32::from(img.pixels().map(|p| p[1]).min().unwrap_or(255)) / 255.
+        });
+    let glossy_coat = m.coat[0] > 0.
+        && (m.coat[1] < 0.62
+            || m.ao_map.as_ref().is_some_and(|img| {
+                img.pixels()
+                    .any(|p| f32::from(p[3]) * m.coat[1] < 0.62 * 255.)
+            }));
+    let ao = map(m.ao_map, false, false, white)?;
+    let material = bind(
+        device,
+        &pipeline.materials,
+        &[
+            material.as_entire_binding(),
+            R::Sampler(&sampler),
+            R::TextureView(&map(m.base_map, true, m.alpha_cutoff != -1., white)?),
+            R::TextureView(&map(m.mr_map, false, false, white)?),
+            R::TextureView(&map(m.normal_map, false, false, [128, 128, 255, 255])?),
+            R::TextureView(&map(m.emissive_map, true, false, white)?),
+            R::TextureView(&ao),
+        ],
+    );
+    let mut min = glam::Vec3::splat(f32::INFINITY);
+    let mut max = -min;
+    for v in &mesh.vertices {
+        let p = glam::Vec3::from(v.position);
+        min = min.min(p);
+        max = max.max(p);
+    }
+    Ok(Geometry {
+        vertex,
+        index,
+        index_format,
+        count: mesh.indices.len() as u32,
+        material,
+        blend: m.alpha_cutoff == -2.,
+        transmissive: m.transmission > 0.,
+        masked: m.alpha_cutoff >= 0.,
+        min_roughness,
+        glossy_coat,
+        // The material shader clamps thin leaf roughness to at least 0.62.
+        thin_foliage: m.alpha_cutoff >= 0.
+            && m.double_sided
+            && m.coat[0] == 0.
+            && m.metallic < 0.02,
+        min,
+        max,
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn compact_triangle_indices_never_wrap() {
+        assert_eq!(compact_indices(&[0, 205, 65535]), Some(vec![0, 205, 65535]));
+        assert_eq!(compact_indices(&[0, 205, 65536]), None);
+        assert_eq!(compact_indices(&[u32::MAX, 0, 1]), None);
+    }
+}

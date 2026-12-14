@@ -1,0 +1,105 @@
+use crate::Engine;
+use std::collections::HashSet;
+use wasm_bindgen::prelude::*;
+use web_sys::HtmlCanvasElement;
+use wgpu::*;
+
+#[wasm_bindgen]
+pub struct WebEngine {
+    engine: Engine,
+    canvas: HtmlCanvasElement,
+    surface: Surface<'static>,
+    pending: HashSet<String>,
+}
+#[wasm_bindgen]
+pub async fn create_engine(canvas: HtmlCanvasElement) -> Result<WebEngine, JsValue> {
+    console_error_panic_hook::set_once();
+    let instance = Instance::new(&InstanceDescriptor {
+        backends: Backends::BROWSER_WEBGPU,
+        ..Default::default()
+    });
+    let surface = instance
+        .create_surface(SurfaceTarget::Canvas(canvas.clone()))
+        .map_err(|e| e.to_string())?;
+    let engine = Engine::new(&instance, Some(&surface), canvas.width(), canvas.height()).await?;
+    Ok(WebEngine {
+        engine,
+        canvas,
+        surface,
+        pending: HashSet::new(),
+    })
+}
+#[wasm_bindgen]
+impl WebEngine {
+    pub fn set_probe_gi(&mut self, enabled: bool) {
+        self.engine.set_probe_gi(enabled);
+    }
+    pub fn set_local_reflections(&mut self, enabled: bool) {
+        self.engine.set_local_reflections(enabled);
+    }
+    pub fn set_dynamic_sky(&mut self, enabled: bool) {
+        self.engine.set_dynamic_sky(enabled);
+    }
+    pub fn set_sky_time(&mut self, seconds: f32) {
+        self.engine.set_sky_time(seconds);
+    }
+    pub fn set_volumetric_fog(&mut self, enabled: bool) {
+        self.engine.set_volumetric_fog(enabled);
+    }
+    pub fn set_depth_of_field(&mut self, enabled: bool) {
+        self.engine.set_depth_of_field(enabled);
+    }
+    pub fn set_transmission(&mut self, enabled: bool) {
+        self.engine.set_transmission(enabled);
+    }
+    pub fn toggle_model(&mut self) {
+        self.engine.toggle_model();
+    }
+    pub fn set_model(&mut self, show: bool) {
+        self.engine.set_model(show);
+    }
+    pub fn next_asset(&mut self) -> String {
+        while let Some(path) = self.engine.assets.requests.pop() {
+            if self.pending.insert(path.clone()) {
+                return path;
+            }
+        }
+        String::new()
+    }
+    pub fn provide_asset(&mut self, path: String, bytes: Vec<u8>) {
+        self.pending.remove(&path);
+        self.engine.assets.files.insert(path, bytes);
+    }
+    pub fn tick(
+        &mut self,
+        packet: &[f32],
+        x: f32,
+        y: f32,
+        z: f32,
+        key: f32,
+        dt: f32,
+    ) -> Result<(), JsValue> {
+        let (w, h) = (self.canvas.width(), self.canvas.height());
+        if self.engine.size != (w, h) {
+            self.engine.configure(&self.surface, w, h);
+        }
+        let frame = match self.surface.get_current_texture() {
+            Ok(f) => f,
+            Err(SurfaceError::Outdated | SurfaceError::Lost) => {
+                self.engine.configure(&self.surface, w, h);
+                self.surface
+                    .get_current_texture()
+                    .map_err(|e| e.to_string())?
+            }
+            Err(e) => return Err(e.to_string().into()),
+        };
+        self.engine.render(
+            &frame.texture.create_view(&Default::default()),
+            packet,
+            [x, y, z, key],
+            dt,
+        )?;
+        frame.present();
+        Ok(())
+    }
+}

@@ -1,0 +1,8 @@
+Luma | Metal | Apple M3 Pro | 1920×1080
+Saved 1920×1080 to output/metal.png
+Metal 1920×1080 · game · 180 frames · CPU + GPU (serialized)
+mean 6.75 ms · p95 7.83 ms · 148.1 FPS
+Luma | Metal | Apple M3 Pro | 1920×1080
+Saved 1920×1080 to output/lantern.png
+Metal 1920×1080 · model · 180 frames · CPU + GPU (serialized)
+mean 5.40 ms · p95 5.75 ms · 185.3 FPS

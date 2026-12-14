@@ -1,0 +1,1086 @@
+//! Y-up, right-handed meshes. UVs follow glTF's top-left convention.
+
+use base64::Engine;
+use bytemuck::{Pod, Zeroable};
+use glam::{Mat3, Mat4, Vec2, Vec3, Vec4};
+use image::RgbaImage;
+use std::collections::{BTreeMap, btree_map::Entry};
+
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Pod, Zeroable)]
+pub struct Vertex {
+    pub position: [f32; 3],
+    pub normal: [f32; 3],
+    pub uv: [f32; 2],
+    pub tangent: [f32; 4],
+    /// Linear glTF COLOR_0. GPU vertex fetch expands this UNORM attribute.
+    pub color: [u8; 4],
+}
+
+#[derive(Default)]
+pub struct Mesh {
+    pub vertices: Vec<Vertex>,
+    pub indices: Vec<u32>,
+    pub material: Material,
+}
+
+/// Color and emissive images are sRGB. All other maps and factors are linear.
+pub struct Material {
+    pub color: [f32; 4],
+    pub metallic: f32,
+    pub roughness: f32,
+    pub emissive: [f32; 3],
+    pub coat: [f32; 2],
+    coat_uv: Option<u32>,
+    pub double_sided: bool,
+    pub base_map: Option<RgbaImage>,
+    pub mr_map: Option<RgbaImage>,
+    pub normal_map: Option<RgbaImage>,
+    pub normal_scale: f32,
+    pub transmission: f32,
+    pub ior: f32,
+    pub thickness: f32,
+    pub absorption: [f32; 3],
+    pub mapped_optics: bool,
+    pub emissive_map: Option<RgbaImage>,
+    pub ao_map: Option<RgbaImage>,
+    pub packed_ao: bool,
+    /// -1 for opaque, -2 for blend, or the glTF alpha mask threshold.
+    pub alpha_cutoff: f32,
+}
+
+impl Default for Material {
+    fn default() -> Self {
+        Self {
+            color: [1.; 4],
+            metallic: 1.,
+            roughness: 1.,
+            emissive: [0.; 3],
+            coat: [0.; 2],
+            coat_uv: None,
+            double_sided: false,
+            base_map: None,
+            mr_map: None,
+            normal_map: None,
+            normal_scale: 0.,
+            transmission: 0.,
+            ior: 1.5,
+            thickness: 0.,
+            absorption: [0.; 3],
+            mapped_optics: false,
+            emissive_map: None,
+            ao_map: None,
+            packed_ao: false,
+            alpha_cutoff: -1.,
+        }
+    }
+}
+
+impl Mesh {
+    // Append an indexed rectangular patch with outward winding U cross V.
+    fn patch(&mut self, w: u32, h: u32, sample: impl Fn(u32, u32) -> Vertex) {
+        let start = self.vertices.len() as u32;
+        for y in 0..=h {
+            for x in 0..=w {
+                self.vertices.push(sample(x, y));
+                if x < w && y < h {
+                    let i = start + y * (w + 1) + x;
+                    let j = i + w + 1;
+                    self.indices.extend([i, i + 1, j, j, i + 1, j + 1]);
+                }
+            }
+        }
+    }
+}
+
+pub fn ground() -> Mesh {
+    let mut mesh = Mesh::default();
+    mesh.patch(1, 1, |x, y| {
+        let (u, v) = (x as f32, 1. - y as f32);
+        Vertex {
+            position: [u - 0.5, 0., v - 0.5],
+            uv: [u, v],
+            normal: Vec3::Y.to_array(),
+            tangent: [1., 0., 0., -1.],
+            color: [255; 4],
+        }
+    });
+    mesh
+}
+
+/// A small geometric bevel catches highlights without rounding the flat faces.
+pub fn cube() -> Mesh {
+    const R: f32 = 0.018;
+    const INNER: f32 = 0.5 - R;
+    const STEPS: u32 = 5;
+    const SIDE: u32 = 2 * STEPS + 1;
+    // Concentrate subdivisions along the two bevels. Keep only one quad in the middle.
+    let axis = |i: u32| {
+        let t = i.min(SIDE - i) as f32 / STEPS as f32;
+        let sign = if i <= STEPS { -1. } else { 1. };
+        sign * (0.5 - R * t)
+    };
+
+    let mut mesh = Mesh::default();
+    for n in [
+        Vec3::X,
+        Vec3::NEG_X,
+        Vec3::Y,
+        Vec3::NEG_Y,
+        Vec3::Z,
+        Vec3::NEG_Z,
+    ] {
+        let u = if n.y != 0. { Vec3::X } else { Vec3::Y.cross(n) };
+        let v = n.cross(u);
+        mesh.patch(SIDE, SIDE, |i, j| {
+            let (x, y) = (axis(i), axis(j));
+            let p = n * 0.5 + u * x + v * y;
+            let inner = p.clamp(Vec3::splat(-INNER), Vec3::splat(INNER));
+            let normal = (p - inner).normalize();
+            let tangent = (u - normal * u.dot(normal)).normalize();
+            Vertex {
+                position: (inner + R * normal).to_array(),
+                normal: normal.to_array(),
+                uv: [x + 0.5, 0.5 - y],
+                tangent: tangent.extend(-1.).to_array(),
+                color: [255; 4],
+            }
+        });
+    }
+    mesh
+}
+
+pub fn sphere() -> Mesh {
+    const W: u32 = 96;
+    const H: u32 = 64;
+    let mut mesh = Mesh::default();
+    for y in 0..=H {
+        let v = y as f32 / H as f32;
+        let (mut radius, height) = (v * std::f32::consts::PI).sin_cos();
+        if y == 0 || y == H {
+            radius = 0.;
+        }
+        for x in 0..=W {
+            // Use exactly the same position at the seam, but distinct UVs.
+            let (sin, cos) = (std::f32::consts::TAU * (x % W) as f32 / W as f32).sin_cos();
+            let n = Vec3::new(radius * sin, height, radius * cos);
+            mesh.vertices.push(Vertex {
+                position: (n * 0.5).to_array(),
+                normal: n.to_array(),
+                uv: [x as f32 / W as f32, v],
+                tangent: [cos, 0., -sin, -1.],
+                color: [255; 4],
+            });
+            if x < W && y < H {
+                let i = y * (W + 1) + x;
+                let j = i + W + 1;
+                if y > 0 {
+                    mesh.indices.extend([i, j, i + 1]);
+                }
+                if y + 1 < H {
+                    mesh.indices.extend([i + 1, j, j + 1]);
+                }
+            }
+        }
+    }
+    mesh
+}
+
+/// Center a group as one object, place its base at y=0 and give it unit height.
+/// Call explicitly for previews. Loaded geometry otherwise stays in glTF meters.
+pub fn fit(meshes: &mut [Mesh]) {
+    let mut min = Vec3::splat(f32::INFINITY);
+    let mut max = Vec3::splat(f32::NEG_INFINITY);
+    for vertex in meshes.iter().flat_map(|m| &m.vertices) {
+        let p = Vec3::from(vertex.position);
+        min = min.min(p);
+        max = max.max(p);
+    }
+    let size = max - min;
+    let scale = if size.y > 0. {
+        size.y
+    } else {
+        size.max_element()
+    };
+    if scale > 0. {
+        let origin = min + size * Vec3::new(0.5, 0., 0.5);
+        for mesh in meshes {
+            mesh.material.thickness /= scale;
+            for vertex in &mut mesh.vertices {
+                vertex.position = ((Vec3::from(vertex.position) - origin) / scale).to_array();
+            }
+        }
+    }
+}
+
+type Resolver<'a> = &'a dyn Fn(&str) -> Option<Vec<u8>>;
+
+fn resource(uri: &str, external: Resolver<'_>) -> Result<Vec<u8>, String> {
+    if uri.starts_with("data:") {
+        let (_, data) = uri
+            .split_once(";base64,")
+            .ok_or("Expected base64 data URI")?;
+        base64::engine::general_purpose::STANDARD
+            .decode(data)
+            .map_err(|e| e.to_string())
+    } else {
+        external(uri).ok_or_else(|| format!("Missing glTF resource {uri}"))
+    }
+}
+
+// One texture holds separate AO, transmission and thickness, in that
+// order. This keeps the forward pass within WebGPU's 16-texture limit.
+fn pack_optics(
+    ao: Option<RgbaImage>,
+    tr: Option<RgbaImage>,
+    th: Option<RgbaImage>,
+    shared: bool,
+) -> Result<RgbaImage, String> {
+    let size = [&ao, &tr, &th]
+        .into_iter()
+        .flatten()
+        .fold((1, 1), |(w, h), map| {
+            (w.max(map.width()), h.max(map.height()))
+        });
+    // A wide strip and a tall strip can have an enormous combined footprint.
+    if size.0.max(size.1) > wgpu::Limits::default().max_texture_dimension_2d {
+        return Err("Unsupported optical map dimensions".into());
+    }
+    let fit = |img: RgbaImage| {
+        if img.dimensions() == size {
+            img
+        } else {
+            image::imageops::resize(&img, size.0, size.1, image::imageops::FilterType::Triangle)
+        }
+    };
+    let mut packed = ao
+        .map(fit)
+        .unwrap_or_else(|| RgbaImage::from_pixel(size.0, size.1, image::Rgba([255; 4])));
+    let transmission = tr.map(fit);
+    let thickness = th.map(fit);
+    let green = if shared { &transmission } else { &thickness };
+    for (x, y, p) in packed.enumerate_pixels_mut() {
+        p[1] = transmission.as_ref().map_or(255, |m| m[(x, y)][0]);
+        p[2] = green.as_ref().map_or(255, |m| m[(x, y)][1]);
+        p[3] = 255;
+    }
+    Ok(packed)
+}
+
+// The alpha channels in glTF ORM and auxiliary data are unused. Pack the
+// two varnish maps there, leaving every previously bound channel intact.
+// A missing map multiplies by one, irrespective of any source-file alpha.
+fn pack_coat(
+    base: &mut Option<RgbaImage>,
+    map: Option<&RgbaImage>,
+    channel: usize,
+) -> Result<(), String> {
+    let Some(coat) = map else {
+        if let Some(data) = base {
+            for px in data.pixels_mut() {
+                px[3] = 255;
+            }
+        }
+        return Ok(());
+    };
+    let (mut w, mut h) = coat.dimensions();
+    if let Some(data) = base {
+        w = w.max(data.width());
+        h = h.max(data.height());
+    }
+    if w.max(h) > wgpu::Limits::default().max_texture_dimension_2d {
+        return Err("Unsupported clearcoat dimensions".into());
+    }
+    let resize = |image: &RgbaImage| {
+        image::imageops::resize(image, w, h, image::imageops::FilterType::Triangle)
+    };
+    let data = base.get_or_insert_with(|| RgbaImage::from_pixel(w, h, image::Rgba([255; 4])));
+    if data.dimensions() != (w, h) {
+        *data = resize(data);
+    }
+    let resized;
+    let coat = if coat.dimensions() == (w, h) {
+        coat
+    } else {
+        resized = resize(coat);
+        &resized
+    };
+    for (dst, src) in data.pixels_mut().zip(coat.pixels()) {
+        dst[3] = src[channel];
+    }
+    Ok(())
+}
+
+fn material(
+    document: &gltf::Document,
+    mat: gltf::Material<'_>,
+    buffers: &[Vec<u8>],
+    external: Resolver<'_>,
+) -> Result<Material, String> {
+    let pbr = mat.pbr_metallic_roughness();
+    let map = |texture: gltf::Texture<'_>| -> Result<RgbaImage, String> {
+        let bytes;
+        let slice = match texture.source().source() {
+            gltf::image::Source::View { view, .. } => {
+                let start = view.offset();
+                let end = start
+                    .checked_add(view.length())
+                    .ok_or("Invalid image size")?;
+                buffers[view.buffer().index()]
+                    .get(start..end)
+                    .ok_or("Truncated glTF image")?
+            }
+            gltf::image::Source::Uri { uri, .. } => {
+                bytes = resource(uri, external)?;
+                &bytes
+            }
+        };
+        image::load_from_memory(slice)
+            .map(|im| im.into_rgba8())
+            .map_err(|e| format!("glTF texture {}: {e}", texture.index()))
+    };
+    let normal_map = mat.normal_texture().map(|t| map(t.texture())).transpose()?;
+    let transmission = mat.transmission();
+    let volume = mat.volume();
+    let tr = transmission.as_ref().and_then(|t| t.transmission_texture());
+    let th = volume.as_ref().and_then(|t| t.thickness_texture());
+    let absorption = volume.as_ref().map_or([0.; 3], |v| {
+        let distance = v.attenuation_distance().max(1e-6);
+        v.attenuation_color()
+            .map(|c| -c.clamp(1e-7, 1.).ln() / distance)
+    });
+    // glTF often stores occlusion, roughness and metalness together.
+    // Decode the image once and keep occlusion in the unused red channel.
+    let mr = pbr.metallic_roughness_texture();
+    let mut mr_map = mr.as_ref().map(|t| map(t.texture())).transpose()?;
+    let mut ao_map = None;
+    let mut packed_ao = false;
+    if let Some(info) = mat.occlusion_texture() {
+        packed_ao = mr
+            .as_ref()
+            .is_some_and(|t| t.texture().source().index() == info.texture().source().index());
+        let img = if packed_ao {
+            mr_map.as_mut().ok_or("Missing packed map")?
+        } else {
+            ao_map.insert(map(info.texture())?)
+        };
+        let strength = info.strength();
+        if strength != 1. {
+            for p in img.pixels_mut() {
+                p[0] = (255. - (255. - p[0] as f32) * strength).round() as u8;
+            }
+        }
+    }
+    let mapped_optics = tr.is_some() || th.is_some();
+    if mapped_optics {
+        let shared = tr
+            .as_ref()
+            .zip(th.as_ref())
+            .is_some_and(|(a, b)| a.texture().source().index() == b.texture().source().index());
+        ao_map = Some(pack_optics(
+            ao_map,
+            tr.map(|t| map(t.texture())).transpose()?,
+            th.filter(|_| !shared)
+                .map(|t| map(t.texture()))
+                .transpose()?,
+            shared,
+        )?);
+    }
+    let clearcoat = mat.extension_value("KHR_materials_clearcoat");
+    let factor = |name: &str| {
+        clearcoat
+            .and_then(|value| value.get(name))
+            .and_then(|v| v.as_f64())
+            .unwrap_or(0.)
+            .clamp(0., 1.) as f32
+    };
+    let coat = [
+        factor("clearcoatFactor"),
+        factor("clearcoatRoughnessFactor"),
+    ];
+    let mut coat_uv = None;
+    if coat[0] > 0. {
+        // gltf-rs exposes clearcoat through its untyped extension map. Check
+        // texture indices before dereferencing and enforce the common UV set.
+        let mut info = |name: &str| -> Result<Option<gltf::Texture<'_>>, String> {
+            let Some(value) = clearcoat.and_then(|ext| ext.get(name)) else {
+                return Ok(None);
+            };
+            let index = value
+                .get("index")
+                .and_then(|v| v.as_u64())
+                .and_then(|i| usize::try_from(i).ok())
+                .ok_or_else(|| format!("Invalid {name} index"))?;
+            let set = match value.get("texCoord") {
+                None => 0,
+                Some(uv) => uv
+                    .as_u64()
+                    .and_then(|i| u32::try_from(i).ok())
+                    .ok_or_else(|| format!("Invalid {name} texCoord"))?,
+            };
+            if coat_uv.is_some_and(|other| other != set) {
+                return Err("Multiple UV sets on one glTF material are unsupported".into());
+            }
+            coat_uv = Some(set);
+            document
+                .textures()
+                .nth(index)
+                .map(Some)
+                .ok_or_else(|| format!("Missing {name} texture {index}"))
+        };
+        let strength = info("clearcoatTexture")?;
+        let roughness = info("clearcoatRoughnessTexture")?;
+        let shared = strength
+            .as_ref()
+            .zip(roughness.as_ref())
+            .is_some_and(|(s, r)| s.source().index() == r.source().index());
+        let red = strength.map(map).transpose()?;
+        let green = roughness.filter(|_| !shared).map(map).transpose()?;
+        pack_coat(&mut mr_map, red.as_ref(), 0)?;
+        pack_coat(
+            &mut ao_map,
+            if shared { red.as_ref() } else { green.as_ref() },
+            1,
+        )?;
+    }
+    Ok(Material {
+        color: pbr.base_color_factor(),
+        metallic: pbr.metallic_factor(),
+        roughness: pbr.roughness_factor(),
+        emissive: mat
+            .emissive_factor()
+            .map(|v| v * mat.emissive_strength().unwrap_or(1.)),
+        coat,
+        coat_uv,
+        double_sided: mat.double_sided(),
+        base_map: pbr
+            .base_color_texture()
+            .map(|t| map(t.texture()))
+            .transpose()?,
+        mr_map,
+        normal_map,
+        normal_scale: mat.normal_texture().map_or(0., |t| t.scale()),
+        transmission: transmission.map_or(0., |t| t.transmission_factor().clamp(0., 1.)),
+        ior: mat.ior().unwrap_or(1.5),
+        thickness: volume.map_or(0., |v| v.thickness_factor().max(0.)),
+        absorption,
+        mapped_optics,
+        emissive_map: mat
+            .emissive_texture()
+            .map(|t| map(t.texture()))
+            .transpose()?,
+        ao_map,
+        packed_ao,
+        alpha_cutoff: match mat.alpha_mode() {
+            gltf::material::AlphaMode::Opaque => -1.,
+            gltf::material::AlphaMode::Mask => mat.alpha_cutoff().unwrap_or(0.5),
+            gltf::material::AlphaMode::Blend => -2.,
+        },
+    })
+}
+
+/// Load a static glTF/GLB scene. The caller resolves sidecar URIs relative to its asset root.
+/// Group primitives sharing a material so textures are decoded and uploaded only once.
+pub fn load(bytes: &[u8], external: impl Fn(&str) -> Option<Vec<u8>>) -> Result<Vec<Mesh>, String> {
+    let gltf::Gltf { document, mut blob } =
+        gltf::Gltf::from_slice(bytes).map_err(|e| e.to_string())?;
+    let scene = document
+        .default_scene()
+        .or_else(|| document.scenes().next())
+        .ok_or("glTF document has no scene")?;
+    let mut buffers = Vec::new();
+    for buffer in document.buffers() {
+        let data = match buffer.source() {
+            gltf::buffer::Source::Bin => blob.take().ok_or("Missing GLB binary chunk")?,
+            gltf::buffer::Source::Uri(uri) => resource(uri, &external)?,
+        };
+        if data.len() < buffer.length() {
+            return Err(format!("Truncated glTF buffer {}", buffer.index()));
+        }
+        buffers.push(data);
+    }
+    for view in document.views() {
+        let bytes = buffers[view.buffer().index()].len();
+        if view
+            .offset()
+            .checked_add(view.length())
+            .is_none_or(|end| end > bytes)
+        {
+            return Err(format!("Truncated glTF buffer view {}", view.index()));
+        }
+    }
+    for accessor in document.accessors() {
+        if accessor.count() == 0 || accessor.sparse().is_some_and(|s| s.count() == 0) {
+            return Err(format!("Invalid empty glTF accessor {}", accessor.index()));
+        }
+        if let Some(view) = accessor.view() {
+            let stride = view.stride().unwrap_or(accessor.size());
+            let end = (accessor.count() - 1)
+                .checked_mul(stride)
+                .and_then(|n| n.checked_add(accessor.offset()))
+                .and_then(|n| n.checked_add(accessor.size()));
+            if stride < accessor.size() || end.is_none_or(|n| n > view.length()) {
+                return Err(format!("Invalid glTF accessor {}", accessor.index()));
+            }
+        }
+    }
+
+    let mut batches = BTreeMap::new();
+    let mut pending: Vec<_> = scene.nodes().map(|n| (n, Mat4::IDENTITY)).collect();
+    let mut visited = vec![false; document.nodes().len()];
+    while let Some((node, parent)) = pending.pop() {
+        if std::mem::replace(&mut visited[node.index()], true) {
+            return Err("Repeated node in glTF scene graph".into());
+        }
+        let world = parent * Mat4::from_cols_array_2d(&node.transform().matrix());
+        if world.determinant() == 0. {
+            continue;
+        }
+        pending.extend(node.children().map(|n| (n, world)));
+        let Some(src) = node.mesh() else { continue };
+        for prim in src.primitives() {
+            if prim.mode() != gltf::mesh::Mode::Triangles {
+                return Err(format!("Unsupported glTF primitive {:?}", prim.mode()));
+            }
+            let mat = prim.material();
+            // Node transforms are baked into vertices. Preserve the matching
+            // thickness scale for glass, even when two nodes share a material.
+            let scale = if mat.volume().is_some_and(|v| v.thickness_factor() > 0.) {
+                world.determinant().abs().cbrt()
+            } else {
+                1.
+            };
+            let batch = match batches.entry((mat.index(), scale.to_bits())) {
+                Entry::Occupied(e) => e.into_mut(),
+                Entry::Vacant(e) => {
+                    let mut material = material(&document, mat, &buffers, &external)?;
+                    material.thickness *= scale;
+                    e.insert(Mesh {
+                        material,
+                        ..Mesh::default()
+                    })
+                }
+            };
+            append(batch, prim, &buffers, world)?;
+        }
+    }
+    if batches.is_empty() {
+        return Err("glTF scene has no visible mesh".into());
+    }
+    Ok(batches.into_values().collect())
+}
+
+fn append(
+    mesh: &mut Mesh,
+    prim: gltf::Primitive<'_>,
+    buffers: &[Vec<u8>],
+    world: Mat4,
+) -> Result<(), String> {
+    let reader = prim.reader(|b| Some(&buffers[b.index()]));
+    let mat = prim.material();
+    let pbr = mat.pbr_metallic_roughness();
+    let mut sets = [
+        mesh.material.coat_uv,
+        pbr.base_color_texture().map(|t| t.tex_coord()),
+        pbr.metallic_roughness_texture().map(|t| t.tex_coord()),
+        mat.normal_texture().map(|t| t.tex_coord()),
+        mat.emissive_texture().map(|t| t.tex_coord()),
+        mat.occlusion_texture().map(|t| t.tex_coord()),
+        mat.transmission()
+            .and_then(|t| t.transmission_texture())
+            .map(|t| t.tex_coord()),
+        mat.volume()
+            .and_then(|v| v.thickness_texture())
+            .map(|t| t.tex_coord()),
+    ]
+    .into_iter()
+    .flatten();
+    let set = sets.next();
+    if sets.any(|other| Some(other) != set) {
+        return Err("Multiple UV sets on one glTF material are unsupported".into());
+    }
+    let mut uv = reader
+        .read_tex_coords(set.unwrap_or(0))
+        .map(|s| s.into_f32());
+    if set.is_some() && uv.is_none() {
+        return Err("Missing texture coordinates".into());
+    }
+    let mut normals = reader.read_normals();
+    let mut tangents = reader.read_tangents();
+    let mut colors = if let Some(attr) = prim.get(&gltf::Semantic::Colors(0)) {
+        use gltf::accessor::{DataType, Dimensions};
+        // gltf's reader assumes a valid combination and panics for other shapes.
+        let valid = match attr.data_type() {
+            DataType::U8 | DataType::U16 => attr.normalized(),
+            DataType::F32 => !attr.normalized(),
+            _ => false,
+        };
+        if !valid || !matches!(attr.dimensions(), Dimensions::Vec3 | Dimensions::Vec4) {
+            return Err("Invalid glTF COLOR_0 format".into());
+        }
+        Some(
+            reader
+                .read_colors(0)
+                .ok_or("Missing glTF COLOR_0 data")?
+                .into_rgba_f32(),
+        )
+    } else {
+        None
+    };
+    let positions = reader
+        .read_positions()
+        .ok_or("Missing glTF vertex positions")?;
+    if prim.attributes().any(|(_, a)| a.count() != positions.len()) {
+        return Err("Inconsistent glTF attribute counts".into());
+    }
+
+    let basis = Mat3::from_mat4(world);
+    let normal_world = basis.inverse().transpose();
+    let parity = basis.determinant().signum();
+    let mut vertices = Vec::with_capacity(positions.len());
+    for point in positions {
+        let position = world.transform_point3(Vec3::from(point));
+        let normal = normals
+            .as_mut()
+            .and_then(Iterator::next)
+            .map(|n| (normal_world * Vec3::from(n)).normalize_or(Vec3::Y))
+            .unwrap_or_default();
+        let tangent = tangents
+            .as_mut()
+            .and_then(Iterator::next)
+            .map(|t| {
+                let dir = (basis * Vec4::from(t).truncate()).normalize_or_zero();
+                dir.extend(t[3] * parity)
+            })
+            .unwrap_or_default();
+        vertices.push(Vertex {
+            position: position.to_array(),
+            normal: normal.to_array(),
+            uv: uv.as_mut().and_then(Iterator::next).unwrap_or_default(),
+            tangent: tangent.to_array(),
+            color: match &mut colors {
+                Some(colors) => colors
+                    .next()
+                    .ok_or("Truncated glTF COLOR_0")?
+                    .map(|v| (v * 255.).round() as u8),
+                None => [255; 4],
+            },
+        });
+    }
+    let mut indices: Vec<u32> = match reader.read_indices() {
+        Some(i) => i.into_u32().collect(),
+        None if prim.indices().is_none() => (0..vertices.len() as u32).collect(),
+        None => return Err("Invalid glTF indices".into()),
+    };
+    if !indices.len().is_multiple_of(3) || indices.iter().any(|&i| i as usize >= vertices.len()) {
+        return Err("Invalid glTF triangle indices".into());
+    }
+    if parity < 0. {
+        for tri in indices.chunks_exact_mut(3) {
+            tri.swap(1, 2);
+        }
+    }
+
+    if normals.is_none() {
+        // The glTF default is flat shading. Don't share vertices across hard edges.
+        vertices = indices.iter().map(|&i| vertices[i as usize]).collect();
+        indices = (0..vertices.len() as u32).collect();
+        for tri in vertices.chunks_exact_mut(3) {
+            let a = Vec3::from(tri[0].position);
+            let b = Vec3::from(tri[1].position);
+            let c = Vec3::from(tri[2].position);
+            let normal = (b - a).cross(c - a).normalize_or(Vec3::Y);
+            for v in tri {
+                v.normal = normal.to_array();
+            }
+        }
+    }
+    if tangents.is_none() || normals.is_none() {
+        generate_tangents(&mut vertices, &indices);
+    }
+    let offset = mesh.vertices.len() as u32;
+    mesh.vertices.extend(vertices);
+    mesh.indices.extend(indices.into_iter().map(|i| i + offset));
+    Ok(())
+}
+
+fn generate_tangents(vertices: &mut [Vertex], indices: &[u32]) {
+    let mut basis = vec![(Vec3::ZERO, Vec3::ZERO); vertices.len()];
+    for tri in indices.chunks_exact(3) {
+        let a = vertices[tri[0] as usize];
+        let b = vertices[tri[1] as usize];
+        let c = vertices[tri[2] as usize];
+        let d1 = Vec3::from(b.position) - Vec3::from(a.position);
+        let d2 = Vec3::from(c.position) - Vec3::from(a.position);
+        let u1 = Vec2::from(b.uv) - Vec2::from(a.uv);
+        let u2 = Vec2::from(c.uv) - Vec2::from(a.uv);
+        let det = u1.perp_dot(u2);
+        if det.abs() <= 1e-12 {
+            continue;
+        }
+        let t = (d1 * u2.y - d2 * u1.y) / det;
+        let b = (d2 * u1.x - d1 * u2.x) / det;
+        for &i in tri {
+            basis[i as usize].0 += t;
+            basis[i as usize].1 += b;
+        }
+    }
+    for (v, (t, b)) in vertices.iter_mut().zip(basis) {
+        let n = Vec3::from(v.normal).normalize_or(Vec3::Y);
+        let tangent = (t - n * t.dot(n)).normalize_or(n.any_orthonormal_vector());
+        let sign = if n.cross(tangent).dot(b) < 0. {
+            -1.
+        } else {
+            1.
+        };
+        v.tangent = tangent.extend(sign).to_array();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    // Two primitives in one material batch, only the first has vertex colors.
+    fn tinted_triangles(kind: u32, channels: u32, normalized: bool) -> Result<Vec<Mesh>, String> {
+        let mut bytes: Vec<_> = [0_f32, 0., 0., 1., 0., 0., 0., 1., 0.]
+            .into_iter()
+            .flat_map(f32::to_le_bytes)
+            .collect();
+        for v in [1_f32, 0.5, 0., 0.25, 0., 0., 1., 1., 0., 1., 0., 0.] {
+            match kind {
+                5121 => bytes.push((v * 255.).round() as u8),
+                5123 => bytes.extend(((v * 65535.).round() as u16).to_le_bytes()),
+                _ => bytes.extend(v.to_le_bytes()),
+            }
+        }
+        let total = bytes.len();
+        let len = total - 36;
+        let stride = len / 3;
+        let doc = format!(
+            r#"{{
+                "asset":{{"version":"2.0"}}, "scenes":[{{"nodes":[0]}}], "nodes":[{{"mesh":0}}],
+                "meshes":[{{"primitives":[{{"attributes":{{"POSITION":0,"COLOR_0":1}}}},
+                                          {{"attributes":{{"POSITION":0}}}}]}}],
+                "buffers":[{{"uri":"tri.bin","byteLength":{total}}}],
+                "bufferViews":[{{"buffer":0,"byteLength":36}},
+                    {{"buffer":0,"byteOffset":36,"byteLength":{len},"byteStride":{stride}}}],
+                "accessors":[{{"bufferView":0,"componentType":5126,"count":3,
+                    "type":"VEC3","max":[1,1,0],"min":[0,0,0]}},
+                    {{"bufferView":1,"componentType":{kind},"count":3,
+                    "type":"VEC{channels}","normalized":{normalized}}}]
+            }}"#
+        );
+        load(doc.as_bytes(), |_| Some(bytes.clone()))
+    }
+
+    #[test]
+    fn vertex_tint_is_linear_and_rgb_defaults_to_full_coverage() {
+        for kind in [5121, 5123, 5126] {
+            for channels in [3, 4] {
+                let meshes = tinted_triangles(kind, channels, kind != 5126).unwrap();
+                assert_eq!(meshes.len(), 1);
+                let v = &meshes[0].vertices;
+                let alpha = |a| if channels == 4 { a } else { 255 };
+                assert_eq!(v[0].color, [255, 128, 0, alpha(64)]);
+                assert_eq!(v[1].color, [0, 0, 255, 255]);
+                assert_eq!(v[2].color, [0, 255, 0, alpha(0)]);
+                assert!(v[3..].iter().all(|v| v.color == [255; 4]));
+            }
+        }
+    }
+
+    #[test]
+    fn malformed_vertex_tints_are_rejected() {
+        assert!(tinted_triangles(5121, 3, false).is_err());
+        assert!(tinted_triangles(5126, 2, false).is_err());
+    }
+
+    // Two instances share the same triangle and material, one mirrored and enlarged.
+    fn optical_scene(material: &str) -> Result<Vec<Mesh>, String> {
+        let doc = r#"{
+            "asset":{"version":"2.0"},
+            "extensionsUsed":["KHR_materials_transmission","KHR_materials_volume","KHR_materials_ior"],
+            "scenes":[{"nodes":[0,1]}],
+            "nodes":[{"mesh":0},{"mesh":0,"scale":[-2,2,2]}],
+            "meshes":[{"primitives":[{"attributes":{"POSITION":0,"TEXCOORD_0":1},"material":0}]}],
+            "buffers":[{"uri":"tri.bin","byteLength":60}],
+            "bufferViews":[{"buffer":0,"byteLength":60}],
+            "accessors":[{"bufferView":0,"componentType":5126,"count":3,
+                "type":"VEC3","max":[1,1,0],"min":[0,0,0]},
+                {"bufferView":0,"byteOffset":36,"componentType":5126,"count":3,"type":"VEC2"}],
+            "images":[{"uri":"tr.png"},{"uri":"th.png"},{"uri":"ao.png"}],
+            "textures":[{"source":0},{"source":1},{"source":2}],
+            "materials":[MATERIAL]
+        }"#
+        .replace("MATERIAL", material);
+        load(doc.as_bytes(), |uri| {
+            let img = match uri {
+                "tri.bin" => {
+                    let tri = [0f32, 0., 0., 1., 0., 0., 0., 1., 0., 0., 0., 1., 0., 0., 1.];
+                    return Some(tri.into_iter().flat_map(f32::to_le_bytes).collect());
+                }
+                "tr.png" => {
+                    RgbaImage::from_fn(2, 1, |x, _| image::Rgba([10 + x as u8, 80, 0, 255]))
+                }
+                "th.png" => {
+                    RgbaImage::from_fn(1, 2, |_, y| image::Rgba([90, 20 + y as u8, 0, 255]))
+                }
+                "ao.png" => RgbaImage::from_pixel(1, 1, image::Rgba([51, 30, 40, 255])),
+                _ => return None,
+            };
+            let mut png = std::io::Cursor::new(Vec::new());
+            img.write_to(&mut png, image::ImageFormat::Png).unwrap();
+            Some(png.into_inner())
+        })
+    }
+
+    #[test]
+    fn coat_maps_keep_orm_and_volume_channels_with_independent_sizes() {
+        let doc = r#"{
+            "pbrMetallicRoughness":{"metallicRoughnessTexture":{"index":2}},
+            "occlusionTexture":{"index":2},
+            "extensions":{
+                "KHR_materials_transmission":{"transmissionFactor":0.6,"transmissionTexture":{"index":0}},
+                "KHR_materials_volume":{"thicknessFactor":0.2,"thicknessTexture":{"index":1}},
+                "KHR_materials_clearcoat":{"clearcoatFactor":0.8,"clearcoatRoughnessFactor":0.45,
+                    "clearcoatTexture":{"index":0},"clearcoatRoughnessTexture":{"index":1}}
+            }
+        }"#;
+        let meshes = optical_scene(doc).unwrap();
+        let mat = &meshes[0].material;
+        assert!(mat.packed_ao && mat.mapped_optics);
+        assert_eq!(mat.coat, [0.8, 0.45]);
+        assert_eq!(mat.mr_map.as_ref().unwrap()[(1, 0)].0, [51, 30, 40, 11]);
+        assert_eq!(mat.ao_map.as_ref().unwrap()[(1, 1)].0, [255, 11, 21, 21]);
+        let mixed = doc.replace(
+            r#""clearcoatTexture":{"index":0}"#,
+            r#""clearcoatTexture":{"index":0,"texCoord":1}"#,
+        );
+        assert!(optical_scene(&mixed).is_err_and(|e| e.contains("Multiple UV sets")));
+        assert!(
+            optical_scene(&doc.replace(
+                r#""clearcoatTexture":{"index":0}"#,
+                r#""clearcoatTexture":{"index":45}"#
+            ))
+            .is_err()
+        );
+    }
+
+    #[test]
+    fn shared_clearcoat_reads_red_and_green_and_missing_masks_stay_white() {
+        let model = optical_scene(
+            r#"{"extensions":{"KHR_materials_clearcoat":{
+              "clearcoatFactor":1, "clearcoatRoughnessFactor":0.3,
+              "clearcoatTexture":{"index":0},"clearcoatRoughnessTexture":{"index":0}
+        }}}"#,
+        )
+        .unwrap();
+        let mat = &model[0].material;
+        assert_eq!(mat.mr_map.as_ref().unwrap()[(1, 0)].0, [255, 255, 255, 11]);
+        assert_eq!(mat.ao_map.as_ref().unwrap()[(1, 0)].0, [255, 255, 255, 80]);
+        let mut image = Some(RgbaImage::from_pixel(1, 1, image::Rgba([7, 6, 5, 4])));
+        pack_coat(&mut image, None, 0).unwrap();
+        assert_eq!(image.unwrap()[(0, 0)].0, [7, 6, 5, 255]);
+    }
+
+    #[test]
+    fn optical_maps_preserve_separate_ao_and_reject_mixed_uv_sets() {
+        let material = r#"{
+            "occlusionTexture":{"index":2,"strength":0.5},
+            "extensions":{
+                "KHR_materials_transmission":{"transmissionFactor":0.8,"transmissionTexture":{"index":0}},
+                "KHR_materials_volume":{"thicknessFactor":0.25,"thicknessTexture":{"index":1}}
+            }
+        }"#;
+        let meshes = optical_scene(material).unwrap();
+        let mat = &meshes[0].material;
+        assert!(mat.mapped_optics && !mat.packed_ao);
+        let map = mat.ao_map.as_ref().unwrap();
+        assert_eq!(map.dimensions(), (2, 2));
+        for (x, y, p) in map.enumerate_pixels() {
+            assert_eq!(p.0, [153, 10 + x as u8, 20 + y as u8, 255]);
+        }
+        for index in [0, 1] {
+            let mixed = material.replace(
+                &format!(r#""index":{index}"#),
+                &format!(r#""index":{index},"texCoord":1"#),
+            );
+            assert!(optical_scene(&mixed).is_err_and(|e| e.contains("Multiple UV sets")));
+        }
+    }
+
+    #[test]
+    fn volume_tracks_node_and_preview_scale_without_changing_absorption_or_alpha() {
+        let mut meshes = optical_scene(
+            r#"{
+            "alphaMode":"MASK","alphaCutoff":0.3,
+            "pbrMetallicRoughness":{"baseColorFactor":[1,1,1,0.6]},
+            "extensions":{
+                "KHR_materials_transmission":{"transmissionFactor":0.8},
+                "KHR_materials_ior":{"ior":1.33},
+                "KHR_materials_volume":{"thicknessFactor":0.25,
+                    "attenuationColor":[0.25,0.5,1],"attenuationDistance":2}
+            }
+        }"#,
+        )
+        .unwrap();
+        assert_eq!(meshes.len(), 2);
+        meshes.sort_by(|a, b| a.material.thickness.total_cmp(&b.material.thickness));
+        assert_eq!(meshes[0].material.thickness, 0.25);
+        assert_eq!(meshes[1].material.thickness, 0.5);
+        fit(&mut meshes);
+        for (mesh, thickness) in meshes.iter().zip([0.125, 0.25]) {
+            let mat = &mesh.material;
+            assert_eq!(mat.thickness, thickness);
+            assert_eq!((mat.transmission, mat.ior), (0.8, 1.33));
+            assert_eq!((mat.alpha_cutoff, mat.color[3]), (0.3, 0.6));
+            assert!(!mat.mapped_optics && mat.ao_map.is_none());
+            for (k, color) in mat.absorption.into_iter().zip([0.25, 0.5, 1.]) {
+                assert!(((-2. * k).exp() - color).abs() < 1e-6);
+            }
+        }
+    }
+
+    #[test]
+    fn shared_optics_read_red_and_green_without_quantizing_normal_strength() {
+        let meshes = optical_scene(r#"{
+            "normalTexture":{"index":2,"scale":0.044},
+            "extensions":{
+                "KHR_materials_transmission":{"transmissionFactor":1,"transmissionTexture":{"index":0}},
+                "KHR_materials_volume":{"thicknessFactor":1,"thicknessTexture":{"index":0}}
+            }
+        }"#).unwrap();
+        let m = &meshes[0].material;
+        assert_eq!(m.ao_map.as_ref().unwrap()[(1, 0)].0, [255, 11, 80, 255]);
+        assert_eq!(m.normal_scale, 0.044);
+        assert_eq!(m.normal_map.as_ref().unwrap()[(0, 0)].0, [51, 30, 40, 255]);
+    }
+
+    #[test]
+    fn missing_optical_maps_are_neutral_and_orm_keeps_its_ao() {
+        let meshes = optical_scene(r#"{"alphaMode":"BLEND"}"#).unwrap();
+        assert_eq!(meshes.len(), 1);
+        let mat = &meshes[0].material;
+        assert_eq!(
+            (mat.alpha_cutoff, mat.transmission, mat.thickness),
+            (-2., 0., 0.)
+        );
+        assert_eq!((mat.ior, mat.absorption), (1.5, [0.; 3]));
+        let meshes = optical_scene(
+            r#"{
+            "occlusionTexture":{"index":2},
+            "pbrMetallicRoughness":{"metallicRoughnessTexture":{"index":2}},
+            "extensions":{"KHR_materials_transmission":{
+                "transmissionFactor":1,"transmissionTexture":{"index":0}}}
+        }"#,
+        )
+        .unwrap();
+        let mat = &meshes[0].material;
+        assert!(mat.packed_ao && mat.mapped_optics);
+        assert_eq!(mat.mr_map.as_ref().unwrap()[(0, 0)].0, [51, 30, 40, 255]);
+        assert_eq!(mat.ao_map.as_ref().unwrap()[(0, 0)].0, [255, 10, 255, 255]);
+        assert_eq!(mat.alpha_cutoff, -1.);
+    }
+
+    #[test]
+    fn primitives_have_consistent_tangent_frames_and_outward_winding() {
+        for m in [cube(), sphere(), ground()] {
+            for v in &m.vertices {
+                assert!(Vec3::from(v.position).abs().max_element() <= 0.50001);
+                let n = Vec3::from(v.normal);
+                let t = Vec4::from(v.tangent).truncate();
+                assert!(n.is_normalized() && t.is_normalized());
+                assert!(n.dot(t).abs() < 1e-5);
+                assert_eq!(v.tangent[3].abs(), 1.);
+                assert_eq!(v.color, [255; 4]);
+            }
+            for tri in m.indices.chunks_exact(3) {
+                let a = m.vertices[tri[0] as usize];
+                let b = m.vertices[tri[1] as usize];
+                let c = m.vertices[tri[2] as usize];
+                let edge = |v: Vertex| Vec3::from(v.position) - Vec3::from(a.position);
+                assert!(edge(b).cross(edge(c)).dot(Vec3::from(a.normal)) > 0.);
+            }
+        }
+    }
+
+    #[test]
+    fn packed_orm_uses_one_texture_for_all_channels() {
+        let bytes = std::fs::read(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/assets/nature/fern.glb"
+        ))
+        .unwrap();
+        let meshes = load(&bytes, |_| None).unwrap();
+        let mat = &meshes[0].material;
+        assert!(mat.packed_ao && mat.ao_map.is_none());
+        assert!(mat.mr_map.as_ref().unwrap().pixels().any(|p| p[0] < 255));
+    }
+
+    #[test]
+    fn lantern_keeps_its_scene_transforms_and_pbr_maps() {
+        let bytes =
+            std::fs::read(concat!(env!("CARGO_MANIFEST_DIR"), "/assets/sample.glb")).unwrap();
+        let mut meshes = load(&bytes, |_| None).unwrap();
+        assert_eq!(meshes.len(), 1);
+        let m = &meshes[0];
+        assert_eq!(m.vertices.len(), 4145);
+        assert_eq!(m.indices.len(), 16182);
+        assert!(
+            m.vertices
+                .iter()
+                .any(|v| v.position[0] > 10. && v.position[1] > 16.)
+        );
+        let mat = &m.material;
+        for map in [
+            &mat.base_map,
+            &mat.normal_map,
+            &mat.emissive_map,
+            &mat.mr_map,
+        ] {
+            assert_eq!(map.as_ref().unwrap().dimensions(), (2048, 2048));
+        }
+        fit(&mut meshes);
+        let vertices = &meshes[0].vertices;
+        let y = || vertices.iter().map(|v| v.position[1]);
+        assert_eq!(y().reduce(f32::min).unwrap(), 0.);
+        assert_eq!(y().reduce(f32::max).unwrap(), 1.);
+    }
+
+    #[test]
+    fn external_and_embedded_buffers_keep_mirrored_winding() {
+        let doc = r#"{
+              "asset":{"version":"2.0"},
+              "scenes":[{"nodes":[0]}],
+              "nodes":[{"mesh":0,"scale":[-2,1,1]}],
+              "meshes":[{"primitives":[{"attributes":{"POSITION":0}}]}],
+              "buffers":[{"uri":"tri.bin","byteLength":36}],
+              "bufferViews":[{"buffer":0,"byteLength":36}],
+              "accessors":[{"bufferView":0,"componentType":5126,"count":3,
+                  "type":"VEC3","max":[1,1,0],"min":[0,0,0]}]
+        }"#;
+        let bytes: Vec<u8> = [0f32, 0., 0., 1., 0., 0., 0., 1., 0.]
+            .into_iter()
+            .flat_map(f32::to_le_bytes)
+            .collect();
+        assert!(load(doc.as_bytes(), |_| None).is_err());
+        assert!(load(doc.as_bytes(), |_| Some(vec![0; 35])).is_err());
+        let from_uri = load(doc.as_bytes(), |uri| {
+            (uri == "tri.bin").then(|| bytes.clone())
+        })
+        .unwrap();
+        let encoded = base64::engine::general_purpose::STANDARD.encode(bytes);
+        let inline = doc.replace(
+            "tri.bin",
+            &format!("data:application/octet-stream;base64,{encoded}"),
+        );
+        let from_data = load(inline.as_bytes(), |_| None).unwrap();
+        for result in [from_uri, from_data] {
+            let m = &result[0];
+            assert_eq!(m.indices.len(), 3);
+            assert!(m.vertices.iter().any(|v| v.position == [-2., 0., 0.]));
+            assert!(m.vertices.iter().all(|v| v.normal == [0., 0., 1.]));
+        }
+    }
+}

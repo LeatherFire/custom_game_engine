@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Luma</title>
+  <link rel="icon" href="data:,">
+  <style>
+    body { margin: 0; background: #151515; color: #f2eee6; font: 16px/1.6 system-ui, sans-serif }
+    canvas { display: block; width: 100vw; height: 100dvh; touch-action: none; cursor: grab }
+    canvas:active { cursor: grabbing }
+    #status { position: fixed; inset: 0; align-content: center; text-align: center; background: #151515;
+      white-space: pre-wrap; overflow-wrap: anywhere; padding: 6vw; overflow: auto }
+  </style>
+</head>
+<body>
+  <canvas aria-label="3B sahne. Sürükleyerek kamerayı döndürün, tekerlekle yaklaşın. 1 küp ve küre, 2 otomobil, 3 avlu, 4 orman, 5 kırmızı ve 6 mavi duvarlı ışık odası, 7 krom, 8 gökyüzü, 9 gün batımı, 0 ışık galerisi, T cam atölyesi, Y yakın plan, M fener. V ile saydam ve opak cam, F ile hacimsel ve basit sis arasında geçiş yapın. B ile alan derinliğini, C ile hareketli bulutları, R ile yerel yansımaları, G ile hibrit ışığı açıp kapatın."></canvas>
+  <div id="status" role="status">Sahne hazırlanıyor…</div>
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

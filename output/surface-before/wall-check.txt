@@ -1,0 +1,6 @@
+Metal · 2 cm opaque divider · 32 frames · open red minus neutral 0.16669 centre / 0.17395 whole
+Receiver to divider centre 18 cm · residual centre 95.32% · whole 95.34%
+Receiver to divider centre 23 cm · residual centre 95.51% · whole 95.44%
+Receiver to divider centre 31 cm · residual centre 92.64% · whole 90.98%
+Receiver to divider centre 47 cm · residual centre 1.51% · whole 1.54%
+Receiver to divider centre 70 cm · residual centre 0.00% · whole 0.00%

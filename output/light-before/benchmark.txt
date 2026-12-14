@@ -1,0 +1,50 @@
+Luma | Metal | Apple M3 Pro | 1920×1080
+Saved 1920×1080 to output/atelier-detail.png
+Metal 1920×1080 · atelier-detail · DDGI + SSGI · Local + SSR · dynamic sky · scene sun · volumetric fog · DoF off · transmission on · 180 frames · CPU + GPU (serialized)
+mean 18.02 ms · p95 20.86 ms · 55.5 FPS
+Luma | Metal | Apple M3 Pro | 1920×1080
+Saved 1920×1080 to output/atelier.png
+Metal 1920×1080 · atelier · DDGI + SSGI · Local + SSR · dynamic sky · scene sun · volumetric fog · DoF off · transmission on · 180 frames · CPU + GPU (serialized)
+mean 16.82 ms · p95 21.97 ms · 59.4 FPS
+Luma | Metal | Apple M3 Pro | 1920×1080
+Saved 1920×1080 to output/hall.png
+Metal 1920×1080 · hall · DDGI + SSGI · Local + SSR · dynamic sky · scene sun · volumetric fog · DoF off · transmission on · 180 frames · CPU + GPU (serialized)
+mean 10.85 ms · p95 14.43 ms · 92.2 FPS
+Luma | Metal | Apple M3 Pro | 1920×1080
+Saved 1920×1080 to output/sky.png
+Metal 1920×1080 · sky · DDGI + SSGI · Local + SSR · dynamic sky · scene sun · volumetric fog · DoF off · transmission on · 180 frames · CPU + GPU (serialized)
+mean 7.61 ms · p95 9.44 ms · 131.5 FPS
+Luma | Metal | Apple M3 Pro | 1920×1080
+Saved 1920×1080 to output/sunset.png
+Metal 1920×1080 · sunset · DDGI + SSGI · Local + SSR · dynamic sky · scene sun · volumetric fog · DoF off · transmission on · 180 frames · CPU + GPU (serialized)
+mean 7.66 ms · p95 9.37 ms · 130.6 FPS
+Luma | Metal | Apple M3 Pro | 1920×1080
+Saved 1920×1080 to output/chrome.png
+Metal 1920×1080 · chrome · DDGI + SSGI · Local + SSR · dynamic sky · scene sun · volumetric fog · DoF off · transmission on · 180 frames · CPU + GPU (serialized)
+mean 11.17 ms · p95 13.18 ms · 89.6 FPS
+Luma | Metal | Apple M3 Pro | 1920×1080
+Saved 1920×1080 to output/car.png
+Metal 1920×1080 · car · DDGI + SSGI · Local + SSR · dynamic sky · scene sun · volumetric fog · DoF off · transmission on · 180 frames · CPU + GPU (serialized)
+mean 12.66 ms · p95 17.01 ms · 79.0 FPS
+Luma | Metal | Apple M3 Pro | 1920×1080
+Saved 1920×1080 to output/metal.png
+Metal 1920×1080 · main · DDGI + SSGI · Local + SSR · dynamic sky · scene sun · volumetric fog · DoF off · transmission on · 180 frames · CPU + GPU (serialized)
+mean 11.12 ms · p95 12.16 ms · 90.0 FPS
+Luma | Metal | Apple M3 Pro | 1920×1080
+Saved 1920×1080 to output/studio.png
+Metal 1920×1080 · studio · DDGI + SSGI · Local + SSR · dynamic sky · scene sun · volumetric fog · DoF off · transmission on · 180 frames · CPU + GPU (serialized)
+mean 10.03 ms · p95 13.36 ms · 99.7 FPS
+Luma | Metal | Apple M3 Pro | 1920×1080
+Saved 1920×1080 to output/architecture.png
+Metal 1920×1080 · architecture · DDGI + SSGI · Local + SSR · dynamic sky · scene sun · volumetric fog · DoF off · transmission on · 180 frames · CPU + GPU (serialized)
+mean 13.07 ms · p95 15.71 ms · 76.5 FPS
+Luma | Metal | Apple M3 Pro | 1920×1080
+Saved 1920×1080 to output/nature.png
+Metal 1920×1080 · nature · DDGI + SSGI · Local + SSR · dynamic sky · scene sun · volumetric fog · DoF off · transmission on · 180 frames · CPU + GPU (serialized)
+mean 18.92 ms · p95 20.96 ms · 52.9 FPS
+Luma | Metal | Apple M3 Pro | 1920×1080
+Saved 1920×1080 to output/studio-blue.png
+Luma | Metal | Apple M3 Pro | 1920×1080
+Saved 1920×1080 to output/lantern.png
+Metal 1920×1080 · lantern · DDGI + SSGI · Local + SSR · dynamic sky · scene sun · volumetric fog · DoF off · transmission on · 180 frames · CPU + GPU (serialized)
+mean 10.64 ms · p95 13.24 ms · 94.0 FPS

@@ -1,0 +1,183 @@
+struct Instance {
+    model: mat4x4<f32>,
+    previous: mat4x4<f32>,
+    tint: vec4f,
+    params: vec4f,
+};
+struct Material {
+    color: vec4f,
+    emissive: vec4f,
+    pbr: vec4f,
+    coat:vec4f,
+    optics:vec4f, // transmission, thickness, index of refraction, normal scale
+    absorption:vec4f, // Beer coefficients, has optical texture
+
+};
+@group(0) @binding(1) var<storage,read> objects: array<Instance>;
+@group(1) @binding(0) var<uniform> mat: Material;
+@group(1) @binding(1) var textures: sampler;
+@group(1) @binding(2) var base_tex: texture_2d<f32>;
+@group(1) @binding(3) var mr_tex: texture_2d<f32>;
+@group(1) @binding(4) var normal_tex: texture_2d<f32>;
+@group(1) @binding(5) var emissive_tex: texture_2d<f32>;
+@group(1) @binding(6) var ao_tex: texture_2d<f32>;
+
+struct Vertex {
+    @location(0) pos:vec3f, @location(1) normal:vec3f,
+    @location(2) uv:vec2f, @location(3) tangent:vec4f,
+    @location(4) color:vec4f,
+};
+struct Raster {
+    @builtin(position) pos:vec4f,
+    @location(0) world:vec3f, @location(1) normal:vec3f,
+    @location(2) uv:vec2f, @location(3) tangent:vec4f,
+    @location(4) prev:vec3f,
+    @location(5) @interpolate(flat) instance:u32,
+    @location(6) color:vec4f,
+};
+@vertex fn vertex(v:Vertex,@builtin(instance_index) index:u32) -> Raster {
+    let obj=objects[index];
+    let world=obj.model*vec4f(v.pos,1.);
+    let m=mat3x3f(obj.model[0].xyz,obj.model[1].xyz,obj.model[2].xyz);
+    let inv_scale=1./max(vec3f(dot(m[0],m[0]),dot(m[1],m[1]),dot(m[2],m[2])),vec3f(.000001));
+    var o:Raster;
+    o.pos=frame.clip*world;
+    o.world=world.xyz;
+    o.normal=normalize(m*(v.normal*inv_scale));
+    o.uv=v.uv;
+    o.tangent=vec4f(normalize(m*v.tangent.xyz),v.tangent.w);
+    o.prev=(frame.previous_clip*(obj.previous*vec4f(v.pos,1.))).xyw;
+    o.instance=index;
+    o.color=v.color;
+    return o;
+}
+struct ShadowVertex {
+    @builtin(position) pos:vec4f,
+    @location(0) uv:vec2f,
+    @location(1) alpha:f32,
+};
+@vertex fn shadow_vertex(v:Vertex,@builtin(instance_index) index:u32) -> ShadowVertex {
+    var o:ShadowVertex;
+    o.pos=frame.clip*objects[index].model*vec4f(v.pos,1.);
+    o.uv=v.uv;
+    o.alpha=v.color.a;
+    return o;
+}
+@fragment fn shadow_mask(v:ShadowVertex) {
+    if textureSample(base_tex,textures,v.uv).a*mat.color.a*v.alpha < mat.pbr.z {discard;}
+}
+
+fn base_color(uv:vec2f, color:vec4f)->vec4f {
+    return textureSample(base_tex,textures,uv)*mat.color*color;
+}
+
+fn hash(p:vec2f) -> f32 {
+    var a=fract(p.xyx*.1031);
+    a+=dot(a,a.yzx+33.33);
+    return fract((a.x+a.y)*a.z);
+}
+fn noise(p:vec2f) -> f32 {
+    let i=floor(p);
+    let f=fract(p);
+    let w=f*f*(3.-2.*f);
+    return mix(mix(hash(i),hash(i+vec2f(1.,0.)),w.x),
+        mix(hash(i+vec2f(0.,1.)),hash(i+1.),w.x),w.y);
+}
+struct GBuffer {
+    @location(0) base:vec4f,
+    @location(1) normal:vec4f,
+    @location(2) emissive:vec4f,
+    @location(3) velocity:vec2f,
+    @location(4) coat:vec2f,
+};
+// Approximate unresolved normal variation over the pixel footprint.
+// Evaluate derivatives before any alpha or back-face discard.
+fn normal_variance(n:vec3f) -> f32 {
+    let x=dpdx(n);
+    let y=dpdy(n);
+    return (dot(x,x)+dot(y,y))/12.;
+}
+fn filtered_roughness(r:f32,variance:f32) -> f32 {
+    // In this GGX model the squared width is perceptual roughness^4.
+    let a=r*r;
+    return min(1.,sqrt(sqrt(a*a+min(variance,.008))));
+}
+fn material(v:Raster,front:bool,base:vec4f,dx:vec2f,dy:vec2f,curvature:f32) -> GBuffer {
+    let mr=textureSampleGrad(mr_tex,textures,v.uv,dx,dy);
+    var emissive=mat.emissive.rgb;
+    if mat.emissive.w>0. {emissive*=textureSampleGrad(emissive_tex,textures,v.uv,dx,dy).rgb;}
+    var aux=vec4f(1.);
+    if mat.coat.w>0. {aux=textureSampleGrad(ao_tex,textures,v.uv,dx,dy);}
+    let ao=select(aux.r,mr.r,mat.coat.z>0.);
+    let n=normalize(v.normal);
+    var normal=n;
+    var variance=curvature;
+    if mat.optics.w!=0. {
+        let nt=textureSampleGrad(normal_tex,textures,v.uv,dx,dy).xyz*2.-1.;
+        // Linear normal-map mips shorten the mean vector. Ignore small
+        // length errors due to the 8-bit representation of a unit vector.
+        variance+=.12*max(0.,.985-dot(nt,nt))*mat.optics.w*mat.optics.w;
+        let t=normalize(v.tangent.xyz-n*dot(v.tangent.xyz,n));
+        normal=normalize(mat3x3f(t,cross(n,t)*v.tangent.w,n)*vec3f(nt.xy*mat.optics.w,nt.z));
+    }
+    if !front && mat.pbr.w>0. {normal=-normal;}
+    let params=objects[v.instance].params;
+    let metal=mr.b*mat.pbr.x*params.x;
+    var rough=mr.g*mat.pbr.y*params.y;
+    var albedo=base.rgb*objects[v.instance].tint.rgb;
+    if params.z>0.5 {
+        // Ground UVs span one unit across the plane. Convert their existing
+        // gradients to metres, including foreshortening at grazing angles.
+        let p=v.world.xz;
+        let m=objects[v.instance].model;
+        let axes=mat2x2f(m[0].xz,m[2].xz);
+        let footprint=max(length(axes*dx),length(axes*dy));
+        // Attenuate each band as the pixel spans multiple noise cells.
+        // Thresholded flecks have sharper edges than the underlying noise.
+        let span=max(vec4f(0.),footprint*vec4f(105.,86.,60.,24.)-.7);
+        let weight=inverseSqrt(1.+.55*span*span);
+        let grain=noise(p*105.)-.5;
+        let mottle=(noise(p*1.6)-.5)*.5+(noise(p*6.)-.5)*.28+(noise(p*24.)-.5)*.22*weight.w;
+        let speckle=noise(p*43.);
+        let aggregate=mix(.075,smoothstep(.72,.93,speckle),weight.z);
+        albedo*=1.+.44*mottle+grain*.41*weight.x-.27*aggregate;
+        normal=normalize(n+vec3f(grain*weight.x,0.,(noise(p*86.)-.5)*weight.y)*.235);
+        rough+=.14*mottle;
+    }
+    var g:GBuffer;
+    g.base=vec4f(albedo,metal);
+    g.normal=vec4f(normal,filtered_roughness(clamp(rough,.048,1.),variance));
+    // Alpha in the two linear maps carries the glTF clearcoat masks.
+    let coat=mat.coat.xy*vec2f(mr.a,aux.a);
+    g.coat=select(vec2f(0.),vec2f(coat.x,filtered_roughness(coat.y,variance)),coat.x>0.);
+    // The high end of the coat roughness channel is unused if factor=0.
+    // Reserve that combination for thin, alpha-tested foliage.
+    if mat.optics.x==0. && mat.pbr.z>=0. && mat.pbr.w>0. && mat.coat.x==0. && metal<.02 {
+        g.coat.y=1.;
+        // Thin alpha-tested leaves have unresolved normal variation.
+        g.normal.w=max(g.normal.w,.62);
+    }
+    g.emissive=vec4f(emissive,ao);
+    let previous_uv=v.prev.xy/max(v.prev.z,.001)*vec2f(.5,-.5)+.5;
+    g.velocity=v.pos.xy*frame.viewport.xy-previous_uv;
+    return g;
+}
+@fragment fn geometry(v:Raster,@builtin(front_facing) front:bool) -> GBuffer {
+    let base=base_color(v.uv,v.color);
+    return material(v,front,base,dpdx(v.uv),dpdy(v.uv),normal_variance(v.normal));
+}
+@fragment fn masked_geometry(v:Raster,@builtin(front_facing) front:bool) -> GBuffer {
+    let dx=dpdx(v.uv);
+    let dy=dpdy(v.uv);
+    let curvature=normal_variance(v.normal);
+    let base=base_color(v.uv,v.color);
+    if base.a<mat.pbr.z {discard;}
+    return material(v,front,base,dx,dy,curvature);
+}
+
+// Only the far boundary of a closed medium can be an exit surface.
+@fragment fn exit_surface(v:Raster,@builtin(front_facing) front:bool)->@location(0) vec4f {
+    let alpha=base_color(v.uv,v.color).a;
+    if front || mat.optics.y<=0. || mat.optics.x<=0. || alpha<mat.pbr.z {discard;}
+    return vec4f(normalize(v.normal),1./v.pos.w);
+}

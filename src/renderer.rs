@@ -1,0 +1,873 @@
+use crate::{
+    assets::{Assets, Geometry},
+    pipeline::*,
+    reflections::{self, FACES, Reflections},
+    scene::{Camera, Object, Scene, Shape},
+    screen::Screen,
+};
+use bytemuck::{Pod, Zeroable, bytes_of, cast_slice};
+use glam::{Mat4, Vec3, Vec4};
+use std::ops::Range;
+use wgpu::{BindingResource as R, *};
+
+#[repr(C)]
+#[derive(Clone, Copy, Pod, Zeroable)]
+pub(crate) struct Frame {
+    clip: Mat4,
+    previous_clip: Mat4,
+    inverse: Mat4,
+    shadows: [Mat4; 4],
+    eye: Vec4,
+    sunlight: Vec4,
+    ground: Vec4,
+    panorama: Vec4,
+    viewport: Vec4,
+    grid: Vec4,
+    reflection: Vec4,
+    weather: Vec4,
+}
+#[repr(C)]
+#[derive(Clone, Copy, Pod, Zeroable)]
+struct InstanceData {
+    model: Mat4,
+    previous: Mat4,
+    tint: Vec4,
+    params: Vec4,
+}
+
+struct Buffers {
+    capacity: usize,
+    instances: Buffer,
+    views: [(Buffer, BindGroup); VIEW_COUNT + FACES],
+}
+impl Buffers {
+    fn new(device: &Device, pipes: &Pipelines, capacity: usize) -> Self {
+        let create = |size, usage| {
+            device.create_buffer(&BufferDescriptor {
+                label: None,
+                size: size as u64,
+                usage: BufferUsages::COPY_DST | usage,
+                mapped_at_creation: false,
+            })
+        };
+        let instances = create(size_of::<InstanceData>() * capacity, BufferUsages::STORAGE);
+        let views = std::array::from_fn(|_| {
+            let uniform = create(size_of::<Frame>(), BufferUsages::UNIFORM);
+            let group = bind(
+                device,
+                &pipes.frame,
+                &[uniform.as_entire_binding(), instances.as_entire_binding()],
+            );
+            (uniform, group)
+        });
+        Self {
+            capacity,
+            instances,
+            views,
+        }
+    }
+}
+
+pub struct Renderer {
+    pipes: Pipelines,
+    buffers: Buffers,
+    width: u32,
+    height: u32,
+    hdr: TextureView,
+    normals: TextureView,
+    depth: TextureView,
+    velocity: TextureView,
+    sun_uv: [f32; 2],
+    coat: TextureView,
+    albedo: TextureView,
+    emissive: TextureView,
+    gbuffer: BindGroup,
+    env: BindGroup,
+    shadows: [TextureView; 4],
+    sky: TextureView,
+    pub clouds: crate::clouds::Clouds,
+    pub fog: crate::fog::Fog,
+    pub depth_of_field: bool,
+    pub transmission: bool,
+    background: BindGroup,
+    screen: Screen,
+    prev: Camera,
+    last_sun: Vec4,
+    captured_sun: Vec4,
+    pub strict_assets: bool,
+    pub probe_gi: bool,
+    pub local_reflections: bool,
+    reflection_env: BindGroup,
+    reflections: Reflections,
+    probes: crate::probes::Probes,
+    frame: u32,
+}
+
+type Batch<'a> = (&'a Geometry, Range<u32>);
+fn draw(render: &mut RenderPass, batches: &[Batch], projections: u32) {
+    for (mesh, instances) in batches {
+        render.set_bind_group(1, &mesh.material, &[]);
+        render.set_vertex_buffer(0, mesh.vertex.slice(..));
+        render.set_index_buffer(mesh.index.slice(..), mesh.index_format);
+        render.draw_indexed(
+            0..mesh.count,
+            0,
+            (instances.start * projections)..(instances.end * projections),
+        );
+    }
+}
+
+fn halton(mut n: u32, base: u32) -> f32 {
+    let mut sum = 0.;
+    let mut weight = 1.;
+    while n > 0 {
+        weight /= base as f32;
+        sum += (n % base) as f32 * weight;
+        n /= base;
+    }
+    sum - 0.5
+}
+
+fn up(v: Vec3) -> Vec3 {
+    if v.y.abs() > 0.999 { Vec3::Z } else { Vec3::Y }
+}
+
+fn perspective(fov: f32, aspect: f32) -> Mat4 {
+    // Reverse the physical planes directly in the projection. Subtracting
+    // a conventional depth from 1 afterwards would already have lost bits.
+    Mat4::perspective_rh(fov, aspect, 500., 0.05)
+}
+
+fn jittered_clip(camera: Camera, width: f32, height: f32, sample: u32) -> Mat4 {
+    let mut projection = perspective(camera.fov.to_radians(), width / height);
+    projection.z_axis.x += 2. * halton(sample, 2) / width;
+    projection.z_axis.y += 2. * halton(sample, 3) / height;
+    let dir = (camera.focus - camera.eye).normalize();
+    projection * Mat4::look_to_rh(camera.eye, dir, up(dir))
+}
+
+fn camera_cut(previous: Camera, camera: Camera) -> bool {
+    let before = previous.focus - previous.eye;
+    let now = camera.focus - camera.eye;
+    let shift = previous.eye.distance(camera.eye);
+    // The color history cannot follow a cut. Keep exposure adaptation
+    // independent so one large orbit input doesn't cause a flash.
+    before.normalize().dot(now.normalize()) < 0.94
+        || shift > 0.35 * before.length().min(now.length()).max(0.5)
+        || (camera.fov / previous.fov - 1.).abs() > 0.2
+}
+fn cascades(sun: Vec3, focus: Vec3) -> [Mat4; 3] {
+    let rotation = Mat4::look_to_rh(Vec3::ZERO, -sun, up(sun));
+    let center = rotation.transform_point3(focus);
+    [5., 20., 90.].map(|r| {
+        let texel = 2. * r / MAP_SIZE as f32;
+        let x = (center.x / texel).round() * texel;
+        let y = (center.y / texel).round() * texel;
+        Mat4::orthographic_rh(
+            x - r,
+            x + r,
+            y - r,
+            y + r,
+            -center.z - 160.,
+            -center.z + 160.,
+        ) * rotation
+    })
+}
+
+// Keep the underside map fixed to the world grid when the focus moves.
+// A few centimetres of slack keep the base of a slightly embedded prop.
+fn floor_view(focus: Vec3, height: f32) -> Mat4 {
+    const TEXEL: f32 = 16. / MAP_SIZE as f32;
+    let snapped = (focus / TEXEL).round() * TEXEL;
+    let eye = Vec3::new(snapped.x, height - 0.025, snapped.z);
+    Mat4::orthographic_rh(-8., 8., -8., 8., 0., 4.) * Mat4::look_to_rh(eye, Vec3::Y, Vec3::Z)
+}
+
+fn reaches_above(model: Mat4, min: Vec3, max: Vec3, height: f32) -> bool {
+    let y = model.row(1);
+    let extent = y.truncate();
+    y.w + (extent * min).max(extent * max).element_sum() > height
+}
+
+// Homogeneous AABB test: also valid for meshes that cross the near plane.
+fn visible(m: Mat4, min: Vec3, max: Vec3) -> bool {
+    let center = ((min + max) * 0.5).extend(1.);
+    let extent = (max - min) * 0.5;
+    let [x, y, z, w] = m.transpose().to_cols_array_2d().map(Vec4::from_array);
+    // Combine the rows before taking absolute values. In a perspective
+    // projection the correlated z and w terms mostly cancel on the far plane.
+    [w + x, w - x, w + y, w - y, z, w - z]
+        .into_iter()
+        .all(|plane| plane.dot(center) + plane.truncate().abs().dot(extent) >= 0.)
+}
+
+// A probe inside a small vehicle or prop would see its cabin or chassis
+// instead of the space around it. Larger architectural meshes stay visible.
+fn encloses_capture(model: Mat4, meshes: &[Geometry], center: Vec3) -> bool {
+    let mut min = Vec3::splat(f32::INFINITY);
+    let mut max = -min;
+    for mesh in meshes {
+        min = min.min(mesh.min);
+        max = max.max(mesh.max);
+    }
+    let extent = max - min;
+    let scale = Vec3::new(
+        model.x_axis.length(),
+        model.y_axis.length(),
+        model.z_axis.length(),
+    );
+    if (extent * scale).length_squared() > 36. || scale.min_element() <= 0. {
+        return false;
+    }
+    let local = model.inverse().transform_point3(center);
+    local.cmpge(min).all() && local.cmple(max).all()
+}
+impl Renderer {
+    pub fn new(
+        device: &Device,
+        width: u32,
+        height: u32,
+        format: TextureFormat,
+        environment: &crate::environment::Environment,
+    ) -> Self {
+        let pipes = Pipelines::new(device);
+        let buffers = Buffers::new(device, &pipes, 64);
+        let view = |label, format| {
+            target(device, label, width, height, 1, format).create_view(&Default::default())
+        };
+        let hdr = copyable_target(
+            device,
+            "Scene radiance",
+            width,
+            height,
+            1,
+            HDR,
+            TextureUsages::COPY_DST,
+        )
+        .create_view(&Default::default());
+        let depth = view("Scene depth", DEPTH);
+        let albedo = view("Base and metalness", BASE);
+        let normals = view("Normals and roughness", HDR);
+        let background = bind(
+            device,
+            &pipes.background,
+            &[R::TextureView(&hdr), R::TextureView(&normals)],
+        );
+        let emissive = view("Emission and occlusion", HDR);
+        let coat = view("Clear coat and roughness", COAT);
+        let velocity = view("UV velocity", VELOCITY);
+        let gbuffer = bind(
+            device,
+            &pipes.gbuffer,
+            &[
+                R::TextureView(&albedo),
+                R::TextureView(&normals),
+                R::TextureView(&emissive),
+                R::TextureView(&depth),
+                R::TextureView(&coat),
+            ],
+        );
+        let atlas = target(device, "Cascades", MAP_SIZE, MAP_SIZE, 4, DEPTH);
+        let shadows = std::array::from_fn(|i| {
+            atlas.create_view(&TextureViewDescriptor {
+                dimension: Some(TextureViewDimension::D2),
+                base_array_layer: i as u32,
+                array_layer_count: Some(1),
+                ..Default::default()
+            })
+        });
+        let sky = target(device, "Atmosphere", 512, 256, 1, HDR).create_view(&Default::default());
+        let linear = SamplerDescriptor {
+            mag_filter: FilterMode::Linear,
+            min_filter: FilterMode::Linear,
+            ..Default::default()
+        };
+        let atlas_view = atlas.create_view(&Default::default());
+        let compare = device.create_sampler(&SamplerDescriptor {
+            compare: Some(CompareFunction::LessEqual),
+            ..linear.clone()
+        });
+        let env_sampler = device.create_sampler(&SamplerDescriptor {
+            address_mode_u: AddressMode::Repeat,
+            mipmap_filter: FilterMode::Linear,
+            ..linear
+        });
+        let clouds = crate::clouds::Clouds::new(device, &environment.cloud_noise, &env_sampler);
+        let fog = crate::fog::Fog::new(
+            device,
+            [width, height],
+            &atlas_view,
+            &compare,
+            &clouds.view,
+            &env_sampler,
+        );
+        let probes = crate::probes::Probes::new(
+            device,
+            &pipes,
+            &atlas_view,
+            &compare,
+            &environment.view,
+            &env_sampler,
+            &clouds.view,
+        );
+        let reflections = Reflections::new(device, &env_sampler, &pipes.gbuffer);
+        let mut lighting = vec![
+            R::TextureView(&atlas_view),
+            R::Sampler(&compare),
+            R::TextureView(&sky),
+            R::Sampler(&env_sampler),
+            R::TextureView(&environment.view),
+            R::TextureView(&probes.irradiance),
+            R::TextureView(&probes.distances),
+            R::TextureView(&clouds.view),
+        ];
+        let reflection_env = bind(device, &pipes.capture_env, &lighting);
+        lighting.extend([
+            R::TextureView(&reflections.color),
+            R::TextureView(&reflections.planes),
+            R::Sampler(&reflections.nearest),
+            R::TextureView(&fog.volume),
+        ]);
+        let env = bind(device, &pipes.env, &lighting);
+        Self {
+            pipes,
+            buffers,
+            width,
+            height,
+            hdr,
+            normals,
+            depth,
+            velocity,
+            albedo,
+            coat,
+            sun_uv: environment.sun_uv,
+            emissive,
+            gbuffer,
+            env,
+            shadows,
+            sky,
+            clouds,
+            fog,
+            depth_of_field: false,
+            transmission: true,
+            background,
+            screen: Screen::new(device, width, height, format),
+            prev: Camera::default(),
+            last_sun: Vec4::ZERO,
+            captured_sun: Vec4::ZERO,
+            strict_assets: false,
+            probe_gi: true,
+            local_reflections: true,
+            reflection_env,
+            reflections,
+            probes,
+            frame: 0,
+        }
+    }
+
+    pub fn render(
+        &mut self,
+        device: &Device,
+        queue: &Queue,
+        output: &TextureView,
+        scene: &mut Scene,
+        assets: &mut Assets,
+        dt: f32,
+    ) -> Result<(), String> {
+        let mut reset = scene.reset;
+        if reset {
+            assets.retry_failed();
+        }
+        let camera = scene.camera;
+        // A polished convex object is an ideal capture centre. Prefer a
+        // large, smooth metal sphere near the focus, otherwise use the focus.
+        let mut center = camera.focus;
+        let mut score = 0.;
+        let mut glossy = false;
+        for (_, o) in scene.world.query_mut::<&Object>() {
+            reset |= assets.prepare(&o.shape, device, queue, &self.pipes, self.strict_assets)?;
+            if self.local_reflections
+                && o.shape == Shape::Sphere
+                && o.roughness < 0.46
+                && o.metallic > 0.35
+            {
+                let pos = o.transform.w_axis.truncate();
+                let dist = pos.distance_squared(camera.focus);
+                let size = o
+                    .transform
+                    .x_axis
+                    .length()
+                    .min(o.transform.y_axis.length())
+                    .min(o.transform.z_axis.length());
+                let value = size * o.metallic * (1. - o.roughness) / (1. + dist);
+                if dist < 9. && value > score {
+                    score = value;
+                    center = pos;
+                }
+            }
+        }
+        if reset {
+            self.frame = 0;
+        }
+
+        let (width, height) = (self.width as f32, self.height as f32);
+        let sample = self.frame % 16 + 1;
+        let clip = jittered_clip(camera, width, height, sample);
+        // Both projections use this frame's sample. Their difference records
+        // real motion only, leaving the temporal resolve on a fixed pixel grid.
+        let previous = if self.frame == 0 { camera } else { self.prev };
+        let previous_clip = jittered_clip(previous, width, height, sample);
+        let sunlight = scene.sun.extend(scene.power);
+        let geometry_changed = self.frame == 0 || scene.dirty;
+        let redraw_shadows = geometry_changed || sunlight != self.last_sun;
+        // Refresh a slowly moving sun once per complete probe cycle. Keep
+        // the actual sun shadows current every frame. Catch the last small
+        // change immediately when motion stops, even between cycles.
+        let cloud_light = self.clouds.relight(self.frame == 0);
+        let relight = cloud_light
+            || self.captured_sun != sunlight
+                && (sunlight == self.last_sun
+                    || self.probes.start_of_cycle()
+                    || self.captured_sun.distance(sunlight) > 0.018);
+        let second_bounce = self.probe_gi && !redraw_shadows && self.probes.second_bounce();
+        let capture_gi = self.probe_gi && (geometry_changed || relight || second_bounce);
+        // Reuse the previous field during small sun movements. Geometry
+        // changes and lighting cuts must rebuild from the current surfaces.
+        let reuse = !geometry_changed && sunlight.distance(self.captured_sun) < 0.1;
+        let update_requested = self.local_reflections
+            && self.reflections.schedule.needs_update(
+                geometry_changed || cloud_light,
+                sunlight,
+                sunlight != self.last_sun,
+                second_bounce,
+            );
+        let cube_views = reflections::views(center);
+        let mut frame = Frame {
+            clip,
+            previous_clip,
+            inverse: clip.inverse(),
+            shadows: {
+                let [near, mid, far] = cascades(scene.sun, camera.focus);
+                // Without a built-in floor, use the same AO layer to estimate
+                // how much of the sky is blocked by a canopy or a roof.
+                let top = camera.focus + Vec3::Y * 50.;
+                let overhead = Mat4::orthographic_rh(-24., 24., -24., 24., 0., 100.)
+                    * Mat4::look_to_rh(top, -Vec3::Y, Vec3::Z);
+                [near, mid, far, overhead]
+            },
+            eye: camera.eye.extend(1.),
+            sunlight,
+            ground: Vec4::new(0.16, 0.14, 0.12, -10000.),
+            grid: crate::probes::origin(camera.focus, self.probe_gi),
+            reflection: Vec4::ZERO,
+            weather: Vec4::new(
+                camera.focus.x,
+                camera.focus.z,
+                f32::from(self.fog.active),
+                f32::from(self.clouds.active),
+            ),
+            viewport: Vec4::new(1. / width, 1. / height, width, height),
+            panorama: Vec4::new(
+                self.sun_uv[0] - scene.sun.x.atan2(scene.sun.z) / std::f32::consts::TAU,
+                self.sun_uv[1] - (0.5 - scene.sun.y.asin() / std::f32::consts::PI),
+                (self.frame % 32) as f32,
+                f32::from(reuse),
+            ),
+        };
+        let mut objects = Vec::with_capacity(scene.world.len() as usize);
+        for (_, o) in scene.world.query_mut::<&mut Object>() {
+            if o.shape == Shape::Ground {
+                frame.ground = o.color.extend(o.transform.w_axis.y);
+                frame.shadows[3] = floor_view(camera.focus, frame.ground.w);
+            }
+            if let Some(meshes) = assets.meshes.get(&o.shape) {
+                let skip_capture = update_requested
+                    && geometry_changed
+                    && matches!(o.shape, Shape::Model(_) | Shape::Lantern)
+                    && encloses_capture(o.transform, meshes, center);
+                let item = InstanceData {
+                    model: o.transform,
+                    previous: o.previous,
+                    tint: o.color.extend(1.),
+                    params: Vec4::new(
+                        o.metallic,
+                        o.roughness,
+                        if o.shape == Shape::Ground { 1. } else { 0. },
+                        f32::from(self.transmission),
+                    ),
+                };
+                // The procedural stone finish can lower floor roughness by 0.07.
+                let cutoff = if o.shape == Shape::Ground { 0.69 } else { 0.62 };
+                for (part, mesh) in meshes.iter().enumerate() {
+                    glossy |= mesh.glossy_coat
+                        || (mesh.min_roughness * o.roughness < cutoff && !mesh.thin_foliage);
+                    objects.push((mesh, item, skip_capture, (&o.shape, part, o.id)));
+                }
+                o.previous = o.transform;
+            }
+        }
+        let enabled = self.local_reflections && glossy;
+        frame.reflection = center.extend(f32::from(enabled));
+        let capture_reflections = enabled && update_requested;
+        // Strict depth comparison keeps the first fragment on an exact tie.
+        // Order opaque batches by asset, part and persistent game ID. Neither
+        // allocator addresses nor a moving camera should decide such ties.
+        let forward = |m: &Geometry| m.transmissive || m.blend;
+        objects.sort_unstable_by(|(a, x, _, left), (b, y, _, right)| {
+            if a.blend && b.blend {
+                let center = |m: &Geometry, i: &InstanceData| {
+                    i.model
+                        .transform_point3((m.min + m.max) * 0.5)
+                        .distance_squared(camera.eye)
+                };
+                center(b, y)
+                    .total_cmp(&center(a, x))
+                    .then_with(|| left.cmp(right))
+            } else {
+                (forward(a), a.blend)
+                    .cmp(&(forward(b), b.blend))
+                    .then(a.masked.cmp(&b.masked))
+                    .then_with(|| left.cmp(right))
+            }
+        });
+        let mut instances = Vec::new();
+        const FIRST_FACE: usize = VIEW_COUNT + 1;
+        let mut lists: [Vec<Batch>; FIRST_FACE + FACES] = std::array::from_fn(|_| Vec::new());
+        for (i, list) in lists.iter_mut().enumerate() {
+            let vp = match i {
+                0 => clip,
+                VIEW_COUNT if !capture_gi => continue,
+                VIEW_COUNT => crate::probes::bounds(frame.grid),
+                FIRST_FACE.. if !capture_reflections || !geometry_changed => break,
+                FIRST_FACE.. => cube_views[i - FIRST_FACE],
+                4 if !geometry_changed => continue,
+                _ if !redraw_shadows => continue,
+                _ => frame.shadows[i - 1],
+            };
+            for &(mesh, item, skip_capture, _) in &objects {
+                if i == 4
+                    && frame.ground.w > -9000.
+                    && (item.params.z > 0.
+                        || !reaches_above(item.model, mesh.min, mesh.max, frame.ground.w))
+                {
+                    continue;
+                }
+                if i >= FIRST_FACE && skip_capture {
+                    continue;
+                }
+                if i > 0 && forward(mesh) || !visible(vp * item.model, mesh.min, mesh.max) {
+                    continue;
+                }
+                let start = instances.len() as u32;
+                instances.push(item);
+                if let Some((last, range)) = list.last_mut()
+                    && std::ptr::eq(*last, mesh)
+                {
+                    range.end += 1;
+                } else {
+                    list.push((mesh, start..start + 1));
+                }
+            }
+        }
+        if instances.len() > self.buffers.capacity {
+            self.buffers = Buffers::new(device, &self.pipes, instances.len().next_power_of_two());
+        }
+        if !instances.is_empty() {
+            queue.write_buffer(&self.buffers.instances, 0, cast_slice(&instances));
+        }
+        let mut encoder = device.create_command_encoder(&Default::default());
+        let views = &self.buffers.views;
+        queue.write_buffer(&views[0].0, 0, bytes_of(&frame));
+        self.clouds
+            .draw(&mut encoder, queue, camera.focus, sunlight, dt);
+        if self.frame == 0 || frame.sunlight != self.last_sun {
+            let mut rp = pass(&mut encoder, "Atmosphere", &[&self.sky], None, false);
+            rp.set_pipeline(&self.pipes.sky);
+            rp.set_bind_group(0, &views[0].1, &[]);
+            rp.draw(0..3, 0..1);
+            self.last_sun = frame.sunlight;
+        }
+        if redraw_shadows {
+            for (i, shadow) in self.shadows.iter().enumerate() {
+                if i == 3 && !geometry_changed {
+                    continue;
+                }
+                let view = &views[i + 1];
+                let light_frame = Frame {
+                    clip: frame.shadows[i],
+                    ..frame
+                };
+                queue.write_buffer(&view.0, 0, bytes_of(&light_frame));
+                let mut rp = pass(
+                    &mut encoder,
+                    "Sun cascade",
+                    &[],
+                    Some((shadow, DepthMode::Shadow)),
+                    false,
+                );
+                rp.set_pipeline(&self.pipes.shadow);
+                rp.set_bind_group(0, &view.1, &[]);
+                // As in the G-buffer, only cutouts need to fetch alpha.
+                let batches = &lists[i + 1];
+                let split = batches.partition_point(|(mesh, _)| !mesh.masked);
+                draw(&mut rp, &batches[..split], 1);
+                if split < batches.len() {
+                    rp.set_pipeline(&self.pipes.masked_shadow);
+                    draw(&mut rp, &batches[split..], 1);
+                }
+            }
+        }
+        self.fog.draw(queue, &mut encoder, &frame);
+        if self.probe_gi {
+            if capture_gi {
+                self.captured_sun = sunlight;
+                let mut rp = self.probes.capture(&mut encoder, &views[0].1);
+                draw(&mut rp, &lists[VIEW_COUNT], 3);
+            }
+            self.probes.update(
+                &mut encoder,
+                queue,
+                frame.grid,
+                self.frame == 0,
+                geometry_changed || relight,
+            );
+        }
+        if capture_reflections {
+            for (i, vp) in cube_views.into_iter().enumerate() {
+                let view = &views[VIEW_COUNT + i];
+                let cube = Frame {
+                    clip: vp,
+                    previous_clip: vp,
+                    inverse: vp.inverse(),
+                    eye: center.extend(1.),
+                    // A stored cube face has no temporal resolve of its own.
+                    panorama: frame.panorama.with_z(0.),
+                    ..frame
+                };
+                queue.write_buffer(&view.0, 0, bytes_of(&cube));
+                let targets = &self.reflections.faces[i];
+                let surface = &self.reflections.surfaces[i];
+                if geometry_changed {
+                    let mut rp = pass(
+                        &mut encoder,
+                        "Cache reflected surfaces",
+                        &surface.colors.each_ref(),
+                        Some((&surface.depth, DepthMode::Perspective)),
+                        false,
+                    );
+                    rp.set_pipeline(&self.pipes.reflected_geometry);
+                    rp.set_bind_group(0, &view.1, &[]);
+                    draw(&mut rp, &lists[FIRST_FACE + i], 1);
+                }
+                let mut rp = pass(
+                    &mut encoder,
+                    "Capture reflection face",
+                    &[&targets[0], &targets[1]],
+                    None,
+                    false,
+                );
+                rp.set_pipeline(&self.pipes.capture);
+                rp.set_bind_group(0, &view.1, &[]);
+                rp.set_bind_group(1, &surface.gbuffer, &[]);
+                rp.set_bind_group(2, &self.reflection_env, &[]);
+                rp.draw(0..3, 0..1);
+            }
+            self.reflections.filter(&mut encoder);
+        }
+        let (opaque, translucent) =
+            lists[0].split_at(lists[0].partition_point(|(m, _)| !forward(m)));
+        let (glass, blend) = translucent.split_at(translucent.partition_point(|(m, _)| !m.blend));
+        {
+            let mut rp = pass(
+                &mut encoder,
+                "G-buffer",
+                &[
+                    &self.albedo,
+                    &self.normals,
+                    &self.emissive,
+                    &self.velocity,
+                    &self.coat,
+                ],
+                Some((&self.depth, DepthMode::Perspective)),
+                false,
+            );
+            rp.set_pipeline(&self.pipes.opaque);
+            rp.set_bind_group(0, &views[0].1, &[]);
+            let solids = opaque.partition_point(|(mesh, _)| !mesh.masked);
+            draw(&mut rp, &opaque[..solids], 1);
+            if solids < opaque.len() {
+                rp.set_pipeline(&self.pipes.masked);
+                draw(&mut rp, &opaque[solids..], 1);
+            }
+        }
+        {
+            let targets = [&self.hdr, self.screen.ambient_target(self.frame)];
+            let mut rp = pass(&mut encoder, "Lighting", &targets, None, false);
+            rp.set_pipeline(&self.pipes.lighting);
+            rp.set_bind_group(0, &views[0].1, &[]);
+            rp.set_bind_group(1, &self.gbuffer, &[]);
+            rp.set_bind_group(2, &self.env, &[]);
+            rp.draw(0..3, 0..1);
+        }
+        self.screen.draw(
+            device,
+            queue,
+            &mut encoder,
+            &self.hdr,
+            &self.albedo,
+            &self.normals,
+            &self.depth,
+            &self.velocity,
+            output,
+            clip,
+            previous_clip * Mat4::from_translation(previous.eye - camera.eye) * frame.inverse,
+            camera_cut(previous, camera),
+            camera.eye,
+            self.depth_of_field
+                .then(|| camera.eye.distance(camera.focus)),
+            self.frame,
+            dt,
+            |encoder, lit| {
+                if translucent.is_empty() {
+                    return;
+                }
+                // Screen lighting has consumed HDR. Reuse it as a read-only
+                // snapshot, with linear view depth in alpha, only for glass.
+                if self.transmission && translucent.iter().any(|(m, _)| m.transmissive) {
+                    encoder.copy_texture_to_texture(
+                        lit.texture().as_image_copy(),
+                        self.hdr.texture().as_image_copy(),
+                        self.hdr.texture().size(),
+                    );
+                    // The opaque normals are also dead after SSR. Reuse the
+                    // target for the outward normals and depth of back faces.
+                    let mut rp = pass(encoder, "Glass back faces", &[&self.normals], None, false);
+                    rp.set_pipeline(&self.pipes.exits);
+                    rp.set_bind_group(0, &views[0].1, &[]);
+                    draw(&mut rp, translucent, 1);
+                }
+                for (batches, pipeline, label) in [
+                    (glass, &self.pipes.glass, "Glass"),
+                    (blend, &self.pipes.transparent, "Alpha blend"),
+                ] {
+                    if batches.is_empty() {
+                        continue;
+                    }
+                    let colors = [lit, &self.velocity];
+                    let count = if batches[0].0.blend { 1 } else { 2 };
+                    let mut rp = pass(
+                        encoder,
+                        label,
+                        &colors[..count],
+                        Some((&self.depth, DepthMode::Perspective)),
+                        true,
+                    );
+                    rp.set_pipeline(pipeline);
+                    rp.set_bind_group(0, &views[0].1, &[]);
+                    rp.set_bind_group(2, &self.env, &[]);
+                    rp.set_bind_group(3, &self.background, &[]);
+                    draw(&mut rp, batches, 1);
+                }
+            },
+        );
+        queue.submit([encoder.finish()]);
+        self.frame = self.frame.wrapping_add(1);
+        self.prev = camera;
+        scene.reset = false;
+        scene.dirty = false;
+        Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn perspective_separates_close_layers_even_at_a_distance() {
+        let clip = perspective(1., 16. / 9.);
+        let depth = |distance: f32| clip.project_point3(-Vec3::Z * distance).z;
+        assert!((depth(0.05) - 1.).abs() < 1e-6);
+        assert!(depth(500.).abs() < 1e-8);
+        for distance in [1., 56., 100., 300., 499.] {
+            let z = depth(distance);
+            assert!(z > depth(distance + 0.0005));
+            let p = clip.inverse().project_point3(Vec3::new(0., 0., z));
+            assert!((p.z + distance).abs() < 0.0002);
+        }
+    }
+
+    #[test]
+    fn jitter_cancels_from_motion_and_sky_ignores_translation() {
+        let old = Camera::default();
+        let mut new = old;
+        let shift = Vec3::new(0.3, 0., 0.);
+        new.eye += shift;
+        new.focus += shift;
+        let project = |cam, sample| jittered_clip(cam, 1920., 1080., sample);
+        let motion = |i: u32| {
+            project(new, i).project_point3(old.focus) - project(old, i).project_point3(old.focus)
+        };
+        assert!((motion(3) - motion(9)).length() < 1e-6);
+        let reprojection =
+            project(old, 3) * Mat4::from_translation(-shift) * project(new, 3).inverse();
+        let sky = Vec3::new(-0.3, 0.2, 0.);
+        assert!((reprojection.project_point3(sky) - sky).length() < 1e-5);
+        assert!(!camera_cut(old, new));
+        new.eye = old.focus * 2. - old.eye;
+        assert!(camera_cut(old, new));
+        assert!(camera_cut(old, Camera { fov: 90., ..old }));
+    }
+
+    #[test]
+    fn floor_map_is_world_aligned_and_rejects_buried_bounds() {
+        let y = 2.;
+        let floor = floor_view(Vec3::ZERO, y);
+        let texel = 16. / MAP_SIZE as f32;
+        assert_eq!(
+            floor,
+            floor_view(Vec3::new(0.3 * texel, 5., -0.4 * texel), y)
+        );
+        let depth = |offset| floor.transform_point3(Vec3::Y * (y + offset)).z;
+        assert!(depth(-0.012) > 0. && depth(-0.012) < depth(0.));
+        assert!((4. * (depth(0.12) - depth(0.)) - 0.12).abs() < 1e-6);
+        let min = Vec3::splat(-0.5);
+        let max = Vec3::splat(0.5);
+        let model = Mat4::from_translation(Vec3::Y * (y - 0.51));
+        assert!(!reaches_above(model, min, max, y));
+        assert!(reaches_above(
+            model * Mat4::from_rotation_z(0.6),
+            min,
+            max,
+            y
+        ));
+    }
+
+    #[test]
+    fn clip_culling_keeps_near_plane_intersections() {
+        let clip = perspective(1., 1.);
+        let inside = |x, z| {
+            visible(
+                clip * Mat4::from_translation(Vec3::new(x, 0., z)),
+                Vec3::splat(-0.5),
+                Vec3::splat(0.5),
+            )
+        };
+        assert!(inside(0., -0.08));
+        assert!(inside(0., -30.));
+        assert!(!inside(20., -2.));
+        assert!(!inside(0., 2.));
+        assert!(!inside(0., -505.));
+    }
+
+    #[test]
+    fn overhead_sun_centers_all_shadow_maps() {
+        let p = Vec3::new(5., 1., -3.);
+        for shadow in cascades(Vec3::Y, p) {
+            let q = shadow.transform_point3(p);
+            assert!(q.is_finite());
+            assert!(q.x.abs() <= 1. / MAP_SIZE as f32 && q.y.abs() <= 1. / MAP_SIZE as f32);
+            assert!((q.z - 0.5).abs() < 1e-6);
+        }
+    }
+}

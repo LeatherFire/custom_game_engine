@@ -1,0 +1,326 @@
+# Luma
+
+Luma bir çalışma adı. Rust ve wgpu ile yazılan motor, aynı TypeScript oyununu macOS'ta Metal, tarayıcıda WebGPU üzerinde çalıştırıyor. Varsayılan **Quality** profili çizim çözünürlüğünü otomatik olarak düşürmüyor.
+
+[Mac uygulamasını oluşturma](#mac-uygulamasını-oluşturma) · [Karşılaştırma galerisi](output/compare.html) · [Ölçümler](output/benchmark.txt)
+
+## Mac uygulamasını oluşturma
+
+Kaynak dosyalar, oyun örnekleri, GLB modelleri ve gökyüzü depoda yer alır. Karşılaştırma görselleri ve videoları Git LFS ile saklanır. Galeriyi kullanacaksanız Git LFS kurulumundan sonra proje dizininde `git lfs pull` çalıştırın. Motorun kendisi bu görüntülere ihtiyaç duymaz.
+
+Apple Silicon üzerinde Rust, Node.js, npm ve macOS komut satırı geliştirme araçlarıyla uygulamayı oluşturun.
+
+```sh
+npm ci
+npm run app
+open output/Luma.app
+```
+
+## Mac'te açma
+
+Derlemeden sonra **output/Luma.app** dosyasını Finder'da çift tıklayın. Paket kendi oyun kodunu, modellerini ve gökyüzünü içerir. Çalıştırmak için npm, internet veya tarayıcı gerekmez. Bu sürüm Apple Silicon için yerel olarak imzalandı. Apple noter onayı yoktur. Pencere, kamerayla gezebileceğiniz bir sahne oynatıcısıdır. Görsel düzenleyici henüz yok.
+
+| Tuş | Sahne ve 1080p görüntü | TypeScript kaynağı |
+|---|---|---|
+| **1** | [Küp ve küre](output/metal.png) | [main.ts](game/main.ts) |
+| **2** | [Otomobil](output/car.png) | [car.ts](game/car.ts) |
+| **3** | [Avlu](output/architecture.png) | [architecture.ts](game/architecture.ts) |
+| **4** | [Orman](output/nature.png) | [nature.ts](game/nature.ts) |
+| **5** | [Işık odası, kırmızı duvar](output/studio.png) | [studio.ts](game/studio.ts) |
+| **6** | [Işık odası, mavi duvar](output/studio-blue.png) | [studio.ts](game/studio.ts) |
+| **7** | [Krom](output/chrome.png) | [chrome.ts](game/chrome.ts) |
+| **8** | [Teras, gündüz](output/sky.png) | [sky.ts](game/sky.ts) |
+| **9** | [Teras, gün batımı](output/sunset.png) | [sky.ts](game/sky.ts) |
+| **0** | [Işık galerisi](output/hall.png) | [hall.ts](game/hall.ts) |
+| **T** | [Cam atölyesi](output/atelier.png) | [atelier.ts](game/atelier.ts) |
+| **Y** | [Atölyede yakın plan](output/atelier-detail.png) | [atelier.ts](game/atelier.ts) |
+| **M** | [Fener](output/lantern.png) | [Yerleşik model görünümü](src/scene.rs) |
+
+Sürükleyerek veya sağ ve sol ok tuşlarıyla kamerayı döndürün. Tekerlekle yaklaşın. Sayı tuşları sahneyi başlangıç kamerasıyla açar. **M** ile fenerden önceki sahneye dönün. **Esc** Mac penceresini kapatır.
+
+## Yüzey çakışması ve kamera hareketi
+
+[İlk kamera düzeltmesinin 12 saniyelik karşılaştırmasını izleyin](output/stability.mp4). İlk bölümde yan panellerin kırmızı kısımları önde kalmalı. Ortada aynı yerde duran iki kutunun rengi değişmemeli. İkinci bölümde kamera kayarken ince çizgileri ve kırmızı kartın arkasında açılan alanı izleyin. İki motor sürümünün Metal görüntüleri aynı hızda yavaşlatıldı.
+
+Motor, uzaktaki yüzeylerin arasındaki küçük farkları korumak için ana kamerada ve yansımalarda **Reversed-Z** kullanır. Opak yüzeyler aynı derinliği verirse sabit çizim sırasındaki ilk örnek kazanır. Bu davranış otomatik. Tam çakışan yüzeylerde motor hangi malzemeyi istediğinizi bilemez. Farklı üçgenlerle oluşturulan eş düzlemli yüzeyler hâlâ titreşebilir.
+
+![Aralarında 0,5 mm olan yüzeyler ve tam çakışan orta panel](output/depth-comparison.png)
+
+## İnce duvarlar, hareket izleri ve uzak dokular
+
+[Yakın plan videosunda](output/trail.mp4) kırmızı kartın sol kenarına bakın. Kart duvarın 6 cm önünde, sağa doğru gidiyor. Alt sıradaki görüntüler aynı kenarı 16 kat büyütür. Işık testinde kırmızı panel kameranın arkasında kalıyor. Önüne 2 cm kalınlığında bir duvar geldiğinde kameranın gördüğü sıva kendi rengine dönmeli.
+
+![İnce bölme testi ve hareketli kartın arkasında açılan alan](output/surface-comparison.png)
+
+Yerleşik zemine biraz gömülen nesnelerin temas gölgesi artık daha tutarlı. Taş dokusunun ince taneleri, uzakta veya yere çok yatay bakarken yumuşar. Kesik kenarlı glTF bitkilerinde motor, küçültülmüş dokularda yaprakların kapladığı toplam alanı korumaya çalışır. Bu düzeltmeler oyun kodunda ayar gerektirmez.
+
+## Temas gölgeleri ve yansımalar
+
+**1** ile küp ve küreyi, **5** ile ışık odasını, **7** ile krom küreyi açın. Karşılaştırma galerisinde **Işık, gölge ve yansımalar** seçeneği sekiz sahnenin önceki ve güncel aydınlatmasını gösterir. Kamera, model ve güneş sabit kalır. **Ayrıntı** iki görüntüde aynı bölgeyi büyütür. **Kaydır** geçiş çizgisini hareket ettirir.
+
+[Küre altındaki gölge](http://127.0.0.1:5173/compare/?scene=main&mode=lighting&view=side&zoom=1) · [Pirinç ayağın çevresi](http://127.0.0.1:5173/compare/?scene=studio&mode=lighting&view=side&zoom=1) · [Krom küredeki yansımalar](http://127.0.0.1:5173/compare/?scene=chrome&mode=lighting&view=wipe&zoom=1) · [10 saniyelik Metal çekimi](output/chrome.mp4)
+
+![Kürenin altındaki gölgede önceki ve güncel ışık dağılımı](output/playwright/lighting-main.png)
+
+## Cam atölyesi
+
+**T** ile atölyeyi açın. Ortadaki kürede arka duvarın çinilerine ve pencere yansımasına bakın. Kamerayı hafifçe yana kaydırınca ikisinin farklı yönlere hareket ettiğini görebilirsiniz. **V** camdan geçen ışığı kapatır ve tekrar açar. **B** netliği tezgâhın ortasına toplar.
+
+[10 saniyelik Metal çekimi](output/atelier.mp4) · [Canlı WebGPU sahnesi](http://127.0.0.1:5173/?scene=atelier) · [Opak ve saydam görünümü karşılaştır](http://127.0.0.1:5173/compare/?scene=atelier&mode=glass&view=wipe) · [Afterlight incelemesi](reference/AFTERLIGHT.md)
+
+![Cam atölyesinde kehribar, turkuaz ve kırmızı camın ışığı kırışı](output/atelier.png)
+
+[Model](assets/atelier/still-life.glb) geometri, ceviz, pirinç ve çini dokularıyla birlikte [üretim betiğinde](scripts/atelier.mjs) tanımlanır. Sahne tek bir model, güneş ve kamera kullanır. Renk, camın içinde katedilen mesafeye göre değişir. Aynı özellikleri taşıyan başka bir glTF modelini de normal şekilde `scene.model` ile yükleyebilirsiniz.
+
+### Yüzeylere yakından bakış
+
+**Y** ile kırmızı küreye yaklaşın. Ceviz tezgâhta aşınan verniği, pirinçteki oksit izlerini ve turkuaz kavanozun sırındaki ince çatlakları görebilirsiniz. **T** ile genel görünüme dönün. İki kamera da aynı modeli ve güneşi kullanır.
+
+[Yakın plan çekimi](output/atelier-detail.mp4) · [Canlı WebGPU sahnesi](http://127.0.0.1:5173/?scene=atelier-detail) · [Önce ve sonra](http://127.0.0.1:5173/compare/?scene=atelier-detail&mode=before&view=wipe)
+
+![Ceviz tezgâhta pirinç ayaklı kırmızı küre, sırlı kavanozlar ve işlemeli kumaş](output/atelier-detail.png)
+
+Karşılaştırmada kamera ve güneş sabit. Eski kare önceki motor ve modelle çekildi. Güncel modelde [yüzey dokularına](scripts/atelier-surfaces.mjs) ek olarak kavanozların biçimi değişti ve [işlemeli kumaş](scripts/atelier-cloth.mjs) eklendi. Kumaşın kıvrımları sabit. Aşınma desenlerini model taşır. Motor başka modellere kendiliğinden aşınma eklemez.
+
+## Işık huzmeleri ve netlik
+
+**0** ile ışık galerisine girin. Soldaki pencere aralıklarından geçip heykelin üzerinden sağ duvara uzanan güneş ışığını izleyin. **F** aynı kamerada hacimsel sis ile önceki basit sis arasında geçiş yapar. Hacimsel sis varsayılan olarak açıktır. Bu çalışma alanında başlamak için [Mac uygulamasını](#mac-uygulamasını-oluşturma) açabilirsiniz.
+
+[Galeride 10 saniyelik çekim](output/hall.mp4) · [Canlı galeri](http://127.0.0.1:5173/?scene=hall) · [İki sis yöntemini karşılaştır](http://127.0.0.1:5173/compare/?scene=hall&mode=fog&view=wipe)
+
+![Aynı pencere açıklıkları ve güneşle basit ve hacimsel sis](output/playwright/fog-hall.png)
+
+**B** tuşu sığ alan derinliğini açar. Netlik düzlemi kameranın baktığı noktadan geçer. **4** ile ormana geçin. İlk plandaki eğrelti otları ve uzaktaki çamlar yumuşarken ortadaki patika net kalır. Bu özellik başlangıçta kapalıdır. F ve B tüm sahnelerde birbirinden bağımsız çalışır.
+
+[Ormanda alan derinliği](http://127.0.0.1:5173/compare/?scene=nature&mode=dof&view=wipe) · [Canlı orman](http://127.0.0.1:5173/?scene=nature&dof=1)
+
+## Gökyüzü ve gün batımı
+
+**8** ile terası açın. Büyük bulutun sağa ilerleyişini ve küredeki yansımasını izleyin. **9** ile aynı kameradan gün batımına geçin. İki sahnede yalnızca güneş yönü farklıdır. **C** tuşu kamerayı koruyarak eski HDR panorama ile hareketli gökyüzü arasında geçiş yapar. Bu tuş tüm sahnelerde çalışır.
+
+[10 saniyelik hızlandırılmış kayıt](output/sky.mp4) · [Canlı gün batımı](http://127.0.0.1:5173/?scene=sunset) · [Gündüz ve gün batımı](http://127.0.0.1:5173/compare/?scene=sky&mode=sunset&view=wipe) · [20 saniyelik bulut hareketi](http://127.0.0.1:5173/compare/?scene=sky&mode=motion&view=wipe)
+
+![Aynı terasta iki farklı güneş açısı](output/playwright/day-dusk.png)
+
+Bulutlar tüm sahnelerde kendiliğinden hareket eder. Güneşin yönü `scene.sun` ile belirlenir. Videoda [kayıt örneği](examples/timelapse.rs) iki yön arasında geçiş yapar ve 50 saniyelik rüzgârı 10 saniyeye sığdırır. Canlı sahnelerde otomatik gece ve gündüz döngüsü yoktur.
+
+## Kadraj dışındaki yansımalar
+
+**7** tuşuyla Krom sahnesini açın. Başlangıç açısında kameranın arkasına dizilmiş 17 kiremit renkli sütunu kürenin içinde görebilirsiniz. **R** tuşuyla yerel yansımaları kapatıp açın. Her iki durumda da ekran uzayı yansımaları (SSR), gökyüzü, gölgeler ve dolaylı ışık çalışır. **2** tuşuyla otomobile geçip ön camdaki ve kaportadaki yansımaları karşılaştırın.
+
+[Canlı Krom sahnesi](http://127.0.0.1:5173/?scene=chrome) · [Krom karşılaştırması](http://127.0.0.1:5173/compare/?scene=chrome&mode=reflection&view=wipe) · [Otomobil karşılaştırması](http://127.0.0.1:5173/compare/?scene=car&mode=reflection&view=wipe)
+
+![Krom kürede kamera arkasındaki sütunların yansıması](output/playwright/reflection.png)
+
+## Dolaylı ışığı gözle deneme
+
+**5** tuşuna basın. Sağdaki beyaz kaideye ve zemindeki gölgesine bakın. **6** tuşuyla kameranın sağında, görüntünün dışında kalan duvarı mavinin bir tonuna çevirin. Güneş, kamera, kaide ve arkada gördüğünüz kırmızı duvar aynı kalır. Gölgede duvardan seken ışığın rengi değişir.
+
+**G** tuşu kamerayı oynatmadan iki yöntem arasında geçiş yapar. Varsayılan hibrit GI, sahnenin içindeki 4.000 noktadan topladığı ışığı (DDGI) görüntüdeki yakın yüzeylerden hesaplanan ışıkla (SSGI) birleştirir. DDGI kapandığında gölgedeki renk farkı büyük ölçüde kaybolur. Parlak yüzeylerde duvarın yansımasını hâlâ görebilirsiniz. **R** ve **G** birbirinden bağımsızdır. Her geçişten sonra ışığın oturması için yaklaşık 30 kare bekleyin.
+
+[Canlı ışık odası](http://127.0.0.1:5173/?scene=studio) · [SSGI ve hibrit GI](http://127.0.0.1:5173/compare/?scene=studio&mode=gi&view=wipe) · [Kırmızı ve mavi duvar](http://127.0.0.1:5173/compare/?scene=studio&mode=wall&view=wipe)
+
+![Işık odasında sağdaki kaide ve zemine duvardan seken ışık](output/playwright/gi.png)
+
+Galeri toplam 77 görüntü çifti sunar. **Metal ve WebGPU** seçeneği aynı sürümün iki platformdaki çıktısını karşılaştırır. Küp ve küre için iki Three.js referansı da var. UE5 karesi seçildiğinde dosya yalnızca yerel tarayıcıda açılır.
+
+![Three.js ve Luma, aynı sahne](output/playwright/comparison.png)
+
+## Geliştirme
+
+Proje kökünden çalışın. Kurulu ortamda native için `npm run dev`, tarayıcı için `npm run web` yeterli. Temiz bir makinede önce Node.js, npm, Rust ve macOS komut satırı geliştirme araçları gerekir. Denenen ortam Apple Silicon, rustc 1.93.1 ve Node 25.9.0.
+
+```sh
+npm ci
+npm run dev
+```
+
+Doğrudan otomobili açmak için `npm run dev -- --scene car` kullanın. Diğer seçenekler `main`, `architecture`, `nature`, `studio`, `studio-blue`, `chrome`, `sky`, `sunset`, `hall`, `atelier` ve `atelier-detail`. Fener için `--model` kullanılır. DDGI'yi kapatmak için Mac'te `--ssgi`, tarayıcıda `?scene=studio&gi=ssgi` kullanın. Yerel yansımaları kapatmak için `--ssr` veya `?scene=chrome&reflections=ssr` kullanın. Sabit panorama için `--static-sky` veya `?scene=sky&sky=static` kullanın. Rüzgâr saatini 20 saniye ileriden başlatmak için `--sky-time 20` veya `?scene=sky&skyTime=20` ekleyin.
+
+Camı opak görmek için `--scene atelier --no-glass` veya `?scene=atelier&glass=off` kullanın. Galeride basit sis için `--scene hall --simple-fog` veya `?scene=hall&fog=simple`, sığ alan derinliği için `--scene hall --dof` veya `?scene=hall&dof=1` kullanın. Yeni bir TypeScript ayarı gerekmez. Kapalı salonlarda kamerayı tam tur döndürürseniz duvarların dışına çıkabilirsiniz.
+
+Mac paketini güncellemek için `npm run app` komutu kaynaklardan yeni bir sürüm üretir ve imzayı kontrol eder. Paket içindeki oyun kodu derleme anındaki kopyadır. Canlı kod yenileme için geliştirme komutlarını kullanın.
+
+Web için gereken WASM hedefini ve Cargo.lock ile eşleşen CLI sürümünü bir defa kurun. Geliştirme betiği önce yerel `.tools/wasm-bindgen` dosyasına, ardından PATH'e bakar.
+
+```sh
+rustup target add wasm32-unknown-unknown
+cargo install wasm-bindgen-cli --version 0.2.114 --locked
+npm run web
+```
+
+[Canlı sahne](http://127.0.0.1:5173/) ve [karşılaştırma](http://127.0.0.1:5173/compare/) aynı yerel sunucudan açılır. Karşılaştırma dosyası çevrimdışı da çalışır. Canlı sahne WebGPU ister. Chrome'da denendi.
+
+- Aynı tuşlar tarayıcıda da çalışır. Örneğin [avlu](http://127.0.0.1:5173/?scene=architecture) bağlantısı doğrudan ilgili sahneyi yükler.
+- Etkin sahnenin TypeScript dosyasını kaydedin. Oyun modülü iki platformda da otomatik değişir. Rust ve WGSL düzenlemeleri yeniden derleme gerektirir.
+- Oyun durumunu saklamak için `scene.state` kullanın. Başarılı yenilemede sahne tanımı tekrar çalışır. Yüklenmiş GPU modelleri önbellekte kalır. Eski nesne tanıtıcılarını saklamayın.
+- TypeScript veya ilk kurulum hatasında önceki oyun çalışır. Dosyası eksik modeller interaktif görünümde atlanır. Konsolu kontrol edin. Değiştirdiğiniz model dosyasını aynı adla yeniden yüklemek için uygulamayı yeniden başlatın.
+
+## Oyun yazma
+
+[Tip tanımları](ts/engine.ts) API'nin kaynağıdır. Metre, Y yukarı, sağ el koordinatları ve sRGB renkleri kullanılır. Nesne dönüşleri radyan, kameranın dikey görüş açısı derece, zaman saniyedir. Küre boyutu çapı belirtir.
+
+```ts
+import type { Scene } from '../ts/engine'
+
+export default function main(scene: Scene) {
+  scene.ground()
+  scene.sun()
+  const box = scene.box({ position: [-1.28, 0.9, 0], size: 1.8, yaw: -0.57 })
+  scene.sphere({ position: [1.23, 0.98, 0], size: 1.96 })
+  scene.onUpdate(({ time }) => box.set({ yaw: -0.57 + 0.3 * time }))
+}
+```
+
+Kutuyu ve küreyi silip `scene.model('assets/sample.glb', { size: 2.5 })` ekleyerek aynı ışıkta modeli görebilirsiniz. Örnek Lantern bir metre yüksekliğe normalize edilir. Diğer modellerin özgün koordinatları ve ölçeği korunur. `size` modelde ölçek çarpanıdır. `assets/` altına yerleştirdiğiniz glTF dosyalarında dış .bin ve dokuları da göreli dizin yapısıyla birlikte kopyalayın.
+
+Oyun kodunu DOM ve Node API'lerinden bağımsız tutun. Geliştirme sunucusu yereldir. Yalnızca güvendiğiniz oyun kodunu çalıştırın.
+
+## Görüntü hattı
+
+| Katman | Uygulama |
+|---|---|
+| Sahne | hecs, görünürlük kontrolü, aynı geometri için toplu çizim |
+| Atmosfer | Tekli Rayleigh ve Mie saçılması, hareketli hacimsel bulutlar, bulut gölgeleri ve 64 katmanlı hacimsel sis |
+| Işık | GGX, pürüzlülüğe göre filtrelenmiş çevre ışığı, altı yönden yerel HDR yansıma haritası ve 20 metreye uzanan ekran uzayı yansımaları |
+| Gölge | Üç sabitlenmiş kademe, yakında PCSS, uzakta PCF, dördüncü katmanda zemin teması veya gökyüzü kapanması |
+| Geometri | Reversed-Z, opak ve alfa maskeli yüzeyler için ayrı geçişler, sıralı saydamlık, hareket vektörleri |
+| Cam | Ön ve arka yüzeyde ışık kırılması, renk soğurması ve pürüzlülüğe bağlı bulanıklık |
+| Dolaylı ışık | Yerel DDGI, sabit sahnede ikinci ışık sekmesi, yakın yüzeylerde SSGI ve AO |
+| Görüntü | Beş örnekli kübik filtreyle TAA, isteğe bağlı alan derinliği, otomatik pozlama, üç ölçekli bloom, analitik AgX yaklaşımı |
+
+Kameranın hedefi çevresindeki yaklaşık 16 × 8 × 16 metrelik hacimde kadraj dışındaki yüzeyler de dolaylı ışığa katkıda bulunur. Sınıra yaklaştıkça çevre ışığı ve SSGI ağırlık kazanır. İnce duvarlardan ışık sızabilir. Hızlı değişimlerde ışık birkaç kare gecikebilir. Pozlama sahne parlaklığından gelir. B ile açılan alan derinliği sabit f/1,2 değerini kullanır. Diyafram, ISO ve enstantane için ayrı kullanıcı ayarları yoktur. Saydamlığın önünde veya ince kenarlarda bulanıklık hataları oluşabilir.
+
+Yerel yansıma haritası tek noktadan kayıt alır. Yüzeyin merkezden uzaklığı arttıkça yansımanın konumu kayabilir. Saydam yüzeyler bu haritadan ışık alır ancak kendileri haritaya çizilmez. Ayna içinde ayna gibi art arda yansımalar hesaplanmaz.
+
+Gökyüzü ve parlak yansımalar aynı hacimsel bulut hesabını kullanır. Işık geçirgenliği zemine yaklaşık olarak yansıtılır. Bulut görüntüsü 15 kare kadar geriden gelebilir. Çok pürüzlü yüzeylerde ve dağınık ışıkta HDR panorama katkısı sürer. Avludaki havuzun dalgaları sabit geometridir. Göl, nehir, deniz ve okyanus için ayrı su çalışması henüz yapılmadı.
+
+İçe aktarıcı statik glTF 2.0 üçgenlerini, GLB, JPEG/PNG, köşe renkleri (`COLOR_0`), normal, metalik, pürüzlülük, AO ve emisyon haritalarını destekler. Malzeme başına tek UV kümesi kullanır. `KHR_materials_emissive_strength` ile emisyon şiddetini, `KHR_materials_clearcoat` ile vernik miktarı ve pürüzlülüğünün hem katsayılarını hem dokularını okur. Cam için `KHR_materials_transmission`, `KHR_materials_volume` ve `KHR_materials_ior` okunur. Geçirgenlik ve kalınlık dokuları desteklenir. Verniğe özgü normal haritası, Draco, KTX2 ve iskelet animasyonu bu sürümde yoktur. Model çözme ve GPU'ya yükleme ilk gösterimde duraklamaya neden olabilir.
+
+Cam hesabı ekranda görülen yüzeylere ve yerel yansıma haritasına dayanır. Kadraj dışında, kesişen cisimlerde ve üst üste gelen cam katmanlarında hatalar görülebilir. Camın zemine düşürdüğü renkli ışık desenleri henüz hesaplanmıyor. Ayrıntılar için [malzeme kararlarına](ARCHITECTURE.md#cam-ve-malzeme-ayrıntıları) bakın.
+
+## Doğrulama
+
+**`npm run test:render`** macOS üzerinde on deneyi baştan çalıştırır. İlk başarısız ölçümde durur. Önceden kaydedilmiş görüntülere ihtiyaç duymaz. Diğer sistemlerde yalnız CPU doku testi çalışır. Aşağıdaki komutlar ayrı testleri, 1080p görüntüleri ve performans ölçümlerini üretmek içindir.
+
+```sh
+npm test
+cargo test --locked --all-targets
+cargo clippy --locked --all-targets -- -D warnings
+cargo run --release -- --capture output/metal.png --bench
+for demo in car architecture nature studio studio-blue chrome sky sunset hall atelier atelier-detail; do
+  cargo run --release -- --scene "$demo" --capture "output/$demo.png" --bench
+done
+cargo run --release -- --model --capture output/lantern.png --bench
+cargo run --release -- --scene studio --ssgi --capture output/ssgi/studio.png
+cargo run --release -- --scene chrome --ssr --capture output/ssr/chrome.png --bench
+cargo run --release -- --scene sky --static-sky --capture output/static/sky.png --bench
+cargo run --release -- --scene sky --sky-time 20 --capture output/sky-later.png
+cargo run --release -- --scene hall --simple-fog --capture output/simple/hall.png --bench
+cargo run --release -- --scene hall --dof --capture output/dof/hall.png --bench
+cargo run --release -- --scene nature --dof --capture output/dof/nature.png --bench
+cargo run --release -- --scene nature --bench-sun
+cargo run --release --locked --example depth_check -- output/depth.png
+cargo run --release --locked --example motion_check -- output/motion.png
+cargo run --release --locked --example motion_check -- --near output/motion-near.png
+cargo run --release --locked --example contact_check
+cargo run --release --locked --example wall_check
+cargo run --release --locked --example ground_check -- output/ground.png
+cargo run --release --locked --example texture_check -- --forest
+cargo run --release --locked --example exposure_check
+cargo run --release --locked --example gi_check
+cargo run --release --locked --example reflection_check
+cargo run --release --locked --example sky_check
+cargo run --release --locked --example optics_check
+mkdir -p output/opaque output/dof
+cargo run --release --locked -- --scene atelier-detail --dof --capture output/dof/atelier-detail.png
+cargo run --release --locked -- --scene atelier --no-glass --capture output/opaque/atelier.png
+cargo run --release --locked --example glass_check
+cargo run --release --locked --example light_check
+cargo run --release --locked --example light_check -- output/playwright
+cargo run --release --example compare
+```
+
+Ölçümden önce `npm test` veya `npm run build` ile güncel oyun paketini üretin. Son komut mevcut Metal ve tarayıcı PNG'lerini okur. Tarayıcı görüntülerini otomatik yenilemez. 1920 × 1080 görünümde ve cihaz piksel oranı 1 iken `/?scene=car&capture=1` gibi bir adres açın. Bu kip yükleme bittikten sonra 1/60 saniyelik 32 adımda görüntüyü sabitler. `body[data-captured=true]` göründüğünde PNG'yi `output/playwright/` altına kaydedin. `main` için `web.png`, `lantern` için `web-model.png`, diğerlerinde sahne adını kullanın. Bu karşılaştırma yöntemi sabit örnek sahneler içindir.
+
+### Hareket ve derinlik testleri
+
+| Deney | [Önceki Metal](output/camera-before/) | Güncel Metal | [Chrome WebGPU](output/stability-web.txt) |
+|---|---:|---:|---:|
+| [En az bir panelin hatalı olduğu kareler](output/depth-check.txt) | 29/32 | 0/32 | 0/32 |
+| Tam çakışan iki kutuda aynı rengin korunması | %100 | %100 | %100 |
+| [İnce çizgilerde kareler arası değişim](output/motion-check.txt) | 32,513 | 6,527 | 6,528 |
+| Çizgi kontrastı | 41,068 | 39,872 | 39,869 |
+| Kartın arkasında kalan kırmızı iz | 0,259 | 0,019 | 0,021 |
+
+[Derinlik testi](examples/depth_check.rs) 54,5–57,5 metre uzaklıkta, 0,5 mm aralıklı iki çift panel kullanır. Çiftlerin çizim sırası birbirinin tersidir. Her panelin ortasındaki 64 × 64 pikselin en az %99'u beklenen rengi göstermelidir. Ortada tam çakışan kutulardan hangisi görünürse görünsün rengin ilk kareyle tutarlı kalması gerekir.
+
+[Hareket testi](examples/motion_check.rs) sabit gökyüzüyle ve DDGI kapalıyken çalışır. Kamera kare başına 0,4 piksel kayar. Beş kare aralıklı 80 çiftte, iki piksellik kayma giderildikten sonra [çizgilerin](output/motion-comparison.png) değişimi ve kontrastı karelerin ortalamasının kareköküyle (RMS) ölçülür. Son üç satır 255 üzerinden görüntü değerleridir. En alttaki satır, kartın 2–3 piksel arkasındaki ortalama kırmızı fazlasını gösterir.
+
+[Pozlama testi](examples/exposure_check.rs) gri zemin üzerinde dört piksel genişliğinde parlak bir şeridi 128 konuma taşır. Uyum sonrası pozlama aralığı [önceki ölçümde](output/camera-before/exposure-check.txt) 0,029264 EV, [güncel ölçümde](output/exposure-check.txt) 0,000000 EV çıktı. Aydınlık ve karanlık arasında geçişte 30 ve 60 Hz sonuçları arasındaki en büyük fark 0,000003 EV oldu.
+
+### Yüzey ve hareket karşılaştırmaları
+
+Aşağıdaki başlangıç ölçümleri Reversed-Z ve ilk kamera düzeltmeleri eklendikten sonra alındı. Aynı deneyler [önceki sürümle](output/surface-before/) ve güncel motorla çalıştırıldı. [WebGPU ölçümleri](output/stability-web.txt) aynı kamera ve nesne komutlarını kullanır.
+
+| Ölçüm | Önceki Metal | Güncel Metal |
+|---|---:|---:|
+| [Kartın solundaki ilk pikselde mutlak kırmızı farkı](output/motion-check.txt) | 74,561 | 13,617 |
+| [Aynı ölçüm, kart duvara 6 cm uzaktayken](output/motion-near-check.txt) | 170,032 | 13,242 |
+| [8 m uzaklıkta taş deseninin titreşimi](output/ground-check.txt) | 1,186 | 0,395 |
+| 8 m uzaklıkta taş deseni kontrastı | 3,314 | 2,786 |
+| [Zemine oturan ve 12 mm gömülü ayakların temas kontrastı farkı](output/contact-check.txt) | 1,712 | 0,030 |
+| [2 cm bölme arkasından kalan en yüksek renk etkisi, tüm kare](output/wall-check.txt) | %95,44 | %1,57 |
+
+İlk beş satır 255 üzerinden görüntü değerleridir. Kartın hemen arkasındaki ilk sütunun kırmızı renk baskınlığı, 16 piksel gerideki sıvayla karşılaştırılır. Eksik ve fazla kırmızı birlikte hesaba katılır. [Zemin testinde](examples/ground_check.rs) kamera yanlamasına ilerler. 64 kare çiftinde hareket telafi edildikten sonra iki satırdaki değişim ölçülür. İnce taneler uzakta biraz yumuşar. 2,67 metrede kontrast 6,268'den 5,809'a düştü. [Temas deneyinde](examples/contact_check.rs) üç ayağın önündeki aydınlık bantlar karşılaştırılır. 12 cm havada ve tamamen gömülü iki kontrol, sahte temas gölgelerini sınar.
+
+[İnce duvar deneyi](examples/wall_check.rs) 18, 23, 31, 47 ve 70 cm uzaklıklarda kırmızı ve nötr panelleri sırayla yerleştirir. Renk farkı bölme kaldırıldığındaki farka bölünür. Hem 64 × 64 merkez hem 256 × 256 karenin tamamı ölçülür. Sonuçlar bu beş konuma aittir. Dar boşluklarda, eğik veya kesişen duvarlarda ışık sızması hâlâ mümkündür.
+
+[Doku deneyi](examples/texture_check.rs) glTF alfa maskelerinde görünür alanı CPU üzerinde 25 farklı ölçekte örnekler. [Başlangıç alanından en büyük sapma](output/texture-check.txt) çimende 9,46'dan 0,57'ye, çamda 8,78'den 0,51'e, eğrelti otunda 2,39'dan 0,17'ye ve çiçekte 2,53'ten 0,37 yüzde puanına düştü. Dar şeritlerde ara seviyeler arasında dalgalanma sürüyor. Bu deney tek tek yaprakların biçimini veya ekrandaki titreşimi ölçmez.
+
+### Işık ve malzeme testleri
+
+[Işık testi](examples/light_check.rs) [önceki Metal karelerini](output/light-before/) güncel [Metal](output/light-check.txt) ve [WebGPU](output/light-check-web.txt) kareleriyle karşılaştırır. Kürenin gölgesinde sağa doğru ilerlerken parlaklıktaki en büyük düşüş 255 üzerinden 31,09'dan 0,27'ye indi. Pirinç ayağın yanındaki yüzey komşu alçıdan 26,76 birim daha aydınlıkken güncel karede 2,72 birim daha koyu. Bu sayılar ilgili iki bölgeye ait görüntü ölçümleridir. Fiziksel ışık şiddetini ölçmezler.
+
+[Bölme testi](examples/gi_check.rs) ışık odasından ayrı bir sahnede, kameranın arkasındaki kırmızı ve gri yüzeylerin beyaz bir yüzeye etkisini ölçer. Araya opak bir bölme girince [ölçülen kırmızı renk farkı](output/gi-check.txt) 0,16389'dan 0,00201'e düştü (%98,8 azalma). Bölme çekilince 0,17029 oldu. Yalnız SSGI ile fark 0,00000 çıktı. Bu oran yalnızca deneydeki renk değişimini ifade eder.
+
+[Yansıma testi](examples/reflection_check.rs) kameranın arkasındaki kırmızı ve mavi panelleri ayrı ayrı kaydeder. Kürenin ortasında ölçülen [renk farkı](output/reflection-check.txt) yerel yansımalar kapalıyken 0,00000, açıkken 1,00552 oldu. Paneli yana çekince fark 0,00828'e düştü ve geri getirince 1,04184'e çıktı. Bu değerler renk sinyalidir, yüzde veya fiziksel parlaklık ölçümü olarak yorumlanmamalıdır.
+
+[Gökyüzü testi](examples/sky_check.rs) aynı terasın başlangıç ve 20 saniye sonraki görüntülerinde gökte ve kürede renk dağılımının değiştiğini doğrular. Gün batımında her iki bölgenin daha sıcak görünmesini de sınar. [Sonuçlar](output/sky-check.txt) rüzgârın yönünü veya hızını ölçmez.
+
+[Optik kontrolü](examples/optics_check.rs) aynı duvarda huzmenin ortası ile iki yanındaki parlaklık farkını ölçer. [Sabit karelerdeki fark](output/optics-check.txt) basit siste 2,298, hacimsel siste 6,946 oldu. Bu 255 üzerinden görüntü kontrastıdır. İkinci ölçümde B açıkken heykelin kenar ayrıntısı başlangıç değerinin %97’sini korudu. Ormandaki ön ve arka plan için aynı değerler %22,5 ve %26,1 oldu.
+
+[Cam testi](examples/glass_check.rs) her kürenin içindeki bir bölgeyi aynı malzemenin geçirgenliği sıfırlanmış haliyle karşılaştırır. [Renk oranlarını ve iki piksel aralığındaki kontrastı](output/glass-check.txt) ölçer. Bu kontrol, optik doğruluğu veya kırılma açısını ölçmez.
+
+### Performans ve platform karşılaştırması
+
+[Apple M3 Pro ölçümü](output/benchmark.txt) 32 ısınma karesinden sonra hareketli kamerayla 180 kare boyunca her kare sonunda GPU'yu bekler. Görüntü 1920 × 1080, pencere sunumu kapalıdır. İlk model yükleme süresi hariçtir. Aşağıda güneş sabit, bulutlar hareketli, hibrit GI ve yerel yansımalar açık. Varsayılanda hacimsel sis açık, alan derinliği kapalıdır. Karşılaştırmalarda tek değişiklik [basit sise dönüş](output/simple/benchmark.txt) veya [B ile alan derinliğinin açılmasıdır](output/dof/benchmark.txt). Yakın planda basit sis ölçülmedi. Gün batımında yalnız varsayılan ölçüldü. [Sabit panorama](output/static/benchmark.txt), [yerel yansımalar kapalı](output/ssr/benchmark.txt) ve [DDGI kapalı](output/ssgi/benchmark.txt) ölçümleri de mevcuttur.
+
+| Sahne | Ortalama | %95 kare süresi | Varsayılan | Basit sis | Alan derinliği açık |
+|---|---:|---:|---:|---:|---:|
+| Yakın plan | 18,17 ms | 21,06 ms | 55,0 FPS | — | 44,5 FPS |
+| Cam atölyesi | 16,91 ms | 21,20 ms | 59,1 FPS | 57,8 FPS | 46,9 FPS |
+| Işık galerisi | 10,54 ms | 14,61 ms | 94,9 FPS | 91,2 FPS | 65,5 FPS |
+| Küp ve küre | 10,85 ms | 13,06 ms | 92,2 FPS | 85,2 FPS | 65,7 FPS |
+| Otomobil | 12,16 ms | 15,89 ms | 82,2 FPS | 79,8 FPS | 60,1 FPS |
+| Avlu | 13,17 ms | 16,26 ms | 75,9 FPS | 74,4 FPS | 57,9 FPS |
+| Orman | 19,13 ms | 23,23 ms | 52,3 FPS | 50,2 FPS | 43,9 FPS |
+| Işık odası | 9,50 ms | 13,15 ms | 105,2 FPS | 102,8 FPS | 70,7 FPS |
+| Krom | 10,76 ms | 13,22 ms | 93,0 FPS | 90,2 FPS | 67,1 FPS |
+| Fener | 9,31 ms | 11,00 ms | 107,4 FPS | 109,6 FPS | 69,0 FPS |
+| Teras, gündüz | 7,71 ms | 9,40 ms | 129,7 FPS | 128,1 FPS | 88,4 FPS |
+| Teras, gün batımı | 8,76 ms | 11,05 ms | 114,2 FPS | — | — |
+
+Atölyenin iki görünümünde ve ormanda 60 FPS hedefine henüz ulaşılmadı. [Cam geçirgenliği kapalıyken](output/opaque/benchmark.txt) aynı atölyede 59,8 FPS ölçüldü. [Hareketli güneş testinde](output/sun-benchmark.txt) kamera dönerken güneşin yatay açısı 180 karede 0,8 radyan değişiyor. Dinamik gökyüzüyle teras 107,7 FPS, Krom 82,0 FPS, ışık odası 88,9 FPS ve orman 35,8 FPS verdi. Her sonuç tek bir turdan gelir. Küçük farklar koşular arasında değişebilir. Pencere açıkken ekranın yenileme hızı ve pencere boyutu sonucu etkiler. [Önceki orman deneyi](output/forest-check.txt) hacimsel sisten önce yapılan optimizasyonun ölçümlerini saklar.
+
+[Metal ve WebGPU karşılaştırmasında](output/parity.txt) on üç görüntü çiftinde kanal başına ortalama mutlak sRGB farkı 255 üzerinden 0,016 ile 0,068 arasındaydı. Işık galerisinde bu değer 0,060, cam atölyesinde 0,041, yakın planda 0,044 oldu. [Atölyedeki dört ek karşılaştırma](output/glass-parity.txt) opak görünümü, sığ odağı ve basit sisi kapsar. [Sis ve alan derinliği seçenekleri](output/optics-parity.txt) ile [rüzgâr saati ve sabit panorama](output/sky-parity.txt) ayrıca karşılaştırıldı. Bu kontrol eşleşen sabit karelerle sınırlıdır. Hareket sırasında kaliteyi veya WebGPU hızını ölçmez.
+
+M1 MacBook'ta 1080p60 ve UE5 ile görsel yakınlık doğrulanmadı. [Referans koşulları](reference/README.md) ile aynı açıdan alınan bir UE5 PNG'sini karşılaştırma sayfasında yerel olarak açabilirsiniz.
+
+## Proje kaynakları
+
+- [Mimari ve geliştirme kararları](ARCHITECTURE.md)
+- [Model ve doku kaynakları](assets/LICENSE.md)
+- [Car Concept](assets/car/LICENSE.md) © 2024 Darmstadt Graphics Group GmbH, Eric Chadwick. [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) kapsamında Luma için uyarlandı.
+- [Three.js referans uygulaması](reference/three.mjs)
+- [AgX katsayıları ve MIT lisans metni](src/screen/display.wgsl)

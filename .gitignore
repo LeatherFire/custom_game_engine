@@ -1,0 +1,17 @@
+/target/
+/dist/
+/.tools/
+/node_modules/
+.DS_Store
+*.log
+/.playwright-cli/
+/output/Luma.app/
+/output/Luma.zip
+/output/.luma-*/
+/output/*-frames/
+.env
+.env.*
+!.env.example
+*.pem
+*.p12
+*.key

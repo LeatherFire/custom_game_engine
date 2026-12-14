@@ -1,0 +1,36 @@
+// Single-bounce capture. The cubemap is not bound for reading in this pass.
+fn local_specular(p:vec3f, d:vec3f, r:f32, fallback:vec3f)->vec3f {
+    return fallback;
+}
+struct ReflectedSurface {
+    @location(0) radiance:vec4f,
+    @location(1) plane:vec4f,
+};
+@fragment
+fn capture_reflection(@builtin(position) pixel:vec4f) -> ReflectedSurface {
+    let ij=vec2i(pixel.xy);
+    let z=textureLoad(depth,ij,0);
+    let uv=pixel.xy/vec2f(textureDimensions(depth));
+    let h=frame.inv_clip*vec4f(uv*vec2f(2.,-2.)+vec2f(-1.,1.),z,1.);
+    let p=h.xyz/h.w;
+    let point=p-frame.eye.xyz;
+    let dx=dpdx(point);
+    let dy=dpdy(point);
+    // RGB is premultiplied by coverage. Empty rays keep the original sky.
+    if z<=0. {discard;}
+    let nr=textureLoad(normals,ij,0);
+    let surface=shade(p,textureLoad(albedo,ij,0),nr,textureLoad(emission,ij,0),textureLoad(coat,ij,0).xy,pixel.xy);
+    // Depth discontinuities cannot define a reliable plane. Use the stored
+    // material normal there, otherwise resolve the geometric tangent plane.
+    var n=normalize(nr.xyz);
+    if max(length(dx),length(dy))<length(point)*.04 {
+        let cross_n=cross(dx,dy);
+        if dot(cross_n,cross_n)>1e-18 {n=normalize(cross_n);}
+    }
+    return ReflectedSurface(vec4f(min(surface.color,vec3f(16.)),1.),vec4f(n,dot(point,n)));
+}
+
+// Cubemap directions do not share the main camera's view volume.
+fn air_light(p:vec3f,pixel:vec2f,surface:vec3f)->vec4f {
+    return simple_air(p,pixel,surface);
+}

@@ -1,0 +1,526 @@
+//! Renderer-owned layouts. All formats and shader stages fit WebGPU core limits.
+use crate::mesh::Vertex;
+use wgpu::*;
+
+pub const HDR: TextureFormat = TextureFormat::Rgba16Float;
+pub const DEPTH: TextureFormat = TextureFormat::Depth32Float;
+/// Perspective views spend float precision at distance. Orthographic sun
+/// and contact maps keep their original near-to-far linear comparisons.
+#[derive(Clone, Copy)]
+pub enum DepthMode {
+    Perspective,
+    Shadow,
+}
+
+impl DepthMode {
+    fn clear(self) -> f32 {
+        match self {
+            Self::Perspective => 0.,
+            Self::Shadow => 1.,
+        }
+    }
+
+    fn compare(self) -> CompareFunction {
+        match self {
+            Self::Perspective => CompareFunction::Greater,
+            Self::Shadow => CompareFunction::LessEqual,
+        }
+    }
+}
+
+pub const VELOCITY: TextureFormat = TextureFormat::Rg16Float;
+pub const COAT: TextureFormat = TextureFormat::Rg8Unorm;
+// sRGB stores more precision in shadows. Metalness in alpha stays linear.
+pub const BASE: TextureFormat = TextureFormat::Rgba8UnormSrgb;
+pub const MAP_SIZE: u32 = 2048;
+pub const VIEW_COUNT: usize = 5; // camera, three sun cascades and the AO view
+
+const COMMON: &str = include_str!("shaders/frame.wgsl");
+const GEOMETRY: &str = include_str!("shaders/geometry.wgsl");
+const SKY: &str = include_str!("shaders/sky.wgsl");
+const LIGHT: &str = concat!(
+    include_str!("shaders/probe_grid.wgsl"),
+    "\n",
+    include_str!("shaders/probe_sample.wgsl"),
+    "\n",
+    include_str!("shaders/cloud_sample.wgsl"),
+    "\n",
+    include_str!("shaders/lighting.wgsl")
+);
+const DEFERRED: &str = include_str!("shaders/deferred.wgsl");
+const FORWARD: &str = include_str!("shaders/transparent.wgsl");
+const REFLECTION: &str = concat!(
+    include_str!("shaders/reflection_sample.wgsl"),
+    "\n",
+    include_str!("shaders/fog_depth.wgsl"),
+    "\n",
+    include_str!("shaders/fog_sample.wgsl")
+);
+const CAPTURE: &str = include_str!("shaders/reflection_capture.wgsl");
+const REFLECTED_GEOMETRY: &str = include_str!("shaders/reflection_geometry.wgsl");
+
+pub struct Pipelines {
+    pub shadow: RenderPipeline,
+    pub masked_shadow: RenderPipeline,
+    pub opaque: RenderPipeline,
+    pub masked: RenderPipeline,
+    pub transparent: RenderPipeline,
+    pub glass: RenderPipeline,
+    pub exits: RenderPipeline,
+    pub background: BindGroupLayout,
+    pub capture: RenderPipeline,
+    pub reflected_geometry: RenderPipeline,
+    pub capture_env: BindGroupLayout,
+    pub lighting: RenderPipeline,
+    pub sky: RenderPipeline,
+    pub frame: BindGroupLayout,
+    pub materials: BindGroupLayout,
+    pub gbuffer: BindGroupLayout,
+    pub env: BindGroupLayout,
+}
+pub fn bind(device: &Device, layout: &BindGroupLayout, resources: &[BindingResource]) -> BindGroup {
+    let entries = resources
+        .iter()
+        .enumerate()
+        .map(|(index, r)| BindGroupEntry {
+            binding: index as u32,
+            resource: r.clone(),
+        })
+        .collect::<Vec<_>>();
+    device.create_bind_group(&BindGroupDescriptor {
+        layout,
+        entries: &entries,
+        label: None,
+    })
+}
+pub(crate) fn mesh_layout() -> VertexBufferLayout<'static> {
+    const ATTRS: [VertexAttribute; 5] =
+        vertex_attr_array![0=>Float32x3,1=>Float32x3,2=>Float32x2,3=>Float32x4,4=>Unorm8x4];
+    VertexBufferLayout {
+        attributes: &ATTRS,
+        step_mode: VertexStepMode::Vertex,
+        array_stride: size_of::<Vertex>() as u64,
+    }
+}
+pub(crate) fn layout(
+    device: &Device,
+    name: &str,
+    types: &[(ShaderStages, BindingType)],
+) -> BindGroupLayout {
+    let entries = types
+        .iter()
+        .enumerate()
+        .map(|(i, (visibility, ty))| BindGroupLayoutEntry {
+            binding: i as u32,
+            visibility: *visibility,
+            ty: *ty,
+            count: None,
+        })
+        .collect::<Vec<_>>();
+    device.create_bind_group_layout(&BindGroupLayoutDescriptor {
+        label: Some(name),
+        entries: &entries,
+    })
+}
+impl Pipelines {
+    pub fn new(device: &Device) -> Self {
+        use BindingType as B;
+        use ShaderStages as S;
+        let uniform = B::Buffer {
+            ty: BufferBindingType::Uniform,
+            has_dynamic_offset: false,
+            min_binding_size: None,
+        };
+        let texture = |sample_type, view_dimension| {
+            (
+                S::FRAGMENT,
+                B::Texture {
+                    sample_type,
+                    view_dimension,
+                    multisampled: false,
+                },
+            )
+        };
+        let float = texture(
+            TextureSampleType::Float { filterable: true },
+            TextureViewDimension::D2,
+        );
+        let sampler = (S::FRAGMENT, B::Sampler(SamplerBindingType::Filtering));
+        let frame = layout(
+            device,
+            "View and instance buffer",
+            &[
+                (S::VERTEX_FRAGMENT, uniform),
+                (
+                    S::VERTEX_FRAGMENT,
+                    B::Buffer {
+                        ty: BufferBindingType::Storage { read_only: true },
+                        has_dynamic_offset: false,
+                        min_binding_size: None,
+                    },
+                ),
+            ],
+        );
+        let materials = layout(
+            device,
+            "PBR maps",
+            &[
+                (S::FRAGMENT, uniform),
+                sampler,
+                float,
+                float,
+                float,
+                float,
+                float,
+            ],
+        );
+        let background = layout(
+            device,
+            "Opaque light, linear depth and glass exits",
+            &[float, float],
+        );
+        let gbuffer = layout(
+            device,
+            "Deferred inputs",
+            &[
+                float,
+                float,
+                float,
+                texture(TextureSampleType::Depth, TextureViewDimension::D2),
+                float,
+            ],
+        );
+        let mut inputs = vec![
+            texture(TextureSampleType::Depth, TextureViewDimension::D2Array),
+            (S::FRAGMENT, B::Sampler(SamplerBindingType::Comparison)),
+            float,
+            sampler,
+            float,
+            float,
+            float,
+            float,
+        ];
+        let capture_env = layout(device, "Reflection capture lighting", &inputs);
+        let cube = texture(
+            TextureSampleType::Float { filterable: true },
+            TextureViewDimension::Cube,
+        );
+        inputs.extend([
+            cube,
+            cube,
+            (S::FRAGMENT, B::Sampler(SamplerBindingType::NonFiltering)),
+            texture(
+                TextureSampleType::Float { filterable: true },
+                TextureViewDimension::D3,
+            ),
+        ]);
+        let env = layout(device, "Sun, atmosphere and reflections", &inputs);
+        let make = |name: &str,
+                    parts: &[&str],
+                    bindings: &[&BindGroupLayout],
+                    vs: &str,
+                    fs: Option<&str>,
+                    formats: &[TextureFormat],
+                    depth: Option<DepthMode>,
+                    blend: bool| {
+            let module = device.create_shader_module(ShaderModuleDescriptor {
+                label: Some(name),
+                source: ShaderSource::Wgsl(parts.concat().into()),
+            });
+            let pipeline_layout = device.create_pipeline_layout(&PipelineLayoutDescriptor {
+                label: Some(name),
+                bind_group_layouts: bindings,
+                push_constant_ranges: &[],
+            });
+            let targets = formats
+                .iter()
+                .map(|f| {
+                    Some(ColorTargetState {
+                        format: *f,
+                        blend: blend.then_some(BlendState::ALPHA_BLENDING),
+                        write_mask: if blend {
+                            ColorWrites::COLOR
+                        } else {
+                            ColorWrites::ALL
+                        },
+                    })
+                })
+                .collect::<Vec<_>>();
+            let vertices = [mesh_layout()];
+            device.create_render_pipeline(&RenderPipelineDescriptor {
+                label: Some(name),
+                layout: Some(&pipeline_layout),
+                vertex: VertexState {
+                    module: &module,
+                    entry_point: Some(vs),
+                    buffers: if vs == "fullscreen" { &[] } else { &vertices },
+                    compilation_options: Default::default(),
+                },
+                primitive: PrimitiveState::default(),
+                depth_stencil: depth.map(|mode| DepthStencilState {
+                    format: DEPTH,
+                    depth_write_enabled: !blend,
+                    depth_compare: mode.compare(),
+                    stencil: Default::default(),
+                    bias: if matches!(mode, DepthMode::Shadow) {
+                        DepthBiasState {
+                            constant: 1,
+                            slope_scale: 1.4,
+                            clamp: 0.,
+                        }
+                    } else {
+                        Default::default()
+                    },
+                }),
+                multisample: Default::default(),
+                fragment: fs.map(|entry| FragmentState {
+                    module: &module,
+                    entry_point: Some(entry),
+                    targets: &targets,
+                    compilation_options: Default::default(),
+                }),
+                multiview: None,
+                cache: None,
+            })
+        };
+        let shadow = make(
+            "Opaque depth",
+            &[COMMON, GEOMETRY],
+            &[&frame, &materials],
+            "shadow_vertex",
+            None,
+            &[],
+            Some(DepthMode::Shadow),
+            false,
+        );
+        let masked_shadow = make(
+            "Alpha-tested depth",
+            &[COMMON, GEOMETRY],
+            &[&frame, &materials],
+            "shadow_vertex",
+            Some("shadow_mask"),
+            &[],
+            Some(DepthMode::Shadow),
+            false,
+        );
+        let opaque = make(
+            "Material pass",
+            &[COMMON, GEOMETRY],
+            &[&frame, &materials],
+            "vertex",
+            Some("geometry"),
+            &[BASE, HDR, HDR, VELOCITY, COAT],
+            Some(DepthMode::Perspective),
+            false,
+        );
+        let masked = make(
+            "Alpha-tested material pass",
+            &[COMMON, GEOMETRY],
+            &[&frame, &materials],
+            "vertex",
+            Some("masked_geometry"),
+            &[BASE, HDR, HDR, VELOCITY, COAT],
+            Some(DepthMode::Perspective),
+            false,
+        );
+        let reflected_geometry = make(
+            "Reflection geometry",
+            &[COMMON, GEOMETRY, REFLECTED_GEOMETRY],
+            &[&frame, &materials],
+            "vertex",
+            Some("reflection_geometry"),
+            &[BASE, HDR, HDR, COAT],
+            Some(DepthMode::Perspective),
+            false,
+        );
+        let capture = make(
+            "Light the reflection face",
+            &[COMMON, LIGHT, DEFERRED, CAPTURE],
+            &[&frame, &gbuffer, &capture_env],
+            "fullscreen",
+            Some("capture_reflection"),
+            &[HDR, HDR],
+            None,
+            false,
+        );
+        let exits = make(
+            "Glass exit surfaces",
+            &[COMMON, GEOMETRY],
+            &[&frame, &materials],
+            "vertex",
+            Some("exit_surface"),
+            &[HDR],
+            None,
+            false,
+        );
+        let glass = make(
+            "Transmissive surfaces",
+            &[COMMON, GEOMETRY, LIGHT, REFLECTION, FORWARD],
+            &[&frame, &materials, &env, &background],
+            "vertex",
+            Some("glass"),
+            &[HDR, VELOCITY],
+            Some(DepthMode::Perspective),
+            false,
+        );
+        let transparent = make(
+            "Forward transparency",
+            &[COMMON, GEOMETRY, LIGHT, REFLECTION, FORWARD],
+            &[&frame, &materials, &env, &background],
+            "vertex",
+            Some("transparent"),
+            &[HDR],
+            Some(DepthMode::Perspective),
+            true,
+        );
+        let lighting = make(
+            "Deferred light",
+            &[COMMON, LIGHT, REFLECTION, DEFERRED],
+            &[&frame, &gbuffer, &env],
+            "fullscreen",
+            Some("light"),
+            &[HDR, HDR],
+            None,
+            false,
+        );
+        let sky = make(
+            "Atmosphere LUT",
+            &[COMMON, SKY],
+            &[&frame],
+            "fullscreen",
+            Some("atmosphere"),
+            &[HDR],
+            None,
+            false,
+        );
+        Self {
+            shadow,
+            masked_shadow,
+            opaque,
+            masked,
+            transparent,
+            glass,
+            exits,
+            background,
+            capture,
+            reflected_geometry,
+            capture_env,
+            lighting,
+            sky,
+            frame,
+            materials,
+            gbuffer,
+            env,
+        }
+    }
+}
+
+pub fn target(
+    device: &Device,
+    label: &str,
+    width: u32,
+    height: u32,
+    layers: u32,
+    format: TextureFormat,
+) -> Texture {
+    copyable_target(
+        device,
+        label,
+        width,
+        height,
+        layers,
+        format,
+        TextureUsages::empty(),
+    )
+}
+pub fn copyable_target(
+    device: &Device,
+    label: &str,
+    width: u32,
+    height: u32,
+    layers: u32,
+    format: TextureFormat,
+    copies: TextureUsages,
+) -> Texture {
+    device.create_texture(&TextureDescriptor {
+        label: Some(label),
+        size: Extent3d {
+            width,
+            height,
+            depth_or_array_layers: layers,
+        },
+        mip_level_count: 1,
+        sample_count: 1,
+        dimension: TextureDimension::D2,
+        format,
+        usage: TextureUsages::TEXTURE_BINDING | TextureUsages::RENDER_ATTACHMENT | copies,
+        view_formats: &[],
+    })
+}
+pub fn pass<'a>(
+    encoder: &'a mut CommandEncoder,
+    name: &str,
+    colors: &[&TextureView],
+    depth: Option<(&TextureView, DepthMode)>,
+    load: bool,
+) -> RenderPass<'a> {
+    let colors = colors
+        .iter()
+        .map(|v| {
+            Some(RenderPassColorAttachment {
+                view: v,
+                depth_slice: None,
+                resolve_target: None,
+                ops: Operations {
+                    load: if load {
+                        LoadOp::Load
+                    } else {
+                        LoadOp::Clear(Color::TRANSPARENT)
+                    },
+                    store: StoreOp::Store,
+                },
+            })
+        })
+        .collect::<Vec<_>>();
+    encoder.begin_render_pass(&RenderPassDescriptor {
+        label: Some(name),
+        color_attachments: &colors,
+        depth_stencil_attachment: depth.map(|(view, mode)| RenderPassDepthStencilAttachment {
+            view,
+            depth_ops: Some(Operations {
+                load: if load {
+                    LoadOp::Load
+                } else {
+                    LoadOp::Clear(mode.clear())
+                },
+                store: StoreOp::Store,
+            }),
+            stencil_ops: None,
+        }),
+        timestamp_writes: None,
+        occlusion_query_set: None,
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn validate_shaders() {
+        use naga::valid::{Capabilities, ValidationFlags, Validator};
+        for shader in [
+            [COMMON, GEOMETRY].concat(),
+            [COMMON, SKY].concat(),
+            [COMMON, LIGHT, REFLECTION, DEFERRED].concat(),
+            [COMMON, GEOMETRY, LIGHT, REFLECTION, FORWARD].concat(),
+            [COMMON, GEOMETRY, REFLECTED_GEOMETRY].concat(),
+            [COMMON, LIGHT, DEFERRED, CAPTURE].concat(),
+        ] {
+            let m = naga::front::wgsl::parse_str(&shader)
+                .unwrap_or_else(|e| panic!("{}", e.emit_to_string(&shader)));
+            Validator::new(ValidationFlags::all(), Capabilities::empty())
+                .validate(&m)
+                .unwrap_or_else(|e| panic!("{}", e.emit_to_string(&shader)));
+        }
+    }
+}

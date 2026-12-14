@@ -1,0 +1,20 @@
+{
+  "name": "luma-engine",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/bundle.mjs",
+    "watch": "node scripts/bundle.mjs --watch",
+    "check": "tsc -p ts",
+    "test": "npm run build && node --test ts/*.test.mjs",
+    "test:render": "node scripts/check-render.mjs",
+    "dev": "node scripts/dev.mjs",
+    "app": "node scripts/package-macos.mjs",
+    "web": "node scripts/dev.mjs web"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "three": "0.187.0",
+    "typescript": "5.9.3"
+  }
+}

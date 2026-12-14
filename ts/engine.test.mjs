@@ -1,0 +1,273 @@
+import assert from 'node:assert/strict'
+import { readFile } from 'node:fs/promises'
+import test from 'node:test'
+import { runInNewContext } from 'node:vm'
+import { transform } from 'esbuild'
+import { isGalleryFile, resource } from '../scripts/dev.mjs'
+
+const source = await readFile('ts/engine.ts', 'utf8')
+const { code } = await transform(source, { loader: 'ts', format: 'esm' })
+const { createScene } = await import('data:text/javascript,' + encodeURIComponent(code))
+
+test('generated game runs with no DOM or Node globals', async () => {
+  const start = runInNewContext(await readFile('dist/game.js', 'utf8'))
+  const frame = start('{}')
+  const packet = frame(0, 0, 0, 0, 0, 0)
+  assert.equal(Object.prototype.toString.call(packet), '[object Float32Array]')
+  assert.equal(packet[0], 0)
+  assert.doesNotThrow(() => JSON.parse(frame()))
+})
+
+test('each demo starts with a reset, survives reload and idles without per-object calls', async () => {
+  const start = runInNewContext(await readFile('dist/game.js', 'utf8'))
+  const scenes = new Set()
+  for (let slot = 0; slot < 12; slot++) {
+    const frame = start('{}', slot)
+    const packet = frame(0)
+    assert.equal(packet[0], 0)
+    scenes.add(packet.join(','))
+    assert.equal(frame(0).length, 0)
+    assert.deepEqual(start(frame(), slot)(0), packet)
+  }
+  assert.equal(scenes.size, 12)
+  assert.throws(() => start('{}', 12), /Invalid scene/)
+})
+
+test('glass workshop loads a GLB with transmissive volume materials', async () => {
+  const start = runInNewContext(await readFile('dist/game.js', 'utf8'))
+  const packet = start('{}', 10)(0)
+  const path = 'assets/atelier/still-life.glb'
+  const models = []
+  for (let i = 0; i < packet.length; i += 16 + packet[i + 15]) {
+    if (packet[i] === 5) models.push(Buffer.from(packet.subarray(i + 16, i + 16 + packet[i + 15])).toString())
+  }
+  assert.ok(models.includes(path))
+  const { type, body } = await resource('/' + path)
+  assert.equal(type, 'model/gltf-binary')
+  assert.equal(body.toString('ascii', 0, 4), 'glTF')
+  const gltf = JSON.parse(body.toString('utf8', 20, 20 + body.readUInt32LE(12)))
+  assert.ok(gltf.materials.some(({ extensions }) =>
+    extensions?.KHR_materials_transmission?.transmissionFactor > 0 &&
+    extensions?.KHR_materials_volume?.thicknessFactor > 0))
+})
+
+test('finished workshop binds varnish masks and normalized tints to actual meshes', async () => {
+  const { body } = await resource('/assets/atelier/still-life.glb')
+  const gltf = JSON.parse(body.toString('utf8', 20, 20 + body.readUInt32LE(12)))
+  const binary = 28 + body.readUInt32LE(12)
+  const layers = new Set()
+  let tinted = 0
+  for (const { material, attributes } of gltf.meshes[0].primitives) {
+    const coat = gltf.materials[material].extensions?.KHR_materials_clearcoat
+    if (coat) {
+      assert.ok(coat.clearcoatFactor > 0 && coat.clearcoatRoughnessFactor > 0)
+      assert.notEqual(attributes.TEXCOORD_0, undefined)
+      for (const layer of [coat.clearcoatTexture, coat.clearcoatRoughnessTexture]) {
+        const image = gltf.images[gltf.textures[layer.index].source]
+        const view = gltf.bufferViews[image.bufferView]
+        const at = binary + view.byteOffset
+        assert.ok(at + view.byteLength <= body.length)
+        assert.equal(body.toString('ascii', at + 1, at + 4), 'PNG')
+        layers.add(layer.index)
+      }
+    }
+    if (attributes.COLOR_0 !== undefined) {
+      const color = gltf.accessors[attributes.COLOR_0]
+      assert.equal(color.count, gltf.accessors[attributes.POSITION].count)
+      assert.equal(color.componentType, 5121)
+      assert.equal(color.type, 'VEC4')
+      assert.equal(color.normalized, true)
+      const view = gltf.bufferViews[color.bufferView]
+      const start = binary + view.byteOffset
+      const data = body.subarray(start, start + view.byteLength)
+      assert.equal(data.length, color.count * 4)
+      assert.ok(data.some((value, i) => i % 4 !== 3 && value < 255))
+      assert.ok(data.every((value, i) => i % 4 !== 3 || value === 255))
+      tinted++
+    }
+  }
+  assert.ok(layers.size >= 4 && tinted > 0)
+})
+
+test('workshop close-up changes only the camera', async () => {
+  const start = runInNewContext(await readFile('dist/game.js', 'utf8'))
+  const wide = start('{}', 10)(0)
+  const detail = start('{}', 11)(0)
+  for (let i = 0; i < wide.length; i += 16 + wide[i + 15]) {
+    if (wide[i] !== 6) continue
+    assert.equal(detail[i], 6)
+    assert.notDeepEqual(wide.slice(i + 2, i + 15), detail.slice(i + 2, i + 15))
+    wide.set(detail.slice(i + 2, i + 15), i + 2)
+  }
+  assert.deepEqual(wide, detail)
+})
+
+test('daylight and sunset keep camera and scenery fixed', async () => {
+  const start = runInNewContext(await readFile('dist/game.js', 'utf8'))
+  const day = start('{}', 7)(0)
+  const sunset = start('{}', 8)(0)
+  const sun = day.findIndex((op, i) => i % 16 === 0 && op === 4)
+  assert.ok(sun >= 0)
+  assert.notDeepEqual(day.slice(sun + 2, sun + 5), sunset.slice(sun + 2, sun + 5))
+  day.set(sunset.slice(sun + 2, sun + 5), sun + 2)
+  assert.deepEqual(day, sunset)
+})
+
+test('the two light studies change only the off-camera reflector RGB', async () => {
+  const start = runInNewContext(await readFile('dist/game.js', 'utf8'))
+  const warm = start('{}', 4)(0)
+  const cool = start('{}', 5)(0)
+  assert.equal(warm.length, cool.length)
+  const diff = Array.from(warm.keys()).filter(i => warm[i] !== cool[i])
+  assert.deepEqual(diff, [4 * 16 + 9, 4 * 16 + 10, 4 * 16 + 11])
+})
+
+test('initial batch, only changed transforms, removal and idle', () => {
+  let obj
+  const tick = createScene(scene => {
+    scene.ground()
+    scene.sun()
+    obj = scene.box({ size: [1, 2, 3], color: '#ff0000' })
+    scene.sphere({ size: 2 })
+  }, '{}')
+  const data = tick(0)
+  assert.equal(data.length, 80)
+  assert.deepEqual([data[0], data[16], data[32], data[48], data[64]], [0, 3, 4, 1, 2])
+  assert.deepEqual(Array.from(data.slice(57, 60)), [1, 0, 0])
+  obj.set({ position: [9, 8, 7] })
+  assert.deepEqual(Array.from(tick(0).slice(0, 8)), [7, obj.id, 9, 8, 7, 1, 2, 3])
+  obj.remove()
+  obj.remove()
+  assert.deepEqual(Array.from(tick(0).slice(0, 2)), [8, obj.id])
+  assert.throws(() => obj.set({ yaw: 0 }))
+  assert.equal(tick(0).length, 0)
+})
+
+test('coalesces writes and snapshots reusable position vectors', () => {
+  let box
+  const position = [1, 2, 3]
+  const tick = createScene(scene => {
+    box = scene.box({ position })
+    box.set({ yaw: 1 })
+  }, '{}')
+  assert.equal(tick(0).length, 32)
+  box.set({ position, yaw: 1 })
+  assert.equal(tick(0).length, 0)
+  position[0] = 4
+  box.set({ position })
+  box.set({ size: 5 })
+  box.set({ yaw: 2 })
+  const batch = tick(0)
+  assert.equal(batch.length, 16)
+  assert.deepEqual(Array.from(batch.slice(2, 9)), [4, 2, 3, 5, 5, 5, 2])
+})
+
+test('model path is UTF-8, next record starts after its last byte', () => {
+  const path = 'assets/ışıltı 2/çığ.glb'
+  const data = createScene(scene => {
+    scene.model(path)
+    scene.camera({ position: [1, 1, 1], fov: 60 })
+  }, '{}')(0)
+  const bytes = Buffer.from(path)
+  assert.equal(data[31], bytes.length)
+  assert.deepEqual(Array.from(data.slice(32, 32 + bytes.length)), Array.from(bytes))
+  assert.equal(data[32 + bytes.length], 6)
+  assert.equal(data[32 + bytes.length + 14], 60)
+})
+
+test('update gets input and restores explicit state from a JSON snapshot', () => {
+  function setup(scene) {
+    const obj = scene.box()
+    scene.onUpdate(({ dt, input }) => {
+      scene.state.yaw = (scene.state.yaw ?? 0) + dt * input.axis
+      obj.set({ yaw: scene.state.yaw })
+    })
+  }
+  const tick = createScene(setup, '{}')
+  tick(0.5, 0, 0, 0, 0, 1)
+  const next = createScene(setup, tick())
+  assert.equal(next(0.25, 0, 0, 0, 0, 1)[24], 0.75)
+})
+
+test('large scene crosses the bridge once and uses stable IDs', () => {
+  const tick = createScene(scene => {
+    const boxes = Array.from({ length: 10000 }, () => scene.box())
+    scene.onUpdate(({ time }) => {
+      for (const box of boxes) box.set({ yaw: time })
+    })
+  }, '{}')
+  assert.equal(tick(0, 0).length, 10001 * 16)
+  const batch = tick(0.1, 1)
+  assert.equal(batch.length, 10000 * 16)
+  assert.equal(batch.at(-15), 10000)
+  assert.equal(batch.at(-8), 1)
+})
+
+test('invalid parameters rejected before commands reach Rust', () => {
+  assert.throws(() => createScene(scene => scene.box({ color: '#FFF' }), '{}'))
+  assert.throws(() => createScene(scene => scene.sphere({ size: 0 }), '{}'))
+  assert.throws(() => createScene(scene => scene.model('assets/../scene.glb'), '{}'))
+  assert.throws(() => createScene(scene => scene.sun({ direction: [0, 0, 0] }), '{}'))
+  assert.throws(() => createScene(scene => scene.box({ yaw: Infinity }), '{}')(0))
+})
+
+test('development routes resolve only from the declared static roots', async () => {
+  assert.match((await resource('/')).type, /html/)
+  assert.match((await resource('/app.js')).type, /javascript/)
+  assert.match((await resource('/game.js?t=1')).type, /javascript/)
+  assert.match((await resource('/reference/three.html')).type, /html/)
+  assert.match((await resource('/three/three.module.js')).type, /javascript/)
+  assert.match((await resource('/assets/sample.glb')).type, /gltf-binary/)
+  await assert.rejects(resource('/assets/%2e%2e%2fCargo.toml'))
+  assert.match((await resource('/compare/')).type, /html/)
+  for (const id of ['metal', 'lantern', 'car', 'architecture', 'nature', 'studio', 'studio-blue', 'chrome']) {
+    assert.ok(isGalleryFile(`ssr/${id}.png`))
+    assert.ok(isGalleryFile(`static/${id}.png`))
+  }
+  for (const id of ['sky', 'sunset']) {
+    assert.ok(isGalleryFile(`${id}.png`))
+    assert.ok(isGalleryFile(`playwright/${id}.png`))
+    assert.ok(isGalleryFile(`static/${id}.png`))
+  }
+  for (const mode of ['simple', 'dof']) {
+    for (const id of ['metal', 'lantern', 'car', 'architecture', 'nature', 'studio', 'chrome', 'sky', 'hall', 'atelier']) {
+      assert.ok(isGalleryFile(`${mode}/${id}.png`))
+    }
+    for (const id of ['studio-blue', 'sunset', 'sky-later', 'web']) {
+      assert.ok(!isGalleryFile(`${mode}/${id}.png`))
+    }
+  }
+  for (const file of ['chrome.png', 'playwright/chrome.png', 'ssgi/chrome.png', 'sky-later.png', 'hall.png', 'playwright/hall.png']) {
+    assert.ok(isGalleryFile(file))
+  }
+  assert.ok(!isGalleryFile('before/hall.png'))
+  for (const id of ['metal', 'chrome', 'atelier-detail', 'atelier', 'car', 'architecture', 'hall', 'studio']) {
+    assert.ok(isGalleryFile(`light-before/${id}.png`))
+  }
+  await assert.rejects(resource('/compare/light-before/benchmark.txt'), /Invalid gallery path/)
+  await assert.rejects(resource('/compare/light-before/nature.png'), /Invalid gallery path/)
+  for (const mode of ['static', 'ssr', 'ssgi']) {
+    for (const id of ['hall', 'atelier', 'atelier-detail']) {
+      assert.ok(!isGalleryFile(`${mode}/${id}.png`))
+    }
+  }
+  for (const id of ['atelier', 'atelier-detail']) {
+    for (const prefix of ['', 'before/', 'playwright/']) {
+      assert.ok(isGalleryFile(`${prefix}${id}.png`))
+    }
+  }
+  for (const file of ['opaque/atelier.png', 'dof/atelier-detail.png']) {
+    assert.ok(isGalleryFile(file))
+  }
+  assert.ok(!isGalleryFile('simple/atelier-detail.png'))
+  assert.ok(!isGalleryFile('opaque/atelier-detail.png'))
+  await assert.rejects(resource('/compare/opaque/hall.png'), /Invalid gallery path/)
+  await assert.rejects(resource('/compare/static/sky-later.png'), /Invalid gallery path/)
+  await assert.rejects(resource('/compare/ssr/sky.png'), /Invalid gallery path/)
+  await assert.rejects(resource('/compare/before/chrome.png'), /Invalid gallery path/)
+  await assert.rejects(resource('/compare/ssr/benchmark.txt'), /Invalid gallery path/)
+  await assert.rejects(resource('/compare/Luma.app/Contents/MacOS/Luma'), /Invalid gallery path/)
+  await assert.rejects(resource('/compare/../Cargo.toml'))
+  await assert.rejects(resource('/Cargo.toml'))
+  await assert.rejects(resource('/reference/README.md'))
+})

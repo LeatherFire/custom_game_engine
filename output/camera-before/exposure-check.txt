@@ -1,0 +1,2 @@
+4 px highlight across 128 positions · target span 0.132145 EV · adapted span 0.029264 EV
+30/60 Hz max difference 0.000002 EV · dark → bright → dark 1.6500 → -1.6917 → 1.5999 EV · reset -1.7000 EV

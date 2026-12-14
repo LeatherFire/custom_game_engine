@@ -1,0 +1,605 @@
+//! macOS Metal host and deterministic, offscreen image capture.
+//! Browsers enter the library through wasm-bindgen instead.
+#[cfg(not(target_os = "macos"))]
+fn main() {
+    eprintln!("The native host requires macOS. Use npm run web for WebGPU.");
+}
+
+#[cfg(target_os = "macos")]
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    native::run()
+}
+
+#[cfg(target_os = "macos")]
+mod native {
+    use luma_engine::{Engine, script::Script};
+    use std::{
+        path::{Path, PathBuf},
+        sync::{Arc, mpsc},
+        time::Instant,
+    };
+    use winit::{
+        application::ApplicationHandler,
+        dpi::{PhysicalPosition, PhysicalSize},
+        event::{ElementState, MouseButton, MouseScrollDelta, WindowEvent},
+        event_loop::{ActiveEventLoop, EventLoop},
+        keyboard::{KeyCode, PhysicalKey},
+        window::{Window, WindowId},
+    };
+
+    type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
+    const USAGE: &str = "luma-engine [--scene main|car|architecture|nature|studio|studio-blue|chrome|sky|sunset|hall|atelier|atelier-detail] [--ssgi] [--ssr] [--static-sky] [--sky-time seconds] [--simple-fog] [--dof] [--no-glass] [--model] [--capture image.png] [--bench|--bench-sun]";
+    const TITLE: &str = "Luma · Metal";
+    const SCENES: [&str; 12] = [
+        "main",
+        "car",
+        "architecture",
+        "nature",
+        "studio",
+        "studio-blue",
+        "chrome",
+        "sky",
+        "sunset",
+        "hall",
+        "atelier",
+        "atelier-detail",
+    ];
+    const KEYS: [KeyCode; SCENES.len()] = [
+        KeyCode::Digit1,
+        KeyCode::Digit2,
+        KeyCode::Digit3,
+        KeyCode::Digit4,
+        KeyCode::Digit5,
+        KeyCode::Digit6,
+        KeyCode::Digit7,
+        KeyCode::Digit8,
+        KeyCode::Digit9,
+        KeyCode::Digit0,
+        KeyCode::KeyT,
+        KeyCode::KeyY,
+    ];
+
+    #[derive(Default)]
+    struct Options {
+        ssgi: bool,
+        ssr: bool,
+        static_sky: bool,
+        sky_time: f32,
+        simple_fog: bool,
+        dof: bool,
+        no_glass: bool,
+        model: bool,
+        scene: u8,
+        capture: Option<PathBuf>,
+        bench: bool,
+        moving_sun: bool,
+    }
+
+    impl Options {
+        fn apply(&self, engine: &mut Engine) {
+            engine.set_probe_gi(!self.ssgi);
+            engine.set_local_reflections(!self.ssr);
+            engine.set_dynamic_sky(!self.static_sky);
+            engine.set_sky_time(self.sky_time);
+            engine.set_volumetric_fog(!self.simple_fog);
+            engine.set_depth_of_field(self.dof);
+            engine.set_transmission(!self.no_glass);
+            if self.model {
+                engine.set_model(true);
+            }
+        }
+    }
+
+    pub fn run() -> Result<()> {
+        let mut options = Options::default();
+        let mut args = std::env::args_os().skip(1);
+        while let Some(arg) = args.next() {
+            match arg.to_str() {
+                Some("--scene") => {
+                    let name = args.next().ok_or(USAGE)?;
+                    options.scene = SCENES.iter().position(|&s| name == s).ok_or(USAGE)? as u8;
+                }
+                Some("--ssr") => options.ssr = true,
+                Some("--ssgi") => options.ssgi = true,
+                Some("--static-sky") => options.static_sky = true,
+                Some("--simple-fog") => options.simple_fog = true,
+                Some("--dof") => options.dof = true,
+                Some("--no-glass") => options.no_glass = true,
+                Some("--sky-time") => {
+                    options.sky_time = args
+                        .next()
+                        .and_then(|value| value.to_str()?.parse::<f32>().ok())
+                        .filter(|t| t.is_finite() && *t >= 0.)
+                        .ok_or(
+                            "Expected a finite, nonnegative number of seconds after --sky-time",
+                        )?;
+                }
+                Some("--model") => options.model = true,
+                Some("--bench") => options.bench = true,
+                Some("--bench-sun") => {
+                    options.moving_sun = true;
+                    options.bench = true;
+                }
+                Some("--capture") => {
+                    let path = PathBuf::from(args.next().ok_or(USAGE)?);
+                    if path
+                        .extension()
+                        .is_none_or(|ext| !ext.eq_ignore_ascii_case("png"))
+                    {
+                        return Err("Expected a .png path after --capture".into());
+                    }
+                    options.capture = Some(std::path::absolute(path)?);
+                }
+                Some("--help" | "-h") => {
+                    println!("{USAGE}");
+                    return Ok(());
+                }
+                _ => return Err(format!("Unknown argument {arg:?}. Usage: {USAGE}").into()),
+            }
+        }
+        // Finder starts applications outside the source tree. Only a packaged
+        // executable should resolve relative asset paths from its own bundle.
+        let exe = std::env::current_exe()?;
+        if let Some(dir) = exe.parent()
+            && dir.ends_with("Contents/MacOS")
+            && let Some(contents) = dir.parent()
+        {
+            std::env::set_current_dir(contents.join("Resources"))?;
+        }
+        if options.moving_sun && options.model {
+            return Err("--bench-sun needs a TypeScript scene, not the built-in model".into());
+        }
+        if options.capture.is_some() || options.bench {
+            return headless(options);
+        }
+        let mut app = App {
+            options,
+            state: None,
+            error: None,
+        };
+        EventLoop::new()?.run_app(&mut app)?;
+        app.error.map_or(Ok(()), Err)
+    }
+
+    fn instance() -> wgpu::Instance {
+        wgpu::Instance::new(&wgpu::InstanceDescriptor {
+            backends: wgpu::Backends::METAL,
+            ..Default::default()
+        })
+    }
+
+    struct App {
+        options: Options,
+        state: Option<Live>,
+        error: Option<Box<dyn std::error::Error>>,
+    }
+
+    impl ApplicationHandler for App {
+        fn resumed(&mut self, events: &ActiveEventLoop) {
+            if self.state.is_some() {
+                return;
+            }
+            match Live::new(events, &self.options) {
+                Ok(state) => self.state = Some(state),
+                Err(error) => {
+                    self.error = Some(error);
+                    events.exit();
+                }
+            }
+        }
+
+        fn window_event(&mut self, events: &ActiveEventLoop, _: WindowId, event: WindowEvent) {
+            let Some(live) = self.state.as_mut() else {
+                return;
+            };
+            match event {
+                WindowEvent::CloseRequested => events.exit(),
+                WindowEvent::Resized(size) => live.resize(size),
+                WindowEvent::Occluded(hidden) => {
+                    live.hidden = hidden;
+                    if !hidden {
+                        live.window.request_redraw()
+                    }
+                }
+                WindowEvent::Focused(false) => live.input = Input::default(),
+                WindowEvent::KeyboardInput { event, .. } => {
+                    let down = event.state.is_pressed();
+                    if let PhysicalKey::Code(code) = event.physical_key {
+                        match code {
+                            KeyCode::Escape if down => events.exit(),
+                            KeyCode::KeyF if down && !event.repeat => {
+                                live.engine
+                                    .set_volumetric_fog(!live.engine.volumetric_fog());
+                                live.update_title(None);
+                            }
+                            KeyCode::KeyB if down && !event.repeat => {
+                                live.engine
+                                    .set_depth_of_field(!live.engine.depth_of_field());
+                                live.update_title(None);
+                            }
+                            KeyCode::KeyV if down && !event.repeat => {
+                                live.engine.set_transmission(!live.engine.transmission());
+                                live.update_title(None);
+                            }
+                            KeyCode::KeyC if down && !event.repeat => {
+                                live.engine.set_dynamic_sky(!live.engine.dynamic_sky());
+                                live.update_title(None);
+                            }
+                            KeyCode::KeyR if down && !event.repeat => {
+                                live.engine
+                                    .set_local_reflections(!live.engine.local_reflections());
+                                live.update_title(None);
+                            }
+                            KeyCode::KeyG if down && !event.repeat => {
+                                live.engine.set_probe_gi(!live.engine.probe_gi());
+                                live.update_title(None);
+                            }
+                            KeyCode::KeyM if down && !event.repeat => live.engine.toggle_model(),
+                            key if down && !event.repeat && KEYS.contains(&key) => {
+                                if let Some(slot) = KEYS.iter().position(|&k| k == key) {
+                                    match Script::with_scene(slot as u8) {
+                                        Ok(script) => {
+                                            live.script = script;
+                                            live.engine.set_model(false);
+                                            live.input = Input::default();
+                                            live.start = Instant::now();
+                                        }
+                                        Err(message) => eprintln!("Kept previous scene: {message}"),
+                                    }
+                                }
+                            }
+                            KeyCode::ArrowLeft => live.input.left = down,
+                            KeyCode::ArrowRight => live.input.right = down,
+                            _ => {}
+                        }
+                    }
+                }
+                WindowEvent::MouseInput {
+                    button: MouseButton::Left,
+                    state,
+                    ..
+                } => {
+                    live.input.dragging = state == ElementState::Pressed;
+                }
+                WindowEvent::CursorLeft { .. } => live.input.cursor = None,
+                WindowEvent::CursorMoved { position, .. } => {
+                    if let Some(old) = live.input.cursor.replace(position)
+                        && live.input.dragging
+                    {
+                        live.input.dx += (position.x - old.x) as f32;
+                        live.input.dy += (position.y - old.y) as f32;
+                    }
+                }
+                WindowEvent::MouseWheel { delta, .. } => {
+                    live.input.zoom -= match delta {
+                        MouseScrollDelta::LineDelta(_, y) => y * 90.,
+                        MouseScrollDelta::PixelDelta(p) => p.y as f32,
+                    };
+                }
+                WindowEvent::RedrawRequested if live.drawable && !live.hidden => {
+                    if let Err(error) = live.draw() {
+                        self.error = Some(error);
+                        events.exit();
+                    } else {
+                        live.window.request_redraw();
+                    }
+                }
+                _ => {}
+            }
+        }
+    }
+
+    #[derive(Default)]
+    struct Input {
+        cursor: Option<PhysicalPosition<f64>>,
+        dragging: bool,
+        left: bool,
+        right: bool,
+        dx: f32,
+        dy: f32,
+        zoom: f32,
+    }
+
+    impl Input {
+        fn take(&mut self, dt: f32) -> [f32; 4] {
+            let axis = self.right as i8 - self.left as i8;
+            let input = [self.dx, self.dy, self.zoom, f32::from(axis) * dt];
+            (self.dx, self.dy, self.zoom) = (0., 0., 0.);
+            input
+        }
+    }
+
+    struct Live {
+        window: Arc<Window>,
+        surface: wgpu::Surface<'static>,
+        engine: Engine,
+        script: Script,
+        input: Input,
+        drawable: bool,
+        hidden: bool,
+        start: Instant,
+        previous: Instant,
+        stats_start: Instant,
+        frames: u32,
+        script_error: Option<String>,
+    }
+
+    impl Live {
+        fn new(events: &ActiveEventLoop, options: &Options) -> Result<Self> {
+            let script = Script::with_scene(options.scene)?;
+            let attrs = Window::default_attributes()
+                .with_title(TITLE)
+                .with_inner_size(PhysicalSize::new(1440, 900));
+            let window = Arc::new(events.create_window(attrs)?);
+            let instance = instance();
+            let surface = instance.create_surface(window.clone())?;
+            let size = window.inner_size();
+            let mut engine = pollster::block_on(Engine::new(
+                &instance,
+                Some(&surface),
+                size.width.max(1),
+                size.height.max(1),
+            ))?;
+            options.apply(&mut engine);
+            let start = Instant::now();
+            window.request_redraw();
+            let live = Self {
+                window,
+                surface,
+                engine,
+                script,
+                input: Input::default(),
+                drawable: size.width > 0 && size.height > 0,
+                hidden: false,
+                start,
+                previous: start,
+                stats_start: start,
+                frames: 0,
+                script_error: None,
+            };
+            live.update_title(None);
+            Ok(live)
+        }
+
+        fn resize(&mut self, size: PhysicalSize<u32>) {
+            self.drawable = size.width > 0 && size.height > 0;
+            if self.drawable {
+                self.engine
+                    .configure(&self.surface, size.width, size.height);
+                self.window.request_redraw();
+            }
+        }
+
+        fn update_title(&self, fps: Option<f32>) {
+            let width = f64::from(self.window.inner_size().width) / self.window.scale_factor();
+            let scenes = if width >= 1400. {
+                "1 Küp  2 Otomobil  3 Avlu  4 Orman  5/6 Işık  7 Krom  8 Gökyüzü  9 Gün batımı  0 Işık galerisi  T Cam atölyesi  Y Yakın plan  M Fener"
+            } else if width >= 1080. {
+                "1–7 Sahneler  8 Gökyüzü  9 Gün batımı  0 Işık galerisi  T Cam atölyesi  Y Yakın plan  M Fener"
+            } else {
+                "1–9  0 Galeri  T Atölye  Y Yakın  M Fener"
+            };
+            let mode = if self.engine.probe_gi() {
+                "Hibrit GI"
+            } else {
+                "SSGI"
+            };
+            let specular = if self.engine.local_reflections() {
+                "Yerel"
+            } else {
+                "SSR"
+            };
+            let sky = if self.engine.dynamic_sky() {
+                "Bulutlar"
+            } else {
+                "Panorama"
+            };
+            let fog = if self.engine.volumetric_fog() {
+                "Hacimsel sis"
+            } else {
+                "Basit sis"
+            };
+            let lens = if self.engine.depth_of_field() {
+                "Sığ odak"
+            } else {
+                "Tam netlik"
+            };
+            let glass = if self.engine.transmission() {
+                "Saydam cam"
+            } else {
+                "Opak cam"
+            };
+            let rate = fps.map(|v| format!(" · {v:.1} FPS")).unwrap_or_default();
+            self.window.set_title(&format!(
+                "{TITLE}  |  {scenes}  |  V {glass}  F {fog}  B {lens}  G {mode}  R {specular}  C {sky}{rate}"
+            ));
+        }
+
+        fn draw(&mut self) -> Result<()> {
+            let frame = match self.surface.get_current_texture() {
+                Ok(frame) => frame,
+                Err(wgpu::SurfaceError::Outdated | wgpu::SurfaceError::Lost) => {
+                    self.resize(self.window.inner_size());
+                    return Ok(());
+                }
+                Err(wgpu::SurfaceError::Timeout) => return Ok(()),
+                Err(e) => return Err(e.into()),
+            };
+            let now = Instant::now();
+            let dt = (now - self.previous).as_secs_f32().min(0.1);
+            self.previous = now;
+            let input = self.input.take(dt);
+            let packet = match self
+                .script
+                .frame(dt, (now - self.start).as_secs_f32(), input)
+            {
+                Ok(packet) => {
+                    self.script_error = None;
+                    packet
+                }
+                Err(message) => {
+                    // Keep presenting the last valid scene so a saved script can recover.
+                    if self.script_error.as_ref() != Some(&message) {
+                        eprintln!("Game error: {message}");
+                        self.script_error = Some(message);
+                    }
+                    Vec::new()
+                }
+            };
+            let view = frame.texture.create_view(&Default::default());
+            self.engine.render(&view, &packet, input, dt)?;
+            self.window.pre_present_notify();
+            frame.present();
+            self.frames += 1;
+            let elapsed = self.stats_start.elapsed().as_secs_f32();
+            if elapsed >= 1. {
+                let fps = self.frames as f32 / elapsed;
+                self.update_title(Some(fps));
+                self.frames = 0;
+                self.stats_start = Instant::now();
+            }
+            Ok(())
+        }
+    }
+
+    fn headless(options: Options) -> Result<()> {
+        const DT: f32 = 1. / 60.;
+        const WARMUP: usize = 32;
+        const SAMPLES: usize = 180;
+        let mut script = Script::with_scene(options.scene)?;
+        let size = wgpu::Extent3d {
+            width: 1920,
+            height: 1080,
+            depth_or_array_layers: 1,
+        };
+        let mut engine =
+            pollster::block_on(Engine::new(&instance(), None, size.width, size.height))?;
+        options.apply(&mut engine);
+        let output = engine.device.create_texture(&wgpu::TextureDescriptor {
+            label: Some("Offscreen RGBA"),
+            size,
+            dimension: wgpu::TextureDimension::D2,
+            format: engine.format,
+            mip_level_count: 1,
+            sample_count: 1,
+            view_formats: &[],
+            usage: wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::COPY_SRC,
+        });
+        let view = output.create_view(&Default::default());
+        for i in 0..WARMUP {
+            let packet = script.frame(DT, i as f32 * DT, [0.; 4])?;
+            engine.render(&view, &packet, [0.; 4], DT)?;
+        }
+        engine.device.poll(wgpu::PollType::Wait)?;
+        if let Some(path) = &options.capture {
+            save_png(&engine, &output, path)?;
+            println!("Saved 1920×1080 to {}", path.display());
+        }
+        if options.bench {
+            // Complete one orbit at a fixed simulation rate. Wait after every frame
+            // to measure serialized CPU + GPU latency without a display refresh cap.
+            let input = [0., 0., 0., std::f32::consts::TAU / SAMPLES as f32];
+            let mut samples = [0_f64; SAMPLES];
+            for (i, ms) in samples.iter_mut().enumerate() {
+                let start = Instant::now();
+                let mut packet = script.frame(DT, (WARMUP + i) as f32 * DT, input)?;
+                // A separate stress test, keeping the regular capture and
+                // orbit identical while forcing real light and shadow updates.
+                if options.moving_sun {
+                    let angle = -0.66 + 0.8 * (i + 1) as f32 / SAMPLES as f32;
+                    let mut sun = [0.; 16];
+                    sun[0] = 4.;
+                    sun[2..5].copy_from_slice(&[angle.sin(), 0.72, angle.cos()]);
+                    sun[14] = 1.;
+                    packet.extend_from_slice(&sun);
+                }
+                engine.render(&view, &packet, input, DT)?;
+                engine.device.poll(wgpu::PollType::Wait)?;
+                *ms = start.elapsed().as_secs_f64() * 1000.;
+            }
+            samples.sort_unstable_by(f64::total_cmp);
+            let mean = samples.iter().sum::<f64>() / SAMPLES as f64;
+            let p95 = samples[(95 * SAMPLES).div_ceil(100) - 1];
+            let scene = if options.model {
+                "lantern"
+            } else {
+                SCENES[options.scene as usize]
+            };
+            let specular = if options.ssr { "SSR" } else { "Local + SSR" };
+            let mode = if options.ssgi { "SSGI" } else { "DDGI + SSGI" };
+            let sky = if options.static_sky {
+                "static sky"
+            } else {
+                "dynamic sky"
+            };
+            let light = if options.moving_sun {
+                "moving sun"
+            } else {
+                "scene sun"
+            };
+            let fog = if options.simple_fog {
+                "simple fog"
+            } else {
+                "volumetric fog"
+            };
+            let lens = if options.dof { "DoF on" } else { "DoF off" };
+            let glass = if options.no_glass {
+                "transmission off"
+            } else {
+                "transmission on"
+            };
+            println!(
+                "Metal 1920×1080 · {scene} · {mode} · {specular} · {sky} · {light} · {fog} · {lens} · {glass} · {SAMPLES} frames · CPU + GPU (serialized)"
+            );
+            println!(
+                "mean {mean:.2} ms · p95 {p95:.2} ms · {:.1} FPS",
+                1000. / mean
+            );
+        }
+        Ok(())
+    }
+
+    fn save_png(engine: &Engine, output: &wgpu::Texture, path: &Path) -> Result<()> {
+        let extent = output.size();
+        let stride = extent.width * 4;
+        // At 1920 pixels, RGBA8 rows already satisfy WebGPU's alignment.
+        assert!(stride.is_multiple_of(wgpu::COPY_BYTES_PER_ROW_ALIGNMENT));
+        let staging = engine.device.create_buffer(&wgpu::BufferDescriptor {
+            label: Some("PNG readback"),
+            size: u64::from(stride) * u64::from(extent.height),
+            usage: wgpu::BufferUsages::MAP_READ | wgpu::BufferUsages::COPY_DST,
+            mapped_at_creation: false,
+        });
+        let mut encoder = engine.device.create_command_encoder(&Default::default());
+        encoder.copy_texture_to_buffer(
+            output.as_image_copy(),
+            wgpu::TexelCopyBufferInfo {
+                buffer: &staging,
+                layout: wgpu::TexelCopyBufferLayout {
+                    offset: 0,
+                    bytes_per_row: Some(stride),
+                    rows_per_image: None,
+                },
+            },
+            extent,
+        );
+        engine.queue.submit([encoder.finish()]);
+        let (tx, rx) = mpsc::channel();
+        let slice = staging.slice(..);
+        slice.map_async(wgpu::MapMode::Read, move |result| {
+            let _ = tx.send(result);
+        });
+        engine.device.poll(wgpu::PollType::Wait)?;
+        rx.recv()??;
+        image::save_buffer_with_format(
+            path,
+            &slice.get_mapped_range(),
+            extent.width,
+            extent.height,
+            image::ColorType::Rgba8,
+            image::ImageFormat::Png,
+        )?;
+        staging.unmap();
+        Ok(())
+    }
+}

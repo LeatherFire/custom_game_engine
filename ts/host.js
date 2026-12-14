@@ -1,0 +1,62 @@
+// Load the same IIFE that JavaScriptCore evaluates, in an isolated module scope.
+const gameUrl = new URL('game.js', import.meta.url)
+let previousSource
+let pending
+
+async function fetchGame() {
+  const response = await fetch(gameUrl, { cache: 'no-store' })
+  if (!response.ok) throw new Error(`Fetching game.js failed (${response.status})`)
+  const source = await response.text()
+  if (source === previousSource) return
+  previousSource = source
+  const code = new Blob([source, '\nexport default __game.default'], { type: 'text/javascript' })
+  const url = URL.createObjectURL(code)
+  try {
+    pending = (await import(url)).default
+  } finally {
+    URL.revokeObjectURL(url)
+  }
+}
+
+await fetchGame()
+let factory = pending
+let slot = 0
+let current = factory('{}', slot)
+pending = undefined
+
+globalThis.selectScene = index => {
+  const next = factory('{}', index)
+  current = next
+  slot = index
+}
+
+globalThis.engineFrame = (dt, time, x, y, z, w) => {
+  if (pending) {
+    try {
+      const next = pending(current(), slot)
+      const packet = next(dt, time, x, y, z, w)
+      if (!(packet instanceof Float32Array)) throw new Error('Invalid command buffer')
+      current = next
+      factory = pending
+      return packet
+    } catch (error) {
+      console.error('Kept previous game', error)
+    } finally {
+      pending = undefined
+    }
+  }
+  return current(dt, time, x, y, z, w)
+}
+
+if (['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)) {
+  async function watch() {
+    try {
+      if (!document.hidden) await fetchGame()
+    } catch (error) {
+      console.warn('Waiting for game.js', error)
+    } finally {
+      setTimeout(watch, 400)
+    }
+  }
+  setTimeout(watch, 400)
+}

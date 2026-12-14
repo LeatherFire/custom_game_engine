@@ -1,0 +1,2 @@
+Slats /255 · registered RMS change 32.513 · spatial RMS contrast 41.068
+Card /255 · excess red behind edge 0.259 · red contrast 188.099
