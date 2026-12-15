@@ -32,7 +32,7 @@ mod native {
     };
 
     type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
-    const USAGE: &str = "luma-engine [--scene main|car|architecture|nature|studio|studio-blue|chrome|sky|sunset|hall|atelier|atelier-detail|ridge|lake|river|sea|ocean|valley] [--ssgi] [--ssr] [--static-sky] [--sky-time seconds] [--no-wind] [--no-water] [--no-lod] [--no-static-lod] [--no-static-build] [--no-impostors] [--no-occlusion] [--simple-fog] [--dof] [--no-glass] [--model] [--capture image.png] [--bench|--bench-frames|--bench-sun|--bench-load|--bench-load-detail] [--profile|--profile-detail]";
+    const USAGE: &str = "luma-engine [--scene main|car|architecture|nature|studio|studio-blue|chrome|sky|sunset|hall|atelier|atelier-detail|ridge|lake|river|sea|ocean|valley] [--ssgi] [--ssr] [--static-sky] [--sky-time seconds] [--no-wind] [--no-water] [--no-lod] [--no-static-lod] [--no-stream] [--no-static-build] [--no-impostors] [--no-occlusion] [--simple-fog] [--dof] [--no-glass] [--model] [--capture image.png] [--bench|--bench-frames|--bench-sun|--bench-load|--bench-load-detail] [--profile|--profile-detail]";
     const TITLE: &str = "Luma · Metal";
     pub(crate) const SCENES: [&str; 18] = [
         "main",
@@ -85,6 +85,7 @@ mod native {
         no_water: bool,
         no_lod: bool,
         no_static_lod: bool,
+        no_stream: bool,
         no_static_build: bool,
         no_impostors: bool,
         no_occlusion: bool,
@@ -113,6 +114,7 @@ mod native {
             engine.set_wind(!self.no_wind);
             engine.set_water(!self.no_water);
             engine.set_vegetation_lod(!self.no_lod);
+            engine.set_streaming(!self.no_stream);
             engine.set_static_lod(!self.no_lod && !self.no_static_lod);
             engine.set_static_build(!self.no_static_build);
             engine.set_tree_impostors(!self.no_impostors);
@@ -149,6 +151,7 @@ mod native {
                 Some("--no-wind") => options.no_wind = true,
                 Some("--no-water") => options.no_water = true,
                 Some("--no-lod") => options.no_lod = true,
+                Some("--no-stream") => options.no_stream = true,
                 Some("--no-static-lod") => options.no_static_lod = true,
                 Some("--no-static-build") => options.no_static_build = true,
                 Some("--no-impostors") => options.no_impostors = true,
@@ -918,6 +921,23 @@ mod native {
             );
             if scene == "valley" {
                 let [triangles, before, draws] = terrain_work;
+                let [
+                    held,
+                    pending,
+                    near,
+                    missing,
+                    requests,
+                    loaded,
+                    evicted,
+                    failed,
+                    bytes,
+                    gpu,
+                    _,
+                    peak,
+                ] = engine.stream_stats();
+                println!(
+                    "Valley · {held} resident · {pending}/{peak} pending/peak · {missing}/{near} missing/near · {requests} requests · {loaded} loaded · {evicted} evicted · {failed} failed · {bytes} bytes read · {gpu} GPU bytes"
+                );
                 println!(
                     "Terrain · {SAMPLES}-frame totals · {triangles} triangles · {before} before culling · {draws} draws"
                 );

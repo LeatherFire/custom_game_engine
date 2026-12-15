@@ -16,6 +16,9 @@ use wgpu::{
 
 #[derive(Default)]
 pub struct Assets {
+    pub full_valley: bool,
+    pub valley_active: bool,
+    valley_bytes: u32,
     pub skip_static_lod: bool,
     pub meshes: HashMap<Shape, Vec<Geometry>>,
     failures: std::collections::HashSet<Shape>,
@@ -26,6 +29,7 @@ pub struct Assets {
 }
 
 pub struct Geometry {
+    pub regions: Option<Box<crate::stream::Regions>>,
     pub lake: Option<Box<glam::Mat4>>,
     pub sea: Option<std::sync::Arc<crate::renderer::sea::Domain>>,
     pub river: Option<Box<crate::renderer::river::River>>,
@@ -70,19 +74,89 @@ fn relative(model: &str, uri: &str) -> Option<String> {
     let path = path.to_str()?;
     valid(path).then(|| path.to_owned())
 }
+#[cfg(not(target_arch = "wasm32"))]
+fn read_file(path: &str) -> std::io::Result<Vec<u8>> {
+    #[cfg(target_os = "macos")]
+    let _file = crate::load::span(|r, d| {
+        r.read += d;
+        r.files += 1;
+    });
+    std::fs::read(path)
+}
 impl Assets {
+    pub fn unload_valley(&mut self) {
+        let shape = Shape::Model(crate::stream::SOURCE.into());
+        self.meshes.remove(&shape);
+        self.failures.remove(&shape);
+        self.valley_active = false;
+        self.valley_bytes = 0;
+        #[cfg(target_arch = "wasm32")]
+        {
+            self.files.remove(crate::stream::BASE);
+            self.files.remove(crate::stream::SOURCE);
+        }
+    }
+    pub fn stream_stats(&self) -> [u32; 12] {
+        let Some(ground) = self
+            .meshes
+            .get(&Shape::Model(crate::stream::SOURCE.into()))
+            .and_then(|m| m.first())
+        else {
+            return [0; 12];
+        };
+        let mut stats = ground
+            .regions
+            .as_deref()
+            .map_or([0; 12], crate::stream::Regions::stats);
+        stats[8] = stats[8].saturating_add(self.valley_bytes);
+        stats[9] += (ground.vertex.storage.size() + ground.index.size()) as u32;
+        stats
+    }
+    #[cfg(target_arch = "wasm32")]
+    pub fn regions(&mut self) -> Option<&mut crate::stream::Regions> {
+        self.meshes
+            .get_mut(&Shape::Model(crate::stream::SOURCE.into()))?
+            .first_mut()?
+            .regions
+            .as_deref_mut()
+    }
+    fn valley(&mut self) -> Result<Option<Vec<Mesh>>, String> {
+        use crate::stream::{BASE, SOURCE};
+        if !self.full_valley {
+            #[cfg(not(target_arch = "wasm32"))]
+            let base = read_file(BASE).unwrap_or_default();
+            #[cfg(target_arch = "wasm32")]
+            let Some(base) = self.files.get_mut(BASE) else {
+                if !self.requests.iter().any(|s| s == BASE) {
+                    self.requests.push(BASE.into());
+                }
+                return Ok(None);
+            };
+            #[cfg(target_arch = "wasm32")]
+            let base = std::mem::take(base);
+            self.valley_bytes = self.valley_bytes.saturating_add(base.len() as u32);
+            if let Ok(meshes) = crate::stream::decode(&base) {
+                #[cfg(target_arch = "wasm32")]
+                self.files.remove(BASE);
+                return Ok(Some(meshes));
+            }
+        }
+        let result = self.read(SOURCE)?;
+        #[cfg(target_arch = "wasm32")]
+        if result.is_some() {
+            self.files.remove(SOURCE);
+            self.files.remove(BASE);
+        }
+        Ok(result)
+    }
+
     #[cfg(not(target_arch = "wasm32"))]
     fn read(&mut self, name: &str) -> Result<Option<Vec<Mesh>>, String> {
-        let read = |path: &str| {
-            #[cfg(target_os = "macos")]
-            let _file = crate::load::span(|r, d| {
-                r.read += d;
-                r.files += 1;
-            });
-            std::fs::read(path)
-        };
-        let bytes = read(name).map_err(|e| format!("{name}: {e}"))?;
-        mesh::load(&bytes, |uri| read(&relative(name, uri)?).ok()).map(Some)
+        let bytes = read_file(name).map_err(|e| format!("{name}: {e}"))?;
+        if name == crate::stream::SOURCE {
+            self.valley_bytes += bytes.len() as u32;
+        }
+        mesh::load(&bytes, |uri| read_file(&relative(name, uri)?).ok()).map(Some)
     }
 
     #[cfg(target_arch = "wasm32")]
@@ -95,6 +169,9 @@ impl Assets {
             return Ok(None);
         }
         let doc = &self.files[name];
+        if name == crate::stream::SOURCE {
+            self.valley_bytes += doc.len() as u32;
+        }
         let scene = gltf::Gltf::from_slice(doc).map_err(|e| e.to_string())?;
         let buffers = scene.buffers().filter_map(|b| match b.source() {
             gltf::buffer::Source::Uri(s) => Some(s),
@@ -187,7 +264,12 @@ impl Assets {
                 if !valid(path) {
                     return Err(format!("Use a model inside assets/: {path}"));
                 }
-                let Some(mut meshes) = self.read(path)? else {
+                let source = if path == crate::stream::SOURCE {
+                    self.valley()
+                } else {
+                    self.read(path)
+                };
+                let Some(mut meshes) = source? else {
                     return Ok(false);
                 };
                 if *shape == Shape::Lantern {
@@ -351,18 +433,25 @@ fn upload(
     if let (Some(ranges), Some(levels)) = (&mut tree_ranges, &lod) {
         ranges.add_levels(&mesh.vertices, &mesh.indices, levels);
     }
-    let vertex = crate::vertices::Streams::upload(device, &mesh.vertices);
-    let (index, index_format) = if let Some(compact) = compact_indices(&mesh.indices) {
-        (
-            buffer(BufferUsages::INDEX, bytemuck::cast_slice(&compact)),
-            IndexFormat::Uint16,
-        )
-    } else {
-        (
-            buffer(BufferUsages::INDEX, bytemuck::cast_slice(&mesh.indices)),
-            IndexFormat::Uint32,
-        )
-    };
+    let (regions, vertex, index, index_format) =
+        if let Some(hashes) = mesh.terrain.as_ref().and_then(|t| t.pages) {
+            let (regions, vertex, index) = crate::stream::Regions::upload(device, &mesh, hashes);
+            (Some(regions), vertex, index, IndexFormat::Uint16)
+        } else {
+            let vertex = crate::vertices::Streams::upload(device, &mesh.vertices);
+            let (index, index_format) = if let Some(compact) = compact_indices(&mesh.indices) {
+                (
+                    buffer(BufferUsages::INDEX, bytemuck::cast_slice(&compact)),
+                    IndexFormat::Uint16,
+                )
+            } else {
+                (
+                    buffer(BufferUsages::INDEX, bytemuck::cast_slice(&mesh.indices)),
+                    IndexFormat::Uint32,
+                )
+            };
+            (None, vertex, index, index_format)
+        };
     let thin_foliage = thin_foliage(&mesh.material);
     let texture_only = texture_only_leaf(&mesh);
     let m = mesh.material;
@@ -556,6 +645,7 @@ fn upload(
         ],
     );
     Ok(Geometry {
+        regions,
         lake: mesh.lake,
         sea: mesh.sea,
         river: mesh

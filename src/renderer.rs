@@ -176,6 +176,30 @@ fn draw(render: &mut RenderPass, batches: &[Batch], projections: u32) {
 }
 
 fn draw_inputs(render: &mut RenderPass, batches: &[Batch], projections: u32, inputs: Inputs) {
+    draw_batches(render, batches, projections, inputs, None);
+}
+fn draw_surface(
+    render: &mut RenderPass,
+    batches: &[Batch],
+    projections: u32,
+    pipelines: (&RenderPipeline, &RenderPipeline),
+) {
+    render.set_pipeline(pipelines.0);
+    draw_batches(
+        render,
+        batches,
+        projections,
+        Inputs::Surface,
+        Some(pipelines),
+    );
+}
+fn draw_batches(
+    render: &mut RenderPass,
+    batches: &[Batch],
+    projections: u32,
+    inputs: Inputs,
+    pipelines: Option<(&RenderPipeline, &RenderPipeline)>,
+) {
     for group in batches.chunk_by(|a, b| std::ptr::eq(a.mesh, b.mesh)) {
         let mesh = group[0].mesh;
         if inputs != Inputs::Position {
@@ -185,6 +209,20 @@ fn draw_inputs(render: &mut RenderPass, batches: &[Batch], projections: u32, inp
                 &mesh.material
             };
             render.set_bind_group(1, group, &[]);
+        }
+        if let Some(regions) = &mesh.regions {
+            debug_assert!(pipelines.is_some() || inputs == Inputs::Position);
+            for batch in group {
+                let instances = &batch.instances;
+                regions.draw(
+                    render,
+                    mesh,
+                    batch.indices.clone(),
+                    (instances.start * projections)..(instances.end * projections),
+                    pipelines,
+                );
+            }
+            continue;
         }
         mesh.vertex.bind(render, inputs);
         render.set_index_buffer(mesh.index.slice(..), mesh.index_format);
@@ -616,7 +654,11 @@ impl Renderer {
         let mut lake_object = None;
         let mut river_object = None;
         let mut seabed = None;
+        let mut valley = None;
         for (_, o) in scene.world.query_mut::<&Object>() {
+            if matches!(&o.shape,Shape::Model(p) if p==crate::stream::SOURCE) {
+                valley = Some((&o.shape, o.transform));
+            }
             reset |= assets.prepare(&o.shape, device, queue, &self.pipes, self.strict_assets)?;
             if let Some(mesh) = assets.meshes.get(&o.shape).and_then(|g| g.first()) {
                 if (mesh.lake.is_some() || mesh.river.is_some() || mesh.sea.is_some())
@@ -658,6 +700,22 @@ impl Renderer {
                     score = value;
                     center = pos;
                 }
+            }
+        }
+        let leaving_valley = valley.is_none() && assets.valley_active;
+        if let Some((shape, model)) = valley {
+            assets.valley_active = true;
+            if let Some(regions) = assets
+                .meshes
+                .get_mut(shape)
+                .and_then(|m| m.first_mut())
+                .and_then(|m| m.regions.as_mut())
+            {
+                regions.advance(
+                    device,
+                    model.inverse().transform_point3(scene.camera.eye),
+                    dt,
+                );
             }
         }
         let river = river_object.and_then(|(shape, model)| {
@@ -1153,7 +1211,10 @@ impl Renderer {
                             for indices in tiles.ranges(vp * model, model, water) {
                                 if i == 0 {
                                     self.terrain_work[0] += (indices.len() / 3) as u64;
-                                    self.terrain_work[2] += 1;
+                                    self.terrain_work[2] += mesh
+                                        .regions
+                                        .as_ref()
+                                        .map_or(1, |s| s.draws(indices.clone()));
                                 }
                                 list.push(Batch {
                                     mesh,
@@ -1410,7 +1471,6 @@ impl Renderer {
         }
         if mirrored.is_some() {
             self.lake_work[3] = u64::from(sw) * u64::from(sh);
-            self.lake_work[4] = lists[LAKE].len() as u64;
             for b in &lists[LAKE] {
                 let n = b.instances.len() as u64;
                 let count = (b.indices.len() / 3) as u64 * n;
@@ -1418,7 +1478,13 @@ impl Renderer {
                 if b.mesh.plant.is_some() {
                     self.lake_work[1] += count;
                 }
-                self.lake_work[5] += n;
+                let draws = b
+                    .mesh
+                    .regions
+                    .as_deref()
+                    .map_or(1, |r| r.draws(b.indices.clone()));
+                self.lake_work[4] += draws;
+                self.lake_work[5] += n * draws;
             }
         }
         // Count after batching. Mirror culling can trim the original
@@ -1578,7 +1644,12 @@ impl Renderer {
                         &views[0].1,
                         receipt.as_ref(),
                     );
-                    draw(&mut rp, batches, 3);
+                    draw_surface(
+                        &mut rp,
+                        batches,
+                        3,
+                        self.probes.capture_pipelines(receipt.is_some()),
+                    );
                     drop(rp);
                     if let Some(readback) = &receipt {
                         readback.copy(&mut encoder);
@@ -1619,9 +1690,17 @@ impl Renderer {
                         timings
                             .render_if(Stage::ReflectionCache, !lists[FIRST_FACE + i].is_empty()),
                     );
-                    rp.set_pipeline(&self.pipes.reflected_geometry);
+
                     rp.set_bind_group(0, &view.1, &[]);
-                    draw(&mut rp, &lists[FIRST_FACE + i], 1);
+                    draw_surface(
+                        &mut rp,
+                        &lists[FIRST_FACE + i],
+                        1,
+                        (
+                            &self.pipes.reflected_geometry,
+                            &self.pipes.terrain_reflected_geometry,
+                        ),
+                    );
                 }
                 let mut rp = pass(
                     &mut encoder,
@@ -1669,16 +1748,22 @@ impl Renderer {
                 // Keep draw order across program changes for exact depth ties.
                 let kind = |b: &Batch| (b.mesh.double_sided, b.mesh.leaf_mask.is_some());
                 for group in lists[LAKE].chunk_by(|a, b| kind(a) == kind(b)) {
-                    rp.set_pipeline(match kind(&group[0]) {
-                        (false, _) => &self.pipes.lake_single,
-                        (true, true) => &self.pipes.lake_leaf,
-                        (true, false) => &self.pipes.lake_surface,
-                    });
-                    draw(&mut rp, group, 1);
+                    let pipes = match kind(&group[0]) {
+                        (false, _) => (&self.pipes.lake_single, &self.pipes.terrain_lake_single),
+                        (true, true) => (&self.pipes.lake_leaf, &self.pipes.terrain_lake_surface),
+                        (true, false) => {
+                            (&self.pipes.lake_surface, &self.pipes.terrain_lake_surface)
+                        }
+                    };
+                    draw_surface(&mut rp, group, 1, pipes);
                 }
             } else {
-                rp.set_pipeline(&self.pipes.lake_geometry);
-                draw(&mut rp, &lists[LAKE], 1);
+                draw_surface(
+                    &mut rp,
+                    &lists[LAKE],
+                    1,
+                    (&self.pipes.lake_geometry, &self.pipes.terrain_lake_geometry),
+                );
             }
             drop(rp);
             let mut rp = pass(
@@ -1727,9 +1812,14 @@ impl Renderer {
                     )
                 },
             );
-            rp.set_pipeline(&self.pipes.opaque);
+
             rp.set_bind_group(0, &views[0].1, &[]);
-            draw(&mut rp, &opaque[..solids], 1);
+            draw_surface(
+                &mut rp,
+                &opaque[..solids],
+                1,
+                (&self.pipes.opaque, &self.pipes.terrain_opaque),
+            );
             if detail && solids < opaque.len() {
                 drop(rp);
                 rp = pass(
@@ -1895,6 +1985,29 @@ impl Renderer {
         }
         self.frame = self.frame.wrapping_add(1);
         self.prev = camera;
+        if leaving_valley {
+            assets.unload_valley();
+        }
+        if leaving_valley || scene.models_changed {
+            scene.models_changed = false;
+            // Keep shared plant and rock meshes only if the new scene still needs them.
+            let used: std::collections::HashSet<_> = scene
+                .world
+                .query_mut::<&Object>()
+                .into_iter()
+                .map(|(_, o)| &o.shape)
+                .collect();
+            assets.meshes.retain(|shape, _| {
+                !matches!(shape, Shape::Model(path) if path.starts_with("assets/nature/"))
+                    || used.contains(shape)
+            });
+            #[cfg(target_arch = "wasm32")]
+            assets.files.retain(|path, _| {
+                !path.starts_with("assets/nature/")
+                    || !path.ends_with(".glb")
+                    || used.contains(&Shape::Model(path.clone()))
+            });
+        }
         scene.reset = false;
         scene.dirty = false;
         Ok(())

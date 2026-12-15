@@ -1,0 +1,27 @@
+✔ vadi tabanı ve 64 bölge özgün GLB ile güncel (216.566916ms)
+✔ 513 × 513 taban konumları ve renkleri korur, UV hatası yarım adımla sınırlıdır (30.856292ms)
+ℹ En büyük UV farkı · f64 0.00006103515625 · f32 0.00006103515625
+✔ 65 × 65 sayfalarda UV, renk, normal ve teğet ile ortak kenarlar birebir aynı (52.8275ms)
+ℹ İki sayfada ortak 7084 kenar noktası · dört sayfada ortak 49 köşe
+ℹ pass 55
+ℹ fail 0
+test stream::io::tests::only_requested_regions_can_complete_and_each_result_uses_one_slot ... ok
+test stream::policy::tests::distance_uses_nearest_edge_and_holds_across_boundary_jitter ... ok
+test stream::policy::tests::prediction_changes_direction_immediately_and_resets_after_jump ... ok
+test stream::policy::tests::prefetch_and_recent_regions_are_bounded_even_when_turning ... ok
+test stream::grid::tests::stale_or_damaged_data_never_replaces_the_surface ... ok
+test stream::grid::tests::all_index_template_offsets_preserve_order ... ok
+test stream::grid::tests::compact_grid_and_all_resident_pages_reconstruct_the_source ... ok
+test result: ok. 118 passed; 0 failed; 19 ignored; 0 measured; 0 filtered out; finished in 0.30s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 119 passed; 0 failed; 19 ignored; 0 measured; 0 filtered out; finished in 0.45s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+17 × 1080p · camera + 3 sun cascades identical · 20650923 mirror depth samples identical · 19 pages resident, then 0 · river reused stone buffer
+16 × 1080p · Camera and all three sun cascades identical · 19555200 mirror depth samples identical · 4196352 terrain triangles skipped
+test result: ok. 19 passed; 0 failed; 0 ignored; 0 measured; 118 filtered out; finished in 23.62s
+output/Luma Editor.app: valid on disk
+output/Luma Editor.app: satisfies its Designated Requirement
+output/Luma.app: valid on disk
+output/Luma.app: satisfies its Designated Requirement
+base_bytes 4221824 all_bytes 12875136
+tiles 256 vertices 263169 triangles 524288 shared_by_2 14940 shared_by_4 225 max_boundary_error_m 0 shared_binary_sha256 8a6fe639b203fd020bf5686fa422b36767e56ac04e6ff09f77dafc829587349a

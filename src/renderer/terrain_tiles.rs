@@ -10,6 +10,7 @@ struct Bounds {
 }
 
 pub(crate) struct Tiles {
+    pub(crate) pages: Option<crate::stream::Hashes>,
     stride: u32,
     bounds: Box<[Bounds]>,
 }
@@ -52,6 +53,7 @@ impl Tiles {
             });
         }
         Ok(Box::new(Self {
+            pages: None,
             stride,
             bounds: bounds.into_boxed_slice(),
         }))

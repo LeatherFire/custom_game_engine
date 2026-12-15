@@ -48,6 +48,8 @@ pub struct Probes {
     pub distances: TextureView,
     raster: RenderPipeline,
     record: RenderPipeline,
+    terrain_raster: RenderPipeline,
+    terrain_record: RenderPipeline,
     samples: samples::Samples,
     relight: ComputePipeline,
     raster_bindings: BindGroup,
@@ -296,7 +298,7 @@ impl Probes {
                 bind_group_layouts: groups,
                 push_constant_ranges: &[],
             });
-            device.create_render_pipeline(&RenderPipelineDescriptor {
+            let mut desc = RenderPipelineDescriptor {
                 label: Some(entry),
                 layout: Some(&pipeline_layout),
                 vertex: VertexState {
@@ -316,16 +318,21 @@ impl Probes {
                 }),
                 multiview: None,
                 cache: None,
-            })
+            };
+            let standard = device.create_render_pipeline(&desc);
+            desc.vertex.buffers = crate::vertices::Inputs::terrain_layouts();
+            (standard, device.create_render_pipeline(&desc))
         };
         let groups = [&pipes.frame, &pipes.materials, &layout, &samples.layout];
-        let raster = make_raster("cache_surface", &groups[..3]);
-        let record = make_raster("record_surface", &groups);
+        let (raster, terrain_raster) = make_raster("cache_surface", &groups[..3]);
+        let (record, terrain_record) = make_raster("record_surface", &groups);
         Self {
             irradiance,
             distances,
             raster,
             record,
+            terrain_raster,
+            terrain_record,
             raster_bindings,
             samples,
             relight,
@@ -377,6 +384,14 @@ impl Probes {
         self.samples.record(device, triangles)
     }
 
+    pub fn capture_pipelines(&self, recording: bool) -> (&RenderPipeline, &RenderPipeline) {
+        if recording {
+            (&self.record, &self.terrain_record)
+        } else {
+            (&self.raster, &self.terrain_raster)
+        }
+    }
+
     pub fn capture<'a>(
         &'a self,
         encoder: &'a mut CommandEncoder,
@@ -393,11 +408,9 @@ impl Probes {
             false,
             timestamp_writes,
         );
+        rp.set_pipeline(self.capture_pipelines(recording.is_some()).0);
         if let Some(list) = recording {
-            rp.set_pipeline(&self.record);
             rp.set_bind_group(3, &list.group, &[]);
-        } else {
-            rp.set_pipeline(&self.raster);
         }
         rp.set_bind_group(0, frame, &[]);
         rp.set_bind_group(2, &self.raster_bindings, &[]);

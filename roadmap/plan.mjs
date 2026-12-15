@@ -104,11 +104,11 @@ export const groups = [
   ] },
   { id: 'WORLD', scope: 'future', title: 'Büyük sahne ve açık dünya', items: [
     done('B01', 'Genel sahne LOD’u', 'B onaylandı. Vadi taşları ve otomobilde yakın ve dönüş derinliği eşleşti. 16 uzak görünümde en büyük siluet farkı bir piksel. Beş ayrıntı düzeyinde 340 taşın teması korundu. M3 Pro 1080p turunda kameraya %3,12 daha az taş üçgeni gönderildi. Çizim çağrıları arttı. Metal ve WebGPU sürelerinde güvenilir hız kazancı görülmedi.', 'roadmap/WORLD.md output/static-lod/README.md output/static-lod/valley-lod.png output/static-lod/valley-full.png output/static-lod/car-lod.png output/static-lod/car-full.png output/static-lod/shore-webgpu.png output/static-lod/car-near-webgpu.png output/static-lod/summary.tsv output/static-lod/levels.txt output/static-lod/static.tsv output/static-lod/load.tsv output/static-lod/web-load.tsv output/static-lod/depth.txt output/static-lod/edges.tsv output/static-lod/contact.tsv output/static-lod/car-summary.tsv output/static-lod/valley-summary.tsv src/lod/rigid.rs src/lod.rs src/renderer/shadow_test.rs scripts/check-static.mjs scripts/check-static-contact.mjs scripts/valley-bench.mjs', ['A02']),
+    done('B02', 'Bölgesel yükleme ve boşaltma', 'B onaylandı. Vadinin yükseklikleri sabit kalıyor. 64 bölgenin yüzey ayrıntısı önden geliyor. Metal ve WebGPU’da platform başına 708 karede yakın alan hazırdı. İki turda 16,66 MB okundu. Arazi tamponlarının tepe boyutu %18,5 azaldı. Gecikme deneyinde 68 kare tabana dayandı. M3 Pro uzun turu 36,9 FPS. 60 FPS açık.', 'roadmap/WORLD.md output/streaming/README.md output/streaming/valley.png output/streaming/summary.tsv output/streaming/memory.tsv output/streaming/comparisons.tsv output/streaming/fault.tsv output/streaming/checks.txt src/stream.rs scripts/check-stream.mjs', ['B01']),
     {
-      ...next('B02', 'Bölgesel yükleme ve boşaltma', 'Sabit yakın alanı, uzak manzarayı koruyarak önden yüklemeyi ve çok katmanlı dünya akışını roadmap/WORLD.md üzerinden karşılaştır. B önerisini sun ve kullanıcının kararını bekle.', ['B01'], 'decision'),
+      ...next('B03', 'Uzak koordinatlarda kararlılık', 'Yalnızca mesafe sınırını ölçme, kameraya yakın bir başlangıç kullanma ve dünyayı bağımsız hücrelere ayırma seçeneklerini roadmap/WORLD.md üzerinden karşılaştır. B önerisini sun ve kullanıcının kararını bekle.', ['B02'], 'decision'),
       files: ['roadmap/WORLD.md'],
     },
-    idea('B03', 'Uzak koordinatlarda kararlılık', 'Kamera başlangıçtan uzaklaştığında nesne, arazi ve gölge hassasiyetini ölç.', ['B02']),
   ] },
   { id: 'PHYS', scope: 'future', title: 'Fizik', items: [
     idea('R01', 'Fizik altyapısı seçimi', 'Mevcut motorlar ve kendi çözümümüzü lisans, maliyet ve iki platform açısından karşılaştır. Seçim için onay al.'),
@@ -134,4 +134,4 @@ export const goals = [
   { title: 'Bir glTF modeli aynı kalite hattında', needs: ['M01','M02','M03'], note: 'Değiştirilmemiş fener örneği. Statik glTF alt kümesi sınandı.' },
   { title: 'M1 MacBook’ta 1080p ve 60 FPS', needs: ['D06','D07'], note: 'M3 Pro ölçümü ayrı tutulur. Yoğun ormanda M1 için 60 FPS sözü vermek erken.' },
 ]
-export const priority = ['B02']
+export const priority = ['B03']

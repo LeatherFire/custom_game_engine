@@ -3,6 +3,7 @@
 import {mkdirSync,writeFileSync} from 'node:fs'
 import {fileURLToPath} from 'node:url'
 import {field, ease, valleySeed, tileCells, xs, zs} from '../game/valley-field.ts'
+import {indices,writeValley} from './valley-stream.mjs'
 import {u32,rgbPng} from './land-image.mjs'
 
 const {sin,cos,max,min,abs,hypot,PI} = Math
@@ -77,19 +78,6 @@ export function attributes({ys,noise},i,j) {
   return {position:[x,y,z],normal,tangent,uv,color:[...color,255]}
 }
 
-export function indices() {
-  const result=new Uint32Array((xs.length-1)*(zs.length-1)*6)
-  let cursor=0
-  for (let j=0;j<zs.length-1;j+=tileCells) for(let i=0;i<stride-1;i+=tileCells) {
-    for(let v=j;v<j+tileCells;v++) for(let u=i;u<i+tileCells;u++) {
-      const a=v*stride+u,c=a+stride
-      result.set([a,c,a+1,a+1,c,c+1],cursor)
-      cursor+=6
-    }
-  }
-  return result
-}
-
 export function bake(seed) {
   const surface=grid(seed)
   const positions=new Float32Array(count*3), normals=new Float32Array(count*3)
@@ -157,6 +145,7 @@ if(process.argv[1]===fileURLToPath(import.meta.url)) {
   mkdirSync('.tools/valley',{recursive:true})
   writeFileSync('.tools/valley/single.glb',pack(triangles))
   writeFileSync('assets/nature/valley.glb',tiled)
+  writeValley(tiled)
   console.log('seed',valleySeed,'vertices',count,'triangles',triangles,'tiles',triangles/tileTriangles,
     'bytes',tiled.length,'build_ms',build.toFixed(2))
 }

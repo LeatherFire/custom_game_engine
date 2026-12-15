@@ -6,7 +6,7 @@ Luma bir çalışma adı. Rust ve wgpu ile yazılan motor, aynı TypeScript oyun
 
 ## Kaldığımız yerden devam
 
-[Native sahne paneli](#luma-editor), [Orman Gölü](#orman-gölü), [Orman Nehri](#orman-nehri), [Ege Koyu](#ege-koyu) ve [Açık Okyanus](#açık-okyanus) hazır. [Dört su sahnesini karşılaştır](output/water/index.html) veya [ölçümleri incele](output/water/README.md). [Dağ Vadisi](#dağ-vadisi) ve [kıyı yerleşimi](output/contact/README.md) hazır. [Sabit model LOD’u](output/static-lod/README.md) ilk iki modelde ölçüldü. Sıradaki karar [bölgesel yükleme](roadmap/WORLD.md). Tarayıcı oyun hedefi olarak kalacak. UE5 ve M1 doğrulamalarını daha sonra ele alacağız.
+[Native sahne paneli](#luma-editor), [Orman Gölü](#orman-gölü), [Orman Nehri](#orman-nehri), [Ege Koyu](#ege-koyu) ve [Açık Okyanus](#açık-okyanus) hazır. [Dört su sahnesini karşılaştır](output/water/index.html) veya [ölçümleri incele](output/water/README.md). [Dağ Vadisi](#dağ-vadisi) ve [kıyı yerleşimi](output/contact/README.md) hazır. [Sabit model LOD’u](output/static-lod/README.md) ilk iki modelde ölçüldü. [Bölgesel yükleme](output/streaming/README.md) vadide çalışıyor. Sıradaki karar [uzak koordinatlarda kararlılık](roadmap/WORLD.md). Tarayıcı oyun hedefi olarak kalacak. UE5 ve M1 doğrulamalarını daha sonra ele alacağız.
 
 [İş ağacını](roadmap/index.html) yerel klasörde tarayıcıyla açın. Her işin kabul koşuluna, ön koşullarına ve varsa kanıtlarına gidebilirsiniz. **Yeni sohbette devam** düğmesi, o anki sıraya göre bir metin hazırlar. Aynı klasörde `npm run roadmap:next` de çalışır. GitHub üzerinden [yazılı planı](ROADMAP.md) okuyabilirsiniz.
 
@@ -82,7 +82,9 @@ Sürükleyerek veya sağ ve sol ok tuşlarıyla kamerayı döndürün. Tekerlekl
 
 Uzaklaştığınızda motor uygun opak taşları otomatik sadeleştirir. Yaklaşınca özgün model geri gelir. **L** hem bitki hem sabit model LOD’unu değiştirir. Yalnızca sabit modelleri karşılaştırmak için Mac’te `--no-static-lod` kullanın veya [web’de tam taş geometrisini](http://127.0.0.1:5173/?scene=valley&staticLod=off) açın. [Vadi ve otomobil karşılaştırması](output/static-lod/README.md) ilk yükleme maliyetini de içerir.
 
-[Üretici](game/valley-field.ts) ve [sahne](game/valley.ts) aynı araziyi örnekler. Tohumu veya yükseklik hesabını değiştirirseniz Node 25 ile `node scripts/valley-land.mjs`, `node scripts/gravel.mjs` ve `node scripts/check-valley-grid.mjs` çalıştırıp modeli yeniden yükleyin.
+Arazi her mesafede aynı yükseklikleri kullanır. Kamera hareket ettikçe motor, yaklaşacağınız bölgelerin yüzey ayrıntılarını önceden getirir. Bir dosya gecikirse manzara görünür kalır. [İki turluk ölçüm ve görüntüler](output/streaming/README.md) yükleme, bellek ve kare sürelerini gösterir. Özgün tek GLB’yi açmak için Mac’te `--no-stream` kullanın veya [tarayıcıda tam modeli](http://127.0.0.1:5173/?scene=valley&stream=off) açın.
+
+[Üretici](game/valley-field.ts) ve [sahne](game/valley.ts) aynı araziyi örnekler. Tohumu veya yükseklik hesabını değiştirirseniz Node 25 ile `node scripts/valley-land.mjs`, `node scripts/gravel.mjs` ve `node scripts/check-valley-grid.mjs` çalıştırıp modeli yeniden yükleyin. İlk komut GLB ile birlikte `assets/nature/valley/` altındaki 65 dosyayı yeniler. İkisini birlikte dağıtın.
 
 ## Açık Okyanus
 
@@ -427,6 +429,8 @@ npm run test:platform -- --scene ocean
 npm run test:platform -- --scene valley
 npm run test:platform -- --scene valley --bank
 node scripts/check-static.mjs
+node scripts/valley-stream.mjs --check
+node scripts/check-stream.mjs .tools/b02/run-$(date +%s)
 npm run test:contact
 cargo run --release --locked --example ocean_check -- .tools/ocean/shots
 cargo test --locked --all-targets

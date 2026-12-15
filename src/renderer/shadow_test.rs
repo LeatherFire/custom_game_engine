@@ -1060,3 +1060,63 @@ fn static_lod_preserves_near_depth_and_counts_edges() -> Result<(), Box<dyn std:
     }
     Ok(())
 }
+
+#[test]
+#[ignore = "requires Metal and npm run build"]
+fn streaming_keeps_camera_sun_mirror_and_releases_pages() -> Result<(), Box<dyn std::error::Error>>
+{
+    let dt = 1. / 60.;
+    let valley = Script::with_scene(17)?.frame(dt, 0., [0.; 4])?;
+    let (mut full, a) = sized_target(1920, 1080)?;
+    let (mut stream, b) = sized_target(1920, 1080)?;
+    full.set_streaming(false);
+    let mut reflected = 0;
+    let mut previous = 0;
+    let mut partial = false;
+    for tick in 0u32..=16 {
+        let camera = valley_camera(tick.saturating_sub(1));
+        let packet = if tick == 0 {
+            valley.as_slice()
+        } else {
+            camera.as_slice()
+        };
+        full.render(&a, packet, [0.; 4], dt)?;
+        full.device.poll(PollType::Wait)?;
+        stream.render(&b, packet, [0.; 4], dt)?;
+        let depth = |e: &Engine| read_depth(e, e.renderer.depth.texture(), 0);
+        assert!(
+            depth(&full)? == depth(&stream)?,
+            "Camera depth at tick {tick}"
+        );
+        reflected += check_valley_views(&full, &stream, tick)?;
+        assert_eq!(&full.terrain_work()[..2], &stream.terrain_work()[..2]);
+        let stats = stream.stream_stats();
+        if tick == 0 {
+            assert_eq!(stats[0], 0);
+            assert!(stats[3] > 0 && stats[1] > 0);
+        }
+        assert!(stats[1] <= 6 && stats[0] <= 40 && stats[5] - previous <= 2);
+        assert_eq!(stats[7], 0);
+        previous = stats[5];
+        partial |= stats[0] > 0 && stats[3] > 0;
+    }
+    assert!(reflected > 0 && partial);
+    let stats = stream.stream_stats();
+    assert!(stats[0] > 0 && stats[2] > 0 && stats[3] == 0);
+    let stone = crate::scene::Shape::Model("assets/nature/stone.glb".into());
+    let vertex = stream.assets.meshes[&stone][0].vertex.storage.clone();
+    let river = Script::with_scene(14)?.frame(dt, 0., [0.; 4])?;
+    stream.render(&b, &river, [0.; 4], dt)?;
+    stream.device.poll(PollType::Wait)?;
+    assert_eq!(stream.stream_stats(), [0; 12]);
+    assert_eq!(stream.assets.meshes[&stone][0].vertex.storage, vertex);
+    let main = Script::with_scene(0)?.frame(dt, 0., [0.; 4])?;
+    stream.render(&b, &main, [0.; 4], dt)?;
+    stream.device.poll(PollType::Wait)?;
+    assert!(!stream.assets.meshes.contains_key(&stone));
+    println!(
+        "17 × 1080p · camera + 3 sun cascades identical · {reflected} mirror depth samples identical · {} pages resident, then 0 · river reused stone buffer",
+        stats[0]
+    );
+    Ok(())
+}

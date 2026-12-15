@@ -562,7 +562,6 @@ fn material(
 
 /// Load a static glTF/GLB scene. The caller resolves sidecar URIs relative to its asset root.
 /// Group primitives sharing a material so textures are decoded and uploaded only once.
-#[cfg(any(not(target_arch = "wasm32"), test))]
 pub fn load(bytes: &[u8], external: impl Fn(&str) -> Option<Vec<u8>>) -> Result<Vec<Mesh>, String> {
     load_document(
         gltf::Gltf::from_slice(bytes).map_err(|e| e.to_string())?,

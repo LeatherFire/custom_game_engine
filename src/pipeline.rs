@@ -82,6 +82,7 @@ pub struct Pipelines {
     pub shadow: RenderPipeline,
     pub masked_shadow: RenderPipeline,
     pub opaque: RenderPipeline,
+    pub terrain_opaque: RenderPipeline,
     pub masked: RenderPipeline,
     pub leaf: RenderPipeline,
     pub leaf_shadow: RenderPipeline,
@@ -99,6 +100,10 @@ pub struct Pipelines {
     pub lake_geometry: RenderPipeline,
     pub lake_surface: RenderPipeline,
     pub lake_single: RenderPipeline,
+    pub terrain_reflected_geometry: RenderPipeline,
+    pub terrain_lake_geometry: RenderPipeline,
+    pub terrain_lake_surface: RenderPipeline,
+    pub terrain_lake_single: RenderPipeline,
     pub lake_leaf: RenderPipeline,
     pub lake_light: RenderPipeline,
     pub lake: RenderPipeline,
@@ -263,14 +268,15 @@ impl Pipelines {
             ),
         ]);
         let env = layout(device, "Sun, atmosphere and reflections", &inputs);
-        let make = |name: &str,
-                    parts: &[&str],
-                    bindings: &[&BindGroupLayout],
-                    vs: &str,
-                    fs: Option<&str>,
-                    formats: &[TextureFormat],
-                    depth: Option<DepthMode>,
-                    blend: bool| {
+        let build = |name: &str,
+                     parts: &[&str],
+                     bindings: &[&BindGroupLayout],
+                     vs: &str,
+                     fs: Option<&str>,
+                     formats: &[TextureFormat],
+                     depth: Option<DepthMode>,
+                     blend: bool,
+                     terrain: bool| {
             let module = device.create_shader_module(ShaderModuleDescriptor {
                 label: Some(name),
                 source: ShaderSource::Wgsl(parts.concat().into()),
@@ -304,7 +310,7 @@ impl Pipelines {
                 "shadow_vertex" | "leaf_shadow_vertex" | "river_vertex" => Inputs::Mask.layouts(),
                 _ => Inputs::Surface.layouts(),
             };
-            device.create_render_pipeline(&RenderPipelineDescriptor {
+            let mut desc = RenderPipelineDescriptor {
                 label: Some(name),
                 layout: Some(&pipeline_layout),
                 vertex: VertexState {
@@ -343,7 +349,23 @@ impl Pipelines {
                 }),
                 multiview: None,
                 cache: None,
-            })
+            };
+            let standard = device.create_render_pipeline(&desc);
+            let packed = terrain.then(|| {
+                desc.vertex.buffers = Inputs::terrain_layouts();
+                device.create_render_pipeline(&desc)
+            });
+            (standard, packed)
+        };
+        let make = |name: &str,
+                    parts: &[&str],
+                    bindings: &[&BindGroupLayout],
+                    vs: &str,
+                    fs: Option<&str>,
+                    formats: &[TextureFormat],
+                    depth,
+                    blend| {
+            build(name, parts, bindings, vs, fs, formats, depth, blend, false).0
         };
         let shadow = make(
             "Opaque depth",
@@ -379,8 +401,8 @@ impl Pipelines {
             "leaf_shadow_vertex",
             "leaf_shadow_mask",
         );
-        let surface = |name, fs| {
-            make(
+        let surface = |name, fs, terrain| {
+            build(
                 name,
                 &[COMMON, GEOMETRY],
                 &[&frame, &materials],
@@ -389,11 +411,12 @@ impl Pipelines {
                 &[BASE, HDR, HDR, VELOCITY, COAT],
                 Some(DepthMode::Perspective),
                 false,
+                terrain,
             )
         };
-        let opaque = surface("Material pass", "geometry");
-        let masked = surface("Alpha-tested material pass", "masked_geometry");
-        let leaf = surface("Leaf material pass", "leaf_geometry");
+        let (opaque, terrain_opaque) = surface("Material pass", "geometry", true);
+        let masked = surface("Alpha-tested material pass", "masked_geometry", false).0;
+        let leaf = surface("Leaf material pass", "leaf_geometry", false).0;
         let tree_pass =
             |label, group: &BindGroupLayout, vs, fs, formats: &[TextureFormat], depth| {
                 make(
@@ -440,8 +463,8 @@ impl Pipelines {
             surface_formats,
             Some(DepthMode::Perspective),
         );
-        let reflect = |label, vs, fs| {
-            make(
+        let reflect = |label, vs, fs, terrain| {
+            build(
                 label,
                 &[COMMON, GEOMETRY, REFLECTED_GEOMETRY],
                 &[&frame, &materials],
@@ -450,13 +473,26 @@ impl Pipelines {
                 &[BASE, HDR, HDR, COAT],
                 Some(DepthMode::Perspective),
                 false,
+                terrain,
             )
         };
-        let reflected_geometry = reflect("Reflection geometry", "vertex", "reflection_geometry");
-        let lake_geometry = reflect("Lake mirror geometry", "vertex", "lake_geometry");
-        let lake_surface = reflect("Lake mirror surfaces", "mirror_vertex", "lake_geometry");
-        let lake_single = reflect("Lake mirror single-sided", "mirror_vertex", "lake_single");
-        let lake_leaf = reflect("Lake mirror foliage", "mirror_vertex", "lake_leaf");
+        let (reflected_geometry, terrain_reflected_geometry) =
+            reflect("Reflection geometry", "vertex", "reflection_geometry", true);
+        let (lake_geometry, terrain_lake_geometry) =
+            reflect("Lake mirror geometry", "vertex", "lake_geometry", true);
+        let (lake_surface, terrain_lake_surface) = reflect(
+            "Lake mirror surfaces",
+            "mirror_vertex",
+            "lake_geometry",
+            true,
+        );
+        let (lake_single, terrain_lake_single) = reflect(
+            "Lake mirror single-sided",
+            "mirror_vertex",
+            "lake_single",
+            true,
+        );
+        let lake_leaf = reflect("Lake mirror foliage", "mirror_vertex", "lake_leaf", false).0;
         let lake_light = make(
             "Lake mirror lighting",
             &[COMMON, LIGHT, DEFERRED, CAPTURE],
@@ -566,6 +602,7 @@ impl Pipelines {
             shadow,
             masked_shadow,
             opaque,
+            terrain_opaque: terrain_opaque.unwrap(),
             masked,
             leaf,
             leaf_shadow,
@@ -583,6 +620,10 @@ impl Pipelines {
             lake_geometry,
             lake_surface,
             lake_single,
+            terrain_reflected_geometry: terrain_reflected_geometry.unwrap(),
+            terrain_lake_geometry: terrain_lake_geometry.unwrap(),
+            terrain_lake_surface: terrain_lake_surface.unwrap(),
+            terrain_lake_single: terrain_lake_single.unwrap(),
             lake_leaf,
             lake_light,
             lake,

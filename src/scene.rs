@@ -75,6 +75,7 @@ pub struct Scene {
     /// Geometry or shadow-map centre changed. The renderer tracks sun
     /// changes separately so they never invalidate the ground/sky AO layer.
     pub dirty: bool,
+    pub models_changed: bool,
 }
 
 impl Default for Scene {
@@ -89,6 +90,7 @@ impl Default for Scene {
             power: 1.,
             reset: true,
             dirty: true,
+            models_changed: true,
         }
     }
 }
@@ -196,6 +198,7 @@ impl Scene {
                         let _ = self.world.despawn(old);
                     }
                     self.dirty = true;
+                    self.models_changed = true;
                 }
                 4 => {
                     self.sun = pos.try_normalize().unwrap_or(self.sun);
@@ -217,6 +220,7 @@ impl Scene {
                     if let Some(old) = self.ids.remove(&id) {
                         let _ = self.world.despawn(old);
                         self.dirty = true;
+                        self.models_changed = true;
                     }
                 }
                 _ => return Err(format!("Unknown TS opcode {op}")),

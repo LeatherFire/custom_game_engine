@@ -25,7 +25,7 @@ const order = ['a1', 'b1', 'b2', 'a2']
 const blocks = [...order, 'a-profile', 'b-profile']
 const variant = block => modes[block.startsWith('a') ? 0 : 1]
 function config(mode, startup=false) {
-  const flags = ['--scene', 'valley']
+  const flags = ['--scene', 'valley','--no-stream']
   if (mode==='full') {
     flags.push('--no-static-lod')
     if (startup) flags.push('--no-static-build')

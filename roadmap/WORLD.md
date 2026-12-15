@@ -14,7 +14,7 @@ Mevcut [bitki sadeleştiricisini](../src/lod.rs) genişlettik. Ayrı model dosya
 
 ## B02 · Bölgesel yükleme ve boşaltma
 
-**Seçim bekliyor.** [Dağ Vadisi](../output/valley/README.md) 256 parça olarak çiziliyor. Bugün bunların tamamı belleğe geliyor. Kameranın yakınında gereken ayrıntıyı yol boyunca hazırlamak, geride kalan bölgelerin belleğini geri vermek istiyoruz.
+**B onaylandı.** [Dağ Vadisi](../output/valley/README.md) 256 parça halinde çiziliyor. Dörder parça bir yükleme bölgesini oluşturuyor. [Ölçüm, hata deneyi ve görüntüler](../output/streaming/README.md) iki platformu kapsıyor.
 
 | Seçenek | Ne yaparız? | Sınırı |
 |---|---|---|
@@ -22,12 +22,22 @@ Mevcut [bitki sadeleştiricisini](../src/lod.rs) genişlettik. Ayrı model dosya
 | **B · Uzak manzarayı tut, ayrıntıyı önceden getir** | Hafif bir uzak araziyi sürekli tutarız. Yakındaki özgün parçaları hız ve yöne göre önden getiririz. Yeni parça hazır olduğunda geçiş yapar, geride kalanları bir süre sonra bırakırız. | Geçiş sırasında iki sürüme yer gerekir. Sınırları, gölgeleri ve yansımaları eşlemek gerekir. |
 | C · Çok katmanlı dünya akışı | Uzak manzarayı da farklı boylarda bölgelere ayırır, her katmanı talebe göre getiririz. | Daha geniş dünya için uygun. İçerik üretimi, bellek yönetimi ve katman birleşimleri daha kapsamlı. |
 
-**Önerim B.** Mevcut arazi üreticisini ve GLB yükleyicisini kullanarak önce tek bir uzun vadi rotasını sınayalım. Ortak ağaç ve kaya dosyalarını her bölgede yeniden yüklemeyelim. Yükleme geciktiğinde hazır yüzeyi tutalım. Bölge kimliklerini ve ortak kenar örneklerini C’ye geçişi kolaylaştıracak şekilde seçelim. Ana kütüphane veya TypeScript oyun API’si değişikliği bu önerinin dışında.
+**Uygulama.** [Arazi üreticisi](../scripts/valley-land.mjs) özgün GLB’den ortak bir taban ve 64 ayrı yüzey dosyası üretiyor. Aynı yüksekliklerden, aynı yere basan ağaçlardan ve aynı su seviyesinden vazgeçmeden bunu yapabildiğimiz için mevcut yolu genişlettik. Alternatif olarak her bölgeyi kendi malzemesi ve geometri tamponları olan ayrı bir GLB yapabilirdik. Bu seçenek ortak kenarların eşlenmesini ve malzeme paylaşımını daha karmaşık hale getiriyordu. Yeni bağımlılık veya dışarıdan içerik eklenmedi. [Teknik ayrıntılar](../ARCHITECTURE.md#b02--yüzey-ayrıntısını-bölgeye-göre-yükleme).
 
-### B için kabul deneyi
+Konumlar bellekte kalır. Dalga, ağaç ve kaya modelleri bağımsız bölgeler halinde yüklenmez. B02, sonlu vadi üzerinde yüzey ayrıntısının önden getirilmesini, geciken dosyaları ve bellek geri kazanımını sınar. Tam açık dünya akışı için ileride yüksekliklerin ve nesnelerin de ayrı yüklenmesi gerekir.
 
-- Önce her şey bellekteyken referans kaydı al. Sonra aynı kamera ile ileri git, hızla geri dön ve bölge sınırında bekle. Yakında boşluk, ani belirme, gölge ya da yansıma kaybı ve aynı parçanın gereksiz yeniden yüklenmesini denetle.
-- Kaynakları aşamalı hazırla. Ortak varlıkları son kullanıcıları bırakınca boşalt. Yavaş veri gelişini ve bir dosyanın yüklenememesini ayrıca sına.
-- Metal ve WebGPU’da ilk kullanılabilir kareyi, en uzun kareyi, p95 ve p99 sürelerini, aktarılan baytları, bekleyen iş sayısını ve ölçülebilen belleği karşılaştır. Tekrarlanan turlarda bellek büyümesini izle. Bölgeye girmeden ayrıntının hazır olup olmadığını raporla.
+## B03 · Uzak koordinatlarda kararlılık
 
-B03 uzak koordinatlarda kararlılık ayrı karar. M1 ve UE5 karşılaştırmaları ertelendi.
+**Seçim bekliyor.** Başlangıçtan kilometrelerce uzaklaştığımızda küçük hareketler yuvarlanabilir. Bu, kamera yavaşça ilerlerken taşların, ağaçların veya gölgelerin sıçraması olarak görünebilir. [Ters derinlik](../README.md#yüzey-çakışması-ve-kamera-hareketi) birbirine yakın yüzeyleri ayırmaya yardım eder. Konum hesabında daha önce kaybolmuş hassasiyeti geri getiremez.
+
+| Seçenek | Yaklaşım | Sınır |
+|---|---|---|
+| A · Önce sınırı ölç | Aynı yakın planı farklı uzaklıklara taşıyıp titreşimin nerede başladığını ölçelim. | En kısa deney. İlk aşamada yalnız güvenli çalışma aralığını öğreniriz. |
+| **B · Kameraya yakın bir başlangıç kullan** | Önce A’yı ölçelim. Kameranın yakınında ortak bir referans seçip nesneleri buna göre çizelim. Kamera uzaklaşınca referans da taşınsın. | Önceki kare, gölge, yansıma, rüzgâr ve su aynı yer değişimini hesaba katmalı. |
+| C · Dünyayı bağımsız hücrelere ayır | Her nesne için hücre numarası ve o hücre içindeki konumu tutalım. | Çok geniş haritalar için esnek. Sahne kaydı, oyun verisi, ilerideki fizik ve komşu hücrelerin birlikte çizimi daha kapsamlı değişir. |
+
+**Önerim B.** Mevcut kare paketini ve kamera yolunu genişletmek, bu aşamada tüm dünya temsilini değiştirmekten daha sınırlı bir iş. Önce TypeScript tarafında koordinatların nerede 32 bite indiğini izleyelim. Yerel farkı bu dönüşümden önce hesaplayalım. Hedef oyun API’sini ve kare başına tek paketi korumak. API veya temel mimari için başka bir değişiklik gerekirse ayrıca karar alalım.
+
+Onaydan sonra aynı kısa rotayı merkezde, 1 km, 10 km ve 100 km ötede deneyelim. Yavaş hareket, geri dönüş ve referans değişimi sırasında görüntüdeki piksel kaymasını, gölgeleri, göl yansımasını, rüzgârı ve suyu iki platformda karşılaştıralım. Bunlar deney mesafeleridir. Desteklenen mesafeler ölçümden sonra belirlenecek.
+
+UE5 ve M1 doğrulamaları ertelendi.

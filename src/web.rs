@@ -128,6 +128,23 @@ impl WebEngine {
     pub fn set_model(&mut self, show: bool) {
         self.engine.set_model(show);
     }
+    pub fn set_streaming(&mut self, enabled: bool) {
+        self.engine.set_streaming(enabled);
+    }
+    pub fn stream_stats(&self) -> Vec<u32> {
+        self.engine.stream_stats().to_vec()
+    }
+    pub fn next_region(&mut self) -> String {
+        self.engine
+            .assets
+            .regions()
+            .map_or_else(String::new, |s| s.next_region())
+    }
+    pub fn provide_region(&mut self, path: &str, bytes: Vec<u8>) {
+        if let Some(regions) = self.engine.assets.regions() {
+            regions.provide_region(path, bytes);
+        }
+    }
     pub fn next_asset(&mut self) -> String {
         while let Some(path) = self.engine.assets.requests.pop() {
             if self.pending.insert(path.clone()) {
@@ -138,6 +155,24 @@ impl WebEngine {
     }
     pub fn provide_asset(&mut self, path: String, bytes: Vec<u8>) {
         self.pending.remove(&path);
+        // An earlier scene may still have a response in flight. Only retain
+        // a nature model for a scene that still references it.
+        if path == crate::stream::BASE && !self.engine.assets.valley_active {
+            return;
+        }
+        if path.starts_with("assets/nature/") && path.ends_with(".glb") {
+            let shape = crate::scene::Shape::Model(path.clone());
+            if !self
+                .engine
+                .game
+                .world
+                .query_mut::<&crate::scene::Object>()
+                .into_iter()
+                .any(|(_, o)| o.shape == shape)
+            {
+                return;
+            }
+        }
         self.engine.assets.files.insert(path, bytes);
     }
     pub fn tick(

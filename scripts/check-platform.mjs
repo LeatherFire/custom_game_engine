@@ -29,7 +29,7 @@ const read = path => readFileSync(path, 'utf8')
 
 // Runs in an isolated Playwright CLI session. Wait for the exact frame and
 // a paint, never advance the simulation by the wall time of a screenshot.
-async function capture(page, { origin, scene, steps, out, dry, staticLod }) {
+async function capture(page, { origin, scene, steps, out, dry, staticLod, stream }) {
   const errors = []
   const consoleMessage = m => {
     if (m.type() === 'error') errors.push(m.text())
@@ -40,7 +40,7 @@ async function capture(page, { origin, scene, steps, out, dry, staticLod }) {
   try {
     await page.setViewportSize({ width: 1920, height: 1080 })
     await page.goto(origin + '/?capture=1&step=1&scene=' + scene +
-      (dry ? '&water=off' : '') + (staticLod ? '' : '&staticLod=off'))
+      (dry ? '&water=off' : '') + (staticLod ? '' : '&staticLod=off') + (stream ? '' : '&stream=off'))
     for (const [i, step] of steps.entries()) {
       if (i) {
         await page.evaluate(({ input, camera }) => {
@@ -100,7 +100,7 @@ export function parseRoute(text, scene) {
   return steps
 }
 
-export async function recordWeb(dir, scenes = standard, dry = false, staticLod = true) {
+export async function recordWeb(dir, scenes = standard, dry = false, staticLod = true, stream = true) {
   const out = join(dir, 'web')
   mkdirSync(out)
   const steps = parseRoute(read(join(dir, 'route.tsv')), scenes[0])
@@ -118,7 +118,7 @@ export async function recordWeb(dir, scenes = standard, dry = false, staticLod =
   try {
     await command('open', 'about:blank', '--browser', 'chrome')
     for (const scene of scenes) {
-      const data = JSON.stringify({ origin, scene, steps, out, dry, staticLod })
+      const data = JSON.stringify({ origin, scene, steps, out, dry, staticLod, stream })
       const result = await command('run-code', 'page => (' + capture.toString() + ')(page,' + data + ')')
       const marker = 'Captured ' + scene + ' ' + steps.length
       if (!result.includes(marker)) throw Error(result.slice(0, 600))

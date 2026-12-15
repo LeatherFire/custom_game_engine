@@ -33,6 +33,17 @@ const LAYOUTS: [VertexBufferLayout<'static>; 3] = [
     stream::<Basis>(&vertex_attr_array![1=>Float32x3, 3=>Float32x4]),
 ];
 
+// The resident terrain keeps positions and coverage identical to the
+// original. The normal's fourth lane is ignored by the vec3f shader input.
+const TERRAIN_LAYOUTS: [VertexBufferLayout<'static>; 3] = {
+    let [positions, coverage, _] = LAYOUTS;
+    [
+        positions,
+        coverage,
+        stream::<[u16; 8]>(&vertex_attr_array![1=>Float16x4, 3=>Float16x4]),
+    ]
+};
+
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum Inputs {
     Position,
@@ -41,6 +52,10 @@ pub enum Inputs {
 }
 
 impl Inputs {
+    pub fn terrain_layouts() -> &'static [VertexBufferLayout<'static>] {
+        &TERRAIN_LAYOUTS
+    }
+
     pub fn layouts(self) -> &'static [VertexBufferLayout<'static>] {
         match self {
             Self::Position => &LAYOUTS[..1],
@@ -51,7 +66,7 @@ impl Inputs {
 }
 
 pub struct Streams {
-    storage: Buffer,
+    pub(crate) storage: Buffer,
     count: u64,
 }
 
@@ -76,6 +91,9 @@ fn pack(vertices: &[Vertex], bytes: &mut [u8]) {
 }
 
 impl Streams {
+    pub(crate) fn packed(storage: Buffer, count: u64) -> Self {
+        Self { storage, count }
+    }
     pub fn upload(device: &Device, vertices: &[Vertex]) -> Self {
         let storage = device.create_buffer(&BufferDescriptor {
             label: Some("Mesh vertex streams"),
@@ -104,6 +122,18 @@ impl Streams {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn terrain_only_packs_the_shading_basis() {
+        let terrain = Inputs::terrain_layouts();
+        assert_eq!(&terrain[..2], Inputs::Mask.layouts());
+        assert_eq!(terrain[2].array_stride, 16);
+        for (attribute, (location, offset)) in terrain[2].attributes.iter().zip([(1, 0), (3, 8)]) {
+            assert_eq!(attribute.shader_location, location);
+            assert_eq!(attribute.offset, offset);
+            assert_eq!(attribute.format, VertexFormat::Float16x4);
+        }
+    }
 
     #[test]
     fn split_streams_preserve_vertex_order_precision_and_cutout_alpha() {

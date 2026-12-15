@@ -51,7 +51,7 @@ async function capture(layout) {
   const route = join(pair, 'route.tsv')
   if (layout === 'single') copy(route,output('route.tsv'))
   else if (!readFileSync(route).equals(readFileSync(output('route.tsv')))) throw Error('Kamera rotaları farklı')
-  await recordWeb(pair,['valley'])
+  await recordWeb(pair,['valley'],false,true,false)
   compare(pair)
 }
 

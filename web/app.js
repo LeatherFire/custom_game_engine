@@ -12,12 +12,12 @@ function fail(error) {
   status.hidden = false
 }
 
-export async function readAsset(path) {
+export async function readAsset(path, signal) {
   const url = new URL(path, location.origin)
   if (url.origin !== location.origin || !url.pathname.startsWith('/assets/')) {
     throw new Error(`Dosya assets/ dizininde olmalı. ${path}`)
   }
-  const response = await fetch(url)
+  const response = await fetch(url, {signal})
   if (!response.ok) throw new Error(`Dosya yüklenemedi. ${path} (${response.status})`)
   return new Uint8Array(await response.arrayBuffer())
 }
@@ -281,6 +281,23 @@ async function start() {
   addEventListener('keyup', event => keys.delete(event.code))
   addEventListener('blur', () => keys.clear())
 
+  // Region I/O is independent of first-scene readiness, weather and TAA.
+  engine.set_streaming(params.get('stream') !== 'off')
+  const fetching = new Set()
+  async function region(path) {
+    // A new visit can ask for a still outstanding page from the previous visit.
+    if (fetching.has(path)) return
+    fetching.add(path)
+    let data
+    try {
+      data = await readAsset(path, AbortSignal.timeout(10000))
+    } catch (error) {
+      console.warn(error)
+      data = new Uint8Array()
+    }
+    fetching.delete(path)
+    engine.provide_region(path, data)
+  }
   async function load(path) {
     loading++
     let bytes
@@ -320,6 +337,7 @@ async function start() {
       dx = dy = wheel = 0
       let path
       while ((path = engine.next_asset())) load(path).catch(fail)
+      while ((path = engine.next_region())) region(path).catch(fail)
       if (loading > 0) {
         settledFrames = 0
         status.hidden = false

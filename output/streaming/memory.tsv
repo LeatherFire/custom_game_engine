@@ -1,0 +1,9 @@
+system	mode	lap	end_resident	end_pending	end_gpu_bytes	end_rss_bytes	peak_process_rss_bytes	end_wasm_bytes
+metal	full	1	0	0	19976244	179027968	383680512	NA
+metal	full	2	0	0	19976244	180043776	383680512	NA
+metal	stream	1	16	0	13913216	211091456	339165184	NA
+metal	stream	2	16	0	13913216	210010112	339165184	NA
+web	full	1	0	0	19976244	NA	NA	106233856
+web	full	2	0	0	19976244	NA	NA	106233856
+web	stream	1	16	0	13913216	NA	NA	78184448
+web	stream	2	16	0	13913216	NA	NA	78184448

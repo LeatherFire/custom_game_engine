@@ -17,6 +17,7 @@ mod scene;
 mod screen;
 #[cfg(target_os = "macos")]
 pub mod script;
+mod stream;
 mod vertices;
 #[cfg(target_arch = "wasm32")]
 mod web;
@@ -362,6 +363,19 @@ impl Engine {
     /// culling, and indexed draws. Excludes sun, reflection and GI views.
     pub fn terrain_work(&self) -> [u64; 3] {
         self.renderer.terrain_work
+    }
+    /// Select the resident source or the streamed form before loading the valley.
+    pub fn set_streaming(&mut self, enabled: bool) {
+        if self.assets.full_valley == enabled {
+            self.assets.full_valley = !enabled;
+            self.assets.unload_valley();
+            self.game.reset = true;
+        }
+    }
+    /// Resident, pending, near, missing, requested, uploaded, evicted, failed,
+    /// asset bytes, GPU geometry bytes, wanted and peak pending.
+    pub fn stream_stats(&self) -> [u32; 12] {
+        self.assets.stream_stats()
     }
 
     /// Last frame's (submitted, full detail) plant triangle counts for the

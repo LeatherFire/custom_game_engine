@@ -15,6 +15,7 @@ async function orbit({ slot, wet, profile, load, staticLod, loadOnly }) {
   await init()
   const canvas = document.querySelector('canvas')
   const engine = await create_engine(canvas)
+  if (slot===17) engine.set_streaming(false) // A01, A02 and B01 compare resident source GLBs.
   const { device } = canvas.getContext('webgpu').getConfiguration()
   const errors = []
   device.addEventListener('uncapturederror', event => errors.push(event.error.message))
