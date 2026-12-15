@@ -2,6 +2,7 @@
 <html lang="tr">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
 <title>Luma · Yol haritası v2</title>
 <link rel="stylesheet" href="map.css">
 <header>
@@ -21,10 +22,10 @@
     <a href="#home">İş ağacı</a>
     <a href="#v2">V2 önerileri</a>
     <a href="#evidence">Kare süreleri</a>
-    <a href="#sample">UE5 seçkisi</a>
+    <a href="#sample">Unreal karşılaştırması</a>
     <a href="#pilot">Ajan deneyi</a>
   </nav>
-  <section id="evidence-panel" hidden aria-label="V2 başlangıç incelemesi"></section>
+  <section id="evidence-panel" hidden aria-label="V2 değerlendirmeleri"></section>
   <section class="tools" aria-label="İşleri bul">
     <button id="home">Genel bakış</button>
     <label><input id="search" type="search" placeholder="İş, kod veya konu ara" aria-label="Tüm işlerde ara"></label>
@@ -60,6 +61,8 @@
 </dialog>
 <script src="snapshot.js"></script>
 <script src="../output/v2/report.js"></script>
+<script src="unreal/data.js"></script>
+<script src="unreal/view.js"></script>
 <script src="evidence.js"></script>
 <script src="map.js"></script>
 </html>

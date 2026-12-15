@@ -2,7 +2,7 @@
 
 Luma bir çalışma adı. Rust ve wgpu ile yazılan motor, aynı TypeScript oyununu macOS'ta Metal, tarayıcıda WebGPU üzerinde çalıştırıyor. Varsayılan **Quality** profili çizim çözünürlüğünü otomatik olarak düşürmüyor.
 
-[V2 değerlendirmesi](roadmap/V2.md) · [Canlı oynanış süreleri](output/live/index.html) · [Ölçümler ve UE5 seçkisi](output/v2/README.md) · [Yol haritası](ROADMAP.md) · [Etkileşimli iş ağacı](roadmap/index.html) · [Mac uygulamasını oluşturma](#mac-uygulamasını-oluşturma) · [Karşılaştırma galerisi](output/compare.html) · [Ölçümler](#performans-ve-platform-karşılaştırması)
+[V2 değerlendirmesi](roadmap/V2.md) · [Canlı oynanış süreleri](output/live/index.html) · [Unreal karşılaştırması](roadmap/index.html#sample) · [Durum ve öncelikler](roadmap/unreal/README.md) · [V2 başlangıç ölçümleri](output/v2/README.md) · [Yol haritası](ROADMAP.md) · [Etkileşimli iş ağacı](roadmap/index.html) · [Mac uygulamasını oluşturma](#mac-uygulamasını-oluşturma) · [Karşılaştırma galerisi](output/compare.html) · [Ölçümler](#performans-ve-platform-karşılaştırması)
 
 ## Kaldığımız yerden devam
 

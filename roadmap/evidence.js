@@ -42,8 +42,9 @@ function showEvidence(id, panel) {
     select.onchange=draw
     draw()
     add(panel,'p','Oyuncu her karede GPU’yu bekledi. Canlı ekran hızı, UE5 ve M1 bu deneyde ölçülmedi. Üstteki video daha önce kaydedildi.', 'hint')
-  } else if (id === 'sample') {
-    add(head,'h2','UE5 ile ortak 30 iş')
+  } else if (id === 'sample30') {
+    add(head,'h2','Arşiv · UE5 ile ortak 30 iş')
+    link(head,'Güncel karşılaştırmaya dön','#sample').className = 'ue-return'
     add(head,'strong',states.map((s,i)=>totals[i]+' '+s.toLocaleLowerCase('tr')).join(' · '))
     add(panel,'p','15 Aralık 2026 · Altı alandan seçtiğimiz işlerin her biri yalnız aşağıdaki kapsamı temsil eder. UE5 toplamına veya görsel kaliteye yüzde vermiyoruz. Satırdaki bağlantılar Luma kaydını ve Epic belgesini açar.', 'hint')
     for (const area of areas) {

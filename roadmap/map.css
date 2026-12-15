@@ -138,3 +138,76 @@ textarea{width:100%;margin:14px 0;resize:vertical}
   .next-work{padding:14px}
   .heading h2{font-size:21px}
 }
+
+/* Unreal karşılaştırması */
+.ue .var{--chip:#138169}
+.ue .kismi{--chip:#d79a3a}
+.ue .eksik{--chip:#b7c9d3}
+.ue .belirsiz{--chip:#796ba0}
+.ue-tabs,.ue-result,.ue-filters,.ue-quick,.ue-index>div{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.ue-tabs{gap:2px;background:var(--page);padding:4px;border-radius:10px}
+.ue-tabs a{font-weight:600;padding:5px 12px;border-radius:7px;font-size:14px;text-decoration:none}
+.ue-tabs a[aria-current]{background:var(--ink);color:white}
+.ue-tabs a:hover{text-decoration:underline}
+.ue-families{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.ue-families button{display:grid;grid-template-columns:1fr auto;text-align:left;gap:6px;align-items:baseline;font-size:14px;line-height:1.4;padding:13px 15px;background:#f8fafb;border-color:#dde7eb}
+.ue-families strong{font-size:21px;letter-spacing:-.6px;line-height:1.3}
+.ue-bar{display:flex;gap:2px;height:7px;grid-column:1/-1;border-radius:2px;overflow:hidden}
+.ue-bar i{background:var(--chip)}
+.ue-filters{margin-top:18px}
+.ue-filters input{flex:1;min-width:195px}
+.ue-filters button{font-size:14px;padding:9px 12px}
+.ue-filters button:not(:first-of-type):before,.ue-row b:before{content:"";display:inline-block;width:9px;height:9px;margin-right:6px;border-radius:2px;background:var(--chip)}
+.ue button[aria-pressed=true]{border-color:var(--accent);box-shadow:inset 0 0 0 .5px var(--accent);color:var(--accent);background:#edf6fb}
+.ue-quick{color:var(--muted);margin:6px 0 17px;gap:2px 10px;font-size:13px}
+.ue-quick button{min-height:30px;padding:0 3px;border:none;color:var(--accent)}
+.ue-quick button:hover{text-decoration:underline}
+.ue-quick button:last-child{margin-left:auto;text-decoration:underline}
+.ue-result{font-size:14px;gap:6px 16px;margin-bottom:12px}
+.ue-result strong{margin-right:auto}
+.ue-group summary{display:flex;gap:15px;align-items:center;cursor:pointer;list-style:none;padding:15px 0;border-top:1px solid var(--line)}
+.ue-group summary::-webkit-details-marker{display:none}
+.ue-group summary strong{font-size:16px}
+.ue-group summary span,.ue-row small{width:63px;flex:none;color:var(--muted);font:12px ui-monospace,monospace;letter-spacing:.01em}
+.ue-group summary small{margin-left:auto;white-space:nowrap}
+.ue-group summary:after{content:'+';color:var(--accent);font-size:20px;line-height:1;width:15px;text-align:center}
+.ue-group[open] summary:after{content:'−'}
+.ue-group summary:hover,.ue-group[open] summary{color:var(--accent)}
+.ue-group p{border-left:3px solid #6998b1;background:#edf5f8;color:#304e60;padding:12px 18px;margin-bottom:4px;font-size:14px}
+.ue-row{display:grid;grid-template-columns:63px 82px 1fr 1.35fr auto;align-items:baseline;gap:15px;padding:14px 0;font-size:14px}
+.ue-row+.ue-row{border-top:1px solid #e4eaed}
+.ue-row span{color:#3e5966}
+.ue-row strong,.ue-row b{font-weight:600}
+.ue-row div{display:flex;gap:12px;font-size:13px}
+.ue-index>div{padding:9px 0;border-top:1px solid var(--line)}
+.ue-index>div a:first-child{margin-right:auto;overflow-wrap:anywhere;text-transform:capitalize}
+.ue-index+button{margin:15px auto 0;display:block}
+@media(max-width:1020px){
+ .ue-families{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .ue-filters input{flex-basis:100%}
+ .ue-filters button{flex:auto}
+}
+@media(max-width:760px){
+ .ue-tabs{width:100%}
+ .ue-tabs a{flex:auto;padding:6px 1px;text-align:center;font-size:13px}
+ .ue-families{gap:6px}
+ .ue-families button{display:flex;flex-direction:column;align-items:stretch;gap:4px;padding:10px;font-size:13px}
+ .ue-families strong{margin-top:auto;font-size:18px}
+ .ue-filters{gap:6px;margin-top:12px}
+ .ue-filters button{padding:6px;font-size:13px;min-height:34px}
+ .ue-quick{gap:1px 7px;margin:6px 0}
+ .ue-result strong{flex-basis:100%}
+ .ue-group summary{gap:7px}
+ .ue-group summary span{display:none}
+ .ue-group summary strong{font-size:15px}
+ .ue-group p{font-size:13px;padding:10px 12px}
+ .ue-row{grid-template-columns:auto 1fr auto;gap:6px 10px}
+ .ue-row small{width:auto}
+ .ue-row strong,.ue-row span{grid-column:1/-1}
+ .ue-row div{grid-area:1/3}
+ .ue-row span{font-size:13px}
+}
+.ue-brief{margin:-6px 0 18px;font-size:14px}
+.ue-brief summary{color:var(--accent);font-weight:600}
+.ue-brief p{max-width:92ch;margin-top:10px}
+.ue-brief .refs{margin:12px 0}

@@ -136,16 +136,19 @@ function render(id) {
   const scope=byScope.find(s=>s.key===id)
   const query=lower(search.value.trim())
   const searching=!!(query||filter.value)
-  const report = !searching && ['evidence','sample','pilot'].includes(id)
+  const [page, params] = id.split('?')
+  const unreal = ['sample','sample30','epic'].includes(page)
+  const report = !searching && (unreal || ['evidence','pilot'].includes(id))
   byId('evidence-panel').hidden = !report
   document.querySelector('.tools').hidden = report
   document.querySelector('.workspace').hidden = report
   for (const a of byId('views').children) {
-    const view = report || id==='v2' ? id : 'home'
+    const view = report && unreal ? 'sample' : report || id==='v2' ? id : 'home'
     if (a.hash === '#'+view) a.setAttribute('aria-current','page')
     else a.removeAttribute('aria-current')
   }
-  if (report) return showEvidence(id, byId('evidence-panel'))
+  if (report && ['sample','epic'].includes(page)) return showUnreal(byId('evidence-panel'),page,new URLSearchParams(params))
+  if (report) return showEvidence(page, byId('evidence-panel'))
   const selected=searching?'':one?.group.id || id
   for(const b of document.querySelectorAll('#tree button, #home, #all')){
     b.setAttribute('aria-pressed',String((b.dataset.target || b.id)===selected))
@@ -177,7 +180,7 @@ function openBranch(){
   byId('branches').open=!narrow.matches
   render(id)
   const top = byId('views')
-  if (scrollY > top.offsetTop || top.getBoundingClientRect().top > innerHeight * 0.85)
+  if (id.startsWith('sample') || id.startsWith('epic') || scrollY > top.offsetTop || top.getBoundingClientRect().top > innerHeight * 0.85)
     top.scrollIntoView({block:'start'})
 }
 function searchAll(){
@@ -188,7 +191,7 @@ function searchAll(){
 byId('home').dataset.target='home'
 byId('all').dataset.target='all'
 document.addEventListener('click',e=>{
-  const tab=e.target.closest('#views a')
+  const tab=e.target.closest('#views a, .ue-tabs a, .ue-return')
   if (tab && !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey) {
     e.preventDefault()
     history.pushState(null,'',tab.hash)

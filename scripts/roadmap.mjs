@@ -73,7 +73,7 @@ const guidance = current ? (current.status === 'decision' ? 'Onay bekliyor · ' 
     ' için yeni kanıt olup olmadığına bak. Eksik ölçütleri açık tut. Sonraki aşamayı önce kullanıcıyla tartış.'
     : 'Sonraki aşamanın seçeneklerini kullanıcıyla değerlendir.'
 const prompt = 'Luma projesinde devam edelim. AGENTS.md ve ROADMAP.md dosyalarını oku, git durumunu ve npm run roadmap:next çıktısını kontrol et. ' +
-  'Eski bir devam metniyle güncel kayıt çelişirse güncel sırayı izle. ' + (current && current.status !== 'decision' ? 'Bu kayıt hazırlanırken sıradaki iş ' : '') + guidance + later + reminder + ' V2 için roadmap/V2.md dosyasını oku. Öneriler uygulama onayı değildir. Kaliteyi koru. Kapsam, mimari, ana kütüphane, TS API, GI veya gölge tekniği değişirse önce seçenek sun ve onayımı bekle. Test sonuçlarını ve sıradaki adımı yol haritasına işle.'
+  'Eski bir devam metniyle güncel kayıt çelişirse güncel sırayı izle. ' + (current && current.status !== 'decision' ? 'Bu kayıt hazırlanırken sıradaki iş ' : '') + guidance + later + reminder + ' V2 için roadmap/V2.md ve roadmap/unreal/README.md dosyalarını oku. Öneriler uygulama onayı değildir. Kaliteyi koru. Kapsam, mimari, ana kütüphane, TS API, GI veya gölge tekniği değişirse önce seçenek sun ve onayımı bekle. Test sonuçlarını ve sıradaki adımı yol haritasına işle.'
 const summary = verified + '/' + goals.length + ' başarı ölçütü doğrulandı. ' + completed + '/' + tasks.length + ' iş tamamlandı.'
 if (process.argv.includes('--next')) {
   const plan = resolve(root,'ROADMAP.md')
@@ -88,7 +88,7 @@ function markdown() {
     mission, '', '**' + summary + '** ' + updated, '',
     byScope.map(s => s.title + ' **' + s.count + '**').join(' · '), '',
     'Sayılar kayıtlı sonuçları gösterir. İş yükleri farklıdır. Kapsam büyüdükçe toplam değişir. Bir test koşusu ayrı bir iş sayılmaz.', '',
-    'V2 başlangıcındaki durum için [UE5 örneklemini ve 5.400 kareyi](output/v2/README.md) incele. Öneriler yapılacak iş sayısına dahildir. Ürün başarısı ayrı ölçülür.', '',
+    '[Unreal karşılaştırmasında ara](roadmap/index.html#sample) · [Luma nerede, ne eksik?](roadmap/unreal/README.md) · [Tüm işler ve kanıtları](roadmap/unreal/catalog.md) · [İlk 30 iş ve 5.400 kare](output/v2/README.md). Öneriler yapılacak iş sayısına dahildir. Ürün başarısı ayrı ölçülür.', '',
     '## Sıradaki iş', '', guidance, '',
     ...(queue.length ? ['Şimdi uygulanabilir işler öncelik sırasıyla ' + queue.map(t => t.id).join(', ') + '.', ''] : []),
     ...decisions.flatMap(t => ['['+t.id+' · '+t.title+']('+t.files[0]+')', '']),

@@ -4,19 +4,19 @@
 
 Küp, küre, zemin ve güneş ilk karede sinematik görünsün. Kaliteli bir glTF modeli ek ayar istemesin. Aynı sade TypeScript kodunu önce Mac’te, sonra tarayıcıda çalıştır. İnsanlar ve ajanlar değişiklikleri kolayca yapıp doğrulayabilsin.
 
-**2/4 başarı ölçütü doğrulandı. 79/111 iş tamamlandı.** 2026-12-15
+**2/4 başarı ölçütü doğrulandı. 80/116 iş tamamlandı.** 2026-12-16
 
-MVP **30/34** · Destekleyici işler **20/20** · MVP sonrası **21/27** · V2 araştırma ve geliştirme **8/30**
+MVP **30/34** · Destekleyici işler **20/20** · MVP sonrası **21/27** · V2 araştırma ve geliştirme **9/35**
 
 Sayılar kayıtlı sonuçları gösterir. İş yükleri farklıdır. Kapsam büyüdükçe toplam değişir. Bir test koşusu ayrı bir iş sayılmaz.
 
-V2 başlangıcındaki durum için [UE5 örneklemini ve 5.400 kareyi](output/v2/README.md) incele. Öneriler yapılacak iş sayısına dahildir. Ürün başarısı ayrı ölçülür.
+[Unreal karşılaştırmasında ara](roadmap/index.html#sample) · [Luma nerede, ne eksik?](roadmap/unreal/README.md) · [Tüm işler ve kanıtları](roadmap/unreal/catalog.md) · [İlk 30 iş ve 5.400 kare](output/v2/README.md). Öneriler yapılacak iş sayısına dahildir. Ürün başarısı ayrı ölçülür.
 
 ## Sıradaki iş
 
-Onay bekliyor · H12 · Yerel yansımada boş bölgelerin ışık maliyeti. Önerim A. Aydınlatmayı yüzey çiziminden ayırarak ölç. Tamamen boş bölgelerde ışık hesabını atlamayı dene. Hareketli ışık, tek yaprak, boşalan yüz ve parlak glTF yansımalarını koru. Çam Geçidi ile bağımsız bir sahnede sınayıp canlı FPS kazancını doğrula. Diğer seçenek H10. Kullanıcının yön seçimini bekle.
+H12 · Yerel yansımada boş bölgelerin ışık maliyeti. A onaylandı. Kullanıcının devam komutuyla başla. Yüzey çizimi, bekleme ve ışık süresini ayır. Yalnız güncel veride tamamen boş bölgelerde işi atlamayı dene. Tek yaprak, boşalan yüz, hareketli ışık ve parlak glTF yansımalarını koru. Çam Geçidi ve bağımsız bir sahnede Metal ve WebGPU canlı sunumunu karşılaştır.
 
-[H12 · Yerel yansımada boş bölgelerin ışık maliyeti](roadmap/V2.md)
+Şimdi uygulanabilir işler öncelik sırasıyla H12.
 
 **Sonraya bırakılan doğrulamalar**
 
@@ -41,7 +41,7 @@ Onay bekliyor · H12 · Yerel yansımada boş bölgelerin ışık maliyeti. Öne
 
 ## Yeni sohbette devam
 
-> Luma projesinde devam edelim. AGENTS.md ve ROADMAP.md dosyalarını oku, git durumunu ve npm run roadmap:next çıktısını kontrol et. Eski bir devam metniyle güncel kayıt çelişirse güncel sırayı izle. Onay bekliyor · H12 · Yerel yansımada boş bölgelerin ışık maliyeti. Önerim A. Aydınlatmayı yüzey çiziminden ayırarak ölç. Tamamen boş bölgelerde ışık hesabını atlamayı dene. Hareketli ışık, tek yaprak, boşalan yüz ve parlak glTF yansımalarını koru. Çam Geçidi ile bağımsız bir sahnede sınayıp canlı FPS kazancını doğrula. Diğer seçenek H10. Kullanıcının yön seçimini bekle. Kullanıcı D03 (Eşleşen UE5 referans karesi) ve D06 (M1 MacBook temel ölçümü) işlerini erteledi. Yeni kanıt veya yönlendirme gelene kadar bu işleri açık tut ve sıradaki işe devam et. İleride tekrar görüşülecek seçenekler W08 (Deniz C · Kıvrılıp devrilen dalgalar), W09 (Okyanus C · Yerel dalga etkileşimi), N03 (Animasyon C · Durum makinesi), U06 (Giriş A2 · Adlandırılmış eylemler), U07 (Seçim B · GPU ile parça kimliği), U08 (Karakter B · Dinamik gövde). Bunları yeni onayla ele al. V2 için roadmap/V2.md dosyasını oku. Öneriler uygulama onayı değildir. Kaliteyi koru. Kapsam, mimari, ana kütüphane, TS API, GI veya gölge tekniği değişirse önce seçenek sun ve onayımı bekle. Test sonuçlarını ve sıradaki adımı yol haritasına işle.
+> Luma projesinde devam edelim. AGENTS.md ve ROADMAP.md dosyalarını oku, git durumunu ve npm run roadmap:next çıktısını kontrol et. Eski bir devam metniyle güncel kayıt çelişirse güncel sırayı izle. Bu kayıt hazırlanırken sıradaki iş H12 · Yerel yansımada boş bölgelerin ışık maliyeti. A onaylandı. Kullanıcının devam komutuyla başla. Yüzey çizimi, bekleme ve ışık süresini ayır. Yalnız güncel veride tamamen boş bölgelerde işi atlamayı dene. Tek yaprak, boşalan yüz, hareketli ışık ve parlak glTF yansımalarını koru. Çam Geçidi ve bağımsız bir sahnede Metal ve WebGPU canlı sunumunu karşılaştır. Kullanıcı D03 (Eşleşen UE5 referans karesi) ve D06 (M1 MacBook temel ölçümü) işlerini erteledi. Yeni kanıt veya yönlendirme gelene kadar bu işleri açık tut ve sıradaki işe devam et. İleride tekrar görüşülecek seçenekler W08 (Deniz C · Kıvrılıp devrilen dalgalar), W09 (Okyanus C · Yerel dalga etkileşimi), N03 (Animasyon C · Durum makinesi), U06 (Giriş A2 · Adlandırılmış eylemler), U07 (Seçim B · GPU ile parça kimliği), U08 (Karakter B · Dinamik gövde). Bunları yeni onayla ele al. V2 için roadmap/V2.md ve roadmap/unreal/README.md dosyalarını oku. Öneriler uygulama onayı değildir. Kaliteyi koru. Kapsam, mimari, ana kütüphane, TS API, GI veya gölge tekniği değişirse önce seçenek sun ve onayımı bekle. Test sonuçlarını ve sıradaki adımı yol haritasına işle.
 
 Aynı proje klasörünü aç. Bu dosya [plan.mjs](roadmap/plan.mjs) üzerinden üretilir. Düzenlemelerden sonra `npm run roadmap` ve `npm run check` çalıştır.
 
@@ -68,11 +68,11 @@ flowchart LR
   PHYS --> ANIM["Animasyon · 2/3"]
   ANIM --> SOUND["Ses · 2/2"]
   SOUND --> PARITY["Uzun vadeli Three.js kapsamı · 2/3"]
-  Luma --> v2["V2 araştırma ve geliştirme · 8/30"]
-  v2 --> VQUALITY["İlk kare ve hareket kalitesi · 0/5"]
-  v2 --> VBUDGET["Sabit kalitede kare bütçesi · 6/12"]
+  Luma --> v2["V2 araştırma ve geliştirme · 9/35"]
+  v2 --> VQUALITY["İlk kare ve hareket kalitesi · 1/7"]
+  v2 --> VBUDGET["Sabit kalitede kare bütçesi · 6/13"]
   v2 --> VAGENT["İnsanlar ve yapay zekâ ajanları · 0/5"]
-  v2 --> VPRODUCT["Oyun ve proje üretimi · 2/8"]
+  v2 --> VPRODUCT["Oyun ve proje üretimi · 2/10"]
 ```
 
 MVP sonrası oklar görüşme sırasını gösterir. Teknik bağımlılıklar ilgili işte belirtilir.
@@ -165,7 +165,7 @@ MVP sonrası oklar görüşme sırasını gösterir. Teknik bağımlılıklar il
 
 - [x] **UI01 Native editörün ilk sahne paneli** · Ayrı Mac editöründe egui ile 14 önizleme, kamera sıfırlama, rüzgâr, sis, bulutlar ve canlı FPS. M3 Pro’da iki sahnede ayrı ölçülen ortalama panel maliyeti CPU 0,18–0,20 ms, GPU 0,035–0,037 ms. Oyun ve web bağımlılıkları ayrı. Ön koşullar P09. [editor.md](output/editor.md) · [editor.png](output/editor.png) · [editor-forest.png](output/editor-forest.png) · [editor-frames.tsv](output/editor-frames.tsv) · [UI.md](roadmap/UI.md) · [ui-native.tsv](roadmap/ui-native.tsv) · [panel.rs](src/editor/panel.rs) · [mod.rs](src/editor/mod.rs) · [tests.rs](src/editor/tests.rs) · [editor.rs](tests/editor.rs) · [package-macos.mjs](scripts/package-macos.mjs)
 - [ ] **UI02 Oyuncu için menü ve göstergeler** · Öneri · İlk oynanabilir örnekten önce menü, metin, gösterge, ölçekleme ve girdi odağını Mac ve web üzerinde sına. TypeScript arayüzü için önce onay al.
-- [ ] **UI03 Native sahne editörü** · Öneri · Arazi ve nesne yerleştirme aşamasında masaüstü editöründe seçim, dönüşüm, geri alma ve kaydetmeyi tasarla. TypeScript dosyalarındaki kullanıcı değişikliklerini koru. Ön koşullar UI01.
+- [ ] **UI03 Native sahne editörü** · Öneri · Arazi ve nesne yerleştirme aşamasında masaüstü editöründe seçim, dönüşüm, geri alma ve kaydetmeyi tasarla. Yeniden açılışta kimlikleri koru, eski seçimi reddet. TypeScript dosyalarındaki kullanıcı değişikliklerini koru. Ön koşullar UI01.
 
 ### Özel su sistemi · 7/9
 
@@ -214,15 +214,17 @@ MVP sonrası oklar görüşme sırasını gösterir. Teknik bağımlılıklar il
 
 ## V2 araştırma ve geliştirme
 
-### İlk kare ve hareket kalitesi · 0/5
+### İlk kare ve hareket kalitesi · 1/7
 
+- [x] **UE01 Unreal karşılaştırması ve Luma eksikleri** · UE 5.9 için dört alanda kullanıcı işleri, Epic kaynakları, Luma kanıtları ve açık kabul deneyleri arama ve süzme ile incelenebiliyor. UE6 hedefleri, belge dizini ve ilk 30 iş ayrı tutuldu. İnceleme tek bir teslimattır. Ön koşullar U01, H11. [README.md](roadmap/unreal/README.md) · [catalog.md](roadmap/unreal/catalog.md) · [index.html](roadmap/index.html) · [graphics.mjs](roadmap/unreal/graphics.mjs) · [world.mjs](roadmap/unreal/world.mjs) · [game.mjs](roadmap/unreal/game.mjs) · [production.mjs](roadmap/unreal/production.mjs) · [epic.txt](roadmap/unreal/epic.txt) · [view.js](roadmap/unreal/view.js) · [unreal.mjs](scripts/unreal.mjs) · [unreal-index.mjs](scripts/unreal-index.mjs)
 - [ ] **Q01 İlk görünen kareden oturmuş görüntüye** · Öneri · Küp, fener, otomobil, göl ve iç mekânda ilk görünen kareyi ve 2, 8, 32, 120. kareleri Mac ve web’de al. Aynı sabit pozda pozlama, yansıma ve kenar hatalarını ayır. Boş ve eksik kareleri say. Ön koşullar P03, U01.
 - [ ] **Q02 Hareket ve ses kabulü** · Öneri · Yavaş dönüş, hızlı kaydırma, ani kesme ve duruş içeren kayıtta iz, titreme ve ayrıntı kaybını birlikte ölç. Kanat olaylarıyla ses farkını kaydet. Dosya ve canlı çıktı sonuçlarını ayır. Ön koşullar Q01, S02.
-- [ ] **Q03 Elle düzeltilmemiş model sınavı** · Öneri · Lisanslı 12 yeni glTF/GLB dosyasını iki hedefte tek çağrıyla aç. Şeffaflık, UV, normal, ölçek ve sıkıştırmayı sınıflandır. Dosya başına doğru görünüm, açık hata veya sessiz bozulma ile elle gereken adımları kaydet. Ön koşullar M03, M04.
+- [ ] **Q03 Elle düzeltilmemiş model sınavı** · Öneri · Lisanslı 12 yeni glTF/GLB dosyasını iki hedefte tek çağrıyla aç. Şeffaflık, UV, normal, ölçek ve sıkıştırmayı sınıflandır. Bir bitkiyi içerik aynı kalacak şekilde yeniden adlandırıp rüzgâr davranışını karşılaştır. Dosya başına doğru görünüm, açık hata veya sessiz bozulma ile elle gereken adımları kaydet. Ön koşullar M03, M04.
 - [ ] **Q04 İç mekân ışığı ve yansıma sınırları** · Öneri · İnce bölme, odadan dışarı geçiş ve iki hareketli parlak nesnede ışık sızıntısı, yansıma konum hatası ve toparlanma süresini ölç. GI ve gölge tekniği değişecekse seçenekleri sun. Ön koşullar L03, L06, Q02.
+- [ ] **Q06 İlk görünür karede kayıp nesne ve eski yüzey denetimi** · Öneri · Ani dönüş, duvar açılması, aynı karede iki değişiklik ve vadi sayfası geldiğinde ana kamera, güneş ve altı yansıma yüzünü elemeyi kapatan güncel referansla karşılaştır. Sabit kamerada değişen ıslak kıyıyı da sına. Geciken ilk kareyi ve gereksiz çizimi ayrı say. Ön koşullar UE01, H11.
 - [ ] **Q05 Eş koşullarda görsel tercih** · Öneri · D03 gelince ayarsız deneyle aynı içerik ve ışık deneyini ayır. Sabit kare ile hareketi kör ve rastgele sırada değerlendir. Görsel ödünleri, katılımcı sayısını, beraberlikleri ve kare sürelerini yayımla. Ön koşullar D03, Q02, Q03.
 
-### Sabit kalitede kare bütçesi · 6/12
+### Sabit kalitede kare bütçesi · 6/13
 
 - [x] **H01 Canlı sunum ve takılma kaydı** · A onaylandı. Çam Geçidi’nde 1080p tam kalitede üçer canlı tur, dört ayrı GPU profili ve altı tanı çifti kaydedildi. Isınma, ilk görüntü, p50/p95/p99, 60 Hz açığı ve RSS ayrıldı. M3 Pro’da Metal 38,5–39,5 ve Chrome 34,9–37,7 FPS. 60 FPS açık hedef. Ön koşullar D05, W06, U04. [README.md](output/live/README.md) · [index.html](output/live/index.html) · [summary.tsv](output/live/summary.tsv) · [diagnostic.tsv](output/live/diagnostic.tsv) · [gpu.tsv](output/live/gpu.tsv) · [records.json.gz](output/live/records.json.gz) · [report.mjs](scripts/live/report.mjs)
 - [x] **H06 Çam Geçidi’nde yerel yansıma tekrarları** · A onaylandı. 812 adımda 4.872 yüzün 2.737’si tekrar çizilmedi. Altı yüzün ışık ve filtreleri korundu. İki platformda 56 görüntü çifti ve 12 canlı tur ölçüldü. M3 Pro’da Metal 39,2 → 41,6 FPS, Chrome 38,4 → 40,9 FPS. p99 hâlâ yaklaşık 33 ms. Ön koşullar H01. [README.md](output/reflections/README.md) · [index.html](output/reflections/index.html) · [faces.tsv](output/reflections/faces.tsv) · [timings.tsv](output/reflections/timings.tsv) · [records.json.gz](output/reflections/records.json.gz) · [metal-walk-new.tsv](output/reflections/diff/metal-walk-new.tsv) · [web-walk-new.tsv](output/reflections/diff/web-walk-new.tsv) · [reflection_cache.rs](src/renderer/reflection_cache.rs) · [reflection_check.rs](examples/reflection_check.rs)
@@ -231,7 +233,8 @@ MVP sonrası oklar görüşme sırasını gösterir. Teknik bağımlılıklar il
 - [x] **H09 Bölge geçişlerinde yavaş kareler** · A onaylandı. Çam Geçidi’nde 12 canlı tur, 8 GPU turu ve 24 eşli adım ölçüldü. Metal’de 30 ms üzerindeki 11 aralığın 10’u yeni kayıtla, biri onay öncesi tam çizimle eşleşti. Chrome sunumları ayrı tutuldu. H07 korundu, 60 FPS açık. Ön koşullar H07. [README.md](output/regions/README.md) · [index.html](output/regions/index.html) · [transitions.tsv](output/regions/transitions.tsv) · [isolate.tsv](output/regions/isolate.tsv) · [records.json.gz](output/regions/records.json.gz) · [regions.mjs](scripts/live/regions.mjs) · [relight_test.rs](src/renderer/relight_test.rs)
 - [ ] **H10 Dolaylı ışık listesinin GPU üzerinde doğrulanması** · Öneri · H08’de onay beklerken yeniden çizilen şeritlerin ve hızlı geçişteki tam çizimlerin maliyetini ölç. Sayı, taşma ve kayıt kimliğini GPU üzerinde denetleme seçeneğini iki platformda karşılaştır. Geçersiz liste o karede tam çizime dönmeli. Teknik seçim için ayrıca onay al. Ön koşullar H08.
 - [x] **H11 Her karede çalışan yerel yansıma işlemleri** · A seçildi. Her yüz için bağımsız örtme ve sabit teğet düzlemiyle 792 adımda yansımaya gönderilen üçgenler %14,63 azaldı. 94 görüntü çifti ve 94 tekrar. M3 Pro 1080p Metal 50,87 → 52,08 FPS, Chrome 49,33 → 50,22 FPS. 41,67 ms aralığında bir gönderimin sunum saati sıfır. Nedeni kesinleşmedi. 60 FPS açık. Ön koşullar H06, H08. [README.md](output/reflection-cost/README.md) · [presentation.svg](output/reflection-cost/presentation.svg) · [summary.tsv](output/reflection-cost/summary.tsv) · [passes.tsv](output/reflection-cost/passes.tsv) · [spike-stats.tsv](output/reflection-cost/spike-stats.tsv) · [triangles.tsv](output/reflection-cost/quality/triangles.tsv) · [summary.tsv](output/reflection-cost/quality/summary.tsv) · [h11.png](output/reflection-cost/quality/h11.png) · [metal-tests.txt](output/reflection-cost/metal-tests.txt) · [records.json.gz](output/reflection-cost/records.json.gz) · [spikes.mjs](scripts/live/spikes.mjs) · [crossings.mjs](scripts/live/crossings.mjs) · [occlusion.rs](src/renderer/occlusion.rs) · [cube.rs](src/renderer/shadow_test/cube.rs) · [reflection_capture.wgsl](src/shaders/reflection_capture.wgsl)
-- [ ] **H12 Yerel yansımada boş bölgelerin ışık maliyeti** · Onay bekliyor · Önerim A. Aydınlatmayı yüzey çiziminden ayırarak ölç. Tamamen boş bölgelerde ışık hesabını atlamayı dene. Hareketli ışık, tek yaprak, boşalan yüz ve parlak glTF yansımalarını koru. Çam Geçidi ile bağımsız bir sahnede sınayıp canlı FPS kazancını doğrula. Diğer seçenek H10. Kullanıcının yön seçimini bekle. Ön koşullar H11. [V2.md](roadmap/V2.md) · [README.md](output/reflection-cost/README.md)
+- [ ] **H12 Yerel yansımada boş bölgelerin ışık maliyeti** · Hazır · A onaylandı. Kullanıcının devam komutuyla başla. Yüzey çizimi, bekleme ve ışık süresini ayır. Yalnız güncel veride tamamen boş bölgelerde işi atlamayı dene. Tek yaprak, boşalan yüz, hareketli ışık ve parlak glTF yansımalarını koru. Çam Geçidi ve bağımsız bir sahnede Metal ve WebGPU canlı sunumunu karşılaştır. Ön koşullar H11. [V2.md](roadmap/V2.md) · [README.md](output/reflection-cost/README.md)
+- [ ] **H13 Yeni çizim hattının ilk kullanım maliyeti** · Öneri · İki farklı projede ilk görünür malzeme için shader hazırlığı, çizim hattı oluşturma, bekleme ve sunumu eşleştir. Soğuk ve sıcak turlarda geç hazır olan varyantları, p95 ve tepe belleği ayrı kaydet. Nesneyi saklama ve çözünürlüğü düşürme. Ön koşullar UE01, Q01, J01.
 - [ ] **H02 Turna yansımasının güncelleme maliyeti** · Öneri · Kamera odağı, kuş pozu ve sabit yüzeyleri tek tek dondurarak güncellenen yansıma yüzlerini say. Deneyi tam içerikle doğrula. Mevcut yöntemde gereksiz güncellemeyi azaltırken hareketli yansımada donma ve boşluk oluşmamalı. Ön koşullar H01, Q02, N02.
 - [ ] **H03 Ormanda görünmeyen opak yüzeyler** · Öneri · Göl, nehir, koy ve vadide arazi, kaya, gövde ve yaprağın maliyetini ayrı ölç. Ana kameranın gizli yüzeylerini güvenli ele. Su, gölge, ani kamera dönüşü ve ince ayrıntıları aynı rotada denetle. Ön koşullar H01, Q02, P11.
 - [ ] **H04 Model yükleme ve bellek sınırı** · Öneri · Soğuk ve sıcak açılışta dosya, çözme, GPU yükü ve bekleme zamanını ayır. Vadide iki yönde 10 tur sonrası bellek büyümesi, iptal edilen istekler ve en uzun durmayı kaydet. Ön koşullar H01, B02, P07.
@@ -245,7 +248,7 @@ MVP sonrası oklar görüşme sırasını gösterir. Teknik bağımlılıklar il
 - [ ] **AI04 Geri alınabilen ajan düzenlemesi** · Öneri · Editörle ortak kimlikler kullan. Önizleme, onaylı değişiklik ve geri alma sırasında kullanıcı düzenini koru. Eski revizyonu reddet, yinelenen isteği bir kez uygula. Başarısız denemede sahne ve dosya aynı kalmalı. Ön koşullar AI03, UI03.
 - [ ] **AI05 Ajanın sonucu kendisinin doğrulaması** · Öneri · Yeni oturumda hata bulma, değişiklik, görüntü ve süre kıyası, gerekirse geri alma döngüsünü MCP açık ve kapalı sına. Kullanıcı müdahalesi, maliyet ve yanlış başarı bildirimlerini say. Ön koşullar AI01, AI04, Q02, H01.
 
-### Oyun ve proje üretimi · 2/8
+### Oyun ve proje üretimi · 2/10
 
 - [x] **U03 B · Ürün parçası seçimi ve boya** · CPU ışın testi ve scene.pick() ile kaput, ön cam, kapı ve boşluk ayırt edildi. Sürüklemede boya yok. Ortak malzemeyi kullanan kapı ile ikinci otomobil kırmızı kaldı. Metal ve WebGPU’da geri alma, altı eşlenmiş kare, çizim, bellek ve yükleme kaydedildi. Ön koşullar U02, M01. [README.md](output/picking/README.md) · [pair.png](output/picking/pair.png) · [web.png](output/picking/web.png) · [browser.json](output/picking/browser.json) · [parity.tsv](output/picking/parity.tsv) · [stats.tsv](output/picking/stats.tsv) · [colors.tsv](output/picking/colors.tsv) · [clicks.tsv](output/picking/clicks.tsv) · [bench.tsv](output/picking/bench.tsv) · [car.ts](game/car.ts) · [picking.rs](src/picking.rs) · [renderer.rs](src/renderer.rs) · [scene.rs](src/scene.rs) · [engine.ts](ts/engine.ts) · [picking_check.rs](examples/picking_check.rs) · [check-picking.mjs](scripts/check-picking.mjs) · [replay-picking.mjs](scripts/replay-picking.mjs) · [PARITY.md](roadmap/PARITY.md)
 - [ ] **U07 Seçim B · GPU ile parça kimliği** · Öneri · Aynı model ve glTF düğümü kimliğini kullan. Kesikli saydamlık, hareketli model, uzak LOD ve cam seçimini CPU ile karşılaştır. Okuma gecikmesini ve sahne değişiminde eski sonucu atmayı ölç. Yöntem ve olası TS değişimi için ayrı onay al. Ön koşullar U03. [PARITY.md](roadmap/PARITY.md)
@@ -254,4 +257,6 @@ MVP sonrası oklar görüşme sırasını gösterir. Teknik bağımlılıklar il
 - [ ] **U05 Oynanabilir orman gezintisi** · Öneri · Tek projede açılış menüsü, yürüme, göl kıyısında nesne seçimi, animasyon, adım sesi ve kayıttan dönüşü birleştir. Aynı TS oyununu Mac ve tarayıcıda 10 dakika kesintisiz dene. Ön koşullar U04, UI02, N03, S01.
 - [ ] **J01 Bağımsız oyun projesi ve paket** · Öneri · Yeni projeyi motor kaynaklarındaki sahne listelerini değiştirmeden yarat. Yalnız gerekli varlık ve lisansları paketle. Temiz bir Mac ve tarayıcıda kur, çalıştır ve eksik dosya hatasını denetle. Ön koşullar C04, AI02.
 - [ ] **J02 Özel davranış ve görsel genişletme** · Öneri · Çekirdeği çatallamadan bir yerel ışık, bir özel malzeme ve bir parçacık efekti kullanan dış örnek oluştur. Kararlı sınırları, desteklenmeyen cihazları ve performans etkisini tanımla. Mimari ve TS kararı önce gelir. Ön koşullar J01, Q04.
+- [ ] **J04 Mac ve web için özellik ve uyum tablosu** · Öneri · Bağımsız bir oyunda iki hedefin desteklediği özellik, iç çözünürlük ve kullanılan gerçek yolu dışa aktar. Zaman sorgusu bulunmayan aygıtı ve desteklenmeyen model uzantısını dene. Sessiz kalite kaybı ve yanıltıcı başarı bildirimlerini sıfırla. M1 kaydı bekleyebilir. Ön koşullar J01, Q03.
+- [ ] **B04 Farklı dünyalarda hücre akışı ve uzak temsil** · Öneri · Vadi dışındaki bir köyde yol veya dosya adına bağlanmadan bitkiyi tanı, nesneleri belleğe al ve bırak. Uzak siluet, geri gelince kapı durumu ve 100 km kararlılığını koru. Geçiş hatası, bellek ve takılmayı ölç. Mevcut LOD ile hücre ve küme seçeneklerini karardan önce kıyasla. Ön koşullar B01, B02, B03, J01.
 - [ ] **J03 Üretim kapsamının ikinci değerlendirmesi** · Öneri · İki bağımsız oyun projesinde navigasyon, ağ, sinematik zaman çizelgesi, çökme tanısı ve içerik üretimi açıklarını sırala. Her başlıkta mevcut çözüm, yeni uygulama, maliyet ve lisansı karşılaştır. Ön koşullar U05, J01.
