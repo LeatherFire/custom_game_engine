@@ -29,6 +29,7 @@ pub struct Assets {
 }
 
 pub struct Geometry {
+    pub(crate) pick: Option<Box<crate::picking::Surface>>,
     pub skin: Option<Box<crate::renderer::poses::Source>>,
     pub regions: Option<Box<crate::stream::Regions>>,
     pub lake: Option<Box<glam::Mat4>>,
@@ -69,6 +70,7 @@ impl Geometry {
     /// existing streams. Baked scenery visibility data has no place here.
     pub fn instance_part(&self) -> Self {
         Self {
+            pick: None,
             skin: None,
             regions: None,
             lake: None,
@@ -321,11 +323,10 @@ impl Assets {
             }
         };
         let skinned = meshes.iter().any(|m| m.skin.is_some());
-        if skinned
-            && meshes.iter().any(|m| {
-                m.lake.is_some() || m.river.is_some() || m.sea.is_some() || m.terrain.is_some()
-            })
-        {
+        let landscape = meshes.iter().any(|m| {
+            m.lake.is_some() || m.river.is_some() || m.sea.is_some() || m.terrain.is_some()
+        });
+        if skinned && landscape {
             return Err("Water and terrain must be separate from skinned models".into());
         }
         let plant = match shape {
@@ -347,9 +348,11 @@ impl Assets {
             (height > 1e-5).then_some((kind, height))
         });
         let tree = crate::renderer::impostor::Tree::new(plant, &meshes);
-        let rigid = if !skinned
+        // Water tags can live only on the first batch. Exclude the entire
+        // model, including any rigid attachments on a skinned model.
+        let keep_surface = !skinned && !landscape && plant.is_none();
+        let rigid = if keep_surface
             && !self.skip_static_lod
-            && plant.is_none()
             && matches!(shape, Shape::Model(_) | Shape::Lantern)
         {
             crate::lod::rigid::extent(&meshes)
@@ -367,8 +370,8 @@ impl Assets {
                     queue,
                     pipeline,
                     plant,
-                    rigid,
-                    locks.as_ref().map_or(&[][..], |s| &s[part]),
+                    (rigid, locks.as_ref().map_or(&[][..], |s| &s[part])),
+                    keep_surface,
                 )
             })
             .collect::<Result<Vec<_>, String>>()?;
@@ -411,8 +414,8 @@ fn upload(
     queue: &Queue,
     pipeline: &Pipelines,
     plant: Option<(crate::wind::Plant, f32)>,
-    rigid: Option<f32>,
-    locked: &[bool],
+    (rigid, locked): (Option<f32>, &[bool]),
+    keep_surface: bool,
 ) -> Result<Geometry, String> {
     if mesh.vertices.is_empty() || mesh.indices.is_empty() {
         return Err("Cannot upload an empty mesh".into());
@@ -489,15 +492,16 @@ fn upload(
     if let (Some(ranges), Some(levels)) = (&mut tree_ranges, &lod) {
         ranges.add_levels(&mesh.vertices, &mesh.indices, levels);
     }
-    let (regions, vertex, index, index_format) =
+    let (regions, vertex, index, index_format, pick) =
         if let Some(hashes) = mesh.terrain.as_ref().and_then(|t| t.pages) {
             let (regions, vertex, index) = crate::stream::Regions::upload(device, &mesh, hashes);
-            (Some(regions), vertex, index, IndexFormat::Uint16)
+            (Some(regions), vertex, index, IndexFormat::Uint16, None)
         } else {
             let vertex = crate::vertices::Streams::source(device, &mesh.vertices, skin.is_some());
-            let (index, index_format) = if let Some(compact) = compact_indices(&mesh.indices) {
+            let compact = compact_indices(&mesh.indices);
+            let (index, index_format) = if let Some(compact) = &compact {
                 (
-                    buffer(BufferUsages::INDEX, bytemuck::cast_slice(&compact)),
+                    buffer(BufferUsages::INDEX, bytemuck::cast_slice(compact)),
                     IndexFormat::Uint16,
                 )
             } else {
@@ -506,10 +510,17 @@ fn upload(
                     IndexFormat::Uint32,
                 )
             };
-            (None, vertex, index, index_format)
+            let pick = keep_surface
+                .then(|| Box::new(crate::picking::Surface::new(&mut mesh, compact, count)));
+            (None, vertex, index, index_format, pick)
         };
     let thin_foliage = thin_foliage(&mesh.material);
     let texture_only = texture_only_leaf(&mesh);
+    // Per-instance paint replaces the original linear RGB factor, including
+    // zero channels. Texture, vertex colors and material alpha stay in place.
+    if pick.as_ref().is_some_and(|s| !s.parts.is_empty()) {
+        mesh.material.color[..3].fill(1.);
+    }
     let m = mesh.material;
     let material = buffer(
         BufferUsages::UNIFORM,
@@ -701,6 +712,7 @@ fn upload(
         ],
     );
     Ok(Geometry {
+        pick,
         skin,
         regions,
         lake: mesh.lake,

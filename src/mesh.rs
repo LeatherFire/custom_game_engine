@@ -24,6 +24,8 @@ pub struct Vertex {
 pub struct Mesh {
     pub vertices: Vec<Vertex>,
     pub indices: Vec<u32>,
+    /// glTF node spans in this material batch, before any LOD indices.
+    pub(crate) parts: Vec<crate::picking::Part>,
     pub material: Material,
     pub skin: Option<Box<Skin>>,
     /// Optional empty glTF node, retained once on the first material batch.
@@ -850,9 +852,23 @@ pub fn load_document(
                 }
             }
             let set = material_uv_set(batch.material.coat_uv, prim.material())?;
+            let start = batch.indices.len();
             append(batch, prim, &buffers, world, set)?;
             if let Some(stride) = terrain {
                 batch.terrain = Some(crate::renderer::terrain_tiles::Tiles::new(batch, stride)?);
+            } else if skin_index.is_none() && batch.indices.len() > start {
+                let end =
+                    u32::try_from(batch.indices.len()).map_err(|_| "Too many glTF indices")?;
+                let name = node
+                    .name()
+                    .filter(|s| !s.trim().is_empty())
+                    .or_else(|| src.name().filter(|s| !s.trim().is_empty()))
+                    .map_or_else(|| format!("#{}", node.index()), str::to_owned);
+                batch.parts.push(crate::picking::Part::new(
+                    node.index() as u32,
+                    name,
+                    start as u32..end,
+                ));
             }
         }
     }
@@ -1618,6 +1634,39 @@ mod tests {
         let y = || vertices.iter().map(|v| v.position[1]);
         assert_eq!(y().reduce(f32::min).unwrap(), 0.);
         assert_eq!(y().reduce(f32::max).unwrap(), 1.);
+    }
+
+    #[test]
+    fn shared_material_keeps_each_node_and_primitive_in_original_index_order() {
+        let doc = br#"{
+            "asset":{"version":"2.0"},"scenes":[{"nodes":[0,1,2]}],
+            "nodes":[{"mesh":0,"name":"Kaput"},{"mesh":0,"name":" "},{"mesh":1}],
+            "meshes":[
+                {"name":"Door","primitives":[{"attributes":{"POSITION":0}},
+                                              {"attributes":{"POSITION":0}}]},
+                {"primitives":[{"attributes":{"POSITION":0}}]}
+            ],
+            "buffers":[{"uri":"triangle.bin","byteLength":36}],
+            "bufferViews":[{"buffer":0,"byteLength":36}],
+            "accessors":[{"bufferView":0,"componentType":5126,"count":3,
+                "type":"VEC3","max":[1,1,0],"min":[0,0,0]}]
+        }"#;
+        let bytes: Vec<u8> = [0_f32, 0., 0., 1., 0., 0., 0., 1., 0.]
+            .into_iter()
+            .flat_map(f32::to_le_bytes)
+            .collect();
+        let meshes = load(doc, |_| Some(bytes.clone())).unwrap();
+        assert_eq!(meshes.len(), 1);
+        let mesh = &meshes[0];
+        assert_eq!(mesh.parts.len(), 5);
+        for (i, part) in mesh.parts.iter().enumerate() {
+            let start = i as u32 * 3;
+            assert_eq!(part.indices, start..start + 3);
+            assert_eq!(part.name, ["Kaput", "Door", "#2"][part.node as usize]);
+        }
+        assert_eq!(mesh.parts.iter().filter(|p| p.node == 0).count(), 2);
+        assert_eq!(mesh.parts.iter().filter(|p| p.node == 1).count(), 2);
+        assert_eq!(mesh.indices.len(), 15);
     }
 
     #[test]

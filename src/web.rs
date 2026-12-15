@@ -48,6 +48,9 @@ impl WebEngine {
     pub fn wants_movement(&self) -> bool {
         self.engine.wants_movement()
     }
+    pub fn pick(&self, x: f32, y: f32) -> Option<String> {
+        self.engine.pick(x, y)
+    }
     pub fn set_wind(&mut self, enabled: bool) {
         self.engine.set_wind(enabled);
     }

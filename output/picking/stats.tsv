@@ -1,0 +1,7 @@
+frame	scene	stage	cpu_bytes	model_batches	triangles
+31	single	original	3266674	23	213347
+63	single	paint	3266674	25	213347
+95	single	restore	3266674	23	213347
+127	pair	original	3266674	23	426694
+159	pair	paint	3266674	26	426694
+191	pair	restore	3266674	23	426694

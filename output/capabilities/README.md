@@ -6,12 +6,12 @@ Hazır, belirtilen işin mevcut sınırlar içinde yapılabildiğini gösterir. 
 
 | Kullanım | Hazır | Kısmi | Eksik | Toplam | Sınır |
 |---|---:|---:|---:|---:|---|
-| Ürün görüntüleyici | 3 | 2 | 3 | 8 | Otomobil açılıyor ve çevresinde dönebiliyoruz. Kaputu tek başına seçip boyayamıyoruz. |
+| Ürün görüntüleyici | 5 | 2 | 1 | 8 | Otomobilde bir parçayı seçip boyayabiliyoruz. Adıyla parça bulma ve otomatik kadraj henüz yok. |
 | Oynanabilir karakter | 4 | 3 | 2 | 9 | Turnada klip geçişi, atölyede çarpışma çalışıyor. Bu iki deney henüz yürüyebilen bir karakter oluşturmuyor. |
 | Doğa gezintisi | 6 | 2 | 2 | 10 | Su, rüzgâr ve sis birlikte çalışıyor. Serbest yürüyüş ve aynı sahnede gölle nehri birleştirme eksik. |
-| Özellik kataloğu | 24 | 12 | 22 | 58 | Yedi başlıkta üç senaryonun adımları ve ek özellikler var. Her satır bir kez sayılıyor. |
+| Özellik kataloğu | 26 | 12 | 20 | 58 | Yedi başlıkta üç senaryonun adımları ve ek özellikler var. Her satır bir kez sayılıyor. |
 
-Katalog ilk üç satırı içerir. Toplamlar yol haritası işi veya tüm Three.js özelliklerinin tamamlanma oranı değildir. 34 kod örneği ayrı ayrı tip kontrolünden ve ilk TS komut paketinin üretiminden geçti. Örnekler yalnızca ilgili çağrıyı gösterir. Her biri tam sahne çizimi anlamına gelmez.
+Katalog ilk üç satırı içerir. Toplamlar yol haritası işi veya tüm Three.js özelliklerinin tamamlanma oranı değildir. 36 kod örneği ayrı ayrı tip kontrolünden ve ilk TS komut paketinin üretiminden geçti. Örnekler yalnızca ilgili çağrıyı gösterir. Her biri tam sahne çizimi anlamına gelmez.
 
 ## Luma’da aynı kameradan iki görüntü
 
@@ -26,7 +26,7 @@ Apple M3 Pro, 1920 × 1080, 32. kare. Ortalama mutlak RGB kanal farkı ve en bü
 | Dağ Vadisi | [Metal](valley-metal.png) | [WebGPU](valley-web.png) | 0,0290461 | 10 | 0 |
 | Küp ve küre | [Metal](main-metal.png) | [WebGPU](main-web.png) | 0,01953881 | 5 | 0 |
 
-[İlk tur](frames.tsv) · [İkinci tur](frames-repeat.tsv) · [Aynı platformda iki tur arasındaki fark](repeat.tsv) · [Derleme özetleri](build.txt) · [Three.js parça seçimi ve renk deneyi](product.json)
+[İlk tur](frames.tsv) · [İkinci tur](frames-repeat.tsv) · [Aynı platformda iki tur arasındaki fark](repeat.tsv) · [Derleme özetleri](build.txt) · [Three.js parça seçimi ve renk deneyi](product.json) · [Luma ile iki otomobilde seçim ve boya](../picking/README.md)
 
 Car Concept · Eric Chadwick, © 2024 Darmstadt Graphics Group GmbH. Luma boya, malzeme ve UV düzenini uyarladı, dokuları yeniden paketledi ve logoları kaldırdı. [Kaynak ve değişiklikler](../../assets/car/LICENSE.md) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) · [Diğer varlıklar](../../assets/LICENSE.md)
 
@@ -134,17 +134,25 @@ scene.model('assets/atelier/still-life.glb')
 
 #### U01/P06 · Model içindeki parçaya adıyla erişmek — Eksik
 
-- [Mac](../../src/mesh.rs) — Yükleyici uyumlu parçaları malzemeye göre birleştirir. Düğüm dönüşümlerini geometriye işler.
-- [Web](../../ts/engine.ts) — Model nesnesi klip ve bütün model dönüşümünü sunar. Alt düğüm sorgusu yok.
+- [Mac](../../src/mesh.rs) — Tıklanan düğümün adı korunuyor. Bir parçayı adıyla arama ve tek başına döndürme henüz yok.
+- [Web](../../ts/engine.ts) — Seçilen parçanın adı ve numarası okunabilir. Doğrudan adla sorgu yok.
 - [Three.js](https://threejs.org/docs/pages/Object3D.html) — Object3D.getObjectByName alt düğümleri adla arar.
 - Önerilen deney — Otomobilde WheelFrontL ve WheelFrontR düğümlerini bul. Yalnız sol ön tekerleği döndür.
 
-#### U01/P08 · Seçilen parçanın boyasını değiştirmek — Eksik
+#### U01/P08 · Seçilen parçanın boyasını değiştirmek — Hazır
 
-- [Mac](../../src/scene.rs) — Rust komutları mevcut modelin malzemesini değiştirecek bir işlem içermiyor.
-- [Web](../../ts/engine.ts) — Model.set yalnız dönüşüm alır. Parçanın renk ve pürüzlülük ayarı yok.
+- [Mac](../../output/picking/pair.png) — Seçili örneğin kaputu boyandı. Kapı ve ikinci otomobil kırmızı kaldı. Boya geri alınabilir.
+- [Web](../../output/picking/colors.tsv) — WebGPU’da iki örneğin kaputları ve kapı üzerinde önce, sonra ve geri almada RGB ölçüldü.
 - [Three.js](https://threejs.org/docs/pages/MeshStandardMaterial.html) — MeshStandardMaterial renk ve pürüzlülük sunar. Paylaşılan malzemeyi önce kopyalamak gerekir.
 - Önerilen deney — Aynı boyayı kullanan BodyHood ve BodyDoorLColor1 parçalarından yalnız kaputu mavi yap. Kapı ve ikinci otomobil değişmemeli.
+
+```ts
+const car = scene.model('assets/car/concept.glb')
+scene.onUpdate(() => {
+  const hit = scene.pick()
+  if (hit?.model === car && hit.part === 'BodyHood') hit.setColor('#005fb8')
+})
+```
 
 #### U01/F08 · Metalik yüzey ve pürüzlülük belirlemek — Hazır
 
@@ -213,12 +221,20 @@ scene.camera({ position: [4.7, 1.65, 4.9], target: [0, .76, .16], fov: 29 })
 scene.camera({ position: [4.7, 1.65, 4.9], target: [0, .76, .16], fov: 29 })
 ```
 
-#### U01/P07 · Tıklanan parçayı seçmek — Eksik
+#### U01/P07 · Tıklanan parçayı seçmek — Hazır
 
-- [Mac](../../src/input.rs) — Oyuna tıklama ve konumu ulaşır. Hangi parçanın orada olduğunu bulma işlemi eksik.
-- [Web](../../output/input/browser.json) — Tarayıcı tıklamayı sürüklemeden ayırır. İsabet eden parçayı henüz bildirmez.
+- [Mac](../../output/picking/clicks.tsv) — Statik GLB üzerinde ilk görünen üçgenin model ve düğüm kimliği alındı. Kaput, cam ve iki otomobil ayırt edildi.
+- [Web](../../output/picking/browser.json) — Chrome’da kaput, cam, kapı, boşluk ve sürükleme gerçek fare olaylarıyla sınandı.
 - [Three.js](https://threejs.org/docs/pages/Raycaster.html) — Raycaster kamera ışınının kestiği nesneleri uzaklığa göre sıralar.
 - Önerilen deney — Kaputa, ön cama ve boşluğa tıkla. İlk iki tıklama doğru parçayı bulmalı, sonuncusu ve sürükleme seçim yapmamalı.
+
+```ts
+scene.model('assets/car/concept.glb')
+scene.onUpdate(() => {
+  const hit = scene.pick()
+  if (hit) scene.state.part = hit.part
+})
+```
 
 #### U01/G01 · Kamerayı belirli bir rotada gezdirmek — Hazır
 

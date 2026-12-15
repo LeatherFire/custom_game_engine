@@ -32,10 +32,11 @@ globalThis.selectScene = index => {
   slot = index
 }
 
-globalThis.engineFrame = (dt, time, x, y, z, w, mask = 0, px = -1, py = -1, flags = 0) => {
+globalThis.engineFrame = (dt, time, x, y, z, w, mask = 0, px = -1, py = -1, flags = 0, hit) => {
   if (pending) {
     try {
       const next = pending(current(), slot)
+      // A pick belongs to the previous scene. The new game may reuse the same ID.
       const packet = next(dt, time, x, y, z, w, mask, px, py, flags)
       if (!(packet instanceof Float32Array)) throw new Error('Invalid command buffer')
       validate_reload(packet)
@@ -48,6 +49,7 @@ globalThis.engineFrame = (dt, time, x, y, z, w, mask = 0, px = -1, py = -1, flag
       pending = undefined
     }
   }
+  if ((flags & 1) && typeof hit === 'string') return current(dt, time, x, y, z, w, mask, px, py, flags, hit)
   return current(dt, time, x, y, z, w, mask, px, py, flags)
 }
 

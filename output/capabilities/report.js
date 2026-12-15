@@ -5,7 +5,7 @@ globalThis.lumaParity = {
       "key": "product",
       "title": "Ürün görüntüleyici",
       "scene": "car",
-      "note": "Otomobil açılıyor ve çevresinde dönebiliyoruz. Kaputu tek başına seçip boyayamıyoruz.",
+      "note": "Otomobilde bir parçayı seçip boyayabiliyoruz. Adıyla parça bulma ve otomatik kadraj henüz yok.",
       "ids": [
         "P01",
         "P02",
@@ -316,11 +316,11 @@ globalThis.lumaParity = {
       "scope": "missing",
       "ts": "",
       "mac": [
-        "Yükleyici uyumlu parçaları malzemeye göre birleştirir. Düğüm dönüşümlerini geometriye işler.",
+        "Tıklanan düğümün adı korunuyor. Bir parçayı adıyla arama ve tek başına döndürme henüz yok.",
         "src/mesh.rs"
       ],
       "web": [
-        "Model nesnesi klip ve bütün model dönüşümünü sunar. Alt düğüm sorgusu yok.",
+        "Seçilen parçanın adı ve numarası okunabilir. Doğrudan adla sorgu yok.",
         "ts/engine.ts"
       ],
       "three": [
@@ -332,15 +332,15 @@ globalThis.lumaParity = {
     {
       "id": "P07",
       "title": "Tıklanan parçayı seçmek",
-      "scope": "missing",
-      "ts": "",
+      "scope": "ready",
+      "ts": "scene.model('assets/car/concept.glb')\nscene.onUpdate(() => {\n  const hit = scene.pick()\n  if (hit) scene.state.part = hit.part\n})",
       "mac": [
-        "Oyuna tıklama ve konumu ulaşır. Hangi parçanın orada olduğunu bulma işlemi eksik.",
-        "src/input.rs"
+        "Statik GLB üzerinde ilk görünen üçgenin model ve düğüm kimliği alındı. Kaput, cam ve iki otomobil ayırt edildi.",
+        "output/picking/clicks.tsv"
       ],
       "web": [
-        "Tarayıcı tıklamayı sürüklemeden ayırır. İsabet eden parçayı henüz bildirmez.",
-        "output/input/browser.json"
+        "Chrome’da kaput, cam, kapı, boşluk ve sürükleme gerçek fare olaylarıyla sınandı.",
+        "output/picking/browser.json"
       ],
       "three": [
         "Raycaster kamera ışınının kestiği nesneleri uzaklığa göre sıralar.",
@@ -351,15 +351,15 @@ globalThis.lumaParity = {
     {
       "id": "P08",
       "title": "Seçilen parçanın boyasını değiştirmek",
-      "scope": "missing",
-      "ts": "",
+      "scope": "ready",
+      "ts": "const car = scene.model('assets/car/concept.glb')\nscene.onUpdate(() => {\n  const hit = scene.pick()\n  if (hit?.model === car && hit.part === 'BodyHood') hit.setColor('#005fb8')\n})",
       "mac": [
-        "Rust komutları mevcut modelin malzemesini değiştirecek bir işlem içermiyor.",
-        "src/scene.rs"
+        "Seçili örneğin kaputu boyandı. Kapı ve ikinci otomobil kırmızı kaldı. Boya geri alınabilir.",
+        "output/picking/pair.png"
       ],
       "web": [
-        "Model.set yalnız dönüşüm alır. Parçanın renk ve pürüzlülük ayarı yok.",
-        "ts/engine.ts"
+        "WebGPU’da iki örneğin kaputları ve kapı üzerinde önce, sonra ve geri almada RGB ölçüldü.",
+        "output/picking/colors.tsv"
       ],
       "three": [
         "MeshStandardMaterial renk ve pürüzlülük sunar. Paylaşılan malzemeyi önce kopyalamak gerekir.",

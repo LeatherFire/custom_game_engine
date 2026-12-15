@@ -12,6 +12,7 @@ mod lod;
 mod mesh;
 mod mips;
 mod physics;
+mod picking;
 #[cfg(feature = "physics-check")]
 pub use physics::physics_trace;
 mod pipeline;
@@ -467,6 +468,32 @@ impl Engine {
     /// Only the foreground game may take the viewer's unmodified WASD keys.
     pub fn wants_movement(&self) -> bool {
         !self.show_sample && self.game.wants_movement
+    }
+
+    /// Pick against the last presented game view, before consuming a new
+    /// packet or moving the camera. No per-object crossings of the JS bridge.
+    pub fn pick(&self, x: f32, y: f32) -> Option<String> {
+        if self.show_sample || self.game.reset {
+            return None;
+        }
+        let aspect = self.size.0 as f32 / self.size.1 as f32;
+        let hit = picking::cpu(&self.game, &self.assets, aspect, [x, y])?;
+        hit.resolve(&self.game, &self.assets)
+    }
+
+    /// Shared CPU picking storage, main-view model batches and triangles.
+    /// The latter two counts include transparent parts, once per batch.
+    pub fn pick_stats(&self) -> [u64; 3] {
+        let bytes = self
+            .assets
+            .meshes
+            .values()
+            .flatten()
+            .filter_map(|mesh| mesh.pick.as_ref())
+            .map(|surface| surface.bytes() as u64)
+            .sum();
+        let [draws, triangles] = self.renderer.pick_work;
+        [bytes, draws, triangles]
     }
     pub fn toggle_model(&mut self) {
         self.set_model(!self.show_sample);

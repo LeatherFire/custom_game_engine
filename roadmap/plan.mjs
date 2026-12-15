@@ -153,11 +153,12 @@ export const groups = [
     idea('AI05', 'Ajanın sonucu kendisinin doğrulaması', 'Yeni oturumda hata bulma, değişiklik, görüntü ve süre kıyası, gerekirse geri alma döngüsünü MCP açık ve kapalı sına. Kullanıcı müdahalesi, maliyet ve yanlış başarı bildirimlerini say.', ['AI01','AI04','Q02','H01']),
   ] },
   { id: 'VPRODUCT', scope: 'v2', title: 'Oyun ve proje üretimi', items: [
+    done('U03', 'B · Ürün parçası seçimi ve boya', 'CPU ışın testi ve scene.pick() ile kaput, ön cam, kapı ve boşluk ayırt edildi. Sürüklemede boya yok. Ortak malzemeyi kullanan kapı ile ikinci otomobil kırmızı kaldı. Metal ve WebGPU’da geri alma, altı eşlenmiş kare, çizim, bellek ve yükleme kaydedildi.', 'output/picking/README.md output/picking/pair.png output/picking/web.png output/picking/browser.json output/picking/parity.tsv output/picking/stats.tsv output/picking/colors.tsv output/picking/clicks.tsv output/picking/bench.tsv game/car.ts src/picking.rs src/renderer.rs src/scene.rs ts/engine.ts examples/picking_check.rs scripts/check-picking.mjs scripts/replay-picking.mjs roadmap/PARITY.md', ['U02','M01']),
+    futureOption('U07', 'Seçim B · GPU ile parça kimliği', 'Aynı model ve glTF düğümü kimliğini kullan. Kesikli saydamlık, hareketli model, uzak LOD ve cam seçimini CPU ile karşılaştır. Okuma gecikmesini ve sahne değişiminde eski sonucu atmayı ölç. Yöntem ve olası TS değişimi için ayrı onay al.', 'U03', 'roadmap/PARITY.md'),
     {
-      ...next('U03', 'B · Ürün parçası seçimi ve boya', 'Önce isabet yöntemini ve TS kullanımını karşılaştır, onay bekle. Kaput, cam ve boşluğu ayır. Sürüklemede seçim yapma. Ortak boyayı kullanan kapı ve ikinci otomobil değişmeden yalnız seçilen kaputu boya. Çizim sayısını, belleği ve yüklemeyi kıyasla. Ardından U04 karakter denetimi. Q01, H01 ve AI02 deneylerini ayrıca takip et.', ['U02','M01'], 'decision'),
-      files: ['roadmap/PARITY.md', 'roadmap/V2.md'],
+      ...next('U04', 'C · Çarpışmalı karakter ve takip', 'Rapier ile kinematik kapsül ve dinamik gövde seçeneklerini, takip kamerasını ve TS kullanımını basitçe karşılaştır. Onay alana kadar uygulama. Duvarda durma, kayma, eğim ve basamakları merkezde ve 100 km’de aynı girişle sına. Gerçek hızı ölç. Q01, H01 ve AI02 deneylerini ayrıca takip et.', ['U03','R02','B03'], 'decision'),
+      files: ['roadmap/PARITY.md','roadmap/PHYSICS.md'],
     },
-    idea('U04', 'C · Çarpışmalı karakter ve takip', 'Rapier ile duvarda durma, kayma, eğim, basamak ve takip kamerasını merkez ve 100 km’de aynı girişle doğrula. Hareketi gerçek hızdan ölç. TS tasarımı için ayrıca onay al.', ['U03','R02','B03']),
     idea('U05', 'Oynanabilir orman gezintisi', 'Tek projede açılış menüsü, yürüme, göl kıyısında nesne seçimi, animasyon, adım sesi ve kayıttan dönüşü birleştir. Aynı TS oyununu Mac ve tarayıcıda 10 dakika kesintisiz dene.', ['U04','UI02','N03','S01']),
     idea('J01', 'Bağımsız oyun projesi ve paket', 'Yeni projeyi motor kaynaklarındaki sahne listelerini değiştirmeden yarat. Yalnız gerekli varlık ve lisansları paketle. Temiz bir Mac ve tarayıcıda kur, çalıştır ve eksik dosya hatasını denetle.', ['C04','AI02']),
     idea('J02', 'Özel davranış ve görsel genişletme', 'Çekirdeği çatallamadan bir yerel ışık, bir özel malzeme ve bir parçacık efekti kullanan dış örnek oluştur. Kararlı sınırları, desteklenmeyen cihazları ve performans etkisini tanımla. Mimari ve TS kararı önce gelir.', ['J01','Q04']),
@@ -172,4 +173,4 @@ export const goals = [
   { title: 'Bir glTF modeli aynı kalite hattında', needs: ['M01','M02','M03'], note: 'Değiştirilmemiş fener örneği. Statik glTF alt kümesi sınandı.' },
   { title: 'M1 MacBook’ta 1080p ve 60 FPS', needs: ['D06','D07'], note: 'M3 Pro ölçümü ayrı tutulur. Yoğun ormanda M1 için 60 FPS sözü vermek erken.' },
 ]
-export const priority = ['U03']
+export const priority = ['U04']

@@ -151,6 +151,7 @@ pub struct Renderer {
     pub vegetation_lod: bool,
     pub static_lod: bool,
     pub static_lod_work: [u64; 15],
+    pub pick_work: [u64; 2],
     pub vegetation_triangles: [(u64, u64); 2],
     previous_weather: f64,
     windy_cascades: [bool; 3],
@@ -176,6 +177,30 @@ struct Batch<'a> {
     indices: Range<u32>,
     instances: Range<u32>,
 }
+
+// Walk in original triangle order, including for transparent surfaces. With
+// one painted node, an otherwise contiguous batch usually needs at most
+// three ranges, regardless of the number of unmodified nodes.
+fn color_runs(
+    spans: impl Iterator<Item = (Range<u32>, Vec4)>,
+    mut emit: impl FnMut(Range<u32>, Vec4),
+) {
+    let mut run: Option<(Range<u32>, Vec4)> = None;
+    for (span, tint) in spans {
+        if let Some((current, color)) = &mut run
+            && *color == tint
+            && current.end == span.start
+        {
+            current.end = span.end;
+        } else if let Some((previous, color)) = run.replace((span, tint)) {
+            emit(previous, color);
+        }
+    }
+    if let Some((span, tint)) = run {
+        emit(span, tint);
+    }
+}
+
 fn draw(render: &mut RenderPass, batches: &[Batch], projections: u32) {
     draw_inputs(render, batches, projections, Inputs::Surface);
 }
@@ -289,7 +314,7 @@ fn halton(mut n: u32, base: u32) -> f32 {
     sum - 0.5
 }
 
-fn up(v: Vec3) -> Vec3 {
+pub(crate) fn up(v: Vec3) -> Vec3 {
     if v.y.abs() > 0.999 { Vec3::Z } else { Vec3::Y }
 }
 
@@ -307,7 +332,7 @@ fn crown_cover(model: Mat4, min: Vec3, max: Vec3, eye: Vec3) -> f32 {
     area * offset.y / (d2.sqrt() * (std::f32::consts::TAU * d2 + area))
 }
 
-fn perspective(fov: f32, aspect: f32) -> Mat4 {
+pub(crate) fn perspective(fov: f32, aspect: f32) -> Mat4 {
     // Reverse the physical planes directly in the projection. Subtracting
     // a conventional depth from 1 afterwards would already have lost bits.
     Mat4::perspective_rh(fov, aspect, 500., 0.05)
@@ -650,6 +675,7 @@ impl Renderer {
             vegetation_lod: true,
             static_lod: true,
             static_lod_work: [0; 15],
+            pick_work: [0; 2],
             vegetation_triangles: [(0, 0); 2],
             previous_weather: 0.,
             windy_cascades: [false; 3],
@@ -948,7 +974,10 @@ impl Renderer {
         }
         let previous_clip = jittered_clip(previous, width, height, sample);
         let sunlight = scene.sun.extend(scene.power);
-        let geometry_changed = self.frame == 0 || scene.dirty;
+        // A new paint factor affects GI and reflections but cannot change
+        // the caster's alpha coverage, position or silhouette.
+        let casters_changed = self.frame == 0 || scene.dirty;
+        let geometry_changed = casters_changed || scene.repainted;
         let lighting_changed = geometry_changed || sunlight != self.last_sun;
         // Refresh a slowly moving sun once per complete probe cycle. Keep
         // the actual sun shadows current every frame. Catch the last small
@@ -1175,9 +1204,15 @@ impl Renderer {
                     if use_trunks && seen && proxy.is_none() && mesh.trunk.is_some() {
                         woods.add(mesh, local_clip, o.lod);
                     }
+                    let mut instance = item;
+                    if let Some(surface) = &mesh.pick {
+                        // Pickable glTF stores its linear base factor here so even
+                        // a zero channel can be replaced without copying a texture.
+                        instance.tint *= surface.base.extend(1.);
+                    }
                     objects.push((
                         mesh,
-                        item,
+                        instance,
                         (seen && proxy.is_none(), skip_capture),
                         (&o.shape, part, o.id, o.lod),
                     ));
@@ -1211,7 +1246,7 @@ impl Renderer {
         // captures. The volumetric view and probe lighting both try near first.
         let needs_center = !self.fog.active || capture_reflections || mirrored.is_some();
         let mut updates = shadow_updates(
-            geometry_changed,
+            casters_changed,
             self.last_sun,
             sunlight,
             needs_center,
@@ -1373,7 +1408,7 @@ impl Renderer {
                     }
                     start = end;
                 };
-                for &(_, mut item, (draw_camera, skip_capture), (_, part, _, level)) in group {
+                for &(_, mut item, (draw_camera, skip_capture), (_, part, id, level)) in group {
                     if i == 0 && !draw_camera {
                         continue;
                     }
@@ -1498,9 +1533,23 @@ impl Renderer {
                         }
                         _ => 0,
                     };
+                    // Original node spans only address the source index stream.
+                    // Keep full detail only for the affected material on this
+                    // instance. A depth-only draw never needs to split for paint.
+                    let paint = if (i == 0 || i >= VIEW_COUNT) && !scene.paint.is_empty() {
+                        mesh.pick
+                            .as_ref()
+                            .zip(scene.paint.get(&id))
+                            .filter(|(s, colors)| {
+                                s.parts.iter().any(|p| colors.contains_key(&p.node))
+                            })
+                    } else {
+                        None
+                    };
                     let lod_range = mesh
                         .lod
                         .as_ref()
+                        .filter(|_| paint.is_none())
                         .and_then(|ranges| level.checked_sub(1).map(|k| ranges[k].clone()))
                         .filter(|r| r.start != 0);
                     let mut range = lod_range.clone().unwrap_or(0..mesh.count);
@@ -1551,7 +1600,24 @@ impl Renderer {
                         }
                         continue;
                     }
-                    if self.plant_culling
+                    if let Some((surface, colors)) = paint {
+                        let base = item.tint;
+                        let spans = surface.parts.iter().filter_map(|part| {
+                            let span = part.indices.start.max(range.start)
+                                ..part.indices.end.min(range.end);
+                            (!span.is_empty()).then(|| {
+                                let tint = colors.get(&part.node).map_or(base, |c| c.extend(0.));
+                                (span, tint)
+                            })
+                        });
+                        color_runs(spans, |span, tint| {
+                            if span != indices {
+                                flush(&instances, indices.clone());
+                                indices = span;
+                            }
+                            instances.push(InstanceData { tint, ..item });
+                        });
+                    } else if self.plant_culling
                         && (1..=3).contains(&i)
                         && mesh.tree_ranges.is_some()
                         && range != lod_range.clone().unwrap_or(0..mesh.count)
@@ -1631,14 +1697,19 @@ impl Renderer {
         // Count after batching. Mirror culling can trim the original
         // range even in reference mode, so compare like-for-like spans.
         self.static_lod_work.fill(0);
+        self.pick_work = [0; 2];
         for (view, base) in [(0, 0), (1, 5), (2, 5), (3, 5), (LAKE, 10)] {
             for b in &lists[view] {
+                if view == 0 && b.mesh.pick.as_ref().is_some_and(|s| !s.parts.is_empty()) {
+                    self.pick_work[0] += 1;
+                    self.pick_work[1] += (b.indices.len() / 3) as u64 * b.instances.len() as u64;
+                }
                 if b.mesh.plant.is_some() || b.mesh.lod.is_none() {
                     continue;
                 }
                 let n = b.instances.len() as u64;
                 let drawn = (b.indices.len() / 3) as u64 * n;
-                let original = if view == 0 {
+                let original = if view == 0 && b.indices.start >= b.mesh.count {
                     u64::from(b.mesh.count / 3) * n
                 } else {
                     drawn
@@ -2142,6 +2213,7 @@ impl Renderer {
         }
         scene.reset = false;
         scene.dirty = false;
+        scene.repainted = false;
         Ok(())
     }
 }
@@ -2149,6 +2221,29 @@ impl Renderer {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn paint_merges_equal_neighbors_without_filling_gaps_or_duplicating_triangles() {
+        let red = Vec4::X;
+        let blue = Vec4::Z;
+        let mut out = vec![];
+        color_runs(
+            [
+                (0..3, red),
+                (3..9, red),
+                (9..12, blue),
+                (12..15, red),
+                (15..21, red),
+                (24..30, red),
+            ]
+            .into_iter(),
+            |span, tint| out.push((span, tint)),
+        );
+        assert_eq!(
+            out,
+            [(0..9, red), (9..12, blue), (12..21, red), (24..30, red)]
+        );
+    }
 
     #[test]
     fn submillimeter_tracking_keeps_projected_motion_at_distance() {

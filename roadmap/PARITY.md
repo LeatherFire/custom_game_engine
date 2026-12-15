@@ -12,33 +12,32 @@
 
 ## U03 · Tıklanan parçayı seçmek ve boyamak
 
-**Sıradaki karar.** Girişten artık tıklanan konumu biliyoruz. Orada hangi otomobilin hangi parçası olduğunu bulmak ve yalnız o parçayı boyamak gerekiyor. Yöntemi ve TypeScript çağrılarını proje sahibiyle kararlaştırmadan uygulama.
+**A onaylandı ve uygulandı.** Tıklama anında CPU, kameradan çıkan ışının en yakın üçgenini bulur. [Otomobil örneği](../game/car.ts) güncelleme içinde `scene.pick()` çağırır. `hit.model` ve `hit.node` birlikte kimliktir. `hit.part` adı verir. `hit.setColor('#005fb8')` yalnız o parçayı boyar. `hit.setColor(null)` ilk rengi geri getirir.
 
-| Yöntem | Avantaj | Sınır |
-|---|---|---|
-| **1 · Tıklamada CPU ile ışın testi** | Önerim ilk statik otomobil için bu. Mevcut yükleyici parça kimliklerini korur. Tıklama anında kamera ışınıyla en yakın üçgen aranır. Sürekli bir çizim geçişi gerekmez. | CPU’da geometri ve hızlandırma verisi tutmanın bellek maliyetini ölçmek gerekir. Cam, kesikli saydamlık ve hareketli modeller için kurallar gerekir. |
-| 2 · Tıklamada GPU ile parça kimliği | Ekranda görünen yüzeyin kimliğini derinlik ve kaplama kurallarıyla birlikte çizebiliriz. | Ek çizim, sonuç okuma gecikmesi ve iki platformda eşleşme sınanmalı. Cam seçiminin kuralı burada da gerekli. |
+Mevcut glTF yükleyicisini genişlettik. Parçaları aynı malzeme içinde toplarken özgün aralıklarını saklıyoruz. Böylece boyanmamış bir otomobil için her düğümü ayrı çizme masrafı yok. Seçilen aralığın iki yanındaki parçalar gruplarını korur. [İki araç deneyinde](../output/picking/README.md) model çizimleri 23 → 26 → 23 oldu. Aynı modelin ikinci örneği seçim geometrisini paylaşır. Girişte olay başına yeni bir JS çağrısı yok. Yeni ana kütüphane eklenmedi.
 
-TS tarafında tek tıklamada sonuç veren bir seçim çağrısı ile seçim olayına abone olmayı karşılaştır. İkincisi gecikmeli sonuçları kolaylaştırabilir. İki yöntemde de oyun kodu parçanın kimliğini almalı, boyayı yalnız o model örneğinde değiştirebilmeli. Tüm parçaları en baştan ayrı çizme maliyetini, ortak çizim gruplarını koruyup yalnız seçili parçayı ayırmakla karşılaştır.
+**U07 · B için ayrılan yol.** GPU görünür parça kimliğini verebilir. [PickId](../src/picking.rs) model ve düğüm numarasını, ışın hesaplamasından bağımsız olarak isme ve TS sonucuna dönüştürür. İleride ekranda çizilen LOD, dokudaki saydam delikler ve iskelet pozları için GPU ile karşılaştır. Camın ilk yüzeyi seçilebilmeli. Okuma gecikmesini, sahne değişiminde eski sonuçların atılmasını ve bellek maliyetini ölç. B ayrı bir karar olarak duruyor.
 
-**Kabul deneyi** iki otomobil içerir. Kaput, ön cam ve boşluk ayırt edilmeli. Sürükleme seçim üretmemeli. Kaputu boyayınca ortak boyalı kapı ve ikinci otomobilin kaputu aynı kalmalı. İlk yükleme, bellek ve çizim sayıları değişimden önce ve sonra kaydedilmeli.
+## U04 · Çarpışmalı karakter ve takip kamerası
 
-**Ardından U04** için mevcut Rapier ile duvarda durma, kayma, eğim ve takip kamerasını merkezde ve 100 km’de karşılaştır. [V2 değerlendirmesi](V2.md) grafik ve ajan deneylerini ayrıca takip ediyor.
+**Karar bekliyor.** Mevcut [Rapier 3D f64](PHYSICS.md) ve U02 hareket girdisini birlikte kullanmayı öneriyorum. Kinematik kapsülde yürüyüşü oyun belirler, Rapier engellerle karşılaşınca hareketi sınırlar. Dinamik gövdede kuvvetler yürüyüşe ve dış darbelere birlikte etki eder. İlk gezinti için kinematik kapsül önerim. Kamerayı karakterin arkasında tutmayı ve duvara yaklaşınca öne almayı sınayalım. TS’de tek hazır karakter çağrısı ile hareket ve kamerayı ayrı tanımlamayı önce kullanıcıyla karşılaştır.
+
+Duvara düz ve çapraz yürüme, kayma, basamak, eğim ve kamera engelini merkezde ve 100 km ötede aynı girişle sına. Hareket hızını alınan yoldan hesapla. N03 otomatik animasyon geçişleri, U06 tuş eşleme ve [V2 deneyleri](V2.md) bağımsız başlıklar.
 
 ## A · Üç kullanım örneği
 
 | Amaç | Hazır | Kısmi | Eksik | İlk açık |
 |---|---:|---:|---:|---|
-| [Ürün görüntüleyici](parity/product.mjs) | 3 | 2 | 3 | Ürünü açıp etrafında dönebiliyoruz. Model içindeki parçayı hedefleyemiyoruz. |
+| [Ürün görüntüleyici](parity/product.mjs) | 5 | 2 | 1 | Seçim ve boya hazır. Parçayı adıyla arayıp ayrı döndürme eksik. |
 | [Oynanabilir karakter](parity/character.mjs) | 4 | 3 | 2 | Klipler ve basit cisimlerde çarpışma ayrı ayrı çalışıyor. Oyuncunun duvara dayanıp duracağı bir denetleyici yok. |
 | [Doğa gezintisi](parity/nature.mjs) | 6 | 2 | 2 | Kamera rotası, su, bitki, sis ve ses var. Serbest yürüyüş yok. Göl ve nehir ayrı sahneler gerektiriyor. |
-| **27 adım** | **13** | **7** | **7** | Her adım bir kez sayıldı. |
+| **27 adım** | **15** | **7** | **5** | Her adım bir kez sayıldı. |
 
 ### Ürün · Boyayı hangi parça paylaşıyor?
 
 [Otomobilde](../game/car.ts) kaput ve sol kapı aynı boyayı kullanıyor. [Three.js deneyi](../scripts/probe-product.mjs) Chrome’da aynı GLB’yi [GLTFLoader](https://threejs.org/docs/pages/GLTFLoader.html) ile açtı. Aynı kamera ve 1920 × 1080 alanında kaputa isabet eden bir piksel bulup Playwright ile tıkladı. [Raycaster](https://threejs.org/docs/pages/Raycaster.html) en yakın kesişimde `BodyHood` parçasını buldu. Yalnız onun malzemesini kopyaladık.
 
-[Deney kaydında](../output/capabilities/product.json) (543, 709) noktasında kaputun rengi `#970a05` değerinden `#005fb8` değerine geçti. Kapının rengi `#970a05` kaldı. Deney tarayıcıdaki Three.js nesnelerini denetledi. Yeni boya ile görüntü çizilmedi. Luma’da [yükleyici](../src/mesh.rs) uyumlu parçaları malzemeye göre birleştiriyor. Oyun modelin bütününü taşıyabiliyor. Tek parçaya erişim, işaretle seçim ve ayrı boya hâlâ eksik. [Three.js seçim örneği](https://threejs.org/examples/webgl_interactive_cubes.html) bu etkileşimi incelemek için yararlı.
+[Deney kaydında](../output/capabilities/product.json) (543, 709) noktasında kaputun rengi `#970a05` değerinden `#005fb8` değerine geçti. Kapının rengi `#970a05` kaldı. Deney tarayıcıdaki Three.js nesnelerini denetledi. Yeni boya ile görüntü çizilmedi. Luma’da [yükleyici](../src/mesh.rs) uyumlu parçaları malzemeye göre birleştiriyor. U03’te [aynı pikselde](../output/picking/clicks.tsv) kaputu seçtik. [İkinci otomobilin kaputu ve ilk otomobilin kapısı](../output/picking/pair.png) kırmızı kaldı. Düğümü yalnız adıyla aramak hâlâ eksik. [Three.js seçim örneği](https://threejs.org/examples/webgl_interactive_cubes.html) bu etkileşimi incelemek için yararlı.
 
 ### Karakter · Hangi parçalar gerçekten çalışıyor?
 
@@ -50,7 +49,7 @@ TS tarafında tek tıklamada sonuç veren bir seçim çağrısı ile seçim olay
 
 ## B · Yedi başlıkta 58 özellik
 
-[Katalog](parity/catalog.mjs) 27 adımı birer kez kullanıyor ve 31 özellik ekliyor. **24 hazır, 12 kısmi, 22 eksik.** Sahne ve geometri, dosya ve malzeme, kamera ve etkileşim, ışık ve görüntü, doğa ve büyük dünya, hareket ve fizik, ses ve dağıtım incelendi. Senaryolar dışında üst nesneye bağlama, özel geometri, hareketli doku, yerel ışık, morf hedefleri ve tekil ses denetimi gibi açıklar da var.
+[Katalog](parity/catalog.mjs) 27 adımı birer kez kullanıyor ve 31 özellik ekliyor. **26 hazır, 12 kısmi, 20 eksik.** Sahne ve geometri, dosya ve malzeme, kamera ve etkileşim, ışık ve görüntü, doğa ve büyük dünya, hareket ve fizik, ses ve dağıtım incelendi. Senaryolar dışında üst nesneye bağlama, özel geometri, hareketli doku, yerel ışık, morf hedefleri ve tekil ses denetimi gibi açıklar da var.
 
 - Hazır, açıklanan koşullarda bugün yapılabilen bir işi gösterir. Kısmi, örneğin yalnız özel sahnede yapılabilen veya oyun koduna tamamı açılmamış bir işi gösterir. Eksik, hedeflenen işlemin şu anki arayüzle doğrudan yapılamadığı anlamına gelir.
 - Her kayıt Mac ve web kanıtlarını, Three.js karşılığını, varsa mevcut TS kullanımını ve önerilen bir sonraki deneyi gösterir. Kod incelemesi ve önceki ölçümler de kanıttır. 58 ayrı canlı deney yapılmadı. Three.js sütununda çekirdek, eklenti ve uygulamanın yazacağı bölüm ayırt edildi.
@@ -72,7 +71,7 @@ npm run check
 npm test
 ```
 
-`npm run parity` iki rapor dosyasını üretir. [Denetim](../scripts/parity.mjs) kimlikleri, kanıt dosyalarını, örneklerin tiplerini, ilk TS komut paketlerini ve görüntü özetlerini sınar. 34 örnek bağımsız kurulur. GPU veya ses sistemi bu kısa örneklerin parçası değildir.
+`npm run parity` iki rapor dosyasını üretir. [Denetim](../scripts/parity.mjs) kimlikleri, kanıt dosyalarını, örneklerin tiplerini, ilk TS komut paketlerini ve görüntü özetlerini sınar. 36 örnek bağımsız kurulur. GPU veya ses sistemi bu kısa örneklerin parçası değildir.
 
 Yeni ölçüm için [Mac ve web araçlarını](../README.md#doğrulama) hazırla. Aşağıdaki komutlar önce ayrı bir klasöre yazar. Sonuçları gözden geçirmeden kayıtlı ölçümlerin üstüne yazma.
 

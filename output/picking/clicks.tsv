@@ -1,0 +1,8 @@
+scene	x	y	model_node_name	median_us	p95_us
+single	543	709	2:44:BodyHood	134.458	140.792
+single	790	492	2:1:BodyWindshield	170.166	184.625
+single	1209	642	2:65:BodyDoorLColor1	245.791	270.042
+single	120	100		9.458	11.875
+pair	342	614	2:44:BodyHood	130.875	140.042
+pair	668	592	2:65:BodyDoorLColor1	238.875	263.666
+pair	1160	614	5000:44:BodyHood	125.750	143.458

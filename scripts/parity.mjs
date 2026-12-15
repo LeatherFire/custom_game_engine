@@ -12,7 +12,7 @@ const dir = 'output/capabilities/'
 const read = file => readFileSync(dir + file, 'utf8')
 const labels = { ready: 'Hazır', limited: 'Kısmi', missing: 'Eksik' }
 const cases = [
-  ['product', 'Ürün görüntüleyici', 'car', 'Otomobil açılıyor ve çevresinde dönebiliyoruz. Kaputu tek başına seçip boyayamıyoruz.'],
+  ['product', 'Ürün görüntüleyici', 'car', 'Otomobilde bir parçayı seçip boyayabiliyoruz. Adıyla parça bulma ve otomatik kadraj henüz yok.'],
   ['character', 'Oynanabilir karakter', 'flight', 'Turnada klip geçişi, atölyede çarpışma çalışıyor. Bu iki deney henüz yürüyebilen bir karakter oluşturmuyor.'],
   ['nature', 'Doğa gezintisi', 'lake', 'Su, rüzgâr ve sis birlikte çalışıyor. Serbest yürüyüş ve aynı sahnede gölle nehri birleştirme eksik.'],
   ['all', 'Özellik kataloğu', 'main', 'Yedi başlıkta üç senaryonun adımları ve ek özellikler var. Her satır bir kez sayılıyor.'],
@@ -102,7 +102,7 @@ const md = [
   'Apple M3 Pro, 1920 × 1080, 32. kare. Ortalama mutlak RGB kanal farkı ve en büyük kanal farkı 0–255 ölçeğindedir. Son sütun herhangi bir kanalda 32’yi aşan piksel sayısıdır. Bu tablo FPS, hareket veya motorlar arası görsel kalite ölçmez.', '',
   '| Sahne | Mac | Chrome | Ortalama | En büyük | 32 üstü |', '|---|---|---|---:|---:|---:|',
   ...frames.map(f => `| ${f.name} | [Metal](${f.scene}-metal.png) | [WebGPU](${f.scene}-web.png) | ${String(f.mae).replace('.',',')} | ${f.peak} | ${f.gt32} |`), '',
-  '[İlk tur](frames.tsv) · [İkinci tur](frames-repeat.tsv) · [Aynı platformda iki tur arasındaki fark](repeat.tsv) · [Derleme özetleri](build.txt) · [Three.js parça seçimi ve renk deneyi](product.json)', '',
+  '[İlk tur](frames.tsv) · [İkinci tur](frames-repeat.tsv) · [Aynı platformda iki tur arasındaki fark](repeat.tsv) · [Derleme özetleri](build.txt) · [Three.js parça seçimi ve renk deneyi](product.json) · [Luma ile iki otomobilde seçim ve boya](../picking/README.md)', '',
   'Car Concept · Eric Chadwick, © 2024 Darmstadt Graphics Group GmbH. Luma boya, malzeme ve UV düzenini uyarladı, dokuları yeniden paketledi ve logoları kaldırdı. [Kaynak ve değişiklikler](../../assets/car/LICENSE.md) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) · [Diğer varlıklar](../../assets/LICENSE.md)', '',
   '## Katalog', '',
   'P ürün görüntüleyiciyi, K karakteri, G gezintiyi, F ek taramayı gösterir. Deney önerileri henüz tamamlanmış testler değildir.', '',

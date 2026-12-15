@@ -475,10 +475,15 @@ async function start() {
         const t = capture ? Math.fround(settledFrames * dt) : time
         const clicked = clickX >= 0
         const flags = Number(clicked) | (dragging ? 2 : 0)
-        packet = lantern
-          ? globalThis.engineFrame(dt, t, 0, 0, 0, 0, 0, -1, -1, 0)
-          : globalThis.engineFrame(dt, t, dx, dy, wheel, key, keys & wasd,
-              clicked ? clickX : px, clicked ? clickY : py, flags)
+        if (lantern) {
+          packet = globalThis.engineFrame(dt, t, 0, 0, 0, 0, 0, -1, -1, 0)
+        } else {
+          const hit = clicked && !firstFrame ? engine.pick(clickX, clickY) : undefined
+          packet = typeof hit === 'string'
+            ? globalThis.engineFrame(dt, t, dx, dy, wheel, key, keys & wasd, clickX, clickY, flags, hit)
+            : globalThis.engineFrame(dt, t, dx, dy, wheel, key, keys & wasd,
+                clicked ? clickX : px, clicked ? clickY : py, flags)
+        }
         scriptError = undefined
       } catch (error) {
         // Keep polling for fixes even if a later game tick throws.

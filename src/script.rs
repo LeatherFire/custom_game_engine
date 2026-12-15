@@ -50,6 +50,18 @@ impl Script {
         input: [f32; 4],
         extra: [f32; 4],
     ) -> Result<Vec<f32>, String> {
+        self.frame_with_hit(dt, time, input, extra, None)
+    }
+
+    /// A click on a model adds one optional "id:node:name" argument to the tick.
+    pub fn frame_with_hit(
+        &mut self,
+        dt: f32,
+        time: f32,
+        input: [f32; 4],
+        extra: [f32; 4],
+        hit: Option<&str>,
+    ) -> Result<Vec<f32>, String> {
         let [x, y, z, w] = input;
         let [keys, px, py, buttons] = extra;
         let args = [dt, time, x, y, z, w, keys, px, py, buttons];
@@ -60,6 +72,8 @@ impl Script {
                 && stamp != self.modified
             {
                 self.modified = stamp;
+                // The hit belongs to the live VM. A candidate can reuse its
+                // model IDs for other objects, so only pass the numeric inputs.
                 match fs::read_to_string(path)
                     .map_err(|e| e.to_string())
                     .and_then(|source| self.reload(&source, args))
@@ -72,7 +86,8 @@ impl Script {
                 }
             }
         }
-        self.current.frame(args)
+        self.current
+            .frame_with_hit(args, hit.filter(|_| buttons as u8 & 1 != 0))
     }
 
     fn reload<const N: usize>(&mut self, source: &str, args: [f32; N]) -> Result<Vec<f32>, String> {
@@ -105,6 +120,7 @@ unsafe extern "C" {
     fn JSGlobalContextCreate(class: Value) -> Context;
     fn JSGlobalContextRelease(ctx: Context);
     fn JSStringCreateWithUTF8CString(text: *const c_char) -> JsString;
+    fn JSStringCreateWithCharacters(chars: *const u16, len: usize) -> JsString;
     fn JSStringGetMaximumUTF8CStringSize(text: JsString) -> usize;
     fn JSStringGetUTF8CString(text: JsString, bytes: *mut u8, size: usize) -> usize;
     fn JSStringRelease(text: JsString);
@@ -246,11 +262,34 @@ impl Vm {
     }
 
     fn frame<const N: usize>(&self, values: [f32; N]) -> Result<Vec<f32>, String> {
+        self.frame_with_hit(values, None)
+    }
+
+    fn frame_with_hit<const N: usize>(
+        &self,
+        values: [f32; N],
+        hit: Option<&str>,
+    ) -> Result<Vec<f32>, String> {
+        const { assert!(N <= 10) };
         // SAFETY: the engine ABI accepts only Float32Array. The backing store
         // pointer is borrowed until the next JSC call, so copy it immediately.
         unsafe {
-            let args = values.map(|v| JSValueMakeNumber(self.ctx, v.into()));
-            let result = self.call(self.tick, &args)?;
+            let mut args = [null_mut(); 11];
+            for (dest, value) in args.iter_mut().zip(values) {
+                *dest = JSValueMakeNumber(self.ctx, value.into());
+            }
+            if let Some(hit) = hit {
+                // glTF names may contain NUL. JSC copies these UTF-16 code
+                // units using their explicit length, including surrogate pairs.
+                let units: Vec<u16> = hit.encode_utf16().collect();
+                let text = JSStringCreateWithCharacters(units.as_ptr(), units.len());
+                if text.is_null() {
+                    return Err("JavaScriptCore hit string creation failed".into());
+                }
+                args[N] = JSValueMakeString(self.ctx, text);
+                JSStringRelease(text);
+            }
+            let result = self.call(self.tick, &args[..N + usize::from(hit.is_some())])?;
             if JSValueGetTypedArrayType(self.ctx, result, null_mut()) != FLOAT32_ARRAY {
                 return Err("Game must return a Float32Array".into());
             }
@@ -270,6 +309,61 @@ impl Vm {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_a_clicked_hit_appends_an_intact_string_to_the_tick() {
+        let source = r#"() => (...args) => new Float32Array([
+            args.length, Number(args[10] === '2:44:İç:\u0000kapı🚙')
+        ])"#;
+        let mut script = Script {
+            current: Vm::start(source, "{}", 1).unwrap(),
+            slot: 1,
+            modified: SystemTime::now(),
+            last_check: Instant::now(),
+        };
+        let mut tick = |flags, hit| {
+            script.last_check = Instant::now();
+            script
+                .frame_with_hit(0., 0., [0.; 4], [0., 0.4, 0.5, flags], hit)
+                .unwrap()
+        };
+        let hit = Some("2:44:İç:\0kapı🚙");
+        assert_eq!(tick(2., hit), [10., 0.]); // Drag only.
+        assert_eq!(tick(1., None), [10., 0.]); // Miss.
+        assert_eq!(tick(1., hit), [11., 1.]);
+        assert_eq!(tick(0., None), [10., 0.]);
+        assert_eq!(tick(3., hit), [11., 1.]); // A new drag followed the click.
+    }
+
+    #[test]
+    #[ignore = "requires the built game bundle"]
+    fn car_paints_the_clicked_node_once_and_drops_old_hits_on_reload() {
+        let mut script = Script::with_scene(1).unwrap();
+        let dt = 1. / 60.;
+        let click = [0., 0.5, 0.5, 1.];
+        let hood = Some("2:44:BodyHood");
+        let start = script.frame(dt, 0., [0.; 4]).unwrap();
+        let paint = script.frame_with_hit(dt, dt, [0.; 4], click, hood).unwrap();
+        assert_eq!(paint.len(), 16);
+        assert_eq!(paint[..4], [13., 2., 44., 1.]);
+        assert!(
+            script
+                .frame_with_input(dt, 2. * dt, [0.; 4], click)
+                .unwrap()
+                .is_empty()
+        );
+        let clear = script
+            .frame_with_hit(dt, 3. * dt, [0.; 4], click, hood)
+            .unwrap();
+        assert_eq!(clear[..4], [13., 2., 44., 0.]);
+
+        script.modified = SystemTime::UNIX_EPOCH;
+        script.last_check = Instant::now() - Duration::from_secs(1);
+        let reloaded = script
+            .frame_with_hit(dt, 4. * dt, [0.; 4], click, hood)
+            .unwrap();
+        assert_eq!(reloaded, start);
+    }
 
     #[test]
     #[ignore = "requires the built game bundle"]

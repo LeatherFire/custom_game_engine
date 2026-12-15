@@ -76,6 +76,82 @@ test('A1 keeps legacy scenes and one-shot click data independent of movement', (
   assert.deepEqual(seen,[0,0,0,0,false,false,-1,-1])
 })
 
+test('pick resolves a single click to a live model instance and writes exact part colors', () => {
+  let scene, car, hit
+  const tick = createScene(s => {
+    scene = s
+    s.model()
+    car = s.model()
+    s.onUpdate(() => {
+      hit = s.pick()
+      assert.equal(s.pick(), hit)
+      if (!hit) return
+      assert.throws(() => hit.setColor('#abcd'), /#rrggbb/)
+      hit.setColor(hit.node === 0 ? '#005fb8' : null)
+    })
+  }, '{}')
+  const click = name => tick(.01, 0, 0, 0, 0, 0, 0, .25, .5, 1, name)
+  tick(0)
+  assert.deepEqual([...click('2:0:Ön:cam 🚙\0\n')], [
+    13, 2, 0, 1, 0, 0, 0, 0, 0, 0, Math.fround(95 / 255), Math.fround(184 / 255), 0, 0, 0, 0,
+  ])
+  assert.equal(hit.model, car)
+  assert.equal(hit.node, 0)
+  assert.equal(hit.part, 'Ön:cam 🚙\0\n')
+  assert.equal(scene.pick(), null)
+  assert.equal(tick(.01).length, 0)
+  assert.equal(hit, null)
+  assert.deepEqual([...click('2:150:Ön:cam 🚙')], [13, 2, 150, ...Array(13).fill(0)])
+  assert.equal(hit.node, 150)
+})
+
+test('pick ignores stale hits, misses, malformed data, primitives and removed models', () => {
+  let model, hit
+  const tick = createScene(scene => {
+    scene.box()
+    model = scene.model()
+    scene.onUpdate(() => {
+      hit = scene.pick()
+      if (hit) {
+        model.remove()
+        assert.equal(scene.pick(), null)
+      }
+    })
+  }, '{}')
+  const input = (value, flags = 1) => tick(0, 0, 0, 0, 0, 0, 0, .2, .4, flags, value)
+  input('2:5:old')
+  assert.equal(hit, null, 'first frame cannot select an object in the previous scene')
+  assert.equal(input('2:5:drag', 2).length, 0)
+  for (const bad of [undefined, null, '1:0:box', '3:5:missing', '2:5', '2:-1:px', '2:1.2:a', '2:16777217:b']) {
+    assert.equal(input(bad).length, 0)
+    assert.equal(hit, null)
+  }
+  assert.equal(input('2:5:door')[0], 8)
+  assert.throws(() => hit.setColor('#ff0000'), /removed/)
+  assert.equal(input('2:5:door').length, 0)
+  assert.equal(hit, null)
+})
+
+test('car toggles independent nodes even with identical names and resets paint on reload', async () => {
+  const start = runInNewContext(await readFile('dist/game.js', 'utf8'))
+  const tick = start('{}', 1)
+  const setup = tick(0).slice()
+  const model = [...commands(setup)].find(c => c.op === 5)
+  const id = setup[model.i + 1]
+  const click = (frame, node) => frame(.01, 0, 0, 0, 0, 0, 0, .2, .3, 1, `${id}:${node}:Cam`)
+  for (const [node, paint] of [[0, 1], [1, 1], [0, 0], [1, 0], [0, 1]]) {
+    const command = click(tick, node)
+    assert.equal(command.length, 16)
+    assert.deepEqual([...command.slice(0, 4)], [13, id, node, paint])
+    assert.deepEqual([...command.slice(9, 12)], paint
+      ? [0, Math.fround(95 / 255), Math.fround(184 / 255)] : [0, 0, 0])
+    assert.equal(tick(.01).length, 0)
+  }
+  const next = start(tick(), 1)
+  assert.deepEqual(click(next, 0), setup)
+  assert.equal(click(next, 0)[3], 1)
+})
+
 test('Q emits one transform per active frame and keeps position on hot reload', async () => {
   const start = runInNewContext(await readFile('dist/game.js', 'utf8'))
   const frame = start('{}',20)

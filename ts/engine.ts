@@ -34,6 +34,15 @@ export interface Model extends Entity {
    * Requesting the current target again leaves its clock and transition alone. */
   play(clip: string, options?: { fade?: number }): void
 }
+export interface PickHit {
+  readonly model: Model
+  /** Display name. Different nodes can have the same name. */
+  readonly part: string
+  /** glTF node index within this model, including zero. */
+  readonly node: number
+  /** Override the part's sRGB color. Pass null to restore the imported material. */
+  setColor(color: `#${string}` | null): void
+}
 export type SoundOptions =
   /** Play once or repeat. Follow an entity for positional audio, omit it for ambience. */
   | { follow?: Entity; loop?: boolean; clip?: never }
@@ -70,6 +79,8 @@ export interface Scene {
   sphere(options?: Surface): Entity
   ground(options?: Surface & { body?: 'fixed' }): Entity
   model(path?: string, options?: Transform & { body?: never; animation?: ModelAnimation }): Model
+  /** During onUpdate, the static model part clicked in the last rendered view, or null. */
+  pick(): PickHit | null
   /** WAV asset path. A bare filename resolves under assets/audio/. */
   sound(path: string, options?: SoundOptions): void
   sun(options?: { direction?: Vec3; intensity?: number }): void
@@ -183,6 +194,8 @@ export function createScene(setup: (scene: Scene) => void, saved: string) {
   let nextId = 1
   // IDs restart on reload. A handle from an old scene cannot follow a new object by accident.
   const members = new WeakMap<Entity, { id: number; model: boolean }>()
+  const models = new Map<number, Model>()
+  let picked: PickHit | null = null
   let data = new Float32Array(stride * 32)
   let used = 0
   let batch = 0
@@ -290,6 +303,10 @@ export function createScene(setup: (scene: Scene) => void, saved: string) {
       remove() {
         if (alive) write(8, id)
         members.delete(entity)
+        if (op === 5) {
+          models.delete(id)
+          if (picked?.model === entity) picked = null
+        }
         alive = false
       },
     }
@@ -320,11 +337,32 @@ export function createScene(setup: (scene: Scene) => void, saved: string) {
       }
       target = clip
     }
-    return Object.assign(entity, { play })
+    const model = Object.assign(entity, { play })
+    models.set(id, model)
+    return model
+  }
+
+  function decodePick(hit: string): PickHit | null {
+    // Only the first two colons delimit fields. glTF names may contain any Unicode.
+    const fields = /^([1-9]\d*):(0|[1-9]\d*):([\s\S]*)$/.exec(hit)
+    if (!fields) return null
+    const id = Number(fields[1])
+    const node = Number(fields[2])
+    const model = models.get(id)
+    if (!model || node > 0xffffff) return null
+    return {
+      model, node, part: fields[3]!,
+      setColor(color) {
+        if (!models.has(id)) throw new Error(`Entity ${id} has been removed`)
+        const tint = color === null ? origin : rgb(color)
+        write(13, id, [node, Number(color !== null), 0], origin, 0, tint, 0, 0)
+      },
+    }
   }
 
   const scene: Scene = {
     state: JSON.parse(saved),
+    pick: () => picked,
     box: (o = {}) => spawn(1, o, '#e4d6bc', 0, 0.39),
     sphere: (o = {}) => spawn(2, o, '#c57847', 0.83, 0.25),
     ground: (o = {}) => spawn(3, o, '#999187', 0, 0.72),
@@ -373,7 +411,7 @@ export function createScene(setup: (scene: Scene) => void, saved: string) {
 
   // The returned view stays valid until the next tick. No per-object FFI calls.
   return function tick(dt?: number, time = 0, x = 0, y = 0, zoom = 0, axis = 0,
-                       keys = 0, px = -1, py = -1, flags = 0) {
+                       keys = 0, px = -1, py = -1, flags = 0, hit?: string) {
     if (dt === undefined) return JSON.stringify(scene.state)
     frame.dt = dt
     frame.time = time
@@ -392,6 +430,7 @@ export function createScene(setup: (scene: Scene) => void, saved: string) {
     input.clicked = !!(flags & 1)
     input.dragging = !!(flags & 2)
     try {
+      if (batch && input.clicked && typeof hit === 'string') picked = decodePick(hit)
       for (const update of updates) update(frame)
       // Signal ownership once in the same packet. No JS callback from a key event.
       if (needsMove && !moveClaimed) write(12, 0, origin, origin, 0, origin, 0, 0)
@@ -405,6 +444,7 @@ export function createScene(setup: (scene: Scene) => void, saved: string) {
       if (playBatch.id === batch) playBatch.discarded = true
       throw error
     } finally {
+      picked = null
       batch++
       used = 0
     }

@@ -3,8 +3,19 @@ import type { Scene } from '../ts/engine'
 export default function car(scene: Scene) {
   scene.sun()
   scene.ground({ color: '#555755', roughness: .72 })
-  scene.model('assets/car/concept.glb')
+  const car = scene.model('assets/car/concept.glb')
   scene.camera({ position: [4.7, 1.65, 4.9], target: [0, .76, .16], fov: 29 })
+
+  // Paint belongs to this instance and resets together with it on hot reload.
+  const painted = new Set<number>()
+  scene.onUpdate(() => {
+    const hit = scene.pick()
+    if (!hit || hit.model !== car) return
+    const clear = painted.has(hit.node)
+    hit.setColor(clear ? null : '#005fb8')
+    if (clear) painted.delete(hit.node)
+    else painted.add(hit.node)
+  })
 
   // Sunlit courtyard bordered by slatted walls.
   const steel = { color: '#252728', roughness: .41, metallic: .7 } as const

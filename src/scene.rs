@@ -101,6 +101,9 @@ impl Camera {
 pub struct Scene {
     pub world: World,
     ids: HashMap<u32, Entity>,
+    // Only edited instances allocate an inner map. Source materials stay shared.
+    pub(crate) paint: HashMap<u32, HashMap<u32, Vec3>>,
+    pub(crate) repainted: bool,
     pub(crate) sounds: Vec<Sound>,
     pub(crate) audio_generation: u64,
     last_sound_id: u32,
@@ -127,6 +130,8 @@ impl Default for Scene {
         Self {
             world: World::new(),
             ids: HashMap::new(),
+            paint: HashMap::new(),
+            repainted: false,
             sounds: Vec::new(),
             audio_generation: 0,
             last_sound_id: 0,
@@ -240,6 +245,11 @@ impl Scene {
     }
 
     fn despawn(&mut self, entity: Entity) {
+        if !self.paint.is_empty()
+            && let Ok(o) = self.world.get::<&Object>(entity)
+        {
+            self.paint.remove(&o.id);
+        }
         self.sounds.retain(|s| s.follow != Some(entity));
         if let Some(physics) = &mut self.physics {
             physics.remove(entity);
@@ -248,6 +258,43 @@ impl Scene {
             }
         }
         let _ = self.world.despawn(entity);
+    }
+
+    pub(crate) fn object(&self, id: u32) -> Option<hecs::Ref<'_, Object>> {
+        self.world.get::<&Object>(*self.ids.get(&id)?).ok()
+    }
+
+    fn paint_node(&mut self, c: &[f32]) -> Result<(), String> {
+        // These IDs occupy single f32 slots, just like model creation.
+        let uint = |x: f32| (0.0..=16_777_215.).contains(&x) && x.fract() == 0.;
+        if c[0] != 13.
+            || !uint(c[1])
+            || c[1] == 0.
+            || !uint(c[2])
+            || !matches!(c[3], 0. | 1.)
+            || c[4..9].iter().chain(&c[12..]).any(|&x| x != 0.)
+            || c[9..12].iter().any(|&x| !(0.0..=c[3]).contains(&x))
+        {
+            return Err("Invalid part color command".into());
+        }
+        let (id, node) = (c[1] as u32, c[2] as u32);
+        if !matches!(
+            self.object(id).ok_or("Missing paint target")?.shape,
+            Shape::Model(_) | Shape::Lantern
+        ) {
+            return Err("Expected model for part color".into());
+        }
+        if c[3] == 1. {
+            let color = Vec3::from_slice(&c[9..]).map(linear);
+            let old = self.paint.entry(id).or_default().insert(node, color);
+            self.repainted |= old != Some(color);
+        } else if let Some(colors) = self.paint.get_mut(&id) {
+            self.repainted |= colors.remove(&node).is_some();
+            if colors.is_empty() {
+                self.paint.remove(&id);
+            }
+        }
+        Ok(())
     }
 
     fn add_sound<'a>(&mut self, c: &[f32], packet: &'a [f32]) -> Result<&'a [f32], String> {
@@ -510,6 +557,7 @@ impl Scene {
                 12 if c[0] == 12. && c[1..].iter().all(|&n| n == 0.) => {
                     self.wants_movement = true;
                 }
+                13 => self.paint_node(c)?,
                 _ => return Err(format!("Unknown TS opcode {op}")),
             }
         }
@@ -744,6 +792,53 @@ mod tests {
         packet[15] = path.len() as f32;
         packet.extend(path.bytes().map(f32::from));
         packet
+    }
+
+    #[test]
+    fn paint_is_sparse_and_ends_with_the_instance() {
+        let mut s = Scene::default();
+        s.apply(&model(1.)).unwrap();
+        s.apply(&model(2.)).unwrap();
+        s.dirty = false;
+        let mut cmd = [0.; 16];
+        cmd[..4].copy_from_slice(&[13., 1., 0., 1.]);
+        cmd[10] = 0.5;
+        s.apply(&cmd).unwrap();
+        assert_eq!(s.paint[&1][&0], Vec3::Y * linear(0.5));
+        assert!(!s.paint.contains_key(&2) && s.repainted && !s.dirty);
+        s.repainted = false;
+        s.apply(&cmd).unwrap();
+        assert!(!s.repainted);
+        let mut clear = cmd;
+        clear[3] = 0.;
+        assert!(s.apply(&clear).is_err());
+        clear[10] = 0.;
+        s.apply(&clear).unwrap();
+        assert!(s.paint.is_empty() && s.repainted);
+        for (k, bad) in [
+            (0, 13.5),
+            (0, 29.),
+            (1, 3.),
+            (1, 1.5),
+            (2, -1.),
+            (2, 0.3),
+            (2, 16_777_216.),
+            (3, 2.),
+            (5, 1.),
+            (11, 1.1),
+            (15, 1.),
+        ] {
+            let mut packet = cmd;
+            packet[k] = bad;
+            assert!(s.apply(&packet).is_err());
+        }
+        assert!(s.paint.is_empty());
+        s.apply(&cmd).unwrap();
+        s.apply(&model(1.)).unwrap();
+        assert!(s.paint.is_empty());
+        s.apply(&cmd).unwrap();
+        s.apply(&[0.; 16]).unwrap();
+        assert!(s.paint.is_empty());
     }
 
     fn animation(id: f32, clip: &str, params: [f32; 3]) -> Vec<f32> {

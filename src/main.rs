@@ -458,6 +458,8 @@ mod native {
         input: Input,
         // A new scene may receive key events before its first TS frame.
         movement: bool,
+        // A click must never resolve against the previous scene's model IDs.
+        scene_presented: bool,
         drawable: bool,
         hidden: bool,
         start: Instant,
@@ -513,6 +515,7 @@ mod native {
                 script,
                 input: Input::default(),
                 movement: SCENES[options.scene as usize] == "input",
+                scene_presented: false,
                 drawable: size.width > 0 && size.height > 0,
                 hidden: false,
                 start,
@@ -533,6 +536,7 @@ mod native {
                     self.engine.set_model(false);
                     self.input.reset();
                     self.movement = SCENES[slot as usize] == "input";
+                    self.scene_presented = false;
                     self.start = Instant::now();
                     self.update_title(None);
                     #[cfg(feature = "editor")]
@@ -735,11 +739,20 @@ mod native {
             } else if SCENES[self.script.slot() as usize] == "flight" {
                 camera[3] = 0.;
             }
-            let packet = match self.script.frame_with_input(
+            let hit = if extra[3] as u8 & 1 != 0
+                && self.scene_presented
+                && !self.engine.showing_model()
+            {
+                self.engine.pick(extra[1], extra[2])
+            } else {
+                None
+            };
+            let packet = match self.script.frame_with_hit(
                 dt,
                 (now - self.start).as_secs_f32(),
                 game,
                 extra,
+                hit.as_deref(),
             ) {
                 Ok(packet) => {
                     self.script_error = None;
@@ -756,10 +769,8 @@ mod native {
             };
             let view = frame.texture.create_view(&Default::default());
             self.engine.render(&view, &packet, camera, dt)?;
-            if self.script_error.is_none()
-                && !self.engine.showing_model()
-                && self.movement != self.engine.wants_movement()
-            {
+            self.scene_presented = self.script_error.is_none() && !self.engine.showing_model();
+            if self.scene_presented && self.movement != self.engine.wants_movement() {
                 self.movement = self.engine.wants_movement();
                 self.input.reset();
                 self.update_title(None);
