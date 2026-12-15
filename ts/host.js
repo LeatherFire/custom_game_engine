@@ -1,3 +1,5 @@
+import { validate_reload } from './luma.js'
+
 // Load the same IIFE that JavaScriptCore evaluates, in an isolated module scope.
 const gameUrl = new URL('game.js', import.meta.url)
 let previousSource
@@ -36,6 +38,7 @@ globalThis.engineFrame = (dt, time, x, y, z, w) => {
       const next = pending(current(), slot)
       const packet = next(dt, time, x, y, z, w)
       if (!(packet instanceof Float32Array)) throw new Error('Invalid command buffer')
+      validate_reload(packet)
       current = next
       factory = pending
       return packet

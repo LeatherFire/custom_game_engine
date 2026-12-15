@@ -32,7 +32,7 @@ Takip kamerası kuşlarla birlikte döner. Yön ve mesafe değişimini daha raha
 | [Sahne değişimi](../../scripts/check-sound-live.mjs) | Sol ve sağ okla iki klip değişimi görüldü. X ile açılan Fizik Atölyesi’nde geçişten sonra 12 tampon sessizdi. E ile dönüşte yeniden sinyal geldi. |
 | [Yenileme testleri](../../src/audio/tests.rs) | Beş yeniden başlatmadan sonra tek döngü kaldı. Eski dosya yanıtı yeni isteği değiştiremedi. Çıkış kilitliyken 90 tek seferlik efekt birikmedi. Duraklatma ve devam sınandı. |
 
-Mac testinde Kira’nın ana çıkışı, Chrome’da test sayfasının son kazancı sessize alındı. Sistem ses düzeyi değiştirilmedi. Testler fiziksel hoparlör veya Bluetooth gecikmesini ölçmez. Uzun bekleme, aygıt değiştirme ve arka arkaya hatalı sıcak yenileme [S02 kararı](../../roadmap/SOUND.md#s02--ses-ve-yaşam-döngüsü) için açık. Aynı yolu kullanan hazır WAV önbellekte kalır. Dosyanın içeriğini yerinde değiştirmenin sesi yenileyeceği varsayılmamalı.
+Mac testinde Kira’nın ana çıkışı, Chrome’da test sayfasının son kazancı sessize alındı. Sistem ses düzeyi değiştirilmedi. Testler fiziksel hoparlör veya Bluetooth gecikmesini ölçmez. Uzun bekleme, bağlantı kurtarma ve arka arkaya hatalı sıcak yenileme [S02’de ayrıca sınandı](lifecycle/README.md). Fiziksel kulaklık değişimi henüz doğrulanmadı. Aynı yolu kullanan hazır WAV önbellekte kalır. Dosyanın içeriğini yerinde değiştirmenin sesi yenileyeceği varsayılmamalı.
 
 ## Görüntü ve kare süresi
 

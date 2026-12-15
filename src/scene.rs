@@ -23,6 +23,9 @@ pub(crate) struct Sound {
     pub path: String,
     pub clip: Option<String>,
     pub looping: bool,
+    /// Last transport position of a loop across a lost output device.
+    pub resume_at: f64,
+    pub queued_seconds: f32,
     /// Seconds, speed and weight at the rendered pose, before clocks advance.
     pub sample: Option<(f64, f64, f32)>,
 }
@@ -307,6 +310,8 @@ impl Scene {
             path,
             clip,
             looping,
+            resume_at: 0.,
+            queued_seconds: 0.,
             sample: None,
         });
         Ok(rest)
@@ -328,6 +333,16 @@ impl Scene {
             self.reset = true;
         }
     }
+    // A hot-reload candidate must be self-contained. Parsing its first packet
+    // directly into the live scene could reset it before a later command fails.
+    #[cfg(any(target_os = "macos", target_arch = "wasm32"))]
+    pub(crate) fn validate_reload(packet: &[f32]) -> Result<(), String> {
+        if packet.first() != Some(&0.) {
+            return Err("The new game must start with a scene reset".into());
+        }
+        Self::default().apply(packet)
+    }
+
     pub fn apply(&mut self, mut packet: &[f32]) -> Result<(), String> {
         let mut pose = None;
         while !packet.is_empty() {

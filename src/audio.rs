@@ -1,15 +1,23 @@
 //! Scene-owned emitters, one shared Kira mixer. All I/O and spatial control
 //! stays outside the real-time callback. Sources are resident short PCM clips.
+#[cfg(not(target_arch = "wasm32"))]
+mod native;
 #[cfg(any(feature = "audio-check", test))]
 mod trace;
 mod wav;
+#[cfg(target_arch = "wasm32")]
+mod web;
+#[cfg(not(target_arch = "wasm32"))]
+use kira::DefaultBackend as LiveBackend;
 #[cfg(feature = "audio-check")]
 pub use trace::sound_trace;
+#[cfg(target_arch = "wasm32")]
+use web::WebOutput as LiveBackend;
 
 use crate::scene::{Object, Playback, Scene, Sound};
 use glam::Vec3;
 use kira::{
-    AudioManager, DefaultBackend, Tween,
+    AudioManager, Tween,
     backend::Backend,
     sound::{
         PlaybackState,
@@ -56,7 +64,7 @@ impl Target {
         let (phase, speed, weight) = if s.clip.is_some() {
             s.sample?
         } else {
-            (0., 1., 1.)
+            (s.resume_at, 1., 1.)
         };
         if speed <= 0. || weight <= 0. {
             return None;
@@ -146,9 +154,26 @@ struct Library {
     files: HashMap<String, Asset>,
     requests: Vec<String>,
     generation: u64,
+    // IDs grow monotonically within a generation. A removal can happen
+    // without a count change when the same tick adds another sound.
+    last_set: (usize, Option<u32>),
 }
 
 impl Library {
+    fn sync(&mut self, scene: &Scene) {
+        let reset = self.generation != scene.audio_generation;
+        let set = (scene.sounds.len(), scene.sounds.last().map(|s| s.id));
+        if !reset && set == self.last_set {
+            return;
+        }
+        self.last_set = set;
+        self.generation = scene.audio_generation;
+        let live = |path: &String| scene.sounds.iter().any(|s| &s.path == path);
+        self.files
+            .retain(|path, file| (!reset || matches!(file, Asset::Ready(_))) && live(path));
+        self.requests.retain(|path| !reset && live(path));
+    }
+
     fn get(&mut self, path: &str) -> Option<&StaticSoundData> {
         if !self.files.contains_key(path) {
             self.requests.push(path.into());
@@ -215,13 +240,11 @@ impl<B: Backend> Mixer<B> {
     fn update(&mut self, scene: &mut Scene) {
         if self.library.generation != scene.audio_generation {
             self.voices.clear();
-            self.library.files.retain(|path, file| {
-                matches!(file, Asset::Ready(_)) && scene.sounds.iter().any(|s| &s.path == path)
-            });
-            self.library.requests.clear();
-            self.library.generation = scene.audio_generation;
         }
+        self.library.sync(scene);
         if self.paused {
+            self.voices
+                .retain(|id, _| scene.sounds.iter().any(|s| s.id == *id));
             return;
         }
         for v in self.voices.values_mut() {
@@ -268,6 +291,9 @@ impl<B: Backend> Mixer<B> {
                         },
                     );
                 }
+                // During rapid resets Kira may still hold fading voices
+                // until the next audio callback. Retry persistent bindings.
+                Err(kira::PlaySoundError::SoundLimitReached) if s.looping || bound => {}
                 Err(e) => {
                     warn(&format!("Audio {}: {e}", s.path));
                     finished.push(s.id);
@@ -277,28 +303,20 @@ impl<B: Backend> Mixer<B> {
         self.voices.retain(|_, voice| voice.seen);
         if !finished.is_empty() {
             scene.sounds.retain(|s| !finished.contains(&s.id));
+            self.library.sync(scene);
         }
     }
-}
-
-#[cfg(not(target_arch = "wasm32"))]
-struct Loaded {
-    generation: u64,
-    path: String,
-    data: Result<StaticSoundData, String>,
 }
 
 #[derive(Default)]
 pub(crate) struct Output {
     enabled: bool,
     paused: bool,
-    mixer: Option<Mixer<DefaultBackend>>,
+    mixer: Option<Mixer<LiveBackend>>,
     #[cfg(not(target_arch = "wasm32"))]
-    opening: Option<std::thread::JoinHandle<Result<AudioManager, String>>>,
+    native: native::Device,
     #[cfg(all(not(target_arch = "wasm32"), any(test, feature = "audio-check")))]
     pub(crate) silent_master: bool,
-    #[cfg(not(target_arch = "wasm32"))]
-    jobs: Vec<std::sync::mpsc::Receiver<Loaded>>,
 }
 
 impl Output {
@@ -316,121 +334,69 @@ impl Output {
         self.enabled = true;
         // Web Audio must open synchronously in the user gesture.
         #[cfg(target_arch = "wasm32")]
-        self.connect();
-    }
-
-    fn connect(&mut self) {
-        if self.mixer.is_some() || !self.enabled {
-            return;
-        }
-        #[cfg(target_arch = "wasm32")]
-        let result = AudioManager::new(Default::default());
-        // Device enumeration can take longer than a second on a cold Mac.
-        // Do not block a single render waiting for it.
-        #[cfg(not(target_arch = "wasm32"))]
-        let result = if let Some(job) = &self.opening {
-            if !job.is_finished() {
-                return;
-            }
-            self.opening
-                .take()
-                .unwrap()
-                .join()
-                .unwrap_or_else(|_| Err("Audio device thread failed".into()))
+        if let Some(mixer) = &mut self.mixer {
+            mixer.manager.backend_mut().run(!self.paused);
         } else {
-            #[cfg(any(test, feature = "audio-check"))]
-            let silent = self.silent_master;
-            match std::thread::Builder::new()
-                .name("Luma audio device".into())
-                .spawn(move || {
-                    let settings = kira::AudioManagerSettings::<DefaultBackend>::default();
-                    #[cfg(any(test, feature = "audio-check"))]
-                    let settings = if silent {
-                        kira::AudioManagerSettings {
-                            main_track_builder: settings
-                                .main_track_builder
-                                .volume(kira::Decibels::SILENCE),
-                            ..settings
-                        }
-                    } else {
-                        settings
-                    };
-                    AudioManager::new(settings).map_err(|e| e.to_string())
-                }) {
-                Ok(job) => {
-                    self.opening = Some(job);
-                    return;
+            match AudioManager::new(Default::default()) {
+                Ok(manager) => self.mixer = Some(Mixer::new(manager)),
+                Err(error) => {
+                    self.enabled = false;
+                    warn(&format!("Audio unavailable: {error}"));
                 }
-                Err(e) => Err(e.to_string()),
-            }
-        };
-        match result {
-            Ok(manager) => self.mixer = Some(Mixer::new(manager)),
-            Err(e) => {
-                self.enabled = false;
-                warn(&format!("Audio unavailable: {e}"));
             }
         }
     }
 
     pub fn pause(&mut self, paused: bool) {
         self.paused = paused;
+        #[cfg(not(target_arch = "wasm32"))]
+        if paused {
+            self.native.reset_clock();
+        }
+        #[cfg(target_arch = "wasm32")]
+        if !paused && let Some(mixer) = &mut self.mixer {
+            mixer.manager.backend_mut().run(true);
+        }
         if paused && let Some(mixer) = &mut self.mixer {
             mixer.pause(true);
         }
     }
 
-    pub fn update(&mut self, scene: &mut Scene, covered: bool) {
-        #[cfg(not(target_arch = "wasm32"))]
-        if !scene.sounds.is_empty() && !covered && !self.paused {
-            self.connect();
+    #[cfg(target_arch = "wasm32")]
+    pub fn suspend(&mut self) {
+        if self.paused
+            && let Some(mixer) = &mut self.mixer
+        {
+            mixer.manager.backend_mut().run(false);
         }
-        let Some(mixer) = &mut self.mixer else {
-            // Do not replay a backlog of transient events at browser unlock
-            // or let it grow without bound when there is no output device.
-            if !self.enabled {
-                scene.sounds.retain(|s| s.looping || s.clip.is_some());
+    }
+
+    pub fn update(&mut self, scene: &mut Scene, covered: bool, dt: f32) {
+        let paused = self.paused || covered;
+        #[cfg(not(target_arch = "wasm32"))]
+        if self.enabled {
+            self.poll_device(scene, paused);
+        }
+        // A transient belongs to its original moment. Do not queue effects
+        // behind a hidden game, a locked device or a long file download.
+        scene.sounds.retain_mut(|s| {
+            if s.looping
+                || s.clip.is_some()
+                || self.mixer.as_ref().is_some_and(|m| {
+                    m.library.generation == scene.audio_generation && m.voices.contains_key(&s.id)
+                })
+            {
+                return true;
             }
-            return;
-        };
-        mixer.pause(self.paused || covered);
+            let play = self.enabled && !paused && s.queued_seconds < 0.25;
+            s.queued_seconds += dt.max(0.);
+            play
+        });
+        let Some(mixer) = &mut self.mixer else { return };
+        mixer.pause(paused);
         mixer.update(scene);
         #[cfg(not(target_arch = "wasm32"))]
-        {
-            self.jobs.retain(|rx| {
-                loop {
-                    use std::sync::mpsc::TryRecvError;
-                    match rx.try_recv() {
-                        Ok(job) => mixer
-                            .library
-                            .provide(job.generation, &job.path, || job.data),
-                        Err(TryRecvError::Empty) => break true,
-                        Err(TryRecvError::Disconnected) => break false,
-                    }
-                }
-            });
-            if !mixer.library.requests.is_empty() {
-                let paths = std::mem::take(&mut mixer.library.requests);
-                let generation = mixer.library.generation;
-                let (tx, rx) = std::sync::mpsc::channel();
-                self.jobs.push(rx);
-                std::thread::spawn(move || {
-                    for path in paths {
-                        let data = wav::read(&path);
-                        if tx
-                            .send(Loaded {
-                                generation,
-                                path,
-                                data,
-                            })
-                            .is_err()
-                        {
-                            break;
-                        }
-                    }
-                });
-            }
-        }
+        self.native.read_files(&mut mixer.library);
     }
 
     #[cfg(target_arch = "wasm32")]

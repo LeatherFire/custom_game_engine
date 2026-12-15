@@ -37,9 +37,15 @@ Oyun bu bağlantıları oluştururken bir kez bildirir. [N02](ANIMATION.md) geç
 
 ## S02 · Ses ve yaşam döngüsü
 
-S01 temel duraklatmayı, tek seferlik oynatmayı ve sahne değişimini sınar. Sonraki karar için iki yol var.
+**15 Aralık 2026 · Kullanıcı A seçeneğini onayladı.** [Deneyler](../output/sound/lifecycle/README.md) · [Uygulama](../ARCHITECTURE.md#s02--sahne-ve-sesin-yaşam-döngüsü)
 
-- **A · Önerim.** Önce aynı sahneyi peş peşe yükleyelim. Ses dosyası geç geldiğinde, oyun kodu hatalı kaydedildiğinde, ses çıkışı değiştiğinde ve sekme uzun süre gizlendiğinde çift oynatma, takılma ve kaynak birikimini ölçelim. İhtiyaç çıkarsa yaşam döngüsünü düzeltelim. Mevcut oyun çağrısı korunsun.
+- **A · Seçildi.** Mevcut oyun çağrısını koruduk. Geç yükleme, hatalı oyun kodu, aynı sahneye dönüş, çıkış kesintisi ve uzun duraklamayı sınadık. Donanım değişimini yazılımla tetiklenen kopmadan ayrı tutuyoruz.
 - **B · Kontrolleri de ekle.** Aynı sınamalara oyun içinden tek ses durdurma, kısma ve yeniden başlatma ekleyelim. Genişleyen TS API’si önce ayrıca seçilmeli.
+
+### Neden mevcut ses altyapısını genişlettik?
+
+Mac’te [CPAL’ın varsayılan çıkış izlemesini](https://docs.rs/crate/cpal/0.18.2/source/src/host/coreaudio/macos/mod.rs) ve [Kira’nın kurtarma yolunu](https://docs.rs/crate/kira/0.12.6/source/src/backend/cpal/desktop/stream_manager.rs) koruduk. Aygıt listesini sürekli taramak veya her bildirimde yeni bir oynatıcı başlatmak gerekmiyor. Luma yalnızca tamponlar ilerlemiyorsa yeniden bağlanıyor.
+
+Web’de Kira’nın [hazır bağlayıcısı](https://docs.rs/crate/kira/0.12.6/source/src/backend/cpal/wasm.rs) akışı kendi içinde tutuyor. Yeni bir karıştırıcı kurmak yerine küçük bir [bağlayıcı](../src/audio/web.rs) yazdık. Kira’nın [Backend](https://docs.rs/kira/0.12.6/kira/backend/trait.Backend.html) ve CPAL’ın [StreamTrait](https://docs.rs/cpal/0.18.2/cpal/traits/trait.StreamTrait.html) arayüzleriyle aynı çıkışı duraklatıp [devam ettirebiliyoruz](https://developer.mozilla.org/en-US/docs/Web/API/AudioContext/resume). Kütüphane sürümleri ve [lisanslar](../licenses/audio/THIRD-PARTY.txt) aynı kaldı.
 
 C çevre akustiği, kulaklıkta başa göre yön filtreleri, uzun müzik akışı ve klip içi olaylar ayrı konular. Uygulama kararı alınmadı.

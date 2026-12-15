@@ -5,6 +5,11 @@ use web_sys::HtmlCanvasElement;
 use wgpu::*;
 
 #[wasm_bindgen]
+pub fn validate_reload(packet: &[f32]) -> Result<(), JsValue> {
+    crate::scene::Scene::validate_reload(packet).map_err(Into::into)
+}
+
+#[wasm_bindgen]
 pub struct WebEngine {
     engine: Engine,
     canvas: HtmlCanvasElement,
@@ -153,6 +158,9 @@ impl WebEngine {
     }
     pub fn pause_audio(&mut self, paused: bool) {
         self.engine.pause_audio(paused);
+    }
+    pub fn suspend_audio(&mut self) {
+        self.engine.audio.suspend();
     }
     pub fn next_sound(&mut self) -> Option<String> {
         self.engine.audio.next()

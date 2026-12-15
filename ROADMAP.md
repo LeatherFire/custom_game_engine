@@ -4,17 +4,17 @@
 
 Küp, küre, zemin ve güneş ilk karede sinematik görünsün. Kaliteli bir glTF modeli ek ayar istemesin. Aynı sade TypeScript kodunu önce Mac’te, sonra tarayıcıda çalıştır.
 
-**2/4 başarı ölçütü doğrulandı. 68/79 iş tamamlandı.** 2026-12-15
+**2/4 başarı ölçütü doğrulandı. 69/79 iş tamamlandı.** 2026-12-15
 
-MVP **30/34** · Destekleyici işler **20/20** · MVP sonrası **18/25**
+MVP **30/34** · Destekleyici işler **20/20** · MVP sonrası **19/25**
 
 Sayılar kayıtlı sonuçları gösterir. İş yükleri farklıdır. Kapsam büyüdükçe toplam değişir. Bir test koşusu ayrı bir iş sayılmaz.
 
 ## Sıradaki iş
 
-Onay bekliyor · S02 · Ses ve yaşam döngüsü. A önerisiyle mevcut çağrıyı koruyarak sıcak yenileme, uzun duraklama, çıkış değişimi ve yinelenen sahnelerde sesin kararlılığını sınamayı konuş. B ayrıca oyun içi ses kontrolleri ekler. Uygulamadan önce seçimi bekle.
+Onay bekliyor · U01 · Kullanım örneklerine göre açıkları çıkar. Three.js ile kapsamı karşılaştırmak için önce yöntemi seç. A önerisi ürün görüntüleyici, oynanabilir karakter ve doğa gezintisiyle başlamak. B önce geniş bir özellik kataloğu çıkarır. Seçimden sonra Mac ve web kanıtlarını ayrı göster. Yeni özellikleri ayrıca görüş.
 
-[S02 · Ses ve yaşam döngüsü](roadmap/SOUND.md)
+[U01 · Kullanım örneklerine göre açıkları çıkar](roadmap/PARITY.md)
 
 **Sonraya bırakılan doğrulamalar**
 
@@ -36,7 +36,7 @@ Onay bekliyor · S02 · Ses ve yaşam döngüsü. A önerisiyle mevcut çağrıy
 
 ## Yeni sohbette devam
 
-> Luma projesinde devam edelim. AGENTS.md ve ROADMAP.md dosyalarını oku, git durumunu ve npm run roadmap:next çıktısını kontrol et. Eski bir devam metniyle güncel kayıt çelişirse güncel sırayı izle. Onay bekliyor · S02 · Ses ve yaşam döngüsü. A önerisiyle mevcut çağrıyı koruyarak sıcak yenileme, uzun duraklama, çıkış değişimi ve yinelenen sahnelerde sesin kararlılığını sınamayı konuş. B ayrıca oyun içi ses kontrolleri ekler. Uygulamadan önce seçimi bekle. Kullanıcı D03 (Eşleşen UE5 referans karesi) ve D06 (M1 MacBook temel ölçümü) işlerini erteledi. Yeni kanıt veya yönlendirme gelene kadar bu işleri açık tut ve sıradaki işe devam et. İleride tekrar görüşülecek seçenekler W08 (Deniz C · Kıvrılıp devrilen dalgalar), W09 (Okyanus C · Yerel dalga etkileşimi), N03 (Animasyon C · Durum makinesi). Bunları yeni onayla ele al. Kaliteyi koru. Kapsam, mimari, ana kütüphane, TS API, GI veya gölge tekniği değişirse önce seçenek sun ve onayımı bekle. Test sonuçlarını ve sıradaki adımı yol haritasına işle.
+> Luma projesinde devam edelim. AGENTS.md ve ROADMAP.md dosyalarını oku, git durumunu ve npm run roadmap:next çıktısını kontrol et. Eski bir devam metniyle güncel kayıt çelişirse güncel sırayı izle. Onay bekliyor · U01 · Kullanım örneklerine göre açıkları çıkar. Three.js ile kapsamı karşılaştırmak için önce yöntemi seç. A önerisi ürün görüntüleyici, oynanabilir karakter ve doğa gezintisiyle başlamak. B önce geniş bir özellik kataloğu çıkarır. Seçimden sonra Mac ve web kanıtlarını ayrı göster. Yeni özellikleri ayrıca görüş. Kullanıcı D03 (Eşleşen UE5 referans karesi) ve D06 (M1 MacBook temel ölçümü) işlerini erteledi. Yeni kanıt veya yönlendirme gelene kadar bu işleri açık tut ve sıradaki işe devam et. İleride tekrar görüşülecek seçenekler W08 (Deniz C · Kıvrılıp devrilen dalgalar), W09 (Okyanus C · Yerel dalga etkileşimi), N03 (Animasyon C · Durum makinesi). Bunları yeni onayla ele al. Kaliteyi koru. Kapsam, mimari, ana kütüphane, TS API, GI veya gölge tekniği değişirse önce seçenek sun ve onayımı bekle. Test sonuçlarını ve sıradaki adımı yol haritasına işle.
 
 Aynı proje klasörünü aç. Bu dosya [plan.mjs](roadmap/plan.mjs) üzerinden üretilir. Düzenlemelerden sonra `npm run roadmap` ve `npm run check` çalıştır.
 
@@ -54,14 +54,14 @@ flowchart LR
   Luma --> support["Destekleyici işler · 20/20"]
   support --> FOREST["Bitkiler ve uzak sahne · 9/9"]
   support --> PERF["Hız ve kalite kontrolleri · 11/11"]
-  Luma --> future["MVP sonrası · 18/25"]
+  Luma --> future["MVP sonrası · 19/25"]
   future --> UI["Arayüz ve sahne araçları · 1/3"]
   future --> WATER["Özel su sistemi · 7/9"]
   WATER --> LAND["Prosedürel arazi · 2/2"]
   LAND --> WORLD["Büyük sahne ve açık dünya · 3/3"]
   WORLD --> PHYS["Fizik · 2/2"]
   PHYS --> ANIM["Animasyon · 2/3"]
-  ANIM --> SOUND["Ses · 1/2"]
+  ANIM --> SOUND["Ses · 2/2"]
   SOUND --> PARITY["Uzun vadeli Three.js kapsamı · 0/1"]
 ```
 
@@ -191,11 +191,11 @@ MVP sonrası oklar görüşme sırasını gösterir. Teknik bağımlılıklar il
 - [x] **N02 Klip geçişleri ve oyun kontrolü** · B ve model.play onaylandı. Süreli geçiş, kesintide poz ve hız takibi, bağımsız iki turna, gölge ve yansıma sınandı. Metal ve WebGPU’da 0 ve 100 km’de 216 görüntü karşılaştırıldı. M3 Pro 1080p takip kamerasında 33,3–33,4 FPS. Ön koşullar N01. [ANIMATION.md](roadmap/ANIMATION.md) · [README.md](output/transitions/README.md) · [flight.mp4](output/transitions/flight.mp4) · [compare.mp4](output/transitions/compare.mp4) · [summary.tsv](output/transitions/summary.tsv) · [timings.tsv](output/transitions/timings.tsv) · [checks.txt](output/transitions/checks.txt) · [flight.ts](game/flight.ts) · [engine.ts](ts/engine.ts) · [playback.rs](src/skin/playback.rs) · [transition_tests.rs](src/skin/transition_tests.rs) · [animation.rs](src/renderer/shadow_test/animation.rs) · [check-transitions.mjs](scripts/check-transitions.mjs) · [transition-video.mjs](scripts/transition-video.mjs)
 - [ ] **N03 Animasyon C · Durum makinesi** · Öneri · Kullanıcı C’yi sonraya bıraktı. Koşullarla çalışan hareket durumlarını ve kesinti önceliğini ele al. Basit play çağrısını ve N02’nin geçiş kalitesini koru. Yöntemi ve TS API’sini önce onaylat. Ön koşullar N02. [ANIMATION.md](roadmap/ANIMATION.md)
 
-### Ses · 1/2
+### Ses · 2/2
 
 - [x] **S01 Oynatma ve mekânsal ses** · B, Kira + CPAL ve scene.sound onaylandı. İki turnanın kanat sesleri klip zamanını, yönü ve uzaklığı izliyor. Su ve rüzgâr bağımsız. Mac ve WASM karışımları 0 ve 100 km’de üç rotada karşılaştırıldı. CoreAudio ve Chrome çıkışı sınandı. M3 Pro 1080p takip kamerasında 33,1–33,4 FPS. Ön koşullar N02. [SOUND.md](roadmap/SOUND.md) · [README.md](output/sound/README.md) · [flight.mp4](output/sound/flight.mp4) · [shore.wav](output/sound/shore.wav) · [summary.tsv](output/sound/summary.tsv) · [live.json](output/sound/live.json) · [checks.txt](output/sound/checks.txt) · [README.md](assets/audio/README.md) · [flight.ts](game/flight.ts) · [audio.rs](src/audio.rs) · [check-sound.mjs](scripts/check-sound.mjs) · [check-sound-live.mjs](scripts/check-sound-live.mjs) · [THIRD-PARTY.txt](licenses/audio/THIRD-PARTY.txt)
-- [ ] **S02 Ses ve yaşam döngüsü** · Onay bekliyor · A önerisiyle mevcut çağrıyı koruyarak sıcak yenileme, uzun duraklama, çıkış değişimi ve yinelenen sahnelerde sesin kararlılığını sınamayı konuş. B ayrıca oyun içi ses kontrolleri ekler. Uygulamadan önce seçimi bekle. Ön koşullar S01. [SOUND.md](roadmap/SOUND.md)
+- [x] **S02 Ses ve yaşam döngüsü** · A seçildi. Aynı scene.sound çağrısıyla 256 sıfırlama, 120 saniye çevrimdışı duraklama, 96 hatalı ve 24 geçerli Mac yenilemesi sınandı. Chrome’da gizli sekmeden dönüş ve askıya alınan çıkış tek ses bağlamıyla çalıştı. Yazılımla tetiklenen kopmada CoreAudio yeniden açıldı. Fiziksel kulaklık değişimi doğrulanmadı. S01 ile 12 PCM kaydı eşleşti. Ön koşullar S01. [SOUND.md](roadmap/SOUND.md) · [README.md](output/sound/lifecycle/README.md) · [checks.txt](output/sound/lifecycle/checks.txt) · [web.json](output/sound/lifecycle/web.json) · [live.json](output/sound/lifecycle/live.json) · [summary.tsv](output/sound/lifecycle/summary.tsv) · [native.rs](src/audio/native.rs) · [web.rs](src/audio/web.rs) · [tests.rs](src/audio/tests.rs) · [check-audio-lifecycle.mjs](scripts/check-audio-lifecycle.mjs) · [script.rs](src/script.rs) · [host.js](ts/host.js)
 
 ### Uzun vadeli Three.js kapsamı · 0/1
 
-- [ ] **U01 Kullanım örneklerine göre açıkları çıkar** · Öneri · Model, malzeme, animasyon, etkileşim ve özel efekt örneklerinden bir uyumluluk tablosu oluştur. Yeni kapsamı ayrı tartış.
+- [ ] **U01 Kullanım örneklerine göre açıkları çıkar** · Onay bekliyor · Three.js ile kapsamı karşılaştırmak için önce yöntemi seç. A önerisi ürün görüntüleyici, oynanabilir karakter ve doğa gezintisiyle başlamak. B önce geniş bir özellik kataloğu çıkarır. Seçimden sonra Mac ve web kanıtlarını ayrı göster. Yeni özellikleri ayrıca görüş. Ön koşullar S02. [PARITY.md](roadmap/PARITY.md)

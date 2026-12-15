@@ -1,0 +1,174 @@
+{
+  "frames": 369,
+  "bindings_per_reset": [
+    0,
+    4,
+    4,
+    4,
+    4,
+    4,
+    4,
+    4,
+    4,
+    4,
+    4,
+    4,
+    4,
+    0
+  ],
+  "requested": 6,
+  "contexts": [
+    "running"
+  ],
+  "muted": 135,
+  "total": 135,
+  "invalid": 0,
+  "peak": 0.4060829281806946,
+  "delayed": {
+    "buffers": 8,
+    "nonzero": 0
+  },
+  "loaded": {
+    "buffers": 8,
+    "nonzero": 8
+  },
+  "repeated": {
+    "buffers": 8,
+    "nonzero": 8
+  },
+  "rejected": [
+    "syntax",
+    "candidate",
+    "candidate"
+  ],
+  "reloads": [
+    {
+      "kind": "syntax",
+      "unwanted_resets": 0,
+      "kept": {
+        "buffers": 8,
+        "nonzero": 8
+      },
+      "fixed": {
+        "buffers": 8,
+        "nonzero": 8
+      }
+    },
+    {
+      "kind": "runtime",
+      "unwanted_resets": 0,
+      "kept": {
+        "buffers": 8,
+        "nonzero": 8
+      },
+      "fixed": {
+        "buffers": 8,
+        "nonzero": 8
+      }
+    },
+    {
+      "kind": "packet",
+      "unwanted_resets": 0,
+      "kept": {
+        "buffers": 8,
+        "nonzero": 8
+      },
+      "fixed": {
+        "buffers": 8,
+        "nonzero": 8
+      }
+    }
+  ],
+  "stalled_state": "suspended",
+  "stalled_clock_delta": 0,
+  "recovered": {
+    "buffers": 8,
+    "nonzero": 8
+  },
+  "quiet": {
+    "buffers": 8,
+    "nonzero": 0
+  },
+  "errors": [],
+  "background": {
+    "hidden_ms": 30575.80000001192,
+    "trusted": true,
+    "buffers": 20,
+    "nonzero": 0,
+    "contexts": 1,
+    "requested": 3,
+    "total": 62,
+    "muted": 62,
+    "invalid": 0,
+    "returned": {
+      "buffers": 8,
+      "nonzero": 8
+    },
+    "hidden_state": "suspended"
+  },
+  "requests": [
+    {
+      "path": "/assets/audio/wind.wav",
+      "delayed": true,
+      "version": "original",
+      "status": "aborted",
+      "elapsed_ms": 759
+    },
+    {
+      "path": "/assets/audio/water.wav",
+      "delayed": true,
+      "version": "original",
+      "status": "aborted",
+      "elapsed_ms": 759
+    },
+    {
+      "path": "/assets/audio/wings.wav",
+      "delayed": true,
+      "version": "original",
+      "status": "aborted",
+      "elapsed_ms": 759
+    },
+    {
+      "path": "/assets/audio/wind.wav",
+      "delayed": false,
+      "version": "original",
+      "status": "finished",
+      "elapsed_ms": 7
+    },
+    {
+      "path": "/assets/audio/water.wav",
+      "delayed": false,
+      "version": "original",
+      "status": "finished",
+      "elapsed_ms": 6
+    },
+    {
+      "path": "/assets/audio/wings.wav",
+      "delayed": false,
+      "version": "original",
+      "status": "finished",
+      "elapsed_ms": 2
+    },
+    {
+      "path": "/assets/audio/wind.wav",
+      "delayed": false,
+      "version": "visibility",
+      "status": "finished",
+      "elapsed_ms": 4
+    },
+    {
+      "path": "/assets/audio/water.wav",
+      "delayed": false,
+      "version": "visibility",
+      "status": "finished",
+      "elapsed_ms": 3
+    },
+    {
+      "path": "/assets/audio/wings.wav",
+      "delayed": false,
+      "version": "visibility",
+      "status": "finished",
+      "elapsed_ms": 2
+    }
+  ]
+}

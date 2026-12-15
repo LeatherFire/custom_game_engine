@@ -6,7 +6,7 @@ Luma bir çalışma adı. Rust ve wgpu ile yazılan motor, aynı TypeScript oyun
 
 ## Kaldığımız yerden devam
 
-[Native sahne paneli](#luma-editor), [Orman Gölü](#orman-gölü), [Orman Nehri](#orman-nehri), [Ege Koyu](#ege-koyu) ve [Açık Okyanus](#açık-okyanus) hazır. [Dört su sahnesini karşılaştır](output/water/index.html) veya [ölçümleri incele](output/water/README.md). [Dağ Vadisi](#dağ-vadisi) ve [kıyı yerleşimi](output/contact/README.md) hazır. [Sabit model LOD’u](output/static-lod/README.md) ilk iki modelde ölçüldü. [Bölgesel yükleme](output/streaming/README.md) vadide çalışıyor. [100 km’de kamera hareketi](output/distance/README.md) ölçüldü. [Rapier ve Jolt ölçümleri](output/physics/index.html) hazır. [Fizik Atölyesi](#fizik-atölyesi) ile sert temaslı Rapier 3D kullanılabilir. [Turna Göleti](#turna-göleti) glTF iskelet animasyonunu, klip geçişlerini ve [konuma bağlı sesi](output/sound/README.md) gösteriyor. Sıradaki karar [S02 ses ve yaşam döngüsü](roadmap/SOUND.md#s02--ses-ve-yaşam-döngüsü). Tarayıcı oyun hedefi olarak kalacak. UE5 ve M1 doğrulamalarını daha sonra ele alacağız.
+[Native sahne paneli](#luma-editor), [Orman Gölü](#orman-gölü), [Orman Nehri](#orman-nehri), [Ege Koyu](#ege-koyu) ve [Açık Okyanus](#açık-okyanus) hazır. [Dört su sahnesini karşılaştır](output/water/index.html) veya [ölçümleri incele](output/water/README.md). [Dağ Vadisi](#dağ-vadisi) ve [kıyı yerleşimi](output/contact/README.md) hazır. [Sabit model LOD’u](output/static-lod/README.md) ilk iki modelde ölçüldü. [Bölgesel yükleme](output/streaming/README.md) vadide çalışıyor. [100 km’de kamera hareketi](output/distance/README.md) ölçüldü. [Rapier ve Jolt ölçümleri](output/physics/index.html) hazır. [Fizik Atölyesi](#fizik-atölyesi) ile sert temaslı Rapier 3D kullanılabilir. [Turna Göleti](#turna-göleti) glTF iskelet animasyonunu, klip geçişlerini ve [konuma bağlı sesi](output/sound/README.md) gösteriyor. [Sahne değişimi ve sesin devamı](output/sound/lifecycle/README.md) iki platformda sınandı. Sıradaki karar [U01 kullanım örnekleri](roadmap/PARITY.md). Tarayıcı oyun hedefi olarak kalacak. UE5 ve M1 doğrulamalarını daha sonra ele alacağız.
 
 [İş ağacını](roadmap/index.html) yerel klasörde tarayıcıyla açın. Her işin kabul koşuluna, ön koşullarına ve varsa kanıtlarına gidebilirsiniz. **Yeni sohbette devam** düğmesi, o anki sıraya göre bir metin hazırlar. Aynı klasörde `npm run roadmap:next` de çalışır. GitHub üzerinden [yazılı planı](ROADMAP.md) okuyabilirsiniz.
 
@@ -113,6 +113,8 @@ scene.onUpdate(({ input }) => {
 - `follow` verilmezse ses kameradan bağımsız çalar. Hareketli bir nesneyi izlemek için `follow` ve tercihen mono bir kayıt kullanın.
 - Varsayılan oynatma tek seferliktir. `loop: true` kaydı yineler. Tarayıcıda etkileşimden önceki tek seferlik olaylar sonradan topluca çalınmaz.
 - `clip` bir model ve eşleşen animasyon gerektirir. Bu durumda `loop` vermeyin. Sesin süresini ve vuruş anlarını klibe göre hazırlayın. Sesin zamanı, hızı ve şiddeti klibe ve geçişe uyar.
+
+Hatalı bir sıcak yenilemede önceki oyun ve sesler devam eder. Geçerli sürüm yüklenince o sahnenin sesleri yeniden kurulur. Gizli sekmede ses duraklar. Sekmeye dönünce ses açılmazsa oyuna bir kez tıklayın. Mac’te ses aygıtı bulunamazsa motor arka planda yeniden dener. 250 ms oyun süresi içinde başlayamayan tek seferlik efektler atlanır. Ortam ve animasyon bağlantıları kalır.
 
 ## Fizik Atölyesi
 
@@ -476,7 +478,7 @@ Hareketli karşılaştırma için proje dizininde `npm run build` sonrasında re
 
 ## Doğrulama
 
-[Turna Göleti deneyi](output/animation/README.md#yeniden-çalıştırma) iki platformda klipleri, uzak konumları ve yükleme gecikmesini sınar. [Geçiş deneyi](output/transitions/README.md#yeniden-çalıştırma) yarıda yön değiştirme ve anlık geçişi aynı rotada karşılaştırır. [Ses deneyi](output/sound/README.md#yeniden-çalıştırma) konuma bağlı karışımı ve canlı çıkışı ayrı ölçer.
+[Turna Göleti deneyi](output/animation/README.md#yeniden-çalıştırma) iki platformda klipleri, uzak konumları ve yükleme gecikmesini sınar. [Geçiş deneyi](output/transitions/README.md#yeniden-çalıştırma) yarıda yön değiştirme ve anlık geçişi aynı rotada karşılaştırır. [Ses deneyi](output/sound/README.md#yeniden-çalıştırma) konuma bağlı karışımı ve canlı çıkışı ayrı ölçer. [Yaşam döngüsü deneyi](output/sound/lifecycle/README.md#yeniden-çalıştırma) bekleyen indirmeleri, hatalı yenilemeyi, gizli sekmeyi ve çıkış kesintisini sınar.
 
 **`npm run test:render`** macOS üzerinde TypeScript sahnelerini derler ve 19 deneyi baştan çalıştırır. İlk başarısız ölçümde durur. Önceden kaydedilmiş görüntülere ihtiyaç duymaz. Diğer sistemlerde yalnız CPU doku testi çalışır. Aşağıdaki komutlar ayrı testleri, 1080p görüntüleri ve performans ölçümlerini üretmek içindir.
 

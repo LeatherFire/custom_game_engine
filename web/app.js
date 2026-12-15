@@ -289,25 +289,53 @@ async function start() {
     function unlock(event) {
       if (event.repeat || event.metaKey || event.altKey || event.ctrlKey) return
       engine.enable_audio()
-      removeEventListener('pointerdown', unlock)
-      removeEventListener('keydown', unlock)
     }
+    // A later gesture can resume a suspended context. Keep one CPAL stream.
     addEventListener('pointerdown', unlock)
     addEventListener('keydown', unlock)
-    document.addEventListener('visibilitychange', () => engine.pause_audio(document.hidden))
-    addEventListener('pagehide', () => engine.pause_audio(true))
-    addEventListener('pageshow', () => engine.pause_audio(document.hidden))
+    let sleep
+    function visibility(hidden) {
+      clearTimeout(sleep)
+      engine.pause_audio(hidden)
+      // Drain the 16 ms fade and already scheduled buffers before suspending.
+      if (hidden) sleep = setTimeout(() => engine.suspend_audio(), 200)
+    }
+    document.addEventListener('visibilitychange', () => visibility(document.hidden))
+    addEventListener('pagehide', () => visibility(true))
+    addEventListener('pageshow', () => visibility(document.hidden))
+    if (document.hidden) visibility(true)
   }
-  async function sound(path) {
-    const generation = engine.sound_generation()
+  const audioLoads = new Set()
+  let audioGeneration
+  async function sound(path, generation) {
+    const controller = new AbortController()
+    audioLoads.add(controller)
+    const timeout = setTimeout(() => controller.abort(), 10000)
     let data
     try {
-      data = await readAsset(path, AbortSignal.timeout(10000))
+      data = await readAsset(path, controller.signal)
     } catch (error) {
+      if (generation !== audioGeneration) return
       console.warn(error)
       data = new Uint8Array()
+    } finally {
+      clearTimeout(timeout)
+      audioLoads.delete(controller)
     }
-    engine.provide_sound(generation, path, data)
+    if (generation === audioGeneration) engine.provide_sound(generation, path, data)
+  }
+  function loadSounds() {
+    if (audioLoads.size && engine.sound_generation() !== audioGeneration) {
+      for (const old of audioLoads) old.abort()
+      audioLoads.clear()
+      audioGeneration = undefined
+    }
+    while (audioLoads.size < 4) {
+      const path = engine.next_sound()
+      if (!path) break
+      audioGeneration = engine.sound_generation()
+      sound(path, audioGeneration).catch(console.warn)
+    }
   }
   const fetching = new Set()
   async function region(path) {
@@ -376,7 +404,7 @@ async function start() {
       let path
       while ((path = engine.next_asset())) load(path).catch(fail)
       while ((path = engine.next_region())) region(path).catch(fail)
-      while ((path = engine.next_sound())) sound(path).catch(console.warn)
+      loadSounds()
       if (loading > 0) {
         settledFrames = 0
         status.hidden = false

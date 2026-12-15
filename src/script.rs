@@ -67,6 +67,9 @@ impl Script {
         // Give the candidate its own VM, including its own mutable state.
         let candidate = Vm::start(source, &self.current.save()?, self.slot)?;
         let commands = candidate.frame(args)?;
+        // A typed array may still contain a reset followed by a broken sound
+        // binding. Check the whole first packet before replacing the live VM.
+        crate::scene::Scene::validate_reload(&commands)?;
         self.current = candidate;
         Ok(commands)
     }
@@ -258,6 +261,56 @@ mod tests {
 
     #[test]
     #[ignore = "requires the built game bundle"]
+    fn flight_audio_survives_repeated_failed_and_successful_reloads() {
+        use crate::scene::Scene;
+
+        let source = fs::read_to_string(BUNDLE).unwrap();
+        let mut script = Script::with_scene(19).unwrap();
+        let mut scene = Scene::default();
+        let mut args = [1. / 60., 0., 0., 0., 0., 0.];
+        scene.apply(&script.current.frame(args).unwrap()).unwrap();
+        let check = |scene: &Scene, generation| {
+            assert_eq!(scene.audio_generation, generation);
+            let [lead, second, water, wind] = scene.sounds.as_slice() else {
+                panic!("Expected exactly four flight sound bindings");
+            };
+            assert_ne!(lead.follow, second.follow);
+            for bird in [lead, second] {
+                assert!(scene.world.contains(bird.follow.unwrap()));
+                assert_eq!(bird.clip.as_deref(), Some("Flight"));
+            }
+            assert!(water.looping && wind.looping);
+            assert_eq!(water.path, "assets/audio/water.wav");
+            assert_eq!(wind.path, "assets/audio/wind.wav");
+        };
+        let broken = [
+            "let =",
+            "() => { throw Error('setup') }",
+            "() => () => { throw Error('first frame') }",
+            // A complete reset followed by a truncated WAV path.
+            "() => () => { const p = new Float32Array(32); p[16] = 11; p[31] = 8; return p }",
+        ];
+        check(&scene, 1);
+        for generation in 1..=24 {
+            for bad in broken {
+                args[1] += args[0];
+                assert!(script.reload(bad, args).is_err());
+                let continued = script.current.frame(args).unwrap();
+                assert!(!continued.is_empty());
+                scene.apply(&continued).unwrap();
+                check(&scene, generation);
+            }
+            args[1] += args[0];
+            scene.apply(&script.reload(&source, args).unwrap()).unwrap();
+            check(&scene, generation + 1);
+        }
+        eprintln!(
+            "S02 · JavaScriptCore · 24 başarılı, 96 hatalı yenileme · 25 sahne · her karede 4 ses bağlantısı"
+        );
+    }
+
+    #[test]
+    #[ignore = "requires the built game bundle"]
     fn flight_controls_survive_failed_reload_and_reset_on_success() {
         let mut script = Script::with_scene(19).unwrap();
         let dt = 1. / 60.;
@@ -338,9 +391,11 @@ mod tests {
         let source = r#"(s, slot) => {
             if (slot !== 2) throw Error('lost scene');
             let n = JSON.parse(s).n ?? 0;
-            return dt => dt === undefined
-                ? JSON.stringify({n})
-                : new Float32Array([++n, dt]);
+            return dt => {
+                if (dt === undefined) return JSON.stringify({n});
+                n += dt;
+                return new Float32Array(16);
+            };
         }"#;
         let mut script = Script {
             current: Vm::start(source, "{}", 2).unwrap(),
@@ -349,17 +404,21 @@ mod tests {
             last_check: Instant::now(),
         };
         let args = [0.5; 6];
-        assert_eq!(script.current.frame(args).unwrap(), [1., 0.5]);
+        script.current.frame(args).unwrap();
+        assert_eq!(script.current.save().unwrap(), r#"{"n":0.5}"#);
         for broken in [
             "let =",
             "42",
             "() => () => 42",
             "() => () => { throw Error('bad') }",
+            "() => () => new Float32Array()",
         ] {
             assert!(script.reload(broken, args).is_err());
         }
-        assert_eq!(script.current.frame(args).unwrap(), [2., 0.5]);
-        assert_eq!(script.reload(source, args).unwrap(), [3., 0.5]);
+        script.current.frame(args).unwrap();
+        assert_eq!(script.current.save().unwrap(), r#"{"n":1}"#);
+        script.reload(source, args).unwrap();
+        assert_eq!(script.current.save().unwrap(), r#"{"n":1.5}"#);
     }
 
     #[test]

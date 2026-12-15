@@ -28,6 +28,8 @@ fn setup() -> (Scene, Mixer<Sink>) {
         follow: Some(bird),
         clip: Some("Flight".into()),
         looping: false,
+        resume_at: 0.,
+        queued_seconds: 0.,
         sample: Some((0., 1., 1.)),
     });
     scene.camera.eye = Vec3::ZERO;
@@ -178,7 +180,7 @@ fn locked_output_keeps_bindings_but_does_not_queue_old_events() {
     packet[2] = 0.;
     for _ in 0..90 {
         scene.apply(&packet).unwrap();
-        output.update(&mut scene, false);
+        output.update(&mut scene, false, 1. / 60.);
         assert_eq!(scene.sounds.len(), 2);
         assert!(scene.sounds[0].clip.is_some() && scene.sounds[1].looping);
     }
@@ -226,11 +228,11 @@ fn coreaudio_advances_the_flight_mix_with_silent_master() {
     }
     assert_eq!(scene.sounds.len(), 4);
     let start = Instant::now();
-    output.update(&mut scene, false);
+    output.update(&mut scene, false, 1. / 60.);
     let first = start.elapsed();
-    assert!(output.mixer.is_none() && output.opening.is_some());
+    assert!(output.mixer.is_none() && output.native.opening.is_some());
     loop {
-        output.update(&mut scene, false);
+        output.update(&mut scene, false, 1. / 60.);
         if let Some(mixer) = &output.mixer
             && mixer.voices.len() == 4
             && mixer.voices.values().all(|v| v.handle.position() > 0.)
@@ -248,7 +250,7 @@ fn coreaudio_advances_the_flight_mix_with_silent_master() {
         first,
         start.elapsed()
     );
-    output.update(&mut scene, true);
+    output.update(&mut scene, true, 1. / 60.);
     std::thread::sleep(Duration::from_millis(150));
     assert!(
         output
@@ -260,6 +262,122 @@ fn coreaudio_advances_the_flight_mix_with_silent_master() {
             .all(|v| v.handle.state() == PlaybackState::Paused)
     );
     scene.apply(&[0.; 16]).unwrap();
-    output.update(&mut scene, false);
+    output.update(&mut scene, false, 1. / 60.);
     assert!(output.mixer.as_ref().unwrap().voices.is_empty());
+}
+
+#[test]
+fn rapid_scene_resets_survive_a_full_kira_track_and_leave_one_voice() {
+    let (mut scene, mut mixer) = setup();
+    scene.sounds[0].clip = None;
+    scene.sounds[0].looping = true;
+    let limit = mixer.manager.main_track().sound_capacity();
+    // No callback during this burst. Fading voices cannot vacate their slots.
+    for _ in 0..limit * 2 {
+        scene.audio_generation += 1;
+        mixer.update(&mut scene);
+        assert_eq!(scene.sounds.len(), 1);
+    }
+    assert_eq!(mixer.manager.main_track().num_sounds(), limit);
+    let mut peak = 0f32;
+    for _ in 0..12 {
+        let mut samples = [0.; 2048];
+        mixer.write(&mut samples);
+        for sample in samples {
+            assert!(sample.is_finite());
+            peak = peak.max(sample.abs());
+        }
+        mixer.update(&mut scene);
+    }
+    assert_eq!(mixer.manager.main_track().num_sounds(), 1);
+    assert_eq!(mixer.voices.len(), 1);
+    let (left, right) = levels(&mut mixer);
+    eprintln!(
+        "S02 · {} resets · capacity {limit} · active 1 · RMS {left:.6}/{right:.6} · burst peak {peak:.6}",
+        limit * 2
+    );
+    assert!((left - 0.08839).abs() < 0.001 && left == right);
+    assert!(peak < 1.);
+}
+
+#[test]
+fn two_minutes_paused_are_silent_and_leave_no_orphaned_samples() {
+    let (mut scene, mut mixer) = setup();
+    scene.sounds[0].clip = None;
+    scene.sounds[0].looping = true;
+    mixer.update(&mut scene);
+    levels(&mut mixer);
+    mixer.pause(true);
+    levels(&mut mixer);
+    // Kira publishes position at the next callback boundary, after the fade.
+    assert_eq!(mixer.voices[&1].handle.state(), PlaybackState::Paused);
+    assert_eq!(levels(&mut mixer), (0., 0.));
+    let start = mixer.voices[&1].handle.position();
+    let mut samples = [0.; 3200];
+    for _ in 0..3600 {
+        mixer.update(&mut scene);
+        mixer.write(&mut samples);
+        assert!(samples.iter().all(|&x| x == 0.));
+    }
+    assert_eq!(mixer.voices[&1].handle.position(), start);
+    mixer.pause(false);
+    assert!(levels(&mut mixer).0 > 0.);
+    assert_eq!(mixer.manager.main_track().num_sounds(), 1);
+    // Removing the emitter in the same scene must free its clip even if paused.
+    mixer.pause(true);
+    levels(&mut mixer);
+    scene.sounds.clear();
+    mixer.update(&mut scene);
+    for _ in 0..3 {
+        levels(&mut mixer);
+    }
+    assert!(mixer.voices.is_empty() && mixer.library.files.is_empty());
+    assert_eq!(mixer.manager.main_track().num_sounds(), 0);
+    eprintln!(
+        "S02 · 120 s offline pause · 5760000 silent stereo frames · position delta 0 · resumed 1 · remaining voices 0 · cached files 0"
+    );
+}
+
+#[test]
+fn paused_and_delayed_effects_do_not_pile_up_behind_a_device() {
+    let mut scene = Scene::default();
+    let mut output = Output {
+        enabled: true,
+        ..Default::default()
+    };
+    let mut shot = vec![0.; 16];
+    shot[0] = 11.;
+    let path = "assets/audio/wings.wav";
+    shot[15] = path.len() as f32;
+    shot.extend(path.bytes().map(|b| b as f32));
+    for _ in 0..240 {
+        scene.apply(&shot).unwrap();
+        output.update(&mut scene, true, 1. / 60.);
+        assert!(scene.sounds.is_empty());
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        // Simulate an opening that has not returned yet without touching a device.
+        let (release, pending) = std::sync::mpsc::channel();
+        output.native.opening = Some(std::thread::spawn(move || {
+            let _ = pending.recv();
+            Err("simulated".into())
+        }));
+        let mut max = 0;
+        for _ in 0..120 {
+            scene.apply(&shot).unwrap();
+            output.update(&mut scene, false, 1. / 60.);
+            max = max.max(scene.sounds.len());
+        }
+        assert!(max <= 16);
+        for _ in 0..20 {
+            output.update(&mut scene, false, 1. / 60.);
+        }
+        assert!(scene.sounds.is_empty());
+        release.send(()).unwrap();
+        let _ = output.native.opening.take().unwrap().join().unwrap();
+        eprintln!(
+            "S02 · paused events 240 · delayed events 120 · max pending {max} · expired backlog 0"
+        );
+    }
 }

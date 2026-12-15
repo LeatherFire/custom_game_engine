@@ -124,13 +124,13 @@ export const groups = [
   ] },
   { id: 'SOUND', scope: 'future', title: 'Ses', items: [
     done('S01', 'Oynatma ve mekânsal ses', 'B, Kira + CPAL ve scene.sound onaylandı. İki turnanın kanat sesleri klip zamanını, yönü ve uzaklığı izliyor. Su ve rüzgâr bağımsız. Mac ve WASM karışımları 0 ve 100 km’de üç rotada karşılaştırıldı. CoreAudio ve Chrome çıkışı sınandı. M3 Pro 1080p takip kamerasında 33,1–33,4 FPS.', 'roadmap/SOUND.md output/sound/README.md output/sound/flight.mp4 output/sound/shore.wav output/sound/summary.tsv output/sound/live.json output/sound/checks.txt assets/audio/README.md game/flight.ts src/audio.rs scripts/check-sound.mjs scripts/check-sound-live.mjs licenses/audio/THIRD-PARTY.txt', ['N02']),
-    {
-      ...next('S02', 'Ses ve yaşam döngüsü', 'A önerisiyle mevcut çağrıyı koruyarak sıcak yenileme, uzun duraklama, çıkış değişimi ve yinelenen sahnelerde sesin kararlılığını sınamayı konuş. B ayrıca oyun içi ses kontrolleri ekler. Uygulamadan önce seçimi bekle.', ['S01'], 'decision'),
-      files: ['roadmap/SOUND.md'],
-    },
+    done('S02', 'Ses ve yaşam döngüsü', 'A seçildi. Aynı scene.sound çağrısıyla 256 sıfırlama, 120 saniye çevrimdışı duraklama, 96 hatalı ve 24 geçerli Mac yenilemesi sınandı. Chrome’da gizli sekmeden dönüş ve askıya alınan çıkış tek ses bağlamıyla çalıştı. Yazılımla tetiklenen kopmada CoreAudio yeniden açıldı. Fiziksel kulaklık değişimi doğrulanmadı. S01 ile 12 PCM kaydı eşleşti.', 'roadmap/SOUND.md output/sound/lifecycle/README.md output/sound/lifecycle/checks.txt output/sound/lifecycle/web.json output/sound/lifecycle/live.json output/sound/lifecycle/summary.tsv src/audio/native.rs src/audio/web.rs src/audio/tests.rs scripts/check-audio-lifecycle.mjs src/script.rs ts/host.js', ['S01']),
   ] },
   { id: 'PARITY', scope: 'future', title: 'Uzun vadeli Three.js kapsamı', items: [
-    idea('U01', 'Kullanım örneklerine göre açıkları çıkar', 'Model, malzeme, animasyon, etkileşim ve özel efekt örneklerinden bir uyumluluk tablosu oluştur. Yeni kapsamı ayrı tartış.'),
+    {
+      ...next('U01', 'Kullanım örneklerine göre açıkları çıkar', 'Three.js ile kapsamı karşılaştırmak için önce yöntemi seç. A önerisi ürün görüntüleyici, oynanabilir karakter ve doğa gezintisiyle başlamak. B önce geniş bir özellik kataloğu çıkarır. Seçimden sonra Mac ve web kanıtlarını ayrı göster. Yeni özellikleri ayrıca görüş.', ['S02'], 'decision'),
+      files: ['roadmap/PARITY.md'],
+    },
   ] },
 ]
 
@@ -141,4 +141,4 @@ export const goals = [
   { title: 'Bir glTF modeli aynı kalite hattında', needs: ['M01','M02','M03'], note: 'Değiştirilmemiş fener örneği. Statik glTF alt kümesi sınandı.' },
   { title: 'M1 MacBook’ta 1080p ve 60 FPS', needs: ['D06','D07'], note: 'M3 Pro ölçümü ayrı tutulur. Yoğun ormanda M1 için 60 FPS sözü vermek erken.' },
 ]
-export const priority = ['S02']
+export const priority = ['U01']

@@ -525,7 +525,7 @@ impl Engine {
             &mut self.assets,
             dt,
         )?;
-        self.audio.update(&mut self.game, self.show_sample);
+        self.audio.update(&mut self.game, self.show_sample, dt);
         Ok(())
     }
 }

@@ -1,0 +1,41 @@
+Luma · S02 · 15 Aralık 2026 · Apple M3 Pro
+npm test
+ℹ tests 69
+ℹ pass 69
+ℹ fail 0
+ℹ skipped 0
+node scripts/audio-licenses.mjs --check
+46 paket · licenses/audio/THIRD-PARTY.txt
+node scripts/flight-audio.mjs --check
+wings 2 sn -23.50 dBFS RMS -3.43 dBFS tepe 0.656 sn döngü adımı 0.01
+water 9.75 sn -37.00 dBFS RMS -14.75 dBFS tepe 7.820 sn döngü adımı 3.03
+wind 10.25 sn -40.00 dBFS RMS -23.97 dBFS tepe 2.976 sn döngü adımı 1.46
+
+cargo test --locked --release --lib -- --nocapture --test-threads=1
+S02 · simulated 1.5 s reroute + 600 s pause · no reconnect · 2 s stall detected · backoff 1/2/4/8/8 s
+test audio::trace::tests::paused_and_delayed_effects_do_not_pile_up_behind_a_device ... S02 · paused events 240 · delayed events 120 · max pending 15 · expired backlog 0
+test audio::trace::tests::rapid_scene_resets_survive_a_full_kira_track_and_leave_one_voice ... S02 · 256 resets · capacity 128 · active 1 · RMS 0.088388/0.088388 · burst peak 0.125000
+test audio::trace::tests::two_minutes_paused_are_silent_and_leave_no_orphaned_samples ... S02 · 120 s offline pause · 5760000 silent stereo frames · position delta 0 · resumed 1 · remaining voices 0 · cached files 0
+test result: ok. 161 passed; 0 failed; 27 ignored; 0 measured; 0 filtered out; finished in 0.72s
+cargo test --locked --release --lib -- --ignored --nocapture --test-threads=1
+S02 · CoreAudio muted · simulated initial failure → first active 1.153749708s · forced reopen 12.686959ms · 4 advancing · reused water PCM · initial positions [1.0, 1.0, 0.19735416666666666, 0.19735416666666666]
+test script::tests::flight_audio_survives_repeated_failed_and_successful_reloads ... S02 · JavaScriptCore · 24 başarılı, 96 hatalı yenileme · 25 sahne · her karede 4 ses bağlantısı
+test result: ok. 27 passed; 0 failed; 0 ignored; 0 measured; 161 filtered out; finished in 26.84s
+cargo test --locked --release --features editor
+test result: ok. 162 passed; 0 failed; 27 ignored; 0 measured; 0 filtered out; finished in 0.29s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+cargo test --locked --release --features editor panel_keeps -- --ignored --test-threads=1
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.88s
+cargo fmt --all -- --check · OK
+cargo clippy --locked --release --all-targets --all-features -- -D warnings
+    Finished `release` profile [optimized] target(s) in 0.23s
+cargo clippy --locked --release --target wasm32-unknown-unknown --lib --features audio-check,physics-check -- -D warnings
+    Finished `release` profile [optimized] target(s) in 2.14s
+
+Kira · 0 ve 100 km · film, fixed, follow · yerel ve WASM PCM karşılaştırmaları
+S01 ile 12 kayıt birebir aynı
+npm run editor:app · npm run app · --scene flight --capture
+Luma Editor · codesign --verify --strict · üç WAV, ses lisansları ve oyun paketi eşleşti
+Luma · codesign --verify --strict · üç WAV, ses lisansları ve oyun paketi eşleşti
+Saved 2432×1080 to editor.png
+Saved 1920×1080 to player.png
