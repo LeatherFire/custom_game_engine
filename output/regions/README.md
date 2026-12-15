@@ -2,7 +2,7 @@
 
 15 Aralık 2026 · Apple M3 Pro · macOS 26.6 · Chrome 159.0.8154.59 · 1920 × 1080 · Quality
 
-[Canlı turları kare kare incele](index.html) · [Önceki H07](../gi-cache/README.md) · [Sonraki karar](../../roadmap/V2.md#h08--sıradaki-karar)
+[Canlı turları kare kare incele](index.html) · [Önceki H07](../gi-cache/README.md) · [H08 sonucu](../scroll/README.md)
 
 **En büyük sıçrama, bölge değiştikten sonra sabit yüzeyler yeniden kaydedilirken geliyor.** Mevcut sürümdeki üç Metal turunda 30 ms’yi aşan 11 sunum aralığının 10’u kayıt karesine, biri GPU onayı gelmeden yapılan tam çizime denk geldi. Bir önceki oturumdaki 41,67 ms Metal ve 41,58 ms Chrome aralıkları burada tekrarlanmadı. O karelerin nedenini geriye dönük olarak saptayamadık.
 

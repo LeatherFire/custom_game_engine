@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:,">
+<title>Bölgesel yenileme · Çam Geçidi · Luma</title>
+<style>
+:root {
+  --line:#30454e; --dim:#b2c3c8; --ink:#f1f6f6; --old:#a5c8ff; --new:#7ce2cd;
+  color:var(--ink); background:#101a20; font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;
+  font-variant-numeric:tabular-nums;
+}
+* { box-sizing:border-box }
+body,h1,h2,p,figure,dl,dd { margin:0 }
+main { width:min(1120px,100% - 64px); margin:auto; padding-bottom:28px }
+header,footer,.flex,.brand,nav { display:flex; align-items:center; gap:12px }
+header,footer,.flex { justify-content:space-between; flex-wrap:wrap }
+header,footer,p,dt,figcaption,thead { font-size:13px; color:var(--dim) }
+header { padding:17px 0; border-bottom:1px solid var(--line) }
+footer { border-top:1px solid var(--line); margin-top:20px; padding-top:14px }
+a { color:inherit; text-decoration:none }
+footer a,.brand svg,.new { color:var(--new) }
+a:hover { text-decoration:underline }
+.brand { font-size:21px; font-weight:700; letter-spacing:-.04em; color:var(--ink); gap:8px }
+.hero { margin:23px 0 19px }
+h1 { font-size:clamp(29px,4vw,42px); line-height:1.14; font-weight:620; letter-spacing:-.045em; margin-bottom:7px }
+h2 { font-size:19px; font-weight:600; letter-spacing:-.02em }
+nav { padding:4px; gap:2px; border-radius:9px; background:#08151c }
+button { color:var(--dim); padding:7px 13px; font:inherit; font-size:14px; font-weight:550; border:none; border-radius:6px; background:transparent; cursor:pointer }
+button:hover { background:#324852; color:var(--ink) }
+button[aria-pressed=true] { background:var(--new); color:#092328 }
+:focus-visible { outline:2px solid var(--new); outline-offset:4px }
+.old { color:var(--old) }
+dl { display:grid; grid-template-columns:repeat(4,1fr); gap:16px; padding:15px 0 17px; border-block:1px solid var(--line); margin:9px 0 20px }
+dd { display:flex; gap:9px; align-items:baseline; font-size:clamp(21px,2.6vw,29px); font-weight:580; letter-spacing:-.03em }
+dd .old { font-size:.81em; font-weight:490 }
+.arrow { font-size:16px; color:#889da6 }
+table { border-collapse:collapse; width:100%; text-align:right; margin:7px 0 9px; font-size:14px }
+th,td { padding:7px 0; border-bottom:1px solid var(--line) }
+th { font-weight:520 }
+th:first-child { text-align:left }
+thead th { padding-top:0 }
+#chart th,#chart td { padding:4px 0 }
+#chart tbody tr:first-child :is(th,td):not([rowspan]) { border-bottom:0 }
+#chart tbody tr:last-child td { padding-bottom:8px }
+#chart tbody tr:first-child td { padding-top:8px }
+#chart .version { width:54px; text-align:left; font-size:13px }
+#chart .band { width:165px; text-align:left }
+#chart tbody .band { color:var(--ink) }
+#chart .number { width:101px }
+.axis { position:relative; height:20px }
+.axis span { position:absolute; bottom:0; left:var(--target); transform:translateX(-50%); white-space:nowrap; color:#ffd194; font-size:12px }
+.rail { position:relative; height:7px; border-radius:3px; background:#263a44 }
+.rail::before,.rail::after { content:""; position:absolute; inset-block:-4px; width:1px; background:#ffd194; left:var(--target) }
+.rail::after { width:3px; background:currentColor; left:var(--peak); border-radius:2px }
+.fill { width:var(--mean); height:100%; background:currentColor; border-radius:3px }
+figcaption { margin:10px 0 20px }
+.work { padding:15px 20px; background:#192932; border-radius:12px }
+.work td { width:24% }
+.work th,.work td { padding:5px 0 }
+.work tr:last-child td,.work tbody tr:last-child th { border:0 }
+details { margin:18px 0 }
+summary { cursor:pointer; font-weight:550 }
+@media(max-width:800px) {
+  main { width:calc(100% - 32px) }
+  dl { grid-template-columns:repeat(2,1fr); gap:10px }
+  .hero { margin:19px 0 14px }
+  .work { padding:12px }
+  #chart .band { width:115px }
+  #chart .number { width:87px }
+}
+@media(max-width:560px) {
+  th,td,thead { font-size:12px }
+  h2 { font-size:17px }
+  dd { gap:5px; font-size:20px }
+  nav { width:100% }
+  button { flex:1; padding:7px 4px }
+  #chart .band { width:79px; padding-right:6px }
+  #chart .number { width:61px }
+  #chart .version { width:31px; font-size:11px }
+  #chart .axis span { display:none }
+  .work td { width:29% }
+  .work th:first-child { padding-right:6px }
+  .work td:nth-child(2) { padding-right:6px }
+}
+.preview { margin:24px 0 }
+.preview a {color:var(--new)}
+.compare { position:relative; margin:12px 0; aspect-ratio:16/9; overflow:hidden; border-radius:9px }
+.compare img { position:absolute; inset:0; width:100%; height:100% }
+.compare img + img { clip-path:inset(0 0 0 var(--split)) }
+.compare:after { content:"";position:absolute;left:var(--split);width:2px;inset-block:0;background:var(--new) }
+#divider { width:100%; margin:0; accent-color:var(--new); cursor:ew-resize }
+</style>
+</head>
+<body>
+<main>
+<header>
+  <a class="brand" href="../../roadmap/index.html"><svg viewBox="0 0 32 32" width="29" height="29" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M16 2 29 9.5V23L16 30 3 23V9.5ZM3 9.5 16 17l13-7.5M16 17v13"/><path d="M9 13v6l7 4 7-4v-6"/></svg>Luma</a>
+  <span>H08 · Çam Geçidi</span>
+</header>
+<section class="flex hero">
+  <div><h1>Bölgesel yenileme</h1><p>Apple M3 Pro · 1920 × 1080 · Quality · Her sürümde 3 tur × 13,2 saniye</p></div>
+  <nav aria-label="Platform">
+    <button value="metal" aria-pressed="true">Metal</button>
+    <button value="web" aria-pressed="false">Chrome WebGPU</button>
+  </nav>
+</section>
+<p><span class="old">H07 · Tam kayıt</span> &nbsp;→&nbsp; <span class="new">H08 · Bölgesel yenileme</span></p>
+<dl id="totals" aria-live="polite"></dl>
+<figure>
+  <div class="flex"><h2 id="title"></h2><p>Çubuk ortalamayı, uç çizgisi en uzun aralığı gösterir.</p></div>
+  <table id="chart" aria-labelledby="title" aria-describedby="method"></table>
+  <figcaption id="method"></figcaption>
+</figure>
+<section class="work">
+  <h2 id="geometry">Dolaylı ışık için çizilen sabit yüzeyler</h2>
+  <table aria-labelledby="geometry">
+    <thead><tr><th scope="col">Üç turun toplamı</th><th class="old" scope="col">H07</th><th class="new" scope="col">H08</th></tr></thead>
+    <tbody id="work"></tbody>
+  </table>
+  <p>Kısmi kayıtta eski ve yeni bölgenin ortak yüzeyleri korunur. Üçgen sayısı yalnızca dolaylı ışık için gönderilen sabit yüzeyleri kapsar.</p>
+</section>
+<details>
+  <summary>Tur sonuçlarını karşılaştır</summary>
+  <table aria-label="Sırasıyla H07 ve H08 tur sonuçları">
+    <thead><tr><th scope="col">Tur</th><th scope="col">FPS</th><th scope="col">Ort. ms</th><th scope="col">p99 ms</th><th scope="col">Tepe ms</th><th scope="col">&gt;30 ms</th></tr></thead>
+    <tbody id="runs"></tbody>
+  </table>
+  <p>p99, sunum aralıklarının %99’unun aşmadığı süredir. Genel hız, üç turun tüm sunum aralıklarından hesaplandı.</p>
+</details>
+<section class="preview" id="preview">
+  <h2>Metal · Aynı geçişten iki kare sonra</h2>
+  <p>Çam Geçidi, 284. kare. Ayırıcıyı kaydırarak aynı noktada aydınlatmayı ve kenarları kontrol edebilirsiniz.</p>
+  <div id="comparison" class="compare" style="--split:50%">
+    <img src="quality/h07.png" alt="H07 ile yürüyüşün 284. karesi" width="1920" height="1080">
+    <img src="quality/h08.png" alt="H08 ile aynı görüş" width="1920" height="1080">
+  </div>
+  <input type="range" id="divider" aria-label="H07 görüntüsünün yüzdesi" min="0" max="100" value="50">
+  <p class="flex"><a href="quality/h07.png">Sol · H07 · 1080p ↗</a><a href="quality/h08.png">Sağ · H08 · 1080p ↗</a></p>
+</section>
+<footer>
+  <span>Canlı oynanış · Panel ve GPU zaman sorguları kapalı</span>
+  <a href="README.md">Yöntem ve görüntü kontrolü ↗</a>
+</footer>
+</main>
+<script src="data.js"></script>
+<script>
+const $ = id=>document.getElementById(id)
+const fmt = (value,places=2)=>Number.isFinite(value)
+  ?value.toLocaleString('tr-TR',{minimumFractionDigits:places,maximumFractionDigits:places}):'—'
+const builds = [['base','H07','old'],['new','H08','new']]
+function show(platform) {
+  for (const b of document.querySelectorAll('nav button')) b.setAttribute('aria-pressed',b.value===platform)
+  const metal=platform==='metal'
+  const find=(table,variant,predicate=()=>true)=>scrollReport[table].find(
+    r=>r.platform===platform && r.variant===variant && predicate(r))
+  const pair=builds.map(([variant])=>find('summary',variant))
+  $('preview').hidden=!metal
+  const [before,after]=pair
+  $('totals').innerHTML=[['Ortalama hız · FPS','fps'],['Ortalama süre · ms','mean'],
+    ['30 ms üzeri aralık','over30',0],['En uzun aralık · ms','max']].map(([label,key,n])=>
+    '<div><dt>'+label+'</dt><dd><span class="old">'+fmt(before[key],n)+'</span><span class="arrow">→</span>'+
+    '<span class="new">'+fmt(after[key],n)+'</span></dd></div>').join('')
+
+  // Chrome'da yalnız tur toplamları. Oyun kareleriyle sunumları eşleştirme.
+  $('title').textContent=metal?'Bölge geçişinde sunum aralıkları':'Chrome sunum geri bildirimi'
+  const groups=metal?[['grid','Geçiş karesi'],['next','Bir kare sonra'],['tail','2–6 kare sonra'],['outside','Geçiş dışında']]
+    :[[1,'1. tur'],[2,'2. tur'],[3,'3. tur']]
+  const bands=groups.map(([key,label])=>({label,rows:builds.map(([variant,name,color])=>{
+    const row=metal?find('transitions',variant,r=>r.band===key):find('timings',variant,r=>r.run===key)
+    return {name,color,mean:metal?row?.mean_ms:row.mean,peak:metal?row?.max_ms:row.max}
+  })}))
+  const max=Math.max(40,...bands.flatMap(b=>b.rows.map(r=>r.peak||0)))*1.05
+  const pct=ms=>100*ms/max+'%'
+  $('chart').style.setProperty('--target',pct(1000/60))
+  $('chart').innerHTML='<thead><tr><th class="band" scope="col">'+(metal?'Kare':'Rota')+'</th>'+
+    '<th class="version" scope="col">Yapı</th><th scope="col"><div class="axis"><span>60 FPS</span></div></th>'+
+    '<th class="number" scope="col">Ort. ms</th><th class="number" scope="col">Tepe ms</th></tr></thead>'+
+    bands.map(({label,rows})=>'<tbody>'+rows.map(({name,color,mean,peak},i)=>
+      '<tr class="'+color+'">'+(i?'':'<th scope="rowgroup" rowspan="2" class="band">'+label+'</th>')+
+      '<th scope="row" class="version">'+name+'</th><td>'+
+      (Number.isFinite(mean)?'<div class="rail" aria-hidden="true" style="--mean:'+pct(mean)+';--peak:'+pct(peak)+'"><div class="fill"></div></div>':'')+
+      '</td><td>'+fmt(mean)+'</td><td>'+fmt(peak)+'</td></tr>').join('')+'</tbody>').join('')
+  $('method').textContent='Sarı çizgi 60 FPS hedefini (16,67 ms) gösterir. '+(metal?
+    'Aralıklar Metal sunum kimliğiyle eşleşiyor. Her geçişten sonra altı kare izlenir. Yeni bir geçiş olursa sayım yeniden başlar.':
+    'Chrome sunumları tek tek oyun kareleriyle eşleştirilemiyor. Bu yüzden grafikte her turun tamamı yer alıyor. Aşağıdaki çizim sayıları oyun kayıtlarından geliyor.')
+
+  $('work').innerHTML=[['Gönderilen sabit üçgen','submittedFixed'],['Tam yüzey kaydı','fullRecord'],
+    ['Kısmi yüzey kaydı','patchRecord'],['Örtüşen yüzeylerin kullanıldığı geçiş','gridReuse'],
+    ['Toplam bölge değişimi','grid']].map(([label,key])=>'<tr><th scope="row">'+label+
+      '</th><td class="old">'+fmt(before[key],0)+'</td><td class="new">'+fmt(after[key],0)+'</td></tr>').join('')
+  $('runs').innerHTML=[1,2,3].flatMap(run=>builds.map(([variant,name,color])=>{
+    const r=find('timings',variant,row=>row.run===run)
+    return '<tr class="'+color+'"><th scope="row">'+run+' · '+name+'</th>'+
+      ['fps','mean','p99','max','over30'].map(key=>'<td>'+fmt(r[key],key==='over30'?0:2)+'</td>').join('')+'</tr>'
+  })).join('')
+}
+for (const b of document.querySelectorAll('nav button')) b.onclick=()=>show(b.value)
+$('divider').oninput=e=>$('comparison').style.setProperty('--split',e.target.value+'%')
+show('metal')
+</script>
+</body>
+</html>

@@ -1,9 +1,4 @@
 // Capture all three projections, including hidden and back-facing surfaces.
-struct SampleList {
-    count:atomic<u32>,
-    overflow:atomic<u32>,
-    entries:array<StoredSample>,
-};
 fn store3(v:vec3f)->array<f32,3> { return array<f32,3>(v.x,v.y,v.z); }
 @group(3) @binding(0) var<storage,read_write> recorded:SampleList;
 
@@ -27,12 +22,13 @@ struct Projection {
     return Projection(vec4f(uv*2.-1.,.5,1.),p,n,v.uv,index/3u,v.color);
 }
 
-fn surface_input(v:Projection) -> SurfaceSample {
+fn surface_input(v:Projection, partial:bool) -> SurfaceSample {
     let base=base_color(v.uv,v.color);
     let dx=dpdx(v.uv);
     let dy=dpdy(v.uv);
     let cell=floor((v.world-frame.grid.xyz)*(10./frame.grid.w)+4.5);
     if any(cell<vec3f(0.)) || any(cell>=vec3f(CELLS)) || base.a<mat.pbr.z {discard;}
+    if partial && !entering(vec3i(cell)) {discard;}
     // Avoid fetching maps for discarded texels and non-metallic plants.
     var metal=0.;
     if mat.pbr.x>0. {
@@ -49,16 +45,30 @@ fn surface_input(v:Projection) -> SurfaceSample {
 }
 
 @fragment fn cache_surface(v:Projection) -> @location(0) f32 {
-    light_sample(surface_input(v));
+    light_sample(surface_input(v,false));
+    return 0.;
+}
+
+@fragment fn fill_surface(v:Projection) -> @location(0) f32 {
+    light_sample(surface_input(v,true));
     return 0.;
 }
 
 @fragment fn record_surface(v:Projection) -> @location(0) f32 {
-    let sample=surface_input(v);
+    let sample=surface_input(v,renewal.mode==1u);
+    let rank=atomicAdd(&recorded.added,1u);
+    var index=rank;
+    if renewal.mode==1u {
+        let holes=atomicLoad(&recorded.free_count);
+        if rank<holes {
+            index=recorded.entries[rank].free_index;
+        } else {
+            index=renewal.end+(rank-holes);
+        }
+    }
     let capacity=arrayLength(&recorded.entries);
-    let index=atomicAdd(&recorded.count,1u);
     if index<capacity {
-        recorded.entries[index]=StoredSample(store3(sample.world),store3(sample.normal),
+        recorded.entries[index].sample=StoredSample(store3(sample.world),store3(sample.normal),
             store3(sample.diffuse),sample.cell|(sample.thin<<31u));
     } else if index==capacity {
         atomicStore(&recorded.overflow,1u);

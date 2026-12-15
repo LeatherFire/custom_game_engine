@@ -151,23 +151,81 @@ fn retained_walk_tracks_live_pose_static_edit_and_reload() -> Result<(), Box<dyn
     assert_eq!(step(&mut engine, &[])?[4], 1);
     let first = step(&mut engine, &[])?;
     assert!(first[2] > 0 && first[3] > 0 && first[5] == 1 && first[6] > 0);
-    assert!(first[6] * 40 + 8 <= first[7] && first[7] <= 64 * 1024 * 1024);
+    assert!(first[6] * 44 + 16 <= first[7] && first[7] <= 64 * 1024 * 1024);
 
-    // The same GPU material bindings now receive different instance tints.
-    for (_, object) in engine.game.world.query_mut::<&mut super::Object>() {
-        if matches!(&object.shape, super::Shape::Model(path) if path.ends_with("/stone.glb")) {
-            object.color = glam::Vec3::X;
+    // Edit the tint without replacing the material. Compare the actual
+    // 4 million voxel winners against a replay forced to rasterize everything.
+    let edit = |engine: &mut Engine| {
+        for (_, object) in engine.game.world.query_mut::<&mut super::Object>() {
+            if matches!(&object.shape,super::Shape::Model(path) if path.ends_with("/stone.glb")) {
+                object.color = glam::Vec3::X;
+            }
         }
-    }
-    engine.game.dirty = true;
-    let edit = step(&mut engine, &[])?;
-    assert_eq!((edit[0], edit[1], edit[5]), (0, 1, 0));
-    assert_eq!(step(&mut engine, &[])?[4], 1);
+        engine.game.dirty = true;
+    };
+    let before = read_cells(&engine)?;
+    edit(&mut engine);
+    let work = step(&mut engine, &[])?;
+    assert_eq!((work[0], work[1], work[4], work[5]), (0, 1, 1, 1));
+    let edited = read_cells(&engine)?;
+    assert!(before != edited, "edit did not affect any voxel");
+    let release = engine.renderer.probes.delay_patch();
+    let waiting = step(&mut engine, &[])?;
+    assert_eq!((waiting[4], waiting[5]), (0, 1));
+    assert!(engine.renderer.probes.patch().is_some());
+    let pending = read_cells(&engine)?;
+    release();
     let after = step(&mut engine, &[])?;
-    assert_eq!((after[5], after[6]), (1, first[6])); // reset the reused allocation's count
+    assert!(engine.renderer.probes.patch().is_none());
+    assert_eq!((after[4], after[5], after[6]), (0, 1, first[6]));
+    let retained = read_cells(&engine)?;
+
+    engine.set_sky_time(0.);
     let reload = step(&mut engine, &packet)?;
     assert_eq!((reload[0], reload[5], reload[7]), (1, 0, 0));
+    for _ in 0..2 {
+        step(&mut engine, &[])?;
+    }
+    edit(&mut engine);
+    for (i, actual) in [edited, pending, retained].iter().enumerate() {
+        engine.renderer.probes.begin_frame(&engine.device, true);
+        let work = step(&mut engine, &[])?;
+        assert_eq!(work[5], 0);
+        let expected = read_cells(&engine)?;
+        let mut coverage = 0;
+        let mut color = 0;
+        for (a, b) in actual.iter().zip(expected.iter()) {
+            coverage += usize::from((*a == 0) != (*b == 0));
+            color += usize::from(a != b);
+        }
+        eprintln!(
+            "H08 edit +{i}: occupancy mismatches {coverage}, packed differences {color} / {}",
+            expected.len()
+        );
+        assert_eq!(coverage, 0);
+        // Fragment and compute lighting can round a few packed RGB values differently.
+        assert!(color < expected.len() / 1000);
+    }
     Ok(())
+}
+
+fn read_cells(engine: &Engine) -> Result<Vec<u32>, Box<dyn std::error::Error>> {
+    let source = engine.renderer.probes.test_cells();
+    let staging = engine.device.create_buffer(&BufferDescriptor {
+        label: Some("GI cell test"),
+        size: source.size(),
+        usage: BufferUsages::COPY_DST | BufferUsages::MAP_READ,
+        mapped_at_creation: false,
+    });
+    let mut encoder = engine.device.create_command_encoder(&Default::default());
+    encoder.copy_buffer_to_buffer(source, 0, &staging, 0, source.size());
+    engine.queue.submit([encoder.finish()]);
+    let slice = staging.slice(..);
+    slice.map_async(MapMode::Read, |result| result.unwrap());
+    engine.device.poll(PollType::Wait)?;
+    let result = bytemuck::cast_slice(&slice.get_mapped_range()).to_vec();
+    staging.unmap();
+    Ok(result)
 }
 
 // Same pose, camera, lighting clock and grid at each sampled step. Rotate the
@@ -243,5 +301,126 @@ fn isolate_probe_recording() -> Result<(), Box<dyn std::error::Error>> {
         let label = ["reuse", "full", "record"][mode];
         eprintln!("H09\t{run}\t{frame}\t{label}\t{ms:.6}\t{fixed}\t{live}");
     }
+    Ok(())
+}
+
+// Exercise real raster coverage at a diagonal boundary, including a return
+// before the delayed receipt. Use a static camera host, without character AI.
+#[test]
+#[ignore = "requires Metal and npm run build"]
+fn camera_crossing_and_late_receipt() -> Result<(), Box<dyn std::error::Error>> {
+    const DT: f32 = 1. / 60.;
+    let instance = Instance::new(&InstanceDescriptor {
+        backends: Backends::METAL,
+        ..Default::default()
+    });
+    let mut engine = pollster::block_on(Engine::new(&instance, None, 1920, 1080))?;
+    let output = engine.device.create_texture(&TextureDescriptor {
+        label: Some("H08 crossing"),
+        size: Extent3d {
+            width: 1920,
+            height: 1080,
+            depth_or_array_layers: 1,
+        },
+        mip_level_count: 1,
+        sample_count: 1,
+        dimension: TextureDimension::D2,
+        format: engine.format,
+        usage: TextureUsages::RENDER_ATTACHMENT | TextureUsages::COPY_SRC,
+        view_formats: &[],
+    });
+    let view = output.create_view(&Default::default());
+    let staging = engine.device.create_buffer(&BufferDescriptor {
+        label: Some("H08 comparison"),
+        size: u64::from(output.width() * output.height() * 4),
+        usage: BufferUsages::COPY_DST | BufferUsages::MAP_READ,
+        mapped_at_creation: false,
+    });
+    let packet = Script::with_scene(3)?.frame(DT, 0., [0.; 4])?;
+    let tick = |engine: &mut Engine, packet: &[f32]| -> Result<_, Box<dyn std::error::Error>> {
+        engine.render(&view, packet, [0.; 4], DT)?;
+        engine.device.poll(PollType::Wait)?;
+        Ok(engine.gi_work())
+    };
+    let mut replay = |cache: bool| -> Result<_, Box<dyn std::error::Error>> {
+        engine.set_sky_time(0.);
+        tick(&mut engine, &packet)?;
+        for _ in 0..6 {
+            engine.game.dirty = true;
+            tick(&mut engine, &[])?;
+        }
+        assert!(engine.renderer.probes.can_relight());
+        let start = engine.game.camera;
+        // Neither the mesh list nor the sun is changed by the test.
+        let delta = glam::Vec3::new(0.8, 0., -0.8);
+        engine.game.camera.focus += delta;
+        engine.game.camera.eye += delta;
+        if !cache {
+            engine.renderer.probes.begin_frame(&engine.device, true);
+        }
+        let step = tick(&mut engine, &[])?;
+        assert_eq!((step[0], step[5]), (1, u64::from(cache)));
+        let data = read_cells(&engine)?;
+        let mut encoder = engine.device.create_command_encoder(&Default::default());
+        encoder.copy_texture_to_buffer(
+            output.as_image_copy(),
+            TexelCopyBufferInfo {
+                buffer: &staging,
+                layout: TexelCopyBufferLayout {
+                    bytes_per_row: Some(output.width() * 4),
+                    ..Default::default()
+                },
+            },
+            output.size(),
+        );
+        engine.queue.submit([encoder.finish()]);
+        let slice = staging.slice(..);
+        slice.map_async(MapMode::Read, |result| result.unwrap());
+        engine.device.poll(PollType::Wait)?;
+        let image = slice.get_mapped_range().to_vec();
+        staging.unmap();
+        if cache {
+            let release = engine.renderer.probes.delay_patch();
+            engine.game.camera = start;
+            let returned = tick(&mut engine, &[])?;
+            assert_eq!((returned[0], returned[4], returned[5]), (1, 0, 0));
+            release();
+            engine.game.dirty = true;
+            assert_eq!(tick(&mut engine, &[])?[5], 0, "old receipt was accepted");
+            // A large teleport cannot slide or reuse the previous projection.
+            engine.game.camera.focus.x += 20.;
+            engine.game.camera.eye.x += 20.;
+            let jumped = tick(&mut engine, &[])?;
+            assert_eq!((jumped[0], jumped[4], jumped[5]), (1, 0, 0));
+        }
+        Ok((data, image))
+    };
+    let (full, reference) = replay(false)?;
+    let (actual, result) = replay(true)?;
+    let mut peak = 0;
+    let mut total = 0u64;
+    for (a, b) in reference.chunks_exact(4).zip(result.chunks_exact(4)) {
+        for i in 0..3 {
+            let diff = a[i].abs_diff(b[i]);
+            peak = peak.max(diff);
+            total += u64::from(diff);
+        }
+    }
+    let mean = total as f64 / f64::from(3 * output.width() * output.height());
+    eprintln!("H08 diagonal 1080p: mean RGB {mean:.8}/255, peak {peak}/255");
+    assert!(mean < 0.02);
+    let changed = full.iter().zip(&actual).filter(|(a, b)| a != b).count();
+    let occupied = full.iter().filter(|n| **n != 0).count();
+    let coverage = full
+        .iter()
+        .zip(&actual)
+        .filter(|(a, b)| (**a == 0) != (**b == 0))
+        .count();
+    eprintln!(
+        "H08 diagonal: {coverage} occupancy mismatches / {occupied} occupied, {changed} packed differences / {}",
+        actual.len()
+    );
+    // Independent rasterizations can round shared edges to adjacent pixels.
+    assert!(occupied > 1000 && coverage * 1000 < occupied && changed * 100 < occupied);
     Ok(())
 }

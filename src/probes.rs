@@ -37,11 +37,20 @@ const TRACE: &str = concat!(
     include_str!("shaders/probe_trace.wgsl")
 );
 // The same dimensions are checked against probe_grid.wgsl in the unit tests.
-const GRID: [u32; 3] = [20, 10, 20];
+pub(crate) const GRID: [u32; 3] = [20, 10, 20];
 const TILE: u32 = 8;
-const SPACING: f32 = 0.8;
+pub(crate) const SPACING: f32 = 0.8;
 const STRIDE: u32 = 4;
 const REFINEMENTS: u32 = 7;
+
+/// Entering cells are those outside the old volume after translation, or
+/// inside the additional half-open edit box in current grid coordinates.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
+pub(crate) struct Patch {
+    pub shift: glam::IVec3,
+    pub lo: glam::IVec3,
+    pub hi: glam::IVec3,
+}
 
 pub struct Probes {
     pub irradiance: TextureView,
@@ -50,7 +59,13 @@ pub struct Probes {
     record: RenderPipeline,
     terrain_raster: RenderPipeline,
     terrain_record: RenderPipeline,
+    fill: (RenderPipeline, RenderPipeline),
+    renewal: Buffer,
     samples: samples::Samples,
+    // Snapshot once per frame: a callback arriving after the draw decision
+    // can affect the next frame only.
+    confirmed: Option<(samples::Extent, Option<Patch>)>,
+    slide: ComputePipeline,
     relight: ComputePipeline,
     raster_bindings: BindGroup,
     cells: Buffer,
@@ -171,7 +186,13 @@ impl Probes {
         let cells = buffer(
             "GI surface cache",
             volume * 1000 * 4,
-            BufferUsages::STORAGE | BufferUsages::COPY_DST,
+            BufferUsages::STORAGE
+                | BufferUsages::COPY_DST
+                | if cfg!(test) {
+                    BufferUsages::COPY_SRC
+                } else {
+                    BufferUsages::empty()
+                },
         );
         let history = buffer(
             "GI temporal field",
@@ -181,6 +202,11 @@ impl Probes {
         let params = buffer(
             "GI update schedule",
             size_of::<Update>() as u64,
+            BufferUsages::UNIFORM | BufferUsages::COPY_DST,
+        );
+        let renewal = buffer(
+            "GI entering cells",
+            48,
             BufferUsages::UNIFORM | BufferUsages::COPY_DST,
         );
         let shader = |label, src: &'static str| {
@@ -244,6 +270,14 @@ impl Probes {
                 image,
                 image,
                 image,
+                (
+                    stages,
+                    B::Buffer {
+                        ty: BufferBindingType::Uniform,
+                        has_dynamic_offset: false,
+                        min_binding_size: None,
+                    },
+                ),
             ],
         );
         let raster_bindings = bind(
@@ -258,6 +292,7 @@ impl Probes {
                 R::TextureView(&irradiance),
                 R::TextureView(&distances),
                 R::TextureView(clouds),
+                renewal.as_entire_binding(),
             ],
         );
         let samples = samples::Samples::new(device);
@@ -266,14 +301,19 @@ impl Probes {
             bind_group_layouts: &[&pipes.frame, &samples.layout, &layout],
             push_constant_ranges: &[],
         });
-        let relight = device.create_compute_pipeline(&ComputePipelineDescriptor {
-            label: Some("Relight retained GI samples"),
-            layout: Some(&relight_layout),
-            module: &shader("GI relight", RELIGHT),
-            entry_point: Some("relight"),
-            compilation_options: Default::default(),
-            cache: None,
-        });
+        let relight_shader = shader("GI relight", RELIGHT);
+        let make_relight = |entry| {
+            device.create_compute_pipeline(&ComputePipelineDescriptor {
+                label: Some("Relight retained GI samples"),
+                layout: Some(&relight_layout),
+                module: &relight_shader,
+                entry_point: Some(entry),
+                compilation_options: Default::default(),
+                cache: None,
+            })
+        };
+        let relight = make_relight("relight");
+        let slide = make_relight("slide");
         let module = shader("GI capture", SURFACES);
         // The pass only needs raster coverage. WebGPU requires an attachment.
         let dummy = device
@@ -325,6 +365,7 @@ impl Probes {
         };
         let groups = [&pipes.frame, &pipes.materials, &layout, &samples.layout];
         let (raster, terrain_raster) = make_raster("cache_surface", &groups[..3]);
+        let fill = make_raster("fill_surface", &groups[..3]);
         let (record, terrain_record) = make_raster("record_surface", &groups);
         Self {
             irradiance,
@@ -333,8 +374,12 @@ impl Probes {
             record,
             terrain_raster,
             terrain_record,
+            fill,
+            renewal,
             raster_bindings,
             samples,
+            confirmed: None,
+            slide,
             relight,
             cells,
             dummy,
@@ -343,6 +388,9 @@ impl Probes {
             params,
             schedule: Schedule::default(),
         }
+    }
+    pub fn needs_grid(&self, grid: Vec4) -> bool {
+        self.schedule.origin != Some(grid)
     }
     pub fn start_of_cycle(&self) -> bool {
         self.schedule.cycle.is_multiple_of(STRIDE)
@@ -355,14 +403,57 @@ impl Probes {
     }
     pub fn reset_samples(&mut self) {
         self.samples.reset();
+        self.confirmed = None;
     }
 
+    #[cfg(test)]
     pub fn begin_frame(&mut self, device: &Device, changed: bool) {
-        self.samples.begin_frame(device, changed);
+        self.prepare(device, changed, None);
+    }
+
+    pub fn prepare(
+        &mut self,
+        device: &Device,
+        changed: bool,
+        patch: Option<Patch>,
+    ) -> Option<samples::Receipt> {
+        let receipt = self.samples.begin_frame(device, changed, patch);
+        self.confirmed = self.samples.ready();
+        receipt
+    }
+
+    pub fn patch(&self) -> Option<Patch> {
+        self.confirmed?.1
+    }
+
+    pub fn set_renewal(&self, queue: &Queue, patch: Option<Patch>, recording: bool) {
+        let mode = match (patch, recording) {
+            (Some(_), true) => 1,
+            (Some(_), false) => 2,
+            _ => 0,
+        };
+        let end = self.confirmed.map_or(0, |(extent, _)| extent.end);
+        let patch = patch.unwrap_or_default();
+        let data = [
+            patch.shift.extend(end as i32),
+            patch.lo.extend(mode),
+            patch.hi.extend(0),
+        ];
+        queue.write_buffer(&self.renewal, 0, bytemuck::cast_slice(&data));
     }
 
     pub fn can_relight(&self) -> bool {
-        self.samples.ready().is_some()
+        self.confirmed.is_some()
+    }
+
+    #[cfg(test)]
+    pub fn delay_patch(&mut self) -> impl FnOnce() + use<> {
+        self.samples.delay_patch()
+    }
+
+    #[cfg(test)]
+    pub fn test_cells(&self) -> &Buffer {
+        &self.cells
     }
 
     pub fn clear_surfaces(&self, encoder: &mut CommandEncoder) {
@@ -370,9 +461,8 @@ impl Probes {
     }
 
     pub fn sample_count(&self) -> u64 {
-        self.samples
-            .ready()
-            .map_or(0, |(_, count)| u64::from(count))
+        self.confirmed
+            .map_or(0, |(extent, _)| u64::from(extent.count))
     }
 
     #[cfg(feature = "live-check")]
@@ -390,16 +480,21 @@ impl Probes {
         timings: &mut Timings<'_>,
         frame: &BindGroup,
     ) {
-        let (group, count) = self.samples.ready().expect("validated sample list");
+        let (extent, patch) = self.confirmed.expect("validated sample list");
+        let group = self.samples.group();
         let mut pass = encoder.begin_compute_pass(&ComputePassDescriptor {
             label: Some("Relight GI surfaces"),
             timestamp_writes: timings.compute(Stage::GiRelight),
         });
-        pass.set_pipeline(&self.relight);
+        pass.set_pipeline(if patch.is_some() {
+            &self.slide
+        } else {
+            &self.relight
+        });
         pass.set_bind_group(0, frame, &[]);
         pass.set_bind_group(1, group, &[]);
         pass.set_bind_group(2, &self.raster_bindings, &[]);
-        pass.dispatch_workgroups(count.div_ceil(64), 1, 1);
+        pass.dispatch_workgroups(extent.end.div_ceil(64), 1, 1);
     }
 
     pub fn record(
@@ -409,6 +504,10 @@ impl Probes {
         live: bool,
     ) -> Option<samples::Receipt> {
         self.samples.record(device, triangles, live)
+    }
+
+    pub fn fill_pipelines(&self) -> (&RenderPipeline, &RenderPipeline) {
+        (&self.fill.0, &self.fill.1)
     }
 
     pub fn capture_pipelines(&self, recording: bool) -> (&RenderPipeline, &RenderPipeline) {

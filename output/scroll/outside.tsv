@@ -1,0 +1,81 @@
+platform	variant	stage	profiled	active	window_ms	p95_ms	estimate_ms
+metal	base	Yerel yansımalar	550	550	6.44347	8.47087	6.44347
+metal	base	Yansıma yüzeyleri	550	330	4.32592	9.65946	4.32592
+metal	base	GI yüzey kaydı	550	550	3.92353	5.30542	3.92353
+metal	base	Geometri (G-buffer)	550	550	3.75571	7.6645	3.75571
+metal	base	SSGI + AO + SSR	550	550	12.03612	14.56137	3.6976
+metal	base	Orta gölge	550	550	2.96074	3.5575	2.96074
+metal	base	Yakın gölge	550	550	2.56879	3.38175	2.56879
+metal	base	Aydınlatma	550	550	8.52214	10.78271	2.32657
+metal	base	Üstten AO	550	550	2.18844	3.12312	2.18844
+metal	base	Uzak gölge	550	550	2.17725	2.93904	2.17725
+metal	base	Bulutlar	550	550	2.02287	2.42217	2.02287
+metal	base	GI yeniden aydınlatma	550	550	1.26357	2.0585	1.26357
+metal	base	Hacimsel sis	550	550	1.06684	1.66962	1.06684
+metal	base	TAA	550	550	12.64123	15.34146	0.82954
+metal	base	Yansıma filtresi	550	550	0.42994	0.795	0.42994
+metal	base	GI ışınları	550	550	0.42319	0.67517	0.42319
+metal	base	İskelet pozu	550	550	0.37418	0.6415	0.37418
+metal	base	Bloom	550	550	11.96409	14.18763	0.23812
+metal	base	AgX ve çıkış	550	550	10.73719	12.73758	0.15244
+metal	base	Otomatik pozlama	550	550	0.06175	0.17083	0.06175
+metal	new	Yerel yansımalar	544	544	6.76417	8.95129	6.76417
+metal	new	Yansıma yüzeyleri	544	325	4.39619	10.10604	4.39619
+metal	new	GI yüzey kaydı	544	544	4.14206	5.7585	4.14206
+metal	new	Geometri (G-buffer)	544	544	3.81868	7.73896	3.81868
+metal	new	SSGI + AO + SSR	544	544	12.27352	14.88921	3.72526
+metal	new	Orta gölge	544	544	2.97592	3.71475	2.97592
+metal	new	Yakın gölge	544	544	2.58194	3.23567	2.58194
+metal	new	Aydınlatma	544	544	8.76688	11.13063	2.34487
+metal	new	Üstten AO	544	544	2.22322	3.24846	2.22322
+metal	new	Uzak gölge	544	544	2.18832	3.01925	2.18832
+metal	new	Bulutlar	544	544	2.06348	2.50517	2.06348
+metal	new	GI yeniden aydınlatma	544	544	1.25973	2.20858	1.25973
+metal	new	Hacimsel sis	544	544	0.97056	1.653	0.97056
+metal	new	TAA	544	544	12.84562	15.60483	0.81705
+metal	new	GI ışınları	544	544	0.44517	0.75875	0.44517
+metal	new	Yansıma filtresi	544	544	0.44067	0.80217	0.44067
+metal	new	İskelet pozu	544	544	0.37039	0.64592	0.37039
+metal	new	Bloom	544	544	12.11171	14.48558	0.23787
+metal	new	AgX ve çıkış	544	544	10.7667	12.97558	0.14992
+metal	new	Otomatik pozlama	544	544	0.06592	0.17146	0.06592
+web	base	Yerel yansımalar	544	544	6.3835	8.06093	6.3835
+web	base	Yansıma yüzeyleri	544	325	4.39031	10.28915	4.39031
+web	base	GI yüzey kaydı	544	544	4.06371	5.57056	4.06371
+web	base	Geometri (G-buffer)	544	544	3.77133	8.12646	3.77133
+web	base	SSGI + AO + SSR	544	544	11.40037	13.69702	3.49473
+web	base	Orta gölge	544	544	2.89852	4.06323	2.89852
+web	base	Yakın gölge	544	544	2.48097	3.93216	2.48097
+web	base	Üstten AO	544	544	2.24136	3.40787	2.24136
+web	base	Uzak gölge	544	544	2.21449	3.14573	2.21449
+web	base	Aydınlatma	544	544	8.07189	10.22362	2.04571
+web	base	Bulutlar	544	544	1.99017	2.88358	1.99017
+web	base	GI yeniden aydınlatma	544	544	1.24338	1.96608	1.24338
+web	base	Hacimsel sis	544	544	1.06737	1.6384	1.06737
+web	base	İskelet pozu	544	544	0.6497	1.37626	0.6497
+web	base	TAA	544	544	11.83889	14.15578	0.53405
+web	base	GI ışınları	544	544	0.43153	0.65536	0.43153
+web	base	Yansıma filtresi	544	544	0.31852	0.58982	0.31852
+web	base	Bloom	544	544	12.0332	14.41792	0.23106
+web	base	AgX ve çıkış	544	544	11.88177	14.61453	0.16203
+web	base	Otomatik pozlama	544	544	0.04879	0.13107	0.04879
+web	new	Yerel yansımalar	545	545	6.41399	8.25754	6.41399
+web	new	Yansıma yüzeyleri	545	335	4.35243	10.22362	4.35243
+web	new	GI yüzey kaydı	545	545	4.12696	5.6361	4.12696
+web	new	Geometri (G-buffer)	545	545	4.08031	8.51968	4.08031
+web	new	SSGI + AO + SSR	545	545	11.5276	13.95917	3.56347
+web	new	Orta gölge	545	545	2.90679	4.12877	2.90679
+web	new	Yakın gölge	545	545	2.60557	3.80109	2.60557
+web	new	Üstten AO	545	545	2.24121	3.60448	2.24121
+web	new	Uzak gölge	545	545	2.21957	3.34234	2.21957
+web	new	Aydınlatma	545	545	8.13488	10.28915	2.0731
+web	new	Bulutlar	545	545	2.03366	2.88358	2.03366
+web	new	GI yeniden aydınlatma	545	545	1.2132	2.03162	1.2132
+web	new	Hacimsel sis	545	545	0.99579	1.6384	0.99579
+web	new	TAA	545	545	11.95509	14.48346	0.52778
+web	new	İskelet pozu	545	545	0.51323	1.31072	0.51323
+web	new	GI ışınları	545	545	0.42833	0.7209	0.42833
+web	new	Yansıma filtresi	545	545	0.3474	0.65536	0.3474
+web	new	Bloom	545	545	12.1434	14.81114	0.20779
+web	new	AgX ve çıkış	545	545	11.97024	14.94221	0.16594
+web	new	Otomatik pozlama	545	545	0.05267	0.13107	0.05267

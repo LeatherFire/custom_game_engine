@@ -11,14 +11,18 @@ if (!dir) throw Error('Yeni bir çıktı dizini belirtin.')
 mkdirSync(dir)
 const metal = join(dir, 'metal'), shots = join(dir, 'samples')
 mkdirSync(shots)
-const replay = 'target/release/examples/distance_check'
+const replay = process.env.LUMA_IMAGE_BUILD
+  ? join(process.env.LUMA_IMAGE_BUILD, 'distance_check') : 'target/release/examples/distance_check'
 const start = runInNewContext(readFileSync('dist/game.js', 'utf8') + '\n__game.default')
 const tick = start('{}', 21)
 const dt = Math.fround(1 / 60)
 const packets = []
 const preview = process.argv.includes('--preview')
 const orbit = process.argv.includes('--orbit')
-const samples = orbit ? [31, 65, 105, 125, 140, 150, 158, 167, 176, 187, 200, 215, 264] : [31, 66, 87, 98, 119, 141, 169, 228, 284, 325, 368, 401, 464, 505, 546]
+const samples = process.env.LUMA_PREVIEW_FRAMES ? JSON.parse(process.env.LUMA_PREVIEW_FRAMES)
+  : orbit ? [31, 65, 105, 125, 140, 150, 158, 167, 176, 187, 200, 215, 264] : [31, 66, 87, 98, 119, 141, 169, 228, 284, 325, 368, 401, 464, 505, 546]
+if (process.env.LUMA_PREVIEW_FRAMES || process.env.LUMA_IMAGE_BUILD) assert(preview)
+assert(samples.at(-1)===(orbit?264:546) && samples.every((n,i)=>Number.isInteger(n) && n>(samples[i-1]??-1)))
 const view = new Float32Array((samples.at(-1) + 1) * 4)
 const ease = i => (1 - Math.cos(Math.PI * Math.max(0, Math.min(1, (i-38)/202)))) / 2
 const assets = new Set(['assets/animation/walker.glb'])

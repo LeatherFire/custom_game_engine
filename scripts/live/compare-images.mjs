@@ -1,5 +1,5 @@
 // H06 · Reuse the exact inputs from scripts/walk-motion.mjs DIR --preview [--orbit].
-// --capture DIR [DIR ...] records the installed dist/luma_bg.wasm, in order.
+// --capture DIR [DIR ...] records the installed dist/luma_bg.wasm or LUMA_IMAGE_BUILD.
 // --compare BEFORE AFTER writes one TSV row per paired WebGPU screenshot.
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
@@ -31,11 +31,13 @@ async function capture(dirs) {
     const input = inputs(dir)
     const expected = shots(join(dir,'metal'))
     assert(expected.length > 1, 'Önce Metal önizlemesi gerekli')
-    const wasm = hash('dist/luma_bg.wasm')
+    const build = process.env.LUMA_IMAGE_BUILD
+    const path = join(build || 'dist','luma_bg.wasm')
+    const wasm = hash(path)
     // Every engine.tick, including frames with no screenshot, waits on
     // GPUQueue.onSubmittedWorkDone. No simulation steps during PNG capture.
-    await recordDistances([dir])
-    assert.equal(hash('dist/luma_bg.wasm'),wasm,'Çekim sırasında WASM değişti')
+    await recordDistances([dir], build)
+    assert.equal(hash(path),wasm,'Çekim sırasında WASM değişti')
     assert.deepEqual(shots(join(dir,'web')),expected,'Metal ve WebGPU kareleri farklı')
     writeFileSync(join(dir,'web-images.json'),JSON.stringify({ wasm, input, frames:expected },null,2)+'\n')
   }
@@ -52,7 +54,7 @@ function decode(dir, name, platform) {
   return rgba
 }
 
-function compare(before, after, platform='web', strict=true) {
+function compare(before, after, platform='web', strict=true, local=false) {
   const read = dir => {
     const record = JSON.parse(readFileSync(join(dir,'web-images.json'),'utf8'))
     assert.deepEqual(record.frames,shots(join(dir,'web')),'Çekimden sonra kare kümesi değişti')
@@ -65,16 +67,27 @@ function compare(before, after, platform='web', strict=true) {
   assert.deepEqual(a.frames,b.frames,'Eşlenmiş kareler gerekli')
   assert(a.frames.length > 1)
   const rows = [['frame','mae_rgb','peak_rgba','changed_pixels','gt3','gt10','gt32','sha256_rgba_before','sha256_rgba_after','temporal_mae_rgb']]
+  if (local) rows[0].push('peak_x','peak_y','before_rgba','after_rgba','tile_x','tile_y','tile_mae_rgb')
   let changed = 0, oldLeft, oldRight
   for (const name of a.frames) {
     const left = decode(before,name,platform), right = decode(after,name,platform)
     let sum = 0, peak = 0, count = 0, gt3 = 0, gt10 = 0, gt32 = 0
+    let peakOffset
+    // 32×32 bloklar. Alttaki son blok 8 satırı üst komşusuyla paylaşır.
+    const columns = width/32, last = Math.ceil(height/32)-1
+    const tiles = local && new Uint32Array(columns*(last+1))
     if (!left.equals(right)) for (let i = 0; i < left.length; i += 4) {
       const r = Math.abs(left[i]-right[i]), g = Math.abs(left[i+1]-right[i+1])
       const b = Math.abs(left[i+2]-right[i+2]), alpha = Math.abs(left[i+3]-right[i+3])
       const error = Math.max(r,g,b,alpha)
       sum += r+g+b
-      peak = Math.max(peak,error)
+      if (error>peak) { peak = error; peakOffset = i }
+      if (tiles && error) {
+        const x = ((i/4)%width) >> 5, y = Math.floor(i/4/width)
+        const row = y>>5
+        tiles[row*columns+x] += r+g+b
+        if (y>=height-32 && row<last) tiles[last*columns+x] += r+g+b
+      }
       if (error) count++
       if (error > 3) gt3++
       if (error > 10) gt10++
@@ -90,6 +103,13 @@ function compare(before, after, platform='web', strict=true) {
     oldRight = right
     changed += count
     rows.push([parseInt(name,10),(sum/(width*height*3)).toFixed(9),peak,count,gt3,gt10,gt32,sha(left),sha(right),delta])
+    if (tiles) {
+      const max = Math.max(...tiles), tile = tiles.indexOf(max)
+      const rgba = pixels => pixels.subarray(peakOffset,peakOffset+4).toString('hex')
+      const at = peak ? [(peakOffset/4)%width,Math.floor(peakOffset/4/width),rgba(left),rgba(right)] : Array(4).fill('NA')
+      rows.at(-1).push(...at, max ? (tile%columns)*32 : 'NA',
+        max ? Math.min(Math.floor(tile/columns)*32,height-32) : 'NA', (max/(3*32*32)).toFixed(9))
+    }
   }
   for (const column of [7,8]) {
     assert(new Set(rows.slice(1).map(row => row[column])).size > 1, 'Tüm görüntüler aynı, hareket doğrulanamadı')
@@ -102,8 +122,8 @@ function compare(before, after, platform='web', strict=true) {
 const [action,...dirs] = process.argv.slice(2)
 if (action === '--capture' && dirs.length) await capture(dirs)
 else if (action === '--compare' && dirs.length === 2) compare(...dirs)
-else if (action==='--report' && dirs.length===3 && ['web','metal'].includes(dirs[0])) {
+else if (['--report','--local'].includes(action) && dirs.length===3 && ['web','metal'].includes(dirs[0])) {
   // Repeated baseline renders can differ. Report *all* deltas including
   // 1/255, so that the review can compare the control and the candidate.
-  compare(dirs[1],dirs[2],dirs[0],false)
-} else throw Error('Beklenen --capture DİZİN ... / --compare ESKİ YENİ / --report web|metal ESKİ YENİ')
+  compare(dirs[1],dirs[2],dirs[0],false,action==='--local')
+} else throw Error('Beklenen --capture DİZİN ... / --compare ESKİ YENİ / --report veya --local web|metal ESKİ YENİ')

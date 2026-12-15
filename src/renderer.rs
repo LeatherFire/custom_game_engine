@@ -175,6 +175,8 @@ pub struct Renderer {
     pub reflection_work: [u64; 12],
     gi_cache: gi_cache::Cache,
     pub gi_work: [u64; 8],
+    #[cfg(feature = "live-check")]
+    pub patch_work: [u32; 2],
     pub(crate) probes: crate::probes::Probes,
     frame: u32,
 }
@@ -703,6 +705,8 @@ impl Renderer {
             reflection_work: [0; 12],
             gi_cache: Default::default(),
             gi_work: [0; 8],
+            #[cfg(feature = "live-check")]
+            patch_work: [0; 2],
             probes,
             frame: 0,
         }
@@ -1010,10 +1014,18 @@ impl Renderer {
                     || self.probes.start_of_cycle()
                     || self.captured_sun.distance(sunlight) > 0.018);
         let second_bounce = self.probe_gi && !lighting_changed && self.probes.second_bounce();
-        let capture_gi = self.probe_gi && (geometry_changed || relight || second_bounce);
+        let grid = crate::probes::origin(camera.focus, self.probe_gi);
+        // A camera-only crossing must not trace cells from the old volume.
+        let rebased = scene.origin != self.prev_origin;
+        let grid_changed = rebased || self.probes.needs_grid(grid);
+        let capture_gi =
+            self.probe_gi && (geometry_changed || relight || second_bounce || grid_changed);
         // Reuse the previous field during small sun movements. Geometry
         // changes and lighting cuts must rebuild from the current surfaces.
-        let reuse = !geometry_changed && sunlight.distance(self.captured_sun) < 0.1;
+        // The previous irradiance atlas has no translation. Never index it
+        // with the new grid, even when only the camera moved.
+        let reuse =
+            !geometry_changed && !grid_changed && sunlight.distance(self.captured_sun) < 0.1;
         if self.frame == 0 {
             self.reflection_cache = Default::default();
             self.gi_cache = Default::default();
@@ -1045,7 +1057,7 @@ impl Renderer {
             eye: camera.eye.extend(0.),
             sunlight,
             ground: Vec4::new(0.16, 0.14, 0.12, -10000.),
-            grid: crate::probes::origin(camera.focus, self.probe_gi),
+            grid,
             reflection: Vec4::ZERO,
             sea: sea_params,
             phase: surface_phase.extend(phase.y as f32),
@@ -1887,13 +1899,17 @@ impl Renderer {
         self.fog.draw(queue, &mut encoder, &mut timings, &frame);
         let mut receipt = None;
         self.gi_work = [0; 8];
+        #[cfg(feature = "live-check")]
+        {
+            self.patch_work = [0; 2];
+        }
         if self.probe_gi {
             let mixed = !gi_live.is_empty();
             let batches = &mut lists[VIEW_COUNT];
             if mixed {
                 gi_cache::prioritize(batches, &mut gi_live);
             }
-            let (moved, changed) = if capture_gi {
+            let (moved, changed, proposed) = if capture_gi {
                 self.gi_cache.update(
                     gi_cache::Region {
                         grid: frame.grid,
@@ -1903,9 +1919,9 @@ impl Renderer {
                     &instances,
                 )
             } else {
-                (false, false)
+                (false, false, None)
             };
-            self.probes.begin_frame(device, changed);
+            receipt = self.probes.prepare(device, changed, proposed);
             if capture_gi {
                 self.captured_sun = sunlight;
                 let triangles = |items: &[Batch]| {
@@ -1916,14 +1932,29 @@ impl Renderer {
                 };
                 let fixed = triangles(batches);
                 let reuse = self.probes.can_relight();
+                let patch = self.probes.patch();
+                let strip =
+                    patch.map(|area| gi_cache::entering(area, frame.grid, batches, &instances));
+                let draws = strip.as_deref().unwrap_or(batches);
+                if !reuse {
+                    receipt = self.probes.record(device, fixed, mixed);
+                }
                 self.probes.clear_surfaces(&mut encoder);
+                if let Some(list) = &receipt {
+                    list.reset_header(&mut encoder);
+                }
+                if reuse || receipt.is_some() {
+                    self.probes.set_renewal(queue, patch, receipt.is_some());
+                }
                 if reuse {
                     self.probes.relight(&mut encoder, &mut timings, &views[0].1);
-                } else {
-                    receipt = self.probes.record(device, fixed, mixed);
-                    if let Some(list) = &receipt {
-                        list.reset_header(&mut encoder);
-                    }
+                }
+                #[cfg(feature = "live-check")]
+                if patch.is_some() {
+                    self.patch_work = [
+                        if receipt.is_some() { 1 } else { 2 },
+                        triangles(draws) as u32,
+                    ];
                 }
                 self.gi_work = [
                     u64::from(moved),
@@ -1937,7 +1968,7 @@ impl Renderer {
                 ];
                 // Both groups compete in the same freshly cleared cells. Live
                 // draws always use current vertices and never append to the list.
-                if !reuse || !gi_live.is_empty() {
+                if !reuse || patch.is_some() || !gi_live.is_empty() {
                     let mut rp = self.probes.capture(
                         &mut encoder,
                         timings.render_if(
@@ -1947,13 +1978,13 @@ impl Renderer {
                         &views[0].1,
                         receipt.as_ref(),
                     );
-                    if !reuse {
-                        draw_surface(
-                            &mut rp,
-                            batches,
-                            3,
-                            self.probes.capture_pipelines(receipt.is_some()),
-                        );
+                    if !reuse || patch.is_some() {
+                        let pipelines = if patch.is_some() && receipt.is_none() {
+                            self.probes.fill_pipelines()
+                        } else {
+                            self.probes.capture_pipelines(receipt.is_some())
+                        };
+                        draw_surface(&mut rp, draws, 3, pipelines);
                     }
                     if !gi_live.is_empty() {
                         draw_surface(&mut rp, &gi_live, 3, self.probes.capture_pipelines(false));
@@ -1968,7 +1999,7 @@ impl Renderer {
                 &mut timings,
                 queue,
                 frame.grid,
-                self.frame == 0,
+                self.frame == 0 || rebased,
                 geometry_changed || relight,
             );
         }

@@ -719,6 +719,8 @@ cargo test --locked --release --lib deferred_middle_depth -- --ignored --nocaptu
 
 [H09 · Bölge geçişlerini kare kare incele](output/regions/index.html) · [Yöntem ve bulgular](output/regions/README.md). Çam Geçidi’nde Metal’deki 30 ms üzeri 11 aralığın 10’u yeni yüzey kaydına denk geldi. Mevcut H07 çizimi korunuyor. 1080p Quality ile bu oturumda M3 Pro’da Metal 51,11 FPS, Chrome 48,25 FPS verdi.
 
+[H08 · Bölgesel yenileme ve görüntü karşılaştırması](output/scroll/index.html) · [Deney ve sınırlar](output/scroll/README.md). Motor artık komşu bölgelerin ortak sabit yüzeylerini koruyor. Yeni ölçümde 30 ms’yi aşan aralık sayısı Metal’de 13’ten 4’e, Chrome’da 48’den 14’e indi. Metal’de en uzun aralık 41,67 ms’ye çıktı. 60 FPS için çalışmalar sürüyor.
+
 [Önceki sabit orman kontrolünde](output/gi-reuse-check.txt) sekiz Metal karesi karşılaştırıldı. Kayıtlı yüzeylerden hesaplanan ışıkla tam çizim arasındaki en büyük kare ortalaması 255 üzerinden 0,000723 renk farkıydı. Düşük pil ve değişken arka plan yükü nedeniyle yeni bir 1080p performans sonucu verilmedi.
 
 ```sh

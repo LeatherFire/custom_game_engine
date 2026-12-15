@@ -36,7 +36,7 @@ struct Segment {
     orbit: [f64; 2],
 }
 struct Row {
-    probes: [u32; 12],
+    probes: [u32; 14],
     start: f64,
     acquired: f64,
     scripted: f64,
@@ -138,7 +138,7 @@ impl Run {
     pub fn record(
         &mut self,
         times: [f64; 5],
-        probes: [u32; 12],
+        probes: [u32; 14],
         dt: f32,
         keys: f32,
         dx: f32,
@@ -198,7 +198,7 @@ impl Run {
             std::io::BufWriter::new(std::fs::File::create_new(self.dir.join("probes.tsv"))?);
         writeln!(
             probes,
-            "id\tgrid\tchanged\tfixed\tlive\trecord\treuse\tsamples\tbytes\tserial\tstatus\tfaces\tcenter"
+            "id\tgrid\tchanged\tfixed\tlive\trecord\treuse\tsamples\tbytes\tserial\tstatus\tfaces\tcenter\tpatch\tpatch_triangles"
         )?;
         for (i, row) in self.frames.iter().enumerate() {
             write!(probes, "{i}")?;

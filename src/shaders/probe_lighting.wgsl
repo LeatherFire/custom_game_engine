@@ -58,3 +58,39 @@ fn light_sample(sample:SurfaceSample) {
     let rank=u32(31.*sqrt(saturate(dot(outgoing,vec3f(.21,.72,.07))*.5)));
     atomicMax(&surfaces[sample.cell],rgb|(face<<24u)|(rank<<27u));
 }
+
+// Free indices are independent of the payload at the same slot. One compute
+// pass writes all free indices before the raster pass consumes any of them.
+struct Slot {
+    sample:StoredSample,
+    free_index:u32,
+};
+struct SampleList {
+    added:atomic<u32>,
+    overflow:atomic<u32>,
+    free_count:atomic<u32>,
+    reserved_word:u32,
+    entries:array<Slot>,
+};
+struct Renewal {
+    shift:vec3i, end:u32,
+    lo:vec3i, mode:u32, // 0 full or steady, 1 slide, 2 awaiting receipt
+    hi:vec3i, padding:u32,
+};
+@group(2) @binding(8) var<uniform> renewal:Renewal;
+const EMPTY_SLOT=0xffffffffu;
+fn unpack_cell(key:u32)->vec3i {
+    let i=key&0x7fffffffu;
+    return vec3i(vec3u(i%CELLS.x,(i/CELLS.x)%CELLS.y,i/(CELLS.x*CELLS.y)));
+}
+fn in_volume(cell:vec3i)->bool {
+    return all(cell>=vec3i(0)) && all(cell<vec3i(CELLS));
+}
+fn edited(cell:vec3i)->bool {
+    return all(cell>=renewal.lo) && all(cell<renewal.hi);
+}
+// Both predicates use half-open integer cell boxes. A diagonal move takes
+// the union of the entering slabs, never projecting their corner twice.
+fn entering(cell:vec3i)->bool {
+    return !in_volume(cell+renewal.shift) || edited(cell);
+}

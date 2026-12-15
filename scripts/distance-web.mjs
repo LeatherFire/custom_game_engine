@@ -12,7 +12,7 @@ const columns = 'frame ns resident pending near near_missing requested loaded ev
 
 // Her rotanın kendi WebGPU cihazı, WASM belleği ve geçmişi var. Gizli bir
 // yükleme karesi eklemek ilk rüzgâr, TAA ve su örneklerini kaydırır.
-async function prepare({ assets, view }) {
+async function prepare({ assets, view, probes }) {
   const response = await fetch('/packets.bin')
   if (!response.ok) throw Error('Kare paketleri okunamadı')
   const bytes = new DataView(await response.arrayBuffer())
@@ -54,7 +54,7 @@ async function prepare({ assets, view }) {
       .catch(e => errors.push(String(e))).finally(() => pending.delete(path)))
   }
   const dt = Math.fround(1 / 60)
-  const rows = []
+  const rows = [], gi = []
   globalThis.advance = async () => {
     while (rows.length < packets.length) {
       const index = rows.length
@@ -67,6 +67,8 @@ async function prepare({ assets, view }) {
       await device.queue.onSubmittedWorkDone()
       const ns = Math.round((performance.now() - start) * 1e6)
       rows.push([index, ns, ...engine.stream_stats()])
+      // H08 görsel tekrarı. Metal distance_check ile aynı ilk sekiz alan.
+      if (probes) gi.push([index, ...engine.probe_events().slice(0,8)])
       if ((path = engine.next_asset())) throw Error('Ön yüklemede eksik dosya · ' + path)
       if (errors.length) throw Error(errors.join('\n'))
       if (shot) {
@@ -83,11 +85,11 @@ async function prepare({ assets, view }) {
     engine.free()
     device.destroy()
     if (errors.length) throw Error(errors.join('\n'))
-    return {rows, skin}
+    return {rows, skin, gi}
   }
 }
 
-async function replay(page, { origin, assets, out, view }, init) {
+async function replay(page, { origin, assets, out, view, probes }, init) {
   const errors = []
   const onError = e => errors.push(String(e))
   const onConsole = m => { if (m.type() === 'error') errors.push(m.text()) }
@@ -96,7 +98,7 @@ async function replay(page, { origin, assets, out, view }, init) {
   try {
     await page.setViewportSize({ width: 1920, height: 1080 })
     await page.goto(origin + '/distance')
-    await page.evaluate(init, { assets, view })
+    await page.evaluate(init, { assets, view, probes })
     for (;;) {
       const frame = await page.evaluate(() => globalThis.advance())
       if (frame < 0) break
@@ -111,10 +113,16 @@ async function replay(page, { origin, assets, out, view }, init) {
   }
 }
 
-export async function recordDistances(dirs) {
+export async function recordDistances(dirs, build) {
   let packets
+  const served = new Set()
   const server = createServer((req, res) => {
-    if (req.url === '/packets.bin' && packets) {
+    if (build && (req.url === '/luma.js' || req.url === '/luma_bg.wasm')) {
+      served.add(req.url)
+      const type = req.url.endsWith('.wasm') ? 'application/wasm' : 'text/javascript'
+      res.writeHead(200, { 'Content-Type': type, 'Cache-Control': 'no-store' })
+      res.end(readFileSync(join(build, req.url.slice(1))))
+    } else if (req.url === '/packets.bin' && packets) {
       res.writeHead(200, { 'Content-Type': 'application/octet-stream', 'Cache-Control': 'no-store' })
       res.end(packets)
     } else if (req.url === '/distance') {
@@ -148,11 +156,18 @@ export async function recordDistances(dirs) {
         view = Array.from({ length: data.length / 4 }, (_, i) => data.readFloatLE(i*4))
       }
       if (view) assert(view.every(Number.isFinite))
-      const options = JSON.stringify({ origin, assets: [...new Set(assets)], out, view })
+      served.clear()
+      const options = JSON.stringify({ origin, assets: [...new Set(assets)], out, view, probes: !!build })
       const result = await run('run-code', 'page => (' + replay.toString() + ')(page,' + options + ',' + prepare.toString() + ')')
       const encoded = result.match(/B03-(\S+?)-end/)
       if (!encoded) throw Error('Eksik WebGPU ölçümü · ' + result.slice(0, 300))
-      const {rows, skin} = JSON.parse(decodeURIComponent(encoded[1]))
+      const {rows, skin, gi} = JSON.parse(decodeURIComponent(encoded[1]))
+      if (build) {
+        assert.equal(served.size, 2, 'Seçilen JS ve WASM birlikte sunulmalı')
+        const fields = 'frame moved changed static live record reuse samples bytes'.split(' ')
+        assert(gi.length===rows.length && gi.every(row=>row.length===fields.length))
+        writeFileSync(join(dir, 'web-gi.tsv'), [fields,...gi].map(row=>row.join('\t')).join('\n')+'\n')
+      }
       if (skin[0]) writeFileSync(join(dir, 'web-skin.json'), JSON.stringify(skin))
       assert(rows.length && rows.every((row, i) => row.length === columns.length && row[0] === i &&
         row[1] > 0 && row.every(Number.isSafeInteger) && row[9] === 0), 'WebGPU sayaç hatası · ' + dir)

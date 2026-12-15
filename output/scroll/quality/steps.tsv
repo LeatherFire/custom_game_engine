@@ -1,0 +1,13 @@
+version	platform	route	frames	crossings	record	reuse	both	max_bytes
+base	metal	walk	547	14	15	517	0	67108848
+base	web	walk	547	14	15	517	0	67108848
+base	metal	orbit	265	0	1	263	0	67108848
+base	web	orbit	265	0	1	263	0	67108848
+new	metal	walk	547	14	15	545	14	67108860
+new	web	walk	547	14	15	545	14	67108860
+new	metal	orbit	265	0	1	263	0	67108860
+new	web	orbit	265	0	1	263	0	67108860
+repeat	metal	walk	547	14	15	545	14	67108860
+repeat	web	walk	547	14	15	545	14	67108860
+repeat	metal	orbit	265	0	1	263	0	67108860
+repeat	web	orbit	265	0	1	263	0	67108860

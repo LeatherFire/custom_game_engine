@@ -386,7 +386,7 @@ impl Engine {
 
     /// H09 measurement builds only. Receipt status is sampled after submission.
     #[cfg(feature = "live-check")]
-    pub fn probe_events(&self) -> [u32; 12] {
+    pub fn probe_events(&self) -> [u32; 14] {
         let [serial, status] = self.renderer.probes.receipt();
         let [grid, changed, fixed, live, record, reuse, samples, bytes] =
             self.gi_work().map(|x| x as u32);
@@ -404,6 +404,8 @@ impl Engine {
             status,
             faces as u32,
             moved as u32,
+            self.renderer.patch_work[0],
+            self.renderer.patch_work[1],
         ]
     }
 
