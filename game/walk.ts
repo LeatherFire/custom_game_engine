@@ -13,6 +13,7 @@ export default function walk(scene: Scene, distance = 100_000) {
   function plant(name: string, x: number, y: number, z: number, size: number) {
     scene.model('assets/nature/' + name + '.glb', { position: at(x,y,z), size, yaw: x + 4*z })
   }
+  scene.character({ position: at(0,0,0) })
   scene.sun({ direction: [-2.7, 3.8, 2.6] })
   scene.ground({ position: at(0,0,0), size: 68, body: 'fixed', color: '#baa68a', roughness: .76 })
 

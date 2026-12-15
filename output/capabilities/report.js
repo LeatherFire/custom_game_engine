@@ -21,7 +21,7 @@ globalThis.lumaParity = {
       "key": "character",
       "title": "Oynanabilir karakter",
       "scene": "flight",
-      "note": "Çam Geçidi’nde karakter yürüyor, engelde duruyor ve kamera onu izliyor. Koşma, adım sesi ve tüm modellere uygulanabilen bir hareket sistemi eksik.",
+      "note": "scene.character() sahneye tek bir yerleşik karakter ve takip kamerası ekler. Sabit engeller için fizik gövdesi gerekir. Koşma, adım sesi ve özel iskeletlerde otomatik klip seçimi eksik.",
       "ids": [
         "K01",
         "K02",
@@ -426,15 +426,15 @@ globalThis.lumaParity = {
     },
     {
       "id": "K04",
-      "title": "Karakteri duvarda durdurmak",
-      "scope": "limited",
-      "ts": "",
+      "title": "Yerleşik karakteri duvarda durdurmak",
+      "scope": "ready",
+      "ts": "scene.ground({ body: 'fixed' })\nscene.box({ position: [0, 1, -3], size: [4, 2, 0.5], body: 'fixed' })\nscene.character({ position: [0, 0, 0] })",
       "mac": [
-        "Yerleşik kapsül kaidede duruyor ve duvar boyunca kayıyor. Doğrudan oyun arayüzüne açılması bekleniyor.",
+        "Çam Geçidi’nde karakter sabit kaidede duruyor ve kenarı boyunca kayıyor. Merkezde ve 100 km ötede temas payı 2 mm ölçüldü.",
         "output/character/README.md"
       ],
       "web": [
-        "Çam Geçidi’nde aynı tuş kaydının 15 görüntüsü Metal ile karşılaştırıldı.",
+        "Aynı yürüyüş kaydında basamakları çıkma, kaidede durma ve yanından geçme için 15 kare çifti karşılaştırıldı.",
         "output/character/motion.tsv"
       ],
       "three": [
@@ -485,9 +485,9 @@ globalThis.lumaParity = {
       "id": "K07",
       "title": "Hıza göre otomatik klip seçmek",
       "scope": "limited",
-      "ts": "",
+      "ts": "scene.ground({ body: 'fixed' })\nscene.character()",
       "mac": [
-        "Geçit karakteri gerçek hızına göre yürüyüş ve duruşu karıştırıyor. Genel durum makinesi N03 kapsamında.",
+        "Yerleşik karakter gerçek hızına göre yürüyüş ve duruş kliplerini karıştırıyor. Özel iskeletlerde bu geçişi oyun kodu yönetiyor.",
         "src/skin/playback.rs"
       ],
       "web": [
@@ -502,22 +502,22 @@ globalThis.lumaParity = {
     },
     {
       "id": "K08",
-      "title": "Hareketli karakteri kamerayla izlemek",
-      "scope": "limited",
-      "ts": "const bird = scene.model('assets/animation/crane.glb')\nscene.onUpdate(({ time }) => {\n  const x = Math.sin(time)\n  bird.set({ position: [x, 1, 0] })\n  scene.camera({ position: [x, 2, 5], target: [x, 1, 0] })\n})",
+      "title": "Yerleşik karakteri takip kamerasıyla izlemek",
+      "scope": "ready",
+      "ts": "scene.ground({ body: 'fixed' })\nscene.box({ position: [2.5, 1.75, -1.25], size: [0.5, 3.5, 0.5], body: 'fixed' })\nscene.character()",
       "mac": [
-        "Çam Geçidi’nde kamera sütun yaklaşınca mesafeyi kısaltıyor. Takip yerleşik karaktere bağlı.",
-        "src/follow.rs"
+        "Çam Geçidi’nde sütun görüşe girerken kamera karaktere yaklaşıyor. Sütunu geçince eski mesafesine yumuşakça dönüyor.",
+        "output/character/orbit.mp4"
       ],
       "web": [
-        "Yürüyüş, dönüş, duruş ve fareyle bakış tarayıcıda sınandı.",
-        "output/character/input.json"
+        "Sütun çevresindeki dönüşte WebGPU ve Metal görüntüleri 13 kare çiftinde karşılaştırıldı.",
+        "output/character/orbit.tsv"
       ],
       "three": [
         "Kamera Object3D.lookAt ile hedefe yönelir. Takip mesafesini oyun hesaplar.",
         "https://threejs.org/docs/pages/Object3D.html"
       ],
-      "test": "Karakter dar bir köşeyi dönerken kamera ile arasına duvar girsin. Karakter kadrajda kalmalı."
+      "test": "Sol okla kamerayı sütunun arkasından geçir. Kamera sütuna girmeden yaklaşmalı ve engeli geçince eski mesafesine dönmeli."
     },
     {
       "id": "K09",

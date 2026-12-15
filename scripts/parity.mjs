@@ -13,7 +13,7 @@ const read = file => readFileSync(dir + file, 'utf8')
 const labels = { ready: 'Hazır', limited: 'Kısmi', missing: 'Eksik' }
 const cases = [
   ['product', 'Ürün görüntüleyici', 'car', 'Otomobilde bir parçayı seçip boyayabiliyoruz. Adıyla parça bulma ve otomatik kadraj henüz yok.'],
-  ['character', 'Oynanabilir karakter', 'flight', 'Çam Geçidi’nde karakter yürüyor, engelde duruyor ve kamera onu izliyor. Koşma, adım sesi ve tüm modellere uygulanabilen bir hareket sistemi eksik.'],
+  ['character', 'Oynanabilir karakter', 'flight', 'scene.character() sahneye tek bir yerleşik karakter ve takip kamerası ekler. Sabit engeller için fizik gövdesi gerekir. Koşma, adım sesi ve özel iskeletlerde otomatik klip seçimi eksik.'],
   ['nature', 'Doğa gezintisi', 'lake', 'Su, rüzgâr ve sis birlikte çalışıyor. Serbest yürüyüş ve aynı sahnede gölle nehri birleştirme eksik.'],
   ['all', 'Özellik kataloğu', 'main', 'Yedi başlıkta üç senaryonun adımları ve ek özellikler var. Her satır bir kez sayılıyor.'],
 ].map(([key, title, scene, note]) => ({ key, title, scene, note, ids: scenarios[key]?.map(r => r.id) ?? groups.flatMap(g => g.ids) }))
@@ -103,6 +103,7 @@ const md = [
   '| Sahne | Mac | Chrome | Ortalama | En büyük | 32 üstü |', '|---|---|---|---:|---:|---:|',
   ...frames.map(f => `| ${f.name} | [Metal](${f.scene}-metal.png) | [WebGPU](${f.scene}-web.png) | ${String(f.mae).replace('.',',')} | ${f.peak} | ${f.gt32} |`), '',
   '[İlk tur](frames.tsv) · [İkinci tur](frames-repeat.tsv) · [Aynı platformda iki tur arasındaki fark](repeat.tsv) · [Derleme özetleri](build.txt) · [Three.js parça seçimi ve renk deneyi](product.json) · [Luma ile iki otomobilde seçim ve boya](../picking/README.md)', '',
+  '[Çam Geçidi oyun kodu](../../game/walk.ts) · [Karakter ve kamera ölçümleri](../character/README.md) · [Tarayıcıda klavye ve fare](../character/input.json) · [Yürüyüş](../character/motion.tsv) · [Sütun çevresinde takip kamerası](../character/orbit.tsv)', '',
   'Car Concept · Eric Chadwick, © 2024 Darmstadt Graphics Group GmbH. Luma boya, malzeme ve UV düzenini uyarladı, dokuları yeniden paketledi ve logoları kaldırdı. [Kaynak ve değişiklikler](../../assets/car/LICENSE.md) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) · [Diğer varlıklar](../../assets/LICENSE.md)', '',
   '## Katalog', '',
   'P ürün görüntüleyiciyi, K karakteri, G gezintiyi, F ek taramayı gösterir. Deney önerileri henüz tamamlanmış testler değildir.', '',

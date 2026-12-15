@@ -4,9 +4,9 @@
 
 Küp, küre, zemin ve güneş ilk karede sinematik görünsün. Kaliteli bir glTF modeli ek ayar istemesin. Aynı sade TypeScript kodunu önce Mac’te, sonra tarayıcıda çalıştır. İnsanlar ve ajanlar değişiklikleri kolayca yapıp doğrulayabilsin.
 
-**2/4 başarı ölçütü doğrulandı. 72/104 iş tamamlandı.** 2026-12-15
+**2/4 başarı ölçütü doğrulandı. 73/104 iş tamamlandı.** 2026-12-15
 
-MVP **30/34** · Destekleyici işler **20/20** · MVP sonrası **21/27** · V2 araştırma ve geliştirme **1/23**
+MVP **30/34** · Destekleyici işler **20/20** · MVP sonrası **21/27** · V2 araştırma ve geliştirme **2/23**
 
 Sayılar kayıtlı sonuçları gösterir. İş yükleri farklıdır. Kapsam büyüdükçe toplam değişir. Bir test koşusu ayrı bir iş sayılmaz.
 
@@ -14,9 +14,9 @@ V2 başlangıcındaki durum için [UE5 örneklemini ve 5.400 kareyi](output/v2/R
 
 ## Sıradaki iş
 
-Onay bekliyor · U04 · C · Çarpışmalı karakter ve takip. Hareket için A onaylandı. Çam Geçidi, kinematik kapsül ve takip kamerası Boşluk ile iki hedefte çalışıyor. Oyun API’si için A1 tek çağrı veya A2 ayrı kamera kararını bekle. Seçimi örneğe bağla, hatalı kullanımı ve sıcak yenilemeyi sına. U08 dinamik gövde ayrıca değerlendirilecek.
+Onay bekliyor · H01 · Canlı sunum ve takılma kaydı. U04 sonrası önceliği kullanıcıyla seç. Çam Geçidi’nde canlı kare sürelerini ölçmeyi öner. Alternatifler Q01 ilk kare kalitesi ve AI02 ajan tanıları. H01 onaylanırsa Mac ve Chrome’da aynı rotada ısınma, ilk görüntü, p50, p95, p99, kaçan yenilemeler ve bellek tepesini kaydet. Gerçek sunum aralığını GPU bekleyen turdan ve GPU profilinden ayrı tut.
 
-[U04 · C · Çarpışmalı karakter ve takip](roadmap/PARITY.md)
+[H01 · Canlı sunum ve takılma kaydı](roadmap/V2.md)
 
 **Sonraya bırakılan doğrulamalar**
 
@@ -41,7 +41,7 @@ Onay bekliyor · U04 · C · Çarpışmalı karakter ve takip. Hareket için A o
 
 ## Yeni sohbette devam
 
-> Luma projesinde devam edelim. AGENTS.md ve ROADMAP.md dosyalarını oku, git durumunu ve npm run roadmap:next çıktısını kontrol et. Eski bir devam metniyle güncel kayıt çelişirse güncel sırayı izle. Onay bekliyor · U04 · C · Çarpışmalı karakter ve takip. Hareket için A onaylandı. Çam Geçidi, kinematik kapsül ve takip kamerası Boşluk ile iki hedefte çalışıyor. Oyun API’si için A1 tek çağrı veya A2 ayrı kamera kararını bekle. Seçimi örneğe bağla, hatalı kullanımı ve sıcak yenilemeyi sına. U08 dinamik gövde ayrıca değerlendirilecek. Kullanıcı D03 (Eşleşen UE5 referans karesi) ve D06 (M1 MacBook temel ölçümü) işlerini erteledi. Yeni kanıt veya yönlendirme gelene kadar bu işleri açık tut ve sıradaki işe devam et. İleride tekrar görüşülecek seçenekler W08 (Deniz C · Kıvrılıp devrilen dalgalar), W09 (Okyanus C · Yerel dalga etkileşimi), N03 (Animasyon C · Durum makinesi), U06 (Giriş A2 · Adlandırılmış eylemler), U07 (Seçim B · GPU ile parça kimliği), U08 (Karakter B · Dinamik gövde). Bunları yeni onayla ele al. V2 için roadmap/V2.md dosyasını oku. Öneriler uygulama onayı değildir. Kaliteyi koru. Kapsam, mimari, ana kütüphane, TS API, GI veya gölge tekniği değişirse önce seçenek sun ve onayımı bekle. Test sonuçlarını ve sıradaki adımı yol haritasına işle.
+> Luma projesinde devam edelim. AGENTS.md ve ROADMAP.md dosyalarını oku, git durumunu ve npm run roadmap:next çıktısını kontrol et. Eski bir devam metniyle güncel kayıt çelişirse güncel sırayı izle. Onay bekliyor · H01 · Canlı sunum ve takılma kaydı. U04 sonrası önceliği kullanıcıyla seç. Çam Geçidi’nde canlı kare sürelerini ölçmeyi öner. Alternatifler Q01 ilk kare kalitesi ve AI02 ajan tanıları. H01 onaylanırsa Mac ve Chrome’da aynı rotada ısınma, ilk görüntü, p50, p95, p99, kaçan yenilemeler ve bellek tepesini kaydet. Gerçek sunum aralığını GPU bekleyen turdan ve GPU profilinden ayrı tut. Kullanıcı D03 (Eşleşen UE5 referans karesi) ve D06 (M1 MacBook temel ölçümü) işlerini erteledi. Yeni kanıt veya yönlendirme gelene kadar bu işleri açık tut ve sıradaki işe devam et. İleride tekrar görüşülecek seçenekler W08 (Deniz C · Kıvrılıp devrilen dalgalar), W09 (Okyanus C · Yerel dalga etkileşimi), N03 (Animasyon C · Durum makinesi), U06 (Giriş A2 · Adlandırılmış eylemler), U07 (Seçim B · GPU ile parça kimliği), U08 (Karakter B · Dinamik gövde). Bunları yeni onayla ele al. V2 için roadmap/V2.md dosyasını oku. Öneriler uygulama onayı değildir. Kaliteyi koru. Kapsam, mimari, ana kütüphane, TS API, GI veya gölge tekniği değişirse önce seçenek sun ve onayımı bekle. Test sonuçlarını ve sıradaki adımı yol haritasına işle.
 
 Aynı proje klasörünü aç. Bu dosya [plan.mjs](roadmap/plan.mjs) üzerinden üretilir. Düzenlemelerden sonra `npm run roadmap` ve `npm run check` çalıştır.
 
@@ -68,11 +68,11 @@ flowchart LR
   PHYS --> ANIM["Animasyon · 2/3"]
   ANIM --> SOUND["Ses · 2/2"]
   SOUND --> PARITY["Uzun vadeli Three.js kapsamı · 2/3"]
-  Luma --> v2["V2 araştırma ve geliştirme · 1/23"]
+  Luma --> v2["V2 araştırma ve geliştirme · 2/23"]
   v2 --> VQUALITY["İlk kare ve hareket kalitesi · 0/5"]
   v2 --> VBUDGET["Sabit kalitede kare bütçesi · 0/5"]
   v2 --> VAGENT["İnsanlar ve yapay zekâ ajanları · 0/5"]
-  v2 --> VPRODUCT["Oyun ve proje üretimi · 1/8"]
+  v2 --> VPRODUCT["Oyun ve proje üretimi · 2/8"]
 ```
 
 MVP sonrası oklar görüşme sırasını gösterir. Teknik bağımlılıklar ilgili işte belirtilir.
@@ -224,7 +224,7 @@ MVP sonrası oklar görüşme sırasını gösterir. Teknik bağımlılıklar il
 
 ### Sabit kalitede kare bütçesi · 0/5
 
-- [ ] **H01 Canlı sunum ve takılma kaydı** · Öneri · Aynı sürüm ve rotada Mac ve Chrome için ısınma, ilk görüntü, p50, p95, p99, kaçan yenilemeler ve bellek tepesini kaydet. Gerçek sunum aralığını GPU bekleyen turdan ve GPU profilinden ayrı tut. Ön koşullar D05, W06.
+- [ ] **H01 Canlı sunum ve takılma kaydı** · Onay bekliyor · U04 sonrası önceliği kullanıcıyla seç. Çam Geçidi’nde canlı kare sürelerini ölçmeyi öner. Alternatifler Q01 ilk kare kalitesi ve AI02 ajan tanıları. H01 onaylanırsa Mac ve Chrome’da aynı rotada ısınma, ilk görüntü, p50, p95, p99, kaçan yenilemeler ve bellek tepesini kaydet. Gerçek sunum aralığını GPU bekleyen turdan ve GPU profilinden ayrı tut. Ön koşullar D05, W06. [V2.md](roadmap/V2.md) · [timings.tsv](output/character/timings.tsv)
 - [ ] **H02 Turna yansımasının güncelleme maliyeti** · Öneri · Kamera odağı, kuş pozu ve sabit yüzeyleri tek tek dondurarak güncellenen yansıma yüzlerini say. Deneyi tam içerikle doğrula. Mevcut yöntemde gereksiz güncellemeyi azaltırken hareketli yansımada donma ve boşluk oluşmamalı. Ön koşullar H01, Q02, N02.
 - [ ] **H03 Ormanda görünmeyen opak yüzeyler** · Öneri · Göl, nehir, koy ve vadide arazi, kaya, gövde ve yaprağın maliyetini ayrı ölç. Ana kameranın gizli yüzeylerini güvenli ele. Su, gölge, ani kamera dönüşü ve ince ayrıntıları aynı rotada denetle. Ön koşullar H01, Q02, P11.
 - [ ] **H04 Model yükleme ve bellek sınırı** · Öneri · Soğuk ve sıcak açılışta dosya, çözme, GPU yükü ve bekleme zamanını ayır. Vadide iki yönde 10 tur sonrası bellek büyümesi, iptal edilen istekler ve en uzun durmayı kaydet. Ön koşullar H01, B02, P07.
@@ -238,11 +238,11 @@ MVP sonrası oklar görüşme sırasını gösterir. Teknik bağımlılıklar il
 - [ ] **AI04 Geri alınabilen ajan düzenlemesi** · Öneri · Editörle ortak kimlikler kullan. Önizleme, onaylı değişiklik ve geri alma sırasında kullanıcı düzenini koru. Eski revizyonu reddet, yinelenen isteği bir kez uygula. Başarısız denemede sahne ve dosya aynı kalmalı. Ön koşullar AI03, UI03.
 - [ ] **AI05 Ajanın sonucu kendisinin doğrulaması** · Öneri · Yeni oturumda hata bulma, değişiklik, görüntü ve süre kıyası, gerekirse geri alma döngüsünü MCP açık ve kapalı sına. Kullanıcı müdahalesi, maliyet ve yanlış başarı bildirimlerini say. Ön koşullar AI01, AI04, Q02, H01.
 
-### Oyun ve proje üretimi · 1/8
+### Oyun ve proje üretimi · 2/8
 
 - [x] **U03 B · Ürün parçası seçimi ve boya** · CPU ışın testi ve scene.pick() ile kaput, ön cam, kapı ve boşluk ayırt edildi. Sürüklemede boya yok. Ortak malzemeyi kullanan kapı ile ikinci otomobil kırmızı kaldı. Metal ve WebGPU’da geri alma, altı eşlenmiş kare, çizim, bellek ve yükleme kaydedildi. Ön koşullar U02, M01. [README.md](output/picking/README.md) · [pair.png](output/picking/pair.png) · [web.png](output/picking/web.png) · [browser.json](output/picking/browser.json) · [parity.tsv](output/picking/parity.tsv) · [stats.tsv](output/picking/stats.tsv) · [colors.tsv](output/picking/colors.tsv) · [clicks.tsv](output/picking/clicks.tsv) · [bench.tsv](output/picking/bench.tsv) · [car.ts](game/car.ts) · [picking.rs](src/picking.rs) · [renderer.rs](src/renderer.rs) · [scene.rs](src/scene.rs) · [engine.ts](ts/engine.ts) · [picking_check.rs](examples/picking_check.rs) · [check-picking.mjs](scripts/check-picking.mjs) · [replay-picking.mjs](scripts/replay-picking.mjs) · [PARITY.md](roadmap/PARITY.md)
 - [ ] **U07 Seçim B · GPU ile parça kimliği** · Öneri · Aynı model ve glTF düğümü kimliğini kullan. Kesikli saydamlık, hareketli model, uzak LOD ve cam seçimini CPU ile karşılaştır. Okuma gecikmesini ve sahne değişiminde eski sonucu atmayı ölç. Yöntem ve olası TS değişimi için ayrı onay al. Ön koşullar U03. [PARITY.md](roadmap/PARITY.md)
-- [ ] **U04 C · Çarpışmalı karakter ve takip** · Onay bekliyor · Hareket için A onaylandı. Çam Geçidi, kinematik kapsül ve takip kamerası Boşluk ile iki hedefte çalışıyor. Oyun API’si için A1 tek çağrı veya A2 ayrı kamera kararını bekle. Seçimi örneğe bağla, hatalı kullanımı ve sıcak yenilemeyi sına. U08 dinamik gövde ayrıca değerlendirilecek. Ön koşullar U03, R02, B03. [PARITY.md](roadmap/PARITY.md) · [PHYSICS.md](roadmap/PHYSICS.md) · [README.md](output/character/README.md) · [walk.mp4](output/character/walk.mp4) · [orbit.mp4](output/character/orbit.mp4) · [editor.png](output/character/editor.png) · [metal.png](output/character/metal.png) · [web.png](output/character/web.png) · [motion.tsv](output/character/motion.tsv) · [orbit.tsv](output/character/orbit.tsv) · [input.json](output/character/input.json) · [timings.tsv](output/character/timings.tsv) · [checks.txt](output/character/checks.txt) · [walker.md](assets/animation/walker.md) · [walker.mjs](scripts/walker.mjs) · [character.rs](src/physics/character.rs) · [follow.rs](src/follow.rs) · [footing.rs](src/skin/footing.rs) · [walk.ts](game/walk.ts) · [walk-motion.mjs](scripts/walk-motion.mjs)
+- [x] **U04 C · Çarpışmalı karakter ve takip** · Kinematik A ve TS A1 onaylandı. scene.character() ile WASD, yürüme, ayak uyarlaması ve yumuşak takip hazır. Çam Geçidi merkezde ve 100 km’de 30/60/120 Hz ile sınandı. Metal ve WebGPU’da yürüyüş, kamera ve boş sahnede 31 kare çifti karşılaştırıldı. M3 Pro yürüyüş kaydı 1080p’de Metal 39,4, Chrome 38,0 FPS. Ön koşullar U03, R02, B03. [PARITY.md](roadmap/PARITY.md) · [PHYSICS.md](roadmap/PHYSICS.md) · [README.md](output/character/README.md) · [walk.mp4](output/character/walk.mp4) · [orbit.mp4](output/character/orbit.mp4) · [editor.png](output/character/editor.png) · [metal.png](output/character/metal.png) · [web.png](output/character/web.png) · [empty.png](output/character/empty.png) · [motion.tsv](output/character/motion.tsv) · [orbit.tsv](output/character/orbit.tsv) · [empty.tsv](output/character/empty.tsv) · [input.json](output/character/input.json) · [timings.tsv](output/character/timings.tsv) · [checks.txt](output/character/checks.txt) · [walker.md](assets/animation/walker.md) · [walker.mjs](scripts/walker.mjs) · [character.rs](src/physics/character.rs) · [follow.rs](src/follow.rs) · [footing.rs](src/skin/footing.rs) · [playback.rs](src/skin/playback.rs) · [scene.rs](src/scene.rs) · [engine.ts](ts/engine.ts) · [engine.test.mjs](ts/engine.test.mjs) · [walk.ts](game/walk.ts) · [walk-motion.mjs](scripts/walk-motion.mjs)
 - [ ] **U08 Karakter B · Dinamik gövde** · Öneri · Aynı giriş ve CharacterPose verileriyle kuvvet, itme ve hareketli platformları karşılaştır. Duvar, eğim ve basamak testlerini merkezde ve 100 km’de tekrarla. Kinematik davranışı ve kamera uyumunu koru. Uygulama için yeniden onay al. Ön koşullar U04. [PHYSICS.md](roadmap/PHYSICS.md)
 - [ ] **U05 Oynanabilir orman gezintisi** · Öneri · Tek projede açılış menüsü, yürüme, göl kıyısında nesne seçimi, animasyon, adım sesi ve kayıttan dönüşü birleştir. Aynı TS oyununu Mac ve tarayıcıda 10 dakika kesintisiz dene. Ön koşullar U04, UI02, N03, S01.
 - [ ] **J01 Bağımsız oyun projesi ve paket** · Öneri · Yeni projeyi motor kaynaklarındaki sahne listelerini değiştirmeden yarat. Yalnız gerekli varlık ve lisansları paketle. Temiz bir Mac ve tarayıcıda kur, çalıştır ve eksik dosya hatasını denetle. Ön koşullar C04, AI02.

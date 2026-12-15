@@ -35,6 +35,48 @@ test('each demo starts with a reset, survives reload and idles without per-objec
   assert.throws(() => start('{}', sceneCount), /Invalid scene/)
 })
 
+test('character alone supplies a single floor and snapshots precise feet in either authoring order', () => {
+  const setup = createScene(scene => scene.character(), '{}')(0)
+  const records = [...commands(setup)]
+  assert.deepEqual(records.map(r => r.op), [0,3,14])
+  assert.equal(setup[records[1].i + 14], 1)
+  for (const x of [.000031, 60_000.000031]) {
+    for (const first of [true, false]) {
+      const packet = createScene(scene => {
+        const position = [x, .14, -80]
+        if (first) scene.character({ position })
+        scene.ground({ position, body: 'fixed' })
+        if (!first) scene.character({ position })
+        position.fill(9)
+      }, '{}')(0)
+      const list = [...commands(packet)]
+      assert.deepEqual(list.map(c => c.op), [0,3,14])
+      const i = list.at(-1).i
+      assert.equal(packet[i], 30)
+      assert.ok(Math.abs(packet[i+2] + packet[i+16] - x) < 1e-9)
+      assert.equal(packet[i+4], -80)
+    }
+  }
+  const elevated = createScene(scene => scene.character({ position: [6,2,-4] }), '{}')(0)
+  assert.deepEqual(Array.from(elevated.slice(18,21)), [6,2,-4])
+})
+
+test('character rejects malformed feet, two players, camera conflicts and repeated spawning in a tick', () => {
+  for (const position of [null, [], [0,0], [0,0,0,1], [1,,3], [1,0,Infinity], [NaN,0,0], [0,1e45,0], ['1',0,2]]) {
+    assert.throws(() => createScene(s => s.character({ position }), '{}'), /Character position/)
+  }
+  assert.throws(() => createScene(s => { s.character(); s.character() }, '{}'), /one character/)
+  for (const first of [true, false]) {
+    assert.throws(() => createScene(s => {
+      if (first) s.character()
+      s.camera({ position: [0,2,4] })
+      if (!first) s.character()
+    }, '{}'), /controls the camera/)
+  }
+  const tick = createScene(s => s.onUpdate(() => s.character()), '{}')
+  assert.throws(() => tick(0), /during scene setup/)
+})
+
 test('walk sends one precise spawn and only movement changes, including release and reload', async () => {
   const start = runInNewContext(await readFile('dist/game.js', 'utf8'))
   const tick = start('{}', 21)

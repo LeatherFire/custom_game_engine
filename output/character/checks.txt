@@ -1,8 +1,8 @@
 U04 · 15.12.2026 · Apple M3 Pro
 npm test
-ℹ tests 77
+ℹ tests 79
 ℹ suites 0
-ℹ pass 77
+ℹ pass 79
 ℹ fail 0
 ℹ cancelled 0
 node scripts/walker.mjs --check
@@ -58,7 +58,7 @@ flight
 frame	mae	peak	gt3	gt10	gt32	temporal_mae
 31	0.00030687	3	0	0	0	NA
 SHA-256
-987f66c91826712baac447d9137bc4db151ea96d5829b91dd9337e43ddbd2852  dist/game.js
+ece7507698c64dd411a9ecc3cff844b4a9eec97b1d189bc3b11c685e58482601  dist/game.js
 7b272fcc6764228a2597ec7429f4ca0d255104f7a0c9bf93c9bb33fbbbd1bf60  dist/luma_bg.wasm
 622976cda04f722493d7a27b7c936b7ee63584edb7c6776cb4db7fa6d0278d88  assets/animation/walker.glb
 6c3b0c34020103d64e65d22508ec9795a78b99a6141e38e9d3ff3f39047e62af  output/character/metal.png
@@ -66,3 +66,8 @@ a765268a7f93133c9808bcebf21ef51709651aeb892497e04907089a2c42cf19  output/charact
 da26dae5389b934b17bde70bfc02b754767fc6d065e95ee1d16b5e2f35d1d563  output/character/editor.png
 f44201949c8734cbe9463a0ae5aadd08e7b572fd5473ae0ba29f5c0cb8b84899  output/character/walk.mp4
 a3346c71f5272e58b928996da0bff9e931afae98bc08e0ff55dd84bb3288df2c  output/character/orbit.mp4
+
+A1 · scene.character()
+walk-final 547 frames: A1 packets = recorded Metal/WebGPU packets
+orbit-final 265 frames: A1 packets = recorded Metal/WebGPU packets
+Boş sahne · Metal ve WebGPU · 155 kare, 3 örnek · empty.tsv

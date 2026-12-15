@@ -22,21 +22,18 @@ Mevcut glTF yükleyicisini genişlettik. Parçaları aynı malzeme içinde topla
 
 **Hareket için A onaylandı.** [Çam Geçidi](../output/character/README.md) yerleşik karakter, Rapier kinematik kapsülü, zemine uyarlanan botlar ve engellerden kaçınan kamera ile oynanabiliyor. [Dinamik gövde B](PHYSICS.md) U08 olarak kaydedildi. Mevcut ölçümler yalnız kinematik yola ait.
 
-**Oyun API’si için seçim bekleniyor.** Bu iki kullanım öneridir. Örnek şu anda motorun içinden başlıyor.
+**TS için A1 onaylandı.** `scene.character({ position: [0, 0, 0] })` karakteri ayak noktasında oluşturur. Yürüyüş, WASD, fareyle bakış ve yumuşak takip birlikte açılır. Geometri yoksa `scene.character()` tek başına da çalışır. [Boş sahnede üç çift kare](../output/character/empty.tsv) karşılaştırıldı. Kendi zemin ve engellerinde `body: 'fixed'` kullan. A2 ile kamera ve karakteri ayrı yönetme seçeneği uygulanmadı.
 
-- **A1 önerim.** `scene.character({ position: [0, 0, 0] })` yürüyüş ve kamerayı birlikte açar. Tek oyunculu bir gezinti için tek satır yeter.
-- **A2.** Önce `const player = scene.character(...)`, sonra `scene.camera({ follow: player })`. Takip kamerası isteğe bağlı olur. Bir serbest kamera ile aynı karakteri kullanmak kolaylaşır.
-
-Kabul için seçilen TS kullanımını mevcut örneğe bağla. Geçersiz konum, iki oyuncu, sıcak yenileme ve WASD bırakma testlerini iki hedefte yinele. N03 otomatik animasyon geçişleri, U06 tuş eşleme ve [V2 deneyleri](V2.md) bağımsız başlıklar.
+[TS testleri](../ts/engine.test.mjs) geçersiz konum, ikinci oyuncu, elle kamera çakışması ve yanlış zamanda oluşturmayı kapsar. [JavaScriptCore](../src/script.rs) sıcak yenileme ve basamak çıkmayı, [Chrome girişi](../output/character/input.json) WASD, sürükleme ve tuş bırakmayı sınar. N03 otomatik animasyon geçişleri, U06 tuş eşleme ve [V2 deneyleri](V2.md) bağımsız başlıklar.
 
 ## A · Üç kullanım örneği
 
 | Amaç | Hazır | Kısmi | Eksik | İlk açık |
 |---|---:|---:|---:|---|
 | [Ürün görüntüleyici](parity/product.mjs) | 5 | 2 | 1 | Seçim ve boya hazır. Parçayı adıyla arayıp ayrı döndürme eksik. |
-| [Oynanabilir karakter](parity/character.mjs) | 4 | 5 | 0 | Çam Geçidi’nde duvarda durma, yürüme ve kamera yerleşik karaktere özgü. Koşu ve adım sesi açık. |
+| [Oynanabilir karakter](parity/character.mjs) | 6 | 3 | 0 | Yerleşik karakterde duvar teması ve takip hazır. Koşu, genel klip seçimi ve adım sesi açık. |
 | [Doğa gezintisi](parity/nature.mjs) | 6 | 2 | 2 | Kamera rotası, su, bitki, sis ve ses var. Gölde yürüyüş eksik. Göl ve nehir ayrı sahneler gerektiriyor. |
-| **27 adım** | **15** | **9** | **3** | Her adım bir kez sayıldı. |
+| **27 adım** | **17** | **7** | **3** | Her adım bir kez sayıldı. |
 
 ### Ürün · Boyayı hangi parça paylaşıyor?
 
@@ -54,7 +51,7 @@ Kabul için seçilen TS kullanımını mevcut örneğe bağla. Geçersiz konum, 
 
 ## B · Yedi başlıkta 58 özellik
 
-[Katalog](parity/catalog.mjs) 27 adımı birer kez kullanıyor ve 31 özellik ekliyor. **26 hazır, 14 kısmi, 18 eksik.** Sahne ve geometri, dosya ve malzeme, kamera ve etkileşim, ışık ve görüntü, doğa ve büyük dünya, hareket ve fizik, ses ve dağıtım incelendi. Senaryolar dışında üst nesneye bağlama, özel geometri, hareketli doku, yerel ışık, morf hedefleri ve tekil ses denetimi gibi açıklar da var.
+[Katalog](parity/catalog.mjs) 27 adımı birer kez kullanıyor ve 31 özellik ekliyor. **28 hazır, 12 kısmi, 18 eksik.** Sahne ve geometri, dosya ve malzeme, kamera ve etkileşim, ışık ve görüntü, doğa ve büyük dünya, hareket ve fizik, ses ve dağıtım incelendi. Senaryolar dışında üst nesneye bağlama, özel geometri, hareketli doku, yerel ışık, morf hedefleri ve tekil ses denetimi gibi açıklar da var.
 
 - Hazır, açıklanan koşullarda bugün yapılabilen bir işi gösterir. Kısmi, örneğin yalnız özel sahnede yapılabilen veya oyun koduna tamamı açılmamış bir işi gösterir. Eksik, hedeflenen işlemin şu anki arayüzle doğrudan yapılamadığı anlamına gelir.
 - Her kayıt Mac ve web kanıtlarını, Three.js karşılığını, varsa mevcut TS kullanımını ve önerilen bir sonraki deneyi gösterir. Kod incelemesi ve önceki ölçümler de kanıttır. 58 ayrı canlı deney yapılmadı. Three.js sütununda çekirdek, eklenti ve uygulamanın yazacağı bölüm ayırt edildi.

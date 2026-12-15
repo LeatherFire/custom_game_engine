@@ -30,7 +30,7 @@ N01 için [iskelet ve klipler](ANIMATION.md) ayrı bir karar bekliyor.
 
 - Kapsülün boyu 1,78 m, yarıçapı 32 cm. Temas payı 2 mm. Üst hız 1,65 m/sn. Hızlanma 8,25 m/sn², frenleme 11 m/sn². Dönüş saniyede en çok 10 radyan.
 - Hedef basamak yüksekliği en çok 18 cm, yeterli basış derinliği 31 cm. Yere oturma payı 19 cm. Yokuş çıkma sınırı 43°, kayma sınırı 47°. [Testlerde](../src/physics/character.rs) 20° eğim, 18 cm tek basamak ve art arda dört 14 cm basamak var. Bu testler her eğim ve kenar birleşimini kapsamıyor.
-- Yerleşik oyuncu, fizik gövdesi verilmiş kutu, küre ve sonlu düz zeminlerle etkileşir. İstenen hareketi ve yerçekimini temas sonucuna göre sınırlar. Çizilen bir glTF tek başına çarpışma yüzeyi sağlamaz. [Kayıtlar](../output/character/README.md) ve [bekleyen TS kararı](PARITY.md).
+- Yerleşik oyuncu, fizik gövdesi verilmiş kutu, küre ve sonlu düz zeminlerle etkileşir. İstenen hareketi ve yerçekimini temas sonucuna göre sınırlar. Çizilen bir glTF tek başına çarpışma yüzeyi sağlamaz. [Kayıtlar](../output/character/README.md) ve [onaylı TS kullanımı](PARITY.md).
 
 ## U08 · B seçeneğine geçiş
 

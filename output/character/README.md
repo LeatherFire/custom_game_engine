@@ -6,7 +6,17 @@
 
 ![Çam Geçidi, Metal](metal.png)
 
-[Aynı anın WebGPU karesi](web.png) · [Sahne](../../game/walk.ts) · [Özgün model ve klipler](../../assets/animation/walker.md) · [API seçenekleri](../../roadmap/PARITY.md)
+[Aynı anın WebGPU karesi](web.png) · [Sahne](../../game/walk.ts) · [Özgün model ve klipler](../../assets/animation/walker.md) · [A1 kararı](../../roadmap/PARITY.md)
+
+## Tek çağrıyla dene
+
+```ts
+scene.character({ position: [0, 0, 0] })
+```
+
+[Boş sahnede](empty.png) aynı çağrı için konum da atlanabilir. Başka geometri eklenmemişse başlangıç noktasında sabit bir zemin oluşur. Kendi sahneni kurarken `scene.ground({ body: 'fixed' })` kullan. Çağrı kurulum sırasında bir kez yapılır. Kamera oyuncuya aittir. Aynı sahnede ayrıca kamera tanımlamak, ikinci karakter eklemek veya geçersiz konum kullanmak açıklayıcı hata üretir.
+
+[Üç ek kare çifti](empty.tsv) yalnız `scene.character()` kullanan oyundan. Başlangıç, yürüyüş ve duruştaki en büyük ortalama kanal farkı 0,0265’in altında. Çam Geçidi’nde A1 çağrısına geçtikten sonra yürüyüşte 547 ve kamera dönüşünde 265 karenin komut paketleri kayıtlarla bayt bayt karşılaştırıldı. [Paketler eşleşti](checks.txt).
 
 ## Hareket nasıl çalışıyor?
 
@@ -36,7 +46,7 @@ Yerleşik karakter, 100 km ötede başlar. Kinematik kapsül önce teması çöz
 
 - [Kinematik A](../../roadmap/PHYSICS.md) tek yerel karakter içindir. Fizik gövdesi verilmiş engelleri kullanır. Dekoratif glTF yüzeyleri kendiliğinden engel olmaz. Kapsül kutuları itmez. Darbe, koşma, zıplama ve adım sesleri bu çalışmaya dahil değil.
 - Kamera normalde arkasından başlar. Dönüşte kullanıcının seçtiği bakış açısı korunur. Karakter duvarla çok alçak bir tavan arasına sıkışırsa kamera önce yükselmeyi dener, yer kalmazsa model yalnız ana görüntüden geçici olarak çıkar.
-- Ayak uyarlaması bu iskelete özeldir. Büyük kot farkları ve ani dönüşlerde her taban bütün yüzeye oturmayabilir. Kullanıcıya açık TS karakter çağrısı karar bekliyor. Bugünkü örnek [başlatıcıdan](../../ts/entry.ts) çalışır. Dinamik seçenek U08, genel animasyon durum makinesi N03.
+- Ayak uyarlaması bu iskelete özeldir. Büyük kot farkları ve ani dönüşlerde her taban bütün yüzeye oturmayabilir. [Örnek](../../game/walk.ts) doğrudan A1 çağrısını kullanır. Dinamik seçenek U08, genel animasyon durum makinesi N03.
 
 ## Tekrarlama
 

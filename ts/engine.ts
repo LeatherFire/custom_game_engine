@@ -78,6 +78,11 @@ export interface Scene {
   /** A sphere with a body requires the same diameter on all three axes. */
   sphere(options?: Surface): Entity
   ground(options?: Surface & { body?: 'fixed' }): Entity
+  /** Add one walker during setup. Position is the feet, in world meters.
+   * WASD follows the view. Drag to orbit and scroll to change the distance.
+   * An empty scene gets a floor. Use body: 'fixed' for authored floors and obstacles.
+   * The character owns the camera. */
+  character(options?: { position?: Vec3 }): void
   model(path?: string, options?: Transform & { body?: never; animation?: ModelAnimation }): Model
   /** During onUpdate, the static model part clicked in the last rendered view, or null. */
   pick(): PickHit | null
@@ -190,9 +195,10 @@ function animationCommand(op: number, animation: ModelAnimation) {
   return { clip, params, bytes: utf8Bytes(clip) }
 }
 
-// Internal launcher data for the built-in walk demo. No dependency on a
-// particular character or camera authoring API in the game-facing Scene.
-export function createScene(setup: (scene: Scene) => void, saved: string, walker?: Vec3) {
+export function createScene(setup: (scene: Scene) => void, saved: string) {
+  let walker: Vec3 | undefined
+  let authoring = true
+  let manualCamera = false
   let nextId = 1
   // IDs restart on reload. A handle from an old scene cannot follow a new object by accident.
   const members = new WeakMap<Entity, { id: number; model: boolean }>()
@@ -370,6 +376,16 @@ export function createScene(setup: (scene: Scene) => void, saved: string, walker
     box: (o = {}) => spawn(1, o, '#e4d6bc', 0, 0.39),
     sphere: (o = {}) => spawn(2, o, '#c57847', 0.83, 0.25),
     ground: (o = {}) => spawn(3, o, '#999187', 0, 0.72),
+    character({ position = origin } = {}) {
+      if (!authoring) throw new Error('Call scene.character once during scene setup')
+      if (walker) throw new Error('Only one character per scene is supported')
+      if (manualCamera) throw new Error('scene.character controls the camera. Remove scene.camera')
+      if (!Array.isArray(position) || position.length !== 3 ||
+          !fitsFloat(position[0]) || !fitsFloat(position[1]) || !fitsFloat(position[2])) {
+        throw new RangeError('Character position must have three finite coordinates that fit in Float32')
+      }
+      walker = [position[0], position[1], position[2]]
+    },
     model(path = 'assets/sample.glb', options = {}) {
       if (!path.startsWith('assets/') || path.split('/').includes('..') || path.includes('\\')) {
         throw new Error('Model paths must be relative to the project and start with assets/')
@@ -401,18 +417,24 @@ export function createScene(setup: (scene: Scene) => void, saved: string, walker
       write(4, 0, direction, one, 0, one, 0, 1, intensity)
     },
     camera({ position, target = origin, fov = 45 }) {
+      if (walker) throw new Error('scene.character controls the camera. Remove scene.camera')
       if (fov < 5 || fov > 120) throw new RangeError('fov must be between 5 and 120 degrees')
       if (position.every((value, i) => value === target[i])) {
         throw new RangeError('camera position and target must be distinct')
       }
       write(6, 0, position, target, 0, one, 0, 1, fov)
+      manualCamera = true
     },
     onUpdate(fn) { updates.push(fn) },
   }
 
   write(0, 0)
   setup(scene)
+  authoring = false
   if (walker) {
+    // Wait for setup to finish so a floor authored after the player also
+    // suppresses the default. Never stack two ground planes.
+    if (nextId === 1) scene.ground({ position: walker, body: 'fixed' })
     write(14, 0, walker, origin, 0, origin, 0, 0)
     needsMove = moveClaimed = true
   }

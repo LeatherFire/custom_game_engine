@@ -7,11 +7,11 @@ Hazır, belirtilen işin mevcut sınırlar içinde yapılabildiğini gösterir. 
 | Kullanım | Hazır | Kısmi | Eksik | Toplam | Sınır |
 |---|---:|---:|---:|---:|---|
 | Ürün görüntüleyici | 5 | 2 | 1 | 8 | Otomobilde bir parçayı seçip boyayabiliyoruz. Adıyla parça bulma ve otomatik kadraj henüz yok. |
-| Oynanabilir karakter | 4 | 5 | 0 | 9 | Çam Geçidi’nde karakter yürüyor, engelde duruyor ve kamera onu izliyor. Koşma, adım sesi ve tüm modellere uygulanabilen bir hareket sistemi eksik. |
+| Oynanabilir karakter | 6 | 3 | 0 | 9 | scene.character() sahneye tek bir yerleşik karakter ve takip kamerası ekler. Sabit engeller için fizik gövdesi gerekir. Koşma, adım sesi ve özel iskeletlerde otomatik klip seçimi eksik. |
 | Doğa gezintisi | 6 | 2 | 2 | 10 | Su, rüzgâr ve sis birlikte çalışıyor. Serbest yürüyüş ve aynı sahnede gölle nehri birleştirme eksik. |
-| Özellik kataloğu | 26 | 14 | 18 | 58 | Yedi başlıkta üç senaryonun adımları ve ek özellikler var. Her satır bir kez sayılıyor. |
+| Özellik kataloğu | 28 | 12 | 18 | 58 | Yedi başlıkta üç senaryonun adımları ve ek özellikler var. Her satır bir kez sayılıyor. |
 
-Katalog ilk üç satırı içerir. Toplamlar yol haritası işi veya tüm Three.js özelliklerinin tamamlanma oranı değildir. 36 kod örneği ayrı ayrı tip kontrolünden ve ilk TS komut paketinin üretiminden geçti. Örnekler yalnızca ilgili çağrıyı gösterir. Her biri tam sahne çizimi anlamına gelmez.
+Katalog ilk üç satırı içerir. Toplamlar yol haritası işi veya tüm Three.js özelliklerinin tamamlanma oranı değildir. 38 kod örneği ayrı ayrı tip kontrolünden ve ilk TS komut paketinin üretiminden geçti. Örnekler yalnızca ilgili çağrıyı gösterir. Her biri tam sahne çizimi anlamına gelmez.
 
 ## Luma’da aynı kameradan iki görüntü
 
@@ -27,6 +27,8 @@ Apple M3 Pro, 1920 × 1080, 32. kare. Ortalama mutlak RGB kanal farkı ve en bü
 | Küp ve küre | [Metal](main-metal.png) | [WebGPU](main-web.png) | 0,01953881 | 5 | 0 |
 
 [İlk tur](frames.tsv) · [İkinci tur](frames-repeat.tsv) · [Aynı platformda iki tur arasındaki fark](repeat.tsv) · [Derleme özetleri](build.txt) · [Three.js parça seçimi ve renk deneyi](product.json) · [Luma ile iki otomobilde seçim ve boya](../picking/README.md)
+
+[Çam Geçidi oyun kodu](../../game/walk.ts) · [Karakter ve kamera ölçümleri](../character/README.md) · [Tarayıcıda klavye ve fare](../character/input.json) · [Yürüyüş](../character/motion.tsv) · [Sütun çevresinde takip kamerası](../character/orbit.tsv)
 
 Car Concept · Eric Chadwick, © 2024 Darmstadt Graphics Group GmbH. Luma boya, malzeme ve UV düzenini uyarladı, dokuları yeniden paketledi ve logoları kaldırdı. [Kaynak ve değişiklikler](../../assets/car/LICENSE.md) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) · [Diğer varlıklar](../../assets/LICENSE.md)
 
@@ -271,20 +273,17 @@ scene.onUpdate(({ input, dt }) => {
 })
 ```
 
-#### U01/K08 · Hareketli karakteri kamerayla izlemek — Kısmi
+#### U01/K08 · Yerleşik karakteri takip kamerasıyla izlemek — Hazır
 
-- [Mac](../../src/follow.rs) — Çam Geçidi’nde kamera sütun yaklaşınca mesafeyi kısaltıyor. Takip yerleşik karaktere bağlı.
-- [Web](../../output/character/input.json) — Yürüyüş, dönüş, duruş ve fareyle bakış tarayıcıda sınandı.
+- [Mac](../../output/character/orbit.mp4) — Çam Geçidi’nde sütun görüşe girerken kamera karaktere yaklaşıyor. Sütunu geçince eski mesafesine yumuşakça dönüyor.
+- [Web](../../output/character/orbit.tsv) — Sütun çevresindeki dönüşte WebGPU ve Metal görüntüleri 13 kare çiftinde karşılaştırıldı.
 - [Three.js](https://threejs.org/docs/pages/Object3D.html) — Kamera Object3D.lookAt ile hedefe yönelir. Takip mesafesini oyun hesaplar.
-- Önerilen deney — Karakter dar bir köşeyi dönerken kamera ile arasına duvar girsin. Karakter kadrajda kalmalı.
+- Önerilen deney — Sol okla kamerayı sütunun arkasından geçir. Kamera sütuna girmeden yaklaşmalı ve engeli geçince eski mesafesine dönmeli.
 
 ```ts
-const bird = scene.model('assets/animation/crane.glb')
-scene.onUpdate(({ time }) => {
-  const x = Math.sin(time)
-  bird.set({ position: [x, 1, 0] })
-  scene.camera({ position: [x, 2, 5], target: [x, 1, 0] })
-})
+scene.ground({ body: 'fixed' })
+scene.box({ position: [2.5, 1.75, -1.25], size: [0.5, 3.5, 0.5], body: 'fixed' })
+scene.character()
 ```
 
 #### U01/F13 · Perspektif kamera ve görüş açısı — Hazır
@@ -520,12 +519,18 @@ scene.box({ position: [0, 1, 2], size: [4, 2, 1], body: 'fixed' })
 scene.sphere({ position: [0, 3, 0], body: 'dynamic' })
 ```
 
-#### U01/K04 · Karakteri duvarda durdurmak — Kısmi
+#### U01/K04 · Yerleşik karakteri duvarda durdurmak — Hazır
 
-- [Mac](../../output/character/README.md) — Yerleşik kapsül kaidede duruyor ve duvar boyunca kayıyor. Doğrudan oyun arayüzüne açılması bekleniyor.
-- [Web](../../output/character/motion.tsv) — Çam Geçidi’nde aynı tuş kaydının 15 görüntüsü Metal ile karşılaştırıldı.
+- [Mac](../../output/character/README.md) — Çam Geçidi’nde karakter sabit kaidede duruyor ve kenarı boyunca kayıyor. Merkezde ve 100 km ötede temas payı 2 mm ölçüldü.
+- [Web](../../output/character/motion.tsv) — Aynı yürüyüş kaydında basamakları çıkma, kaidede durma ve yanından geçme için 15 kare çifti karşılaştırıldı.
 - [Three.js](https://threejs.org/docs/pages/Octree.html) — Octree ve Capsule eklentileri teması bulur. Hareketi oyun düzeltir.
 - Önerilen deney — Duvara önce dik, sonra çapraz yürü. Karakter duvarı geçmeden durmalı ve yan yönde kayabilmeli.
+
+```ts
+scene.ground({ body: 'fixed' })
+scene.box({ position: [0, 1, -3], size: [4, 2, 0.5], body: 'fixed' })
+scene.character({ position: [0, 0, 0] })
+```
 
 #### U01/K05 · İskeletli glTF klibini oynatmak — Hazır
 
@@ -552,10 +557,15 @@ lead.play('Glide', { fade: 0.35 })
 
 #### U01/K07 · Hıza göre otomatik klip seçmek — Kısmi
 
-- [Mac](../../src/skin/playback.rs) — Geçit karakteri gerçek hızına göre yürüyüş ve duruşu karıştırıyor. Genel durum makinesi N03 kapsamında.
+- [Mac](../../src/skin/playback.rs) — Yerleşik karakter gerçek hızına göre yürüyüş ve duruş kliplerini karıştırıyor. Özel iskeletlerde bu geçişi oyun kodu yönetiyor.
 - [Web](../../output/character/motion.tsv) — Kaidede duruş ve ardından yeniden yürüyüş iki platformda aynı kayıtla sınandı.
 - [Three.js](https://threejs.org/docs/pages/AnimationMixer.html) — AnimationMixer klipleri yönetir. Durum koşullarını oyun kurar.
 - Önerilen deney — İleri tuşu basılıyken duvara dayan. Gerçek hız sıfırlandığında duruşa geç, engel kalkınca yürümeye dön.
+
+```ts
+scene.ground({ body: 'fixed' })
+scene.character()
+```
 
 #### U01/F26 · Yüz ifadeleri için şekil anahtarları — Eksik
 

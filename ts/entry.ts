@@ -28,5 +28,5 @@ const scenes = [
 export default function start(saved: string, slot = 0) {
   const setup = scenes[slot]
   if (!setup) throw new Error('Invalid scene')
-  return createScene(setup, saved, setup === walk ? [60_000, 0, -80_000] : undefined)
+  return createScene(setup, saved)
 }

@@ -6,7 +6,7 @@ Luma bir çalışma adı. Rust ve wgpu ile yazılan motor, aynı TypeScript oyun
 
 ## Kaldığımız yerden devam
 
-[Native sahne paneli](#luma-editor), [Orman Gölü](#orman-gölü), [Orman Nehri](#orman-nehri), [Ege Koyu](#ege-koyu) ve [Açık Okyanus](#açık-okyanus) hazır. [Dört su sahnesini karşılaştır](output/water/index.html) veya [ölçümleri incele](output/water/README.md). [Dağ Vadisi](#dağ-vadisi) ve [kıyı yerleşimi](output/contact/README.md) hazır. [Sabit model LOD’u](output/static-lod/README.md) ilk iki modelde ölçüldü. [Bölgesel yükleme](output/streaming/README.md) vadide çalışıyor. [100 km’de kamera hareketi](output/distance/README.md) ölçüldü. [Rapier ve Jolt ölçümleri](output/physics/index.html) hazır. [Fizik Atölyesi](#fizik-atölyesi) ile sert temaslı Rapier 3D kullanılabilir. [Turna Göleti](#turna-göleti) glTF iskelet animasyonunu, klip geçişlerini ve [konuma bağlı sesi](output/sound/README.md) gösteriyor. [Sahne değişimi ve sesin devamı](output/sound/lifecycle/README.md) iki platformda sınandı. [Luma ve Three.js karşılaştırmasında](output/capabilities/index.html) üç kullanım örneği ve [58 özelliğin kanıtları](output/capabilities/README.md) var. [Giriş Deneyi](#giriş-deneyi) ile fare ve klavye ortak TypeScript üzerinden çalışıyor. [Otomobilde parça seçimi ve boya](#otomobilde-parça-seçimi-ve-boya) hazır. [Çam Geçidi](#çam-geçidi) ile yürüyüşü ve takip kamerasını deneyebilirsiniz. [U04 oyun API’si](roadmap/PARITY.md) seçim bekliyor. Tarayıcı oyun hedefi olarak kalacak. UE5 ve M1 doğrulamalarını daha sonra ele alacağız.
+[Native sahne paneli](#luma-editor), [Orman Gölü](#orman-gölü), [Orman Nehri](#orman-nehri), [Ege Koyu](#ege-koyu) ve [Açık Okyanus](#açık-okyanus) hazır. [Dört su sahnesini karşılaştır](output/water/index.html) veya [ölçümleri incele](output/water/README.md). [Dağ Vadisi](#dağ-vadisi) ve [kıyı yerleşimi](output/contact/README.md) hazır. [Sabit model LOD’u](output/static-lod/README.md) ilk iki modelde ölçüldü. [Bölgesel yükleme](output/streaming/README.md) vadide çalışıyor. [100 km’de kamera hareketi](output/distance/README.md) ölçüldü. [Rapier ve Jolt ölçümleri](output/physics/index.html) hazır. [Fizik Atölyesi](#fizik-atölyesi) ile sert temaslı Rapier 3D kullanılabilir. [Turna Göleti](#turna-göleti) glTF iskelet animasyonunu, klip geçişlerini ve [konuma bağlı sesi](output/sound/README.md) gösteriyor. [Sahne değişimi ve sesin devamı](output/sound/lifecycle/README.md) iki platformda sınandı. [Luma ve Three.js karşılaştırmasında](output/capabilities/index.html) üç kullanım örneği ve [58 özelliğin kanıtları](output/capabilities/README.md) var. [Giriş Deneyi](#giriş-deneyi) ile fare ve klavye ortak TypeScript üzerinden çalışıyor. [Otomobilde parça seçimi ve boya](#otomobilde-parça-seçimi-ve-boya) hazır. [Çam Geçidi](#çam-geçidi) ile yürüyüşü ve takip kamerasını deneyebilirsiniz. [U04](roadmap/PARITY.md) ile tek çağrıda karakter ve takip kamerası kullanılabilir. Tarayıcı oyun hedefi olarak kalacak. UE5 ve M1 doğrulamalarını daha sonra ele alacağız.
 
 [İş ağacını](roadmap/index.html) yerel klasörde tarayıcıyla açın. Her işin kabul koşuluna, ön koşullarına ve varsa kanıtlarına gidebilirsiniz. **Yeni sohbette devam** düğmesi, o anki sıraya göre bir metin hazırlar. Aynı klasörde `npm run roadmap:next` de çalışır. GitHub üzerinden [yazılı planı](ROADMAP.md) okuyabilirsiniz.
 
@@ -97,6 +97,14 @@ scene.onUpdate(() => {
 ## Çam Geçidi
 
 **Boşluk** ile açın. **WASD** ile yürüyün. Görüntüyü sürükleyerek veya sağ ve sol ok tuşlarıyla yön değiştirin. Tekerlekle takip mesafesini ayarlayın. **W** ile merdivenden çıkıp kaideye kadar ilerleyin. Yürüyüşün durduğunu görünce W’yi bırakmadan **D** ekleyin. Karakter kenar boyunca kayar. **Shift+W**, **Shift+A** ve **Shift+D** görüntüleyici kısayollarını korur.
+
+Yeni bir oyun sahnesinde aşağıdaki çağrı yürüyüş ve takip kamerasını açar. Konum ayakların bastığı noktadır. `scene.character()` aynı örneği orijinde başlatır.
+
+```ts
+scene.character({ position: [0, 0, 0] })
+```
+
+Sahneye başka geometri koymazsanız sabit bir zemin gelir. Kendi sahnenizde `scene.ground({ body: 'fixed' })` ekleyin. Kutu ve küre engellerde de `body: 'fixed'` kullanın. Karakteri kurulumda bir kez ekleyin. Bu kamera etkin olduğu için aynı sahnede ayrıca `scene.camera(...)` çağırmayın.
 
 Mac’te `cargo run --release -- --scene walk` veya Luma Editor içindeki **Çam Geçidi** kartı da aynı örneği açar. Tarayıcıda `npm run web` ardından [yürüyüş sahnesini](http://127.0.0.1:5173/?scene=walk) açın. [Hareket ve kamera testleri](output/character/README.md)
 

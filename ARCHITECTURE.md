@@ -455,7 +455,7 @@ Kadraj dışı yansımaları mevcut wgpu çizim hattına ekledik. [Küp haritas�
 
 ### U04 · Kinematik karakter ve takip kamerası
 
-[Çam Geçidi](game/walk.ts) sahnesi dünyayı normal oyun komutlarıyla kurar. Başlangıç noktası [örnek başlatıcıda](ts/entry.ts) tutulur. Her sahnede en çok bir yerel oyuncu bulunabilir. Bir komut hareket girişini de sahiplenir. Yön aynı kaldıkça boş kare paketi yeterlidir. Kamera girdisi U02 yolunu kullanır.
+[Çam Geçidi](game/walk.ts) sahnesi dünyayı normal oyun komutlarıyla kurar. [A1 çağrısı](ts/engine.ts) `scene.character({ position })` kurulum sırasında ayak konumunun kopyasını alır. Kurulum bitince hiçbir geometri eklenmemişse oyuncu için sabit bir zemin ekler. Hazır sahnelerde fizik gövdeleri açıkça tanımlanır. İkinci karakter, elle kamera ile birlikte kullanım, geçersiz koordinatlar ve güncelleme sırasında karakter eklemek hata verir. Her sahnede en çok bir yerel oyuncu bulunabilir. Bir komut hareket girişini de sahiplenir. Yön aynı kaldıkça boş kare paketi yeterlidir. Kamera girdisi U02 yolunu kullanır.
 
 1. [Kamera](src/follow.rs) sürükleme, tekerlek ve ok tuşlarını filtreler. W, yatay düzlemde görünen yöne gider. Karakterin döndüğü yönü tekrar kameraya uygulamak yanal yürüyüşü daireye çevirirdi.
 2. [Kapsül](src/physics/character.rs) R02 ile aynı 120 Hz saatini ve f64 koordinat sistemini kullanır. Sabit gövdeler uyusa da karakter sorguları sürer. İstek hızlanma ve fren sınırlarından geçer. Temaslar çözüldükten sonra alınan yatay mesafe, hız, ayak noktası, yön ve zemin bilgisi `CharacterPose` içinde birleştirilir. [U08 için dinamik gövde](roadmap/PHYSICS.md) bu veriyi üretirse geri kalan yol korunabilir.
