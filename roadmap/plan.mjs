@@ -109,10 +109,10 @@ export const groups = [
   ] },
   { id: 'PHYS', scope: 'future', title: 'Fizik', items: [
     {
-      ...next('R01', 'Fizik altyapısı seçimi', 'Kendi çözücümüzü, Rapier 3D ve Jolt seçeneklerini roadmap/PHYSICS.md üzerinden karşılaştır. B önerisini sun ve kullanıcının kararını bekle. TypeScript oyun API’si ayrı bir karar.', ['B03'], 'decision'),
-      files: ['roadmap/PHYSICS.md'],
+      ...next('R01', 'Fizik altyapısı seçimi', 'M3 Pro’da Rapier ve Jolt karşılaştırıldı. Kullanıcının son isteğiyle seçim yeniden açık. Rapier sert temas ayarını öner, uygulamadan önce motor seçimini bekle. TS için nesne oluştururken body seçeneği onaylandı.', ['B03'], 'decision'),
+      files: ['roadmap/PHYSICS.md', 'output/physics/README.md', 'output/physics/index.html', 'output/physics/quality.tsv', 'output/physics/timing.tsv', 'benchmarks/physics/src/main.rs'],
     },
-    idea('R02', 'Çarpışma ve sabit zaman adımı', 'Aynı düşme ve çarpışma örneğini farklı yenileme hızlarında sınayarak oyun koduna bağla.', ['R01']),
+    idea('R02', 'Çarpışma ve sabit zaman adımı', 'Onaylı body seçeneğiyle kutu, küre ve zemini oyun koduna bağla. Sabit adım, 100 km, kamera geçişi, sahne kapanışı, Metal ve WebGPU karşılaştırmasını doğrula.', ['R01']),
   ] },
   { id: 'ANIM', scope: 'future', title: 'Animasyon', items: [
     idea('N01', 'glTF iskeleti ve klipler', 'Bir animasyonlu modelin eklem hareketlerini, sınırlarını ve gölgelerini oynat.'),

@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="tr">
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Luma · Fizik karşılaştırması</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--r:#7be2c6;--j:#ffbb82;--line:#334148;--soft:#a4b8c1}
+body{margin:0;background:#101619;color:#edf3f5;font:15px/1.5 -apple-system,system-ui,sans-serif}
+main{max-width:1080px;margin:auto;padding:clamp(18px,4vw,42px)}
+header,footer,nav{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+header{border-bottom:1px solid var(--line);padding-bottom:14px;color:var(--soft);font-size:13px}
+b{color:var(--r);letter-spacing:.12em}
+h1{font-size:clamp(30px,4vw,43px);font-weight:600;letter-spacing:-.045em;line-height:1.08;margin:24px 0 9px}
+p{margin:0;color:var(--soft)}nav{margin:23px 0 4px}
+select{max-width:100%;font:inherit;color:#eef4f5;cursor:pointer;background:#1c272c;border:1px solid #43525b;border-radius:7px;padding:7px 12px}
+label{display:flex;align-items:center;gap:8px;color:var(--soft)}a{color:var(--r);text-underline-offset:3px}
+section{display:grid;grid-template-columns:1fr 1fr 1fr;align-items:start;gap:14px 26px;padding:18px 0}
+.r{--ink:var(--r)}.j{--ink:var(--j)}strong{color:var(--ink);font-size:21px;letter-spacing:-.02em}
+section select{width:100%;margin:6px 0}small{display:block;font-size:13px;color:var(--soft)}
+#rows section{border-top:1px solid var(--line);padding:12px 0;align-items:center}
+.bar{height:6px;background:#25333a;margin-top:5px;border-radius:3px}
+.bar i{background:var(--ink);display:block;height:100%;border-radius:3px}
+.val{font:500 17px/1.35 ui-monospace,monospace;color:var(--ink);font-variant-numeric:tabular-nums}
+h2{font-size:15px;font-weight:550;margin:0}footer{font-size:13px;border-top:1px solid var(--line);padding-top:16px;margin-top:6px;color:var(--soft)}
+#note{margin:18px 0;color:#d1dde2}
+@media(max-width:670px){section{grid-template-columns:1fr 1fr;gap:10px 14px}section>div:first-child{grid-column:1/-1}.key{display:none}nav{justify-content:flex-start;gap:9px}section select{max-width:100%;padding:7px 4px;font-size:13px}strong{font-size:19px}label{width:100%;justify-content:space-between}select{font-size:14px;max-width:74%}.val{font-size:14px}.bar{height:5px}header{gap:5px}header span{font-size:12px}}
+</style>
+<main>
+<header><b>LUMA &nbsp;/&nbsp; R01</b><span>Apple M3 Pro &nbsp; · &nbsp; Tek iş parçacığı &nbsp; · &nbsp; 120 Hz fizik</span></header>
+<h1>Rapier ve Jolt</h1>
+<p>Düşüş ve yığılma deneyleri &nbsp;·&nbsp; 15 Aralık 2026</p>
+<nav>
+<label>Deney <select id="scene"><option value="512">64 kule · 512 kutu</option><option value="8">Tek kule · 8 kutu</option><option value="2">Düşüş · Kutu ve küre</option></select></label>
+<label>Merkeze uzaklık <select id="distance"><option value="100000">100 km</option><option value="0">0 km</option></select></label>
+</nav>
+<section>
+<div class="key"><h2>Çözücü ayarları</h2><small>Her sütun ayrı seçilir.</small></div>
+<div class="r"><strong>Rapier 3D</strong><select id="rapier" aria-label="Rapier ayarı"><option value="base">Temel</option><option value="tight" selected>Sert temas</option><option value="extra">Sert temas ×2</option></select><small id="ra"></small></div>
+<div class="j"><strong>Jolt Physics</strong><select id="jolt" aria-label="Jolt ayarı"><option value="base">Temel</option><option value="tight">1 mm tolerans</option><option value="extra" selected>1 mm ×2</option></select><small id="ja"></small></div>
+</section>
+<div id="rows" aria-live="polite"></div>
+<p id="note"></p>
+<footer><span>Çubukların ölçeği her satırda ayrı. Kısa çubuk daha düşük değer gösterir.</span><span><a href="README.md">Yöntem</a> &nbsp; <a href="quality.tsv">Konumlar</a> &nbsp; <a href="timing.tsv">Süreler</a></span></footer>
+</main>
+<script src="results.js"></script>
+<script>
+const byId=id=>document.getElementById(id)
+function update(){
+  const n=+byId('scene').value, d=+byId('distance').value
+  const pair=['Rapier','Jolt'].map(engine=>results.find(r=>r.n===n&&r.d===d&&r.engine===engine&&r.mode===byId(engine.toLowerCase()).value))
+  const [r,j]=pair
+  byId('ra').textContent=(r.mode==='base'?'30 / 60':'120 / 240')+' Hz temas frekansı · '+(r.mode==='extra'?8:4)+' yineleme'
+  byId('ja').textContent=(j.mode==='base'?20:1)+' mm tolerans · '+(j.mode==='extra'?'20 + 4':'10 + 2')+' yineleme'
+  const rows=byId('rows')
+  rows.replaceChildren()
+  function add(title,hint,fn,unit='mm'){
+    const values=pair.map(fn), max=Math.max(...values)
+    const line=document.createElement('section')
+    line.innerHTML='<div><h2>'+title+'</h2><small>'+hint+'</small></div>'
+    for(const [i,v] of values.entries()){
+      const cell=document.createElement('div')
+      cell.className=i?'j':'r'
+      const text=v>0&&v<.000001?'&lt;0,000001':v.toLocaleString('tr-TR',{maximumFractionDigits:v<.01?6:3})
+      cell.innerHTML='<div class="val">'+text+' '+unit+'</div><div class="bar"><i style="width:'+(max?v/max*100:0)+'%"></i></div>'
+      line.append(cell)
+    }
+    rows.append(line)
+  }
+  add('Yükseklik hatası','İdeal merkeze göre en büyük sapma',x=>x.vertical)
+  add('Yana kayma','Başlangıca göre en büyük yatay fark',x=>x.lateral)
+  if(d) add('100 km’nin etkisi','Merkezdeki aynı hareketten en büyük fark',x=>x.delta)
+  add('Son saniyede hareket','Son konuma göre en büyük fark',x=>x.late)
+  add('Hâlâ aktif','10 saniye sonunda',x=>n-x.sleep,'/ '+n)
+  if(n===512) {
+    add('Aktif adım süresi','Uyku kapalı · 4 saniyelik tur',x=>x.awake.mean/1e6,'ms')
+    add('Aktif adım p95','Adımların %95’i bu süreyi aşmadı',x=>x.awake.p95/1e6,'ms')
+  }
+  add('Ortalama adım süresi','Uyku açık · 10 saniyelik tur',x=>x.normal.mean/1e6,'ms')
+  byId('note').textContent='Konumlar uyku açıkken ölçüldü. Süreler altı turun ortanca değerleridir. ×2, her motorun kendi çözüm yinelemelerini iki katına çıkarır.'
+}
+document.querySelectorAll('select').forEach(el=>el.addEventListener('change',update))
+update()
+</script>
+</html>

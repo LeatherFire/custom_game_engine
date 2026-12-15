@@ -12,7 +12,7 @@ Sayılar kayıtlı sonuçları gösterir. İş yükleri farklıdır. Kapsam büy
 
 ## Sıradaki iş
 
-Onay bekliyor · R01 · Fizik altyapısı seçimi. Kendi çözücümüzü, Rapier 3D ve Jolt seçeneklerini roadmap/PHYSICS.md üzerinden karşılaştır. B önerisini sun ve kullanıcının kararını bekle. TypeScript oyun API’si ayrı bir karar.
+Onay bekliyor · R01 · Fizik altyapısı seçimi. M3 Pro’da Rapier ve Jolt karşılaştırıldı. Kullanıcının son isteğiyle seçim yeniden açık. Rapier sert temas ayarını öner, uygulamadan önce motor seçimini bekle. TS için nesne oluştururken body seçeneği onaylandı.
 
 [R01 · Fizik altyapısı seçimi](roadmap/PHYSICS.md)
 
@@ -30,7 +30,7 @@ Onay bekliyor · R01 · Fizik altyapısı seçimi. Kendi çözücümüzü, Rapie
 
 ## Yeni sohbette devam
 
-> Luma projesinde devam edelim. AGENTS.md ve ROADMAP.md dosyalarını oku, git durumunu ve npm run roadmap:next çıktısını kontrol et. Eski bir devam metniyle güncel kayıt çelişirse güncel sırayı izle. Onay bekliyor · R01 · Fizik altyapısı seçimi. Kendi çözücümüzü, Rapier 3D ve Jolt seçeneklerini roadmap/PHYSICS.md üzerinden karşılaştır. B önerisini sun ve kullanıcının kararını bekle. TypeScript oyun API’si ayrı bir karar. Kullanıcı D03 (Eşleşen UE5 referans karesi) ve D06 (M1 MacBook temel ölçümü) işlerini erteledi. Yeni kanıt veya yönlendirme gelene kadar bu işleri açık tut ve sıradaki işe devam et. Kaliteyi koru. Kapsam, mimari, ana kütüphane, TS API, GI veya gölge tekniği değişirse önce seçenek sun ve onayımı bekle. Test sonuçlarını ve sıradaki adımı yol haritasına işle.
+> Luma projesinde devam edelim. AGENTS.md ve ROADMAP.md dosyalarını oku, git durumunu ve npm run roadmap:next çıktısını kontrol et. Eski bir devam metniyle güncel kayıt çelişirse güncel sırayı izle. Onay bekliyor · R01 · Fizik altyapısı seçimi. M3 Pro’da Rapier ve Jolt karşılaştırıldı. Kullanıcının son isteğiyle seçim yeniden açık. Rapier sert temas ayarını öner, uygulamadan önce motor seçimini bekle. TS için nesne oluştururken body seçeneği onaylandı. Kullanıcı D03 (Eşleşen UE5 referans karesi) ve D06 (M1 MacBook temel ölçümü) işlerini erteledi. Yeni kanıt veya yönlendirme gelene kadar bu işleri açık tut ve sıradaki işe devam et. Kaliteyi koru. Kapsam, mimari, ana kütüphane, TS API, GI veya gölge tekniği değişirse önce seçenek sun ve onayımı bekle. Test sonuçlarını ve sıradaki adımı yol haritasına işle.
 
 Aynı proje klasörünü aç. Bu dosya [plan.mjs](roadmap/plan.mjs) üzerinden üretilir. Düzenlemelerden sonra `npm run roadmap` ve `npm run check` çalıştır.
 
@@ -174,8 +174,8 @@ MVP sonrası oklar görüşme sırasını gösterir. Teknik bağımlılıklar il
 
 ### Fizik · 0/2
 
-- [ ] **R01 Fizik altyapısı seçimi** · Onay bekliyor · Kendi çözücümüzü, Rapier 3D ve Jolt seçeneklerini roadmap/PHYSICS.md üzerinden karşılaştır. B önerisini sun ve kullanıcının kararını bekle. TypeScript oyun API’si ayrı bir karar. Ön koşullar B03. [PHYSICS.md](roadmap/PHYSICS.md)
-- [ ] **R02 Çarpışma ve sabit zaman adımı** · Öneri · Aynı düşme ve çarpışma örneğini farklı yenileme hızlarında sınayarak oyun koduna bağla. Ön koşullar R01.
+- [ ] **R01 Fizik altyapısı seçimi** · Onay bekliyor · M3 Pro’da Rapier ve Jolt karşılaştırıldı. Kullanıcının son isteğiyle seçim yeniden açık. Rapier sert temas ayarını öner, uygulamadan önce motor seçimini bekle. TS için nesne oluştururken body seçeneği onaylandı. Ön koşullar B03. [PHYSICS.md](roadmap/PHYSICS.md) · [README.md](output/physics/README.md) · [index.html](output/physics/index.html) · [quality.tsv](output/physics/quality.tsv) · [timing.tsv](output/physics/timing.tsv) · [main.rs](benchmarks/physics/src/main.rs)
+- [ ] **R02 Çarpışma ve sabit zaman adımı** · Öneri · Onaylı body seçeneğiyle kutu, küre ve zemini oyun koduna bağla. Sabit adım, 100 km, kamera geçişi, sahne kapanışı, Metal ve WebGPU karşılaştırmasını doğrula. Ön koşullar R01.
 
 ### Animasyon · 0/2
 

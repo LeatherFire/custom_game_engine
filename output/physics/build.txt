@@ -1,0 +1,27 @@
+2026-12-15
+Apple M3 Pro
+ProductName:		macOS
+ProductVersion:		26.6
+BuildVersion:		25G5065a
+arm64
+rustc 1.93.1 (01f6ddf75 2026-02-11)
+Apple clang version 21.0.0 (clang-2100.4.1.1)
+cmake version 3.31.6
+Ninja 1.11.1.git.kitware.jobserver-1
+Jolt 5.7.0 cf16769bb0ede9c45d57d06068ff0689e9702f5c
+rapier3d-f64 0.36.1 enhanced-determinism
+4a6b3fed152fd0fa3d9a855f0e8ed06e74ecd5fa1021ae2e1fc3249c30d769bd  .tools/r01/jolt.tar.gz
+aae911512a90bbb2b0fc6718c727e69ffeebedf359fa16b455f3c4d1895c4b23  .tools/r01/target/release/luma-physics-trial
+a29c17d15c7878bede437f0e727b24a5d2e17879fa7170e2879360e820aefa1a  .tools/r01/cmake/lib/libJolt.a
+4f889d2775cfcbeff115f763c8c78c8c61f1de4783e2eaf71e601dd3b4f3c223  .tools/r01/cmake/lib/libtrial.a
+03634aa6721b7902d71d83bf7058b708d02d0cda5886e44002a2a5293ae2d177  benchmarks/physics/jolt.cpp
+3db0107355a2f4b0c67f8be77b9348c2fab179d1ce1d8613979cab6dc6662ecc  benchmarks/physics/Cargo.lock
+b6d3b5ef6843dc21ec380e1dcf92f1544f567c95a72b155608ebacdfeb59de22  benchmarks/physics/Cargo.toml
+aa8886f44ff7c497168cf7d86bcc5dd35692fd6b44866d5c558e7ebad95afb5d  benchmarks/physics/CMakeLists.txt
+f21408fb00146372aff933dd7b91bdb5e70be0e5b1d9423c52851ddb58bfab17  benchmarks/physics/build.rs
+3cb7b5ab350d2e58653f424fb40736f71b172ea8b24d4c8b8acbeb4252919de4  benchmarks/physics/build.sh
+4a2a089956febb72775bb4e5f473203c13f4e6b94e735cb3e7401ec4ea4b58c2  benchmarks/physics/src/backends.rs
+820a46c96ce74f9f4c697be88ed228bab6616dde6db48f3da3d3694c1c817806  benchmarks/physics/src/main.rs
+10eccd9270b1eedeaa7e2d361671d4107766c366fe786894812b9b20b70fecda  output/physics/motion.tsv
+6bbc5fe9c61faccf786a8fe526bab23205527fba9f849d640539e0e4bef6f6af  output/physics/quality.tsv
+7774f4f879552686e8619948a64fad43f89dd005c0842789c49af6b20702aec7  output/physics/timing.tsv

@@ -1,6 +1,6 @@
 # R01 · Fizik altyapısı seçimi
 
-**Karar bekleniyor.** Amaç bir kutunun veya kürenin yere düşmesi, çarpması ve durması. Aynı deneyi merkezde ve 100 km ötede, farklı ekran yenileme hızlarında tekrarlamak istiyoruz. Henüz bağımlılık eklenmedi.
+**Motor seçimi yeniden açık.** Kullanıcı ilk Rapier onayından sonra Jolt ile aynı Mac’te düşme ve yığılma deneylerini karşılaştırıp ardından seçmek istedi. [Deney](../output/physics/README.md) ve [etkileşimli sonuçlar](../output/physics/index.html) hazır. Oyuncunun, editörün ve web sürümünün bağımlılıkları aynı kaldı.
 
 | Seçenek | Kazanım | Maliyet ve sınır |
 |---|---|---|
@@ -8,6 +8,16 @@
 | **B · Rapier 3D** | [Rapier](https://rapier.rs/) Rust ve WebAssembly desteği sunuyor. Mevcut Rust çekirdeğinde iki hedef için aynı entegrasyonu denemek mümkün. [Apache 2.0 lisansı](https://github.com/dimforge/rapier/blob/master/LICENSE). | Ek bağımlılıklar ve WASM boyutu ölçülmeli. [Derleme seçenekleri](https://rapier.rs/docs/user_guides/rust/getting_started/) arasında tek ve çift hassasiyet ile platform tutarlılığı için tercihler var. |
 | C · Jolt Physics | [Jolt](https://github.com/jrouwe/JoltPhysics) C++ tabanlı ve MIT lisanslı. macOS ARM64 hedefi ile [WebAssembly uyarlaması](https://github.com/jrouwe/JoltPhysics.js) mevcut. | Rust ile C++ arasındaki sınır, iki derleme zinciri ve web için veri aktarımı ayrıca ele alınmalı. |
 
-**Önerim B.** Önce Rust tarafında küçük bir karşılaştırma yapalım. Render için kullanılan hareketli referansın fizik nesnelerine hız vermediğini doğrulayalım. İlk deneyde aynı sabit zaman adımını 30, 60 ve 120 Hz görüntü döngülerinde çalıştıralım. Temas yüksekliği, kayma, en uzun fizik adımı, WASM boyutu ve sahne kapanınca serbest kalan kaynakları kaydedelim. Performans sıralaması veya platformlar arasında bit düzeyinde eşitlik varsaymıyoruz.
+**Önerim B, Rapier 3D’nin sert temas ayarı.** M3 Pro’da 100 km ötede 512 kutu aktifken adım başına yaklaşık 0,40 ms ve uykuya izin verildiğinde 1,00 mm son yükseklik hatası ölçüldü. Jolt’ta 1 mm tolerans ve artırılmış yinelemeyle aynı ölçümler 0,61 ms ve 1,12 mm. İkisi de bu ayarlarla tamamen durdu. Jolt tek kutunun düşüşünde daha az yana kaydı. Temel ayarlardaki süreler çok yakın. Rapier’in mevcut Rust ve WASM hattına uyumu seçimde ayrıca etkili.
 
-R01 seçimi kütüphane değerlendirmesini kapsar. Ürüne eklenecek sürümün lisans ve bildirimlerini bağımlılıklarıyla birlikte kontrol edeceğiz. TypeScript oyun API’si için ayrıca seçenek sunulacak. Sahnedeki her görsel nesneye otomatik fizik eklemek, su etkileşimi ve karakter kontrolü bu ilk kararın dışında.
+**TS API kararı A onaylandı.** Kullanıcı fizik seçimini nesne oluştururken vermek istiyor. Her iki motor seçeneğinde de örnek aynı.
+
+```ts
+scene.ground({ body: 'fixed' })
+scene.box({ position: [-1, 4.5, 0], body: 'dynamic' })
+scene.sphere({ position: [1, 4.5, 0], body: 'dynamic' })
+```
+
+Bu sözleşme henüz üründe çalışmıyor. Kutu ve kürede sabit veya dinamik, zeminde yalnız sabit gövde öngörülüyor. `body` yoksa fizik kapalı kalacak. Su etkileşimi, karakter kontrolü, yeni TS çağrıları ve glTF çarpışma şekilleri ayrı kararlar.
+
+**Sonraki adım R02** · Kullanıcı motoru seçince lisans ve geçişli bildirimleri paketlerle birlikte doğrula. 120 Hz fizik adımını ve 30, 60, 120 Hz oyun döngülerini gerçek sahneye bağla. Fizik konumlarını kameradan bağımsız tut. 100 km’de çizim referansı değişirken duran cisimlere hız gelmediğini, yeniden yüklemede gövdelerin bırakıldığını, WASM boyutunu ve Metal ile WebGPU sonuçlarını ölç. Mevcut karşılaştırma yalnızca yerel CPU deneyidir.

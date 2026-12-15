@@ -1,0 +1,11 @@
+[package]
+name = "luma-physics-trial"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+# The engine itself must not depend on either candidate until R01 is approved.
+[workspace]
+
+[dependencies]
+rapier3d-f64 = { version = "=0.36.1", features = ["enhanced-determinism"] }
