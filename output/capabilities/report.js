@@ -335,12 +335,12 @@ globalThis.lumaParity = {
       "scope": "missing",
       "ts": "",
       "mac": [
-        "Sol tuş ve imleç hareketi sürüklemeyi yönetir. Oyuna tıklanan parça iletilmez.",
-        "src/main.rs"
+        "Oyuna tıklama ve konumu ulaşır. Hangi parçanın orada olduğunu bulma işlemi eksik.",
+        "src/input.rs"
       ],
       "web": [
-        "Sayfa sürükleme farklarını iletir. İşaretçi konumu ve isabet sonucu oyun paketinde yok.",
-        "web/app.js"
+        "Tarayıcı tıklamayı sürüklemeden ayırır. İsabet eden parçayı henüz bildirmez.",
+        "output/input/browser.json"
       ],
       "three": [
         "Raycaster kamera ışınının kestiği nesneleri uzaklığa göre sıralar.",
@@ -370,15 +370,15 @@ globalThis.lumaParity = {
     {
       "id": "K01",
       "title": "Klavyeyle dört yöne hareket etmek",
-      "scope": "limited",
-      "ts": "scene.onUpdate(({ input }) => { scene.state.yon = Math.sign(input.axis) })",
+      "scope": "ready",
+      "ts": "const ball = scene.sphere()\nlet x = 0, z = 0\nscene.onUpdate(({ input, dt }) => {\n  x += input.move.x * dt\n  z += input.move.y * dt\n  ball.set({ position: [x, 0, z] })\n})",
       "mac": [
-        "Oyuna sağ ve sol okların farkı kare süresiyle çarpılarak iletiliyor. W rüzgârı değiştiriyor.",
-        "src/main.rs"
+        "Q sahnesinde küre WASD ile hareket ediyor. Çapraz yönlerin uzunluğu bir. JavaScriptCore deneyi ve Metal kaydı var.",
+        "output/input/README.md"
       ],
       "web": [
-        "Oklar tek eksene bağlanıyor. A ve D farklı sahneler açıyor.",
-        "web/app.js"
+        "Aynı TS kodunda W+D, kısa basışlar ve sahne kısayolları Chrome’da sınandı.",
+        "output/input/browser.json"
       ],
       "three": [
         "FirstPersonControls eklentisi WASD ile kamera hareketi sağlar.",
@@ -563,11 +563,11 @@ globalThis.lumaParity = {
       "scope": "missing",
       "ts": "",
       "mac": [
-        "W rüzgârı değiştirir. Oyun koduna bağımsız ileri ve yan hareket tuşları gelmez.",
-        "src/main.rs"
+        "WASD yönü oyun koduna ulaşır. Göz hizasında yürüyüş ve zemin takibi hazır değil.",
+        "game/input.ts"
       ],
       "web": [
-        "Sürükleme, yakınlaştırma ve tek yön ekseni var. Hazır yürüyüş denetimi yok.",
+        "Fare ve iki eksen var. Hazır birinci şahıs denetimi yok.",
         "ts/engine.ts"
       ],
       "three": [

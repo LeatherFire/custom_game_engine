@@ -2,39 +2,37 @@
 
 15 Aralık 2026 · [Etkileşimli rapor](../output/capabilities/index.html) · [58 satır ve kanıtları](../output/capabilities/README.md) · [Yol haritası](../ROADMAP.md)
 
-Önce **A** ile üç kullanım örneğini inceledik. Ardından **B** ile bu adımları daha geniş bir kataloğa yerleştirdik. Luma’da bir ürünü göstermek ve sinematik doğa sahnesi kurmak mümkün. En çok tekrarlanan engel, oyuncunun yapmak istediği şeyi oyun koduna iletmek.
+Önce **A** ile üç kullanım örneğini inceledik. Ardından **B** ile bu adımları daha geniş bir kataloğa yerleştirdik. Luma’da bir ürünü göstermek ve sinematik doğa sahnesi kurmak mümkün. U02 ile oyun kodu artık hareketi ve tıklamayı okuyabiliyor.
 
-## U02 · Ortak giriş için TypeScript kararı
+## U02 · Ortak giriş tamamlandı
 
-**Yön A → B → C.** Önce ortak giriş, sonra U03 parça seçimi ve U04 karakter hareketi. Oyun arayüzü henüz seçilmedi. [V2 değerlendirmesi](V2.md) grafik ve ajan deneylerini ayrı takip ediyor.
+**A1 onaylandı.** [Giriş Deneyi’nde](../output/input/README.md) Q ile aynı TypeScript sahnesi açılır. `input.move`, `input.pointer`, `input.clicked` ve `input.dragging` mevcut `frame.input` içinde okunur. Sürükleme farkları, yakınlaştırma ve ok ekseni korunur. Her karede tek oyun çağrısı ve tek komut paketi vardır. [Uygulama örneği](../game/input.ts) ve [hareket kaydı](../output/input/controls.mp4) aynı küreyi gösterir. Olay başına yeni bir JS çağrısı eklemeden mevcut giriş yolu genişletildi. Yeni bağımlılık eklenmedi.
 
-| TS seçeneği | Varsayımsal kullanım | Etki |
+**U06 · A2 sonra değerlendirilecek.** Adlandırılmış eylemler yeniden tuş atamayı ve oyun kumandasını kolaylaştırabilir. Örneğin `input.pressed('select')` ancak eylem tanımı, ad denetimi ve platform eşlemesi tasarlandıktan sonra anlamlı olur. Bu kullanım henüz bir öneri. A1 kullanan oyunlar korunacak.
+
+## U03 · Tıklanan parçayı seçmek ve boyamak
+
+**Sıradaki karar.** Girişten artık tıklanan konumu biliyoruz. Orada hangi otomobilin hangi parçası olduğunu bulmak ve yalnız o parçayı boyamak gerekiyor. Yöntemi ve TypeScript çağrılarını proje sahibiyle kararlaştırmadan uygulama.
+
+| Yöntem | Avantaj | Sınır |
 |---|---|---|
-| **A1 · Mevcut kare girdisini genişlet** | `input.move`, `input.pointer`, `input.clicked` | Önerim bu. Her kare tek okuma, mevcut kamera alanları korunur. İki kare arasındaki kısa tıklamayı kaybetmemek gerekir. |
-| A2 · Adlandırılmış eylemler | `input.action('move')`, `input.pressed('select')` | Tuş atama ve oyun kumandası için esnek. Önce eylem tanımı, ad denetimi ve eşleme gerekir. |
+| **1 · Tıklamada CPU ile ışın testi** | Önerim ilk statik otomobil için bu. Mevcut yükleyici parça kimliklerini korur. Tıklama anında kamera ışınıyla en yakın üçgen aranır. Sürekli bir çizim geçişi gerekmez. | CPU’da geometri ve hızlandırma verisi tutmanın bellek maliyetini ölçmek gerekir. Cam, kesikli saydamlık ve hareketli modeller için kurallar gerekir. |
+| 2 · Tıklamada GPU ile parça kimliği | Ekranda görünen yüzeyin kimliğini derinlik ve kaplama kurallarıyla birlikte çizebiliriz. | Ek çizim, sonuç okuma gecikmesi ve iki platformda eşleşme sınanmalı. Cam seçiminin kuralı burada da gerekli. |
 
-İki seçenek de öneridir. Onay gelmeden TS koduna ekleme. Seçim, sürükleme, çapraz hareket, odak kaybı, editör paneli ve eski kısayolları aynı giriş dizisiyle iki platformda denetle.
+TS tarafında tek tıklamada sonuç veren bir seçim çağrısı ile seçim olayına abone olmayı karşılaştır. İkincisi gecikmeli sonuçları kolaylaştırabilir. İki yöntemde de oyun kodu parçanın kimliğini almalı, boyayı yalnız o model örneğinde değiştirebilmeli. Tüm parçaları en baştan ayrı çizme maliyetini, ortak çizim gruplarını koruyup yalnız seçili parçayı ayırmakla karşılaştır.
 
-### İncelenen yönler
+**Kabul deneyi** iki otomobil içerir. Kaput, ön cam ve boşluk ayırt edilmeli. Sürükleme seçim üretmemeli. Kaputu boyayınca ortak boyalı kapı ve ikinci otomobilin kaputu aynı kalmalı. İlk yükleme, bellek ve çizim sayıları değişimden önce ve sonra kaydedilmeli.
 
-Ortak giriş üç kullanıma da yarar. Şu anda [Mac](../src/main.rs) ve [tarayıcı](../web/app.js) W ile rüzgârı değiştiriyor, A ve D ile sahne açıyor. [Oyun koduna](../ts/engine.ts) kamera hareketi, yakınlaştırma ve tek yön ekseni ulaşıyor. Oyunun hangi noktaya tıklandığını veya hangi iki yöne aynı anda gidildiğini öğrenmesi gerekiyor.
-
-| Seçenek | İlk somut sonuç | Neyi ayrı tutuyoruz? |
-|---|---|---|
-| **A · Ortak fare ve klavye girişi** | Aynı TS sahnesinde tıklama ile sürükleme ayrılır. W + D ile çapraz hareket ederken kamera döner. Odağı kaybedince tuş takılı kalmaz. | Nesne seçimi ve karakter çarpışması sonra gelir. Mevcut kamera, panel ve eski sahne kısayolları korunmalı. |
-| B · Ürünün parçalarını seçmek ve boyamak | Otomobilin yalnız kaputu mavi olur. Kapı ve aynı modelin ikinci örneği değişmez. | Tıklama konumu gerekir. Model parçaları birleştirilirken kimliklerini korumanın çizim maliyeti ölçülmeli. |
-| C · Yürüyen karakter | Oyuncu bir duvarda durur, çapraz yürürken duvar boyunca kayar. Merkezde ve 100 km ötede aynı test yapılır. | Mevcut Rapier gövdelerinin yanında karakter hareketi ve kamerayı ele almak gerekir. Otomatik klip seçimi N03 ayrı bir karar. |
-
-A için mevcut giriş yolunu ve kare başına tek komut paketini genişletmeyi öneriyorum. İkinci bir olay sistemi yeni yönlendirme kuralları gerektirir. B için malzeme gruplarına parça bilgisi eklemeyi, her parçayı baştan ayrı çizmekle karşılaştırmak gerekir. C için önce mevcut Rapier altyapısı değerlendirilmeli. Yön seçildikten sonra TypeScript seçeneklerini sun ve uygulamadan önce onay al. U01 oyun kodunu, çizimi veya editörü değiştirmez.
+**Ardından U04** için mevcut Rapier ile duvarda durma, kayma, eğim ve takip kamerasını merkezde ve 100 km’de karşılaştır. [V2 değerlendirmesi](V2.md) grafik ve ajan deneylerini ayrıca takip ediyor.
 
 ## A · Üç kullanım örneği
 
 | Amaç | Hazır | Kısmi | Eksik | İlk açık |
 |---|---:|---:|---:|---|
 | [Ürün görüntüleyici](parity/product.mjs) | 3 | 2 | 3 | Ürünü açıp etrafında dönebiliyoruz. Model içindeki parçayı hedefleyemiyoruz. |
-| [Oynanabilir karakter](parity/character.mjs) | 3 | 4 | 2 | Klipler ve basit cisimlerde çarpışma ayrı ayrı çalışıyor. Oyuncunun duvara dayanıp duracağı bir denetleyici yok. |
+| [Oynanabilir karakter](parity/character.mjs) | 4 | 3 | 2 | Klipler ve basit cisimlerde çarpışma ayrı ayrı çalışıyor. Oyuncunun duvara dayanıp duracağı bir denetleyici yok. |
 | [Doğa gezintisi](parity/nature.mjs) | 6 | 2 | 2 | Kamera rotası, su, bitki, sis ve ses var. Serbest yürüyüş yok. Göl ve nehir ayrı sahneler gerektiriyor. |
-| **27 adım** | **12** | **8** | **7** | Her adım bir kez sayıldı. |
+| **27 adım** | **13** | **7** | **7** | Her adım bir kez sayıldı. |
 
 ### Ürün · Boyayı hangi parça paylaşıyor?
 
@@ -52,7 +50,7 @@ A için mevcut giriş yolunu ve kare başına tek komut paketini genişletmeyi �
 
 ## B · Yedi başlıkta 58 özellik
 
-[Katalog](parity/catalog.mjs) 27 adımı birer kez kullanıyor ve 31 özellik ekliyor. **23 hazır, 13 kısmi, 22 eksik.** Sahne ve geometri, dosya ve malzeme, kamera ve etkileşim, ışık ve görüntü, doğa ve büyük dünya, hareket ve fizik, ses ve dağıtım incelendi. Senaryolar dışında üst nesneye bağlama, özel geometri, hareketli doku, yerel ışık, morf hedefleri ve tekil ses denetimi gibi açıklar da var.
+[Katalog](parity/catalog.mjs) 27 adımı birer kez kullanıyor ve 31 özellik ekliyor. **24 hazır, 12 kısmi, 22 eksik.** Sahne ve geometri, dosya ve malzeme, kamera ve etkileşim, ışık ve görüntü, doğa ve büyük dünya, hareket ve fizik, ses ve dağıtım incelendi. Senaryolar dışında üst nesneye bağlama, özel geometri, hareketli doku, yerel ışık, morf hedefleri ve tekil ses denetimi gibi açıklar da var.
 
 - Hazır, açıklanan koşullarda bugün yapılabilen bir işi gösterir. Kısmi, örneğin yalnız özel sahnede yapılabilen veya oyun koduna tamamı açılmamış bir işi gösterir. Eksik, hedeflenen işlemin şu anki arayüzle doğrudan yapılamadığı anlamına gelir.
 - Her kayıt Mac ve web kanıtlarını, Three.js karşılığını, varsa mevcut TS kullanımını ve önerilen bir sonraki deneyi gösterir. Kod incelemesi ve önceki ölçümler de kanıttır. 58 ayrı canlı deney yapılmadı. Three.js sütununda çekirdek, eklenti ve uygulamanın yazacağı bölüm ayırt edildi.

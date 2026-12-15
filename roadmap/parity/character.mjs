@@ -2,10 +2,10 @@
 const crane = "const lead = scene.model('assets/animation/crane.glb', { animation: { clip: 'Flight' } })"
 export default [
   {
-    id: 'K01', title: 'Klavyeyle dört yöne hareket etmek', scope: 'limited',
-    ts: 'scene.onUpdate(({ input }) => { scene.state.yon = Math.sign(input.axis) })',
-    mac: ['Oyuna sağ ve sol okların farkı kare süresiyle çarpılarak iletiliyor. W rüzgârı değiştiriyor.', 'src/main.rs'],
-    web: ['Oklar tek eksene bağlanıyor. A ve D farklı sahneler açıyor.', 'web/app.js'],
+    id: 'K01', title: 'Klavyeyle dört yöne hareket etmek', scope: 'ready',
+    ts: 'const ball = scene.sphere()\nlet x = 0, z = 0\nscene.onUpdate(({ input, dt }) => {\n  x += input.move.x * dt\n  z += input.move.y * dt\n  ball.set({ position: [x, 0, z] })\n})',
+    mac: ['Q sahnesinde küre WASD ile hareket ediyor. Çapraz yönlerin uzunluğu bir. JavaScriptCore deneyi ve Metal kaydı var.', 'output/input/README.md'],
+    web: ['Aynı TS kodunda W+D, kısa basışlar ve sahne kısayolları Chrome’da sınandı.', 'output/input/browser.json'],
     three: ['FirstPersonControls eklentisi WASD ile kamera hareketi sağlar.', 'https://threejs.org/docs/pages/FirstPersonControls.html'],
     test: 'W ve D ile çapraz ilerle. Sahne değişmeden ve düz yürüyüşten hızlanmadan köşeye ulaş.',
   },

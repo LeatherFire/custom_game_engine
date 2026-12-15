@@ -98,7 +98,7 @@ impl Editor {
         window.set_cursor(winit::window::CursorIcon::Default);
     }
 
-    pub fn event(&mut self, window: &Window, event: &WindowEvent, orbiting: bool) -> bool {
+    pub fn event(&mut self, window: &Window, event: &WindowEvent, pressed_in_game: bool) -> bool {
         match event {
             WindowEvent::CursorMoved { position, .. } => self.pointer = Some(*position),
             WindowEvent::CursorLeft { .. } => self.pointer = None,
@@ -143,7 +143,7 @@ impl Editor {
                 }
             }
             WindowEvent::MouseWheel { .. } => over || self.pressed_in_panel,
-            WindowEvent::CursorMoved { .. } => self.pressed_in_panel || (over && !orbiting),
+            WindowEvent::CursorMoved { .. } => self.pressed_in_panel || (over && !pressed_in_game),
             WindowEvent::KeyboardInput { event, .. } => match event.physical_key {
                 PhysicalKey::Code(KeyCode::Escape) if self.gui.panel.gallery => {
                     if event.state.is_pressed() {
@@ -151,10 +151,15 @@ impl Editor {
                     }
                     true
                 }
-                PhysicalKey::Code(KeyCode::ArrowLeft | KeyCode::ArrowRight)
-                    if event.state.is_pressed() =>
-                {
-                    self.gui.ctx.wants_keyboard_input()
+                PhysicalKey::Code(
+                    KeyCode::ArrowLeft
+                    | KeyCode::ArrowRight
+                    | KeyCode::KeyW
+                    | KeyCode::KeyA
+                    | KeyCode::KeyS
+                    | KeyCode::KeyD,
+                ) if event.state.is_pressed() => {
+                    self.pressed_in_panel || self.gui.ctx.wants_keyboard_input()
                 }
                 _ => false,
             },
@@ -224,6 +229,7 @@ impl Gui {
             } else {
                 slot.into()
             },
+            movement: engine.wants_movement(),
             wind: engine.wind(),
             fog: engine.volumetric_fog(),
             clouds: engine.dynamic_sky(),

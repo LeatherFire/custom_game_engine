@@ -1,8 +1,10 @@
 const canvas = document.querySelector('canvas')
 const status = document.getElementById('status')
-const scenes = ['main', 'car', 'architecture', 'nature', 'studio', 'studio-blue', 'chrome', 'sky', 'sunset', 'hall', 'atelier', 'atelier-detail', 'ridge', 'lake', 'river', 'sea', 'ocean', 'valley', 'physics', 'flight']
-const labels = ['Küp ve küre', 'Otomobil', 'Avlu', 'Orman', 'Işık odası', 'Işık odası · Mavi', 'Krom', 'Gökyüzü', 'Gün batımı', 'Işık galerisi', 'Cam atölyesi', 'Yakın plan', 'Çam sırtı', 'Orman Gölü', 'Orman Nehri', 'Ege Koyu', 'Açık Okyanus', 'Dağ Vadisi', 'Fizik Atölyesi', 'Turna Göleti']
-const sceneKeys = [...Array.from('1234567890', digit => 'Digit' + digit), 'KeyT', 'KeyY', 'KeyP', 'KeyJ', 'KeyN', 'KeyD', 'KeyA', 'KeyZ', 'KeyX', 'KeyE']
+const scenes = ['main', 'car', 'architecture', 'nature', 'studio', 'studio-blue', 'chrome', 'sky', 'sunset', 'hall', 'atelier', 'atelier-detail', 'ridge', 'lake', 'river', 'sea', 'ocean', 'valley', 'physics', 'flight', 'input']
+const labels = ['Küp ve küre', 'Otomobil', 'Avlu', 'Orman', 'Işık odası', 'Işık odası · Mavi', 'Krom', 'Gökyüzü', 'Gün batımı', 'Işık galerisi', 'Cam atölyesi', 'Yakın plan', 'Çam sırtı', 'Orman Gölü', 'Orman Nehri', 'Ege Koyu', 'Açık Okyanus', 'Dağ Vadisi', 'Fizik Atölyesi', 'Turna Göleti', 'Giriş Deneyi']
+const sceneKeys = [...Array.from('1234567890', digit => 'Digit' + digit), 'KeyT', 'KeyY', 'KeyP', 'KeyJ', 'KeyN', 'KeyD', 'KeyA', 'KeyZ', 'KeyX', 'KeyE', 'KeyQ']
+const keyBits = { KeyW: 1, KeyA: 2, KeyS: 4, KeyD: 8, ArrowLeft: 16, ArrowRight: 32 }
+const wasd = 15
 const params = new URLSearchParams(location.search)
 const capture = params.get('capture') === '1'
 
@@ -120,7 +122,7 @@ async function start() {
   resize()
   const engine = await create_engine(canvas)
   const profile = gpuPanel(engine)
-  const keys = new Set()
+  let held = 0, pressed = 0, firstFrame = true
   let probes = params.get('gi') !== 'ssgi'
   let reflections = params.get('reflections') !== 'ssr'
   let dynamicSky = params.get('sky') !== 'static'
@@ -185,7 +187,15 @@ async function start() {
     profile.invalidate()
     updateTitle()
   }
+  // Until the new scene's first packet, the engine still describes the old scene.
+  function wantsMovement() {
+    return !lantern && (firstFrame ? scenes[slot] === 'input' : engine.wants_movement())
+  }
   function updateTitle(hidden) {
+    if (wantsMovement()) {
+      document.title = 'Luma · ' + labels[slot] + ' · WASD Hareket · Tıkla · Sürükle · ⇧W Rüzgâr · ⇧A Okyanus · ⇧D Koy'
+      return
+    }
     const label = hidden === undefined ? 'Eleme açık' : hidden + ' nesne elendi'
     document.title = ['Luma', lantern ? 'Fener' : labels[slot], occlusion ? label : 'Eleme kapalı',
       glass ? 'Saydam cam' : 'Opak cam',
@@ -195,6 +205,20 @@ async function start() {
       probes ? 'Hibrit GI' : 'SSGI', reflections ? 'Yerel + SSR' : 'SSR'].join(' · ')
   }
   let dx = 0, dy = 0, wheel = 0, time = 0, loading = 0
+  let pointerId = null, dragging = false
+  let px = -1, py = -1, clickX = -1, clickY = -1
+  let lastX = 0, lastY = 0
+  function cancelPointer() {
+    if (pointerId !== null && canvas.hasPointerCapture(pointerId)) canvas.releasePointerCapture(pointerId)
+    pointerId = null
+    dragging = false
+    px = py = clickX = clickY = -1
+    dx = dy = 0
+  }
+  function resetInput() {
+    cancelPointer()
+    wheel = held = pressed = 0
+  }
   let settledFrames = 0
   let slot = 0, lantern = false
   function select(name) {
@@ -203,10 +227,11 @@ async function start() {
     if (index >= 0) {
       slot = index
       globalThis.selectScene(index)
+      firstFrame = true
       time = 0
     }
     engine.set_model(lantern)
-    dx = dy = wheel = 0
+    resetInput()
     const url = new URL(location.href)
     const active = lantern ? 'lantern' : scenes[slot]
     if (active === 'main') url.searchParams.delete('scene')
@@ -219,67 +244,121 @@ async function start() {
   }
   select(params.get('scene') ?? 'main')
   engine.set_sky_time(skyTime)
-  canvas.addEventListener('pointerdown', event => canvas.setPointerCapture(event.pointerId))
-  canvas.addEventListener('pointermove', event => {
-    if (canvas.hasPointerCapture(event.pointerId)) {
-      dx += event.movementX
-      dy += event.movementY
+  // Work in CSS pixels so the threshold and positions are independent of Retina scale.
+  function pointerPosition(event) {
+    const rect = canvas.getBoundingClientRect()
+    const x = event.clientX - rect.left, y = event.clientY - rect.top
+    if (x >= 0 && x < rect.width && y >= 0 && y < rect.height) {
+      px = x / rect.width
+      py = y / rect.height
+    } else {
+      px = py = -1
     }
+    if (pointerId !== event.pointerId) return
+    const mx = event.clientX - lastX, my = event.clientY - lastY
+    // Until the first real drag, lastX/Y remain the press point.
+    if (!dragging && mx * mx + my * my <= 16) return
+    dragging = true
+    dx += mx
+    dy += my
+    lastX = event.clientX
+    lastY = event.clientY
+  }
+  canvas.addEventListener('pointerdown', event => {
+    if (capture || !event.isPrimary || event.button !== 0 || pointerId !== null) return
+    pointerPosition(event)
+    if (px < 0) return
+    if (event.isTrusted) canvas.setPointerCapture(event.pointerId)
+    pointerId = event.pointerId
+    lastX = event.clientX
+    lastY = event.clientY
+  })
+  canvas.addEventListener('pointermove', event => {
+    if (capture || !event.isPrimary || (pointerId !== null && pointerId !== event.pointerId)) return
+    if (pointerId !== null && !(event.buttons & 1)) cancelPointer()
+    pointerPosition(event)
+  })
+  canvas.addEventListener('pointerup', event => {
+    if (event.pointerId !== pointerId || event.button !== 0) return
+    pointerPosition(event)
+    if (!dragging && px >= 0) {
+      clickX = px
+      clickY = py
+    }
+    pointerId = null
+    dragging = false
+  })
+  for (const name of ['pointercancel', 'lostpointercapture']) {
+    canvas.addEventListener(name, event => {
+      if (event.pointerId === pointerId) cancelPointer()
+    })
+  }
+  canvas.addEventListener('pointerleave', event => {
+    if (event.isPrimary && pointerId === null) px = py = -1
   })
   canvas.addEventListener('wheel', event => {
     event.preventDefault()
-    wheel += event.deltaY * [1, 16, canvas.clientHeight][event.deltaMode]
+    if (!capture) wheel += event.deltaY * [1, 16, canvas.clientHeight][event.deltaMode]
   }, { passive: false })
   addEventListener('keydown', event => {
-    if (capture || event.metaKey || event.ctrlKey || event.altKey) return
-    if (!event.repeat && event.code === 'KeyH') profile.toggle()
-    if (!event.repeat && event.code === 'KeyW') {
+    if (capture || document.hidden || event.repeat || event.metaKey || event.ctrlKey || event.altKey) return
+    const bit = keyBits[event.code]
+    // Shift+W/A/D keeps viewer shortcuts available even when the game owns movement.
+    const shortcut = event.shiftKey && bit !== keyBits.KeyS
+    if (bit && (!(bit & wasd) || (!shortcut && wantsMovement()))) {
+      held |= bit
+      pressed |= bit
+      return
+    }
+    if (event.code === 'KeyH') profile.toggle()
+    if (event.code === 'KeyW') {
       wind = !wind
       lighting()
     }
-    if (!event.repeat && event.code === 'KeyL') {
+    if (event.code === 'KeyL') {
       lod = !lod
       lighting()
     }
-    if (!event.repeat && event.code === 'KeyI') {
+    if (event.code === 'KeyI') {
       impostors = !impostors
       lighting()
     }
-    if (!event.repeat && event.code === 'KeyO') {
+    if (event.code === 'KeyO') {
       occlusion = !occlusion
       lighting()
     }
-    if (!event.repeat && event.code === 'KeyF') {
+    if (event.code === 'KeyF') {
       volumetricFog = !volumetricFog
       lighting()
     }
-    if (!event.repeat && event.code === 'KeyB') {
+    if (event.code === 'KeyB') {
       dof = !dof
       lighting()
     }
-    if (!event.repeat && event.code === 'KeyV') {
+    if (event.code === 'KeyV') {
       glass = !glass
       lighting()
     }
-    if (!event.repeat && event.code === 'KeyC') {
+    if (event.code === 'KeyC') {
       dynamicSky = !dynamicSky
       lighting()
     }
-    if (!event.repeat && event.code === 'KeyR') {
+    if (event.code === 'KeyR') {
       reflections = !reflections
       lighting()
     }
-    if (!event.repeat && event.code === 'KeyG') {
+    if (event.code === 'KeyG') {
       probes = !probes
       lighting()
     }
-    if (!event.repeat && event.code === 'KeyM') select(lantern ? null : 'lantern')
+    if (event.code === 'KeyM') select(lantern ? null : 'lantern')
     const index = sceneKeys.indexOf(event.code)
-    if (!event.repeat && index >= 0) select(scenes[index])
-    keys.add(event.code)
+    if (index >= 0) select(scenes[index])
   })
-  addEventListener('keyup', event => keys.delete(event.code))
-  addEventListener('blur', () => keys.clear())
+  addEventListener('keyup', event => {
+    held &= ~keyBits[event.code]
+  })
+  addEventListener('blur', resetInput)
 
   // Region I/O is independent of first-scene readiness, weather and TAA.
   engine.set_streaming(params.get('stream') !== 'off')
@@ -295,6 +374,7 @@ async function start() {
     addEventListener('keydown', unlock)
     let sleep
     function visibility(hidden) {
+      if (hidden) resetInput()
       clearTimeout(sleep)
       engine.pause_audio(hidden)
       // Drain the 16 ms fade and already scheduled buffers before suspending.
@@ -379,19 +459,26 @@ async function start() {
         requestAnimationFrame(render)
         return
       }
-      if (resize()) profile.invalidate()
+      if (resize()) {
+        cancelPointer()
+        profile.invalidate()
+      }
       const dt = capture ? Math.fround(1 / 60) : Math.min(0.1, Math.max(0, (now - last) / 1000))
       last = now
       time += dt
-      let key = (Number(keys.has('ArrowRight')) - Number(keys.has('ArrowLeft'))) * dt
+      const keys = held | pressed
+      let key = ((keys & keyBits.ArrowRight ? 1 : 0) - (keys & keyBits.ArrowLeft ? 1 : 0)) * dt
       if (capture) [dx, dy, wheel, key] = step ?? [0, 0, 0, 0]
       let packet
       const flight = scenes[slot] === 'flight'
       try {
         const t = capture ? Math.fround(settledFrames * dt) : time
-        packet = flight && lantern
-          ? globalThis.engineFrame(dt, t, 0, 0, 0, 0)
-          : globalThis.engineFrame(dt, t, dx, dy, wheel, key)
+        const clicked = clickX >= 0
+        const flags = Number(clicked) | (dragging ? 2 : 0)
+        packet = lantern
+          ? globalThis.engineFrame(dt, t, 0, 0, 0, 0, 0, -1, -1, 0)
+          : globalThis.engineFrame(dt, t, dx, dy, wheel, key, keys & wasd,
+              clicked ? clickX : px, clicked ? clickY : py, flags)
         scriptError = undefined
       } catch (error) {
         // Keep polling for fixes even if a later game tick throws.
@@ -400,7 +487,9 @@ async function start() {
         packet = new Float32Array()
       }
       engine.tick(packet, dx, dy, wheel, !lantern && flight ? 0 : key, dt)
-      dx = dy = wheel = 0
+      if (scriptError === undefined) firstFrame = false
+      dx = dy = wheel = pressed = 0
+      clickX = clickY = -1
       let path
       while ((path = engine.next_asset())) load(path).catch(fail)
       while ((path = engine.next_region())) region(path).catch(fail)

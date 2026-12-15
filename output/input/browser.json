@@ -1,0 +1,21 @@
+{
+  "results": [
+    "W+D → +X, −Z",
+    "W/D kısayol çakışması yok",
+    "Kare arası A yalnız bir kez",
+    "4 px tıklama, doğru konum ve zıplama",
+    "5 px sürükleme ve birikmiş kamera farkı",
+    "Sürükleme sonrası tıklama yok",
+    "Odak kaybında giriş temiz",
+    "İptal edilen basış tıklama üretmedi",
+    "Boyut değişince sürükleme iptal edildi",
+    "Shift+W rüzgâr",
+    "Shift+D koy",
+    "Shift+A okyanus",
+    "Eski sahnede W rüzgâr",
+    "Eski sahnede D koy",
+    "Eski sahnede A okyanus",
+    "Tek oyun çağrısında 10 sayı"
+  ],
+  "errors": []
+}

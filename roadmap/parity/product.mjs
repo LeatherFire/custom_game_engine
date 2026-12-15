@@ -51,8 +51,8 @@ export default [
   {
     id: 'P07', title: 'Tıklanan parçayı seçmek', scope: 'missing',
     ts: '',
-    mac: ['Sol tuş ve imleç hareketi sürüklemeyi yönetir. Oyuna tıklanan parça iletilmez.', 'src/main.rs'],
-    web: ['Sayfa sürükleme farklarını iletir. İşaretçi konumu ve isabet sonucu oyun paketinde yok.', 'web/app.js'],
+    mac: ['Oyuna tıklama ve konumu ulaşır. Hangi parçanın orada olduğunu bulma işlemi eksik.', 'src/input.rs'],
+    web: ['Tarayıcı tıklamayı sürüklemeden ayırır. İsabet eden parçayı henüz bildirmez.', 'output/input/browser.json'],
     three: ['Raycaster kamera ışınının kestiği nesneleri uzaklığa göre sıralar.', 'https://threejs.org/docs/pages/Raycaster.html'],
     test: 'Kaputa, ön cama ve boşluğa tıkla. İlk iki tıklama doğru parçayı bulmalı, sonuncusu ve sürükleme seçim yapmamalı.',
   },

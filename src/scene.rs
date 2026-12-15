@@ -115,6 +115,7 @@ pub struct Scene {
     pub sun: Vec3,
     pub power: f32,
     pub reset: bool,
+    pub(crate) wants_movement: bool,
     /// Geometry or shadow-map centre changed. The renderer tracks sun
     /// changes separately so they never invalidate the ground/sky AO layer.
     pub dirty: bool,
@@ -138,6 +139,7 @@ impl Default for Scene {
             sun: Vec3::new(-2.8, 3.3, 3.6).normalize(),
             power: 1.,
             reset: true,
+            wants_movement: false,
             dirty: true,
             models_changed: true,
         }
@@ -503,6 +505,11 @@ impl Scene {
                     }
                 }
                 11 => packet = self.add_sound(c, packet)?,
+                // The game takes WASD when it first reads input.move. Only
+                // a scene reset releases it, independent of camera history.
+                12 if c[0] == 12. && c[1..].iter().all(|&n| n == 0.) => {
+                    self.wants_movement = true;
+                }
                 _ => return Err(format!("Unknown TS opcode {op}")),
             }
         }
@@ -521,6 +528,25 @@ impl Scene {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn movement_claim_lives_until_game_reset_and_rejects_malformed_headers() {
+        let mut scene = Scene::default();
+        let mut claim = [0.; 16];
+        claim[0] = 12.;
+        assert!(!scene.wants_movement);
+        scene.apply(&claim).unwrap();
+        scene.apply(&[]).unwrap();
+        assert!(scene.wants_movement);
+        scene.apply(&[0.; 16]).unwrap();
+        assert!(!scene.wants_movement);
+        for (index, value) in [(0, 12.5), (0, 28.), (1, 1.), (13, 1.), (15, 1.)] {
+            let mut malformed = claim;
+            malformed[index] = value;
+            assert!(scene.apply(&malformed).is_err());
+            assert!(!scene.wants_movement);
+        }
+    }
 
     fn wide(op: u32, position: DVec3, target: DVec3) -> Vec<f32> {
         let mut values = vec![0.; 16];

@@ -4,9 +4,9 @@
 
 Küp, küre, zemin ve güneş ilk karede sinematik görünsün. Kaliteli bir glTF modeli ek ayar istemesin. Aynı sade TypeScript kodunu önce Mac’te, sonra tarayıcıda çalıştır. İnsanlar ve ajanlar değişiklikleri kolayca yapıp doğrulayabilsin.
 
-**2/4 başarı ölçütü doğrulandı. 70/101 iş tamamlandı.** 2026-12-15
+**2/4 başarı ölçütü doğrulandı. 71/102 iş tamamlandı.** 2026-12-15
 
-MVP **30/34** · Destekleyici işler **20/20** · MVP sonrası **20/26** · V2 araştırma ve geliştirme **0/21**
+MVP **30/34** · Destekleyici işler **20/20** · MVP sonrası **21/27** · V2 araştırma ve geliştirme **0/21**
 
 Sayılar kayıtlı sonuçları gösterir. İş yükleri farklıdır. Kapsam büyüdükçe toplam değişir. Bir test koşusu ayrı bir iş sayılmaz.
 
@@ -14,9 +14,9 @@ V2 başlangıcındaki durum için [UE5 örneklemini ve 5.400 kareyi](output/v2/R
 
 ## Sıradaki iş
 
-Onay bekliyor · U02 · Ortak girişin TypeScript arayüzünü seç. Yön A → B → C. Önce tıklama, sürükleme ve dört yön için TS seçeneklerini karşılaştır. Öneri A1, mevcut frame.input alanını genişletmek. Onay gelmeden uygulama. V2’de Q01 ve H01 ölçümlerini, AI02 tanılarını ayrıca gündemde tut.
+Onay bekliyor · U03 · B · Ürün parçası seçimi ve boya. Önce isabet yöntemini ve TS kullanımını karşılaştır, onay bekle. Kaput, cam ve boşluğu ayır. Sürüklemede seçim yapma. Ortak boyayı kullanan kapı ve ikinci otomobil değişmeden yalnız seçilen kaputu boya. Çizim sayısını, belleği ve yüklemeyi kıyasla. Ardından U04 karakter denetimi. Q01, H01 ve AI02 deneylerini ayrıca takip et.
 
-[U02 · Ortak girişin TypeScript arayüzünü seç](roadmap/PARITY.md)
+[U03 · B · Ürün parçası seçimi ve boya](roadmap/PARITY.md)
 
 **Sonraya bırakılan doğrulamalar**
 
@@ -28,6 +28,7 @@ Onay bekliyor · U02 · Ortak girişin TypeScript arayüzünü seç. Yön A → 
 - [W08 · Deniz C · Kıvrılıp devrilen dalgalar](roadmap/SEA.md)
 - [W09 · Okyanus C · Yerel dalga etkileşimi](roadmap/OCEAN.md)
 - [N03 · Animasyon C · Durum makinesi](roadmap/ANIMATION.md)
+- [U06 · Giriş A2 · Adlandırılmış eylemler](roadmap/PARITY.md)
 
 ## Dört başarı ölçütü
 
@@ -38,7 +39,7 @@ Onay bekliyor · U02 · Ortak girişin TypeScript arayüzünü seç. Yön A → 
 
 ## Yeni sohbette devam
 
-> Luma projesinde devam edelim. AGENTS.md ve ROADMAP.md dosyalarını oku, git durumunu ve npm run roadmap:next çıktısını kontrol et. Eski bir devam metniyle güncel kayıt çelişirse güncel sırayı izle. Onay bekliyor · U02 · Ortak girişin TypeScript arayüzünü seç. Yön A → B → C. Önce tıklama, sürükleme ve dört yön için TS seçeneklerini karşılaştır. Öneri A1, mevcut frame.input alanını genişletmek. Onay gelmeden uygulama. V2’de Q01 ve H01 ölçümlerini, AI02 tanılarını ayrıca gündemde tut. Kullanıcı D03 (Eşleşen UE5 referans karesi) ve D06 (M1 MacBook temel ölçümü) işlerini erteledi. Yeni kanıt veya yönlendirme gelene kadar bu işleri açık tut ve sıradaki işe devam et. İleride tekrar görüşülecek seçenekler W08 (Deniz C · Kıvrılıp devrilen dalgalar), W09 (Okyanus C · Yerel dalga etkileşimi), N03 (Animasyon C · Durum makinesi). Bunları yeni onayla ele al. V2 için roadmap/V2.md dosyasını oku. Öneriler uygulama onayı değildir. Kaliteyi koru. Kapsam, mimari, ana kütüphane, TS API, GI veya gölge tekniği değişirse önce seçenek sun ve onayımı bekle. Test sonuçlarını ve sıradaki adımı yol haritasına işle.
+> Luma projesinde devam edelim. AGENTS.md ve ROADMAP.md dosyalarını oku, git durumunu ve npm run roadmap:next çıktısını kontrol et. Eski bir devam metniyle güncel kayıt çelişirse güncel sırayı izle. Onay bekliyor · U03 · B · Ürün parçası seçimi ve boya. Önce isabet yöntemini ve TS kullanımını karşılaştır, onay bekle. Kaput, cam ve boşluğu ayır. Sürüklemede seçim yapma. Ortak boyayı kullanan kapı ve ikinci otomobil değişmeden yalnız seçilen kaputu boya. Çizim sayısını, belleği ve yüklemeyi kıyasla. Ardından U04 karakter denetimi. Q01, H01 ve AI02 deneylerini ayrıca takip et. Kullanıcı D03 (Eşleşen UE5 referans karesi) ve D06 (M1 MacBook temel ölçümü) işlerini erteledi. Yeni kanıt veya yönlendirme gelene kadar bu işleri açık tut ve sıradaki işe devam et. İleride tekrar görüşülecek seçenekler W08 (Deniz C · Kıvrılıp devrilen dalgalar), W09 (Okyanus C · Yerel dalga etkileşimi), N03 (Animasyon C · Durum makinesi), U06 (Giriş A2 · Adlandırılmış eylemler). Bunları yeni onayla ele al. V2 için roadmap/V2.md dosyasını oku. Öneriler uygulama onayı değildir. Kaliteyi koru. Kapsam, mimari, ana kütüphane, TS API, GI veya gölge tekniği değişirse önce seçenek sun ve onayımı bekle. Test sonuçlarını ve sıradaki adımı yol haritasına işle.
 
 Aynı proje klasörünü aç. Bu dosya [plan.mjs](roadmap/plan.mjs) üzerinden üretilir. Düzenlemelerden sonra `npm run roadmap` ve `npm run check` çalıştır.
 
@@ -56,7 +57,7 @@ flowchart LR
   Luma --> support["Destekleyici işler · 20/20"]
   support --> FOREST["Bitkiler ve uzak sahne · 9/9"]
   support --> PERF["Hız ve kalite kontrolleri · 11/11"]
-  Luma --> future["MVP sonrası · 20/26"]
+  Luma --> future["MVP sonrası · 21/27"]
   future --> UI["Arayüz ve sahne araçları · 1/3"]
   future --> WATER["Özel su sistemi · 7/9"]
   WATER --> LAND["Prosedürel arazi · 2/2"]
@@ -64,7 +65,7 @@ flowchart LR
   WORLD --> PHYS["Fizik · 2/2"]
   PHYS --> ANIM["Animasyon · 2/3"]
   ANIM --> SOUND["Ses · 2/2"]
-  SOUND --> PARITY["Uzun vadeli Three.js kapsamı · 1/2"]
+  SOUND --> PARITY["Uzun vadeli Three.js kapsamı · 2/3"]
   Luma --> v2["V2 araştırma ve geliştirme · 0/21"]
   v2 --> VQUALITY["İlk kare ve hareket kalitesi · 0/5"]
   v2 --> VBUDGET["Sabit kalitede kare bütçesi · 0/5"]
@@ -203,10 +204,11 @@ MVP sonrası oklar görüşme sırasını gösterir. Teknik bağımlılıklar il
 - [x] **S01 Oynatma ve mekânsal ses** · B, Kira + CPAL ve scene.sound onaylandı. İki turnanın kanat sesleri klip zamanını, yönü ve uzaklığı izliyor. Su ve rüzgâr bağımsız. Mac ve WASM karışımları 0 ve 100 km’de üç rotada karşılaştırıldı. CoreAudio ve Chrome çıkışı sınandı. M3 Pro 1080p takip kamerasında 33,1–33,4 FPS. Ön koşullar N02. [SOUND.md](roadmap/SOUND.md) · [README.md](output/sound/README.md) · [flight.mp4](output/sound/flight.mp4) · [shore.wav](output/sound/shore.wav) · [summary.tsv](output/sound/summary.tsv) · [live.json](output/sound/live.json) · [checks.txt](output/sound/checks.txt) · [README.md](assets/audio/README.md) · [flight.ts](game/flight.ts) · [audio.rs](src/audio.rs) · [check-sound.mjs](scripts/check-sound.mjs) · [check-sound-live.mjs](scripts/check-sound-live.mjs) · [THIRD-PARTY.txt](licenses/audio/THIRD-PARTY.txt)
 - [x] **S02 Ses ve yaşam döngüsü** · A seçildi. Aynı scene.sound çağrısıyla 256 sıfırlama, 120 saniye çevrimdışı duraklama, 96 hatalı ve 24 geçerli Mac yenilemesi sınandı. Chrome’da gizli sekmeden dönüş ve askıya alınan çıkış tek ses bağlamıyla çalıştı. Yazılımla tetiklenen kopmada CoreAudio yeniden açıldı. Fiziksel kulaklık değişimi doğrulanmadı. S01 ile 12 PCM kaydı eşleşti. Ön koşullar S01. [SOUND.md](roadmap/SOUND.md) · [README.md](output/sound/lifecycle/README.md) · [checks.txt](output/sound/lifecycle/checks.txt) · [web.json](output/sound/lifecycle/web.json) · [live.json](output/sound/lifecycle/live.json) · [summary.tsv](output/sound/lifecycle/summary.tsv) · [native.rs](src/audio/native.rs) · [web.rs](src/audio/web.rs) · [tests.rs](src/audio/tests.rs) · [check-audio-lifecycle.mjs](scripts/check-audio-lifecycle.mjs) · [script.rs](src/script.rs) · [host.js](ts/host.js)
 
-### Uzun vadeli Three.js kapsamı · 1/2
+### Uzun vadeli Three.js kapsamı · 2/3
 
 - [x] **U01 Üç kullanım örneği ve Three.js özellik kataloğu** · Ürün, karakter ve doğa için 27 adım incelendi. Bunları içeren 58 özellikte Mac ve web kanıtları ayrıldı. 34 TS örneği, altı sahnenin iki turu ve Three.js kaput seçimi sınandı. Ön koşullar S02. [index.html](output/capabilities/index.html) · [README.md](output/capabilities/README.md) · [PARITY.md](roadmap/PARITY.md) · [frames.tsv](output/capabilities/frames.tsv) · [repeat.tsv](output/capabilities/repeat.tsv) · [product.json](output/capabilities/product.json) · [catalog.mjs](roadmap/parity/catalog.mjs) · [parity.mjs](scripts/parity.mjs) · [probe-product.mjs](scripts/probe-product.mjs) · [capture-parity.mjs](scripts/capture-parity.mjs)
-- [ ] **U02 Ortak girişin TypeScript arayüzünü seç** · Onay bekliyor · Yön A → B → C. Önce tıklama, sürükleme ve dört yön için TS seçeneklerini karşılaştır. Öneri A1, mevcut frame.input alanını genişletmek. Onay gelmeden uygulama. V2’de Q01 ve H01 ölçümlerini, AI02 tanılarını ayrıca gündemde tut. Ön koşullar U01. [PARITY.md](roadmap/PARITY.md) · [V2.md](roadmap/V2.md)
+- [x] **U02 A · Ortak fare ve klavye girişi** · A1 ile aynı TS sahnesinde WASD, kısa basış, tıklama konumu ve sürükleme çalışıyor. Q sahnesi, odak kaybı, panel sınırı, kısayollar ve sıcak yenileme sınandı. 14 hareket örneği Metal ve WebGPU arasında karşılaştırıldı. Ön koşullar U01. [README.md](output/input/README.md) · [controls.mp4](output/input/controls.mp4) · [editor.png](output/input/editor.png) · [browser.json](output/input/browser.json) · [parity.tsv](output/input/parity.tsv) · [motion.tsv](output/input/motion.tsv) · [timings.tsv](output/input/timings.tsv) · [input.ts](game/input.ts) · [engine.ts](ts/engine.ts) · [input.rs](src/input.rs) · [script.rs](src/script.rs) · [app.js](web/app.js) · [check-input.mjs](scripts/check-input.mjs) · [input-motion.mjs](scripts/input-motion.mjs) · [PARITY.md](roadmap/PARITY.md)
+- [ ] **U06 Giriş A2 · Adlandırılmış eylemler** · Öneri · A1 korunarak tuş atama ve oyun kumandası desteğini ele al. Aynı hareketi iki farklı tuş düzeniyle ve kumandayla dene. Eylem adlarını ve TS arayüzünü önce onaylat. Ön koşullar U02. [PARITY.md](roadmap/PARITY.md)
 
 ## V2 araştırma ve geliştirme
 
@@ -236,7 +238,7 @@ MVP sonrası oklar görüşme sırasını gösterir. Teknik bağımlılıklar il
 
 ### Oyun ve proje üretimi · 0/6
 
-- [ ] **U03 B · Ürün parçası seçimi ve boya** · Öneri · Kaput, cam ve boşluğa tıkla. Sürükleme seçim yapmamalı. Paylaşılan malzemede yalnız seçilen örneğin kaputu değişmeli. Eski çizim sayısı, bellek ve yükleme ile kıyasla. Ön koşullar U02, M01.
+- [ ] **U03 B · Ürün parçası seçimi ve boya** · Onay bekliyor · Önce isabet yöntemini ve TS kullanımını karşılaştır, onay bekle. Kaput, cam ve boşluğu ayır. Sürüklemede seçim yapma. Ortak boyayı kullanan kapı ve ikinci otomobil değişmeden yalnız seçilen kaputu boya. Çizim sayısını, belleği ve yüklemeyi kıyasla. Ardından U04 karakter denetimi. Q01, H01 ve AI02 deneylerini ayrıca takip et. Ön koşullar U02, M01. [PARITY.md](roadmap/PARITY.md) · [V2.md](roadmap/V2.md)
 - [ ] **U04 C · Çarpışmalı karakter ve takip** · Öneri · Rapier ile duvarda durma, kayma, eğim, basamak ve takip kamerasını merkez ve 100 km’de aynı girişle doğrula. Hareketi gerçek hızdan ölç. TS tasarımı için ayrıca onay al. Ön koşullar U03, R02, B03.
 - [ ] **U05 Oynanabilir orman gezintisi** · Öneri · Tek projede açılış menüsü, yürüme, göl kıyısında nesne seçimi, animasyon, adım sesi ve kayıttan dönüşü birleştir. Aynı TS oyununu Mac ve tarayıcıda 10 dakika kesintisiz dene. Ön koşullar U04, UI02, N03, S01.
 - [ ] **J01 Bağımsız oyun projesi ve paket** · Öneri · Yeni projeyi motor kaynaklarındaki sahne listelerini değiştirmeden yarat. Yalnız gerekli varlık ve lisansları paketle. Temiz bir Mac ve tarayıcıda kur, çalıştır ve eksik dosya hatasını denetle. Ön koşullar C04, AI02.

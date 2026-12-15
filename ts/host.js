@@ -32,11 +32,11 @@ globalThis.selectScene = index => {
   slot = index
 }
 
-globalThis.engineFrame = (dt, time, x, y, z, w) => {
+globalThis.engineFrame = (dt, time, x, y, z, w, mask = 0, px = -1, py = -1, flags = 0) => {
   if (pending) {
     try {
       const next = pending(current(), slot)
-      const packet = next(dt, time, x, y, z, w)
+      const packet = next(dt, time, x, y, z, w, mask, px, py, flags)
       if (!(packet instanceof Float32Array)) throw new Error('Invalid command buffer')
       validate_reload(packet)
       current = next
@@ -48,7 +48,7 @@ globalThis.engineFrame = (dt, time, x, y, z, w) => {
       pending = undefined
     }
   }
-  return current(dt, time, x, y, z, w)
+  return current(dt, time, x, y, z, w, mask, px, py, flags)
 }
 
 if (['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)) {

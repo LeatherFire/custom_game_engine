@@ -1,0 +1,7 @@
+test	scene	frame	mae	peak	gt3	gt10	gt32
+metal_before_after	main	31	0.00000000	0	0	0	0
+metal_before_after	flight	31	0.00007202	1	0	0	0
+metal_player	input	31	0.00000241	1	0	0	0
+metal_web	input	31	0.02714265	5	2	0	0
+metal_web	main	31	0.01953881	5	1	0	0
+metal_web	flight	31	0.02625916	83	71	21	4

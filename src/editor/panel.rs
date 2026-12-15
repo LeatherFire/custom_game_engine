@@ -43,6 +43,7 @@ scenes![
     ("Dağ Vadisi", "Z", "valley"),
     ("Fizik Atölyesi", "X", "physics"),
     ("Turna Göleti", "E", "flight"),
+    ("Giriş Deneyi", "Q", "input"),
     ("Fener", "M", "lantern"),
 ];
 
@@ -59,6 +60,7 @@ pub enum Action {
 #[derive(Clone, Copy, PartialEq)]
 pub struct State {
     pub scene: usize,
+    pub movement: bool,
     pub wind: bool,
     pub fog: bool,
     pub clouds: bool,
@@ -166,7 +168,8 @@ fn label(ui: &Ui, at: Pos2, title: &str) {
 
 fn keycap(ui: &Ui, at: Pos2, text: &str) {
     let p = ui.painter();
-    let rect = Rect::from_center_size(at, vec2(19., 17.));
+    let width = if text.starts_with('⇧') { 26. } else { 19. };
+    let rect = Rect::from_center_size(at, vec2(width, 17.));
     p.rect_stroke(
         rect,
         4,
@@ -294,7 +297,7 @@ impl Panel {
                 }
                 separator(ui);
                 if self.gallery {
-                    self.scene_list(ui, state.scene, &mut action);
+                    self.scene_list(ui, state, &mut action);
                 } else {
                     self.controls(ui, state, &mut action);
                 }
@@ -302,7 +305,7 @@ impl Panel {
         action
     }
 
-    fn scene_list(&mut self, ui: &mut Ui, scene: usize, action: &mut Option<Action>) {
+    fn scene_list(&mut self, ui: &mut Ui, state: State, action: &mut Option<Action>) {
         let back = row(ui, 44.).shrink2(vec2(8., 4.));
         let resp = hit(ui, back, "back", "Sahneye dön");
         if resp.hovered() {
@@ -330,7 +333,7 @@ impl Panel {
                 for (idx, (name, key, _)) in SCENES.iter().enumerate() {
                     let rect = row(ui, 43.).shrink2(vec2(9., 1.));
                     let response = hit(ui, rect, idx, name);
-                    let active = scene == idx;
+                    let active = state.scene == idx;
                     if active || response.hovered() {
                         ui.painter().rect_filled(
                             rect,
@@ -355,7 +358,12 @@ impl Panel {
                         FontId::proportional(13.5),
                         if active { BLUE } else { TEXT },
                     );
-                    keycap(ui, rect.right_center() - vec2(19., 0.), key);
+                    let hint = match (state.movement, *key) {
+                        (true, "D") => "⇧D",
+                        (true, "A") => "⇧A",
+                        _ => *key,
+                    };
+                    keycap(ui, rect.right_center() - vec2(19., 0.), hint);
                     if response.clicked() {
                         self.gallery = false;
                         *action = Some(Action::Select(idx));
@@ -446,7 +454,8 @@ impl Panel {
                 let heading = row(ui, 14.);
                 label(ui, heading.left_center() + vec2(PAD, 0.), "ATMOSFER");
                 ui.add_space(7.);
-                if toggle(ui, Icon::Wind, "Rüzgâr", "W", state.wind) {
+                let wind_key = if state.movement { "⇧W" } else { "W" };
+                if toggle(ui, Icon::Wind, "Rüzgâr", wind_key, state.wind) {
                     *action = Some(Action::Wind);
                 }
                 if toggle(ui, Icon::Fog, "Hacimsel sis", "F", state.fog) {

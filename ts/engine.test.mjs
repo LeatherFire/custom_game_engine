@@ -20,7 +20,7 @@ test('generated game runs with no DOM or Node globals', async () => {
 
 test('each demo starts with a reset, survives reload and idles without per-object calls', async () => {
   const start = runInNewContext(await readFile('dist/game.js', 'utf8'))
-  const sceneCount = 20
+  const sceneCount = 21
   const scenes = new Set()
   for (let slot = 0; slot < sceneCount; slot++) {
     const frame = start('{}', slot)
@@ -33,6 +33,67 @@ test('each demo starts with a reset, survives reload and idles without per-objec
   }
   assert.equal(scenes.size, sceneCount)
   assert.throws(() => start('{}', sceneCount), /Invalid scene/)
+})
+
+test('A1 movement is a unit direction, claimed once, including after a failed update', () => {
+  let last
+  let fail = true
+  const tick = createScene(scene => {
+    scene.onUpdate(({input}) => {
+      last = input.move
+      if (fail) throw new Error('retry')
+    })
+  }, '{}')
+  assert.throws(() => tick(0), /retry/)
+  fail = false
+  const move = last
+  for (let mask = 0; mask < 16; mask++) {
+    const packet = tick(.25, 0, 0, 0, 0, 0, mask)
+    assert.equal(last, move)
+    if (!mask) assert.deepEqual([...packet], [12,...Array(15).fill(0)])
+    else assert.equal(packet.length, 0)
+    const x = Number(!!(mask&8)) - Number(!!(mask&2))
+    const y = Number(!!(mask&4)) - Number(!!(mask&1))
+    assert.equal(Math.sign(move.x), x)
+    assert.equal(Math.sign(move.y), y)
+    assert.ok(Math.abs(Math.hypot(move.x, move.y) - (x || y ? 1 : 0)) < 1e-9)
+  }
+})
+
+test('A1 keeps legacy scenes and one-shot click data independent of movement', () => {
+  let seen
+  const tick = createScene(scene => {
+    scene.onUpdate(({input}) => {
+      const {orbitX,orbitY,zoom,axis,clicked,dragging,pointer} = input
+      seen = [orbitX,orbitY,zoom,axis,clicked,dragging,pointer.x,pointer.y]
+    })
+  }, '{}')
+  assert.equal(tick(0,0,4,5,6,.125,3,.2,.3,1).length,16)
+  assert.deepEqual(seen,[4,5,6,.125,true,false,.2,.3])
+  assert.equal(tick(.01,0,0,0,0,0,8,.7,.5,2).length,0)
+  assert.deepEqual(seen,[0,0,0,0,false,true,.7,.5])
+  assert.equal(tick(0).length,0)
+  assert.deepEqual(seen,[0,0,0,0,false,false,-1,-1])
+})
+
+test('Q emits one transform per active frame and keeps position on hot reload', async () => {
+  const start = runInNewContext(await readFile('dist/game.js', 'utf8'))
+  const frame = start('{}',20)
+  const setup = frame(0)
+  assert.equal([...commands(setup)].filter(c=>c.op===12).length, 1)
+  const step = frame(.1,.1,0,0,0,0,9,.25,.5,1)
+  assert.equal(step.length, 16)
+  assert.equal(step[0], 7)
+  assert.ok(Math.abs(Math.hypot(step[2], step[4]) - .25) < 1e-6)
+  assert.ok(step[3] > .78 && step[2] > 0 && step[2] === -step[4])
+  const reload = start(frame(),20)
+  const next = reload(0)
+  const ball = [...commands(next)].find(c => c.op === 2)
+  assert.equal(next[ball.i+2],step[2])
+  assert.equal(next[ball.i+4],step[4])
+  assert.equal(reload(.1).length,0)
+  for (let i=0;i<15;i++) frame(.1)
+  assert.equal(frame(.1).length,0)
 })
 
 function* commands(packet) {

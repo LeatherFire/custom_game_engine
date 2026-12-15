@@ -45,6 +45,9 @@ impl WebEngine {
     pub fn set_dynamic_sky(&mut self, enabled: bool) {
         self.engine.set_dynamic_sky(enabled);
     }
+    pub fn wants_movement(&self) -> bool {
+        self.engine.wants_movement()
+    }
     pub fn set_wind(&mut self, enabled: bool) {
         self.engine.set_wind(enabled);
     }

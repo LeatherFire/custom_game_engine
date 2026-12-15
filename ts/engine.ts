@@ -39,12 +39,30 @@ export type SoundOptions =
   | { follow?: Entity; loop?: boolean; clip?: never }
   /** Match a model's clip timing, loop and transitions. */
   | { follow: Model; clip: string; loop?: never }
+/** Read within onUpdate. Values are refreshed in place for each frame. */
+export interface Input {
+  readonly orbitX: number
+  readonly orbitY: number
+  readonly zoom: number
+  /** Legacy left/right arrow delta, already scaled by dt. */
+  readonly axis: number
+  /** Unit direction, D = +X, W = -Y (forward along world -Z). Multiply by speed and dt.
+   * Read from the first update to claim WASD. Shift+W/A/D keeps the viewer shortcuts. */
+  readonly move: { readonly x: number; readonly y: number }
+  /** Viewport coordinates, (0,0) top left, (1,1) bottom right. Both -1 when unavailable.
+   * On a click frame this is the release position, even if the pointer has moved on. */
+  readonly pointer: { readonly x: number; readonly y: number }
+  /** One frame for a primary click. Multiple releases in that frame share the last point. */
+  readonly clicked: boolean
+  /** A primary press has crossed the drag threshold and is still held. */
+  readonly dragging: boolean
+}
 export interface Frame {
   /** Elapsed seconds. */
   time: number
   /** Seconds since the last update. */
   dt: number
-  input: { orbitX: number; orbitY: number; zoom: number; axis: number }
+  readonly input: Input
 }
 export interface Scene {
   box(options?: Surface): Entity
@@ -171,7 +189,15 @@ export function createScene(setup: (scene: Scene) => void, saved: string) {
   // Models changed together share one marker. Frames without clip switches do no bookkeeping.
   let playBatch = { id: -1, discarded: false }
   const updates: Array<(frame: Frame) => void> = []
-  const frame: Frame = { dt: 0, time: 0, input: { orbitX: 0, orbitY: 0, zoom: 0, axis: 0 } }
+  const move = { x: 0, y: 0 }
+  let needsMove = false
+  let moveClaimed = false
+  const input = {
+    orbitX: 0, orbitY: 0, zoom: 0, axis: 0,
+    get move() { needsMove = true; return move },
+    pointer: { x: -1, y: -1 }, clicked: false, dragging: false,
+  }
+  const frame: Frame = { dt: 0, time: 0, input }
 
   function residual(v: Vec3, offset: number) {
     for (let i = 0; i < 3; i++) data[offset + i] = v[i]! - Math.fround(v[i]!)
@@ -346,20 +372,34 @@ export function createScene(setup: (scene: Scene) => void, saved: string) {
   setup(scene)
 
   // The returned view stays valid until the next tick. No per-object FFI calls.
-  return function tick(dt?: number, time = 0, x = 0, y = 0, zoom = 0, axis = 0) {
+  return function tick(dt?: number, time = 0, x = 0, y = 0, zoom = 0, axis = 0,
+                       keys = 0, px = -1, py = -1, flags = 0) {
     if (dt === undefined) return JSON.stringify(scene.state)
     frame.dt = dt
     frame.time = time
-    frame.input.orbitX = x
-    frame.input.orbitY = y
-    frame.input.zoom = zoom
-    frame.input.axis = axis
+    input.orbitX = x
+    input.orbitY = y
+    input.zoom = zoom
+    input.axis = axis
+    // Shared across JavaScriptCore and browsers. W,A,S,D bits include short taps.
+    const side = ((keys >> 3) & 1) - ((keys >> 1) & 1)
+    const forward = ((keys >> 2) & 1) - (keys & 1)
+    const scale = side && forward ? Math.SQRT1_2 : 1
+    move.x = side * scale
+    move.y = forward * scale
+    input.pointer.x = px
+    input.pointer.y = py
+    input.clicked = !!(flags & 1)
+    input.dragging = !!(flags & 2)
     try {
       for (const update of updates) update(frame)
+      // Signal ownership once in the same packet. No JS callback from a key event.
+      if (needsMove && !moveClaimed) write(12, 0, origin, origin, 0, origin, 0, 0)
       if (!used) return empty
       for (let i = 0; i < used; i++) {
         if (!Number.isFinite(data[i])) throw new RangeError('Commands must contain finite numbers')
       }
+      moveClaimed = needsMove
       return data.subarray(0, used)
     } catch (error) {
       if (playBatch.id === batch) playBatch.discarded = true

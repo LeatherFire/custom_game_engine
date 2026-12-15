@@ -128,10 +128,8 @@ export const groups = [
   ] },
   { id: 'PARITY', scope: 'future', title: 'Uzun vadeli Three.js kapsamı', items: [
     done('U01', 'Üç kullanım örneği ve Three.js özellik kataloğu', 'Ürün, karakter ve doğa için 27 adım incelendi. Bunları içeren 58 özellikte Mac ve web kanıtları ayrıldı. 34 TS örneği, altı sahnenin iki turu ve Three.js kaput seçimi sınandı.', 'output/capabilities/index.html output/capabilities/README.md roadmap/PARITY.md output/capabilities/frames.tsv output/capabilities/repeat.tsv output/capabilities/product.json roadmap/parity/catalog.mjs scripts/parity.mjs scripts/probe-product.mjs scripts/capture-parity.mjs', ['S02']),
-    {
-      ...next('U02', 'Ortak girişin TypeScript arayüzünü seç', 'Yön A → B → C. Önce tıklama, sürükleme ve dört yön için TS seçeneklerini karşılaştır. Öneri A1, mevcut frame.input alanını genişletmek. Onay gelmeden uygulama. V2’de Q01 ve H01 ölçümlerini, AI02 tanılarını ayrıca gündemde tut.', ['U01'], 'decision'),
-      files: ['roadmap/PARITY.md', 'roadmap/V2.md'],
-    },
+    done('U02', 'A · Ortak fare ve klavye girişi', 'A1 ile aynı TS sahnesinde WASD, kısa basış, tıklama konumu ve sürükleme çalışıyor. Q sahnesi, odak kaybı, panel sınırı, kısayollar ve sıcak yenileme sınandı. 14 hareket örneği Metal ve WebGPU arasında karşılaştırıldı.', 'output/input/README.md output/input/controls.mp4 output/input/editor.png output/input/browser.json output/input/parity.tsv output/input/motion.tsv output/input/timings.tsv game/input.ts ts/engine.ts src/input.rs src/script.rs web/app.js scripts/check-input.mjs scripts/input-motion.mjs roadmap/PARITY.md', ['U01']),
+    futureOption('U06', 'Giriş A2 · Adlandırılmış eylemler', 'A1 korunarak tuş atama ve oyun kumandası desteğini ele al. Aynı hareketi iki farklı tuş düzeniyle ve kumandayla dene. Eylem adlarını ve TS arayüzünü önce onaylat.', 'U02', 'roadmap/PARITY.md'),
   ] },
   { id: 'VQUALITY', scope: 'v2', title: 'İlk kare ve hareket kalitesi', items: [
     idea('Q01', 'İlk görünen kareden oturmuş görüntüye', 'Küp, fener, otomobil, göl ve iç mekânda ilk görünen kareyi ve 2, 8, 32, 120. kareleri Mac ve web’de al. Aynı sabit pozda pozlama, yansıma ve kenar hatalarını ayır. Boş ve eksik kareleri say.', ['P03','U01']),
@@ -155,7 +153,10 @@ export const groups = [
     idea('AI05', 'Ajanın sonucu kendisinin doğrulaması', 'Yeni oturumda hata bulma, değişiklik, görüntü ve süre kıyası, gerekirse geri alma döngüsünü MCP açık ve kapalı sına. Kullanıcı müdahalesi, maliyet ve yanlış başarı bildirimlerini say.', ['AI01','AI04','Q02','H01']),
   ] },
   { id: 'VPRODUCT', scope: 'v2', title: 'Oyun ve proje üretimi', items: [
-    idea('U03', 'B · Ürün parçası seçimi ve boya', 'Kaput, cam ve boşluğa tıkla. Sürükleme seçim yapmamalı. Paylaşılan malzemede yalnız seçilen örneğin kaputu değişmeli. Eski çizim sayısı, bellek ve yükleme ile kıyasla.', ['U02','M01']),
+    {
+      ...next('U03', 'B · Ürün parçası seçimi ve boya', 'Önce isabet yöntemini ve TS kullanımını karşılaştır, onay bekle. Kaput, cam ve boşluğu ayır. Sürüklemede seçim yapma. Ortak boyayı kullanan kapı ve ikinci otomobil değişmeden yalnız seçilen kaputu boya. Çizim sayısını, belleği ve yüklemeyi kıyasla. Ardından U04 karakter denetimi. Q01, H01 ve AI02 deneylerini ayrıca takip et.', ['U02','M01'], 'decision'),
+      files: ['roadmap/PARITY.md', 'roadmap/V2.md'],
+    },
     idea('U04', 'C · Çarpışmalı karakter ve takip', 'Rapier ile duvarda durma, kayma, eğim, basamak ve takip kamerasını merkez ve 100 km’de aynı girişle doğrula. Hareketi gerçek hızdan ölç. TS tasarımı için ayrıca onay al.', ['U03','R02','B03']),
     idea('U05', 'Oynanabilir orman gezintisi', 'Tek projede açılış menüsü, yürüme, göl kıyısında nesne seçimi, animasyon, adım sesi ve kayıttan dönüşü birleştir. Aynı TS oyununu Mac ve tarayıcıda 10 dakika kesintisiz dene.', ['U04','UI02','N03','S01']),
     idea('J01', 'Bağımsız oyun projesi ve paket', 'Yeni projeyi motor kaynaklarındaki sahne listelerini değiştirmeden yarat. Yalnız gerekli varlık ve lisansları paketle. Temiz bir Mac ve tarayıcıda kur, çalıştır ve eksik dosya hatasını denetle.', ['C04','AI02']),
@@ -171,4 +172,4 @@ export const goals = [
   { title: 'Bir glTF modeli aynı kalite hattında', needs: ['M01','M02','M03'], note: 'Değiştirilmemiş fener örneği. Statik glTF alt kümesi sınandı.' },
   { title: 'M1 MacBook’ta 1080p ve 60 FPS', needs: ['D06','D07'], note: 'M3 Pro ölçümü ayrı tutulur. Yoğun ormanda M1 için 60 FPS sözü vermek erken.' },
 ]
-export const priority = ['U02']
+export const priority = ['U03']

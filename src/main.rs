@@ -2,6 +2,8 @@
 //! Browsers enter the library through wasm-bindgen instead.
 #[cfg(all(feature = "editor", target_os = "macos"))]
 mod editor;
+#[cfg(target_os = "macos")]
+mod input;
 #[cfg(not(target_os = "macos"))]
 fn main() {
     eprintln!("The native host requires macOS. Use npm run web for WebGPU.");
@@ -16,6 +18,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 mod native {
     #[cfg(feature = "editor")]
     use crate::editor::{self, Action, Editor};
+    use crate::input::Input;
     use luma_engine::{Engine, script::Script};
     use std::{
         path::{Path, PathBuf},
@@ -24,17 +27,17 @@ mod native {
     };
     use winit::{
         application::ApplicationHandler,
-        dpi::{PhysicalPosition, PhysicalSize},
-        event::{ElementState, MouseButton, MouseScrollDelta, WindowEvent},
+        dpi::PhysicalSize,
+        event::{MouseButton, MouseScrollDelta, WindowEvent},
         event_loop::{ActiveEventLoop, EventLoop},
         keyboard::{KeyCode, PhysicalKey},
         window::{Window, WindowId},
     };
 
     type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
-    const USAGE: &str = "luma-engine [--scene main|car|architecture|nature|studio|studio-blue|chrome|sky|sunset|hall|atelier|atelier-detail|ridge|lake|river|sea|ocean|valley|physics|flight] [--ssgi] [--ssr] [--static-sky] [--sky-time seconds] [--no-wind] [--no-water] [--no-lod] [--no-static-lod] [--no-stream] [--no-static-build] [--no-impostors] [--no-occlusion] [--simple-fog] [--dof] [--no-glass] [--model] [--capture image.png] [--bench|--bench-frames|--bench-sun|--bench-load|--bench-load-detail] [--profile|--profile-detail]";
+    const USAGE: &str = "luma-engine [--scene main|car|architecture|nature|studio|studio-blue|chrome|sky|sunset|hall|atelier|atelier-detail|ridge|lake|river|sea|ocean|valley|physics|flight|input] [--ssgi] [--ssr] [--static-sky] [--sky-time seconds] [--no-wind] [--no-water] [--no-lod] [--no-static-lod] [--no-stream] [--no-static-build] [--no-impostors] [--no-occlusion] [--simple-fog] [--dof] [--no-glass] [--model] [--capture image.png] [--bench|--bench-frames|--bench-sun|--bench-load|--bench-load-detail] [--profile|--profile-detail]";
     const TITLE: &str = "Luma · Metal";
-    pub(crate) const SCENES: [&str; 20] = [
+    pub(crate) const SCENES: [&str; 21] = [
         "main",
         "car",
         "architecture",
@@ -55,6 +58,7 @@ mod native {
         "valley",
         "physics",
         "flight",
+        "input",
     ];
     const KEYS: [KeyCode; SCENES.len()] = [
         KeyCode::Digit1,
@@ -77,6 +81,7 @@ mod native {
         KeyCode::KeyZ,
         KeyCode::KeyX,
         KeyCode::KeyE,
+        KeyCode::KeyQ,
     ];
 
     #[derive(Default)]
@@ -290,7 +295,19 @@ mod native {
                 return;
             };
             #[cfg(feature = "editor")]
-            if live.editor.event(&live.window, &event, live.input.dragging) {
+            if live
+                .editor
+                .event(&live.window, &event, live.input.pointer_down())
+            {
+                match event {
+                    WindowEvent::CursorMoved { .. } => live.input.leave(),
+                    WindowEvent::MouseInput {
+                        button: MouseButton::Left,
+                        state,
+                        ..
+                    } if state.is_pressed() => live.input.reset(),
+                    _ => {}
+                }
                 return;
             }
             match event {
@@ -298,41 +315,58 @@ mod native {
                 WindowEvent::Resized(size) => live.resize(size),
                 WindowEvent::Occluded(hidden) => {
                     live.hidden = hidden;
+                    if hidden {
+                        live.input = Input::default();
+                    }
                     live.engine.pause_audio(hidden);
                     if !hidden {
                         live.window.request_redraw()
                     }
                 }
                 WindowEvent::Focused(false) => live.input = Input::default(),
-                WindowEvent::KeyboardInput { event, .. } => {
+                WindowEvent::ModifiersChanged(mods) => live.input.modifiers = mods.state(),
+                WindowEvent::KeyboardInput {
+                    event,
+                    is_synthetic,
+                    ..
+                } => {
                     let down = event.state.is_pressed();
                     if let PhysicalKey::Code(code) = event.physical_key {
+                        if (down && (is_synthetic || event.repeat))
+                            || live.input.key(
+                                code,
+                                down,
+                                live.movement && !live.engine.showing_model(),
+                            )
+                        {
+                            return;
+                        }
                         match code {
-                            KeyCode::Escape if down && !event.repeat => events.exit(),
+                            KeyCode::Escape => events.exit(),
                             #[cfg(feature = "editor")]
-                            KeyCode::KeyU if down && !event.repeat => live.action(Action::Hide),
+                            KeyCode::KeyU => live.action(Action::Hide),
                             #[cfg(feature = "editor")]
-                            KeyCode::KeyK if down && !event.repeat => live.action(Action::Reset),
-                            KeyCode::KeyW if down && !event.repeat => {
+                            KeyCode::KeyK => live.action(Action::Reset),
+                            KeyCode::KeyW => {
                                 live.engine.set_wind(!live.engine.wind());
                                 live.update_title(None);
                             }
-                            KeyCode::KeyL if down && !event.repeat => {
+                            KeyCode::KeyL => {
                                 let enabled = !live.engine.vegetation_lod();
                                 live.engine.set_vegetation_lod(enabled);
                                 live.engine.set_static_lod(enabled);
                                 live.update_title(None);
                             }
-                            KeyCode::KeyI if down && !event.repeat => {
+                            KeyCode::KeyI => {
                                 live.engine
                                     .set_tree_impostors(!live.engine.tree_impostors());
                                 live.update_title(None);
                             }
-                            KeyCode::KeyO if down && !event.repeat => {
+                            KeyCode::KeyO => {
                                 live.engine.set_occlusion(!live.engine.occlusion());
                                 live.update_title(None);
                             }
-                            KeyCode::KeyH if down && !event.repeat => {
+                            KeyCode::KeyH => {
                                 if live.engine.gpu_profiling() {
                                     print_gpu_profile(&live.engine, live.profile_detail);
                                     live.engine.set_gpu_profiling(false);
@@ -341,45 +375,45 @@ mod native {
                                 }
                                 live.update_title(None);
                             }
-                            KeyCode::KeyF if down && !event.repeat => {
+                            KeyCode::KeyF => {
                                 live.engine
                                     .set_volumetric_fog(!live.engine.volumetric_fog());
                                 live.update_title(None);
                             }
-                            KeyCode::KeyB if down && !event.repeat => {
+                            KeyCode::KeyB => {
                                 live.engine
                                     .set_depth_of_field(!live.engine.depth_of_field());
                                 live.update_title(None);
                             }
-                            KeyCode::KeyV if down && !event.repeat => {
+                            KeyCode::KeyV => {
                                 live.engine.set_transmission(!live.engine.transmission());
                                 live.update_title(None);
                             }
-                            KeyCode::KeyC if down && !event.repeat => {
+                            KeyCode::KeyC => {
                                 live.engine.set_dynamic_sky(!live.engine.dynamic_sky());
                                 live.update_title(None);
                             }
-                            KeyCode::KeyR if down && !event.repeat => {
+                            KeyCode::KeyR => {
                                 live.engine
                                     .set_local_reflections(!live.engine.local_reflections());
                                 live.update_title(None);
                             }
-                            KeyCode::KeyG if down && !event.repeat => {
+                            KeyCode::KeyG => {
                                 live.engine.set_probe_gi(!live.engine.probe_gi());
                                 live.update_title(None);
                             }
-                            KeyCode::KeyM if down && !event.repeat => {
+                            KeyCode::KeyM => {
+                                live.input.reset();
                                 live.engine.toggle_model();
+                                live.update_title(None);
                                 #[cfg(feature = "editor")]
                                 live.editor.selected(None);
                             }
-                            key if down && !event.repeat && KEYS.contains(&key) => {
+                            key if KEYS.contains(&key) => {
                                 if let Some(slot) = KEYS.iter().position(|&k| k == key) {
                                     live.select_scene(slot as u8);
                                 }
                             }
-                            KeyCode::ArrowLeft => live.input.left = down,
-                            KeyCode::ArrowRight => live.input.right = down,
                             _ => {}
                         }
                     }
@@ -389,16 +423,11 @@ mod native {
                     state,
                     ..
                 } => {
-                    live.input.dragging = state == ElementState::Pressed;
+                    live.input.button(state.is_pressed());
                 }
-                WindowEvent::CursorLeft { .. } => live.input.cursor = None,
+                WindowEvent::CursorLeft { .. } => live.input.leave(),
                 WindowEvent::CursorMoved { position, .. } => {
-                    if let Some(old) = live.input.cursor.replace(position)
-                        && live.input.dragging
-                    {
-                        live.input.dx += (position.x - old.x) as f32;
-                        live.input.dy += (position.y - old.y) as f32;
-                    }
+                    live.input.motion(position, live.window.scale_factor());
                 }
                 WindowEvent::MouseWheel { delta, .. } => {
                     live.input.zoom -= match delta {
@@ -419,26 +448,6 @@ mod native {
         }
     }
 
-    #[derive(Default)]
-    struct Input {
-        cursor: Option<PhysicalPosition<f64>>,
-        dragging: bool,
-        left: bool,
-        right: bool,
-        dx: f32,
-        dy: f32,
-        zoom: f32,
-    }
-
-    impl Input {
-        fn take(&mut self, dt: f32) -> [f32; 4] {
-            let axis = self.right as i8 - self.left as i8;
-            let input = [self.dx, self.dy, self.zoom, f32::from(axis) * dt];
-            (self.dx, self.dy, self.zoom) = (0., 0., 0.);
-            input
-        }
-    }
-
     struct Live {
         #[cfg(feature = "editor")]
         editor: Editor,
@@ -447,6 +456,8 @@ mod native {
         engine: Engine,
         script: Script,
         input: Input,
+        // A new scene may receive key events before its first TS frame.
+        movement: bool,
         drawable: bool,
         hidden: bool,
         start: Instant,
@@ -501,6 +512,7 @@ mod native {
                 engine,
                 script,
                 input: Input::default(),
+                movement: SCENES[options.scene as usize] == "input",
                 drawable: size.width > 0 && size.height > 0,
                 hidden: false,
                 start,
@@ -519,8 +531,10 @@ mod native {
                 Ok(script) => {
                     self.script = script;
                     self.engine.set_model(false);
-                    self.input = Input::default();
+                    self.input.reset();
+                    self.movement = SCENES[slot as usize] == "input";
                     self.start = Instant::now();
+                    self.update_title(None);
                     #[cfg(feature = "editor")]
                     {
                         self.editor.selected(Some(slot));
@@ -533,7 +547,10 @@ mod native {
         #[cfg(feature = "editor")]
         fn action(&mut self, action: Action) {
             match action {
-                Action::Select(idx) if idx == SCENES.len() => self.engine.set_model(true),
+                Action::Select(idx) if idx == SCENES.len() => {
+                    self.input.reset();
+                    self.engine.set_model(true);
+                }
                 Action::Select(idx) => self.select_scene(idx as u8),
                 Action::Wind => self.engine.set_wind(!self.engine.wind()),
                 Action::Clouds => self.engine.set_dynamic_sky(!self.engine.dynamic_sky()),
@@ -541,11 +558,10 @@ mod native {
                     .engine
                     .set_volumetric_fog(!self.engine.volumetric_fog()),
                 Action::Reset => {
-                    self.input = Input::default();
+                    self.input.reset();
                     self.engine.reset_camera();
                 }
                 Action::Hide => {
-                    self.input = Input::default();
                     self.editor.toggle(&self.window);
                     self.resize(self.window.inner_size());
                 }
@@ -554,6 +570,7 @@ mod native {
         }
 
         fn resize(&mut self, size: PhysicalSize<u32>) {
+            self.input.reset();
             self.drawable = size.width > 0 && size.height > 0;
             if self.drawable {
                 #[cfg(feature = "editor")]
@@ -597,6 +614,20 @@ mod native {
                 self.window.set_title(&title);
                 return;
             }
+            if self.movement && !self.engine.showing_model() {
+                #[cfg(feature = "editor")]
+                let caption = if self.editor.visible {
+                    "Luma Editor"
+                } else {
+                    "Luma Editor · U Paneli göster"
+                };
+                #[cfg(not(feature = "editor"))]
+                let caption = TITLE;
+                self.window.set_title(&format!(
+                    "{caption}{rate}  |  WASD Hareket · Tıkla · Sürükle  |  ⇧W Rüzgâr  ⇧A Okyanus  ⇧D Koy"
+                ));
+                return;
+            }
             #[cfg(feature = "editor")]
             {
                 self.window.set_title(if self.editor.visible {
@@ -611,11 +642,11 @@ mod native {
         #[cfg(not(feature = "editor"))]
         fn player_title(&self, width: f64, rate: &str) {
             let scenes = if width >= 1400. {
-                "1 Küp  2 Otomobil  3 Avlu  4 Orman  5/6 Işık  7 Krom  8 Gökyüzü  9 Gün batımı  0 Işık galerisi  T Cam atölyesi  Y Yakın plan  P Çam sırtı  J Orman Gölü  N Orman Nehri  D Ege Koyu  A Açık Okyanus  Z Dağ Vadisi  X Fizik Atölyesi  E Turna Göleti  M Fener"
+                "1 Küp  2 Otomobil  3 Avlu  4 Orman  5/6 Işık  7 Krom  8 Gökyüzü  9 Gün batımı  0 Işık galerisi  T Cam atölyesi  Y Yakın plan  P Çam sırtı  J Orman Gölü  N Orman Nehri  D Ege Koyu  A Açık Okyanus  Z Dağ Vadisi  X Fizik Atölyesi  E Turna Göleti  Q Giriş  M Fener"
             } else if width >= 1080. {
-                "1–7 Sahneler  8 Gökyüzü  9 Gün batımı  0 Işık galerisi  T Cam atölyesi  Y Yakın plan  P Çam sırtı  J Orman Gölü  N Orman Nehri  D Ege Koyu  A Açık Okyanus  Z Dağ Vadisi  X Fizik Atölyesi  E Turna Göleti  M Fener"
+                "1–7 Sahneler  8 Gökyüzü  9 Gün batımı  0 Işık galerisi  T Cam atölyesi  Y Yakın plan  P Çam sırtı  J Orman Gölü  N Orman Nehri  D Ege Koyu  A Açık Okyanus  Z Dağ Vadisi  X Fizik Atölyesi  E Turna Göleti  Q Giriş  M Fener"
             } else {
-                "1–9  0 Galeri  T Atölye  Y Yakın  P Çam sırtı  J Göl  N Nehir  D Deniz  A Okyanus  Z Vadi  X Fizik  E Turna  M Fener"
+                "1–9  0 Galeri  T Atölye  Y Yakın  P Çam sırtı  J Göl  N Nehir  D Deniz  A Okyanus  Z Vadi  X Fizik  E Turna  Q Giriş  M Fener"
             };
             let mode = if self.engine.probe_gi() {
                 "Hibrit GI"
@@ -687,22 +718,29 @@ mod native {
             let elapsed = now - self.previous;
             let dt = elapsed.as_secs_f32().min(0.1);
             self.previous = now;
-            let input = self.input.take(dt);
+            let size = frame.texture.size();
+            #[cfg(feature = "editor")]
+            let width =
+                editor::viewport_width(size.width, self.window.scale_factor(), self.editor.visible);
+            #[cfg(not(feature = "editor"))]
+            let width = size.width;
+            let (input, mut extra) = self.input.take(dt, PhysicalSize::new(width, size.height));
             let mut camera = input;
             let mut game = input;
-            if SCENES[self.script.slot() as usize] == "flight" {
-                // A foreground lantern takes all viewer input. Otherwise arrows
-                // control the lead bird without moving the tracking camera.
-                if self.engine.showing_model() {
-                    game = [0.; 4];
-                } else {
-                    camera[3] = 0.;
-                }
+            // A foreground lantern takes all viewer input. Otherwise arrows
+            // control the lead bird without moving the tracking camera.
+            if self.engine.showing_model() {
+                game = [0.; 4];
+                extra = [0., -1., -1., 0.];
+            } else if SCENES[self.script.slot() as usize] == "flight" {
+                camera[3] = 0.;
             }
-            let packet = match self
-                .script
-                .frame(dt, (now - self.start).as_secs_f32(), game)
-            {
+            let packet = match self.script.frame_with_input(
+                dt,
+                (now - self.start).as_secs_f32(),
+                game,
+                extra,
+            ) {
                 Ok(packet) => {
                     self.script_error = None;
                     packet
@@ -718,6 +756,14 @@ mod native {
             };
             let view = frame.texture.create_view(&Default::default());
             self.engine.render(&view, &packet, camera, dt)?;
+            if self.script_error.is_none()
+                && !self.engine.showing_model()
+                && self.movement != self.engine.wants_movement()
+            {
+                self.movement = self.engine.wants_movement();
+                self.input.reset();
+                self.update_title(None);
+            }
             #[cfg(feature = "editor")]
             let action = self
                 .editor

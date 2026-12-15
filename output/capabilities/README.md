@@ -7,9 +7,9 @@ Hazır, belirtilen işin mevcut sınırlar içinde yapılabildiğini gösterir. 
 | Kullanım | Hazır | Kısmi | Eksik | Toplam | Sınır |
 |---|---:|---:|---:|---:|---|
 | Ürün görüntüleyici | 3 | 2 | 3 | 8 | Otomobil açılıyor ve çevresinde dönebiliyoruz. Kaputu tek başına seçip boyayamıyoruz. |
-| Oynanabilir karakter | 3 | 4 | 2 | 9 | Turnada klip geçişi, atölyede çarpışma çalışıyor. Bu iki deney henüz yürüyebilen bir karakter oluşturmuyor. |
+| Oynanabilir karakter | 4 | 3 | 2 | 9 | Turnada klip geçişi, atölyede çarpışma çalışıyor. Bu iki deney henüz yürüyebilen bir karakter oluşturmuyor. |
 | Doğa gezintisi | 6 | 2 | 2 | 10 | Su, rüzgâr ve sis birlikte çalışıyor. Serbest yürüyüş ve aynı sahnede gölle nehri birleştirme eksik. |
-| Özellik kataloğu | 23 | 13 | 22 | 58 | Yedi başlıkta üç senaryonun adımları ve ek özellikler var. Her satır bir kez sayılıyor. |
+| Özellik kataloğu | 24 | 12 | 22 | 58 | Yedi başlıkta üç senaryonun adımları ve ek özellikler var. Her satır bir kez sayılıyor. |
 
 Katalog ilk üç satırı içerir. Toplamlar yol haritası işi veya tüm Three.js özelliklerinin tamamlanma oranı değildir. 34 kod örneği ayrı ayrı tip kontrolünden ve ilk TS komut paketinin üretiminden geçti. Örnekler yalnızca ilgili çağrıyı gösterir. Her biri tam sahne çizimi anlamına gelmez.
 
@@ -215,8 +215,8 @@ scene.camera({ position: [4.7, 1.65, 4.9], target: [0, .76, .16], fov: 29 })
 
 #### U01/P07 · Tıklanan parçayı seçmek — Eksik
 
-- [Mac](../../src/main.rs) — Sol tuş ve imleç hareketi sürüklemeyi yönetir. Oyuna tıklanan parça iletilmez.
-- [Web](../../web/app.js) — Sayfa sürükleme farklarını iletir. İşaretçi konumu ve isabet sonucu oyun paketinde yok.
+- [Mac](../../src/input.rs) — Oyuna tıklama ve konumu ulaşır. Hangi parçanın orada olduğunu bulma işlemi eksik.
+- [Web](../../output/input/browser.json) — Tarayıcı tıklamayı sürüklemeden ayırır. İsabet eden parçayı henüz bildirmez.
 - [Three.js](https://threejs.org/docs/pages/Raycaster.html) — Raycaster kamera ışınının kestiği nesneleri uzaklığa göre sıralar.
 - Önerilen deney — Kaputa, ön cama ve boşluğa tıkla. İlk iki tıklama doğru parçayı bulmalı, sonuncusu ve sürükleme seçim yapmamalı.
 
@@ -233,20 +233,26 @@ scene.onUpdate(({ time }) => scene.camera({ position: [0, 2, 29 - Math.min(time,
 
 #### U01/G02 · Hazır birinci şahıs denetimiyle yürümek — Eksik
 
-- [Mac](../../src/main.rs) — W rüzgârı değiştirir. Oyun koduna bağımsız ileri ve yan hareket tuşları gelmez.
-- [Web](../../ts/engine.ts) — Sürükleme, yakınlaştırma ve tek yön ekseni var. Hazır yürüyüş denetimi yok.
+- [Mac](../../game/input.ts) — WASD yönü oyun koduna ulaşır. Göz hizasında yürüyüş ve zemin takibi hazır değil.
+- [Web](../../ts/engine.ts) — Fare ve iki eksen var. Hazır birinci şahıs denetimi yok.
 - [Three.js](https://threejs.org/docs/pages/FirstPersonControls.html) — FirstPersonControls eklentisi yön ve hareketi yönetir. Zemini izleme oyun koduna kalır.
 - Önerilen deney — W ve D ile çapraz ilerlerken fareyle sola bak. Ayar ve sahne kısayollarının tetiklenmediğini doğrula.
 
-#### U01/K01 · Klavyeyle dört yöne hareket etmek — Kısmi
+#### U01/K01 · Klavyeyle dört yöne hareket etmek — Hazır
 
-- [Mac](../../src/main.rs) — Oyuna sağ ve sol okların farkı kare süresiyle çarpılarak iletiliyor. W rüzgârı değiştiriyor.
-- [Web](../../web/app.js) — Oklar tek eksene bağlanıyor. A ve D farklı sahneler açıyor.
+- [Mac](../../output/input/README.md) — Q sahnesinde küre WASD ile hareket ediyor. Çapraz yönlerin uzunluğu bir. JavaScriptCore deneyi ve Metal kaydı var.
+- [Web](../../output/input/browser.json) — Aynı TS kodunda W+D, kısa basışlar ve sahne kısayolları Chrome’da sınandı.
 - [Three.js](https://threejs.org/docs/pages/FirstPersonControls.html) — FirstPersonControls eklentisi WASD ile kamera hareketi sağlar.
 - Önerilen deney — W ve D ile çapraz ilerle. Sahne değişmeden ve düz yürüyüşten hızlanmadan köşeye ulaş.
 
 ```ts
-scene.onUpdate(({ input }) => { scene.state.yon = Math.sign(input.axis) })
+const ball = scene.sphere()
+let x = 0, z = 0
+scene.onUpdate(({ input, dt }) => {
+  x += input.move.x * dt
+  z += input.move.y * dt
+  ball.set({ position: [x, 0, z] })
+})
 ```
 
 #### U01/K08 · Hareketli karakteri kamerayla izlemek — Kısmi

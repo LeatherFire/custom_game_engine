@@ -464,6 +464,10 @@ impl Engine {
             self.renderer.clouds.invalid = true;
         }
     }
+    /// Only the foreground game may take the viewer's unmodified WASD keys.
+    pub fn wants_movement(&self) -> bool {
+        !self.show_sample && self.game.wants_movement
+    }
     pub fn toggle_model(&mut self) {
         self.set_model(!self.show_sample);
     }

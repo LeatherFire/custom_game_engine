@@ -1,5 +1,5 @@
 //! Apple JavaScriptCore host. A bundle evaluates to a factory taking a JSON
-//! snapshot and scene slot. Its callback takes six inputs, or none to save.
+//! snapshot and scene slot. Its callback takes a frame, or no arguments to save.
 use std::{
     ffi::{CString, c_char, c_void},
     fs,
@@ -39,8 +39,20 @@ impl Script {
     }
 
     pub fn frame(&mut self, dt: f32, time: f32, input: [f32; 4]) -> Result<Vec<f32>, String> {
+        self.frame_with_input(dt, time, input, [0., -1., -1., 0.])
+    }
+
+    /// The four extra values carry WASD, normalized pointer X/Y and primary button flags.
+    pub fn frame_with_input(
+        &mut self,
+        dt: f32,
+        time: f32,
+        input: [f32; 4],
+        extra: [f32; 4],
+    ) -> Result<Vec<f32>, String> {
         let [x, y, z, w] = input;
-        let args = [dt, time, x, y, z, w];
+        let [keys, px, py, buttons] = extra;
+        let args = [dt, time, x, y, z, w, keys, px, py, buttons];
         if self.last_check.elapsed() >= Duration::from_millis(150) {
             self.last_check = Instant::now();
             let path = Path::new(BUNDLE);
@@ -63,7 +75,7 @@ impl Script {
         self.current.frame(args)
     }
 
-    fn reload(&mut self, source: &str, args: [f32; 6]) -> Result<Vec<f32>, String> {
+    fn reload<const N: usize>(&mut self, source: &str, args: [f32; N]) -> Result<Vec<f32>, String> {
         // Give the candidate its own VM, including its own mutable state.
         let candidate = Vm::start(source, &self.current.save()?, self.slot)?;
         let commands = candidate.frame(args)?;
@@ -233,7 +245,7 @@ impl Vm {
         self.stringify(self.call(self.tick, &[])?)
     }
 
-    fn frame(&self, values: [f32; 6]) -> Result<Vec<f32>, String> {
+    fn frame<const N: usize>(&self, values: [f32; N]) -> Result<Vec<f32>, String> {
         // SAFETY: the engine ABI accepts only Float32Array. The backing store
         // pointer is borrowed until the next JSC call, so copy it immediately.
         unsafe {
@@ -419,6 +431,42 @@ mod tests {
         assert_eq!(script.current.save().unwrap(), r#"{"n":1}"#);
         script.reload(source, args).unwrap();
         assert_eq!(script.current.save().unwrap(), r#"{"n":1.5}"#);
+    }
+
+    #[test]
+    #[ignore = "requires the built game bundle"]
+    fn input_scene_and_reload_share_one_frame_call() {
+        let mut script = Script::with_scene(20).unwrap();
+        let mut scene = crate::scene::Scene::default();
+        let dt = 0.05;
+        let start = script.frame(dt, 0., [0.; 4]).unwrap();
+        scene.apply(&start).unwrap();
+        assert!(scene.wants_movement);
+        assert!(script.frame(dt, dt, [0.; 4]).unwrap().is_empty());
+        let step = script
+            .frame_with_input(dt, dt * 2., [0.; 4], [9., 0.25, 0.5, 1.])
+            .unwrap();
+        assert_eq!(step.len(), 16);
+        assert_eq!(step[0], 7.);
+        assert!((step[2] - 2.5 * dt * std::f32::consts::FRAC_1_SQRT_2).abs() < 1e-6);
+        assert!(step[3] > 0.78);
+        assert_eq!(step[4], -step[2]);
+        scene.apply(&step).unwrap();
+        let args = [dt, dt * 3., 0., 0., 0., 0., 0., 0.25, 0.75, 1.];
+        let source = fs::read_to_string(BUNDLE).unwrap();
+        let reset = script.reload(&source, args).unwrap();
+        scene.apply(&reset).unwrap();
+        assert!(scene.wants_movement);
+        let sphere = reset.chunks_exact(16).find(|c| c[0] == 2.).unwrap();
+        assert_eq!(sphere[2], step[2]);
+        assert_eq!(sphere[4], step[4]);
+        assert_eq!(sphere[3], step[3]);
+        // Make the numeric ABI observable without any renderer or test-only game API.
+        let inspect = "() => (...values) => new Float32Array(values)";
+        assert_eq!(
+            Vm::start(inspect, "{}", 0).unwrap().frame(args).unwrap(),
+            args
+        );
     }
 
     #[test]

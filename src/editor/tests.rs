@@ -38,6 +38,7 @@ impl Fixture {
                 ctx,
                 State {
                     scene: 0,
+                    movement: false,
                     wind: true,
                     fog: false,
                     clouds: true,

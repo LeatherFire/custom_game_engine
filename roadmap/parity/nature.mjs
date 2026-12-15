@@ -11,8 +11,8 @@ export default [
   {
     id: 'G02', title: 'Hazır birinci şahıs denetimiyle yürümek', scope: 'missing',
     ts: '',
-    mac: ['W rüzgârı değiştirir. Oyun koduna bağımsız ileri ve yan hareket tuşları gelmez.', 'src/main.rs'],
-    web: ['Sürükleme, yakınlaştırma ve tek yön ekseni var. Hazır yürüyüş denetimi yok.', 'ts/engine.ts'],
+    mac: ['WASD yönü oyun koduna ulaşır. Göz hizasında yürüyüş ve zemin takibi hazır değil.', 'game/input.ts'],
+    web: ['Fare ve iki eksen var. Hazır birinci şahıs denetimi yok.', 'ts/engine.ts'],
     three: ['FirstPersonControls eklentisi yön ve hareketi yönetir. Zemini izleme oyun koduna kalır.', 'https://threejs.org/docs/pages/FirstPersonControls.html'],
     test: 'W ve D ile çapraz ilerlerken fareyle sola bak. Ayar ve sahne kısayollarının tetiklenmediğini doğrula.',
   },
