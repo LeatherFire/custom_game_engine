@@ -1,0 +1,9 @@
+route	platform	frames	mean_ms	p95_ms	fps
+walk	Metal	515	25.366	27.544	39.42
+walk	WebGPU	515	26.344	28.800	37.96
+orbit	Metal	233	25.988	27.739	38.48
+orbit	WebGPU	233	26.609	28.600	37.58
+physics-before	Metal	180	17.683	30.509	56.55
+physics-after	Metal	180	13.893	16.327	71.98
+flight-before	Metal	180	33.256	36.416	30.07
+flight-after	Metal	180	29.423	31.032	33.99

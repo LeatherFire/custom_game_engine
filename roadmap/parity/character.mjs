@@ -1,4 +1,4 @@
-// Turna Göleti ve Fizik Atölyesi ayrı deneyler. Karakterin bütünü henüz sınanmadı.
+// Çam Geçidi yerleşik karakteri sınar. Genel karakter ve klip denetimi ayrıca değerlendirilir.
 const crane = "const lead = scene.model('assets/animation/crane.glb', { animation: { clip: 'Flight' } })"
 export default [
   {
@@ -12,7 +12,7 @@ export default [
   {
     id: 'K02', title: 'Yürüme ve koşma hızını yönetmek', scope: 'limited',
     ts: "const bird = scene.model('assets/animation/crane.glb')\nlet x = 0\nscene.onUpdate(({ dt, time }) => {\n  x += dt * (time < 2 ? 1 : 3)\n  bird.set({ position: [x, 1, 0] })\n})",
-    mac: ['Turnanın konumunu ve yönünü oyun kodu hesaplıyor. Yürüyüş örneği yok.', 'game/flight.ts'],
+    mac: ['Çam Geçidi’nde hızlanma ve frenleme var. Üst hız 1,65 m/sn. Koşma seçeneği yok.', 'src/physics/character.rs'],
     web: ['Konum ve yön yazılabiliyor. Dinamik gövdede set hızı sıfırlıyor.', 'ts/engine.ts'],
     three: ['Object3D.translateZ yerel yönde taşır. Hız ve süreyi oyun belirler.', 'https://threejs.org/docs/pages/Object3D.html'],
     test: 'Aynı rotayı 30 ve 60 kare/sn hızlarında yürü, koş ve dur. Geçen süreyi ve son konumu karşılaştır.',
@@ -26,10 +26,10 @@ export default [
     test: 'Bir küreyi sabit kutuya düşür. İki platformda ilk teması ve durduğu yüksekliği karşılaştır.',
   },
   {
-    id: 'K04', title: 'Karakteri duvarda durdurmak', scope: 'missing',
+    id: 'K04', title: 'Karakteri duvarda durdurmak', scope: 'limited',
     ts: '',
-    mac: ['Rust fizik katmanı kutu, küre ve düz zemini kabul ediyor. Karakter kapsülü yok.', 'src/physics.rs'],
-    web: ['model çağrısı fizik gövdesi almıyor. Oyuna çarpışmayla düzeltilmiş konum dönmüyor.', 'ts/engine.ts'],
+    mac: ['Yerleşik kapsül kaidede duruyor ve duvar boyunca kayıyor. Doğrudan oyun arayüzüne açılması bekleniyor.', 'output/character/README.md'],
+    web: ['Çam Geçidi’nde aynı tuş kaydının 15 görüntüsü Metal ile karşılaştırıldı.', 'output/character/motion.tsv'],
     three: ['Octree ve Capsule eklentileri teması bulur. Hareketi oyun düzeltir.', 'https://threejs.org/docs/pages/Octree.html'],
     test: 'Duvara önce dik, sonra çapraz yürü. Karakter duvarı geçmeden durmalı ve yan yönde kayabilmeli.',
   },
@@ -50,18 +50,18 @@ export default [
     test: 'Duruştan yürüyüşe geçerken geri dön. Ayak konumunun tek karede sıçramadığını denetle.',
   },
   {
-    id: 'K07', title: 'Hıza göre otomatik klip seçmek', scope: 'missing',
+    id: 'K07', title: 'Hıza göre otomatik klip seçmek', scope: 'limited',
     ts: '',
-    mac: ['Durum makinesi N03 için kaydedildi. Motor hızdan klip seçmiyor.', 'roadmap/ANIMATION.md'],
-    web: ['Gölette klipleri oyun kodu zaman ve tuş girdisine göre seçiyor.', 'game/flight.ts'],
+    mac: ['Geçit karakteri gerçek hızına göre yürüyüş ve duruşu karıştırıyor. Genel durum makinesi N03 kapsamında.', 'src/skin/playback.rs'],
+    web: ['Kaidede duruş ve ardından yeniden yürüyüş iki platformda aynı kayıtla sınandı.', 'output/character/motion.tsv'],
     three: ['AnimationMixer klipleri yönetir. Durum koşullarını oyun kurar.', 'https://threejs.org/docs/pages/AnimationMixer.html'],
     test: 'İleri tuşu basılıyken duvara dayan. Gerçek hız sıfırlandığında duruşa geç, engel kalkınca yürümeye dön.',
   },
   {
     id: 'K08', title: 'Hareketli karakteri kamerayla izlemek', scope: 'limited',
     ts: "const bird = scene.model('assets/animation/crane.glb')\nscene.onUpdate(({ time }) => {\n  const x = Math.sin(time)\n  bird.set({ position: [x, 1, 0] })\n  scene.camera({ position: [x, 2, 5], target: [x, 1, 0] })\n})",
-    mac: ['Takip çekiminde kamera ve turna aynı hesaplanmış rotayı izliyor.', 'output/animation/README.md'],
-    web: ['Ortak sahne kodu hedefi her karede yazıyor. Kameranın engellerden kaçınması yok.', 'game/flight.ts'],
+    mac: ['Çam Geçidi’nde kamera sütun yaklaşınca mesafeyi kısaltıyor. Takip yerleşik karaktere bağlı.', 'src/follow.rs'],
+    web: ['Yürüyüş, dönüş, duruş ve fareyle bakış tarayıcıda sınandı.', 'output/character/input.json'],
     three: ['Kamera Object3D.lookAt ile hedefe yönelir. Takip mesafesini oyun hesaplar.', 'https://threejs.org/docs/pages/Object3D.html'],
     test: 'Karakter dar bir köşeyi dönerken kamera ile arasına duvar girsin. Karakter kadrajda kalmalı.',
   },

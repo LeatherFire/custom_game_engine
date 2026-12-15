@@ -20,7 +20,7 @@ test('generated game runs with no DOM or Node globals', async () => {
 
 test('each demo starts with a reset, survives reload and idles without per-object calls', async () => {
   const start = runInNewContext(await readFile('dist/game.js', 'utf8'))
-  const sceneCount = 21
+  const sceneCount = 22
   const scenes = new Set()
   for (let slot = 0; slot < sceneCount; slot++) {
     const frame = start('{}', slot)
@@ -33,6 +33,26 @@ test('each demo starts with a reset, survives reload and idles without per-objec
   }
   assert.equal(scenes.size, sceneCount)
   assert.throws(() => start('{}', sceneCount), /Invalid scene/)
+})
+
+test('walk sends one precise spawn and only movement changes, including release and reload', async () => {
+  const start = runInNewContext(await readFile('dist/game.js', 'utf8'))
+  const tick = start('{}', 21)
+  const send = keys => tick(1/60, 0, 0, 0, 0, 0, keys)
+  const setup = send(1).slice()
+  const records = [...commands(setup)]
+  const players = records.filter(c => c.op === 14)
+  assert.equal(players.length, 1)
+  const index = players[0].i
+  assert.deepEqual(Array.from(setup.slice(index, index+5)), [30,0,60_000,0,-80_000])
+  assert.deepEqual(Array.from(setup.slice(records.at(-1).i, records.at(-1).i+4)), [15,0,0,-1])
+  assert.equal(send(1).length, 0)
+  const d = Math.fround(Math.SQRT1_2)
+  assert.deepEqual(Array.from(send(9).slice(0,4)), [15,0,d,-d])
+  assert.equal(send(9).length, 0)
+  assert.deepEqual(Array.from(send(0)), [15, ...Array(15).fill(0)])
+  assert.equal(send(0).length, 0)
+  assert.deepEqual(start(tick(),21)(1/60,0,0,0,0,0,1), setup)
 })
 
 test('A1 movement is a unit direction, claimed once, including after a failed update', () => {

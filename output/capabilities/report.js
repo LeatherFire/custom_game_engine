@@ -21,7 +21,7 @@ globalThis.lumaParity = {
       "key": "character",
       "title": "Oynanabilir karakter",
       "scene": "flight",
-      "note": "Turnada klip geçişi, atölyede çarpışma çalışıyor. Bu iki deney henüz yürüyebilen bir karakter oluşturmuyor.",
+      "note": "Çam Geçidi’nde karakter yürüyor, engelde duruyor ve kamera onu izliyor. Koşma, adım sesi ve tüm modellere uygulanabilen bir hareket sistemi eksik.",
       "ids": [
         "K01",
         "K02",
@@ -392,8 +392,8 @@ globalThis.lumaParity = {
       "scope": "limited",
       "ts": "const bird = scene.model('assets/animation/crane.glb')\nlet x = 0\nscene.onUpdate(({ dt, time }) => {\n  x += dt * (time < 2 ? 1 : 3)\n  bird.set({ position: [x, 1, 0] })\n})",
       "mac": [
-        "Turnanın konumunu ve yönünü oyun kodu hesaplıyor. Yürüyüş örneği yok.",
-        "game/flight.ts"
+        "Çam Geçidi’nde hızlanma ve frenleme var. Üst hız 1,65 m/sn. Koşma seçeneği yok.",
+        "src/physics/character.rs"
       ],
       "web": [
         "Konum ve yön yazılabiliyor. Dinamik gövdede set hızı sıfırlıyor.",
@@ -427,15 +427,15 @@ globalThis.lumaParity = {
     {
       "id": "K04",
       "title": "Karakteri duvarda durdurmak",
-      "scope": "missing",
+      "scope": "limited",
       "ts": "",
       "mac": [
-        "Rust fizik katmanı kutu, küre ve düz zemini kabul ediyor. Karakter kapsülü yok.",
-        "src/physics.rs"
+        "Yerleşik kapsül kaidede duruyor ve duvar boyunca kayıyor. Doğrudan oyun arayüzüne açılması bekleniyor.",
+        "output/character/README.md"
       ],
       "web": [
-        "model çağrısı fizik gövdesi almıyor. Oyuna çarpışmayla düzeltilmiş konum dönmüyor.",
-        "ts/engine.ts"
+        "Çam Geçidi’nde aynı tuş kaydının 15 görüntüsü Metal ile karşılaştırıldı.",
+        "output/character/motion.tsv"
       ],
       "three": [
         "Octree ve Capsule eklentileri teması bulur. Hareketi oyun düzeltir.",
@@ -484,15 +484,15 @@ globalThis.lumaParity = {
     {
       "id": "K07",
       "title": "Hıza göre otomatik klip seçmek",
-      "scope": "missing",
+      "scope": "limited",
       "ts": "",
       "mac": [
-        "Durum makinesi N03 için kaydedildi. Motor hızdan klip seçmiyor.",
-        "roadmap/ANIMATION.md"
+        "Geçit karakteri gerçek hızına göre yürüyüş ve duruşu karıştırıyor. Genel durum makinesi N03 kapsamında.",
+        "src/skin/playback.rs"
       ],
       "web": [
-        "Gölette klipleri oyun kodu zaman ve tuş girdisine göre seçiyor.",
-        "game/flight.ts"
+        "Kaidede duruş ve ardından yeniden yürüyüş iki platformda aynı kayıtla sınandı.",
+        "output/character/motion.tsv"
       ],
       "three": [
         "AnimationMixer klipleri yönetir. Durum koşullarını oyun kurar.",
@@ -506,12 +506,12 @@ globalThis.lumaParity = {
       "scope": "limited",
       "ts": "const bird = scene.model('assets/animation/crane.glb')\nscene.onUpdate(({ time }) => {\n  const x = Math.sin(time)\n  bird.set({ position: [x, 1, 0] })\n  scene.camera({ position: [x, 2, 5], target: [x, 1, 0] })\n})",
       "mac": [
-        "Takip çekiminde kamera ve turna aynı hesaplanmış rotayı izliyor.",
-        "output/animation/README.md"
+        "Çam Geçidi’nde kamera sütun yaklaşınca mesafeyi kısaltıyor. Takip yerleşik karaktere bağlı.",
+        "src/follow.rs"
       ],
       "web": [
-        "Ortak sahne kodu hedefi her karede yazıyor. Kameranın engellerden kaçınması yok.",
-        "game/flight.ts"
+        "Yürüyüş, dönüş, duruş ve fareyle bakış tarayıcıda sınandı.",
+        "output/character/input.json"
       ],
       "three": [
         "Kamera Object3D.lookAt ile hedefe yönelir. Takip mesafesini oyun hesaplar.",

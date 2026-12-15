@@ -159,6 +159,9 @@ pub(crate) struct Playback {
     // document before disturbing a working clip. Last request this tick wins.
     pending: Option<(String, f64)>,
     revision: u64,
+    // Only the built-in walker owns this distance-driven layer. The
+    // ordinary clip transport still owns breathing, in seconds.
+    gait: Option<(f32, f32)>,
     pub invalid: bool,
 }
 
@@ -175,6 +178,7 @@ impl Playback {
             fade: None,
             pending: None,
             revision: 1,
+            gait: None,
             invalid: false,
         }
     }
@@ -186,7 +190,32 @@ impl Playback {
         self.pending = Some((name, fade.into()));
     }
 
+    // The two foot contacts span 1.60 m in the authored one-second loop.
+    // Sampling displacement instead of requested speed also freezes the
+    // stance leg immediately when the capsule encounters a wall.
+    pub(crate) fn walk(&mut self, meters: f64, speed: f64, grounded: bool, dt: f32) {
+        let phase = (meters / 1.60).rem_euclid(1.) as f32;
+        let u = if grounded {
+            // An individual step up can briefly slow the capsule to
+            // ~0.56 m/s. Slow the stride there without mixing in a squat.
+            ((speed - 0.025) / 0.50).clamp(0., 1.) as f32
+        } else {
+            0.
+        };
+        let target = u * u * (3. - 2. * u);
+        let last = self.gait.map_or(0., |g| g.1);
+        let mut weight = last + (target - last) * (1. - (-24. * dt.clamp(0., 0.1)).exp());
+        if (weight - target).abs() < 0.0001 {
+            weight = target;
+        }
+        if self.gait != Some((phase, weight)) {
+            self.gait = Some((phase, weight));
+            self.revision = self.revision.wrapping_add(1);
+        }
+    }
+
     pub fn reset_to_rest(&mut self) {
+        self.gait = None;
         self.current.name = None;
         self.current.seconds = 0.;
         self.current.duration = 0.;
@@ -300,6 +329,23 @@ impl Playback {
 
     pub fn pose(&self, index: usize, offset: f64) -> Pose<'_> {
         let target = self.current.frame(offset);
+        if let Some((time, weight)) = self.gait {
+            let step = Frame {
+                clip: Some("Walk"),
+                time,
+            };
+            return if weight == 1. {
+                Pose {
+                    target: step,
+                    mix: None,
+                }
+            } else {
+                Pose {
+                    target,
+                    mix: (weight > 0.).then_some((FromPose::Running(step), 1. - weight)),
+                }
+            };
+        }
         let mix = self.fade.as_ref().map(|f| {
             let t = f.elapsed + offset;
             let weight = f.weight(offset);
@@ -359,4 +405,29 @@ impl Playback {
         self.advance(dt);
         time
     }
+}
+
+#[test]
+fn stance_uses_resolved_distance_and_returns_to_breathing_at_contact() {
+    let mut player = Playback::new(Some("Idle".into()), 0., 1., true);
+    for _ in 0..30 {
+        player.walk(2., 1.65, true, 1. / 60.);
+    }
+    let stride = player.pose(0, 0.);
+    assert_eq!(stride.target.clip, Some("Walk"));
+    assert_eq!(stride.target.time, 0.25);
+    player.walk(2.016, 0.56, true, 1. / 60.);
+    assert!(player.pose(0, 0.).mix.is_none());
+    player.walk(2.016, 0., true, 1. / 60.);
+    let (FromPose::Running(step), weight) = player.pose(0, 0.).mix.unwrap() else {
+        unreachable!()
+    };
+    assert!((step.time - 0.26).abs() < 1e-6);
+    assert!(weight > 0. && weight < 1.);
+    for _ in 0..30 {
+        player.walk(2.016, 0., true, 1. / 60.);
+    }
+    let idle = player.pose(0, 0.);
+    assert!(idle.mix.is_none());
+    assert_eq!(idle.target.clip, Some("Idle"));
 }

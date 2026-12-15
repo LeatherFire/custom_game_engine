@@ -23,3 +23,17 @@ Kutu ve kürede sabit veya dinamik, zeminde yalnız sabit gövde kullanılabilir
 **R02 tamamlandı** · [Fizik Atölyesi](../game/physics.ts) X ile açılır ve yeniden başlatılır. Dinamik bir nesnede `set` nesneyi oyun kodunun verdiği poza sıfır hızla yerleştirir. Sıcak yenileme başarılıysa fizik sıfırdan başlar. [Mimari ve sınırlar](../ARCHITECTURE.md#r02--katı-cisimler) · [Lisanslar](../licenses/physics/THIRD-PARTY.txt)
 
 N01 için [iskelet ve klipler](ANIMATION.md) ayrı bir karar bekliyor.
+
+## U04 · Kinematik karakter ve kamera
+
+**A onaylandı.** [Rapier 3D f64](../Cargo.toml) 0.36.1 içindeki kinematik karakter denetleyicisini R02 dünyasına bağladık. Çarpışmayı kendimiz çözseydik aynı eğim, basamak ve köşe temaslarını iki ayrı yerde tutmak gerekirdi. Kamera, hareket hissi ve [ayak uyarlaması](../src/skin/footing.rs) Luma içinde. Yeni çalışma zamanı bağımlılığı yok. Dağıtımda mevcut Apache 2.0 lisans metni korunuyor.
+
+- Kapsülün boyu 1,78 m, yarıçapı 32 cm. Temas payı 2 mm. Üst hız 1,65 m/sn. Hızlanma 8,25 m/sn², frenleme 11 m/sn². Dönüş saniyede en çok 10 radyan.
+- Hedef basamak yüksekliği en çok 18 cm, yeterli basış derinliği 31 cm. Yere oturma payı 19 cm. Yokuş çıkma sınırı 43°, kayma sınırı 47°. [Testlerde](../src/physics/character.rs) 20° eğim, 18 cm tek basamak ve art arda dört 14 cm basamak var. Bu testler her eğim ve kenar birleşimini kapsamıyor.
+- Yerleşik oyuncu, fizik gövdesi verilmiş kutu, küre ve sonlu düz zeminlerle etkileşir. İstenen hareketi ve yerçekimini temas sonucuna göre sınırlar. Çizilen bir glTF tek başına çarpışma yüzeyi sağlamaz. [Kayıtlar](../output/character/README.md) ve [bekleyen TS kararı](PARITY.md).
+
+## U08 · B seçeneğine geçiş
+
+Kinematik kapsül bugün yalnız sorgu yapar. Kutuları itmez, fiziksel darbeyle savrulmaz. Dinamik seçenekte mevcut yön girdisini hedef hıza çeviren bir kuvvet denetleyicisi, dengeli gövde ve temas bilgisi gerekecek. Kamera ve animasyon yine çözülen ayak noktası, bakış yönü, gerçek hız, yatay mesafe ve yere temas bilgisini tüketebilir. Bunlar [CharacterPose](../src/physics/character.rs) içinde ayrıldı.
+
+B için önce aynı merdiven, duvar ve eğim rotasında A ile yana yana ölç. Ardından hafif ve ağır kutu itme, yan darbe, kayan platform ve kontrolü geri kazanma denemeleri yap. Merkez ve 100 km, 30/60/120 Hz, Metal ve WebGPU sonuçlarını ayrı tut. B yeni onay gerektiren öneri olarak kalır.

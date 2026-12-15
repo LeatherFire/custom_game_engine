@@ -7,9 +7,9 @@ Hazır, belirtilen işin mevcut sınırlar içinde yapılabildiğini gösterir. 
 | Kullanım | Hazır | Kısmi | Eksik | Toplam | Sınır |
 |---|---:|---:|---:|---:|---|
 | Ürün görüntüleyici | 5 | 2 | 1 | 8 | Otomobilde bir parçayı seçip boyayabiliyoruz. Adıyla parça bulma ve otomatik kadraj henüz yok. |
-| Oynanabilir karakter | 4 | 3 | 2 | 9 | Turnada klip geçişi, atölyede çarpışma çalışıyor. Bu iki deney henüz yürüyebilen bir karakter oluşturmuyor. |
+| Oynanabilir karakter | 4 | 5 | 0 | 9 | Çam Geçidi’nde karakter yürüyor, engelde duruyor ve kamera onu izliyor. Koşma, adım sesi ve tüm modellere uygulanabilen bir hareket sistemi eksik. |
 | Doğa gezintisi | 6 | 2 | 2 | 10 | Su, rüzgâr ve sis birlikte çalışıyor. Serbest yürüyüş ve aynı sahnede gölle nehri birleştirme eksik. |
-| Özellik kataloğu | 26 | 12 | 20 | 58 | Yedi başlıkta üç senaryonun adımları ve ek özellikler var. Her satır bir kez sayılıyor. |
+| Özellik kataloğu | 26 | 14 | 18 | 58 | Yedi başlıkta üç senaryonun adımları ve ek özellikler var. Her satır bir kez sayılıyor. |
 
 Katalog ilk üç satırı içerir. Toplamlar yol haritası işi veya tüm Three.js özelliklerinin tamamlanma oranı değildir. 36 kod örneği ayrı ayrı tip kontrolünden ve ilk TS komut paketinin üretiminden geçti. Örnekler yalnızca ilgili çağrıyı gösterir. Her biri tam sahne çizimi anlamına gelmez.
 
@@ -273,8 +273,8 @@ scene.onUpdate(({ input, dt }) => {
 
 #### U01/K08 · Hareketli karakteri kamerayla izlemek — Kısmi
 
-- [Mac](../../output/animation/README.md) — Takip çekiminde kamera ve turna aynı hesaplanmış rotayı izliyor.
-- [Web](../../game/flight.ts) — Ortak sahne kodu hedefi her karede yazıyor. Kameranın engellerden kaçınması yok.
+- [Mac](../../src/follow.rs) — Çam Geçidi’nde kamera sütun yaklaşınca mesafeyi kısaltıyor. Takip yerleşik karaktere bağlı.
+- [Web](../../output/character/input.json) — Yürüyüş, dönüş, duruş ve fareyle bakış tarayıcıda sınandı.
 - [Three.js](https://threejs.org/docs/pages/Object3D.html) — Kamera Object3D.lookAt ile hedefe yönelir. Takip mesafesini oyun hesaplar.
 - Önerilen deney — Karakter dar bir köşeyi dönerken kamera ile arasına duvar girsin. Karakter kadrajda kalmalı.
 
@@ -494,7 +494,7 @@ scene.model('assets/nature/stone.glb')
 
 #### U01/K02 · Yürüme ve koşma hızını yönetmek — Kısmi
 
-- [Mac](../../game/flight.ts) — Turnanın konumunu ve yönünü oyun kodu hesaplıyor. Yürüyüş örneği yok.
+- [Mac](../../src/physics/character.rs) — Çam Geçidi’nde hızlanma ve frenleme var. Üst hız 1,65 m/sn. Koşma seçeneği yok.
 - [Web](../../ts/engine.ts) — Konum ve yön yazılabiliyor. Dinamik gövdede set hızı sıfırlıyor.
 - [Three.js](https://threejs.org/docs/pages/Object3D.html) — Object3D.translateZ yerel yönde taşır. Hız ve süreyi oyun belirler.
 - Önerilen deney — Aynı rotayı 30 ve 60 kare/sn hızlarında yürü, koş ve dur. Geçen süreyi ve son konumu karşılaştır.
@@ -520,10 +520,10 @@ scene.box({ position: [0, 1, 2], size: [4, 2, 1], body: 'fixed' })
 scene.sphere({ position: [0, 3, 0], body: 'dynamic' })
 ```
 
-#### U01/K04 · Karakteri duvarda durdurmak — Eksik
+#### U01/K04 · Karakteri duvarda durdurmak — Kısmi
 
-- [Mac](../../src/physics.rs) — Rust fizik katmanı kutu, küre ve düz zemini kabul ediyor. Karakter kapsülü yok.
-- [Web](../../ts/engine.ts) — model çağrısı fizik gövdesi almıyor. Oyuna çarpışmayla düzeltilmiş konum dönmüyor.
+- [Mac](../../output/character/README.md) — Yerleşik kapsül kaidede duruyor ve duvar boyunca kayıyor. Doğrudan oyun arayüzüne açılması bekleniyor.
+- [Web](../../output/character/motion.tsv) — Çam Geçidi’nde aynı tuş kaydının 15 görüntüsü Metal ile karşılaştırıldı.
 - [Three.js](https://threejs.org/docs/pages/Octree.html) — Octree ve Capsule eklentileri teması bulur. Hareketi oyun düzeltir.
 - Önerilen deney — Duvara önce dik, sonra çapraz yürü. Karakter duvarı geçmeden durmalı ve yan yönde kayabilmeli.
 
@@ -550,10 +550,10 @@ const lead = scene.model('assets/animation/crane.glb', { animation: { clip: 'Fli
 lead.play('Glide', { fade: 0.35 })
 ```
 
-#### U01/K07 · Hıza göre otomatik klip seçmek — Eksik
+#### U01/K07 · Hıza göre otomatik klip seçmek — Kısmi
 
-- [Mac](../../roadmap/ANIMATION.md) — Durum makinesi N03 için kaydedildi. Motor hızdan klip seçmiyor.
-- [Web](../../game/flight.ts) — Gölette klipleri oyun kodu zaman ve tuş girdisine göre seçiyor.
+- [Mac](../../src/skin/playback.rs) — Geçit karakteri gerçek hızına göre yürüyüş ve duruşu karıştırıyor. Genel durum makinesi N03 kapsamında.
+- [Web](../../output/character/motion.tsv) — Kaidede duruş ve ardından yeniden yürüyüş iki platformda aynı kayıtla sınandı.
 - [Three.js](https://threejs.org/docs/pages/AnimationMixer.html) — AnimationMixer klipleri yönetir. Durum koşullarını oyun kurar.
 - Önerilen deney — İleri tuşu basılıyken duvara dayan. Gerçek hız sıfırlandığında duruşa geç, engel kalkınca yürümeye dön.
 

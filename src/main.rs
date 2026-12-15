@@ -35,9 +35,9 @@ mod native {
     };
 
     type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
-    const USAGE: &str = "luma-engine [--scene main|car|architecture|nature|studio|studio-blue|chrome|sky|sunset|hall|atelier|atelier-detail|ridge|lake|river|sea|ocean|valley|physics|flight|input] [--ssgi] [--ssr] [--static-sky] [--sky-time seconds] [--no-wind] [--no-water] [--no-lod] [--no-static-lod] [--no-stream] [--no-static-build] [--no-impostors] [--no-occlusion] [--simple-fog] [--dof] [--no-glass] [--model] [--capture image.png] [--bench|--bench-frames|--bench-sun|--bench-load|--bench-load-detail] [--profile|--profile-detail]";
+    const USAGE: &str = "luma-engine [--scene main|car|architecture|nature|studio|studio-blue|chrome|sky|sunset|hall|atelier|atelier-detail|ridge|lake|river|sea|ocean|valley|physics|flight|input|walk] [--ssgi] [--ssr] [--static-sky] [--sky-time seconds] [--no-wind] [--no-water] [--no-lod] [--no-static-lod] [--no-stream] [--no-static-build] [--no-impostors] [--no-occlusion] [--simple-fog] [--dof] [--no-glass] [--model] [--capture image.png] [--bench|--bench-frames|--bench-sun|--bench-load|--bench-load-detail] [--profile|--profile-detail]";
     const TITLE: &str = "Luma · Metal";
-    pub(crate) const SCENES: [&str; 21] = [
+    pub(crate) const SCENES: [&str; 22] = [
         "main",
         "car",
         "architecture",
@@ -59,6 +59,7 @@ mod native {
         "physics",
         "flight",
         "input",
+        "walk",
     ];
     const KEYS: [KeyCode; SCENES.len()] = [
         KeyCode::Digit1,
@@ -82,6 +83,7 @@ mod native {
         KeyCode::KeyX,
         KeyCode::KeyE,
         KeyCode::KeyQ,
+        KeyCode::Space,
     ];
 
     #[derive(Default)]
@@ -514,7 +516,7 @@ mod native {
                 engine,
                 script,
                 input: Input::default(),
-                movement: SCENES[options.scene as usize] == "input",
+                movement: matches!(SCENES[options.scene as usize], "input" | "walk"),
                 scene_presented: false,
                 drawable: size.width > 0 && size.height > 0,
                 hidden: false,
@@ -535,7 +537,7 @@ mod native {
                     self.script = script;
                     self.engine.set_model(false);
                     self.input.reset();
-                    self.movement = SCENES[slot as usize] == "input";
+                    self.movement = matches!(SCENES[slot as usize], "input" | "walk");
                     self.scene_presented = false;
                     self.start = Instant::now();
                     self.update_title(None);
@@ -627,8 +629,13 @@ mod native {
                 };
                 #[cfg(not(feature = "editor"))]
                 let caption = TITLE;
+                let controls = if SCENES[self.script.slot() as usize] == "walk" {
+                    "WASD Yürü · Sürükle Bak · Tekerlek Yaklaş"
+                } else {
+                    "WASD Hareket · Tıkla · Sürükle"
+                };
                 self.window.set_title(&format!(
-                    "{caption}{rate}  |  WASD Hareket · Tıkla · Sürükle  |  ⇧W Rüzgâr  ⇧A Okyanus  ⇧D Koy"
+                    "{caption}{rate}  |  {controls}  |  ⇧W Rüzgâr  ⇧A Okyanus  ⇧D Koy"
                 ));
                 return;
             }
@@ -646,11 +653,11 @@ mod native {
         #[cfg(not(feature = "editor"))]
         fn player_title(&self, width: f64, rate: &str) {
             let scenes = if width >= 1400. {
-                "1 Küp  2 Otomobil  3 Avlu  4 Orman  5/6 Işık  7 Krom  8 Gökyüzü  9 Gün batımı  0 Işık galerisi  T Cam atölyesi  Y Yakın plan  P Çam sırtı  J Orman Gölü  N Orman Nehri  D Ege Koyu  A Açık Okyanus  Z Dağ Vadisi  X Fizik Atölyesi  E Turna Göleti  Q Giriş  M Fener"
+                "1 Küp  2 Otomobil  3 Avlu  4 Orman  5/6 Işık  7 Krom  8 Gökyüzü  9 Gün batımı  0 Işık galerisi  T Cam atölyesi  Y Yakın plan  P Çam sırtı  J Orman Gölü  N Orman Nehri  D Ege Koyu  A Açık Okyanus  Z Dağ Vadisi  X Fizik Atölyesi  E Turna Göleti  Q Giriş  Boşluk Yürüyüş  M Fener"
             } else if width >= 1080. {
-                "1–7 Sahneler  8 Gökyüzü  9 Gün batımı  0 Işık galerisi  T Cam atölyesi  Y Yakın plan  P Çam sırtı  J Orman Gölü  N Orman Nehri  D Ege Koyu  A Açık Okyanus  Z Dağ Vadisi  X Fizik Atölyesi  E Turna Göleti  Q Giriş  M Fener"
+                "1–7 Sahneler  8 Gökyüzü  9 Gün batımı  0 Işık galerisi  T Cam atölyesi  Y Yakın plan  P Çam sırtı  J Orman Gölü  N Orman Nehri  D Ege Koyu  A Açık Okyanus  Z Dağ Vadisi  X Fizik Atölyesi  E Turna Göleti  Q Giriş  Boşluk Yürüyüş  M Fener"
             } else {
-                "1–9  0 Galeri  T Atölye  Y Yakın  P Çam sırtı  J Göl  N Nehir  D Deniz  A Okyanus  Z Vadi  X Fizik  E Turna  Q Giriş  M Fener"
+                "1–9  0 Galeri  T Atölye  Y Yakın  P Çam sırtı  J Göl  N Nehir  D Deniz  A Okyanus  Z Vadi  X Fizik  E Turna  Q Giriş  Boşluk Yürüyüş  M Fener"
             };
             let mode = if self.engine.probe_gi() {
                 "Hibrit GI"

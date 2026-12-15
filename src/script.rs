@@ -337,6 +337,36 @@ mod tests {
 
     #[test]
     #[ignore = "requires the built game bundle"]
+    fn walk_uses_the_same_movement_edges_after_hot_reload() {
+        use crate::scene::Scene;
+        let mut script = Script::with_scene(21).unwrap();
+        let mut scene = Scene::default();
+        let dt = 1. / 60.;
+        let forward = [1., -1., -1., 0.];
+        let initial = script.frame_with_input(dt, 0., [0.; 4], forward).unwrap();
+        scene.apply(&initial).unwrap();
+        assert!(scene.wants_movement);
+        for i in 1..121 {
+            let packet = script
+                .frame_with_input(dt, i as f32 * dt, [0.; 4], forward)
+                .unwrap();
+            assert!(packet.is_empty());
+            scene.update_view([0.; 4], dt);
+        }
+        let pose = scene.physics.as_ref().unwrap().character().unwrap();
+        assert!(pose.feet.z < -80002.9 && pose.feet.y > 0.25, "{pose:?}");
+        let stop = script.frame(dt, 3., [0.; 4]).unwrap();
+        assert_eq!(stop[..4], [15., 0., 0., 0.]);
+        script.modified = SystemTime::UNIX_EPOCH;
+        script.last_check = Instant::now() - Duration::from_secs(1);
+        let reloaded = script.frame_with_input(dt, 4., [0.; 4], forward).unwrap();
+        assert_eq!(reloaded, initial);
+        scene.apply(&reloaded).unwrap();
+        assert!(scene.controlled_avatar().is_some());
+    }
+
+    #[test]
+    #[ignore = "requires the built game bundle"]
     fn car_paints_the_clicked_node_once_and_drops_old_hits_on_reload() {
         let mut script = Script::with_scene(1).unwrap();
         let dt = 1. / 60.;

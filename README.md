@@ -6,7 +6,7 @@ Luma bir çalışma adı. Rust ve wgpu ile yazılan motor, aynı TypeScript oyun
 
 ## Kaldığımız yerden devam
 
-[Native sahne paneli](#luma-editor), [Orman Gölü](#orman-gölü), [Orman Nehri](#orman-nehri), [Ege Koyu](#ege-koyu) ve [Açık Okyanus](#açık-okyanus) hazır. [Dört su sahnesini karşılaştır](output/water/index.html) veya [ölçümleri incele](output/water/README.md). [Dağ Vadisi](#dağ-vadisi) ve [kıyı yerleşimi](output/contact/README.md) hazır. [Sabit model LOD’u](output/static-lod/README.md) ilk iki modelde ölçüldü. [Bölgesel yükleme](output/streaming/README.md) vadide çalışıyor. [100 km’de kamera hareketi](output/distance/README.md) ölçüldü. [Rapier ve Jolt ölçümleri](output/physics/index.html) hazır. [Fizik Atölyesi](#fizik-atölyesi) ile sert temaslı Rapier 3D kullanılabilir. [Turna Göleti](#turna-göleti) glTF iskelet animasyonunu, klip geçişlerini ve [konuma bağlı sesi](output/sound/README.md) gösteriyor. [Sahne değişimi ve sesin devamı](output/sound/lifecycle/README.md) iki platformda sınandı. [Luma ve Three.js karşılaştırmasında](output/capabilities/index.html) üç kullanım örneği ve [58 özelliğin kanıtları](output/capabilities/README.md) var. [Giriş Deneyi](#giriş-deneyi) ile fare ve klavye ortak TypeScript üzerinden çalışıyor. [Otomobilde parça seçimi ve boya](#otomobilde-parça-seçimi-ve-boya) hazır. Sıradaki karar [U04 · karakter ve takip kamerası](roadmap/PARITY.md). Tarayıcı oyun hedefi olarak kalacak. UE5 ve M1 doğrulamalarını daha sonra ele alacağız.
+[Native sahne paneli](#luma-editor), [Orman Gölü](#orman-gölü), [Orman Nehri](#orman-nehri), [Ege Koyu](#ege-koyu) ve [Açık Okyanus](#açık-okyanus) hazır. [Dört su sahnesini karşılaştır](output/water/index.html) veya [ölçümleri incele](output/water/README.md). [Dağ Vadisi](#dağ-vadisi) ve [kıyı yerleşimi](output/contact/README.md) hazır. [Sabit model LOD’u](output/static-lod/README.md) ilk iki modelde ölçüldü. [Bölgesel yükleme](output/streaming/README.md) vadide çalışıyor. [100 km’de kamera hareketi](output/distance/README.md) ölçüldü. [Rapier ve Jolt ölçümleri](output/physics/index.html) hazır. [Fizik Atölyesi](#fizik-atölyesi) ile sert temaslı Rapier 3D kullanılabilir. [Turna Göleti](#turna-göleti) glTF iskelet animasyonunu, klip geçişlerini ve [konuma bağlı sesi](output/sound/README.md) gösteriyor. [Sahne değişimi ve sesin devamı](output/sound/lifecycle/README.md) iki platformda sınandı. [Luma ve Three.js karşılaştırmasında](output/capabilities/index.html) üç kullanım örneği ve [58 özelliğin kanıtları](output/capabilities/README.md) var. [Giriş Deneyi](#giriş-deneyi) ile fare ve klavye ortak TypeScript üzerinden çalışıyor. [Otomobilde parça seçimi ve boya](#otomobilde-parça-seçimi-ve-boya) hazır. [Çam Geçidi](#çam-geçidi) ile yürüyüşü ve takip kamerasını deneyebilirsiniz. [U04 oyun API’si](roadmap/PARITY.md) seçim bekliyor. Tarayıcı oyun hedefi olarak kalacak. UE5 ve M1 doğrulamalarını daha sonra ele alacağız.
 
 [İş ağacını](roadmap/index.html) yerel klasörde tarayıcıyla açın. Her işin kabul koşuluna, ön koşullarına ve varsa kanıtlarına gidebilirsiniz. **Yeni sohbette devam** düğmesi, o anki sıraya göre bir metin hazırlar. Aynı klasörde `npm run roadmap:next` de çalışır. GitHub üzerinden [yazılı planı](ROADMAP.md) okuyabilirsiniz.
 
@@ -71,6 +71,7 @@ Derlemeden sonra **output/Luma.app** dosyasını Finder'da çift tıklayın. Pak
 | **X** | [Fizik Atölyesi](output/physics/workshop/physics.mp4) | [physics.ts](game/physics.ts) |
 | **E** | [Turna Göleti](output/sound/flight.mp4) | [flight.ts](game/flight.ts) |
 | **Q** | [Giriş Deneyi](output/input/controls.mp4) | [input.ts](game/input.ts) |
+| **Boşluk** | [Çam Geçidi](output/character/walk.mp4) | [walk.ts](game/walk.ts) |
 | **M** | [Fener](output/lantern.png) | [Yerleşik model görünümü](src/scene.rs) |
 
 Sürükleyerek veya sağ ve sol ok tuşlarıyla kamerayı döndürün. Tekerlekle yaklaşın. Sayı tuşları sahneyi başlangıç kamerasıyla açar. **M** ile fenerden önceki sahneye dönün. **Esc** Mac penceresini kapatır.
@@ -92,6 +93,12 @@ scene.onUpdate(() => {
 `scene.pick()` isabetli tıklama karesinde sonuç verir, diğer durumlarda `null` döner. `hit.part` okunabilir addır. Aynı adı taşıyan parçaları ayırmak için `hit.model` ile `hit.node` birlikte kullanılır. `hit.setColor(null)` özgün boya çarpanını geri verir. İlk sürüm statik glTF üçgenlerini seçer. Dokudaki saydam delikler ve iskeletli modeller henüz desteklenmiyor.
 
 [Çalışan örnek](game/car.ts) · [İki otomobilde deneme](output/picking/pair.png) · [Metal ve WebGPU ölçümleri](output/picking/README.md)
+
+## Çam Geçidi
+
+**Boşluk** ile açın. **WASD** ile yürüyün. Görüntüyü sürükleyerek veya sağ ve sol ok tuşlarıyla yön değiştirin. Tekerlekle takip mesafesini ayarlayın. **W** ile merdivenden çıkıp kaideye kadar ilerleyin. Yürüyüşün durduğunu görünce W’yi bırakmadan **D** ekleyin. Karakter kenar boyunca kayar. **Shift+W**, **Shift+A** ve **Shift+D** görüntüleyici kısayollarını korur.
+
+Mac’te `cargo run --release -- --scene walk` veya Luma Editor içindeki **Çam Geçidi** kartı da aynı örneği açar. Tarayıcıda `npm run web` ardından [yürüyüş sahnesini](http://127.0.0.1:5173/?scene=walk) açın. [Hareket ve kamera testleri](output/character/README.md)
 
 ## Giriş Deneyi
 

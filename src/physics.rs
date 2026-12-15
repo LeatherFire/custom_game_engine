@@ -10,6 +10,9 @@ use std::collections::BTreeMap;
 const STEP: f64 = 1. / 120.;
 const MAX_STEPS: usize = 12;
 
+mod character;
+pub use character::CharacterPose;
+
 #[cfg(feature = "physics-check")]
 mod trace;
 #[cfg(feature = "physics-check")]
@@ -67,9 +70,11 @@ struct Binding {
 pub struct Physics {
     world: PhysicsWorld,
     bindings: BTreeMap<Entity, Binding>,
+    player: Option<character::Character>,
     anchor: DVec3,
     bank: f64,
     settled: bool,
+    queries_dirty: bool,
 }
 
 impl Default for Physics {
@@ -84,23 +89,29 @@ impl Default for Physics {
         Self {
             world,
             bindings: BTreeMap::new(),
+            player: None,
             anchor: DVec3::ZERO,
             bank: 0.,
             settled: false,
+            queries_dirty: false,
         }
     }
 }
 
 impl Physics {
-    pub fn insert(&mut self, entity: Entity, spec: BodySpec, position: DVec3, yaw: f32) {
+    fn authored_position(&mut self, position: DVec3) -> DVec3 {
         // Pick a fixed world-space reference for this group of bodies. Matching
         // authoring coordinates must give the same contact inputs when a whole
         // scene is translated. Discard only packet round-off (<= 5 nm per axis)
         // on spawn/teleport, never during integration.
-        if self.bindings.is_empty() {
+        if self.is_empty() {
             self.anchor = (position / 200.).round() * 200.;
         }
-        let local = ((position - self.anchor) * 1e8).round() / 1e8;
+        ((position - self.anchor) * 1e8).round() / 1e8
+    }
+
+    pub fn insert(&mut self, entity: Entity, spec: BodySpec, position: DVec3, yaw: f32) {
+        let local = self.authored_position(position);
         let body = if spec.dynamic {
             RigidBodyBuilder::dynamic()
         } else {
@@ -112,6 +123,7 @@ impl Physics {
         let collider = spec.collider.friction(0.6).density(1.).restitution(0.);
         let handle = self.world.insert(body, collider).0;
         self.settled = false;
+        self.queries_dirty = true;
         self.bindings.insert(
             entity,
             Binding {
@@ -126,11 +138,12 @@ impl Physics {
         if let Some(binding) = self.bindings.remove(&entity) {
             self.world.remove_body(binding.handle);
             self.settled = false;
+            self.queries_dirty = true;
         }
     }
 
     pub fn is_empty(&self) -> bool {
-        self.bindings.is_empty()
+        self.bindings.is_empty() && self.player.is_none()
     }
 
     // A TS set() authors a complete pose. Rebuild to clear old impulses and preserve
@@ -161,16 +174,27 @@ impl Physics {
         self.bank -= steps as f64 * STEP;
         // Pose edits and removals invalidate sleep. Origin shifts have already
         // rebuilt the matrices, so the idle world does not need another pass.
-        if self.settled {
+        if self.settled && self.player.is_none() {
             return false;
         }
         for i in 0..steps {
-            if i + 1 == steps {
-                for binding in self.bindings.values_mut() {
-                    binding.previous = *self.world.bodies[binding.handle].position();
+            if !self.settled {
+                if i + 1 == steps {
+                    for binding in self.bindings.values_mut() {
+                        binding.previous = *self.world.bodies[binding.handle].position();
+                    }
                 }
+                self.world.step();
+                self.queries_dirty = false;
             }
-            self.world.step();
+            // Query the updated broad phase. Walking never wakes the rigid
+            // bodies, so a static level can keep its solver asleep.
+            if let Some(player) = &mut self.player {
+                player.step(&self.world, self.settled);
+            }
+        }
+        if self.settled {
+            return false;
         }
         let alpha = (self.bank / STEP).clamp(0., 1.);
         let mut changed = false;

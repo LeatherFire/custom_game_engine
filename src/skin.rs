@@ -100,6 +100,7 @@ impl Skin {
     }
 }
 
+pub(crate) mod footing;
 mod playback;
 use playback::{Frame, FromPose};
 pub(crate) use playback::{Key, Playback, Pose};

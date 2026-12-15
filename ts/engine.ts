@@ -190,7 +190,9 @@ function animationCommand(op: number, animation: ModelAnimation) {
   return { clip, params, bytes: utf8Bytes(clip) }
 }
 
-export function createScene(setup: (scene: Scene) => void, saved: string) {
+// Internal launcher data for the built-in walk demo. No dependency on a
+// particular character or camera authoring API in the game-facing Scene.
+export function createScene(setup: (scene: Scene) => void, saved: string, walker?: Vec3) {
   let nextId = 1
   // IDs restart on reload. A handle from an old scene cannot follow a new object by accident.
   const members = new WeakMap<Entity, { id: number; model: boolean }>()
@@ -205,6 +207,7 @@ export function createScene(setup: (scene: Scene) => void, saved: string) {
   const move = { x: 0, y: 0 }
   let needsMove = false
   let moveClaimed = false
+  let sentX = 0, sentY = 0
   const input = {
     orbitX: 0, orbitY: 0, zoom: 0, axis: 0,
     get move() { needsMove = true; return move },
@@ -222,7 +225,8 @@ export function createScene(setup: (scene: Scene) => void, saved: string) {
     // Only object transforms and cameras carry world positions. For transform edits
     // the body mode guides packing only. Rust already owns that binding.
     const transform = (op >= 1 && op <= 3) || op === 5 || op === 7
-    const wide = op === 6 ? distant(p) || distant(s) : transform && precisePosition(p, extra)
+    const wide = op === 14 ? precisePosition(p, 1)
+      : op === 6 ? distant(p) || distant(s) : transform && precisePosition(p, extra)
     const payload = used + stride + (wide ? op === 6 ? 6 : 3 : 0)
     const end = payload + (bytes?.length ?? 0)
     if (end > data.length) {
@@ -408,6 +412,10 @@ export function createScene(setup: (scene: Scene) => void, saved: string) {
 
   write(0, 0)
   setup(scene)
+  if (walker) {
+    write(14, 0, walker, origin, 0, origin, 0, 0)
+    needsMove = moveClaimed = true
+  }
 
   // The returned view stays valid until the next tick. No per-object FFI calls.
   return function tick(dt?: number, time = 0, x = 0, y = 0, zoom = 0, axis = 0,
@@ -434,11 +442,16 @@ export function createScene(setup: (scene: Scene) => void, saved: string) {
       for (const update of updates) update(frame)
       // Signal ownership once in the same packet. No JS callback from a key event.
       if (needsMove && !moveClaimed) write(12, 0, origin, origin, 0, origin, 0, 0)
+      if (walker && (sentX !== move.x || sentY !== move.y)) {
+        write(15, 0, [move.x, move.y, 0], origin, 0, origin, 0, 0)
+      }
       if (!used) return empty
       for (let i = 0; i < used; i++) {
         if (!Number.isFinite(data[i])) throw new RangeError('Commands must contain finite numbers')
       }
       moveClaimed = needsMove
+      sentX = move.x
+      sentY = move.y
       return data.subarray(0, used)
     } catch (error) {
       if (playBatch.id === batch) playBatch.discarded = true

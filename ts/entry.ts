@@ -12,6 +12,7 @@ import valley from '../game/valley'
 import physics from '../game/physics'
 import flight from '../game/flight'
 import playground from '../game/input'
+import walk from '../game/walk'
 import studio from '../game/studio'
 import sky from '../game/sky'
 import hall from '../game/hall'
@@ -21,11 +22,11 @@ import { createScene, type Scene } from './engine'
 const scenes = [
   main, car, architecture, nature,
   studio, (scene: Scene) => studio(scene, '#2255ea'),
-  chrome, sky, (scene: Scene) => sky(scene, true), hall, atelier, detail, ridge, lake, river, sea, ocean, valley, physics, flight, playground,
+  chrome, sky, (scene: Scene) => sky(scene, true), hall, atelier, detail, ridge, lake, river, sea, ocean, valley, physics, flight, playground, walk,
 ]
 
 export default function start(saved: string, slot = 0) {
   const setup = scenes[slot]
   if (!setup) throw new Error('Invalid scene')
-  return createScene(setup, saved)
+  return createScene(setup, saved, setup === walk ? [60_000, 0, -80_000] : undefined)
 }

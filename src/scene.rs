@@ -108,6 +108,8 @@ pub struct Scene {
     pub(crate) audio_generation: u64,
     last_sound_id: u32,
     pub(crate) physics: Option<Box<Physics>>,
+    player: Option<Box<Player>>,
+    pub(crate) hidden_avatar: Option<Entity>,
     pub camera: Camera,
     pub origin: DVec3,
     // Fixed reference for wind, lighting and material phase during a visit.
@@ -125,6 +127,15 @@ pub struct Scene {
     pub models_changed: bool,
 }
 
+// The visual and camera consume the resolved pose. Replacing the kinematic
+// motor with a dynamic body need not change either consumer.
+struct Player {
+    avatar: Entity,
+    movement: [f32; 2],
+    elevation: f64,
+    follow: crate::follow::Follow,
+}
+
 impl Default for Scene {
     fn default() -> Self {
         Self {
@@ -136,6 +147,8 @@ impl Default for Scene {
             audio_generation: 0,
             last_sound_id: 0,
             physics: None,
+            player: None,
+            hidden_avatar: None,
             camera: Camera::default(),
             origin: DVec3::ZERO,
             anchor: None,
@@ -242,6 +255,94 @@ impl Scene {
         if let Some(physics) = &mut self.physics {
             self.dirty |= physics.advance(&mut self.world, self.origin, dt);
         }
+    }
+
+    fn spawn_player(&mut self, feet: DVec3) -> Result<(), String> {
+        if self.player.is_some() {
+            return Err("A scene can have only one controlled character".into());
+        }
+        self.physics.get_or_insert_default().set_character(feet);
+        let transform = Mat4::from_rotation_translation(
+            Quat::from_rotation_y(std::f32::consts::PI),
+            (feet - self.origin).as_vec3(),
+        );
+        // Private visual. Its reserved sort key cannot overlap a float32 game ID.
+        let avatar = self.world.spawn((
+            Object {
+                id: u32::MAX,
+                lod: 0,
+                shape: Shape::Model("assets/animation/walker.glb".into()),
+                position: feet,
+                transform,
+                previous: transform,
+                color: Vec3::ONE,
+                metallic: 1.,
+                roughness: 1.,
+            },
+            Playback::new(Some("Idle".into()), 0., 1., true),
+        ));
+        self.player = Some(Box::new(Player {
+            avatar,
+            movement: [0.; 2],
+            elevation: feet.y,
+            follow: crate::follow::Follow::new(feet),
+        }));
+        self.wants_movement = true;
+        self.models_changed = true;
+        self.dirty = true;
+        Ok(())
+    }
+
+    pub(crate) fn controlled_avatar(&self) -> Option<Entity> {
+        self.player.as_ref().map(|p| p.avatar)
+    }
+
+    pub fn update_view(&mut self, input: [f32; 4], dt: f32) {
+        let Some(player) = &mut self.player else {
+            self.camera.orbit(input);
+            self.follow_viewer();
+            self.advance_physics(dt);
+            return;
+        };
+        let physics = self.physics.as_mut().expect("missing character world");
+        let direction = player.follow.steer(input, player.movement, dt);
+        physics.drive(direction);
+        self.dirty |= physics.advance(&mut self.world, self.origin, dt);
+        let pose = physics.character().expect("missing character pose");
+        // A capsule can mount a whole stair in one physics tick. Let the
+        // pelvis travel over several frames while the feet sample actual treads.
+        let mut feet = pose.feet;
+        if pose.grounded {
+            let lag = (player.elevation - feet.y) * (-20. * f64::from(dt.max(0.))).exp();
+            if lag.abs() > 1e-6 {
+                feet.y += lag.clamp(-0.18, 0.18);
+            }
+        }
+        player.elevation = feet.y;
+        let yaw = pose.facing.x.atan2(pose.facing.z) as f32;
+        let avatar = player.avatar;
+        {
+            let (object, playback) = self
+                .world
+                .query_one_mut::<(&mut Object, &mut Playback)>(avatar)
+                .expect("missing character visual");
+            playback.walk(pose.distance, pose.speed, pose.grounded, dt);
+            let transform = Mat4::from_rotation_translation(
+                Quat::from_rotation_y(yaw),
+                (feet - self.origin).as_vec3(),
+            );
+            self.dirty |= transform != object.transform;
+            object.position = feet;
+            object.transform = transform;
+        }
+        let (eye, focus, fov) = player.follow.update(pose, physics, dt);
+        self.hidden_avatar = player.follow.hide_avatar().then_some(avatar);
+        self.center_on(eye);
+        self.camera = Camera {
+            eye: (eye - self.origin).as_vec3(),
+            focus: (focus - self.origin).as_vec3(),
+            fov,
+        };
     }
 
     fn despawn(&mut self, entity: Entity) {
@@ -376,6 +477,13 @@ impl Scene {
     }
     #[cfg(all(target_os = "macos", feature = "editor"))]
     pub fn reset_camera(&mut self) {
+        if let Some(player) = &mut self.player
+            && let Some(pose) = self.physics.as_ref().and_then(|p| p.character())
+        {
+            player.follow.reset(pose.feet);
+            self.reset = true;
+            return;
+        }
         if self.camera != self.camera_home {
             self.camera = self.camera_home;
             // Treat this jump as a cut so TAA cannot blend the previous view.
@@ -407,7 +515,7 @@ impl Scene {
             let size = Vec3::from_slice(&c[5..]);
             let mut target = size.as_dvec3();
             if tag != op {
-                if !matches!(op, 1 | 2 | 3 | 5 | 6 | 7) {
+                if !matches!(op, 1 | 2 | 3 | 5 | 6 | 7 | 14) {
                     return Err("Invalid precision flag".into());
                 }
                 let (low, rest) = packet
@@ -558,6 +666,24 @@ impl Scene {
                     self.wants_movement = true;
                 }
                 13 => self.paint_node(c)?,
+                14 if matches!(c[0], 14. | 30.)
+                    && c[1] == 0.
+                    && c[5..].iter().all(|&n| n == 0.) =>
+                {
+                    self.spawn_player(position)?;
+                }
+                // An edge, including release. No resending a held stick and no
+                // per-frame transform for the player or the camera.
+                15 if c[0] == 15.
+                    && c[1] == 0.
+                    && c[4..].iter().all(|&n| n == 0.)
+                    && c[2] * c[2] + c[3] * c[3] <= 1. + f32::EPSILON =>
+                {
+                    self.player
+                        .as_mut()
+                        .ok_or("No controlled character")?
+                        .movement = [c[2], c[3]];
+                }
                 _ => return Err(format!("Unknown TS opcode {op}")),
             }
         }
@@ -614,6 +740,88 @@ mod tests {
             values.extend((v - v.as_vec3().as_dvec3()).as_vec3().to_array());
         }
         values
+    }
+
+    #[test]
+    fn walking_keeps_camera_and_avatar_together_across_world_origin_changes() {
+        fn route(offset: DVec3) -> Vec<(Vec3, Vec3)> {
+            let mut scene = Scene::default();
+            let start = offset + DVec3::new(0.003, 0., -0.001);
+            let mut spawn = wide(14, start, DVec3::ZERO);
+            spawn[1] = 0.;
+            spawn[5..8].fill(0.);
+            let mut floor = wide(3, offset, DVec3::ZERO);
+            floor[5..8].copy_from_slice(&[200., 1., 200.]);
+            floor[14] = 1.;
+            scene.apply(&spawn).unwrap();
+            scene.apply(&floor).unwrap();
+            let mut movement = [0_f32; 16];
+            movement[0] = 15.;
+            movement[3] = -1.;
+            scene.apply(&movement).unwrap();
+            let mut frames = Vec::new();
+            let mut last = start;
+            for i in 0..1500 {
+                if i == 1440 {
+                    movement[3] = 0.;
+                    scene.apply(&movement).unwrap();
+                }
+                scene.update_view([0.; 4], 1. / 60.);
+                let entity = scene.player.as_ref().unwrap().avatar;
+                let object = scene.world.get::<&Object>(entity).unwrap();
+                let shown = object.transform.w_axis.truncate();
+                let pose = scene.physics.as_ref().unwrap().character().unwrap();
+                assert!(object.position.distance(pose.feet) < 0.001);
+                assert!((scene.origin + shown.as_dvec3()).distance(object.position) < 0.000005);
+                assert!(object.transform.z_axis.z < -0.9999);
+                if (30..1440).contains(&i) {
+                    assert!(
+                        (last.z - pose.feet.z - 1.65 / 60.).abs() < 0.00005,
+                        "frame {i} {pose:?}"
+                    );
+                }
+                last = pose.feet;
+                frames.push((shown, scene.camera.eye));
+            }
+            assert!(last.distance(start) > 39.);
+            assert_eq!(scene.origin.z, offset.z - 48.);
+            assert!(scene.physics.as_ref().unwrap().character().unwrap().speed < 1e-7);
+            frames
+        }
+        let far = DVec3::new(60_000., 0., -80_000.);
+        for ((a, eye), (b, other)) in route(DVec3::ZERO).into_iter().zip(route(far)) {
+            assert!(a.distance(b) < 0.000005 && eye.distance(other) < 0.000005);
+        }
+    }
+
+    #[test]
+    fn player_checks_wire_and_releases_ownership_on_scene_change() {
+        let mut scene = Scene::default();
+        let mut spawn = [0.; 16];
+        spawn[0] = 14.;
+        let mut input = [0.; 16];
+        input[0] = 15.;
+        assert!(scene.apply(&input).is_err());
+        for (slot, value) in [(0, 14.5), (0, 30.), (1, 1.), (6, 1.), (2, f32::NAN)] {
+            let mut malformed = spawn;
+            malformed[slot] = value;
+            assert!(scene.apply(&malformed).is_err());
+        }
+        scene.apply(&spawn).unwrap();
+        assert!(scene.apply(&spawn).is_err());
+        assert!(scene.wants_movement);
+        for (slot, value) in [(0, 15.5), (0, 31.), (1, 1.), (4, 1.), (2, 1.1)] {
+            let mut malformed = input;
+            malformed[slot] = value;
+            assert!(scene.apply(&malformed).is_err());
+        }
+        input[2..4].fill(1.);
+        assert!(scene.apply(&input).is_err());
+        input[2..4].fill(std::f32::consts::FRAC_1_SQRT_2);
+        scene.apply(&input).unwrap();
+        scene.apply(&[0.; 16]).unwrap();
+        assert!(!scene.wants_movement && scene.player.is_none() && scene.physics.is_none());
+        assert!(scene.world.is_empty());
     }
 
     #[test]

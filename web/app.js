@@ -1,8 +1,8 @@
 const canvas = document.querySelector('canvas')
 const status = document.getElementById('status')
-const scenes = ['main', 'car', 'architecture', 'nature', 'studio', 'studio-blue', 'chrome', 'sky', 'sunset', 'hall', 'atelier', 'atelier-detail', 'ridge', 'lake', 'river', 'sea', 'ocean', 'valley', 'physics', 'flight', 'input']
-const labels = ['Küp ve küre', 'Otomobil', 'Avlu', 'Orman', 'Işık odası', 'Işık odası · Mavi', 'Krom', 'Gökyüzü', 'Gün batımı', 'Işık galerisi', 'Cam atölyesi', 'Yakın plan', 'Çam sırtı', 'Orman Gölü', 'Orman Nehri', 'Ege Koyu', 'Açık Okyanus', 'Dağ Vadisi', 'Fizik Atölyesi', 'Turna Göleti', 'Giriş Deneyi']
-const sceneKeys = [...Array.from('1234567890', digit => 'Digit' + digit), 'KeyT', 'KeyY', 'KeyP', 'KeyJ', 'KeyN', 'KeyD', 'KeyA', 'KeyZ', 'KeyX', 'KeyE', 'KeyQ']
+const scenes = ['main', 'car', 'architecture', 'nature', 'studio', 'studio-blue', 'chrome', 'sky', 'sunset', 'hall', 'atelier', 'atelier-detail', 'ridge', 'lake', 'river', 'sea', 'ocean', 'valley', 'physics', 'flight', 'input', 'walk']
+const labels = ['Küp ve küre', 'Otomobil', 'Avlu', 'Orman', 'Işık odası', 'Işık odası · Mavi', 'Krom', 'Gökyüzü', 'Gün batımı', 'Işık galerisi', 'Cam atölyesi', 'Yakın plan', 'Çam sırtı', 'Orman Gölü', 'Orman Nehri', 'Ege Koyu', 'Açık Okyanus', 'Dağ Vadisi', 'Fizik Atölyesi', 'Turna Göleti', 'Giriş Deneyi', 'Çam Geçidi']
+const sceneKeys = [...Array.from('1234567890', digit => 'Digit' + digit), 'KeyT', 'KeyY', 'KeyP', 'KeyJ', 'KeyN', 'KeyD', 'KeyA', 'KeyZ', 'KeyX', 'KeyE', 'KeyQ', 'Space']
 const keyBits = { KeyW: 1, KeyA: 2, KeyS: 4, KeyD: 8, ArrowLeft: 16, ArrowRight: 32 }
 const wasd = 15
 const params = new URLSearchParams(location.search)
@@ -189,11 +189,12 @@ async function start() {
   }
   // Until the new scene's first packet, the engine still describes the old scene.
   function wantsMovement() {
-    return !lantern && (firstFrame ? scenes[slot] === 'input' : engine.wants_movement())
+    return !lantern && (firstFrame ? ['input', 'walk'].includes(scenes[slot]) : engine.wants_movement())
   }
   function updateTitle(hidden) {
     if (wantsMovement()) {
-      document.title = 'Luma · ' + labels[slot] + ' · WASD Hareket · Tıkla · Sürükle · ⇧W Rüzgâr · ⇧A Okyanus · ⇧D Koy'
+      const controls = scenes[slot] === 'walk' ? 'WASD Yürü · Sürükle Bak · Tekerlek Yaklaş' : 'WASD Hareket · Tıkla · Sürükle'
+      document.title = ['Luma', labels[slot], controls, '⇧W Rüzgâr · ⇧A Okyanus · ⇧D Koy'].join(' · ')
       return
     }
     const label = hidden === undefined ? 'Eleme açık' : hidden + ' nesne elendi'
@@ -353,7 +354,10 @@ async function start() {
     }
     if (event.code === 'KeyM') select(lantern ? null : 'lantern')
     const index = sceneKeys.indexOf(event.code)
-    if (index >= 0) select(scenes[index])
+    if (index >= 0) {
+      if (event.code === 'Space') event.preventDefault()
+      select(scenes[index])
+    }
   })
   addEventListener('keyup', event => {
     held &= ~keyBits[event.code]

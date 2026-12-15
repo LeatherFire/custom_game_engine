@@ -20,18 +20,23 @@ Mevcut glTF yükleyicisini genişlettik. Parçaları aynı malzeme içinde topla
 
 ## U04 · Çarpışmalı karakter ve takip kamerası
 
-**Karar bekliyor.** Mevcut [Rapier 3D f64](PHYSICS.md) ve U02 hareket girdisini birlikte kullanmayı öneriyorum. Kinematik kapsülde yürüyüşü oyun belirler, Rapier engellerle karşılaşınca hareketi sınırlar. Dinamik gövdede kuvvetler yürüyüşe ve dış darbelere birlikte etki eder. İlk gezinti için kinematik kapsül önerim. Kamerayı karakterin arkasında tutmayı ve duvara yaklaşınca öne almayı sınayalım. TS’de tek hazır karakter çağrısı ile hareket ve kamerayı ayrı tanımlamayı önce kullanıcıyla karşılaştır.
+**Hareket için A onaylandı.** [Çam Geçidi](../output/character/README.md) yerleşik karakter, Rapier kinematik kapsülü, zemine uyarlanan botlar ve engellerden kaçınan kamera ile oynanabiliyor. [Dinamik gövde B](PHYSICS.md) U08 olarak kaydedildi. Mevcut ölçümler yalnız kinematik yola ait.
 
-Duvara düz ve çapraz yürüme, kayma, basamak, eğim ve kamera engelini merkezde ve 100 km ötede aynı girişle sına. Hareket hızını alınan yoldan hesapla. N03 otomatik animasyon geçişleri, U06 tuş eşleme ve [V2 deneyleri](V2.md) bağımsız başlıklar.
+**Oyun API’si için seçim bekleniyor.** Bu iki kullanım öneridir. Örnek şu anda motorun içinden başlıyor.
+
+- **A1 önerim.** `scene.character({ position: [0, 0, 0] })` yürüyüş ve kamerayı birlikte açar. Tek oyunculu bir gezinti için tek satır yeter.
+- **A2.** Önce `const player = scene.character(...)`, sonra `scene.camera({ follow: player })`. Takip kamerası isteğe bağlı olur. Bir serbest kamera ile aynı karakteri kullanmak kolaylaşır.
+
+Kabul için seçilen TS kullanımını mevcut örneğe bağla. Geçersiz konum, iki oyuncu, sıcak yenileme ve WASD bırakma testlerini iki hedefte yinele. N03 otomatik animasyon geçişleri, U06 tuş eşleme ve [V2 deneyleri](V2.md) bağımsız başlıklar.
 
 ## A · Üç kullanım örneği
 
 | Amaç | Hazır | Kısmi | Eksik | İlk açık |
 |---|---:|---:|---:|---|
 | [Ürün görüntüleyici](parity/product.mjs) | 5 | 2 | 1 | Seçim ve boya hazır. Parçayı adıyla arayıp ayrı döndürme eksik. |
-| [Oynanabilir karakter](parity/character.mjs) | 4 | 3 | 2 | Klipler ve basit cisimlerde çarpışma ayrı ayrı çalışıyor. Oyuncunun duvara dayanıp duracağı bir denetleyici yok. |
-| [Doğa gezintisi](parity/nature.mjs) | 6 | 2 | 2 | Kamera rotası, su, bitki, sis ve ses var. Serbest yürüyüş yok. Göl ve nehir ayrı sahneler gerektiriyor. |
-| **27 adım** | **15** | **7** | **5** | Her adım bir kez sayıldı. |
+| [Oynanabilir karakter](parity/character.mjs) | 4 | 5 | 0 | Çam Geçidi’nde duvarda durma, yürüme ve kamera yerleşik karaktere özgü. Koşu ve adım sesi açık. |
+| [Doğa gezintisi](parity/nature.mjs) | 6 | 2 | 2 | Kamera rotası, su, bitki, sis ve ses var. Gölde yürüyüş eksik. Göl ve nehir ayrı sahneler gerektiriyor. |
+| **27 adım** | **15** | **9** | **3** | Her adım bir kez sayıldı. |
 
 ### Ürün · Boyayı hangi parça paylaşıyor?
 
@@ -41,7 +46,7 @@ Duvara düz ve çapraz yürüme, kayma, basamak, eğim ve kamera engelini merkez
 
 ### Karakter · Hangi parçalar gerçekten çalışıyor?
 
-[Fizik Atölyesi](../output/physics/workshop/README.md) kutu, küre ve engelleri doğruluyor. [Turna Göleti](../output/transitions/README.md) iki klip arasındaki geçişi, [ses deneyi](../output/sound/README.md) kanat sesinin klibi izlemesini doğruluyor. Ayak teması, karakterin duvar boyunca kayması ve kamera ile duvar arasındaki çakışma bu deneylerle doğrulanmadı. Three.js tarafında [hareket ve çarpışma](https://threejs.org/examples/games_fps.html) ile [iskeletli kliplerin karışımı](https://threejs.org/examples/webgl_animation_skinning_blending.html) ayrı örnekler. Oynanabilir bir karakter için uygulamanın bu parçaları birleştirmesi gerekiyor.
+[Fizik Atölyesi](../output/physics/workshop/README.md) kutu, küre ve engelleri doğruluyor. [Turna Göleti](../output/transitions/README.md) iki klip arasındaki geçişi, [ses deneyi](../output/sound/README.md) kanat sesinin klibi izlemesini doğruluyor. [Çam Geçidi](../output/character/README.md) bunlara basamak, duvara dayanma, kayma, ayak uyarlaması ve takip kamerası denetimini ekliyor. Three.js tarafında [hareket ve çarpışma](https://threejs.org/examples/games_fps.html) ile [iskeletli kliplerin karışımı](https://threejs.org/examples/webgl_animation_skinning_blending.html) ayrı örnekler. Oynanabilir bir karakter için uygulamanın bu parçaları birleştirmesi gerekiyor.
 
 ### Gezinti · Aynı sahnede neler var?
 
@@ -49,7 +54,7 @@ Duvara düz ve çapraz yürüme, kayma, basamak, eğim ve kamera engelini merkez
 
 ## B · Yedi başlıkta 58 özellik
 
-[Katalog](parity/catalog.mjs) 27 adımı birer kez kullanıyor ve 31 özellik ekliyor. **26 hazır, 12 kısmi, 20 eksik.** Sahne ve geometri, dosya ve malzeme, kamera ve etkileşim, ışık ve görüntü, doğa ve büyük dünya, hareket ve fizik, ses ve dağıtım incelendi. Senaryolar dışında üst nesneye bağlama, özel geometri, hareketli doku, yerel ışık, morf hedefleri ve tekil ses denetimi gibi açıklar da var.
+[Katalog](parity/catalog.mjs) 27 adımı birer kez kullanıyor ve 31 özellik ekliyor. **26 hazır, 14 kısmi, 18 eksik.** Sahne ve geometri, dosya ve malzeme, kamera ve etkileşim, ışık ve görüntü, doğa ve büyük dünya, hareket ve fizik, ses ve dağıtım incelendi. Senaryolar dışında üst nesneye bağlama, özel geometri, hareketli doku, yerel ışık, morf hedefleri ve tekil ses denetimi gibi açıklar da var.
 
 - Hazır, açıklanan koşullarda bugün yapılabilen bir işi gösterir. Kısmi, örneğin yalnız özel sahnede yapılabilen veya oyun koduna tamamı açılmamış bir işi gösterir. Eksik, hedeflenen işlemin şu anki arayüzle doğrudan yapılamadığı anlamına gelir.
 - Her kayıt Mac ve web kanıtlarını, Three.js karşılığını, varsa mevcut TS kullanımını ve önerilen bir sonraki deneyi gösterir. Kod incelemesi ve önceki ölçümler de kanıttır. 58 ayrı canlı deney yapılmadı. Three.js sütununda çekirdek, eklenti ve uygulamanın yazacağı bölüm ayırt edildi.

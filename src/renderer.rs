@@ -725,6 +725,7 @@ impl Renderer {
         let phase = scene.phase();
         let mut valley = None;
         self.poses.begin(scene);
+        let avatar = scene.controlled_avatar();
         for sound in &mut scene.sounds {
             sound.sample = None;
         }
@@ -740,47 +741,56 @@ impl Renderer {
                 && let Some(meshes) = assets.meshes.get(&o.shape)
             {
                 let mut clip = playback.filter(|p| !p.invalid);
+                let footing = scene
+                    .physics
+                    .as_deref()
+                    .filter(|_| avatar == Some(entity))
+                    .map(|world| poses::Footing(world, o));
                 let requested = clip.as_ref().is_some_and(|p| p.has_request());
-                scene.dirty |=
-                    match self
-                        .poses
-                        .prepare(device, queue, entity, meshes, clip.as_deref_mut())
-                    {
-                        Ok(changed) => changed,
-                        Err(e) if !self.strict_assets && clip.is_some() => {
-                            // A misspelled clip must not close the editor or prevent hot reload.
-                            let playback = clip.as_deref_mut().unwrap();
-                            // A bad target has already been discarded. A bad initial clip
-                            // can still have a valid play() waiting for the GLB to load.
-                            let mut retry = None;
-                            if requested {
-                                if playback.has_request() {
-                                    playback.reset_to_rest();
-                                }
-                                retry = self
-                                    .poses
-                                    .prepare(device, queue, entity, meshes, Some(playback))
-                                    .ok();
+                scene.dirty |= match self.poses.prepare(
+                    device,
+                    queue,
+                    entity,
+                    meshes,
+                    clip.as_deref_mut(),
+                    footing,
+                ) {
+                    Ok(changed) => changed,
+                    Err(e) if !self.strict_assets && clip.is_some() => {
+                        // A misspelled clip must not close the editor or prevent hot reload.
+                        let playback = clip.as_deref_mut().unwrap();
+                        // A bad target has already been discarded. A bad initial clip
+                        // can still have a valid play() waiting for the GLB to load.
+                        let mut retry = None;
+                        if requested {
+                            if playback.has_request() {
+                                playback.reset_to_rest();
                             }
-                            let fallback = if retry.is_some() {
-                                "Continuing playback"
-                            } else {
-                                "Using the rest pose"
-                            };
-                            let warning = format!("{:?}: {e}. {fallback}.", o.shape);
-                            #[cfg(target_arch = "wasm32")]
-                            web_sys::console::warn_1(&warning.into());
-                            #[cfg(not(target_arch = "wasm32"))]
-                            eprintln!("{warning}");
-                            if let Some(changed) = retry {
-                                changed
-                            } else {
-                                playback.invalid = true;
-                                self.poses.prepare(device, queue, entity, meshes, None)?
-                            }
+                            retry = self
+                                .poses
+                                .prepare(device, queue, entity, meshes, Some(playback), None)
+                                .ok();
                         }
-                        Err(e) => return Err(format!("{:?}: {e}", o.shape)),
-                    };
+                        let fallback = if retry.is_some() {
+                            "Continuing playback"
+                        } else {
+                            "Using the rest pose"
+                        };
+                        let warning = format!("{:?}: {e}. {fallback}.", o.shape);
+                        #[cfg(target_arch = "wasm32")]
+                        web_sys::console::warn_1(&warning.into());
+                        #[cfg(not(target_arch = "wasm32"))]
+                        eprintln!("{warning}");
+                        if let Some(changed) = retry {
+                            changed
+                        } else {
+                            playback.invalid = true;
+                            self.poses
+                                .prepare(device, queue, entity, meshes, None, None)?
+                        }
+                    }
+                    Err(e) => return Err(format!("{:?}: {e}", o.shape)),
+                };
                 if let Some(p) = clip.filter(|p| !p.invalid) {
                     crate::audio::sample(&mut scene.sounds, entity, p);
                     p.advance(dt);
@@ -1213,7 +1223,10 @@ impl Renderer {
                     objects.push((
                         mesh,
                         instance,
-                        (seen && proxy.is_none(), skip_capture),
+                        (
+                            seen && proxy.is_none() && scene.hidden_avatar != Some(entity),
+                            skip_capture,
+                        ),
                         (&o.shape, part, o.id, o.lod),
                     ));
                 }

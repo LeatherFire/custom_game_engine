@@ -27,7 +27,7 @@ async function check(page, url) {
     globalThis.samples = []
     globalThis.engineFrame = (...args) => {
       const packet = tick(...args)
-      samples.push({ args, position: packet[0] === 7 ? Array.from(packet.slice(2,5)) : null })
+      samples.push({ args, command: Array.from(packet.slice(0,4)), position: packet[0] === 7 ? Array.from(packet.slice(2,5)) : null })
       return packet
     }
   })
@@ -111,6 +111,25 @@ async function check(page, url) {
   await page.keyboard.press('q')
   await page.waitForSelector('body[data-scene="input"][data-ready="true"]')
   expect((await frames()).every(s => s.args.length === 10), 'Tek oyun çağrısında 10 sayı')
+  await page.keyboard.press('Space')
+  await page.waitForSelector('body[data-scene="walk"][data-ready="true"]')
+  await frames()
+  await page.keyboard.down('w')
+  const walking = await frames()
+  expect(walking.filter(s => s.command.join() === '15,0,0,-1').length === 1 &&
+    await scene() === 'walk', 'Çam Geçidi açıldı, W tek hareket komutu gönderdi')
+  await page.mouse.move(320,250)
+  await page.mouse.down()
+  await page.mouse.move(400,260,{steps:3})
+  await page.mouse.up()
+  await page.mouse.wheel(0,100)
+  const orbit = await frames()
+  expect(orbit.some(s => s.args[2]) && orbit.some(s => s.args[4]) &&
+    orbit.every(s => !s.command.length), 'Yürürken sürükleme ve yakınlaştırma, ek paket yok')
+  await page.keyboard.up('w')
+  const stopped = await frames()
+  expect(stopped.filter(s => s.command.join() === '15,0,0,0').length === 1,
+    'Tuş bırakılınca tek durma komutu')
   if (errors.length) throw Error(errors.join('\n'))
   return 'U02-' + encodeURIComponent(JSON.stringify({ results, errors })) + '-end'
 }

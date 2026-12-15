@@ -52,13 +52,28 @@ fn packets(mut bytes: &[u8]) -> Result<Vec<(Vec<f32>, bool)>> {
 fn record(dir: &Path) -> Result<()> {
     use std::{io::Write, time::Instant};
     let steps = packets(&fs::read(dir.join("packets.bin"))?)?;
+    // Optional view deltas follow the same four-float input as the live hosts.
+    let controls = dir.join("view.bin");
+    let mut input = vec![[0.; 4]; steps.len()];
+    if controls.try_exists()? {
+        let bytes = fs::read(controls)?;
+        if bytes.len() != 16 * steps.len() {
+            return Err("Kamera ve paket kayıtları farklı uzunlukta".into());
+        }
+        for (v, raw) in input.iter_mut().flatten().zip(bytes.chunks_exact(4)) {
+            *v = f32::from_le_bytes(raw.try_into()?);
+            if !v.is_finite() {
+                return Err("Geçersiz kamera girdisi".into());
+            }
+        }
+    }
     let out = dir.join("metal");
     fs::create_dir(&out)?;
     let mut target = support::Capture::new(SIZE.0, SIZE.1)?;
     let mut measurements = Vec::with_capacity(steps.len());
     for (frame, (packet, shot)) in steps.iter().enumerate() {
         let start = Instant::now();
-        target.tick(packet)?;
+        target.tick_with_input(packet, input[frame])?;
         target.engine.device.poll(wgpu::PollType::Wait)?;
         // Okuma, sayaçlar ve PNG sıkıştırması kare süresinin dışında.
         measurements.push((start.elapsed().as_nanos(), target.engine.stream_stats()));

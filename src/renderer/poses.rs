@@ -16,6 +16,11 @@ use wgpu::{
     *,
 };
 
+pub(super) struct Footing<'a>(
+    pub &'a crate::physics::Physics,
+    pub &'a crate::scene::Object,
+);
+
 struct JointBounds {
     index: usize,
     center: Vec3,
@@ -192,6 +197,7 @@ impl Instance {
         queue: &Queue,
         source: &[Geometry],
         playback: Option<&mut Playback>,
+        footing: Option<Footing<'_>>,
     ) -> Result<bool, String> {
         let mut playback = playback;
         if let Some(p) = &mut playback {
@@ -208,6 +214,15 @@ impl Instance {
                     .as_ref()
                     .map_or_else(Pose::default, |a| a.pose(i, 0.));
                 p.rig.evaluate(pose, &mut p.matrices)?;
+                if let Some(Footing(world, object)) = &footing {
+                    // Rotate in model space, add the precise world offset only
+                    // after conversion. All passes consume this same palette.
+                    crate::skin::footing::plant(&mut p.matrices, |foot| {
+                        let delta = object.transform.transform_vector3(foot).as_dvec3();
+                        let point = object.position + glam::DVec3::new(delta.x, 0., delta.z);
+                        world.floor_y(point).map(|y| (y - object.position.y) as f32)
+                    });
+                }
                 queue.write_buffer(&p.buffer, 0, bytemuck::cast_slice(&p.matrices));
             }
             for part in &self.parts {
@@ -262,13 +277,14 @@ impl Poses {
         }
     }
 
-    pub fn prepare(
+    pub(super) fn prepare(
         &mut self,
         device: &Device,
         queue: &Queue,
         entity: Entity,
         meshes: &[Geometry],
         playback: Option<&mut Playback>,
+        footing: Option<Footing<'_>>,
     ) -> Result<bool, String> {
         if !meshes.iter().any(|m| m.skin.is_some()) {
             return if playback.is_some() {
@@ -295,7 +311,7 @@ impl Poses {
             .instances
             .entry(entity)
             .or_insert_with(|| Instance::new(device, pipeline, meshes));
-        instance.update(queue, meshes, playback)
+        instance.update(queue, meshes, playback, footing)
     }
 
     pub fn meshes(&self, entity: Entity) -> Option<&Vec<Geometry>> {

@@ -6,6 +6,7 @@ pub use audio::sound_trace;
 mod clouds;
 mod environment;
 mod fog;
+mod follow;
 #[cfg(target_os = "macos")]
 pub mod load;
 mod lod;
@@ -545,9 +546,7 @@ impl Engine {
         } else {
             &mut self.game
         };
-        scene.camera.orbit(input);
-        scene.follow_viewer();
-        scene.advance_physics(dt);
+        scene.update_view(input, dt);
         self.renderer.render(
             &self.device,
             &self.queue,

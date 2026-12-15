@@ -44,6 +44,7 @@ scenes![
     ("Fizik Atölyesi", "X", "physics"),
     ("Turna Göleti", "E", "flight"),
     ("Giriş Deneyi", "Q", "input"),
+    ("Çam Geçidi", "Boşluk", "walk"),
     ("Fener", "M", "lantern"),
 ];
 

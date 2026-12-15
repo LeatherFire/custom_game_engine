@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { execFile } from 'node:child_process'
 import { once } from 'node:events'
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { join } from 'node:path'
 import { promisify } from 'node:util'
@@ -12,7 +12,7 @@ const columns = 'frame ns resident pending near near_missing requested loaded ev
 
 // Her rotanın kendi WebGPU cihazı, WASM belleği ve geçmişi var. Gizli bir
 // yükleme karesi eklemek ilk rüzgâr, TAA ve su örneklerini kaydırır.
-async function prepare(assets) {
+async function prepare({ assets, view }) {
   const response = await fetch('/packets.bin')
   if (!response.ok) throw Error('Kare paketleri okunamadı')
   const bytes = new DataView(await response.arrayBuffer())
@@ -28,6 +28,7 @@ async function prepare(assets) {
     packets.push({ packet, shot })
   }
   if (!packets.length) throw Error('Boş rota')
+  if (view && view.length !== packets.length * 4) throw Error('Geçersiz kamera kaydı')
 
   const { default: init, create_engine } = await import('/luma.js')
   await init()
@@ -59,7 +60,8 @@ async function prepare(assets) {
       const index = rows.length
       const { packet, shot } = packets[index]
       const start = performance.now()
-      engine.tick(packet, 0, 0, 0, 0, dt)
+      if (view) engine.tick(packet, view[index*4], view[index*4+1], view[index*4+2], view[index*4+3], dt)
+      else engine.tick(packet, 0, 0, 0, 0, dt)
       let path
       while ((path = engine.next_region())) request(path)
       await device.queue.onSubmittedWorkDone()
@@ -85,7 +87,7 @@ async function prepare(assets) {
   }
 }
 
-async function replay(page, { origin, assets, out }, init) {
+async function replay(page, { origin, assets, out, view }, init) {
   const errors = []
   const onError = e => errors.push(String(e))
   const onConsole = m => { if (m.type() === 'error') errors.push(m.text()) }
@@ -94,7 +96,7 @@ async function replay(page, { origin, assets, out }, init) {
   try {
     await page.setViewportSize({ width: 1920, height: 1080 })
     await page.goto(origin + '/distance')
-    await page.evaluate(init, assets)
+    await page.evaluate(init, { assets, view })
     for (;;) {
       const frame = await page.evaluate(() => globalThis.advance())
       if (frame < 0) break
@@ -138,7 +140,15 @@ export async function recordDistances(dirs) {
       assert(Array.isArray(assets) && assets.every(path => typeof path === 'string'))
       const out = join(dir, 'web')
       mkdirSync(out)
-      const options = JSON.stringify({ origin, assets: [...new Set(assets)], out })
+      const controls = join(dir, 'view.bin')
+      let view
+      if (existsSync(controls)) {
+        const data = readFileSync(controls)
+        assert.equal(data.length % 16, 0)
+        view = Array.from({ length: data.length / 4 }, (_, i) => data.readFloatLE(i*4))
+      }
+      if (view) assert(view.every(Number.isFinite))
+      const options = JSON.stringify({ origin, assets: [...new Set(assets)], out, view })
       const result = await run('run-code', 'page => (' + replay.toString() + ')(page,' + options + ',' + prepare.toString() + ')')
       const encoded = result.match(/B03-(\S+?)-end/)
       if (!encoded) throw Error('Eksik WebGPU ölçümü · ' + result.slice(0, 300))

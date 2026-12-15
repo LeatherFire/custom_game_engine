@@ -1,0 +1,68 @@
+U04 · 15.12.2026 · Apple M3 Pro
+npm test
+ℹ tests 77
+ℹ suites 0
+ℹ pass 77
+ℹ fail 0
+ℹ cancelled 0
+node scripts/walker.mjs --check
+Idle [ -0.340680230958859, 0, -0.32622480159081624 ] [ 0.35300531725802775, 1.7824586363736963, 0.22733127120406987 ] 1.77770811948751 1.7824586363736963
+Walk [ -0.38257618427305573, -0.000007314719540865711, -0.5935746345947803 ] [ 0.376830090911227, 1.7846265452442882, 0.5931634055375286 ] 1.717776563323171 1.7846265452442882
+{
+  blended: 2778,
+  slip: 0.000057595748085663985,
+  gap: 0,
+  sink: 0.000008270009852226132,
+  transition: 0.000243031925917429
+}
+Geçit { bytes: 833492, vertices: 12847, triangles: 24496, bones: 17 }
+rust
+test result: ok. 187 passed; 0 failed; 30 ignored; 0 measured; 0 filtered out; finished in 0.32s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+jsc
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 211 filtered out; finished in 0.34s
+edit
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+example
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+cargo test --release --locked --lib -- orbit_anticipates pine_pass_treads --nocapture --test-threads 1
+running 2 tests
+test follow::tests::orbit_anticipates_a_column_instead_of_snapping_to_it ... orbit hz=30 nearest=2.4399 instant_m=1.2019 max_step_m=0.3845 approach_frames=10
+orbit hz=60 nearest=2.4317 instant_m=1.2019 max_step_m=0.2100 approach_frames=20
+orbit hz=120 nearest=2.4317 instant_m=1.2019 max_step_m=0.1042 approach_frames=40
+ok
+test physics::character::tests::pine_pass_treads_and_sundial_share_the_same_route_at_all_rates ... base=DVec3(0.0, 0.0, 0.0) hz=30 stop=CharacterPose { feet: DVec3(8.641532261872453e-12, 0.5600000009454623, -6.698000028715027), speed: 0.0, distance: 6.698000028715027, facing: DVec3(0.0, 0.0, -1.0), grounded: true } wall=0.321999971 back=DVec3(-5.377683328392099e-13, -6.433450429822383e-9, 1.3801258317356433) low=[0.9968333882629166, 1.65] peak=[1.6500000860542219, 1.6500000860542219] rise=[0.043238263858701165, 0.058422162283467916] common_error=0.000000000000
+base=DVec3(0.0, 0.0, 0.0) hz=60 stop=CharacterPose { feet: DVec3(8.641532261872453e-12, 0.5600000009454623, -6.698000028715027), speed: 0.0, distance: 6.698000028715027, facing: DVec3(0.0, 0.0, -1.0), grounded: true } wall=0.321999971 back=DVec3(-5.377683328392099e-13, -6.433450429822383e-9, 1.3801258317356433) low=[0.6044629689914371, 1.65] peak=[1.6500000860542485, 1.6500000860542485] rise=[0.02906829902000488, 0.03368806951225451] common_error=0.000000000000
+base=DVec3(0.0, 0.0, 0.0) hz=120 stop=CharacterPose { feet: DVec3(8.641532261872453e-12, 0.5600000009454623, -6.698000028715027), speed: 0.0, distance: 6.698000028715027, facing: DVec3(0.0, 0.0, -1.0), grounded: true } wall=0.321999971 back=DVec3(-5.377683328392099e-13, -6.433450429822383e-9, 1.3801258317356433) low=[0.5665356142689948, 1.65] peak=[1.6500000860542485, 1.650000086054355] rise=[0.0152780855648941, 0.018003923186330095] common_error=0.000000000000
+base=DVec3(60000.0, 0.0, -80000.0) hz=30 stop=CharacterPose { feet: DVec3(7.275957614183426e-12, 0.5600000009454623, -6.698000028714887), speed: 0.0, distance: 6.698000028715027, facing: DVec3(0.0, 0.0, -1.0), grounded: true } wall=0.321999971 back=DVec3(0.0, -6.433450429822383e-9, 1.3801258317398606) low=[0.9968333883443847, 1.65] peak=[1.6500000862288289, 1.6500000862288289] rise=[0.043238263858701165, 0.058422162283467916] common_error=0.000000000008
+base=DVec3(60000.0, 0.0, -80000.0) hz=60 stop=CharacterPose { feet: DVec3(7.275957614183426e-12, 0.5600000009454623, -6.698000028714887), speed: 0.0, distance: 6.698000028715027, facing: DVec3(0.0, 0.0, -1.0), grounded: true } wall=0.321999971 back=DVec3(0.0, -6.433450429822383e-9, 1.3801258317398606) low=[0.6044629684765823, 1.65] peak=[1.6500000862288289, 1.6500000862288289] rise=[0.02906829902000488, 0.03368806951225451] common_error=0.000000000008
+base=DVec3(60000.0, 0.0, -80000.0) hz=120 stop=CharacterPose { feet: DVec3(7.275957614183426e-12, 0.5600000009454623, -6.698000028714887), speed: 0.0, distance: 6.698000028715027, facing: DVec3(0.0, 0.0, -1.0), grounded: true } wall=0.321999971 back=DVec3(0.0, -6.433450429822383e-9, 1.3801258317398606) low=[0.5665356136159971, 1.65] peak=[1.6500000871019438, 1.6500000871019438] rise=[0.0152780855648941, 0.018003923186330095] common_error=0.000000000008
+ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 215 filtered out; finished in 0.07s
+
+cargo clippy --locked --release --lib --bin luma-engine --features editor -- -D warnings
+    Finished `release` profile [optimized] target(s) in 2.27s
+Metal ve WebGPU iskelet sayaçları
+walk-final
+[1, 17, 411104, 1088, 668044]
+[1,17,411104,1088,668044]
+orbit-final
+[1, 17, 411104, 1088, 668044]
+[1,17,411104,1088,668044]
+d399f3b ve U04 · aynı sahne ve kamerada Metal karşılaştırması
+physics
+frame	mae	peak	gt3	gt10	gt32	temporal_mae
+31	0.00000193	1	0	0	0	NA
+flight
+frame	mae	peak	gt3	gt10	gt32	temporal_mae
+31	0.00030687	3	0	0	0	NA
+SHA-256
+987f66c91826712baac447d9137bc4db151ea96d5829b91dd9337e43ddbd2852  dist/game.js
+7b272fcc6764228a2597ec7429f4ca0d255104f7a0c9bf93c9bb33fbbbd1bf60  dist/luma_bg.wasm
+622976cda04f722493d7a27b7c936b7ee63584edb7c6776cb4db7fa6d0278d88  assets/animation/walker.glb
+6c3b0c34020103d64e65d22508ec9795a78b99a6141e38e9d3ff3f39047e62af  output/character/metal.png
+a765268a7f93133c9808bcebf21ef51709651aeb892497e04907089a2c42cf19  output/character/web.png
+da26dae5389b934b17bde70bfc02b754767fc6d065e95ee1d16b5e2f35d1d563  output/character/editor.png
+f44201949c8734cbe9463a0ae5aadd08e7b572fd5473ae0ba29f5c0cb8b84899  output/character/walk.mp4
+a3346c71f5272e58b928996da0bff9e931afae98bc08e0ff55dd84bb3288df2c  output/character/orbit.mp4
