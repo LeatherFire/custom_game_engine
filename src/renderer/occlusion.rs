@@ -1,6 +1,7 @@
-//! Current-frame camera occlusion. Keep a draw unless a single opaque
-//! surface covers the entire wind- and depth-expanded object. The tests
-//! run before instancing, without a depth prepass, readback or frame lag.
+//! Current-frame occlusion for the camera and independent cube faces.
+//! Keep a draw unless a single opaque surface covers the entire
+//! wind- and depth-expanded object. Test before instancing, without a
+//! depth prepass, readback or frame lag.
 use super::{impostor::Tree, terrain::Terrain, visible};
 use crate::{
     assets::{Assets, Geometry},
@@ -8,15 +9,40 @@ use crate::{
     scene::{Object, Scene},
 };
 use glam::{Mat4, Vec3};
+use std::ops::Range;
 
 type Quad = [Vec3; 4];
+const CAMERA: Range<f32> = 0.06..499.;
+// Leave room inside the 0.025–90 m clip planes of reflections::views.
+const CUBE: Range<f32> = 0.035..89.99;
+
+struct Patch {
+    points: Quad,
+    opposite_edge: bool,
+}
+
+impl Patch {
+    fn reflection(
+        &self,
+        model: Mat4,
+        eye: Vec3,
+        forward: Vec3,
+        double_sided: bool,
+    ) -> Option<Panel> {
+        if !self.opposite_edge && !double_sided {
+            return None;
+        }
+        let points = self.points.map(|p| model.transform_point3(p) - eye);
+        Panel::project(points, forward, CUBE, !double_sided)
+    }
+}
 
 /// Kept with the uploaded geometry. Never fill an imported mesh's bounding
 /// box: windows, gaps in fences and concave outlines must remain open.
 pub(crate) struct Occluder(Surface);
 
 enum Surface {
-    Panels(Vec<Quad>),
+    Panels(Vec<Patch>),
     Land(Terrain),
 }
 
@@ -38,19 +64,24 @@ impl Occluder {
             let Some(i) = a.iter().position(|v| !b.contains(v)) else {
                 continue;
             };
-            let Some(&other) = b.iter().find(|v| !a.contains(v)) else {
+            let Some(j) = b.iter().position(|v| !a.contains(v)) else {
                 continue;
             };
             let (u, v) = (a[(i + 1) % 3], a[(i + 2) % 3]);
             if u == v || !b.contains(&u) || !b.contains(&v) {
                 continue;
             }
-            let quad = [a[i], u, other, v].map(|j| Vec3::from(mesh.vertices[j as usize].position));
+            let quad = [a[i], u, b[j], v].map(|j| Vec3::from(mesh.vertices[j as usize].position));
             let [p, q, r, s] = quad;
             if (q - p).cross(s - p).length_squared() > threshold * threshold
                 && (q - r).cross(s - r).length_squared() > threshold * threshold
             {
-                panels.push(quad);
+                panels.push(Patch {
+                    points: quad,
+                    // The two triangles must traverse their shared edge in
+                    // opposite directions to have the same projected winding.
+                    opposite_edge: b[(j + 1) % 3] == v && b[(j + 2) % 3] == u,
+                });
                 if panels.len() == 12 {
                     break;
                 }
@@ -68,15 +99,21 @@ struct Panel {
 }
 
 impl Panel {
-    fn project(points: Quad, forward: Vec3) -> Option<Self> {
+    fn project(points: Quad, forward: Vec3, depth: Range<f32>, front_only: bool) -> Option<Self> {
         let depths = points.map(|p| forward.dot(p));
-        if depths.iter().any(|&d| !(0.06..499.).contains(&d)) {
+        if depths.iter().any(|&d| !depth.contains(&d)) {
             return None;
         }
         let mut sides = [Vec3::ZERO; 4];
         for i in 0..4 {
             let n = points[i].cross(points[(i + 1) % 4]).try_normalize()?;
             let s = n.dot(points[(i + 2) % 4]);
+            // In a left-handed cube view the renderer rejects CCW
+            // triangles of a single-sided mesh. Test after the instance
+            // transform, including any negative scale, on both triangles.
+            if front_only && s >= 0. {
+                return None;
+            }
             let n = n * s.signum();
             // Both opposing vertices must lie inside every edge. This
             // rejects folded, edge-on and self-intersecting projections.
@@ -119,6 +156,7 @@ pub(super) struct Culling<'a> {
     eye: Vec3,
     forward: Vec3,
     pixel: f32,
+    depth: Range<f32>,
     panels: Vec<Panel>,
     land: Vec<Land<'a>>,
     pub counts: [u32; 2],
@@ -168,8 +206,8 @@ impl<'a> Culling<'a> {
                     }
                     Surface::Panels(quads) => {
                         for quad in quads {
-                            let points = quad.map(|p| o.transform.transform_point3(p) - eye);
-                            if let Some(panel) = Panel::project(points, forward)
+                            let points = quad.points.map(|p| o.transform.transform_point3(p) - eye);
+                            if let Some(panel) = Panel::project(points, forward, CAMERA, false)
                                 && panel.area > 64. * pixel * pixel
                             {
                                 panels.push(panel);
@@ -179,6 +217,54 @@ impl<'a> Culling<'a> {
                 }
             }
         }
+        Self::finish(eye, forward, pixel, CAMERA, panels, land)
+    }
+
+    /// Only pass full original draws eligible for this cube face. Omit
+    /// skipped models, painted ranges and mutable buffers. Camera
+    /// visibility, terrain grids and wind-dependent covers are never reused.
+    pub fn reflection(
+        eye: Vec3,
+        clip: Mat4,
+        size: u32,
+        candidates: impl Iterator<Item = (Mat4, &'a Geometry)>,
+    ) -> Option<Self> {
+        let forward = clip.row(3).truncate();
+        let pixel = 2. / size as f32;
+        let mut panels = Vec::new();
+        for (model, mesh) in candidates {
+            let Some(Occluder(Surface::Panels(patches))) = mesh.occluder.as_deref() else {
+                continue;
+            };
+            if mesh.masked
+                || mesh.blend
+                || mesh.transmissive
+                || mesh.plant.is_some()
+                || mesh.vertex.pose.is_some()
+                || mesh.regions.is_some()
+                || !visible(clip * model, mesh.min, mesh.max)
+            {
+                continue;
+            }
+            for patch in patches {
+                if let Some(panel) = patch.reflection(model, eye, forward, mesh.double_sided)
+                    && panel.area > 64. * pixel * pixel
+                {
+                    panels.push(panel);
+                }
+            }
+        }
+        Self::finish(eye, forward, pixel, CUBE, panels, Vec::new())
+    }
+
+    fn finish(
+        eye: Vec3,
+        forward: Vec3,
+        pixel: f32,
+        depth: Range<f32>,
+        mut panels: Vec<Panel>,
+        land: Vec<Land<'a>>,
+    ) -> Option<Self> {
         if panels.is_empty() && land.is_empty() {
             return None;
         }
@@ -193,6 +279,7 @@ impl<'a> Culling<'a> {
             eye,
             forward,
             pixel,
+            depth,
             panels,
             land,
             counts: [0; 2],
@@ -217,6 +304,11 @@ impl<'a> Culling<'a> {
             min = min.min(lo);
             max = max.max(hi);
         }
+        self.hidden_bounds(model, min, max)
+    }
+
+    /// Bounds must enclose every vertex of the draw, including any pose or wind.
+    pub(super) fn hidden_bounds(&mut self, model: Mat4, min: Vec3, max: Vec3) -> bool {
         let center = model.transform_point3((min + max) * 0.5);
         let mut extent = transformed_extent(model, (max - min) * 0.5);
         let relative = center - self.eye;
@@ -230,7 +322,7 @@ impl<'a> Culling<'a> {
         extent += Vec3::splat(guard);
         let radius = self.forward.abs().dot(extent);
         let nearest = depth - radius;
-        if !(nearest > 0.06 && depth + radius < 499.) {
+        if !(nearest > self.depth.start && depth + radius < self.depth.end) {
             return false;
         }
         self.counts[0] += 1;
@@ -278,8 +370,93 @@ mod tests {
     }
 
     #[test]
+    fn each_cube_face_requires_both_front_triangles() {
+        let eye = Vec3::new(1., -2., 3.);
+        let model = Mat4::from_translation(eye);
+        let mut cube = mesh::cube();
+        for reversed in [false, true] {
+            if reversed {
+                for pair in cube.indices.chunks_exact_mut(6) {
+                    pair.swap(4, 5);
+                }
+            }
+            let proxy = Occluder::from_mesh(&cube, Vec3::ONE).unwrap();
+            let Surface::Panels(patches) = &proxy.0 else {
+                unreachable!()
+            };
+            for view in crate::reflections::views(eye) {
+                let forward = view.row(3).truncate();
+                let offset = Mat4::from_translation(forward * 2.) * model;
+                let fronts: Vec<_> = patches
+                    .iter()
+                    .filter_map(|p| p.reflection(offset, eye, forward, false))
+                    .collect();
+                assert_eq!(fronts.len(), usize::from(!reversed));
+                if let Some(panel) = fronts.first() {
+                    assert!((panel.far - 1.5).abs() < 1e-5);
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn reflection_respects_negative_scale_and_double_sided_materials() {
+        let patch = Patch {
+            points: wall(),
+            opposite_edge: true,
+        };
+        let reversed = Mat4::from_scale(Vec3::new(-1., 1., 1.));
+        assert!(
+            patch
+                .reflection(Mat4::IDENTITY, Vec3::ZERO, Vec3::NEG_Z, false)
+                .is_some()
+        );
+        assert!(
+            patch
+                .reflection(reversed, Vec3::ZERO, Vec3::NEG_Z, false)
+                .is_none()
+        );
+        assert!(
+            patch
+                .reflection(reversed, Vec3::ZERO, Vec3::NEG_Z, true)
+                .is_some()
+        );
+    }
+
+    #[test]
+    fn reflection_keeps_clip_crossings_depth_ties_and_edge_pixels() {
+        for z in [-0.025, -90.] {
+            let mut points = wall();
+            points[0].z = z;
+            assert!(Panel::project(points, Vec3::NEG_Z, CUBE, true).is_none());
+        }
+        let panel = Panel::project(wall(), Vec3::NEG_Z, CUBE, true).unwrap();
+        let mut culling = Culling::finish(
+            Vec3::ZERO,
+            Vec3::NEG_Z,
+            2. / 512.,
+            CUBE,
+            vec![panel],
+            Vec::new(),
+        )
+        .unwrap();
+        let mut hidden = |x, z| {
+            culling.hidden_bounds(
+                Mat4::from_translation(Vec3::new(x, 0., z)),
+                Vec3::splat(-0.5),
+                Vec3::splat(0.5),
+            )
+        };
+        assert!(hidden(0., -4.));
+        assert!(!hidden(0., -2.5));
+        assert!(!hidden(1.249, -4.));
+        assert!(!hidden(0., -89.5));
+        assert!(!hidden(0., 4.));
+    }
+
+    #[test]
     fn partial_visibility_and_equal_depth_never_cull() {
-        let panel = Panel::project(wall(), Vec3::NEG_Z).unwrap();
+        let panel = Panel::project(wall(), Vec3::NEG_Z, CAMERA, false).unwrap();
         let r = Vec3::splat(0.5);
         assert!(panel.covers(Vec3::new(0., 0., -4.), r, 3.5));
         assert!(!panel.covers(Vec3::new(0., 0., -2.5), r, 2.));
@@ -300,10 +477,10 @@ mod tests {
         ] {
             let mut quad = wall();
             quad[0] = p;
-            assert!(Panel::project(quad, Vec3::NEG_Z).is_none());
+            assert!(Panel::project(quad, Vec3::NEG_Z, CAMERA, false).is_none());
         }
         let mut crossed = wall();
         crossed.swap(0, 1);
-        assert!(Panel::project(crossed, Vec3::NEG_Z).is_none());
+        assert!(Panel::project(crossed, Vec3::NEG_Z, CAMERA, false).is_none());
     }
 }

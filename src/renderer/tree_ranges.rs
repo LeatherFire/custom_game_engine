@@ -97,9 +97,10 @@ impl TreeRanges {
             .map_or(0, |(_, _, indices)| indices.end)
     }
 
-    /// Only the outermost cascade may trim the inner core. A partial middle
+    /// For cube faces use level zero and no inner core. Only the outermost
+    /// sun cascade may trim the inner core. A partial middle
     /// map can later be filled from whole, previously deferred casters.
-    pub(super) fn sun_range(
+    pub(super) fn visible_range(
         &self,
         level: usize,
         clip_from_local: Mat4,
@@ -161,7 +162,7 @@ mod tests {
         let sun = |indices: &[u32], core| {
             TreeRanges::new(&vertices, indices)
                 .unwrap()
-                .sun_range(0, Mat4::IDENTITY, core)
+                .visible_range(0, Mat4::IDENTITY, core)
         };
         assert!(sun(&indices, None).is_empty());
         indices[N..N * 2].fill(2);
@@ -192,7 +193,7 @@ mod tests {
         indices.extend_from_slice(&[0; 3]);
         ranges.add_levels(&vertices, &indices, &[0..a, a..b, a..b, b..b + 3]);
         assert_eq!(ranges.visible_end(Mat4::IDENTITY), 0);
-        let sun = |level| ranges.sun_range(level, Mat4::IDENTITY, None);
+        let sun = |level| ranges.visible_range(level, Mat4::IDENTITY, None);
         assert!(sun(0).is_empty());
         assert!(sun(1).is_empty());
         assert_eq!(sun(2), a + 3..a + 9);

@@ -377,7 +377,8 @@ impl Engine {
         self.renderer.lake_work
     }
 
-    /// Cube face masks in +X,-X,+Y,-Y,+Z,-Z order: relit, drawn, cold,
+    /// Cube face masks in +X,-X,+Y,-Y,+Z,-Z order: current radiance (including empty sky),
+    /// redrawn surfaces, cold,
     /// moved, posed now, posed last capture, changed static input, fallback.
     /// Then input, clipped and submitted triangle counts, and refresh request.
     pub fn reflection_work(&self) -> [u64; 12] {

@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 940 276" width="752" height="220.8" role="img" aria-labelledby="title detail">
+<title id="title">Metal · H08 ikinci tur · 41,67 ms</title>
+<desc id="detail">666, 667 ve 668 gönderildi. 667 için geçerli bir sunum zamanı yok. Ekrandaki aralık 666 ile 668 arasında.</desc>
+<rect width="940" height="276" rx="14" fill="#101a20"/>
+<g font-family="-apple-system,system-ui,sans-serif" font-size="15" fill="#f1f6f6" style="font-variant-numeric:tabular-nums">
+<text x="26" y="33" font-size="19" font-weight="650">Kamera dönüşü · Aynı saatle kaydedilen üç kare</text>
+<text x="906" y="32" text-anchor="end" fill="#afc3cc">H08  /  Metal  /  2. tur</text>
+<g fill="none" stroke="#54707e" stroke-dasharray="4 5">
+<path d="M155 96 V122 L562.1819666285105 150 V159"/><path d="M467.3822894573914 96 V122 L875 150 V159"/>
+</g>
+<g fill="#a5c8ff" color="#a5c8ff"><text x="26" y="93" font-weight="600">Gönderim</text>
+    <path d="M155 88 H467.3822894573914" stroke="currentColor" stroke-width="2"/>
+    <circle cx="155" cy="88" r="6" fill="currentColor"/>
+      <text text-anchor="middle" x="155" y="73">666</text>
+      <circle cx="340.70791493833974" cy="88" r="6" fill="currentColor"/>
+      <text text-anchor="middle" x="340.70791493833974" y="73">667</text>
+      <text text-anchor="middle" x="247.85395746916987" y="112">24,74 ms</text><circle cx="467.3822894573914" cy="88" r="6" fill="currentColor"/>
+      <text text-anchor="middle" x="467.3822894573914" y="73">668</text>
+      <text text-anchor="middle" x="404.04510219786556" y="112">16,87 ms</text></g>
+<g fill="#7ce2cd" color="#7ce2cd"><text x="26" y="195" font-weight="600">Sunum</text>
+    <path d="M562.1819666285105 190 H875" stroke="currentColor" stroke-width="2"/>
+    <circle cx="562.1819666285105" cy="190" r="6" fill="currentColor"/>
+      <text text-anchor="middle" x="562.1819666285105" y="175">666</text>
+      <circle cx="875" cy="190" r="6" fill="currentColor"/>
+      <text text-anchor="middle" x="875" y="175">668</text>
+      <text text-anchor="middle" x="718.5909833142553" y="214">41,67 ms</text></g>
+<text x="26" y="252" fill="#f7d392">667. kare için Metal sıfır bildirdi. Bu karenin ekrana ulaştığını doğrulayamıyoruz.</text>
+</g>
+</svg>

@@ -1,0 +1,13 @@
+version	platform	route	frames	crossings	record	reuse	both	max_bytes	draws	centers	full_draws
+base	metal	live	913	17	18	911	17	67108860	544	289	290
+base	web	live	913	17	18	911	17	67108860	544	289	290
+base	metal	car	265	0	0	0	0	0	1	0	1
+base	web	car	265	0	0	0	0	0	1	0	1
+new	metal	live	913	17	18	911	17	67108860	544	289	290
+new	web	live	913	17	18	911	17	67108860	544	289	290
+new	metal	car	265	0	0	0	0	0	1	0	1
+new	web	car	265	0	0	0	0	0	1	0	1
+repeat	metal	live	913	17	18	911	17	67108860	544	289	290
+repeat	web	live	913	17	18	911	17	67108860	544	289	290
+repeat	metal	car	265	0	0	0	0	0	1	0	1
+repeat	web	car	265	0	0	0	0	0	1	0	1

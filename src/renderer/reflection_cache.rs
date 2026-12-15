@@ -11,6 +11,8 @@ pub(super) struct Cache {
     faces: [SurfaceList; FACES],
     dynamic: u8,
     valid: u8,
+    // A cleared face stays transparent even when the sunlight changes.
+    pub empty: u8,
 }
 
 #[derive(Default, Clone, Copy)]
@@ -50,6 +52,11 @@ impl Cache {
         };
         for (i, (face, list)) in self.faces.iter_mut().zip(batches).enumerate() {
             let bit = 1 << i;
+            if list.is_empty() {
+                self.empty |= bit;
+            } else {
+                self.empty &= !bit;
+            }
             if list.iter().any(|b| b.mesh.vertex.pose.is_some()) {
                 work.posed |= bit;
             }

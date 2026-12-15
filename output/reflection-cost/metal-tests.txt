@@ -1,0 +1,40 @@
+cargo test --release --locked --offline --lib renderer::shadow_test::cube -- --ignored --test-threads=1 --nocapture
+Arazi verisi bildirimi eklenmeden önce
+thread 'renderer::shadow_test::cube::streamed_normals_refresh_at_rest' panicked at src/renderer/shadow_test/cube.rs:124:13:
+assertion `left == right` failed: new material page at fixed eye
+  left: 0
+ right: 63
+Düzeltmeden sonra
+running 2 tests
+test renderer::shadow_test::cube::reflection_coverage_and_relight ... Luma | Metal | Apple M3 Pro | 160×90
+Luma | Metal | Apple M3 Pro | 160×90
+H11 · +Z wall · triangles [13548, 1452] · radiance + planes exact
+ok
+test renderer::shadow_test::cube::streamed_normals_refresh_at_rest ... Luma | Metal | Apple M3 Pro | 160×90
+H11 · stationary cube refreshed on 2 uploaded pages
+ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 235 filtered out; finished in 0.63s
+
+cargo test --release --locked --offline --lib -- --ignored --test-threads=1 --nocapture
+test result: ok. 35 passed; 0 failed; 0 ignored; 0 measured; 202 filtered out; finished in 36.29s
+cargo run --release --locked --offline --example reflection_check
+Luma | Metal | Apple M3 Pro | 256×256
+Reflected red minus blue · screen control 0.00000 · local 1.00552 · aside 0.00828 · restored 1.04184
+cargo run --release --locked --offline --example occlusion_check
+Luma | Metal | Apple M3 Pro | 640×360
+Luma | Metal | Apple M3 Pro | 640×360
+Frame 1 · hidden 56/98 · camera plant triangles 450480 → 178371 · sun 1203114
+Frame 20 · hidden 17/97 · camera plant triangles 450480 → 347349 · sun 1203114
+Frame 40 · hidden 57/98 · camera plant triangles 450480 → 178355 · sun 1203114
+Frame 41 · hidden 0/0 · camera plant triangles 450480 → 450480 · sun 1217806
+Frame 45 · hidden 57/98 · camera plant triangles 450480 → 178355 · sun 1216599
+Courtyard 640×360 · 48 frames · 337 changed channels · max 1/255 · identical sun counts
+cargo run --release --locked --offline --example sky_check
+Chromaticity change · wind σ 0.05294 · reflection σ 0.05195 · dusk +0.12041 · reflected dusk +0.11440
+npm run test:platform -- --scene valley
+WebGPU · Captured valley 37
+valley · RGB 0.020537 · hareket 0.040035 · en yüksek ortalama fark 0 · eşikleri aşanlar 677/100/4
+npm run test:platform -- --scene car
+WebGPU · Captured car 37
+car · RGB 0.019768 · hareket 0.037342 · en yüksek ortalama fark 26 · eşikleri aşanlar 119/10/1

@@ -68,7 +68,11 @@ async function prepare({ assets, view, probes }) {
       const ns = Math.round((performance.now() - start) * 1e6)
       rows.push([index, ns, ...engine.stream_stats()])
       // H08 görsel tekrarı. Metal distance_check ile aynı ilk sekiz alan.
-      if (probes) gi.push([index, ...engine.probe_events().slice(0,8)])
+      if (probes) {
+        const events = engine.probe_events()
+        // H11 · WebGPU'da reflection_work'un çizim ve merkez maskeleri açık.
+        gi.push([index, ...events.slice(0,8), events[10], events[11]])
+      }
       if ((path = engine.next_asset())) throw Error('Ön yüklemede eksik dosya · ' + path)
       if (errors.length) throw Error(errors.join('\n'))
       if (shot) {
@@ -165,8 +169,13 @@ export async function recordDistances(dirs, build) {
       if (build) {
         assert.equal(served.size, 2, 'Seçilen JS ve WASM birlikte sunulmalı')
         const fields = 'frame moved changed static live record reuse samples bytes'.split(' ')
-        assert(gi.length===rows.length && gi.every(row=>row.length===fields.length))
-        writeFileSync(join(dir, 'web-gi.tsv'), [fields,...gi].map(row=>row.join('\t')).join('\n')+'\n')
+        assert(gi.length===rows.length && gi.every(row=>row.length===fields.length+2))
+        const table = (file, header, data) => writeFileSync(join(dir, file),
+          [header,...data].map(row=>row.join('\t')).join('\n')+'\n')
+        table('web-gi.tsv', fields, gi.map(row=>row.slice(0,fields.length)))
+        if (process.env.LUMA_REFLECTION_STATS) {
+          table('web-reflections.tsv', ['frame','drawn','moved'], gi.map(row=>[row[0],...row.slice(-2)]))
+        }
       }
       if (skin[0]) writeFileSync(join(dir, 'web-skin.json'), JSON.stringify(skin))
       assert(rows.length && rows.every((row, i) => row.length === columns.length && row[0] === i &&

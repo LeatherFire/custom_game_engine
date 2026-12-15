@@ -88,11 +88,15 @@ impl Regions {
 
     // A late reply can never resurrect a discarded area. On failure retry
     // only after a cooldown. A corrupt or old generation never reaches wgpu.
-    pub(crate) fn advance(&mut self, device: &Device, eye: Vec3, dt: f32) {
+    // Return whether a bound attribute buffer changed. Requests, retries
+    // and discarded replies alone do not invalidate reflected materials.
+    pub(crate) fn advance(&mut self, device: &Device, eye: Vec3, dt: f32) -> bool {
+        let mut changed = false;
         self.frame = self.frame.saturating_add(1);
         self.plan.update(eye, dt);
         for (id, slot) in self.ready.iter_mut().enumerate() {
             if !self.plan.keep(id) && slot.take().is_some() {
+                changed = true;
                 self.stats[6] += 1;
             }
         }
@@ -112,6 +116,7 @@ impl Regions {
                     bytemuck::cast_slice(&data),
                 ));
                 self.stats[5] += 1;
+                changed = true;
             } else {
                 self.retry[id] = self.frame.saturating_add(120);
                 self.stats[7] += 1;
@@ -133,6 +138,7 @@ impl Regions {
         self.stats[3] = near.filter(|&id| self.ready[id].is_none()).count() as u32;
         self.stats[10] = self.plan.wanted().len() as u32;
         self.stats[11] = self.stats[11].max(self.stats[1]);
+        changed
     }
 
     pub(crate) fn stats(&self) -> [u32; 12] {

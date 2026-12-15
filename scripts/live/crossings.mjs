@@ -1,4 +1,4 @@
-// H08 · Sabit adımda aynı oyun paketlerini ve aynı kamerayı iki yapıda oynat.
+// H08 / H11 · Sabit adımda aynı oyun paketlerini ve aynı kamerayı iki yapıda oynat.
 // Bu ölçüm GPU'yu bekler. Canlı FPS ölçümü ayrı tutulur.
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
@@ -8,32 +8,51 @@ import { join, resolve } from 'node:path'
 import { gzipSync, gunzipSync } from 'node:zlib'
 import { numbers } from './stats.mjs'
 
-const [action,src,dst] = process.argv.slice(2)
-const routes = ['walk','orbit']
+const args = process.argv.slice(2)
+const reflection = args[0]==='--reflection'
+if (reflection) args.shift()
+const [action,src,dst] = args
+const output = reflection ? 'output/reflection-cost/quality' : 'output/scroll/quality'
 const platforms = ['metal','web']
 const read = path => readFileSync(path,'utf8')
 const hash = path => createHash('sha256').update(readFileSync(path)).digest('hex')
 const history = route => numbers(read('output/gi-cache/'+route+'-cache.tsv'))
 const shifts = route => history(route).filter(r=>r.moved && r.frame>0).map(r=>r.frame)
-assert.equal(shifts('walk').length,14)
-assert.equal(shifts('orbit').length,0)
-// Açılışı sayma. Ardışık iki geçiş için paylaşılan kareyi yalnız bir kez al.
-const walk = [...new Set([31, ...shifts('walk').flatMap(n=>[n-1,n,n+1,n+2]), 546])]
-const selected = { walk, orbit:[31,65,105,125,140,150,158,167,176,187,200,215,264] }
+function crossings() {
+  assert.equal(shifts('walk').length,14)
+  assert.equal(shifts('orbit').length,0)
+  // Açılışı sayma. Ardışık iki geçiş için paylaşılan kareyi yalnız bir kez al.
+  return [...new Set([31, ...shifts('walk').flatMap(n=>[n-1,n,n+1,n+2]), 546])]
+}
+const orbit = [31,65,105,125,140,150,158,167,176,187,200,215,264]
+// 11,425 s sabit adımda 805 ile 806 arasına düşüyor. Dönüşün önünü,
+// sonunu, basamakları, teması, yürüyüşü ve ikinci sahneyi de kapsa.
+const turn = Array.from({length:19},(_,i)=>794+i)
+const nearGap = [805,806]
+const selected = reflection ? {
+  live:[120,180,260,360,450,490,555,600,665,700,750,780,...turn,840,870,912],
+  car:orbit,
+} : {walk:crossings(),orbit}
+const routes = Object.keys(selected)
 const png = frame => String(frame).padStart(3,'0')+'.png'
+const routeMs = (route,frame) => route==='live' ? ((frame-120)*1000/60).toFixed(3) : 'NA'
 
 function capture(build, dir) {
   assert(build && dir,'--capture YAPI YENİ_DİZİN')
   assert(!existsSync(dir),'Yeni bir çıktı dizini seçin')
   const files = ['distance_check','luma.js','luma_bg.wasm']
-  const signatures = () => Object.fromEntries(['dist/game.js',...files].map(file =>
-    [file, hash(file==='dist/game.js'?file:join(build,file))]))
+  const inputs = reflection ? ['dist/game.js','scripts/live/route.tsv'] : ['dist/game.js']
+  const signatures = () => Object.fromEntries([...inputs,...files].map(file =>
+    [file, hash(inputs.includes(file)?file:join(build,file))]))
   const manifest = signatures()
   mkdirSync(dir,{recursive:true})
   const env = {...process.env, LUMA_IMAGE_BUILD:resolve(build), LUMA_GI_STATS:'1'}
+  if (reflection) env.LUMA_REFLECTION_STATS = '1'
   for (const route of routes) {
     const args = ['scripts/walk-motion.mjs',join(dir,route),'--preview']
-    if (route==='orbit') args.push('--orbit')
+    if (route==='orbit' || route==='car') args.push('--orbit')
+    if (route==='car') args.push('--car')
+    if (route==='live') args.push('--live-route')
     execFileSync(process.execPath,args,{
       stdio:'inherit',env:{...env,LUMA_PREVIEW_FRAMES:JSON.stringify(selected[route])},
     })
@@ -42,6 +61,67 @@ function capture(build, dir) {
     {stdio:'inherit',env})
   assert.deepEqual(signatures(),manifest,'Çekim sırasında oyuncu değişti')
   writeFileSync(join(dir,'build.json'),JSON.stringify(manifest,null,2)+'\n')
+}
+
+// Metal bütün sayaçları, WebGPU aynı sayaçların yalnız iki maskesini verir.
+// Otomobilde geometri ve ışık sabitse bir kare hiç kayıt gerektirmeyebilir.
+function reflectionSteps(tsv, platform, route) {
+  const rows = numbers(tsv)
+  assert.equal(rows.length,selected[route].at(-1)+1)
+  for (const [frame,r] of rows.entries()) {
+    assert.equal(r.frame,frame)
+    assert([r.drawn,r.moved].every(v=>Number.isInteger(v) && v>=0 && v<=63))
+    if (r.moved) assert(r.drawn===63 && r.moved===63)
+    if (platform==='web') continue
+    assert.equal(r.drawn,r.cold|r.moved|r.posed|r.prior|r.changed|r.fallback)
+    assert([r.input,r.clipped,r.submitted].every(v=>Number.isSafeInteger(v) && v>=0))
+    assert(r.submitted<=r.clipped && r.clipped<=r.input)
+    assert(!r.submitted || r.drawn)
+    assert(r.relit===63 || (route==='car' && !r.relit && !r.drawn))
+  }
+  assert.equal(rows[0].drawn,63)
+  if (route==='live') assert(rows.some(r=>r.moved))
+  return rows
+}
+
+// Tüm sabit adımları say. Çakışan alt kümeler ayrıca raporlanır.
+// Yüzlere gönderilen üçgenler ölçülür. Canlı GPU süreleri ayrı tutulur.
+function triangles(add, route, version, before, after) {
+  const groups = {all:before}
+  const sameMask = r=>r.drawn===after[r.frame].drawn
+  if (route==='live') {
+    groups.route = before.slice(120,-1) // 0 <= t < 13,2 s
+    groups.same_mask = groups.route.filter(sameMask)
+    groups.center_moved = groups.route.filter(r=>r.moved)
+    groups.center_fixed = groups.route.filter(r=>!r.moved)
+    groups.turn = turn.map(frame=>before[frame])
+    groups.near_11425_ms = nearGap.map(frame=>before[frame])
+  }
+  for (const [group,rows] of Object.entries(groups)) {
+    assert(rows.length)
+    const sum = (run,key) => rows.reduce((n,r)=>n+run[r.frame][key],0)
+    const first = sum(before,'submitted'), last = sum(after,'submitted')
+    const saved = first-last
+    add('triangles',{version,platform:'metal',route,group,frames:rows.length,
+      drawn_before:rows.filter(r=>r.drawn).length,drawn_after:rows.filter(r=>after[r.frame].drawn).length,
+      mask_changes:rows.length-rows.filter(sameMask).length,centers:rows.filter(r=>r.moved).length,
+      input_before:sum(before,'input'),input_after:sum(after,'input'),
+      clipped_before:sum(before,'clipped'),clipped_after:sum(after,'clipped'),
+      submitted_before:first,submitted_after:last,saved,
+      saved_pct:first?(100*saved/first).toFixed(5):'NA',
+      fewer:rows.filter(r=>after[r.frame].submitted<r.submitted).length,
+      more:rows.filter(r=>after[r.frame].submitted>r.submitted).length})
+  }
+}
+
+function differences(samples) {
+  const sum = field => samples.reduce((n,r)=>n+(r[field]==='NA'?0:+r[field]),0)
+  const intervals = samples.filter(r=>r.temporal_mae_rgb!=='NA').length
+  return {pairs:samples.length,mae_rgb:(sum('mae_rgb')/samples.length).toFixed(9),
+    peak_rgba:Math.max(...samples.map(r=>+r.peak_rgba)),
+    max_tile_mae_rgb:Math.max(...samples.map(r=>+r.tile_mae_rgb)),changed_pixels:sum('changed_pixels'),
+    gt3:sum('gt3'),gt10:sum('gt10'),gt32:sum('gt32'),
+    temporal_mae_rgb:(sum('temporal_mae_rgb')/intervals).toFixed(9)}
 }
 
 // Ham görseller çalışma klasöründe kalır. Arşivde çözülen piksellerin
@@ -64,14 +144,17 @@ function report(root, out, check) {
   }
   const variants = ['base','new']
   if (check ? raw['repeat/build.json'] : existsSync(join(root,'repeat'))) variants.push('repeat')
+  if (reflection) assert(variants.includes('repeat'),'H11 için yeni yapının ikinci çekimi gerekli')
   const builds = {}
   const inputs = {}
+  const work = {}, hashesAfter = {}
   let pose
   const live = join(out,'../records.json.gz')
   const traces = existsSync(live) && JSON.parse(gunzipSync(readFileSync(live)))
   for (const version of variants) {
     const manifest = builds[version] = JSON.parse(load(version+'/build.json'))
     assert.equal(manifest['dist/game.js'],builds.base['dist/game.js'])
+    if (reflection) assert.equal(manifest['scripts/live/route.tsv'],hash('scripts/live/route.tsv'))
     if (version==='repeat') assert.deepEqual(manifest,builds.new)
     if (version==='new') {
       assert.notEqual(manifest.distance_check,builds.base.distance_check)
@@ -80,7 +163,7 @@ function report(root, out, check) {
     const trial = version==='repeat'?'new':version
     const hashes = traces && JSON.parse(traces[trial+'/web-1/run.json']).hashes
     if (hashes) {
-      for (const file of ['luma.js','luma_bg.wasm','dist/game.js']) {
+      for (const file of Object.keys(manifest).filter(f=>f!=='distance_check')) {
         assert.equal(manifest[file],hashes[file],'Canlı turdan farklı yapı · '+file)
       }
     }
@@ -89,38 +172,58 @@ function report(root, out, check) {
       const {wasm,input,frames} = JSON.parse(load(prefix+'web-images.json'))
       assert.equal(wasm,manifest['luma_bg.wasm'])
       assert.deepEqual(frames,selected[route].map(png))
-      assert.equal(!!input['view.bin'],route==='orbit')
-      assert(input['packets.bin'] && input['assets/animation/walker.glb'])
+      assert.equal(!!input['view.bin'],route!=='walk')
+      assert(input['packets.bin'] && input[route==='car'?'assets/car/concept.glb':'assets/animation/walker.glb'])
       assert.deepEqual(input,inputs[route]??=input,'Paket, kamera veya model imzası değişti')
-      if (hashes) for (const [file,id] of Object.entries(input)) {
+      if (hashes && route!=='car') for (const [file,id] of Object.entries(input)) {
         if (file.startsWith('assets/')) assert.equal(hashes[file],id,file)
       }
-      const expected = history(route)
+      const expected = !reflection && history(route)
       for (const platform of platforms) {
-        const skin = JSON.parse(load(prefix+platform+'-skin.json'))
-        assert(skin[0]>0 && skin[1]>0)
-        assert.deepEqual(skin,pose??=skin)
-        const rows = numbers(load(prefix+(platform==='metal'?'gi.tsv':'web-gi.tsv')))
-        assert.equal(rows.length,route==='walk'?547:265)
+        if (route!=='car') {
+          const skin = JSON.parse(load(prefix+platform+'-skin.json'))
+          assert(skin[0]>0 && skin[1]>0)
+          assert.deepEqual(skin,pose??=skin)
+        }
+        const path = prefix+(platform==='metal'?'':'web-')
+        const rows = numbers(load(path+'gi.tsv'))
+        assert.equal(rows.length,selected[route].at(-1)+1)
         for (const [frame,r] of rows.entries()) {
           assert.equal(r.frame,frame)
-          assert.equal(r.moved,expected[frame].moved,[version,platform,route,frame].join(' '))
-          assert([r.changed,r.reuse,r.record].every(x=>x===0 || x===1))
-          assert(r.static>0 && r.live>0 && r.bytes>=0 && r.bytes<=64*1024*1024)
+          if (expected) assert.equal(r.moved,expected[frame].moved,[version,platform,route,frame].join(' '))
+          assert([r.moved,r.changed,r.reuse,r.record].every(x=>x===0 || x===1))
+          assert(r.bytes>=0 && r.bytes<=64*1024*1024)
+          if (route==='car') assert(r.static>=0 && r.live>=0)
+          else assert(r.static>0 && r.live>0)
           if (r.reuse) {
-            assert(r.samples>0 && (version==='base'?8+r.samples*40:16+r.samples*44)<=r.bytes)
+            assert(r.samples>0 && (!reflection && version==='base'?8+r.samples*40:16+r.samples*44)<=r.bytes)
           }
-          if (frame && r.moved) {
+          if (!reflection && frame && r.moved) {
             // Sabit adımda GPU tamamlandı. Her komşu adım bir yama kullanmalı.
             if (version==='base') assert(!r.reuse && !r.record)
             else assert(r.reuse && r.record)
           }
         }
-        assert(rows.some(r=>r.reuse))
+        if (route!=='car') assert(rows.some(r=>r.reuse))
+        assert(rows[0].static>0 && rows[0].moved)
+        const faces = reflection && reflectionSteps(load(path+'reflections.tsv'),platform,route)
+        if (reflection) {
+          // Yeni eleme çizim maskesini değiştirebilir. Rota ve merkezler sabit.
+          const key = '/'+platform+'/'+route
+          const base = work['base'+key]
+          if (base) for (const [i,r] of rows.entries()) {
+            assert.equal(r.moved,base.rows[i].moved,'Bölge değişti · '+key+' '+i)
+            assert.equal(faces[i].moved,base.faces[i].moved,'Merkez değişti · '+key+' '+i)
+          }
+          if (version==='repeat') assert.deepEqual(faces,work['new'+key].faces,'Yansıma tekrarı · '+key)
+          work[version+key] = {rows,faces}
+        }
         const count = key => rows.filter(r=>r[key]).length
         add('steps',{version,platform,route,frames:rows.length,crossings:count('moved')-1,
           record:count('record'),reuse:count('reuse'),both:rows.filter(r=>r.record&&r.reuse).length,
-          max_bytes:Math.max(...rows.map(r=>r.bytes))})
+          max_bytes:Math.max(...rows.map(r=>r.bytes)),
+          ...reflection && {draws:faces.filter(r=>r.drawn).length,centers:faces.filter(r=>r.moved).length,
+            full_draws:faces.filter(r=>r.drawn===63).length}})
       }
     }
   }
@@ -136,7 +239,11 @@ function report(root, out, check) {
       const [head,...lines] = raw[key].trimEnd().split('\n')
       const fields = head.split('\t')
       assert.equal(lines.length,selected[route].length)
-      const moved = shifts(route)
+      const suffix = '/'+platform+'/'+route
+      const trace = work[version+suffix], previous = work[before+suffix]
+      const scene = []
+      if (reflection && platform==='metal') triangles(add,route,version,previous.faces,trace.faces)
+      const moved = reflection ? trace.rows.filter(r=>r.moved && r.frame).map(r=>r.frame) : shifts(route)
       for (const [i,line] of lines.entries()) {
         const values = line.split('\t')
         assert.equal(values.length,fields.length)
@@ -146,12 +253,16 @@ function report(root, out, check) {
         assert.equal(row.temporal_mae_rgb==='NA',i===0)
         const elapsed = i ? frame-selected[route][i-1] : 'NA'
         if (i) assert(+row.temporal_mae_rgb>=0 && +row.temporal_mae_rgb<=510)
-        if (moved.includes(frame)) {
-          // Geçiş anında gerçekten ardışık iki karenin değişimini kıyasla.
+        if (reflection ? elapsed===1 : moved.includes(frame)) {
+          // H08 bölge geçişi ve H11 kamera dönüşünde ardışık adımlar.
           assert.equal(elapsed,1)
           jumps.push(+row.temporal_mae_rgb)
         }
         assert([row.sha256_rgba_before,row.sha256_rgba_after].every(v=>/^[0-9a-f]{64}$/.test(v)))
+        const id = [platform,route,frame].join('/')
+        if (version==='repeat') assert.equal(row.sha256_rgba_before,hashesAfter[id])
+        else hashesAfter[id] = row.sha256_rgba_after
+        assert.equal(row.sha256_rgba_before===row.sha256_rgba_after,+row.changed_pixels===0)
         assert(+row.mae_rgb>=0 && +row.peak_rgba<=255)
         assert(+row.tile_mae_rgb>=0 && +row.tile_mae_rgb<=+row.peak_rgba)
         if (+row.peak_rgba) {
@@ -165,29 +276,39 @@ function report(root, out, check) {
         // 467. adım hem 465+2 hem de 468-1. İki ilişkisini de sakla.
         const shiftsNear = moved.filter(n=>frame-n>=-1 && frame-n<=2)
         const mark = shiftsNear.map(n=>n+'/'+(frame-n)).join(',') || 'NA'
-        add('images',{version,platform,route,grid_and_offset:mark,step_delta:elapsed,...row})
-        samples.push(row)
+        let extra
+        if (reflection) {
+          const face = trace.faces[frame]
+          const old = previous.faces[frame]
+          const gi = trace.rows[frame]
+          if (route==='live' && nearGap.includes(frame)) {
+            assert(face.moved===63 && face.drawn===63 && gi.reuse)
+          }
+          extra = {route_ms:routeMs(route,frame),gi_record:gi.record,gi_reuse:gi.reuse,
+            reflection_moved:face.moved,drawn_before:old.drawn,drawn_after:face.drawn,
+            submitted_before:old.submitted??'NA',submitted_after:face.submitted??'NA',
+            saved:platform==='metal'?old.submitted-face.submitted:'NA'}
+        }
+        add('images',{version,platform,route,...extra,grid_and_offset:mark,step_delta:elapsed,...row})
+        scene.push(row)
       }
+      if (reflection) add('scenes',{version,platform,route,...differences(scene)})
+      samples.push(...scene)
     }
-    assert.equal(jumps.length,14)
-    const sum = field => samples.reduce((n,r)=>n+(r[field]==='NA'?0:+r[field]),0)
-    add('summary',{version,platform,pairs:samples.length,
-      mae_rgb:(sum('mae_rgb')/samples.length).toFixed(9),
-      peak_rgba:Math.max(...samples.map(r=>+r.peak_rgba)),
-      max_tile_mae_rgb:Math.max(...samples.map(r=>+r.tile_mae_rgb)),changed_pixels:sum('changed_pixels'),
-      gt3:sum('gt3'),gt10:sum('gt10'),gt32:sum('gt32'),
-      temporal_mae_rgb:(sum('temporal_mae_rgb')/(samples.length-routes.length)).toFixed(9),
-      crossing_mae_rgb:(jumps.reduce((a,b)=>a+b)/jumps.length).toFixed(9),
-      max_crossing_mae_rgb:Math.max(...jumps)})
+    assert.equal(jumps.length,reflection?turn.length-1:14)
+    const metric = reflection ? 'consecutive_mae_rgb' : 'crossing_mae_rgb'
+    add('summary',{version,platform,...differences(samples),
+      [metric]:(jumps.reduce((a,b)=>a+b)/jumps.length).toFixed(9),
+      ['max_'+metric]:Math.max(...jumps)})
   }
-  // Archive one real crossing as a directly viewable pair. The other
-  // comparisons retain measured differences and decoded pixel hashes.
+  // Diğer karelerin farkları ve piksel imzaları arşivde kalır.
   if (!check) mkdirSync(out,{recursive:true})
   for (const v of ['base','new']) {
-    const name=v==='base'?'h07.png':'h08.png'
+    const name = (reflection ? ['h08','h11'] : ['h07','h08'])[v==='base'?0:1]+'.png'
     const dest=join(out,name)
     if (!check) {
-      writeFileSync(dest,readFileSync(join(root,v,'walk/metal/284.png')))
+      const sample = reflection ? 'live/metal/806.png' : 'walk/metal/284.png'
+      writeFileSync(dest,readFileSync(join(root,v,sample)))
       raw[name]=hash(dest)
     }
     assert.equal(hash(dest),raw[name])
@@ -201,11 +322,12 @@ function report(root, out, check) {
     if (check) assert(read(file)===text,'Güncel olmayan kayıt · '+file)
     else writeFileSync(file,text)
   }
-  console.log('H08 · 812 sabit adım ve 14 bölge geçişi ·',files.get('images').length-1,
+  const label = reflection ? 'H11 · 1178 sabit adım ve 2 sahne ·' : 'H08 · 812 sabit adım ve 14 bölge geçişi ·'
+  console.log(label,files.get('images').length-1,
     'görüntü çifti ·',check?'arşivle eşleşiyor':'rapor yazıldı')
 }
 
 if (action==='--capture') capture(src,dst)
-else if (action==='--report' && src) report(src,dst||'output/scroll/quality',false)
-else if (action==='--check') report(null,src||'output/scroll/quality',true)
-else throw Error('--capture YAPI DİZİN / --report KÖK [ÇIKTI] / --check [ÇIKTI]')
+else if (action==='--report' && src) report(src,dst||output,false)
+else if (action==='--check') report(null,src||output,true)
+else throw Error('[--reflection] --capture YAPI DİZİN / --report KÖK [ÇIKTI] / --check [ÇIKTI]')

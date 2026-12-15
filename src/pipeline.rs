@@ -98,7 +98,11 @@ pub struct Pipelines {
     pub exits: RenderPipeline,
     pub background: BindGroupLayout,
     pub capture: RenderPipeline,
+    pub relight: RenderPipeline,
     pub reflected_geometry: RenderPipeline,
+    pub reflected_single: RenderPipeline,
+    pub reflected_opaque: RenderPipeline,
+    pub reflected_leaf: RenderPipeline,
     pub lake_geometry: RenderPipeline,
     pub lake_surface: RenderPipeline,
     pub lake_single: RenderPipeline,
@@ -325,7 +329,8 @@ impl Pipelines {
                 primitive: PrimitiveState {
                     // Reflection reverses winding. Only single-sided meshes
                     // can reject their original back faces before shading.
-                    cull_mode: (fs == Some("lake_single")).then_some(Face::Front),
+                    cull_mode: matches!(fs, Some("lake_single" | "reflection_single"))
+                        .then_some(Face::Front),
                     ..Default::default()
                 },
                 depth_stencil: depth.map(|mode| DepthStencilState {
@@ -489,10 +494,14 @@ impl Pipelines {
         };
         let (reflected_geometry, terrain_reflected_geometry) = reflect(
             "Reflection geometry",
-            "mirror_vertex",
+            "cube_vertex",
             "reflection_geometry",
             true,
         );
+        let cube = |label, fs| reflect(label, "cube_vertex", fs, false).0;
+        let reflected_single = cube("Single-sided cube surfaces", "reflection_single");
+        let reflected_opaque = cube("Two-sided cube surfaces", "reflection_opaque");
+        let reflected_leaf = cube("Cube foliage", "reflection_leaf");
         let (lake_geometry, terrain_lake_geometry) =
             reflect("Lake mirror geometry", "vertex", "lake_geometry", true);
         let (lake_surface, terrain_lake_surface) = reflect(
@@ -553,16 +562,24 @@ impl Pipelines {
         };
         let sea = ocean("Sea optics", "sea_vertex", "sea_surface", false);
         let spray = ocean("Whitewater droplets", "spray_vertex", "spray_surface", true);
-        let capture = make(
+        let light_cube = |label, fs, targets: &[TextureFormat]| {
+            make(
+                label,
+                &[COMMON, LIGHT, DEFERRED, CAPTURE],
+                &[&frame, &gbuffer, &capture_env],
+                "fullscreen",
+                Some(fs),
+                targets,
+                None,
+                false,
+            )
+        };
+        let capture = light_cube(
             "Light the reflection face",
-            &[COMMON, LIGHT, DEFERRED, CAPTURE],
-            &[&frame, &gbuffer, &capture_env],
-            "fullscreen",
-            Some("capture_reflection"),
+            "capture_reflection",
             &[HDR, HDR],
-            None,
-            false,
         );
+        let relight = light_cube("Relight cached face", "relight_reflection", &[HDR]);
         let exits = make(
             "Glass exit surfaces",
             &[COMMON, GEOMETRY],
@@ -633,7 +650,11 @@ impl Pipelines {
             exits,
             background,
             capture,
+            relight,
             reflected_geometry,
+            reflected_single,
+            reflected_opaque,
+            reflected_leaf,
             lake_geometry,
             lake_surface,
             lake_single,

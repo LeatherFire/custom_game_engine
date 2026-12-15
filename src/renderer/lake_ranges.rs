@@ -1,4 +1,4 @@
-//! Original index ranges for large, rigid meshes in the lake mirror.
+//! Original index ranges for large, rigid meshes in planar and cube mirrors.
 //! Never reorder triangles or change the stream used by other passes.
 use crate::mesh::Mesh;
 use glam::{Mat4, Vec3};
@@ -54,13 +54,30 @@ impl LakeRanges {
         water: f32,
     ) -> Option<Range<u32>> {
         let level = water - 0.001 - 0.00001 * (water.abs() + model.w_axis.y.abs());
-        let overlaps = |b: &Bounds| {
+        self.span(|b| {
             super::reaches_above(model, b.min, b.max, level)
                 && super::visible(clip_from_local, b.min, b.max)
-        };
+        })
+    }
+
+    pub(super) fn cube(
+        &self,
+        clip_from_local: Mat4,
+        model: Mat4,
+        mut covers: Option<&mut super::occlusion::Culling<'_>>,
+    ) -> Option<Range<u32>> {
+        self.span(|b| {
+            super::visible(clip_from_local, b.min, b.max)
+                && !covers
+                    .as_mut()
+                    .is_some_and(|c| c.hidden_bounds(model, b.min, b.max))
+        })
+    }
+
+    fn span(&self, mut overlaps: impl FnMut(&Bounds) -> bool) -> Option<Range<u32>> {
         // Search inwards from both ends. Never split a repeated mesh into
         // multiple draws, even if there are many fully submerged islands.
-        let first = self.groups.iter().position(overlaps)?;
+        let first = self.groups.iter().position(&mut overlaps)?;
         let last = self.groups[first..].iter().rfind(|b| overlaps(b)).unwrap();
         Some((first * GROUP) as u32..last.end)
     }

@@ -232,6 +232,25 @@ fn draw_surface(
         Some(pipelines),
     );
 }
+// Preserve instance order on depth ties. Only the verified opaque variants
+// omit the alpha test. Paged terrain keeps its original vertex layout.
+fn draw_cube(render: &mut RenderPass, batches: &[Batch], pipes: &Pipelines) {
+    let kind = |b: &Batch| match b.mesh {
+        m if m.regions.is_some() => &pipes.reflected_geometry,
+        m if !m.masked && !m.double_sided => &pipes.reflected_single,
+        m if !m.masked => &pipes.reflected_opaque,
+        m if m.double_sided && m.leaf_mask.is_some() => &pipes.reflected_leaf,
+        _ => &pipes.reflected_geometry,
+    };
+    for group in batches.chunk_by(|a, b| std::ptr::eq(kind(a), kind(b))) {
+        draw_surface(
+            render,
+            group,
+            1,
+            (kind(&group[0]), &pipes.terrain_reflected_geometry),
+        );
+    }
+}
 fn draw_batches(
     render: &mut RenderPass,
     batches: &[Batch],
@@ -875,6 +894,7 @@ impl Renderer {
             }
         }
         let leaving_valley = valley.is_none() && assets.valley_active;
+        let mut page_changed = false;
         if let Some((shape, model)) = valley {
             assets.valley_active = true;
             if let Some(regions) = assets
@@ -883,7 +903,7 @@ impl Renderer {
                 .and_then(|m| m.first_mut())
                 .and_then(|m| m.regions.as_mut())
             {
-                regions.advance(
+                page_changed = regions.advance(
                     device,
                     model.inverse().transform_point3(scene.camera.eye),
                     dt,
@@ -1031,8 +1051,10 @@ impl Renderer {
             self.gi_cache = Default::default();
             self.probes.reset_samples();
         }
+        // A page arriving at a stationary eye can replace the UVs and
+        // normals without changing the positions or shadow maps.
         let refresh_surfaces =
-            geometry_changed || self.reflection_cache.moved(center, scene.origin);
+            geometry_changed || page_changed || self.reflection_cache.moved(center, scene.origin);
         let update_requested = self.local_reflections
             && self.reflections.schedule.needs_update(
                 refresh_surfaces || cloud_light,
@@ -1402,6 +1424,24 @@ impl Renderer {
             // Stable bucketing only within one material part. Keep the
             // original order across tint/finish changes and blended draws.
             let grouped = self.vegetation_lod && matches!(i, 0 | 2 | 3 | LAKE);
+            // A camera-hidden object can be in plain sight in a reflection.
+            // Only use blockers guaranteed to be submitted to this face in
+            // their original, complete index order. Never cull a blocker.
+            let mut covers = if i >= FIRST_FACE && self.occlusion {
+                let candidates =
+                    objects
+                        .iter()
+                        .filter_map(|&(mesh, item, (_, skip, _), (_, _, id, _))| {
+                            (!skip
+                                && mesh.occluder.is_some()
+                                && item.model == item.previous
+                                && !scene.paint.contains_key(&id))
+                            .then_some((item.model, mesh))
+                        });
+                occlusion::Culling::reflection(center, vp, reflections::SIZE, candidates)
+            } else {
+                None
+            };
             for group in objects.chunk_by(|a, b| {
                 std::ptr::eq(a.0, b.0)
                     && (i != VIEW_COUNT || a.2.2 == b.2.2)
@@ -1499,6 +1539,16 @@ impl Renderer {
                     }
                     if i >= FIRST_FACE {
                         self.reflection_work[8] += u64::from(mesh.count / 3);
+                        if mesh.count >= 1024 * 3
+                            && mesh.occluder.is_none()
+                            && mesh.vertex.pose.is_none()
+                            && mesh.regions.is_none()
+                            && covers
+                                .as_mut()
+                                .is_some_and(|c| c.hidden_bounds(item.model, min, max))
+                        {
+                            continue;
+                        }
                     }
                     if ((i == LAKE && self.lake_culling) || (i >= FIRST_FACE && self.plant_culling))
                         && let Some(bounds) = mesh.tree_bounds.as_deref()
@@ -1614,7 +1664,18 @@ impl Renderer {
                         .and_then(|ranges| level.checked_sub(1).map(|k| ranges[k].clone()))
                         .filter(|r| r.start != 0);
                     let mut range = lod_range.clone().unwrap_or(0..mesh.count);
-                    if i == LAKE
+                    if i >= FIRST_FACE
+                        && self.occlusion
+                        && mesh.occluder.is_none()
+                        && let Some(ranges) = &mesh.lake_ranges
+                    {
+                        let Some(visible) =
+                            ranges.cube(clip_from_local, item.model, covers.as_mut())
+                        else {
+                            continue;
+                        };
+                        range = visible;
+                    } else if i == LAKE
                         && self.lake_culling
                         && let Some(ranges) = &mesh.lake_ranges
                     {
@@ -1640,14 +1701,14 @@ impl Renderer {
                                 item.wind,
                                 &mut self.plant_work,
                             );
-                        } else if (1..=3).contains(&i)
+                        } else if ((1..=3).contains(&i) || i >= FIRST_FACE)
                             && let Some(ranges) = &mesh.tree_ranges
                         {
                             let inner = (i == 3 && updates[2] == ShadowUpdate::Outer)
                                 .then(|| frame.shadows[1] * item.model);
                             // Keep instancing when the saved work would only
                             // amount to a small fraction of one tree.
-                            let shortened = ranges.sun_range(level, clip_from_local, inner);
+                            let shortened = ranges.visible_range(level, clip_from_local, inner);
                             if shortened.is_empty()
                                 || shortened.len() + tree_ranges::MIN_CUT_INDICES < range.len()
                             {
@@ -2071,15 +2132,7 @@ impl Renderer {
                     );
 
                     rp.set_bind_group(0, &view.1, &[]);
-                    draw_surface(
-                        &mut rp,
-                        &lists[FIRST_FACE + i],
-                        1,
-                        (
-                            &self.pipes.reflected_geometry,
-                            &self.pipes.terrain_reflected_geometry,
-                        ),
-                    );
+                    draw_cube(&mut rp, &lists[FIRST_FACE + i], &self.pipes);
                 }
             }
             // Finish the independent surface writes first. Interleaving each
@@ -2088,15 +2141,29 @@ impl Renderer {
             for (i, targets) in self.reflections.faces.iter().enumerate() {
                 let view = &views[VIEW_COUNT + i];
                 let surface = &self.reflections.surfaces[i];
+                let redraw = work.drawn & (1 << i) != 0;
+                let empty = self.reflection_cache.empty & (1 << i) != 0;
+                if empty && !redraw {
+                    continue;
+                }
+                let outputs = targets.each_ref();
                 let mut rp = pass(
                     &mut encoder,
                     "Capture reflection face",
-                    &[&targets[0], &targets[1]],
+                    if redraw { &outputs } else { &outputs[..1] },
                     None,
                     false,
                     timings.render(Stage::ReflectionFaces),
                 );
-                rp.set_pipeline(&self.pipes.capture);
+                if empty {
+                    // Clear both outputs on an empty or vacated face.
+                    continue;
+                }
+                rp.set_pipeline(if redraw {
+                    &self.pipes.capture
+                } else {
+                    &self.pipes.relight
+                });
                 rp.set_bind_group(0, &view.1, &[]);
                 rp.set_bind_group(1, &surface.gbuffer, &[]);
                 rp.set_bind_group(2, &self.reflection_env, &[]);

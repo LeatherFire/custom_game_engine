@@ -9,6 +9,14 @@ struct ReflectionGBuffer {
 fn mirror_vertex(v:Vertex,@builtin(instance_index) index:u32) -> Raster {
     return surface_vertex(v,index,objects[index]);
 }
+// The local cube stores unbent surfaces (including the current skinned
+// positions). Only the planar mirror needs the live wind deformation.
+@vertex
+fn cube_vertex(v:Vertex,@builtin(instance_index) index:u32) -> Raster {
+    var obj=objects[index];
+    obj.tint.w=0.;
+    return surface_vertex(v,index,obj);
+}
 fn reflection_channels(g:GBuffer) -> ReflectionGBuffer {
     return ReflectionGBuffer(g.base,g.normal,g.emissive,g.coat);
 }
@@ -25,6 +33,22 @@ fn mirror_material(v:Raster, back:bool, clip_underwater:bool) -> ReflectionGBuff
 @fragment
 fn reflection_geometry(v:Raster, @builtin(front_facing) back:bool) -> ReflectionGBuffer {
     return mirror_material(v,back,false);
+}
+// No alpha test for opaque materials. A one-sided pipeline culls original
+// back faces during rasterization. Double-sided parts keep both normals.
+@fragment
+fn reflection_opaque(v:Raster, @builtin(front_facing) back:bool) -> ReflectionGBuffer {
+    let base=base_color(v.uv,v.color);
+    return reflection_channels(material(v,!back,base,dpdx(v.uv),dpdy(v.uv),normal_variance(v.normal)));
+}
+@fragment
+fn reflection_single(v:Raster) -> ReflectionGBuffer {
+    let base=base_color(v.uv,v.color);
+    return reflection_channels(material(v,true,base,dpdx(v.uv),dpdy(v.uv),normal_variance(v.normal)));
+}
+@fragment
+fn reflection_leaf(v:Raster, @builtin(front_facing) back:bool) -> ReflectionGBuffer {
+    return reflection_channels(leaf_material(v,!back,false));
 }
 @fragment
 fn lake_geometry(v:Raster, @builtin(front_facing) back:bool) -> ReflectionGBuffer {

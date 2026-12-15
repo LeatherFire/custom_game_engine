@@ -1,4 +1,4 @@
-// H08 · Aynı Çam Geçidi rotası. GPU sorgulu turlar FPS hesabına girmez.
+// H08 / H11 · Aynı Çam Geçidi rotası. GPU sorgulu turlar FPS hesabına girmez.
 import assert from 'node:assert/strict'
 import {mkdirSync,readFileSync,writeFileSync} from 'node:fs'
 import {join} from 'node:path'
@@ -7,8 +7,11 @@ import {metalGaps} from './probe-events.mjs'
 import {gpuFrames,numbers,pacing,stageStats,stats} from './stats.mjs'
 import {phase,phases,readWindow} from './window.mjs'
 
-const [dir,out='output/scroll'] = process.argv.slice(2)
-assert(dir,'node scripts/live/scroll.mjs DIR|--check [OUTPUT]')
+const args=process.argv.slice(2)
+const reflection=args[0]==='--reflection'
+if (reflection) args.shift()
+const [dir,out=reflection?'output/reflection-cost':'output/scroll'] = args
+assert(dir && args.length<=2,'node scripts/live/scroll.mjs [--reflection] DIR|--check [OUTPUT]')
 const check = dir==='--check'
 const archive = join(out,'records.json.gz')
 const raw = check ? JSON.parse(gunzipSync(readFileSync(archive))) : {}
@@ -34,7 +37,7 @@ function add(name,row) {
 
 function probeRows(tsv,variant) {
   const rows=numbers(tsv)
-  const base=variant==='base'
+  const base=!reflection && variant==='base'
   const fields='id grid changed fixed live record reuse samples bytes serial status faces center'.split(' ')
   assert(rows.length && fields.every(key=>Object.hasOwn(rows[0],key)))
   for (const [i,r] of rows.entries()) {
@@ -103,7 +106,7 @@ function trial(platform,variant,run) {
         submittedFixed:r.submittedFixed,serial:r.serial,status:r.status,
         center:r.center,faces:r.faces,samples:r.samples,metal_gap_ms:gap})
     }
-    return {...r,band,gap,profile:profile.get(id)}
+    return {...r,route,band,gap,profile:profile.get(id)}
   })
   assert(crossing>0 && frames.some(r=>r.reuse))
   const treeMiB=Math.max(...memory.map(m=>m.sum_KiB))/1024
@@ -139,6 +142,34 @@ function profile(frames) {
     relight_ms:average(relight),rays_ms:average(stage('GI ışınları'))}
 }
 
+// Aynı karedeki GPU geçişlerinin pencereleri örtüşür. İkili farkları
+// toplama. Önbellekten gelen yüzeylerin çizim süresi o karede sıfırdır.
+function cubeProfiles(key,gpu) {
+  const valid=gpu.filter(r=>r.profile)
+  const groups = {
+    all:valid,
+    outside:valid.filter(r=>r.band==='outside'),
+    moved:valid.filter(r=>r.center),
+    partial:valid.filter(r=>!r.center && r.faces),
+    cached:valid.filter(r=>!r.faces),
+    near:valid.filter(r=>Math.abs(r.route-11425)<=125),
+  }
+  for (const [group,rows] of Object.entries(groups)) {
+    assert(rows.length)
+    const frames=rows.map(r=>r.profile)
+    const row={...key,group,frames:rows.length,span_ms:average(frames.map(r=>r.span))}
+    for (const [stage,name] of [['geometry','Yansıma yüzeyleri'],['light','Yerel yansımalar'],['filter','Yansıma filtresi']]) {
+      const windows=frames.map(f=>f.stages.get(name)?.window)
+      const active=windows.filter(Number.isFinite)
+      if (stage!=='geometry') assert.equal(active.length,frames.length,name)
+      row[stage+'_active']=active.length
+      row[stage+'_ms']=average(windows.map(w=>w??0))
+      row[stage+'_p95']=stats(windows.map(w=>w??0)).p95
+    }
+    add('passes',row)
+  }
+}
+
 for (const platform of ['metal','web']) {
   for (const variant of ['base','new']) {
     const key={platform,variant}
@@ -158,6 +189,10 @@ for (const platform of ['metal','web']) {
     }
     const gpu=trial(platform,variant,'gpu').frames
     assert(gpu.some(r=>r.profile?.stages.has('GI yüzey kaydı')))
+    if (reflection) {
+      cubeProfiles(key,gpu)
+      continue
+    }
     // Geçişten bağımsız bütçe. Aralıklar örtüşür, toplamları tasarruf sayılmaz.
     const outside=gpu.filter(r=>r.band==='outside' && r.profile).map(r=>r.profile)
     for (const {name,active,ms,p95,estimate} of stageStats(outside)) {
@@ -195,6 +230,6 @@ function emit(name,data) {
 }
 for (const [name,rows] of tables) emit(name+'.tsv',rows.join('\n')+'\n')
 const chart=JSON.stringify(report,(_,v)=>typeof v==='number'?+v.toFixed(5):v)
-emit('data.js','globalThis.scrollReport='+chart+'\n')
-console.log('H08 ·',controls.length,'canlı tur ve',times.length-controls.length,'GPU profili ·',
+if (!reflection) emit('data.js','globalThis.scrollReport='+chart+'\n')
+console.log(reflection?'H11 ·':'H08 ·',controls.length,'canlı tur ve',times.length-controls.length,'GPU profili ·',
   check?'arşivle eşleşiyor':'rapor yazıldı')

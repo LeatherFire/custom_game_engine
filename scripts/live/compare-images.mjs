@@ -17,7 +17,8 @@ function inputs(dir) {
   const files = ['packets.bin','assets.json']
   if (existsSync(join(dir,'view.bin'))) files.push('view.bin')
   const assets = JSON.parse(readFileSync(join(dir,'assets.json'),'utf8'))
-  assert(assets.includes('assets/animation/walker.glb'), 'Çam Geçidi paketleri gerekli')
+  assert(assets.includes('assets/animation/walker.glb') || assets.includes('assets/car/concept.glb'),
+    'Çam Geçidi veya otomobil paketleri gerekli')
   assert(assets.every(p => p.startsWith('assets/') && !p.includes('..')))
   return Object.fromEntries([
     ...files.map(name => [name,hash(join(dir,name))]),

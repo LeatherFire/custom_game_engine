@@ -1,12 +1,12 @@
 //! Local HDR reflections. A color cube and a tangent plane cube share an
 //! origin. All six faces update together so moving objects never straddle
 //! two different capture times.
-use crate::pipeline::{BASE, COAT, DEPTH, HDR, bind, target};
+use crate::pipeline::{BASE, COAT, DEPTH, HDR, bind, copyable_target, target};
 use crate::profile::{Stage, Timings};
 use glam::{Mat4, Vec3, Vec4};
 use wgpu::*;
 
-const SIZE: u32 = 512;
+pub(crate) const SIZE: u32 = 512;
 const LEVELS: u32 = SIZE.ilog2() + 1;
 pub const FACES: usize = 6;
 const FILTER: &str = include_str!("shaders/reflection_filter.wgsl");
@@ -50,6 +50,11 @@ pub struct Reflections {
 }
 impl Reflections {
     pub fn new(device: &Device, linear: &Sampler, gbuffer: &BindGroupLayout) -> Self {
+        let readback = if cfg!(test) {
+            TextureUsages::COPY_SRC
+        } else {
+            TextureUsages::empty()
+        };
         let color = device.create_texture(&TextureDescriptor {
             label: Some("Local reflection radiance and coverage"),
             size: Extent3d {
@@ -63,16 +68,18 @@ impl Reflections {
             format: HDR,
             usage: TextureUsages::TEXTURE_BINDING
                 | TextureUsages::RENDER_ATTACHMENT
-                | TextureUsages::STORAGE_BINDING,
+                | TextureUsages::STORAGE_BINDING
+                | readback,
             view_formats: &[],
         });
-        let planes = target(
+        let planes = copyable_target(
             device,
             "Local reflection planes",
             SIZE,
             SIZE,
             FACES as u32,
             HDR,
+            readback,
         );
         let cube = |tex: &Texture| {
             tex.create_view(&TextureViewDescriptor {
