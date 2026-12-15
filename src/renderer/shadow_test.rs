@@ -847,6 +847,62 @@ fn tree_batching_keeps_geometry_and_visible_surfaces() -> Result<(), Box<dyn std
     Ok(())
 }
 
+fn valley_camera(tick: u32) -> [f32; 16] {
+    let mut camera = [0.; 16];
+    camera[0] = 6.;
+    let u = tick as f32 / 15.;
+    camera[2..8].copy_from_slice(&[
+        3. - 6. * u,
+        5. - 3.25 * u,
+        19. - 9. * u,
+        -2. + 5. * u,
+        4. - 0.5 * u,
+        -14.,
+    ]);
+    camera[14] = 52.;
+    camera
+}
+
+fn check_valley_views(full: &Engine, other: &Engine, tick: u32) -> Result<u64, PollError> {
+    let mirror = |engine: &Engine| {
+        read_layer(
+            engine,
+            engine
+                .renderer
+                .lake_capture
+                .as_ref()
+                .unwrap()
+                .radiance
+                .texture(),
+            0,
+            TextureAspect::All,
+            8,
+        )
+    };
+    for layer in 0..3 {
+        let shadow = |e: &Engine| read_depth(e, e.renderer.shadows[layer].texture(), layer as u32);
+        assert!(
+            shadow(full)? == shadow(other)?,
+            "sun depth {layer} at {tick}"
+        );
+    }
+    let [x, y, w, h] = other.renderer.mirror_rect;
+    assert_eq!(full.renderer.mirror_rect, other.renderer.mirror_rect);
+    let (left, right) = (mirror(full)?, mirror(other)?);
+    for row in y..y + h {
+        let start = ((row * 1920 + x) * 8) as usize;
+        let end = start + (w * 8) as usize;
+        let z = |bytes: &[u8]| u16::from_le_bytes([bytes[6], bytes[7]]);
+        for (p, q) in left[start..end]
+            .chunks_exact(8)
+            .zip(right[start..end].chunks_exact(8))
+        {
+            assert_eq!(z(p), z(q), "mirror depth at {tick}, row {row}");
+        }
+    }
+    Ok(u64::from(w) * u64::from(h))
+}
+
 #[test]
 #[ignore = "requires Metal and npm run build"]
 fn valley_tiles_preserve_depth() -> Result<(), Box<dyn std::error::Error>> {
@@ -867,36 +923,10 @@ fn valley_tiles_preserve_depth() -> Result<(), Box<dyn std::error::Error>> {
         }
     }
     assert_eq!(removed, 1);
-    let mirror = |engine: &Engine| {
-        read_layer(
-            engine,
-            engine
-                .renderer
-                .lake_capture
-                .as_ref()
-                .unwrap()
-                .radiance
-                .texture(),
-            0,
-            TextureAspect::All,
-            8,
-        )
-    };
     let mut saved = 0;
     let mut reflected = 0;
     for tick in 0..16 {
-        let mut camera = [0.; 16];
-        camera[0] = 6.;
-        let u = tick as f32 / 15.;
-        camera[2..8].copy_from_slice(&[
-            3. - 6. * u,
-            5. - 3.25 * u,
-            19. - 9. * u,
-            -2. + 5. * u,
-            4. - 0.5 * u,
-            -14.,
-        ]);
-        camera[14] = 52.;
+        let camera = valley_camera(tick);
         full.render(&a, &camera, [0.; 4], dt)?;
         full.device.poll(PollType::Wait)?;
         tiles.render(&b, &camera, [0.; 4], dt)?;
@@ -905,33 +935,128 @@ fn valley_tiles_preserve_depth() -> Result<(), Box<dyn std::error::Error>> {
         saved += all - drawn;
         let depth = |e: &Engine| read_depth(e, e.renderer.depth.texture(), 0);
         assert!(depth(&full)? == depth(&tiles)?, "camera depth at {tick}");
-        for layer in 0..3 {
-            let shadow =
-                |e: &Engine| read_depth(e, e.renderer.shadows[layer].texture(), layer as u32);
-            assert!(
-                shadow(&full)? == shadow(&tiles)?,
-                "sun depth {layer} at {tick}"
-            );
-        }
-        let [x, y, w, h] = tiles.renderer.mirror_rect;
-        assert_eq!(full.renderer.mirror_rect, tiles.renderer.mirror_rect);
-        let (left, right) = (mirror(&full)?, mirror(&tiles)?);
-        for row in y..y + h {
-            let start = ((row * 1920 + x) * 8) as usize;
-            let end = start + (w * 8) as usize;
-            let z = |bytes: &[u8]| u16::from_le_bytes([bytes[6], bytes[7]]);
-            for (p, q) in left[start..end]
-                .chunks_exact(8)
-                .zip(right[start..end].chunks_exact(8))
-            {
-                assert_eq!(z(p), z(q), "mirror depth at {tick}, row {row}");
-                reflected += 1u64;
-            }
-        }
+        reflected += check_valley_views(&full, &tiles, tick)?;
     }
     assert!(saved > 0 && reflected > 0);
     println!(
         "16 × 1080p · Camera and all three sun cascades identical · {reflected} mirror depth samples identical · {saved} terrain triangles skipped"
     );
+    Ok(())
+}
+
+#[test]
+#[ignore = "requires Metal and npm run build"]
+fn static_lod_preserves_valley_sun_and_mirror() -> Result<(), Box<dyn std::error::Error>> {
+    let dt = 1. / 60.;
+    let scene = Script::with_scene(17)?.frame(dt, 0., [0.; 4])?;
+    let (mut full, a) = sized_target(1920, 1080)?;
+    let (mut auto, b) = sized_target(1920, 1080)?;
+    full.set_static_lod(false);
+    for (engine, view) in [(&mut full, &a), (&mut auto, &b)] {
+        engine.render(view, &scene, [0.; 4], dt)?;
+        engine.device.poll(PollType::Wait)?;
+    }
+    let mut reflected = 0;
+    let mesh = auto
+        .assets
+        .meshes
+        .values()
+        .flatten()
+        .find(|m| m.plant.is_none() && m.lod.is_some())
+        .expect("missing static LOD mesh");
+    super::tree_batches::verify_runs(mesh);
+    for tick in [0, 5, 10, 15] {
+        let camera = valley_camera(tick);
+        full.render(&a, &camera, [0.; 4], dt)?;
+        full.device.poll(PollType::Wait)?;
+        auto.render(&b, &camera, [0.; 4], dt)?;
+        let (reference, selected) = (full.static_lod_work(), auto.static_lod_work());
+        assert!(selected[0] < reference[0] && selected[4] > 0);
+        assert_eq!(&reference[5..], &selected[5..]);
+        reflected += check_valley_views(&full, &auto, tick)?;
+    }
+    assert!(reflected > 0);
+    println!("4 × 1080p · Üç güneş kademesi ve {reflected} yansıma derinlik örneği aynı");
+    Ok(())
+}
+
+#[test]
+#[ignore = "requires Metal and the stone and car assets"]
+fn static_lod_preserves_near_depth_and_counts_edges() -> Result<(), Box<dyn std::error::Error>> {
+    let (mut full, a) = sized_target(1920, 1080)?;
+    let (mut auto, b) = sized_target(1920, 1080)?;
+    full.set_static_lod(false);
+    for engine in [&mut full, &mut auto] {
+        engine.set_dynamic_sky(false);
+        engine.set_probe_gi(false);
+        engine.set_local_reflections(false);
+    }
+    println!(
+        "model\tangle_rad\tdistance_m\ttriangles\tfull\tcovered_full\tcovered_lod\tsilhouette_xor\tdepth_diff"
+    );
+    for (path, focus, size) in [
+        ("assets/nature/stone.glb", 0.16, 2.64),
+        ("assets/car/concept.glb", 0.76, 4.36),
+    ] {
+        // Isolate the model so even a single silhouette pixel against the
+        // sky can be counted, without the ground or foreground occluders.
+        let mut model = [0.; 16];
+        model[0] = 5.;
+        model[1] = 1.;
+        model[5..8].fill(1.);
+        model[9..14].fill(1.);
+        model[15] = path.len() as f32;
+        let mut packet = [[0.; 16], model].as_flattened().to_vec();
+        packet.extend(path.bytes().map(f32::from));
+        for angle in [0.55_f32, 1.42] {
+            // At 48° and 1080p each doubling samples the next LOD.
+            for step in [2, 10, 20, 40, 80, 2] {
+                let d = step as f32 * size;
+                let mut camera = [0.; 16];
+                camera[0] = 6.;
+                camera[2..8].copy_from_slice(&[
+                    angle.sin() * d,
+                    focus + d * 0.19,
+                    angle.cos() * d,
+                    0.,
+                    focus,
+                    0.,
+                ]);
+                camera[14] = 48.;
+                packet.extend(camera);
+                full.render(&a, &packet, [0.; 4], 1. / 60.)?;
+                let left = read_depth(&full, full.renderer.depth.texture(), 0)?;
+                auto.render(&b, &packet, [0.; 4], 1. / 60.)?;
+                let right = read_depth(&auto, auto.renderer.depth.texture(), 0)?;
+                packet.clear();
+                let (reference, selected) = (full.static_lod_work(), auto.static_lod_work());
+                assert_eq!(reference[0], selected[1]);
+                let (mut before, mut after, mut xor, mut changes) = (0, 0, 0, 0);
+                for (p, q) in left.chunks_exact(4).zip(right.chunks_exact(4)) {
+                    // Reverse Z clears the depth target to zero.
+                    let (old, new) = (p != [0; 4], q != [0; 4]);
+                    before += u32::from(old);
+                    after += u32::from(new);
+                    xor += u32::from(old != new);
+                    changes += u32::from(p != q);
+                }
+                println!(
+                    "{path}\t{angle}\t{d:.2}\t{}\t{}\t{before}\t{after}\t{xor}\t{changes}",
+                    selected[0], reference[0]
+                );
+                assert!(before > 0 && after > 0);
+                if step == 2 {
+                    assert_eq!(selected[0], reference[0]);
+                    assert_eq!(changes, 0, "{path} near depth at {angle}");
+                } else {
+                    assert!(selected[0] < reference[0] && selected[4] > 0);
+                    assert!(
+                        xor <= 2,
+                        "{path} silhouette at {angle}, {d} m: {xor} pixels"
+                    );
+                }
+            }
+        }
+    }
     Ok(())
 }

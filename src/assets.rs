@@ -16,6 +16,7 @@ use wgpu::{
 
 #[derive(Default)]
 pub struct Assets {
+    pub skip_static_lod: bool,
     pub meshes: HashMap<Shape, Vec<Geometry>>,
     failures: std::collections::HashSet<Shape>,
     #[cfg(target_arch = "wasm32")]
@@ -37,6 +38,8 @@ pub struct Geometry {
     pub index_format: IndexFormat,
     pub count: u32,
     pub lod: Option<crate::lod::Levels>,
+    /// Only the first batch carries the model-wide selection scale.
+    pub rigid_extent: Option<f32>,
     pub material: BindGroup,
     pub blend: bool,
     pub transmissive: bool,
@@ -212,7 +215,15 @@ impl Assets {
             (height > 1e-5).then_some((kind, height))
         });
         let tree = crate::renderer::impostor::Tree::new(plant, &meshes);
-        let locks = plant.map(|_| crate::lod::seams(&meshes));
+        let rigid = if !self.skip_static_lod
+            && plant.is_none()
+            && matches!(shape, Shape::Model(_) | Shape::Lantern)
+        {
+            crate::lod::rigid::extent(&meshes)
+        } else {
+            None
+        };
+        let locks = (plant.is_some() || rigid.is_some()).then(|| crate::lod::seams(&meshes));
         let mut uploaded = meshes
             .into_iter()
             .enumerate()
@@ -223,12 +234,15 @@ impl Assets {
                     queue,
                     pipeline,
                     plant,
+                    rigid,
                     locks.as_ref().map_or(&[][..], |s| &s[part]),
                 )
             })
             .collect::<Result<Vec<_>, String>>()?;
         // Only the first part owns the optional atlas of the entire model.
+        let has_levels = uploaded.iter().any(|m| m.lod.is_some());
         if let Some(first) = uploaded.first_mut() {
+            first.rigid_extent = rigid.filter(|_| has_levels);
             first.impostor = tree;
         }
         self.meshes.insert(shape.clone(), uploaded);
@@ -264,6 +278,7 @@ fn upload(
     queue: &Queue,
     pipeline: &Pipelines,
     plant: Option<(crate::wind::Plant, f32)>,
+    rigid: Option<f32>,
     locked: &[bool],
 ) -> Result<Geometry, String> {
     if mesh.vertices.is_empty() || mesh.indices.is_empty() {
@@ -324,7 +339,15 @@ fn upload(
             let _lod = crate::load::span(|r, d| r.lod += d);
             crate::lod::build(&mesh.vertices, &mut mesh.indices, plant, locked)
         })
-        .filter(|_| mesh.indices.len() > count as usize);
+        .filter(|_| mesh.indices.len() > count as usize)
+        .or_else(|| {
+            // Occlusion relies on the exact opaque surface. Never replace
+            // a proven blocker with an approximation.
+            let extent = rigid.filter(|_| occluder.is_none() && basin.is_none())?;
+            #[cfg(target_os = "macos")]
+            let _lod = crate::load::span(|r, d| r.lod += d);
+            crate::lod::rigid::build(&mut mesh, extent, locked)
+        });
     if let (Some(ranges), Some(levels)) = (&mut tree_ranges, &lod) {
         ranges.add_levels(&mesh.vertices, &mesh.indices, levels);
     }
@@ -548,6 +571,7 @@ fn upload(
         index_format,
         count,
         lod,
+        rigid_extent: None,
         material,
         blend: m.alpha_cutoff == -2.,
         transmissive: m.transmission > 0.,

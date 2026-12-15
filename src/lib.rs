@@ -162,6 +162,7 @@ impl Engine {
             let plant_culling = self.renderer.plant_culling;
             let tree_batching = self.renderer.tree_batching;
             let vegetation_lod = self.vegetation_lod();
+            let static_lod = self.renderer.static_lod;
             let tree_impostors = self.tree_impostors();
             let occlusion = self.occlusion();
             let time = self.renderer.clouds.seconds;
@@ -188,6 +189,7 @@ impl Engine {
             self.renderer.plant_culling = plant_culling;
             self.renderer.tree_batching = tree_batching;
             self.renderer.vegetation_lod = vegetation_lod;
+            self.renderer.static_lod = static_lod;
             self.renderer.tree_impostors = tree_impostors;
             self.renderer.occlusion = occlusion;
             self.renderer.clouds.seconds = time;
@@ -366,6 +368,23 @@ impl Engine {
     /// eye and for the three sun maps combined. Excludes cached views.
     pub fn vegetation_triangles(&self) -> [(u64, u64); 2] {
         self.renderer.vegetation_triangles
+    }
+    /// Comparison switch for opaque rigid parts, independent of wind and trees.
+    pub fn set_static_lod(&mut self, enabled: bool) {
+        if self.renderer.static_lod != enabled {
+            self.renderer.static_lod = enabled;
+            self.game.reset = true;
+            self.sample.reset = true;
+        }
+    }
+    /// Affects only subsequent uploads. Used to isolate first-use costs.
+    pub fn set_static_build(&mut self, enabled: bool) {
+        self.assets.skip_static_lod = !enabled;
+    }
+    /// Eye, sun and mirror: submitted and original triangles, draw calls,
+    /// material instances and simplified instances per view.
+    pub fn static_lod_work(&self) -> [u64; 15] {
+        self.renderer.static_lod_work
     }
     pub fn vegetation_lod(&self) -> bool {
         self.renderer.vegetation_lod

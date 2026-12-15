@@ -5,6 +5,7 @@
 //! npm run test:platform -- --scene ocean · swells, whitecaps and distant horizon.
 //! npm run test:platform -- --scene valley · camera path shared by both terrain layouts.
 //! npm run test:platform -- --scene valley --bank · roots, stones and shallows.
+//! node scripts/check-static.mjs · static LOD and full detail on both platforms.
 //! Add --dry to a water route to record the same cameras without water.
 //! The native side writes the shared inputs before the browser replays them.
 #[cfg(target_os = "macos")]
@@ -26,25 +27,31 @@ fn main() -> support::Result<()> {
     );
     let route = match args.next().as_deref() {
         None => check::Route::Standard,
+        Some(s) if s == "--car" => check::Route::Car,
         Some(s) if s == "--lake" => check::Route::Lake,
         Some(s) if s == "--river" => check::Route::River,
         Some(s) if s == "--sea" => check::Route::Sea,
         Some(s) if s == "--ocean" => check::Route::Ocean,
         Some(s) if s == "--valley" => check::Route::Valley,
-        _ => return Err("Expected DIR [--lake|--river|--sea|--ocean|--valley]".into()),
+        _ => return Err("Expected DIR [--car|--lake|--river|--sea|--ocean|--valley]".into()),
     };
-    let (route, dry) = match (args.next(), args.next()) {
-        (None, None) => (route, false),
-        (Some(flag), None) if flag == "--dry" && route.supports_dry() => (route, true),
-        (Some(flag), None) if flag == "--bank" && route == check::Route::Valley => {
-            (check::Route::ValleyBank, false)
-        }
-        _ => return Err("Expected --dry after a water scene or --bank after --valley".into()),
+    let mut args = args.peekable();
+    let route = if route == check::Route::Valley && args.next_if(|s| s == "--bank").is_some() {
+        check::Route::ValleyBank
+    } else {
+        route
     };
+    let dry = route.supports_dry() && args.next_if(|s| s == "--dry").is_some();
+    let full = route.checks_lod() && args.next_if(|s| s == "--no-static-lod").is_some();
+    if args.next().is_some() {
+        return Err("Invalid camera route or capture options".into());
+    }
     match mode.as_deref().and_then(|s| s.to_str()) {
-        Some("--record") => check::record(&dir, route, dry),
-        Some("--compare") if !dry => check::compare(&dir, route),
-        _ => Err("Expected --record DIR [ROUTE [--dry]] or --compare DIR [ROUTE]".into()),
+        Some("--record") => check::record(&dir, route, dry, !full),
+        Some("--compare") if !dry && !full => check::compare(&dir, route),
+        _ => Err(
+            "Expected --record DIR [ROUTE [--dry|--no-static-lod]] or --compare DIR [ROUTE]".into(),
+        ),
     }
 }
 
@@ -61,6 +68,7 @@ mod check {
     #[derive(Clone, Copy, PartialEq, Eq)]
     pub enum Route {
         Standard,
+        Car,
         Lake,
         River,
         Sea,
@@ -73,11 +81,15 @@ mod check {
         pub fn supports_dry(self) -> bool {
             matches!(self, Self::Lake | Self::River | Self::Sea | Self::Ocean)
         }
+        pub fn checks_lod(self) -> bool {
+            matches!(self, Self::Car | Self::ValleyBank)
+        }
     }
 
     fn scenes(route: Route) -> &'static [(&'static str, u8)] {
         match route {
             Route::Standard => &[("main", 0), ("lantern", 0), ("nature", 3), ("atelier", 10)],
+            Route::Car => &[("car", 1)],
             Route::Lake => &[("lake", 13)],
             Route::River => &[("river", 14)],
             Route::Sea => &[("sea", 15)],
@@ -119,6 +131,17 @@ mod check {
     // f32 pose instead of interpolating a second path in JavaScript.
     fn camera(i: usize, route: Route) -> Option<Record> {
         let (pose, fov) = match (route, i) {
+            (Route::Car, 1..=24) => {
+                // Pull back along the open side of the courtyard. Constant
+                // fractional distance steps avoid discarding temporal history.
+                let t = i.min(24 - i) as f32 / 12.;
+                let scale = 12_f32.powf(t);
+                let (s, c) = (0.62 * t).sin_cos();
+                let x = (4.7 * c + 4.74 * s) * scale;
+                let z = (4.74 * c - 4.7 * s) * scale;
+                ([x, 1.65 + 3. * t, z + 0.16, 0., 0.76, 0.16], 29.)
+            }
+            (Route::Car, 29) => ([8., 4., 38., 0., 0.76, 0.16], 29.),
             (Route::Lake, 29) => ([0., 2.4, 26., 0., 0., 23.], 46.),
             (Route::River, 1..=24) => {
                 // The camera passes the mirror-to-slope transition at z=0
@@ -172,7 +195,7 @@ mod check {
         Some(cmd)
     }
 
-    pub fn record(dir: &Path, route: Route, dry: bool) -> Result<()> {
+    pub fn record(dir: &Path, route: Route, dry: bool, static_lod: bool) -> Result<()> {
         let metal = dir.join("metal");
         fs::create_dir(&metal)?;
         let mut path = fs::File::create_new(dir.join("route.tsv"))?;
@@ -189,6 +212,17 @@ mod check {
             let mut target = Capture::new(SIZE.0, SIZE.1)?;
             target.engine.set_model(name == "lantern");
             target.engine.set_water(!dry);
+            target.engine.set_static_lod(static_lod);
+            let mut work = if route.checks_lod() {
+                let mut out = fs::File::create_new(dir.join("work.tsv"))?;
+                writeln!(
+                    out,
+                    "frame\tview\ttriangles\tfull\tdraws\tinstances\treduced"
+                )?;
+                Some(out)
+            } else {
+                None
+            };
             let dt = 1. / 60.;
             for i in 0..32 {
                 let packet = script.frame(dt, i as f32 * dt, [0.; 4])?;
@@ -202,6 +236,19 @@ mod check {
                         packet.extend(cmd);
                     }
                     target.tick_with_input(&packet, input)?;
+                }
+                if let Some(out) = &mut work {
+                    let counts = target.engine.static_lod_work();
+                    for (view, row) in ["camera", "sun", "mirror"]
+                        .iter()
+                        .zip(counts.chunks_exact(5))
+                    {
+                        write!(out, "{i}\t{view}")?;
+                        for v in row {
+                            write!(out, "\t{v}")?;
+                        }
+                        writeln!(out)?;
+                    }
                 }
                 image::save_buffer(
                     metal.join(format!("{name}-{i:02}.png")),
@@ -383,6 +430,7 @@ mod check {
         #[test]
         fn named_routes_keep_the_same_phases_and_do_not_compound_camera_motion() {
             let tours = [
+                Route::Car,
                 Route::River,
                 Route::Sea,
                 Route::Ocean,
@@ -390,6 +438,7 @@ mod check {
                 Route::ValleyBank,
             ];
             assert_eq!(scenes(Route::Valley), &[("valley", 17)]);
+            assert_eq!(scenes(Route::Car), &[("car", 1)]);
             assert_eq!(scenes(Route::ValleyBank), scenes(Route::Valley));
             assert!(!Route::Valley.supports_dry());
             assert!(!Route::ValleyBank.supports_dry());
@@ -412,6 +461,15 @@ mod check {
                 let pose = camera(i, Route::River).unwrap();
                 let t = (-pose[4] / 36.).clamp(0., 1.);
                 assert!(pose[3] > 3.6 * t * t * (3. - 2. * t));
+                let car = |frame| {
+                    let pose = camera(frame, Route::Car).unwrap();
+                    glam::Vec3::from_slice(&pose[2..]) - glam::Vec3::from_slice(&pose[5..])
+                };
+                let previous = car(if i == 1 { 24 } else { i - 1 });
+                let eye = car(i);
+                assert!(eye.x > 0. && eye.z > 0. && eye.length() > previous.length());
+                assert!(eye.distance(previous) < 0.35 * previous.length());
+                assert!(eye.normalize().dot(previous.normalize()) > 0.94);
             }
             assert_eq!(camera(6, Route::River).unwrap()[4], 0.);
             assert!(camera(12, Route::River).unwrap()[4] < 0.);

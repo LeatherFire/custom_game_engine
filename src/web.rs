@@ -46,6 +46,19 @@ impl WebEngine {
     pub fn set_water(&mut self, enabled: bool) {
         self.engine.set_water(enabled);
     }
+    pub fn set_static_lod(&mut self, enabled: bool) {
+        self.engine.set_static_lod(enabled);
+    }
+    pub fn set_static_build(&mut self, enabled: bool) {
+        self.engine.set_static_build(enabled);
+    }
+    pub fn static_lod_work(&self) -> Vec<f64> {
+        self.engine
+            .static_lod_work()
+            .into_iter()
+            .map(|n| n as f64)
+            .collect()
+    }
     pub fn set_vegetation_lod(&mut self, enabled: bool) {
         self.engine.set_vegetation_lod(enabled);
     }

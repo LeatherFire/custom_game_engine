@@ -9,7 +9,7 @@ import { scenes, blocks, enabled } from './metal.mjs'
 
 // Run in a fresh page for every block. Same WASM, host and TS game as the
 // player, with a GPU fence instead of a vsync cap. No screenshot in the loop.
-async function orbit({ slot, wet, profile, load }) {
+async function orbit({ slot, wet, profile, load, staticLod, loadOnly }) {
   const startLoad = load ? performance.now() : 0
   const [{ default: init, create_engine }] = await Promise.all([import('/luma.js'), import('/host.js')])
   await init()
@@ -23,6 +23,12 @@ async function orbit({ slot, wet, profile, load }) {
   const step = Math.fround(Math.fround(2 * Math.PI) / 180)
   globalThis.selectScene(slot)
   engine.set_water(wet)
+  if (staticLod !== undefined) {
+    // Build the same index streams in both timed orbits. Only the separate
+    // startup comparison omits construction of the extra levels.
+    if (loadOnly) engine.set_static_build(staticLod)
+    engine.set_static_lod(staticLod)
+  }
   const tick = (index, turn) => {
     const packet = globalThis.engineFrame(dt, Math.fround(index * dt), 0, 0, 0, turn)
     engine.tick(packet, 0, 0, 0, turn, dt)
@@ -60,15 +66,28 @@ async function orbit({ slot, wet, profile, load }) {
     engine.set_sky_time(0)
   }
   if (!files.length || canvas.width !== 1920 || canvas.height !== 1080) throw Error('Wrong WebGPU setup')
+  const meta = {slot, wet, load:startup, files:files.sort(), browser:navigator.userAgent,
+    adapter:device.adapterInfo?.vendor, architecture:device.adapterInfo?.architecture}
+  if (loadOnly) {
+    if (!startup || errors.length || engine.next_asset()) throw Error('Incomplete WebGPU startup ' + errors.join('; '))
+    return meta
+  }
   for (let i = 1; i < 32; i++) tick(i, 0)
   await fence()
   if (profile && !engine.set_gpu_profiling(true, false)) throw Error('WebGPU timestamp queries unavailable')
   const ns = []
+  // Read the extra WASM counters only in the untimed profile run.
+  const staticWork = profile && staticLod !== undefined ? Array(15).fill(0) : undefined
   for (let i = 0; i < 180; i++) {
     const start = performance.now()
     tick(32 + i, step)
     await fence()
     ns.push(Math.round((performance.now() - start) * 1e6))
+    if (staticWork) {
+      const frame = engine.static_lod_work()
+      if (frame.length !== staticWork.length) throw Error('Missing static LOD counters')
+      for (let j = 0; j < frame.length; j++) staticWork[j] += frame[j]
+    }
   }
   let report
   if (profile) {
@@ -81,8 +100,7 @@ async function orbit({ slot, wet, profile, load }) {
     if (!report?.startsWith('180\t0\t')) throw Error('Incomplete GPU timestamps: ' + report?.split('\n')[0])
   }
   if (errors.length || engine.next_asset()) throw Error('WebGPU error or late asset ' + errors.join('; '))
-  return { ns: profile ? undefined : ns, report, slot, wet, load:startup, files:files.sort(), browser:navigator.userAgent,
-    adapter:device.adapterInfo?.vendor, architecture:device.adapterInfo?.architecture }
+  return { ns: profile ? undefined : ns, report, staticWork, ...meta }
 }
 
 async function play(page, options, measure) {
@@ -115,8 +133,8 @@ export async function withWebOrbit(measure) {
   }
   try {
     await run('open','about:blank','--browser','chrome')
-    return await measure(async ({slot, wet, profile, load}) => {
-      const options = {origin,slot,wet,profile,load}
+    return await measure(async ({slot, wet, profile, load, staticLod, loadOnly}) => {
+      const options = {origin,slot,wet,profile,load,staticLod,loadOnly}
       const data = await run('run-code','page => ('+play.toString()+')(page,'+JSON.stringify(options)+','+orbit.toString()+')')
       const encoded = data.match(/W06-(\S+?)-end/)
       if (!encoded) throw Error('Missing browser result: ' + data.slice(0,300))

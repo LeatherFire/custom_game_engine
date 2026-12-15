@@ -1,0 +1,77 @@
+system	mode	stage	mean_ms	active_ms	p95_ms	raw_ms	active
+metal	full	Geometri (G-buffer)	6.996	6.996	9.294	6.996	180
+metal	full	Su yansıma geometrisi	5.707	5.707	9.616	5.707	180
+metal	full	Su yansıma ışığı	3.657	3.657	5.85	4.804	180
+metal	full	Uzak gölge	3.553	3.553	5.47	3.553	180
+metal	full	Orta gölge	3.49	3.49	5.463	3.49	180
+metal	full	SSGI + AO + SSR	3.32	3.32	5.628	9.786	180
+metal	full	Bulutlar	2.861	2.861	4.576	2.861	180
+metal	full	Yakın gölge	2.593	2.593	5.808	2.593	180
+metal	full	Aydınlatma	2.449	2.449	3.393	6.511	180
+metal	full	Hacimsel sis	1.481	1.481	2.534	1.481	180
+metal	full	GI ışınları	0.923	1.977	2.725	0.923	84
+metal	full	TAA	0.81	0.81	1.31	11.099	180
+metal	full	Su yüzeyi	0.594	0.594	1.09	10.327	180
+metal	full	Yerel yansımalar	0.198	5.952	0	0.198	6
+metal	full	Bloom	0.182	0.182	0.463	11.304	180
+metal	full	AgX ve çıkış	0.161	0.161	0.399	11.008	180
+metal	full	GI yüzey kaydı	0.107	3.21	0	0.107	6
+metal	full	Otomatik pozlama	0.068	0.068	0.181	0.068	180
+metal	full	Yansıma filtresi	0.063	1.894	0	0.063	6
+metal	lod	Geometri (G-buffer)	6.832	6.832	9.837	6.832	180
+metal	lod	Su yansıma geometrisi	5.58	5.58	9.478	5.58	180
+metal	lod	Su yansıma ışığı	3.65	3.65	5.832	4.683	180
+metal	lod	Orta gölge	3.408	3.408	5.863	3.408	180
+metal	lod	Uzak gölge	3.398	3.398	5.525	3.398	180
+metal	lod	SSGI + AO + SSR	3.372	3.372	6.096	9.753	180
+metal	lod	Bulutlar	2.815	2.815	4.058	2.815	180
+metal	lod	Aydınlatma	2.501	2.501	3.502	6.45	180
+metal	lod	Yakın gölge	2.454	2.454	4.565	2.454	180
+metal	lod	Hacimsel sis	1.526	1.526	2.357	1.526	180
+metal	lod	GI ışınları	0.945	2.026	2.741	0.945	84
+metal	lod	TAA	0.787	0.787	1.256	11.008	180
+metal	lod	Su yüzeyi	0.582	0.582	1.044	10.267	180
+metal	lod	Bloom	0.223	0.223	0.711	11.251	180
+metal	lod	Yerel yansımalar	0.208	6.24	0	0.208	6
+metal	lod	AgX ve çıkış	0.159	0.159	0.324	10.98	180
+metal	lod	GI yüzey kaydı	0.095	2.846	0	0.095	6
+metal	lod	Otomatik pozlama	0.061	0.061	0.15	0.061	180
+metal	lod	Yansıma filtresi	0.049	1.47	0	0.049	6
+web	full	Geometri (G-buffer)	6.859071	6.859071	9.895936	6.859071	180
+web	full	Su yansıma geometrisi	4.997484	4.997484	8.716288	4.997484	180
+web	full	Su yansıma ışığı	3.930704	3.930704	6.291456	4.878063	180
+web	full	Uzak gölge	3.547682	3.547682	5.963776	3.547682	180
+web	full	Orta gölge	3.447194	3.447194	5.832704	3.447194	180
+web	full	SSGI + AO + SSR	3.174855	3.174855	5.57056	9.685129	180
+web	full	Bulutlar	2.414638	2.414638	3.670016	2.414638	180
+web	full	Aydınlatma	2.353471	2.353471	3.014656	6.552872	180
+web	full	Yakın gölge	1.879791	1.879791	3.670016	1.879791	180
+web	full	Hacimsel sis	1.038017	1.038017	1.703936	1.038017	180
+web	full	Su yüzeyi	0.548682	0.548682	0.917504	10.185751	180
+web	full	TAA	0.493705	0.493705	0.720896	10.662343	180
+web	full	GI ışınları	0.336418	0.720896	0.917504	0.336418	84
+web	full	Yerel yansımalar	0.206074	6.182229	0	0.206074	6
+web	full	AgX ve çıkış	0.167117	0.167117	0.393216	10.600448	180
+web	full	Bloom	0.148184	0.148184	0.393216	10.843659	180
+web	full	GI yüzey kaydı	0.117601	3.528021	0	0.117601	6
+web	full	Yansıma filtresi	0.057526	1.725781	0	0.057526	6
+web	full	Otomatik pozlama	0.057162	0.057162	0.131072	0.057162	180
+web	lod	Geometri (G-buffer)	6.755669	6.755669	9.764864	6.755669	180
+web	lod	Su yansıma geometrisi	4.661794	4.661794	7.602176	4.661794	180
+web	lod	Su yansıma ışığı	4.04612	4.04612	6.619136	4.790682	180
+web	lod	Uzak gölge	3.473772	3.473772	5.505024	3.473772	180
+web	lod	Orta gölge	3.387483	3.387483	5.767168	3.387483	180
+web	lod	SSGI + AO + SSR	3.164297	3.164297	5.57056	9.478326	180
+web	lod	Bulutlar	2.374952	2.374952	3.670016	2.374952	180
+web	lod	Aydınlatma	2.353835	2.353835	3.080192	6.377745	180
+web	lod	Yakın gölge	1.95625	1.95625	4.325376	1.95625	180
+web	lod	Hacimsel sis	1.021269	1.021269	1.900544	1.021269	180
+web	lod	Su yüzeyi	0.559241	0.559241	0.98304	9.990599	180
+web	lod	TAA	0.510453	0.510453	0.720896	10.464279	180
+web	lod	GI ışınları	0.323675	0.693589	0.851968	0.323675	84
+web	lod	Yerel yansımalar	0.225371	6.761131	0	0.225371	6
+web	lod	AgX ve çıkış	0.163112	0.163112	0.32768	10.405296	180
+web	lod	Bloom	0.162384	0.162384	0.458752	10.648872	180
+web	lod	GI yüzey kaydı	0.134349	4.030464	0	0.134349	6
+web	lod	Otomatik pozlama	0.060803	0.060803	0.131072	0.060803	180
+web	lod	Yansıma filtresi	0.046967	1.409024	0	0.046967	6

@@ -6,7 +6,7 @@ Luma bir çalışma adı. Rust ve wgpu ile yazılan motor, aynı TypeScript oyun
 
 ## Kaldığımız yerden devam
 
-[Native sahne paneli](#luma-editor), [Orman Gölü](#orman-gölü), [Orman Nehri](#orman-nehri), [Ege Koyu](#ege-koyu) ve [Açık Okyanus](#açık-okyanus) hazır. [Dört su sahnesini karşılaştır](output/water/index.html) veya [ölçümleri incele](output/water/README.md). [Dağ Vadisi](#dağ-vadisi) ve [kıyı yerleşimi](output/contact/README.md) hazır. Sıradaki öneri [genel sahne LOD’u](roadmap/WORLD.md). Tarayıcı oyun hedefi olarak kalacak. UE5 ve M1 doğrulamalarını daha sonra ele alacağız.
+[Native sahne paneli](#luma-editor), [Orman Gölü](#orman-gölü), [Orman Nehri](#orman-nehri), [Ege Koyu](#ege-koyu) ve [Açık Okyanus](#açık-okyanus) hazır. [Dört su sahnesini karşılaştır](output/water/index.html) veya [ölçümleri incele](output/water/README.md). [Dağ Vadisi](#dağ-vadisi) ve [kıyı yerleşimi](output/contact/README.md) hazır. [Sabit model LOD’u](output/static-lod/README.md) ilk iki modelde ölçüldü. Sıradaki karar [bölgesel yükleme](roadmap/WORLD.md). Tarayıcı oyun hedefi olarak kalacak. UE5 ve M1 doğrulamalarını daha sonra ele alacağız.
 
 [İş ağacını](roadmap/index.html) yerel klasörde tarayıcıyla açın. Her işin kabul koşuluna, ön koşullarına ve varsa kanıtlarına gidebilirsiniz. **Yeni sohbette devam** düğmesi, o anki sıraya göre bir metin hazırlar. Aynı klasörde `npm run roadmap:next` de çalışır. GitHub üzerinden [yazılı planı](ROADMAP.md) okuyabilirsiniz.
 
@@ -79,6 +79,8 @@ Sürükleyerek veya sağ ve sol ok tuşlarıyla kamerayı döndürün. Tekerlekl
 **Z** ile açın. Vadinin 256 parçası ortak kenarlarda aynı köşeleri kullanır. Ana kamera, güneş ve göl yansıması kendi görüş alanlarındaki parçaları çizer. İlk sürüm sabit bir alan kullanır. Mac’te `npm run editor -- --scene valley` ile veya `npm run web` ardından [tarayıcıda](http://127.0.0.1:5173/?scene=valley) açabilirsiniz.
 
 Çam köklerini, taşları ve otsu bitkileri yerleştirirken modelin alt yüzeyini birden fazla noktada ölçüyoruz. Çakıllar su çizgisi boyunca kümeleniyor. [Denetimlerin tümü](output/contact/README.md#tekrarlama) Node 25 ile `npm run test:contact` komutunda çalışır. Kaynak GLB değişirse `node scripts/footprint.mjs` ile taban örneklerini yenileyin.
+
+Uzaklaştığınızda motor uygun opak taşları otomatik sadeleştirir. Yaklaşınca özgün model geri gelir. **L** hem bitki hem sabit model LOD’unu değiştirir. Yalnızca sabit modelleri karşılaştırmak için Mac’te `--no-static-lod` kullanın veya [web’de tam taş geometrisini](http://127.0.0.1:5173/?scene=valley&staticLod=off) açın. [Vadi ve otomobil karşılaştırması](output/static-lod/README.md) ilk yükleme maliyetini de içerir.
 
 [Üretici](game/valley-field.ts) ve [sahne](game/valley.ts) aynı araziyi örnekler. Tohumu veya yükseklik hesabını değiştirirseniz Node 25 ile `node scripts/valley-land.mjs`, `node scripts/gravel.mjs` ve `node scripts/check-valley-grid.mjs` çalıştırıp modeli yeniden yükleyin.
 
@@ -424,6 +426,7 @@ npm run test:platform -- --scene sea
 npm run test:platform -- --scene ocean
 npm run test:platform -- --scene valley
 npm run test:platform -- --scene valley --bank
+node scripts/check-static.mjs
 npm run test:contact
 cargo run --release --locked --example ocean_check -- .tools/ocean/shots
 cargo test --locked --all-targets

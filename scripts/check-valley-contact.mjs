@@ -7,8 +7,7 @@ import {xs,zs} from '../game/valley-field.ts'
 import {footprints} from '../game/footprints.ts'
 import {gridSurface,inspectModel} from './ground-check.mjs'
 
-const ground=gridSurface('valley',xs,zs)
-function collect(dir) {
+export function collectValley(dir='game') {
   const {outputFiles}=buildSync({entryPoints:[join(dir,'valley.ts')],bundle:true,
     format:'iife',platform:'neutral',globalName:'valley',write:false})
   const setup=new Function(outputFiles[0].text+';return valley.default')()
@@ -26,7 +25,7 @@ function collect(dir) {
   return instances
 }
 
-function report(variant,instances) {
+function report(variant,instances,ground) {
   for(const [name,items] of Object.entries(instances)) {
     const inspect=inspectModel(name,ground)
     const entries=items.flatMap(inspect)
@@ -75,21 +74,24 @@ function report(variant,instances) {
   }
 }
 
-console.log('version\tmodel\tinstances\tbelow_0.9m\tsteep_plants\tunderwater_plants\tnodes\tvertices\tall_vertices_above\tall_vertices_below\texposure_lt_10pct\tno_crossing\tunsupported_nodes\topen_samples\thighest_sample_m\tmin_exposure')
-const after=collect('game')
-for(const name of [...Object.keys(footprints),'shrub']) assert(after[name]?.length)
-assert.deepEqual(collect('game'),after,'Unstable placements')
-if(process.argv[2]) {
-  const before=collect(process.argv[2])
-  report('A01',before)
-  // The new cover can add instances, but keep the original size distribution.
-  for(const [name,items] of Object.entries(before)) {
-    const remaining=after[name].map(p=>p.size)
-    for(const {size} of items) {
-      const id=remaining.indexOf(size)
-      assert(id>=0,'Missing '+name+' size '+size)
-      remaining.splice(id,1)
+if(import.meta.main) {
+  const ground=gridSurface('valley',xs,zs)
+  console.log('version\tmodel\tinstances\tbelow_0.9m\tsteep_plants\tunderwater_plants\tnodes\tvertices\tall_vertices_above\tall_vertices_below\texposure_lt_10pct\tno_crossing\tunsupported_nodes\topen_samples\thighest_sample_m\tmin_exposure')
+  const after=collectValley()
+  for(const name of [...Object.keys(footprints),'shrub']) assert(after[name]?.length)
+  assert.deepEqual(collectValley(),after,'Unstable placements')
+  if(process.argv[2]) {
+    const before=collectValley(process.argv[2])
+    report('A01',before,ground)
+    // The new cover can add instances, but keep the original size distribution.
+    for(const [name,items] of Object.entries(before)) {
+      const remaining=after[name].map(p=>p.size)
+      for(const {size} of items) {
+        const id=remaining.indexOf(size)
+        assert(id>=0,'Missing '+name+' size '+size)
+        remaining.splice(id,1)
+      }
     }
   }
+  report('A02',after,ground)
 }
-report('A02',after)

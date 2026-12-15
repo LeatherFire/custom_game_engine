@@ -1,4 +1,4 @@
-//! Nested index ranges over the original plant vertices. No second draw,
+//! Nested index ranges over the original model vertices. No second draw,
 //! new vertex format or stochastic holes during a change in detail.
 use crate::{
     mesh::{Mesh, Vertex},
@@ -6,6 +6,8 @@ use crate::{
 };
 use glam::{Mat4, Vec2, Vec3, Vec4};
 use std::{collections::HashMap, ops::Range};
+
+pub mod rigid;
 
 pub const STEPS: usize = 4;
 pub type Levels = [Range<u32>; STEPS];
@@ -56,7 +58,10 @@ pub fn shadow(plant: (Plant, f32), texels_per_unit: f32) -> usize {
 }
 
 fn choose(plant: (Plant, f32), density: f32, budget: f32, previous: usize) -> usize {
-    let mut error = density * unit(plant.0, plant.1);
+    step_for(unit(plant.0, plant.1) * density, budget, previous)
+}
+
+fn step_for(mut error: f32, budget: f32, previous: usize) -> usize {
     let mut level = 0;
     while level < STEPS && error <= budget * if level < previous { 1.18 } else { 1. } {
         level += 1;
@@ -90,10 +95,18 @@ pub fn seams(meshes: &[Mesh]) -> Vec<Vec<bool>> {
 // Find a pair of surviving neighbours that reproduces the removed sample
 // in texture space. Penalize curvature, UV drift and long spans that would
 // otherwise straighten visibly when the wind bends a frond.
-fn cost(v: &Vertex, a: &Vertex, b: &Vertex, height: f32) -> f32 {
+fn cost(v: &Vertex, a: &Vertex, b: &Vertex, plant_height: Option<f32>) -> f32 {
     let u = Vec2::from(v.uv) - Vec2::from(a.uv);
     let du = Vec2::from(b.uv) - Vec2::from(a.uv);
-    let t = u.dot(du) / du.length_squared();
+    // A rigid untextured part can have no UVs. Project onto its actual
+    // edge rather than manufacturing a chart or changing the vertex data.
+    let flat_uv = plant_height.is_none() && a.uv == b.uv && a.uv == v.uv;
+    let t = if flat_uv {
+        let edge = Vec3::from(b.position) - Vec3::from(a.position);
+        (Vec3::from(v.position) - Vec3::from(a.position)).dot(edge) / edge.length_squared()
+    } else {
+        u.dot(du) / du.length_squared()
+    };
     if !(0.05..0.95).contains(&t)
         || a.color != v.color
         || b.color != v.color
@@ -112,12 +125,16 @@ fn cost(v: &Vertex, a: &Vertex, b: &Vertex, height: f32) -> f32 {
         return f32::INFINITY;
     }
     let span = Vec3::from(a.position).distance(Vec3::from(b.position));
-    delta(v.position, a.position, b.position)
-        + (u - t * du).length() * span / du.length()
-        + 0.18 * t * (1. - t) * span * span / height
+    let drift = if flat_uv {
+        0.
+    } else {
+        (u - t * du).length() * span / du.length()
+    };
+    let bend = plant_height.map_or(0., |height| 0.18 * t * (1. - t) * span * span / height);
+    delta(v.position, a.position, b.position) + drift + bend
 }
 
-fn valid(fan: &Fan, vertices: &[Vertex], i: usize, a: usize) -> bool {
+fn valid(fan: &Fan, vertices: &[Vertex], i: usize, a: usize, rigid: bool) -> bool {
     let p = |i: usize| Vec3::from(vertices[i].position);
     let uv = |i: usize| Vec2::from(vertices[i].uv);
     fan.iter().all(|&[j, k]| {
@@ -127,11 +144,19 @@ fn valid(fan: &Fan, vertices: &[Vertex], i: usize, a: usize) -> bool {
         let winding = |x| (uv(k) - uv(j)).perp_dot(uv(x) - uv(j));
         let normal = |x| (p(k) - p(j)).cross(p(x) - p(j));
         let (n, m) = (normal(i), normal(a));
-        winding(i) * winding(a) > 0. && n.dot(m) > 0.8 * n.length() * m.length()
+        let uniform = rigid && uv(i) == uv(a) && uv(j) == uv(a) && uv(k) == uv(a);
+        (uniform || winding(i) * winding(a) > 0.)
+            && n.dot(m) > (if rigid { 0.97 } else { 0.8 }) * n.length() * m.length()
     })
 }
 
-fn candidate(i: usize, fans: &[Fan], vertices: &[Vertex], height: f32) -> Option<(f32, usize)> {
+fn candidate(
+    i: usize,
+    fans: &[Fan],
+    vertices: &[Vertex],
+    plant_height: Option<f32>,
+) -> Option<(f32, usize)> {
+    let rigid = plant_height.is_none();
     let fan = &fans[i];
     // Never simplify an isolated triangle or either half of a leaf card.
     if !(2..=16).contains(&fan.len()) || fan.iter().flatten().all(|&j| fans[j].len() <= 2) {
@@ -149,6 +174,9 @@ fn candidate(i: usize, fans: &[Fan], vertices: &[Vertex], height: f32) -> Option
             2 => (),
             _ => return None,
         }
+    }
+    if rigid && (!border.is_empty() || neighbours.len() < 4) {
+        return None;
     }
     // On an open strip the only legal replacement is along its rim.
     let choices = match border.len() {
@@ -177,8 +205,8 @@ fn candidate(i: usize, fans: &[Fan], vertices: &[Vertex], height: f32) -> Option
             if a == b || fan.iter().any(|f| f.contains(&a) && f.contains(&b)) {
                 continue;
             }
-            let error = cost(&vertices[i], &vertices[a], &vertices[b], height);
-            if error < limit && valid(fan, vertices, i, a) {
+            let error = cost(&vertices[i], &vertices[a], &vertices[b], plant_height);
+            if error < limit && valid(fan, vertices, i, a, rigid) {
                 best = Some((error, a));
                 limit = error;
             }
@@ -193,6 +221,22 @@ pub fn build(
     plant: (Plant, f32),
     locked: &[bool],
 ) -> Levels {
+    simplify(
+        vertices,
+        indices,
+        locked,
+        unit(plant.0, plant.1),
+        Some(plant.1),
+    )
+}
+
+fn simplify(
+    vertices: &[Vertex],
+    indices: &mut Vec<u32>,
+    locked: &[bool],
+    mut budget: f32,
+    plant_height: Option<f32>,
+) -> Levels {
     let base = 0..indices.len() as u32;
     let mut levels = std::array::from_fn(|_| base.clone());
 
@@ -206,7 +250,7 @@ pub fn build(
     let mut errors = vec![0_f32; vertices.len()];
     let mut triangles = indices.clone();
     let mut current = base;
-    let mut budget = unit(plant.0, plant.1);
+
     for level in &mut levels {
         fans.iter_mut().for_each(Vec::clear);
         for t in triangles.chunks_exact(3) {
@@ -218,7 +262,7 @@ pub fn build(
         let mut possible = false;
         for i in 0..vertices.len() {
             if !locked[i]
-                && let Some((step, a)) = candidate(i, &fans, vertices, plant.1)
+                && let Some((step, a)) = candidate(i, &fans, vertices, plant_height)
             {
                 possible = true;
                 let error = errors[i] + step;

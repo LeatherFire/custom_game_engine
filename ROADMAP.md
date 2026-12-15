@@ -4,17 +4,17 @@
 
 Küp, küre, zemin ve güneş ilk karede sinematik görünsün. Kaliteli bir glTF modeli ek ayar istemesin. Aynı sade TypeScript kodunu önce Mac’te, sonra tarayıcıda çalıştır.
 
-**2/4 başarı ölçütü doğrulandı. 60/76 iş tamamlandı.** 2026-12-15
+**2/4 başarı ölçütü doğrulandı. 61/76 iş tamamlandı.** 2026-12-15
 
-MVP **30/34** · Destekleyici işler **20/20** · MVP sonrası **10/22**
+MVP **30/34** · Destekleyici işler **20/20** · MVP sonrası **11/22**
 
 Sayılar kayıtlı sonuçları gösterir. İş yükleri farklıdır. Kapsam büyüdükçe toplam değişir. Bir test koşusu ayrı bir iş sayılmaz.
 
 ## Sıradaki iş
 
-Onay bekliyor · B01 · Genel sahne LOD’u. Bitki dışındaki sabit modeller için elle hazırlanan ayrıntı seviyelerini, mevcut sadeleştiriciyi genişletmeyi ve parça bazlı LOD’u roadmap/WORLD.md üzerinden karşılaştır. B önerisini sun ve kullanıcının kararını bekle.
+Onay bekliyor · B02 · Bölgesel yükleme ve boşaltma. Sabit yakın alanı, uzak manzarayı koruyarak önden yüklemeyi ve çok katmanlı dünya akışını roadmap/WORLD.md üzerinden karşılaştır. B önerisini sun ve kullanıcının kararını bekle.
 
-[B01 · Genel sahne LOD’u](roadmap/WORLD.md)
+[B02 · Bölgesel yükleme ve boşaltma](roadmap/WORLD.md)
 
 **Sonraya bırakılan doğrulamalar**
 
@@ -30,7 +30,7 @@ Onay bekliyor · B01 · Genel sahne LOD’u. Bitki dışındaki sabit modeller i
 
 ## Yeni sohbette devam
 
-> Luma projesinde devam edelim. AGENTS.md ve ROADMAP.md dosyalarını oku, git durumunu ve npm run roadmap:next çıktısını kontrol et. Eski bir devam metniyle güncel kayıt çelişirse güncel sırayı izle. Onay bekliyor · B01 · Genel sahne LOD’u. Bitki dışındaki sabit modeller için elle hazırlanan ayrıntı seviyelerini, mevcut sadeleştiriciyi genişletmeyi ve parça bazlı LOD’u roadmap/WORLD.md üzerinden karşılaştır. B önerisini sun ve kullanıcının kararını bekle. Kullanıcı D03 (Eşleşen UE5 referans karesi) ve D06 (M1 MacBook temel ölçümü) işlerini erteledi. Yeni kanıt veya yönlendirme gelene kadar bu işleri açık tut ve sıradaki işe devam et. Kaliteyi koru. Kapsam, mimari, ana kütüphane, TS API, GI veya gölge tekniği değişirse önce seçenek sun ve onayımı bekle. Test sonuçlarını ve sıradaki adımı yol haritasına işle.
+> Luma projesinde devam edelim. AGENTS.md ve ROADMAP.md dosyalarını oku, git durumunu ve npm run roadmap:next çıktısını kontrol et. Eski bir devam metniyle güncel kayıt çelişirse güncel sırayı izle. Onay bekliyor · B02 · Bölgesel yükleme ve boşaltma. Sabit yakın alanı, uzak manzarayı koruyarak önden yüklemeyi ve çok katmanlı dünya akışını roadmap/WORLD.md üzerinden karşılaştır. B önerisini sun ve kullanıcının kararını bekle. Kullanıcı D03 (Eşleşen UE5 referans karesi) ve D06 (M1 MacBook temel ölçümü) işlerini erteledi. Yeni kanıt veya yönlendirme gelene kadar bu işleri açık tut ve sıradaki işe devam et. Kaliteyi koru. Kapsam, mimari, ana kütüphane, TS API, GI veya gölge tekniği değişirse önce seçenek sun ve onayımı bekle. Test sonuçlarını ve sıradaki adımı yol haritasına işle.
 
 Aynı proje klasörünü aç. Bu dosya [plan.mjs](roadmap/plan.mjs) üzerinden üretilir. Düzenlemelerden sonra `npm run roadmap` ve `npm run check` çalıştır.
 
@@ -48,11 +48,11 @@ flowchart LR
   Luma --> support["Destekleyici işler · 20/20"]
   support --> FOREST["Bitkiler ve uzak sahne · 9/9"]
   support --> PERF["Hız ve kalite kontrolleri · 11/11"]
-  Luma --> future["MVP sonrası · 10/22"]
+  Luma --> future["MVP sonrası · 11/22"]
   future --> UI["Arayüz ve sahne araçları · 1/3"]
   future --> WATER["Özel su sistemi · 7/7"]
   WATER --> LAND["Prosedürel arazi · 2/2"]
-  LAND --> WORLD["Büyük sahne ve açık dünya · 0/3"]
+  LAND --> WORLD["Büyük sahne ve açık dünya · 1/3"]
   WORLD --> PHYS["Fizik · 0/2"]
   PHYS --> ANIM["Animasyon · 0/2"]
   ANIM --> SOUND["Ses · 0/2"]
@@ -166,10 +166,10 @@ MVP sonrası oklar görüşme sırasını gösterir. Teknik bağımlılıklar il
 - [x] **A01 Tekrarlanabilir arazi üretimi** · B onaylandı. Dağ Vadisi 256 parça, 524.288 üçgen ve 15.165 ortak kenar ve köşe noktası içeriyor. Ayrı üretimlerde aynı tohum aynı sonucu verdi. Metal’de 16 karede kamera, güneş ve yansıma derinlikleri eşleşti. İki sürüm için Metal ve WebGPU görüntüleri, süreler ve native süreç belleği kaydedildi. [TERRAIN.md](roadmap/TERRAIN.md) · [README.md](output/valley/README.md) · [valley.png](output/valley/valley.png) · [valley.mp4](output/valley/valley.mp4) · [valley-webgpu.png](output/valley/valley-webgpu.png) · [editor.jpg](output/valley/editor.jpg) · [grid.txt](output/valley/grid.txt) · [depth.txt](output/valley/depth.txt) · [tiles.tsv](output/valley/tiles.tsv) · [summary.tsv](output/valley/summary.tsv) · [terrain.tsv](output/valley/terrain.tsv) · [load.tsv](output/valley/load.tsv) · [valley.ts](game/valley.ts) · [valley-field.ts](game/valley-field.ts) · [valley-land.mjs](scripts/valley-land.mjs) · [check-valley-grid.mjs](scripts/check-valley-grid.mjs) · [check-valley.mjs](scripts/check-valley.mjs) · [valley-bench.mjs](scripts/valley-bench.mjs) · [terrain_tiles.rs](src/renderer/terrain_tiles.rs) · [valley.glb](assets/nature/valley.glb)
 - [x] **A02 Arazi, bitki ve su birleşimi** · Dağ Vadisi’nde 444 çamın tüm taban örnekleri zemine oturdu. 2.106 model parçasında ve 1.380 çakılda temas doğrulandı. Orman Nehri’nde 80 sabit taş yatağa değiyor. 74 Metal ve WebGPU kare çifti kaydedildi. M3 Pro 1080p vadi turunda ek ayrıntılarla Metal süresi 1,30 ms, WebGPU süresi 0,52 ms arttı. Ön koşullar A01, W03. [TERRAIN.md](roadmap/TERRAIN.md) · [README.md](output/contact/README.md) · [bank.mp4](output/contact/bank.mp4) · [bank.png](output/contact/bank.png) · [ground.tsv](output/contact/ground.tsv) · [river.txt](output/contact/river.txt) · [gravel.txt](output/contact/gravel.txt) · [valley-metrics.tsv](output/contact/valley-metrics.tsv) · [river-metrics.tsv](output/contact/river-metrics.tsv) · [summary.tsv](output/contact/summary.tsv) · [load.tsv](output/contact/load.tsv) · [depth.txt](output/contact/depth.txt) · [valley-contact.ts](game/valley-contact.ts) · [valley.ts](game/valley.ts) · [check-valley-contact.mjs](scripts/check-valley-contact.mjs) · [check-river-contact.mjs](scripts/check-river-contact.mjs) · [footprint.mjs](scripts/footprint.mjs) · [gravel.mjs](scripts/gravel.mjs) · [shrub.mjs](scripts/shrub.mjs)
 
-### Büyük sahne ve açık dünya · 0/3
+### Büyük sahne ve açık dünya · 1/3
 
-- [ ] **B01 Genel sahne LOD’u** · Onay bekliyor · Bitki dışındaki sabit modeller için elle hazırlanan ayrıntı seviyelerini, mevcut sadeleştiriciyi genişletmeyi ve parça bazlı LOD’u roadmap/WORLD.md üzerinden karşılaştır. B önerisini sun ve kullanıcının kararını bekle. Ön koşullar A02. [WORLD.md](roadmap/WORLD.md)
-- [ ] **B02 Bölgesel yükleme ve boşaltma** · Öneri · Uzun kamera rotasında sahne parçalarını önceden yükle. Bellek ve en uzun kare sürelerini kaydet. Ön koşullar B01.
+- [x] **B01 Genel sahne LOD’u** · B onaylandı. Vadi taşları ve otomobilde yakın ve dönüş derinliği eşleşti. 16 uzak görünümde en büyük siluet farkı bir piksel. Beş ayrıntı düzeyinde 340 taşın teması korundu. M3 Pro 1080p turunda kameraya %3,12 daha az taş üçgeni gönderildi. Çizim çağrıları arttı. Metal ve WebGPU sürelerinde güvenilir hız kazancı görülmedi. Ön koşullar A02. [WORLD.md](roadmap/WORLD.md) · [README.md](output/static-lod/README.md) · [valley-lod.png](output/static-lod/valley-lod.png) · [valley-full.png](output/static-lod/valley-full.png) · [car-lod.png](output/static-lod/car-lod.png) · [car-full.png](output/static-lod/car-full.png) · [shore-webgpu.png](output/static-lod/shore-webgpu.png) · [car-near-webgpu.png](output/static-lod/car-near-webgpu.png) · [summary.tsv](output/static-lod/summary.tsv) · [levels.txt](output/static-lod/levels.txt) · [static.tsv](output/static-lod/static.tsv) · [load.tsv](output/static-lod/load.tsv) · [web-load.tsv](output/static-lod/web-load.tsv) · [depth.txt](output/static-lod/depth.txt) · [edges.tsv](output/static-lod/edges.tsv) · [contact.tsv](output/static-lod/contact.tsv) · [car-summary.tsv](output/static-lod/car-summary.tsv) · [valley-summary.tsv](output/static-lod/valley-summary.tsv) · [rigid.rs](src/lod/rigid.rs) · [lod.rs](src/lod.rs) · [shadow_test.rs](src/renderer/shadow_test.rs) · [check-static.mjs](scripts/check-static.mjs) · [check-static-contact.mjs](scripts/check-static-contact.mjs) · [valley-bench.mjs](scripts/valley-bench.mjs)
+- [ ] **B02 Bölgesel yükleme ve boşaltma** · Onay bekliyor · Sabit yakın alanı, uzak manzarayı koruyarak önden yüklemeyi ve çok katmanlı dünya akışını roadmap/WORLD.md üzerinden karşılaştır. B önerisini sun ve kullanıcının kararını bekle. Ön koşullar B01. [WORLD.md](roadmap/WORLD.md)
 - [ ] **B03 Uzak koordinatlarda kararlılık** · Öneri · Kamera başlangıçtan uzaklaştığında nesne, arazi ve gölge hassasiyetini ölç. Ön koşullar B02.
 
 ### Fizik · 0/2

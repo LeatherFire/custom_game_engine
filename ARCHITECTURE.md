@@ -240,6 +240,16 @@ Her bitki parçası bir görünümde tek seviyede çizilir. Aynı geometri ve y�
 
 [Hareket testi](examples/lod_check.rs) aynı rüzgârla 120 kamera konumunda tam ayrıntı ve LOD görüntülerini karşılaştırır. Ardışık karelerdeki renk değişimlerinin farkını da ölçer. [Sonuçlar](output/lod.txt) orman sahnesine aittir. Bu testte uzak ağaçların görüntü tabanlı çizimi her iki turda da kapalıdır. Açık dünya akışı ve genel amaçlı model sadeleştirme ayrı çalışmalardır.
 
+### Sabit glTF modellerinde ayrıntı düzeyi
+
+[B01](roadmap/WORLD.md) için bitkilerin [kenar birleştirme kodunu](src/lod.rs) genişlettik. [Sabit model yolu](src/lod/rigid.rs) aynı köşe ve malzeme tamponları üzerinde en çok dört ek indis aralığı üretir. 250.000 köşeyi geçen modeller, su ve arazi atlanır. Bir malzeme parçasında en az 256 köşe ve 256 ila 250.000 üçgen gerekir. Alfa testi, karışım, ışık geçirgenliği, emisyon, değişken köşe rengi, örtme hesabının kullandığı opak yüzeyler ve göl havzaları tam kalır. Hareket eden nesneler o karede özgün geometriyle çizilir.
+
+Açık kenarlar, çakışan konumlardaki dikişler ve yüz normali ile köşe normalinin iç çarpımı 0,90 altına düşen yüzlerin köşeleri kilitlenir. Aynı malzemede birden çok taş olabilir. Her bağlı bileşenin yerel Y yüksekliğinin alttaki %20,1 ve üstteki %0,1 bölümünü ayrıca koruruz. UV sabitse uygunluk hesabında konumu geometrik doğru parçasına izdüşürürüz. Birleştirmeden önce ve sonra yüz normallerinin iç çarpımı 0,97 üstünde kalmalıdır. Bu kurallar, keyfî döndürülmüş bir modelde zemin teması garantisi vermez.
+
+[Çizici](src/renderer.rs) tek nesnenin bütün malzeme parçaları için en yakın sınırı ve en büyük ölçeği hesaba katar. İlk yerel sapma bütçesi modelin en uzun boyutunun %0,14’ü, sonrakilerde iki katıdır. Uzaklaşırken tahmini ekran sapması 0,28 pikselin altına indiğinde bir alt seviyeye geçer. Dönüşte %18 pay eşikte gidip gelmeyi önler. Bu bir tahmindir. [Ölçülen siluet farkları](output/static-lod/edges.tsv) ayrıca kaydedilir. Tam ayrıntı ve LOD tek çizimde birbirinin yerini alır.
+
+Güneş, göl yansıması ve yerel ışık kayıtları kameranın sabit model seviyesini kullanmaz. Göldeki özgün görünür aralık hesabı sürer. [Çizimleri birleştirme](src/renderer/tree_batches.rs) sabit opak örneklerde dönüşüm uygulanmış yatay sınırları kullanır. Örtüşebilen örnekler sırasını korur. `--no-static-lod` seçimi kapatır. Yükleme ölçümü için `--no-static-build` ek indis üretimini de atlar. [Metal ve WebGPU deneyi](output/static-lod/README.md) bu iki maliyeti ayırır.
+
 ### Çok uzak ağaçların çizimi
 
 [Seçim ve kayıt](src/renderer/impostor.rs) yalnızca rüzgâr sisteminin ağaç olarak tanıdığı, kökü yerel orijinde olan ve en az 512 üçgen içeren modelleri kapsar. Yatay yarıçapı yarı yüksekliğinin %2,5–100 aralığının dışında kalan modeller ile cam, alfa karışımı, emisyon veya vernik içeren modeller geometrik LOD kullanır. Ölçek eksenleri farklıysa veya bakış yüksekliği yataya göre 9 dereceye ulaşırsa yine geometri çizilir. Açı sınırına yaklaşırken görüntü tabanlı katkı azalır. Gölge haritaları, ortam kapanması, GI ve yansıma kayıtları mevcut geometrik yollarını korur.
@@ -376,4 +386,4 @@ Güncel öncelikler, tamamlanma koşulları ve dış bağımlılıklar [yol hari
 
 Sabit yüzey listesinin ilk oluşturma maliyetini ve sonraki karelerdeki kazancı ayrı ölçün. [1080p orman turlarını](output/quality-check.txt) aynı güç koşullarında, arka plan yükünü kaydederek M3 Pro ve M1 üzerinde tekrarlayın. [Hareket testini](examples/motion_check.rs) eğik çizgiler ve saydam yüzeylerle genişletin. Işığın değişim hızını ve ilk yükleme sırasında kalan duraklamaları değerlendirin.
 
-MVP sonrasında göl, nehir, deniz kıyısı ve açık okyanus ayrı örnek sahnelerde çalışıyor. Avludaki sabit havuz geometrisi bu çalışmayı kapsamıyor. Parçalı arazinin ilk örneği Dağ Vadisi. Yamaç ve kıyı teması A02’de doğrulandı. Genel sahne LOD’u, açık dünya akışı, fizik, animasyon ve ses ayrı aşamalardır. Ana kütüphane, TS API, mimari, GI, gölge tekniği veya kapsam değişiminden önce seçenekleri ve öneriyi proje sahibiyle değerlendirin.
+MVP sonrasında göl, nehir, deniz kıyısı ve açık okyanus ayrı örnek sahnelerde çalışıyor. Avludaki sabit havuz geometrisi bu çalışmayı kapsamıyor. Parçalı arazinin ilk örneği Dağ Vadisi. Yamaç ve kıyı teması A02’de doğrulandı. B01, sabit modeller için otomatik ayrıntı seçimini ekledi. Bölgesel yükleme, fizik, animasyon ve ses ayrı aşamalardır. Ana kütüphane, TS API, mimari, GI, gölge tekniği veya kapsam değişiminden önce seçenekleri ve öneriyi proje sahibiyle değerlendirin.

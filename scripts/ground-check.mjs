@@ -40,7 +40,11 @@ export function gridSurface(name, xs, zs) {
 }
 
 export function inspectModel(name,ground,water=()=>0) {
-  const parts=readNodes(name).map(node=>({...node,used:new Set(node.indices)}))
+  return inspectParts(readNodes(name),ground,water)
+}
+
+export function inspectParts(nodes,ground,water=()=>0) {
+  const parts=nodes.map(node=>({...node,used:new Set(node.indices)}))
   return function inspect({position,size,yaw=0}) {
     const [x,y,z]=position.map(Math.fround), s=Math.fround(size)
     const c=Math.cos(Math.fround(yaw))*s, t=Math.sin(Math.fround(yaw))*s

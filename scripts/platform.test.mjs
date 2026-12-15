@@ -2,6 +2,7 @@ import { test } from 'node:test'
 import { strict as assert } from 'node:assert'
 import { readFileSync } from 'node:fs'
 import { parseRoute, platformArgs, summarize } from './check-platform.mjs'
+import { staticWork } from './check-static.mjs'
 
 test('dry platform captures require a named water scene and preserve no-build', () => {
   assert.equal(platformArgs([]).dry, false)
@@ -27,6 +28,28 @@ test('bank route keeps the valley scene and cannot combine with dry capture', ()
   assert.throws(() => platformArgs(['--bank']), /--scene valley/)
   assert.throws(() => platformArgs(['--scene','river','--bank']), /--scene valley/)
   assert.throws(() => platformArgs(['--scene','valley','--bank','--dry']), /--dry/)
+})
+
+test('car replay accepts explicit poses and preserves the original four-scene route', () => {
+  assert.equal(platformArgs(['--scene','car']).scene,'car')
+  assert.throws(()=>platformArgs(['--scene','car','--dry']),/--dry/)
+  const path = readFileSync(new URL('../output/contact/valley-route.tsv',import.meta.url),'utf8')
+  assert.equal(parseRoute(path,'car').length,37)
+  assert.throws(()=>parseRoute(path,'lantern'),/Invalid/)
+})
+
+test('static LOD counters require three views per frame and a true full-detail control', () => {
+  const header='frame\tview\ttriangles\tfull\tdraws\tinstances\treduced'
+  const rows = sequence().flatMap(({frame}) =>
+    ['camera','sun','mirror'].map(view => [frame,view,100,100,1,1,0].join('\t')))
+  const parse = (body,mode='full') => staticWork([header,...body].join('\n'),mode)
+  assert.equal(parse(rows).length,111)
+  const changed=rows.with(36,'12\tcamera\t82\t100\t1\t1\t1')
+  assert.equal(parse(changed,'lod')[36].triangles,82)
+  assert.throws(()=>parse(changed),/Tam ayrıntı/)
+  assert.throws(()=>parse(rows.slice(1)))
+  assert.throws(()=>parse(rows.with(3,rows[4])))
+  assert.throws(()=>parse(rows.with(0,'0\tcamera\t105\t100\t1\t1\t1'),'lod'))
 })
 
 test('valley accepts the 37 native steps without combining a camera pose with orbit input', () => {

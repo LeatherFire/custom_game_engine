@@ -18,6 +18,7 @@ const waterViews = new Map([
 ])
 const namedViews = new Map([
   ...waterViews,
+  ['car', 'Otomobil · yakın 00 / uzak 12 / yeniden yakın 24 / yandan 36'],
   ['valley', 'Dağ Vadisi · manzara 00 / yamaç 06 / kıyı 12 / yüksekten 36'],
 ])
 const phases = ['still', ...Array(12).fill('forward'), ...Array(12).fill('return'),
@@ -28,7 +29,7 @@ const read = path => readFileSync(path, 'utf8')
 
 // Runs in an isolated Playwright CLI session. Wait for the exact frame and
 // a paint, never advance the simulation by the wall time of a screenshot.
-async function capture(page, { origin, scene, steps, out, dry }) {
+async function capture(page, { origin, scene, steps, out, dry, staticLod }) {
   const errors = []
   const consoleMessage = m => {
     if (m.type() === 'error') errors.push(m.text())
@@ -38,7 +39,8 @@ async function capture(page, { origin, scene, steps, out, dry }) {
   page.on('pageerror', pageError)
   try {
     await page.setViewportSize({ width: 1920, height: 1080 })
-    await page.goto(origin + '/?capture=1&step=1&scene=' + scene + (dry ? '&water=off' : ''))
+    await page.goto(origin + '/?capture=1&step=1&scene=' + scene +
+      (dry ? '&water=off' : '') + (staticLod ? '' : '&staticLod=off'))
     for (const [i, step] of steps.entries()) {
       if (i) {
         await page.evaluate(({ input, camera }) => {
@@ -60,14 +62,15 @@ async function capture(page, { origin, scene, steps, out, dry }) {
       await page.waitForSelector('body[data-capture-frame="' + (32 + i) + '"]', { timeout: 25000 })
       if (errors.length) throw Error(errors.join('\n'))
       if (!i) {
-        const valid = await page.evaluate(({ name, water }) => {
+        const valid = await page.evaluate(({ name, water, rigid }) => {
           const canvas = document.querySelector('canvas')
           const info = document.body.dataset
           return canvas.width === 1920 && canvas.height === 1080 && devicePixelRatio === 1 &&
             info.scene === name && info.ready === 'true' && info.gi === 'hybrid' && info.profile === 'off' &&
             info.reflections === 'local' && info.glass === 'on' && info.wind === 'on' && info.water === water && info.sky === 'dynamic' &&
-            info.lod === 'on' && info.occlusion === 'on' && info.impostors === 'on' && info.fog === 'volume' && info.dof === 'off'
-        }, { name: scene, water: dry ? 'off' : 'on' })
+            info.lod === 'on' && info.staticLod === rigid && info.occlusion === 'on' &&
+            info.impostors === 'on' && info.fog === 'volume' && info.dof === 'off'
+        }, { name: scene, water: dry ? 'off' : 'on', rigid: staticLod ? 'on' : 'off' })
         if (!valid) throw Error('Unexpected scene settings or resolution')
       }
       await page.screenshot({ path: out + '/' + scene + '-' + String(i).padStart(2, '0') + '.png' })
@@ -97,7 +100,7 @@ export function parseRoute(text, scene) {
   return steps
 }
 
-export async function recordWeb(dir, scenes = standard, dry = false) {
+export async function recordWeb(dir, scenes = standard, dry = false, staticLod = true) {
   const out = join(dir, 'web')
   mkdirSync(out)
   const steps = parseRoute(read(join(dir, 'route.tsv')), scenes[0])
@@ -115,7 +118,7 @@ export async function recordWeb(dir, scenes = standard, dry = false) {
   try {
     await command('open', 'about:blank', '--browser', 'chrome')
     for (const scene of scenes) {
-      const data = JSON.stringify({ origin, scene, steps, out, dry })
+      const data = JSON.stringify({ origin, scene, steps, out, dry, staticLod })
       const result = await command('run-code', 'page => (' + capture.toString() + ')(page,' + data + ')')
       const marker = 'Captured ' + scene + ' ' + steps.length
       if (!result.includes(marker)) throw Error(result.slice(0, 600))
@@ -196,7 +199,7 @@ export function review(dir, scenes = standard, bank = false) {
     : namedViews.get(scenes[0])
   if (view) {
     console.log(view, '·', join(dir, 'metrics.tsv'))
-    return
+    return data[scenes[0]]
   }
   writeFileSync(join(out, 'frames.js'), 'const captures = ' + JSON.stringify(data) + '\n')
   copyFileSync('output/platform/index.html', join(out, 'index.html'))
@@ -215,12 +218,10 @@ export function platformArgs(args) {
   return values
 }
 
-async function main() {
+// Check that the entire comparison, including all repeat runs for LOD,
+// uses exactly the same code, shaders and assets.
+export function platformBuild(skipBuild) {
   if (process.platform !== 'darwin') throw Error('Metal ölçümü için macOS gerekir.')
-  const values = platformArgs(process.argv.slice(2))
-  const scenes = values.scene ? [values.scene] : standard
-  const args = values.scene ? ['--' + values.scene] : []
-  if (values.bank) args.push('--bank')
   process.chdir(fileURLToPath(new URL('../', import.meta.url)))
   process.env.CARGO_BUILD_JOBS ??= '2'
   const target = JSON.parse(execFileSync('cargo', ['metadata', '--locked', '--format-version=1', '--no-deps'])).target_directory
@@ -228,26 +229,37 @@ async function main() {
   const binary = join(target, executable)
   const wasm = join(target, 'wasm32-unknown-unknown/release/luma_engine.wasm')
   const local = '.tools/wasm-bindgen'
-  if (!values['no-build']) {
+  if (!skipBuild) {
     run(process.execPath, 'scripts/bundle.mjs')
     run('cargo', 'build', '--locked', '--release', '--example', 'platform_check')
     run('cargo', 'build', '--locked', '--release', '--lib', '--target', 'wasm32-unknown-unknown')
     run(existsSync(local) ? local : 'wasm-bindgen', '--target', 'web', '--out-dir', 'dist', '--out-name', 'luma', wasm)
   }
   const shaderCount = verifyBuild(binary, 'dist/luma_bg.wasm')
-  mkdirSync('output/playwright', { recursive: true })
-  const dir = mkdtempSync('output/playwright/platform-frames-' + (values.dry ? 'dry-' : values.bank ? 'bank-' : ''))
-  console.log('Kayıtlar ·', dir)
   const hash = path => createHash('sha256').update(readFileSync(path)).digest('hex')
   const models = readdirSync('assets', { recursive: true }).filter(p => p.endsWith('.glb')).sort()
   const files = ['dist/game.js', 'dist/host.js', 'web/app.js', 'dist/luma.js', 'dist/luma_bg.wasm', binary,
     ...models.map(model => join('assets', model))]
   const hashes = files.map(hash)
+  return { binary, verify(dir) {
+    if (files.some((f,i) => hash(f) !== hashes[i])) throw Error('Build changed during capture')
+    const records = files.map((f,i) => hashes[i] + '  ' + (f===binary ? 'target/'+executable : f))
+    writeFileSync(join(dir, 'build.txt'), [shaderCount + ' WGSL', ...records].join('\n') + '\n')
+  }}
+}
+
+async function main() {
+  const values = platformArgs(process.argv.slice(2))
+  const scenes = values.scene ? [values.scene] : standard
+  const args = values.scene ? ['--' + values.scene] : []
+  if (values.bank) args.push('--bank')
+  const { binary, verify } = platformBuild(values['no-build'])
+  mkdirSync('output/playwright', { recursive: true })
+  const dir = mkdtempSync('output/playwright/platform-frames-' + (values.dry ? 'dry-' : values.bank ? 'bank-' : ''))
+  console.log('Kayıtlar ·', dir)
   run(binary, '--record', dir, ...args, ...(values.dry ? ['--dry'] : []))
   await recordWeb(dir, scenes, values.dry)
-  if (files.some((f,i) => hash(f) !== hashes[i])) throw Error('Build changed during capture')
-  const records = files.map((f,i) => hashes[i] + '  ' + (f===binary ? 'target/'+executable : f))
-  writeFileSync(join(dir, 'build.txt'), [shaderCount + ' WGSL', ...records].join('\n') + '\n')
+  verify(dir)
   run(binary, '--compare', dir, ...args)
   review(dir, scenes, values.bank)
 }

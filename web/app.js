@@ -141,6 +141,9 @@ async function start() {
     engine.set_dynamic_sky(dynamicSky)
     engine.set_wind(wind)
     engine.set_vegetation_lod(lod)
+    const staticLod = lod && params.get('staticLod') !== 'off'
+    engine.set_static_lod(staticLod)
+    document.body.dataset.staticLod = staticLod ? 'on' : 'off'
     engine.set_tree_impostors(impostors)
     engine.set_occlusion(occlusion)
     engine.set_volumetric_fog(volumetricFog)

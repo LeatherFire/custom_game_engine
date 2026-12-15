@@ -32,7 +32,7 @@ mod native {
     };
 
     type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
-    const USAGE: &str = "luma-engine [--scene main|car|architecture|nature|studio|studio-blue|chrome|sky|sunset|hall|atelier|atelier-detail|ridge|lake|river|sea|ocean|valley] [--ssgi] [--ssr] [--static-sky] [--sky-time seconds] [--no-wind] [--no-water] [--no-lod] [--no-impostors] [--no-occlusion] [--simple-fog] [--dof] [--no-glass] [--model] [--capture image.png] [--bench|--bench-frames|--bench-sun|--bench-load|--bench-load-detail] [--profile|--profile-detail]";
+    const USAGE: &str = "luma-engine [--scene main|car|architecture|nature|studio|studio-blue|chrome|sky|sunset|hall|atelier|atelier-detail|ridge|lake|river|sea|ocean|valley] [--ssgi] [--ssr] [--static-sky] [--sky-time seconds] [--no-wind] [--no-water] [--no-lod] [--no-static-lod] [--no-static-build] [--no-impostors] [--no-occlusion] [--simple-fog] [--dof] [--no-glass] [--model] [--capture image.png] [--bench|--bench-frames|--bench-sun|--bench-load|--bench-load-detail] [--profile|--profile-detail]";
     const TITLE: &str = "Luma · Metal";
     pub(crate) const SCENES: [&str; 18] = [
         "main",
@@ -84,6 +84,8 @@ mod native {
         no_wind: bool,
         no_water: bool,
         no_lod: bool,
+        no_static_lod: bool,
+        no_static_build: bool,
         no_impostors: bool,
         no_occlusion: bool,
         simple_fog: bool,
@@ -111,6 +113,8 @@ mod native {
             engine.set_wind(!self.no_wind);
             engine.set_water(!self.no_water);
             engine.set_vegetation_lod(!self.no_lod);
+            engine.set_static_lod(!self.no_lod && !self.no_static_lod);
+            engine.set_static_build(!self.no_static_build);
             engine.set_tree_impostors(!self.no_impostors);
             engine.set_occlusion(!self.no_occlusion);
             engine.set_sky_time(self.sky_time);
@@ -145,6 +149,8 @@ mod native {
                 Some("--no-wind") => options.no_wind = true,
                 Some("--no-water") => options.no_water = true,
                 Some("--no-lod") => options.no_lod = true,
+                Some("--no-static-lod") => options.no_static_lod = true,
+                Some("--no-static-build") => options.no_static_build = true,
                 Some("--no-impostors") => options.no_impostors = true,
                 Some("--no-occlusion") => options.no_occlusion = true,
                 Some("--simple-fog") => options.simple_fog = true,
@@ -304,8 +310,9 @@ mod native {
                                 live.update_title(None);
                             }
                             KeyCode::KeyL if down && !event.repeat => {
-                                live.engine
-                                    .set_vegetation_lod(!live.engine.vegetation_lod());
+                                let enabled = !live.engine.vegetation_lod();
+                                live.engine.set_vegetation_lod(enabled);
+                                live.engine.set_static_lod(enabled);
                                 live.update_title(None);
                             }
                             KeyCode::KeyI if down && !event.repeat => {
@@ -795,6 +802,7 @@ mod native {
             let mut occlusion = [0u64; 2];
             let mut plant_work = [0u64; 4];
             let mut terrain_work = [0u64; 3];
+            let mut static_work = [0u64; 15];
             for (i, ms) in samples.iter_mut().enumerate() {
                 let start = Instant::now();
                 let mut packet = script.frame(DT, (WARMUP + i) as f32 * DT, input)?;
@@ -825,6 +833,9 @@ mod native {
                 {
                     *drawn += n;
                     *full += original;
+                }
+                for (total, count) in static_work.iter_mut().zip(engine.static_lod_work()) {
+                    *total += count;
                 }
                 for (total, count) in plant_work.iter_mut().zip(engine.plant_work()) {
                     *total += count;
@@ -910,6 +921,16 @@ mod native {
                 println!(
                     "Terrain · {SAMPLES}-frame totals · {triangles} triangles · {before} before culling · {draws} draws"
                 );
+            }
+            if static_work != [0; 15] {
+                for (pass, [drawn, full, draws, instances, reduced]) in ["camera", "sun", "mirror"]
+                    .into_iter()
+                    .zip(static_work.as_chunks::<5>().0)
+                {
+                    println!(
+                        "Static LOD · {pass} · {drawn} triangles · {full} full · {draws} draws · {instances} instances · {reduced} reduced"
+                    );
+                }
             }
             for (pass, (drawn, full)) in ["camera", "sun"].into_iter().zip(plants) {
                 if full > 0 {

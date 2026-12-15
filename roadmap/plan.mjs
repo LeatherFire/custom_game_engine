@@ -103,11 +103,11 @@ export const groups = [
     done('A02', 'Arazi, bitki ve su birleşimi', 'Dağ Vadisi’nde 444 çamın tüm taban örnekleri zemine oturdu. 2.106 model parçasında ve 1.380 çakılda temas doğrulandı. Orman Nehri’nde 80 sabit taş yatağa değiyor. 74 Metal ve WebGPU kare çifti kaydedildi. M3 Pro 1080p vadi turunda ek ayrıntılarla Metal süresi 1,30 ms, WebGPU süresi 0,52 ms arttı.', 'roadmap/TERRAIN.md output/contact/README.md output/contact/bank.mp4 output/contact/bank.png output/contact/ground.tsv output/contact/river.txt output/contact/gravel.txt output/contact/valley-metrics.tsv output/contact/river-metrics.tsv output/contact/summary.tsv output/contact/load.tsv output/contact/depth.txt game/valley-contact.ts game/valley.ts scripts/check-valley-contact.mjs scripts/check-river-contact.mjs scripts/footprint.mjs scripts/gravel.mjs scripts/shrub.mjs', ['A01','W03']),
   ] },
   { id: 'WORLD', scope: 'future', title: 'Büyük sahne ve açık dünya', items: [
+    done('B01', 'Genel sahne LOD’u', 'B onaylandı. Vadi taşları ve otomobilde yakın ve dönüş derinliği eşleşti. 16 uzak görünümde en büyük siluet farkı bir piksel. Beş ayrıntı düzeyinde 340 taşın teması korundu. M3 Pro 1080p turunda kameraya %3,12 daha az taş üçgeni gönderildi. Çizim çağrıları arttı. Metal ve WebGPU sürelerinde güvenilir hız kazancı görülmedi.', 'roadmap/WORLD.md output/static-lod/README.md output/static-lod/valley-lod.png output/static-lod/valley-full.png output/static-lod/car-lod.png output/static-lod/car-full.png output/static-lod/shore-webgpu.png output/static-lod/car-near-webgpu.png output/static-lod/summary.tsv output/static-lod/levels.txt output/static-lod/static.tsv output/static-lod/load.tsv output/static-lod/web-load.tsv output/static-lod/depth.txt output/static-lod/edges.tsv output/static-lod/contact.tsv output/static-lod/car-summary.tsv output/static-lod/valley-summary.tsv src/lod/rigid.rs src/lod.rs src/renderer/shadow_test.rs scripts/check-static.mjs scripts/check-static-contact.mjs scripts/valley-bench.mjs', ['A02']),
     {
-      ...next('B01', 'Genel sahne LOD’u', 'Bitki dışındaki sabit modeller için elle hazırlanan ayrıntı seviyelerini, mevcut sadeleştiriciyi genişletmeyi ve parça bazlı LOD’u roadmap/WORLD.md üzerinden karşılaştır. B önerisini sun ve kullanıcının kararını bekle.', ['A02'], 'decision'),
+      ...next('B02', 'Bölgesel yükleme ve boşaltma', 'Sabit yakın alanı, uzak manzarayı koruyarak önden yüklemeyi ve çok katmanlı dünya akışını roadmap/WORLD.md üzerinden karşılaştır. B önerisini sun ve kullanıcının kararını bekle.', ['B01'], 'decision'),
       files: ['roadmap/WORLD.md'],
     },
-    idea('B02', 'Bölgesel yükleme ve boşaltma', 'Uzun kamera rotasında sahne parçalarını önceden yükle. Bellek ve en uzun kare sürelerini kaydet.', ['B01']),
     idea('B03', 'Uzak koordinatlarda kararlılık', 'Kamera başlangıçtan uzaklaştığında nesne, arazi ve gölge hassasiyetini ölç.', ['B02']),
   ] },
   { id: 'PHYS', scope: 'future', title: 'Fizik', items: [
@@ -134,4 +134,4 @@ export const goals = [
   { title: 'Bir glTF modeli aynı kalite hattında', needs: ['M01','M02','M03'], note: 'Değiştirilmemiş fener örneği. Statik glTF alt kümesi sınandı.' },
   { title: 'M1 MacBook’ta 1080p ve 60 FPS', needs: ['D06','D07'], note: 'M3 Pro ölçümü ayrı tutulur. Yoğun ormanda M1 için 60 FPS sözü vermek erken.' },
 ]
-export const priority = ['B01']
+export const priority = ['B02']

@@ -145,6 +145,8 @@ pub struct Renderer {
     pub tree_impostors: bool,
     pub impostor_counts: [u32; 2],
     pub vegetation_lod: bool,
+    pub static_lod: bool,
+    pub static_lod_work: [u64; 15],
     pub vegetation_triangles: [(u64, u64); 2],
     previous_weather: f64,
     windy_cascades: [bool; 3],
@@ -570,6 +572,8 @@ impl Renderer {
             tree_impostors: true,
             impostor_counts: [0; 2],
             vegetation_lod: true,
+            static_lod: true,
+            static_lod_work: [0; 15],
             vegetation_triangles: [(0, 0); 2],
             previous_weather: 0.,
             windy_cascades: [false; 3],
@@ -912,6 +916,20 @@ impl Renderer {
                         }
                     }
                     o.lod = crate::lod::select(plant, density, o.id, if reset { 0 } else { o.lod });
+                } else if self.static_lod
+                    && o.previous == o.transform
+                    && let Some(extent) = meshes.first().and_then(|m| m.rigid_extent)
+                {
+                    let depth = (clip * o.transform).row(3);
+                    let density = meshes
+                        .iter()
+                        .map(|m| crate::lod::camera_density(depth, m.min, m.max, focal))
+                        .fold(0., f32::max);
+                    o.lod = crate::lod::rigid::select(
+                        extent,
+                        density * crate::lod::scale(o.transform),
+                        if reset { 0 } else { o.lod },
+                    );
                 } else {
                     o.lod = 0;
                 }
@@ -1100,6 +1118,7 @@ impl Renderer {
             for group in objects.chunk_by(|a, b| {
                 std::ptr::eq(a.0, b.0)
                     && (!grouped
+                        || a.0.plant.is_none()
                         || a.0.lod.is_none()
                         || (i != 0 && i != LAKE)
                         || (a.1.tint == b.1.tint
@@ -1267,7 +1286,9 @@ impl Renderer {
                     // Never feed eye-dependent choices into cached lighting.
                     // The outer maps have a fixed texel footprint in world space.
                     let level = match (i, mesh.plant) {
-                        (0 | LAKE, _) => level,
+                        // Static mirror spans refer to the original indices.
+                        // Keep the full silhouette in mirrors and shadow caches.
+                        (0, _) | (LAKE, Some(_)) => level,
                         (2 | 3, Some(plant)) if self.vegetation_lod && mesh.lod.is_some() => {
                             let density = crate::lod::scale(item.model) * MAP_SIZE as f32
                                 / (2. * SUN_RADII[i - 1]);
@@ -1335,7 +1356,7 @@ impl Renderer {
                     {
                         // Only the shortened spans need the extra sort.
                         sun_trees.push((range, item));
-                    } else if lod_range.is_some() {
+                    } else if lod_range.is_some() && mesh.plant.is_some() {
                         reduced[level - 1].push((item, range));
                     } else {
                         if range != indices {
@@ -1367,7 +1388,7 @@ impl Renderer {
                     }
                     sun_trees.clear();
                 }
-                if grouped && mesh.lod.is_some() {
+                if grouped && mesh.plant.is_some() && mesh.lod.is_some() {
                     for bucket in &mut reduced {
                         for run in bucket.chunk_by(|a, b| a.1 == b.1) {
                             let start = instances.len() as u32;
@@ -1398,6 +1419,32 @@ impl Renderer {
                     self.lake_work[1] += count;
                 }
                 self.lake_work[5] += n;
+            }
+        }
+        // Count after batching. Mirror culling can trim the original
+        // range even in reference mode, so compare like-for-like spans.
+        self.static_lod_work.fill(0);
+        for (view, base) in [(0, 0), (1, 5), (2, 5), (3, 5), (LAKE, 10)] {
+            for b in &lists[view] {
+                if b.mesh.plant.is_some() || b.mesh.lod.is_none() {
+                    continue;
+                }
+                let n = b.instances.len() as u64;
+                let drawn = (b.indices.len() / 3) as u64 * n;
+                let original = if view == 0 {
+                    u64::from(b.mesh.count / 3) * n
+                } else {
+                    drawn
+                };
+                for (total, value) in self.static_lod_work[base..base + 5].iter_mut().zip([
+                    drawn,
+                    original,
+                    1,
+                    n,
+                    if drawn < original { n } else { 0 },
+                ]) {
+                    *total += value;
+                }
             }
         }
         self.vegetation_triangles = [(0, 0); 2];

@@ -27,4 +27,4 @@
 2. Kıyıdaki çakıl, çalı, ot ve eğreltileri suya göre yükseklik ve eğime göre dağıttık. [Nehir](../output/contact/river.txt) yatağındaki 80 sabit taşın tamamında temas bulundu. Akış verisini yeniden üretip karşılaştırdık, mevcut dosya aynen kaldı.
 3. Metal ve WebGPU’da toplam 74 kare çifti kaydedildi. [Vadi ölçümünde](../output/contact/summary.tsv) aynı rotanın ortalama kare süresi ek ayrıntılarla Metal’de 1,30 ms ve WebGPU’da 0,52 ms arttı.
 
-Yerleşimi mevcut yükseklik örnekleyicisi ve GLB’lerden çıkardığımız küçük taban tablolarıyla genişlettik. Bu statik sahne için çalışma anında fizik motoru çalıştırmaya gerek kalmadı. Oyun API’si ve su tekniği değişmedi. Sırada [B01 kararı](WORLD.md) var.
+Yerleşimi mevcut yükseklik örnekleyicisi ve GLB’lerden çıkardığımız küçük taban tablolarıyla genişlettik. Bu statik sahne için çalışma anında fizik motoru çalıştırmaya gerek kalmadı. Oyun API’si ve su tekniği değişmedi. [B01](WORLD.md) ile aynı taşların uzak ayrıntı seviyeleri de sınandı.

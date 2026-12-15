@@ -1,0 +1,4 @@
+Luma | Metal | Apple M3 Pro | 1920×1080
+Luma | Metal | Apple M3 Pro | 1920×1080
+4 × 1080p · Üç güneş kademesi ve 4878720 yansıma derinlik örneği aynı
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 126 filtered out; finished in 2.97s
