@@ -80,13 +80,56 @@ enum Origin {
     Running(Clock),
     // Only on interruption. One bounded local pose and velocity per skeleton,
     // never a stack of previously interrupted blends.
-    Interrupted(Vec<Vec<Motion>>),
+    Interrupted {
+        poses: Vec<Vec<Motion>>,
+        audio: Vec<(Clock, f32)>,
+    },
+}
+
+impl Origin {
+    fn channel(&self, name: &str) -> Option<(&Clock, f32)> {
+        match self {
+            Self::Running(c) => (c.name.as_deref() == Some(name)).then_some((c, 1.)),
+            Self::Interrupted { audio, .. } => audio
+                .iter()
+                .find(|(c, _)| c.name.as_deref() == Some(name))
+                .map(|(c, w)| (c, *w)),
+        }
+    }
 }
 
 struct Fade {
     origin: Origin,
     elapsed: f64,
     duration: f64,
+}
+
+impl Fade {
+    fn weight(&self, offset: f64) -> f32 {
+        let u = ((self.elapsed + offset) / self.duration).min(1.);
+        // Smoothstep retains both clips' endpoint velocities.
+        (u * u * (3. - 2. * u)) as f32
+    }
+
+    // Flatten the old mix before switching direction. Store at most one
+    // clock per distinct clip in the asset, independent of interruption count.
+    fn snapshot_audio(&self, current: &Clock) -> Vec<(Clock, f32)> {
+        let mut channels = match &self.origin {
+            Origin::Running(c) => vec![(c.clone(), 1.)],
+            Origin::Interrupted { audio, .. } => audio.clone(),
+        };
+        let weight = self.weight(0.);
+        for (_, w) in &mut channels {
+            *w *= 1. - weight;
+        }
+        if let Some((_, w)) = channels.iter_mut().find(|(c, _)| c.name == current.name) {
+            *w += weight;
+        } else {
+            channels.push((current.clone(), weight));
+        }
+        channels.retain(|(c, w)| c.name.is_some() && *w > 0.);
+        channels
+    }
 }
 
 #[derive(Clone, Copy, Default)]
@@ -187,8 +230,8 @@ impl Playback {
             None
         } else if let Some(fade) = &self.fade {
             // Reversing a fade resumes the still-moving outgoing clip.
-            if let Origin::Running(previous) = &fade.origin
-                && previous.name == target.name
+            if let Some(name) = target.name.as_deref()
+                && let Some((previous, _)) = fade.origin.channel(name)
             {
                 target.seconds = previous.seconds;
             }
@@ -204,7 +247,10 @@ impl Playback {
                         .collect(),
                 );
             }
-            Some(Origin::Interrupted(snapshots))
+            Some(Origin::Interrupted {
+                poses: snapshots,
+                audio: fade.snapshot_audio(&self.current),
+            })
         } else {
             Some(Origin::Running(self.current.clone()))
         };
@@ -226,17 +272,40 @@ impl Playback {
         )
     }
 
+    /// Read the phase for the current pose. A sound bound to a clip follows
+    /// the animation clock, including wrap, pause and the non-looping end.
+    pub(crate) fn audio(&self, name: &str) -> Option<(f64, f64, f32)> {
+        if self.invalid {
+            return None;
+        }
+        let source = self.fade.as_ref().and_then(|f| f.origin.channel(name));
+        let target_weight = self.fade.as_ref().map_or(1., |f| f.weight(0.));
+        let source_weight = source.map_or(0., |(_, w)| w * (1. - target_weight));
+        let (clock, weight) = if self.current.name.as_deref() == Some(name) {
+            (&self.current, source_weight + target_weight)
+        } else {
+            (source?.0, source_weight)
+        };
+        if clock.duration == 0. {
+            return None;
+        }
+        let time = clock.position(0.);
+        let speed = if !clock.repeat && time >= clock.duration {
+            0.
+        } else {
+            clock.speed
+        };
+        Some((time, speed, weight))
+    }
+
     pub fn pose(&self, index: usize, offset: f64) -> Pose<'_> {
         let target = self.current.frame(offset);
         let mix = self.fade.as_ref().map(|f| {
             let t = f.elapsed + offset;
-            let u = (t / f.duration).min(1.);
-            // Smoothstep has zero weight derivative at both ends, while
-            // moving source and destination clips retain their velocities.
-            let weight = (u * u * (3. - 2. * u)) as f32;
+            let weight = f.weight(offset);
             let source = match &f.origin {
                 Origin::Running(c) => FromPose::Running(c.frame(offset)),
-                Origin::Interrupted(poses) => {
+                Origin::Interrupted { poses, .. } => {
                     let limit = (0.5 * f.duration).min(0.1);
                     let x = t.min(limit);
                     let drift = (x * (1. - 0.5 * x / limit) / PROBE) as f32;
@@ -258,8 +327,15 @@ impl Playback {
             f.elapsed += dt;
             if f.elapsed >= f.duration {
                 self.fade = None;
-            } else if let Origin::Running(c) = &mut f.origin {
-                c.seconds = c.position(dt);
+            } else {
+                match &mut f.origin {
+                    Origin::Running(c) => c.seconds = c.position(dt),
+                    Origin::Interrupted { audio, .. } => {
+                        for (c, _) in audio {
+                            c.seconds = c.position(dt);
+                        }
+                    }
+                }
             }
         }
     }

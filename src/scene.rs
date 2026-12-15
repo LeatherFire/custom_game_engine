@@ -15,6 +15,33 @@ pub enum Shape {
 
 pub(crate) use crate::skin::Playback;
 
+/// Sound identity is scoped to the scene generation, independent of model IDs.
+#[derive(Debug)]
+pub(crate) struct Sound {
+    pub id: u32,
+    pub follow: Option<Entity>,
+    pub path: String,
+    pub clip: Option<String>,
+    pub looping: bool,
+    /// Seconds, speed and weight at the rendered pose, before clocks advance.
+    pub sample: Option<(f64, f64, f32)>,
+}
+
+fn valid_sound_path(path: &str) -> bool {
+    path.starts_with("assets/")
+        && !path.contains(['\\', ':', '%', '?', '#'])
+        && !path.chars().any(char::is_control)
+        && path.split('/').all(|part| {
+            !matches!(part, "" | "." | "..")
+                && part.trim_matches(|c: char| c.is_whitespace() || c == '\u{feff}') == part
+        })
+        && path
+            .rsplit('/')
+            .next()
+            .and_then(|name| name.rsplit_once('.'))
+            .is_some_and(|(stem, ext)| !stem.is_empty() && ext.eq_ignore_ascii_case("wav"))
+}
+
 pub struct Object {
     /// Stable batch tie-breaker, independent of ECS storage and camera distance.
     pub id: u32,
@@ -71,6 +98,9 @@ impl Camera {
 pub struct Scene {
     pub world: World,
     ids: HashMap<u32, Entity>,
+    pub(crate) sounds: Vec<Sound>,
+    pub(crate) audio_generation: u64,
+    last_sound_id: u32,
     pub(crate) physics: Option<Box<Physics>>,
     pub camera: Camera,
     pub origin: DVec3,
@@ -93,6 +123,9 @@ impl Default for Scene {
         Self {
             world: World::new(),
             ids: HashMap::new(),
+            sounds: Vec::new(),
+            audio_generation: 0,
+            last_sound_id: 0,
             physics: None,
             camera: Camera::default(),
             origin: DVec3::ZERO,
@@ -202,6 +235,7 @@ impl Scene {
     }
 
     fn despawn(&mut self, entity: Entity) {
+        self.sounds.retain(|s| s.follow != Some(entity));
         if let Some(physics) = &mut self.physics {
             physics.remove(entity);
             if physics.is_empty() {
@@ -209,6 +243,73 @@ impl Scene {
             }
         }
         let _ = self.world.despawn(entity);
+    }
+
+    fn add_sound<'a>(&mut self, c: &[f32], packet: &'a [f32]) -> Result<&'a [f32], String> {
+        // Counts are in UTF-8 bytes. The shared f32 packet can carry all
+        // integers in this range exactly. Sound commands have no residuals.
+        if c[0] != 11.
+            || !matches!(c[2], 0. | 1.)
+            || [c[1], c[3], c[15]]
+                .iter()
+                .any(|v| !(0.0..=16_777_215.).contains(v) || v.fract() != 0.)
+            || c[3] >= c[15]
+            || c[4..15].iter().any(|&v| v != 0.)
+        {
+            return Err("Invalid sound command".into());
+        }
+        let (payload, rest) = packet
+            .split_at_checked(c[15] as usize)
+            .ok_or("Truncated sound command")?;
+        if payload
+            .iter()
+            .any(|v| !(0.0..=255.).contains(v) || v.fract() != 0.)
+        {
+            return Err("Invalid sound payload bytes".into());
+        }
+        let (path, clip) = payload.split_at(payload.len() - c[3] as usize);
+        let text = |bytes: &[f32]| {
+            String::from_utf8(bytes.iter().map(|&v| v as u8).collect())
+                .map_err(|_| "Invalid UTF-8 in sound command")
+        };
+        let path = text(path)?;
+        if !valid_sound_path(&path) {
+            return Err("Expected a WAV file under assets/".into());
+        }
+        let follow = match c[1] as u32 {
+            0 => None,
+            id => Some(*self.ids.get(&id).ok_or("Missing sound target")?),
+        };
+        let looping = c[2] == 1.;
+        let clip = if clip.is_empty() {
+            None
+        } else {
+            let clip = text(clip)?;
+            let entity = follow.ok_or("Clip sound requires a model")?;
+            if looping
+                || clip.trim().is_empty()
+                || !matches!(
+                    self.world.get::<&Object>(entity).unwrap().shape,
+                    Shape::Model(_) | Shape::Lantern
+                )
+            {
+                return Err("Expected a non-looping clip sound on a model".into());
+            }
+            Some(clip)
+        };
+        self.last_sound_id = self
+            .last_sound_id
+            .checked_add(1)
+            .ok_or("Sound ID space exhausted")?;
+        self.sounds.push(Sound {
+            id: self.last_sound_id,
+            follow,
+            path,
+            clip,
+            looping,
+            sample: None,
+        });
+        Ok(rest)
     }
 
     fn set_camera(&mut self, camera: Camera) {
@@ -262,7 +363,12 @@ impl Scene {
                 Mat4::from_scale_rotation_translation(size, Quat::from_rotation_y(c[8]), pos);
             match op {
                 0 => {
-                    *self = Self::default();
+                    // Only a new game packet resets audio. Camera cuts,
+                    // asset uploads and resizes can reset visual history.
+                    *self = Self {
+                        audio_generation: self.audio_generation.wrapping_add(1),
+                        ..Self::default()
+                    };
                     pose = None;
                 }
                 1 | 2 | 3 | 5 => {
@@ -381,6 +487,7 @@ impl Scene {
                             .request(clip, c[2]);
                     }
                 }
+                11 => packet = self.add_sound(c, packet)?,
                 _ => return Err(format!("Unknown TS opcode {op}")),
             }
         }
@@ -612,6 +719,149 @@ mod tests {
         let mut packet = animation(id, clip, [fade, 0., 0.]);
         packet[0] = 10.;
         packet
+    }
+
+    fn sound(follow: f32, path: &str, clip: &str, looping: bool) -> Vec<f32> {
+        let mut packet = vec![0.; 16];
+        packet[..4].copy_from_slice(&[11., follow, f32::from(looping), clip.len() as f32]);
+        packet[15] = (path.len() + clip.len()) as f32;
+        packet.extend(path.bytes().chain(clip.bytes()).map(f32::from));
+        packet
+    }
+
+    #[test]
+    fn sound_packet_keeps_utf8_and_follows_the_entity_across_origin_changes() {
+        let mut scene = Scene::default();
+        let path = "assets/audio/Kanat vuruşu.WAV";
+        let clip = "Süzülüş 🪶";
+        let far = DVec3::new(60_000.000_5, 1.25, -80_000.000_5);
+        let packet = [
+            model(1.),
+            sound(1., path, clip, false),
+            wide(7, far, DVec3::ZERO),
+            sound(0., "assets/wind.wav", "", true),
+            wide(6, far + DVec3::Z * 4., far),
+        ]
+        .concat();
+        scene.apply(&packet).unwrap();
+        assert_eq!(scene.sounds.len(), 2);
+        let wing = &scene.sounds[0];
+        assert_eq!((wing.id, wing.follow), (1, Some(scene.ids[&1])));
+        assert_eq!(wing.path, path);
+        assert_eq!(wing.clip.as_deref(), Some(clip));
+        assert!(!wing.looping && wing.sample.is_none());
+        let wind = &scene.sounds[1];
+        assert!(wind.looping && wind.follow.is_none() && wind.clip.is_none());
+        let generation = scene.audio_generation;
+        scene.reset = true;
+        scene.apply(&wide(6, far + DVec3::X * 80., far)).unwrap();
+        assert_eq!(scene.audio_generation, generation);
+        let object = scene
+            .world
+            .get::<&Object>(scene.sounds[0].follow.unwrap())
+            .unwrap();
+        assert!(object.position.distance(far) < 1e-8);
+    }
+
+    #[test]
+    fn sound_ids_survive_deletions_but_reload_starts_a_new_generation() {
+        let mut scene = Scene::default();
+        let ambient = sound(0., "assets/wind.wav", "", true);
+        let attached = sound(1., "assets/bell.wav", "", false);
+        scene
+            .apply(
+                &[
+                    wide(1, DVec3::ZERO, DVec3::ZERO),
+                    ambient.clone(),
+                    attached.clone(),
+                ]
+                .concat(),
+            )
+            .unwrap();
+        let mut remove = [0.; 16];
+        remove[..2].copy_from_slice(&[8., 1.]);
+        scene.apply(&remove).unwrap();
+        assert_eq!(scene.sounds.len(), 1);
+        assert_eq!(scene.sounds[0].id, 1);
+        scene.apply(&[model(1.), attached].concat()).unwrap();
+        assert_eq!(scene.sounds[1].id, 3);
+        scene.apply(&model(1.)).unwrap();
+        assert_eq!(scene.sounds.len(), 1);
+        let generation = scene.audio_generation;
+        scene.apply(&[vec![0.; 16], ambient].concat()).unwrap();
+        assert_ne!(scene.audio_generation, generation);
+        assert_eq!(scene.sounds.len(), 1);
+        assert_eq!(scene.sounds[0].id, 1);
+        let generation = scene.audio_generation;
+        scene.apply(&[0.; 16]).unwrap();
+        assert!(scene.sounds.is_empty());
+        assert_ne!(scene.audio_generation, generation);
+    }
+
+    #[test]
+    fn sound_rejects_escaped_paths_and_invalid_clip_targets() {
+        let mut scene = Scene::default();
+        for path in [
+            "x.wav",
+            "/assets/x.wav",
+            "assets//x.wav",
+            "assets/./x.wav",
+            "assets/../x.wav",
+            "assets/dir\\x.wav",
+            "assets/%2e%2e/x.wav",
+            "assets/a?x.wav",
+            "assets/a#x.wav",
+            "assets/a:b.wav",
+            "assets/ a/x.wav",
+            "assets/a /x.wav",
+            "assets/x\0.wav",
+            "assets/.wav",
+            "assets/x.mp3",
+        ] {
+            assert!(scene.apply(&sound(0., path, "", false)).is_err(), "{path}");
+        }
+        let path = "assets/audio/x.wav";
+        assert!(scene.apply(&sound(1., path, "", true)).is_err());
+        assert!(scene.apply(&sound(0., path, "Fly", false)).is_err());
+        scene.apply(&wide(1, DVec3::ZERO, DVec3::ZERO)).unwrap();
+        assert!(scene.apply(&sound(1., path, "Fly", false)).is_err());
+        scene.apply(&model(1.)).unwrap();
+        assert!(scene.apply(&sound(1., path, "Fly", true)).is_err());
+        assert!(scene.apply(&sound(1., path, "  ", false)).is_err());
+        assert!(scene.sounds.is_empty());
+    }
+
+    #[test]
+    fn sound_rejects_malformed_headers_and_split_utf8_before_allocating_an_id() {
+        let mut scene = Scene::default();
+        scene.apply(&model(1.)).unwrap();
+        let valid = sound(1., "assets/x.wav", "İ", false);
+        for (slot, value) in [
+            (0, 27.),
+            (0, 11.5),
+            (1, -1.),
+            (1, 1.5),
+            (2, 2.),
+            (3, 0.5),
+            (3, 1.),
+            (3, valid[15]),
+            (4, 1.),
+            (14, 1.),
+            (15, 1.5),
+            (15, valid[15] + 1.),
+            (16, -1.),
+            (16, 97.5),
+            (16, f32::NAN),
+            (16, 256.),
+            (valid.len() - 1, 255.),
+        ] {
+            let mut bad = valid.clone();
+            bad[slot] = value;
+            assert!(scene.apply(&bad).is_err(), "slot {slot}, value {value}");
+        }
+        assert!(scene.sounds.is_empty());
+        scene.apply(&valid).unwrap();
+        assert_eq!(scene.sounds[0].id, 1);
     }
 
     #[test]

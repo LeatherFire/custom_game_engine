@@ -526,6 +526,88 @@ test('invalid play requests leave the packet and the previous target intact', ()
   assert.deepEqual([...commands(tick(0))].map(({ op }) => op), [10])
 })
 
+test('sound commands share the packet and separate path and clip by UTF-8 byte count', () => {
+  const path = 'assets/gölet/rüzgâr 1.wav', clip = 'Süzülüş 🪶'.repeat(48)
+  let bird, box
+  const tick = createScene(scene => {
+    bird = scene.model(undefined, { position: [100000.0005, 2, 3] })
+    box = scene.box()
+    scene.sound('sazlık.WAV', { loop: true })
+    scene.sound(path, { follow: bird, clip })
+    scene.sound('taş.wav', { follow: box })
+    scene.sound('assets/music/intro.wav')
+    bird.set({ yaw: 1 })
+    scene.sun()
+    scene.onUpdate(({ time }) => {
+      if (time === 1) scene.sound('step.wav', { follow: box, loop: true })
+    })
+  }, '{}')
+  const packet = tick(0)
+  const records = [...commands(packet)]
+  assert.deepEqual(records.map(({ i }) => packet[i]), [0, 21, 1, 11, 11, 11, 11, 4])
+  assert.equal(packet[records[1].i + 8], 1)
+  const sound = (file, id = 0, repeat = 0, name = '') => {
+    const bytes = Buffer.from(file + name)
+    return [11, id, repeat, Buffer.byteLength(name), ...Array(11).fill(0), bytes.length, ...bytes]
+  }
+  assert.deepEqual(Array.from(packet.subarray(records[3].i, records[7].i)), [
+    ...sound('assets/audio/sazlık.WAV', 0, 1),
+    ...sound(path, bird.id, 0, clip),
+    ...sound('assets/audio/taş.wav', box.id),
+    ...sound('assets/music/intro.wav'),
+  ])
+  assert.equal(tick(1/60).length, 0)
+  assert.deepEqual(Array.from(tick(1/60, 1)), sound('assets/audio/step.wav', box.id, 1))
+  bird.set({ position: [100000.001, 2, 3] })
+  bird.play(clip)
+  assert.deepEqual([...commands(tick(1/60, 2))].map(({ op }) => op), [7, 10])
+  assert.equal(tick(1/60, 3).length, 0)
+})
+
+test('invalid sounds cannot target a foreign or removed entity or leave a partial command', () => {
+  let foreign
+  createScene(scene => { foreign = scene.model() }, '{}')
+  const tick = createScene(scene => {
+    const bird = scene.model(), box = scene.box()
+    assert.equal(foreign.id, bird.id)
+    for (const path of [null, 1, '', '.wav', 'bird.mp3', '/a.wav', 'foo/a.wav', 'https://a.wav',
+      'assets/../a.wav', 'assets/./a.wav', 'assets//a.wav', 'assets/.wav', 'assets/ a.wav',
+      'a.wav ', 'a\\b.wav', 'a:b.wav', 'a\0b.wav', 'a\u0085b.wav', '%2e.wav', 'a?b.wav', 'a#b.wav']) {
+      assert.throws(() => scene.sound(path), /path/i)
+    }
+    for (const options of [null, [], true]) assert.throws(() => scene.sound('a.wav', options), /options/)
+    for (const loop of [null, 1, 'true']) assert.throws(() => scene.sound('a.wav', { loop }), /loop/)
+    for (const clip of [null, '', '  ', 0]) assert.throws(() => scene.sound('a.wav', { follow: bird, clip }), /clip/)
+    for (const follow of [undefined, box]) {
+      assert.throws(() => scene.sound('a.wav', { follow, clip: 'Flight' }), /model/i)
+    }
+    for (const loop of [false, true]) {
+      assert.throws(() => scene.sound('a.wav', { follow: bird, clip: 'Flight', loop }), /loop/)
+    }
+    bird.remove()
+    for (const follow of [null, foreign, bird, { ...box }, { id: box.id }]) {
+      assert.throws(() => scene.sound('a.wav', { follow }), /follow/)
+    }
+    assert.equal(scene.sphere().id, 3)
+  }, '{}')
+  assert.deepEqual([...commands(tick(0))].map(({ op }) => op), [0, 5, 1, 8, 2])
+})
+
+test('flight binds two wing tracks and two ambient loops only once on either camera route', async () => {
+  const { bundle, inspect, inspectRoute } = await import('../scripts/check-flight.mjs')
+  const { createScene, flight } = await bundle()
+  for (const distance of [0, 100000]) {
+    for (const paused of [false, true]) {
+      const tick = createScene(scene => flight(scene, distance, paused), '{}')
+      const { assets, birds } = inspect(tick(0), paused)
+      assert.ok([...assets].every(path => path.endsWith('.glb')))
+      inspectRoute(tick(1/60, 1/60), birds, distance, 1)
+      const switchClip = tick(1/60, 2)
+      assert.deepEqual([...commands(switchClip)].map(({ op }) => op), [10, 7, 7, 6])
+    }
+  }
+})
+
 test('update gets input and restores explicit state from a JSON snapshot', () => {
   function setup(scene) {
     const obj = scene.box()

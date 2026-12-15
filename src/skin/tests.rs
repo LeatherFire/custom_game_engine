@@ -354,3 +354,63 @@ fn interrupted_fade_preserves_each_skeleton_and_resumes_the_outgoing_clock() {
         assert_eq!(evaluate(rig, &player, i), expected);
     }
 }
+
+#[test]
+fn audio_uses_the_pose_clock_and_smoothstep_through_two_reversals() {
+    let [rig, _] = transition_rigs();
+    let rigs = std::iter::once(rig.as_ref());
+    let mut p = Playback::new(Some("Move".into()), 1.5, 2., true);
+    assert_eq!(p.audio("Move"), None); // No loaded clip yet.
+    p.prepare(rigs.clone()).unwrap();
+    p.advance(0.5);
+    assert_eq!(p.audio("Move"), Some((0.5, 2., 1.)));
+    p.request("Turn".into(), 0.5);
+    p.prepare(rigs.clone()).unwrap();
+    assert_eq!(p.audio("Turn"), Some((0., 2., 0.)));
+    p.advance(0.125);
+    let pose = p.pose(0, 0.);
+    let weight = pose.mix.unwrap().1;
+    assert_eq!(weight, 0.15625);
+    assert_eq!(p.audio("Move"), Some((0.75, 2., 1. - weight)));
+    assert_eq!(p.audio("Turn"), Some((0.25, 2., weight)));
+
+    for (target, duration) in [("Move", 0.5), ("Turn", 0.25)] {
+        let before = [p.audio("Move"), p.audio("Turn")];
+        p.request(target.into(), duration);
+        p.prepare(rigs.clone()).unwrap();
+        assert_eq!([p.audio("Move"), p.audio("Turn")], before);
+        assert_eq!(p.pose(0, 0.).target.time, p.audio(target).unwrap().0 as f32);
+        p.advance(0.25);
+        if target == "Move" {
+            assert_eq!(p.audio("Move"), Some((1.25, 2., 0.921875)));
+            assert_eq!(p.audio("Turn"), Some((0.75, 2., 0.078125)));
+        }
+    }
+    assert_eq!(p.audio("Turn"), Some((1.25, 2., 1.)));
+    assert_eq!(p.audio("Move"), None);
+    p.request("Move".into(), 0.);
+    p.prepare(rigs).unwrap();
+    assert_eq!(p.audio("Move"), Some((0., 2., 1.)));
+    assert_eq!(p.audio("Turn"), None);
+}
+
+#[test]
+fn audio_stops_at_one_shot_end_and_stays_silent_on_pause_or_rest() {
+    let [rig, _] = transition_rigs();
+    let rigs = std::iter::once(rig.as_ref());
+    let mut p = Playback::new(Some("Move".into()), 1.5, 1., false);
+    p.prepare(rigs.clone()).unwrap();
+    p.advance(0.5);
+    assert_eq!(p.audio("Move"), Some((2., 0., 1.)));
+    p.advance(5.);
+    assert_eq!(p.audio("Move"), Some((2., 0., 1.)));
+    p.invalid = true;
+    assert!(p.audio("Move").is_none());
+    p.reset_to_rest();
+    assert!(p.audio("Move").is_none());
+    let mut paused = Playback::new(Some("Turn".into()), 0.75, 0., true);
+    paused.prepare(rigs).unwrap();
+    paused.advance(4.);
+    assert_eq!(paused.audio("Turn"), Some((0.75, 0., 1.)));
+    assert!(paused.audio("Unknown").is_none());
+}

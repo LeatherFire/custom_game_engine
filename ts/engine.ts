@@ -34,6 +34,11 @@ export interface Model extends Entity {
    * Requesting the current target again leaves its clock and transition alone. */
   play(clip: string, options?: { fade?: number }): void
 }
+export type SoundOptions =
+  /** Play once or repeat. Follow an entity for positional audio, omit it for ambience. */
+  | { follow?: Entity; loop?: boolean; clip?: never }
+  /** Match a model's clip timing, loop and transitions. */
+  | { follow: Model; clip: string; loop?: never }
 export interface Frame {
   /** Elapsed seconds. */
   time: number
@@ -47,6 +52,8 @@ export interface Scene {
   sphere(options?: Surface): Entity
   ground(options?: Surface & { body?: 'fixed' }): Entity
   model(path?: string, options?: Transform & { body?: never; animation?: ModelAnimation }): Model
+  /** WAV asset path. A bare filename resolves under assets/audio/. */
+  sound(path: string, options?: SoundOptions): void
   sun(options?: { direction?: Vec3; intensity?: number }): void
   camera(options: { position: Vec3; target?: Vec3; fov?: number }): void
   onUpdate(update: (frame: Frame) => void): void
@@ -129,6 +136,19 @@ function checkClip(clip: string) {
   }
 }
 
+function soundPath(path: string) {
+  if (typeof path !== 'string' || /[\\%?#:\p{Cc}]/u.test(path)) {
+    throw new TypeError('Invalid sound path')
+  }
+  const file = path.includes('/') ? path : 'assets/audio/' + path
+  const parts = file.split('/')
+  if (parts[0] !== 'assets' || parts.at(-1)!.length <= 4 || !/\.wav$/i.test(file)
+      || parts.some(part => !part || part !== part.trim() || part === '.' || part === '..')) {
+    throw new TypeError('Expected a WAV sound path under assets/ or a bare filename')
+  }
+  return file
+}
+
 function animationCommand(op: number, animation: ModelAnimation) {
   if (op !== 5) throw new TypeError('Only models support animation')
   checkClip(animation?.clip)
@@ -143,6 +163,8 @@ function animationCommand(op: number, animation: ModelAnimation) {
 
 export function createScene(setup: (scene: Scene) => void, saved: string) {
   let nextId = 1
+  // IDs restart on reload. A handle from an old scene cannot follow a new object by accident.
+  const members = new WeakMap<Entity, { id: number; model: boolean }>()
   let data = new Float32Array(stride * 32)
   let used = 0
   let batch = 0
@@ -241,9 +263,11 @@ export function createScene(setup: (scene: Scene) => void, saved: string) {
       },
       remove() {
         if (alive) write(8, id)
+        members.delete(entity)
         alive = false
       },
     }
+    members.set(entity, { id, model: op === 5 })
     if (op !== 5) return entity
     let target = animation?.clip
     let previous = target
@@ -283,6 +307,25 @@ export function createScene(setup: (scene: Scene) => void, saved: string) {
         throw new Error('Model paths must be relative to the project and start with assets/')
       }
       return spawn(5, options, '#ffffff', 1, 1, path === 'assets/sample.glb' ? undefined : path)
+    },
+    sound(path, options = {}) {
+      const file = soundPath(path)
+      if (!options || typeof options !== 'object' || Array.isArray(options)) {
+        throw new TypeError('Expected sound options')
+      }
+      const { follow, loop, clip } = options
+      const member = follow === undefined ? undefined : members.get(follow)
+      if (follow !== undefined && !member) throw new TypeError('Sound must follow a live entity in this scene')
+      if (loop !== undefined && typeof loop !== 'boolean') throw new TypeError('Sound loop must be a boolean')
+      if (clip !== undefined) {
+        checkClip(clip)
+        if (!member?.model) throw new TypeError('Sound with a clip must follow a model')
+        if (loop !== undefined) throw new TypeError('The clip controls sound looping')
+      }
+      const name = clip === undefined ? [] : utf8Bytes(clip)
+      const bytes = utf8Bytes(file).concat(name)
+      if (bytes.length > 0xffffff) throw new RangeError('Sound path and clip exceed the packet byte limit')
+      write(11, member?.id ?? 0, [loop ? 1 : 0, name.length, 0], origin, 0, origin, 0, 0, 0, bytes)
     },
     sun({ direction = [-2.8, 3.3, 3.6] as const, intensity = 1 } = {}) {
       if (!Math.hypot(...direction)) throw new RangeError('sun direction must be nonzero')

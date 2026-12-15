@@ -699,6 +699,9 @@ impl Renderer {
         let phase = scene.phase();
         let mut valley = None;
         self.poses.begin(scene);
+        for sound in &mut scene.sounds {
+            sound.sample = None;
+        }
         for (entity, (o, playback)) in scene
             .world
             .query_mut::<(&Object, Option<&mut crate::scene::Playback>)>()
@@ -715,12 +718,12 @@ impl Renderer {
                 scene.dirty |=
                     match self
                         .poses
-                        .prepare(device, queue, entity, meshes, clip.as_deref_mut(), dt)
+                        .prepare(device, queue, entity, meshes, clip.as_deref_mut())
                     {
                         Ok(changed) => changed,
                         Err(e) if !self.strict_assets && clip.is_some() => {
                             // A misspelled clip must not close the editor or prevent hot reload.
-                            let playback = clip.unwrap();
+                            let playback = clip.as_deref_mut().unwrap();
                             // A bad target has already been discarded. A bad initial clip
                             // can still have a valid play() waiting for the GLB to load.
                             let mut retry = None;
@@ -730,7 +733,7 @@ impl Renderer {
                                 }
                                 retry = self
                                     .poses
-                                    .prepare(device, queue, entity, meshes, Some(playback), dt)
+                                    .prepare(device, queue, entity, meshes, Some(playback))
                                     .ok();
                             }
                             let fallback = if retry.is_some() {
@@ -747,12 +750,15 @@ impl Renderer {
                                 changed
                             } else {
                                 playback.invalid = true;
-                                self.poses
-                                    .prepare(device, queue, entity, meshes, None, dt)?
+                                self.poses.prepare(device, queue, entity, meshes, None)?
                             }
                         }
                         Err(e) => return Err(format!("{:?}: {e}", o.shape)),
                     };
+                if let Some(p) = clip.filter(|p| !p.invalid) {
+                    crate::audio::sample(&mut scene.sounds, entity, p);
+                    p.advance(dt);
+                }
             }
             if let Some(mesh) = assets.meshes.get(&o.shape).and_then(|g| g.first()) {
                 if (mesh.lake.is_some() || mesh.river.is_some() || mesh.sea.is_some())

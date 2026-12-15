@@ -1,0 +1,44 @@
+S01 · 15 Aralık 2026 · Apple M3 Pro · 1920 × 1080
+npm test
+ℹ tests 69
+ℹ pass 69
+ℹ fail 0
+ℹ skipped 0
+
+node scripts/flight-audio.mjs --check
+wings 2 sn -23.50 dBFS RMS -3.43 dBFS tepe 0.656 sn döngü adımı 0.01
+water 9.75 sn -37.00 dBFS RMS -14.75 dBFS tepe 7.820 sn döngü adımı 3.03
+wind 10.25 sn -40.00 dBFS RMS -23.97 dBFS tepe 2.976 sn döngü adımı 1.46
+node scripts/audio-licenses.mjs --check
+46 paket · licenses/audio/THIRD-PARTY.txt
+
+cargo test --locked --release --lib -- --nocapture --test-threads=1
+test audio::trace::tests::clip_weight_and_pause_control_the_real_mix_without_retriggering ... ok
+test audio::trace::tests::late_reply_cannot_replace_the_new_request_for_the_same_path ... ok
+test audio::trace::tests::locked_output_keeps_bindings_but_does_not_queue_old_events ... ok
+test audio::trace::tests::one_shot_finishes_once_and_reload_cannot_duplicate_a_loop ... ok
+test audio::trace::tests::stereo_tracks_the_actual_listener_and_survives_a_rebase ... S01 · 6m left (0.08838836, 0.0) right (0.0, 0.08838836) · 30m right (0.0, 0.024514502) · centre (0.08838836, 0.08838836)
+test audio::trace::tests::wav_rejects_bad_sizes_and_deduplicates_loading ... ok
+test result: ok. 157 passed; 0 failed; 25 ignored; 0 measured; 0 filtered out; finished in 0.70s
+İlk deneme · eşzamanlı aygıt açılışı
+S01 · CoreAudio opened 1.730189209s · four voices advancing after 1.786490834s including setup and WAV load
+cargo test --locked --release --lib -- --ignored --nocapture --test-threads=1
+test audio::trace::tests::coreaudio_advances_the_flight_mix_with_silent_master ... S01 · first update 50.166µs · four voices advancing after 140.424541ms including CoreAudio and WAV load
+test result: ok. 25 passed; 0 failed; 0 ignored; 0 measured; 157 filtered out; finished in 25.12s
+cargo test --locked --release --features editor
+test result: ok. 158 passed; 0 failed; 25 ignored; 0 measured; 0 filtered out; finished in 0.30s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+cargo test --locked --release --features editor panel_keeps -- --ignored --test-threads=1
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.83s
+cargo fmt --all -- --check · OK
+cargo clippy --locked --release --all-targets --all-features -- -D warnings
+    Finished `release` profile [optimized] target(s) in 3.51s
+cargo clippy --locked --release --target wasm32-unknown-unknown --lib --features audio-check,physics-check -- -D warnings
+    Finished `release` profile [optimized] target(s) in 2.01s
+
+npm run editor:app · npm run app · --scene flight --capture
+Luma Editor · codesign --verify --strict · üç WAV, ses lisansları ve oyun paketi eşleşti
+Luma · codesign --verify --strict · üç WAV, ses lisansları ve oyun paketi eşleşti
+Saved 2432×1080 to editor.png
+Saved 1920×1080 to player.png
+PCM ve çözülen AAC · ilk 288000 stereo örnek · sıfır kaydırma ile korelasyon 0.999891 · AAC tepe 0.406782

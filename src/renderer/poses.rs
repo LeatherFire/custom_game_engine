@@ -192,7 +192,6 @@ impl Instance {
         queue: &Queue,
         source: &[Geometry],
         playback: Option<&mut Playback>,
-        dt: f32,
     ) -> Result<bool, String> {
         let mut playback = playback;
         if let Some(p) = &mut playback {
@@ -217,9 +216,6 @@ impl Instance {
                 (m.min, m.max) = s.extent(&self.palettes[part.palette].matrices);
             }
             self.key = Some(key);
-        }
-        if let Some(p) = playback {
-            p.advance(dt);
         }
         Ok(self.changed)
     }
@@ -273,7 +269,6 @@ impl Poses {
         entity: Entity,
         meshes: &[Geometry],
         playback: Option<&mut Playback>,
-        dt: f32,
     ) -> Result<bool, String> {
         if !meshes.iter().any(|m| m.skin.is_some()) {
             return if playback.is_some() {
@@ -300,7 +295,7 @@ impl Poses {
             .instances
             .entry(entity)
             .or_insert_with(|| Instance::new(device, pipeline, meshes));
-        instance.update(queue, meshes, playback, dt)
+        instance.update(queue, meshes, playback)
     }
 
     pub fn meshes(&self, entity: Entity) -> Option<&Vec<Geometry>> {

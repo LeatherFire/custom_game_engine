@@ -283,6 +283,32 @@ async function start() {
 
   // Region I/O is independent of first-scene readiness, weather and TAA.
   engine.set_streaming(params.get('stream') !== 'off')
+  // Open Web Audio only inside an input event. The visual capture path
+  // and CI replay never acquire a speaker or wait for a sound.
+  if (!capture) {
+    function unlock(event) {
+      if (event.repeat || event.metaKey || event.altKey || event.ctrlKey) return
+      engine.enable_audio()
+      removeEventListener('pointerdown', unlock)
+      removeEventListener('keydown', unlock)
+    }
+    addEventListener('pointerdown', unlock)
+    addEventListener('keydown', unlock)
+    document.addEventListener('visibilitychange', () => engine.pause_audio(document.hidden))
+    addEventListener('pagehide', () => engine.pause_audio(true))
+    addEventListener('pageshow', () => engine.pause_audio(document.hidden))
+  }
+  async function sound(path) {
+    const generation = engine.sound_generation()
+    let data
+    try {
+      data = await readAsset(path, AbortSignal.timeout(10000))
+    } catch (error) {
+      console.warn(error)
+      data = new Uint8Array()
+    }
+    engine.provide_sound(generation, path, data)
+  }
   const fetching = new Set()
   async function region(path) {
     // A new visit can ask for a still outstanding page from the previous visit.
@@ -350,6 +376,7 @@ async function start() {
       let path
       while ((path = engine.next_asset())) load(path).catch(fail)
       while ((path = engine.next_region())) region(path).catch(fail)
+      while ((path = engine.next_sound())) sound(path).catch(console.warn)
       if (loading > 0) {
         settledFrames = 0
         status.hidden = false

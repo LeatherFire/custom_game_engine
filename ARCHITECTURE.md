@@ -149,6 +149,18 @@ Modelin içindeki çok büyük yerel köşeler, sınırsız coğrafi mesafeler, 
 - Çizici pozu klip değişim sayacı, örnek zamanı ve geçişte geçen süreyle izler. Saatler ve kesinti pozu sahnede kaldığı için kamera referansı veya GPU kaynakları değişince başa dönmez. Kamera, güneş gölgesi ve su aynı deforme edilmiş köşeleri kullanır.
 - [Göl yüzeyinde](src/shaders/lake.wgsl) piksel ışını ile yatay düzlemi kesiştiriyoruz. Ters Z uzak noktasından yönü homojen koordinatlarda çıkarıyoruz. Neredeyse paralel ışında üçgenin konumu korunur. Bu düzeltme iki platformda büyük su üçgenlerinin kısa dalga fazında ürettiği farkı azalttı. Nehir, deniz ve okyanusun şekli değişmedi.
 
+## S01 · Konuma bağlı ses
+
+[Karar ve seçenekler](roadmap/SOUND.md) · [Örnek oyun](game/flight.ts) · [Sesli kayıt ve ölçümler](output/sound/README.md)
+
+- [Sahne](src/scene.rs) sesleri nesne kimliğinden bağımsız numaralarla saklar. `follow` canlı bir hecs nesnesine bağlanır. Nesne kaldırılınca bağlı sesler de bırakılır. `clip` yalnız modelde kullanılabilir. Bağlantı kurulurken tek komut yeterlidir. Her kare için ses başına JS çağrısı yapılmaz.
+- [Çizici](src/renderer.rs) güncel pozu değerlendirdikten sonra klip saatini ilerletmeden önce [oynatıcıdan](src/skin/playback.rs) fazı, hızı ve klip ağırlığını alır. Kesintide duyulan kliplerin saatleri korunur. Aynı klip yeniden hedeflenirse mümkün olduğunda önceki ritmi sürer. Sesin kayıttaki yeri klip zamanının WAV süresiyle bölümünden kalandır. Kayıt süresi ve vuruş yerleri [klibe göre hazırlanır](assets/audio/README.md).
+- [Ses katmanı](src/audio.rs) dinleyici olarak gerçek kamerayı kullanır. Kaynaktan önce çift hassasiyetli dünya başlangıcını, ardından kameranın yerel konumunu çıkarır. Yön için sağ eksene izdüşümü mesafeye böler. Böleni en az 0,5 m alarak kulak hizasındaki ani yön değişimini yumuşatır. Mesafe kazancı metre cinsinden d için 1/√(1 + (d/6)²) olur. Klip ağırlığıyla çarpılır. Konumsuz ortamlar bu hesabı atlar.
+- Kira hızı, düzeyi ve stereo dengesini 16 ms içinde değiştirir. Sıfır hız veya sıfır katkıda klibe bağlı ses söner. Ses hızı 8 katla sınırlıdır. Küçük zaman kaymalarında hız en fazla yüzde üç düzeltilir. Büyük kopmalarda doğru konuma atlanır. Klibe bağlı olmayan tek seferlik ses bitince sahneden çıkar.
+- Aynı dosyanın çözülen örnekleri paylaşılır. Sahne sıfırlanınca eski sesler söner. Yeni sahnede de kullanılan hazır dosyalar bellekte kalır. Her isteğin sahne numarası kontrol edilir. Önceki yüklemenin geç dönen sonucu yeni isteği değiştiremez. [WAV okuyucusu](src/audio/wav.rs) 8–96 kHz, bir veya iki kanal, en fazla 16 MiB PCM16 alır.
+- Mac’te CPAL aygıtı ilk ses gerektiğinde arka planda açılır. WAV dosyaları da çizim ve ses iş parçacıkları dışında okunur. [Web oyuncusu](web/app.js) çıkışı ilk kullanıcı etkileşiminde açar ve dosyaları eşzamansız getirir. Çıkış kapalıyken tek seferlik olaylar birikmez. Sekme gizlenince, Mac penceresi örtülünce veya M ile örnek model açılınca oyun sesi duraklar. Görüntü yakalamak ses aygıtı gerektirmez.
+- [Ses ölçümünde](src/audio/trace.rs) kullanılan sabit 48 kHz çıkış ve WASM kayıt işlevi `audio-check` seçeneğine aittir. Normal dağıtım bu test arayüzünü içermez. [Lisans dökümü](licenses/audio/THIRD-PARTY.txt) web ve iki Mac paketine eklenir.
+
 ## Native sahne paneli
 
 [Editör](src/editor/mod.rs) yalnız macOS ve `editor` özelliği birlikte seçildiğinde derlenir. [Mac paketleyicisi](scripts/package-macos.mjs) uygulama adı, paket kimliği ve [lisans bildirimlerini](scripts/mac/Editor-Licenses.txt) oyuncudan ayırır. [Panel](src/editor/panel.rs) kendi önizleme JPEG’lerini içerir. Bunlar örnek sahnelerin sabit görüntüleridir. Kısayollar ve düğmeler aynı motor durumunu okur. Girdi panelde başlarsa kameraya gitmez. Kamera komutu sahnedeki son yazılmış pozu geri çağırır ve gerekiyorsa geçmişi sıfırlar. Script, oyun nesneleri ve hava saati korunur.
@@ -421,15 +433,15 @@ Kare başına tek oyun çağrısı yapılır. Girişler zaman, geçen süre, iki
 | Float32 konumu | Anlam |
 |---|---|
 | 0, 1 | İşlem ve oyun kimliği |
-| 2–4 | Konum, güneşe doğru vektör veya 9 işleminde başlangıç saniyesi, hız ve döngü bayrağı. 10 işleminde geçiş süresi ve iki sıfır |
+| 2–4 | Konum, güneşe doğru vektör veya 9 işleminde başlangıç saniyesi, hız ve döngü bayrağı. 10 işleminde geçiş süresi ve iki sıfır. 11 işleminde döngü bayrağı, klip adının bayt sayısı ve sıfır |
 | 5–7 | Boyut veya kamera hedefi |
 | 8 | Y ekseninde dönüş |
 | 9–11 | sRGB renk |
 | 12, 13 | Metalik değer ve pürüzlülük |
 | 14 | Kutu, küre ve zemin oluştururken 0 görsel, 1 sabit, 2 dinamik. Güneşte ışık çarpanı, kamerada dikey görüş açısı |
-| 15 | Model yolu veya klip adının UTF-8 bayt sayısı |
+| 15 | Model yolu veya klip adının UTF-8 bayt sayısı. 11 işleminde ses yolu ile varsa klip adının toplam bayt sayısı |
 
-İşlemler sırasıyla 0 sıfırla, 1 kutu, 2 küre, 3 zemin, 4 güneş, 5 model, 6 kamera, 7 dönüşüm, 8 kaldır, 9 başlangıç klibi ve 10 hedef klip seçimidir. 10 işleminde 2. alan geçiş saniyesi, 3–14 arası sıfırdır. Konum farkı eki yoktur. 9 işlemi modelden hemen sonra aynı kimlikle gelir. Konum farkı eki almaz. 4. alandaki döngü bayrağı 0 veya 1 olur. Klip adı UTF-8 baytlarıyla başlığı izler. Model yolunun her baytı başlıktan ve varsa konum ekinden sonra bir float olarak yazılır. Sonraki başlık hemen ardından başlar. Boş yol yerleşik örnek modeli seçer. Protokol değişirse TS yazıcısını, Rust okuyucusunu ve iki tarafın testlerini birlikte güncelleyin.
+İşlemler sırasıyla 0 sıfırla, 1 kutu, 2 küre, 3 zemin, 4 güneş, 5 model, 6 kamera, 7 dönüşüm, 8 kaldır, 9 başlangıç klibi, 10 hedef klip ve 11 ses kaynağıdır. 11 işleminde kimlik izlenen nesneyi gösterir, sıfır ortam sesidir. 4–14 sıfırdır. Konum eki yoktur. Başlığı UTF-8 ses yolu ve varsa klip adı izler. Klip verildiğinde döngü bayrağı sıfırdır. 10 işleminde 2. alan geçiş saniyesi, 3–14 arası sıfırdır. Konum farkı eki yoktur. 9 işlemi modelden hemen sonra aynı kimlikle gelir. Konum farkı eki almaz. 4. alandaki döngü bayrağı 0 veya 1 olur. Klip adı UTF-8 baytlarıyla başlığı izler. Model yolunun her baytı başlıktan ve varsa konum ekinden sonra bir float olarak yazılır. Sonraki başlık hemen ardından başlar. Boş yol yerleşik örnek modeli seçer. Protokol değişirse TS yazıcısını, Rust okuyucusunu ve iki tarafın testlerini birlikte güncelleyin.
 
 ## Uyarlamalı ekran ışığı
 
@@ -443,4 +455,4 @@ Güncel öncelikler, tamamlanma koşulları ve dış bağımlılıklar [yol hari
 
 Sabit yüzey listesinin ilk oluşturma maliyetini ve sonraki karelerdeki kazancı ayrı ölçün. [1080p orman turlarını](output/quality-check.txt) aynı güç koşullarında, arka plan yükünü kaydederek M3 Pro ve M1 üzerinde tekrarlayın. [Hareket testini](examples/motion_check.rs) eğik çizgiler ve saydam yüzeylerle genişletin. Işığın değişim hızını ve ilk yükleme sırasında kalan duraklamaları değerlendirin.
 
-MVP sonrasında göl, nehir, deniz kıyısı ve açık okyanus ayrı örnek sahnelerde çalışıyor. Avludaki sabit havuz geometrisi bu çalışmayı kapsamıyor. Parçalı arazinin ilk örneği Dağ Vadisi. Yamaç ve kıyı teması A02’de doğrulandı. B01, sabit modeller için otomatik ayrıntı seçimini ekledi. B02, vadide yüzey ayrıntısını bölgeye göre getirir. B03, uzak konumlarda kameraya yakın bir çizim başlangıcı kullanır. R02 ile kutu, küre ve düz zemin fiziği çalışır. N01 ile iskeletli glTF oynatılır. N02 klip geçişleri ve ses ayrı aşamalardır. Ana kütüphane, TS API, mimari, GI, gölge tekniği veya kapsam değişiminden önce seçenekleri ve öneriyi proje sahibiyle değerlendirin.
+MVP sonrasında göl, nehir, deniz kıyısı ve açık okyanus ayrı örnek sahnelerde çalışıyor. Avludaki sabit havuz geometrisi bu çalışmayı kapsamıyor. Parçalı arazinin ilk örneği Dağ Vadisi. Yamaç ve kıyı teması A02’de doğrulandı. B01, sabit modeller için otomatik ayrıntı seçimini ekledi. B02, vadide yüzey ayrıntısını bölgeye göre getirir. B03, uzak konumlarda kameraya yakın bir çizim başlangıcı kullanır. R02 ile kutu, küre ve düz zemin fiziği çalışır. N01 ile iskeletli glTF oynatılır. N02 klip geçişlerini ve S01 kliplere bağlı konumsal sesi ekledi. S02 için [yaşam döngüsü seçenekleri](roadmap/SOUND.md) görüşülecek. Ana kütüphane, TS API, mimari, GI, gölge tekniği veya kapsam değişiminden önce seçenekleri ve öneriyi proje sahibiyle değerlendirin.

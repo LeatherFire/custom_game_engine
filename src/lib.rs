@@ -1,5 +1,8 @@
 //! Luma — one raster renderer for Metal and WebGPU.
 mod assets;
+mod audio;
+#[cfg(feature = "audio-check")]
+pub use audio::sound_trace;
 mod clouds;
 mod environment;
 mod fog;
@@ -39,6 +42,7 @@ pub struct Engine {
     renderer: Renderer,
     environment: environment::Environment,
     assets: assets::Assets,
+    audio: audio::Output,
     game: Scene,
     sample: Scene,
     show_sample: bool,
@@ -108,6 +112,7 @@ impl Engine {
             renderer,
             environment,
             assets: Default::default(),
+            audio: Default::default(),
             game: Scene::default(),
             sample: Scene::sample(),
             show_sample: false,
@@ -475,6 +480,22 @@ impl Engine {
             self.game.reset_camera();
         }
     }
+    /// Interactive hosts opt in. Offscreen rendering never opens a device.
+    pub fn enable_audio(&mut self) {
+        self.audio.enable();
+    }
+    pub fn pause_audio(&mut self, paused: bool) {
+        self.audio.pause(paused);
+    }
+    #[cfg(all(target_os = "macos", feature = "audio-check"))]
+    pub fn enable_audio_check(&mut self) {
+        self.audio.silent_master = true;
+        self.enable_audio();
+    }
+    #[cfg(all(target_os = "macos", feature = "audio-check"))]
+    pub fn playing_sources(&self) -> usize {
+        self.audio.playing_sources()
+    }
     pub fn set_model(&mut self, show: bool) {
         self.show_sample = show;
         self.game.reset = true;
@@ -503,6 +524,8 @@ impl Engine {
             scene,
             &mut self.assets,
             dt,
-        )
+        )?;
+        self.audio.update(&mut self.game, self.show_sample);
+        Ok(())
     }
 }

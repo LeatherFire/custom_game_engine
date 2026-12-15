@@ -298,6 +298,7 @@ mod native {
                 WindowEvent::Resized(size) => live.resize(size),
                 WindowEvent::Occluded(hidden) => {
                     live.hidden = hidden;
+                    live.engine.pause_audio(hidden);
                     if !hidden {
                         live.window.request_redraw()
                     }
@@ -486,6 +487,7 @@ mod native {
             #[cfg(feature = "editor")]
             engine.configure_editor(&surface, size.width, size.height, view_width);
             options.apply(&mut engine);
+            engine.enable_audio();
             if options.profile {
                 options.start_profile(&mut engine);
             }
@@ -781,6 +783,10 @@ mod native {
         if options.bench_load {
             return bench_load(&options, &mut script, &mut engine, &view, start);
         }
+        #[cfg(feature = "audio-check")]
+        if options.bench && !options.model && SCENES[options.scene as usize] == "flight" {
+            engine.enable_audio_check();
+        }
         for i in 0..WARMUP {
             // A standalone capture profiles the saved frame, without
             // advancing the simulation beyond the usual capture point.
@@ -841,6 +847,10 @@ mod native {
                     packet.extend_from_slice(&sun);
                 }
                 engine.render(&view, &packet, input, DT)?;
+                #[cfg(feature = "audio-check")]
+                if scene == "flight" && engine.playing_sources() < 2 {
+                    return Err("The two audio beds are not running".into());
+                }
                 #[cfg(feature = "editor")]
                 let ui_cpu = preview
                     .as_mut()

@@ -148,6 +148,21 @@ impl WebEngine {
             regions.provide_region(path, bytes);
         }
     }
+    pub fn enable_audio(&mut self) {
+        self.engine.enable_audio();
+    }
+    pub fn pause_audio(&mut self, paused: bool) {
+        self.engine.pause_audio(paused);
+    }
+    pub fn next_sound(&mut self) -> Option<String> {
+        self.engine.audio.next()
+    }
+    pub fn sound_generation(&self) -> u64 {
+        self.engine.game.audio_generation
+    }
+    pub fn provide_sound(&mut self, generation: u64, path: &str, bytes: &[u8]) {
+        self.engine.audio.provide(generation, path, bytes);
+    }
     pub fn next_asset(&mut self) -> String {
         while let Some(path) = self.engine.assets.requests.pop() {
             if self.pending.insert(path.clone()) {

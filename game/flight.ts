@@ -39,6 +39,10 @@ export default function flight(scene: Scene, distance = 100_000, paused = false,
     position: at(1.85, 1.5, -8.35), yaw: 1.35, size: .89,
     animation: { clip: 'Flight', start: .83, speed: paused ? 0 : .91 },
   })
+  scene.sound('assets/audio/wings.wav', { follow: lead, clip: 'Flight' })
+  scene.sound('assets/audio/wings.wav', { follow: second, clip: 'Flight' })
+  scene.sound('assets/audio/water.wav', { loop: true })
+  scene.sound('assets/audio/wind.wav', { loop: true })
   scene.camera({ position: at(4.65, 1.4, 3.8), target: at(4.65, .34, -5.45), fov: 34 })
   // A tracking shot until the viewer takes over. This path controls whole
   // objects only. Pausing the clips leaves exactly the same two trajectories.

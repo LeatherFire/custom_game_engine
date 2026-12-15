@@ -19,7 +19,7 @@ const save = (file, rows) => writeFileSync(file, rows.map(r => r.join('\t')).joi
 const mean = values => (values.reduce((sum, v) => sum + v, 0) / values.length).toFixed(8)
 const dir = (root, d, mode, platform = '') => join(root, String(d), mode, platform)
 
-async function bundle() {
+export async function bundle() {
   const result = await build({
     stdin: {
       contents: "export {createScene} from './ts/engine'; export {default as flight} from './game/flight'",
@@ -30,10 +30,10 @@ async function bundle() {
   return import('data:text/javascript;base64,' + Buffer.from(result.outputFiles[0].contents).toString('base64'))
 }
 
-// Aynı GLB iki ayrı kimlikle yüklenmeli. Web'e model yollarını ver, klip adlarını verme.
+// Aynı GLB iki ayrı kimlikle yüklenmeli. Web'in geometri listesine yalnız GLB yollarını ver.
 // Hız alanlarını sıfırladıktan sonra iki başlangıç paketi birebir eşit olmalı.
 function inspect(packet, paused) {
-  const frozen = packet.slice(), assets = new Set(), birds = new Map()
+  const frozen = packet.slice(), assets = new Set(), birds = new Map(), sounds = []
   let eye, model
   for (let i = 0; i < packet.length;) {
     const op = packet[i] & ~16, id = packet[i + 1], wide = packet[i] & 16
@@ -49,6 +49,14 @@ function inspect(packet, paused) {
       frozen[i + 3] = 0
       birds.set(id, model.path)
     }
+    if (op === 11) {
+      const split = end - packet[i + 3]
+      assert(!wide && Number.isInteger(split) && split > offset && split <= end)
+      assert(packet.subarray(i + 4, i + 15).every(n => n === 0))
+      const path = Buffer.from(packet.subarray(offset, split)).toString()
+      const clip = Buffer.from(packet.subarray(split, end)).toString()
+      sounds.push([path, id, clip, packet[i + 2]])
+    }
     model = undefined
     if (op === 5) {
       const path = Buffer.from(packet.subarray(offset, end)).toString()
@@ -59,7 +67,12 @@ function inspect(packet, paused) {
     i = end
   }
   assert(eye && birds.size === 2 && new Set(birds.values()).size === 1, 'Kamera ve iki turna bekleniyor')
-  return { frozen, assets, eye, birds }
+  assert.deepEqual(sounds, [
+    ...Array.from(birds.keys(), id => ['assets/audio/wings.wav', id, 'Flight', 0]),
+    ['assets/audio/water.wav', 0, '', 1],
+    ['assets/audio/wind.wav', 0, '', 1],
+  ])
+  return { frozen, assets, eye, birds, sounds }
 }
 
 // Her turna için tek nesne dönüşümü ve takip kamerası. Uzak kayıtlardaki
@@ -124,6 +137,7 @@ async function recordRuns(root, prepare, packetsOnly = false) {
     origin ??= active.eye
     assert(Math.abs(Math.hypot(...active.eye.map((x, j) => x - origin[j])) - d) < 0.0001, 'Kamera uzaklığı')
     for (const asset of active.assets) files.add(asset)
+    for (const [path] of active.sounds) files.add(path)
   }
   if (packetsOnly) return
   const state = () => [...files].map(f => createHash('sha256').update(readFileSync(f)).digest('hex') + '  ' + f + '\n').join('')
@@ -131,7 +145,7 @@ async function recordRuns(root, prepare, packetsOnly = false) {
   writeFileSync(join(root, 'build.txt'), before)
   for (const out of dirs) execFileSync(binary, ['--record', out], { stdio: 'inherit' })
   await recordDistances(dirs)
-  assert.equal(state(), before, 'Ölçüm sırasında derleme, sahne veya GLB değişti')
+  assert.equal(state(), before, 'Ölçüm sırasında derleme, sahne, GLB veya ses dosyası değişti')
 }
 
 function record(root) {

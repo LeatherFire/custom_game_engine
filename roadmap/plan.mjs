@@ -123,11 +123,11 @@ export const groups = [
     futureOption('N03', 'Animasyon C · Durum makinesi', 'Kullanıcı C’yi sonraya bıraktı. Koşullarla çalışan hareket durumlarını ve kesinti önceliğini ele al. Basit play çağrısını ve N02’nin geçiş kalitesini koru. Yöntemi ve TS API’sini önce onaylat.', 'N02', 'roadmap/ANIMATION.md'),
   ] },
   { id: 'SOUND', scope: 'future', title: 'Ses', items: [
+    done('S01', 'Oynatma ve mekânsal ses', 'B, Kira + CPAL ve scene.sound onaylandı. İki turnanın kanat sesleri klip zamanını, yönü ve uzaklığı izliyor. Su ve rüzgâr bağımsız. Mac ve WASM karışımları 0 ve 100 km’de üç rotada karşılaştırıldı. CoreAudio ve Chrome çıkışı sınandı. M3 Pro 1080p takip kamerasında 33,1–33,4 FPS.', 'roadmap/SOUND.md output/sound/README.md output/sound/flight.mp4 output/sound/shore.wav output/sound/summary.tsv output/sound/live.json output/sound/checks.txt assets/audio/README.md game/flight.ts src/audio.rs scripts/check-sound.mjs scripts/check-sound-live.mjs licenses/audio/THIRD-PARTY.txt', ['N02']),
     {
-      ...next('S01', 'Oynatma ve mekânsal ses', 'Stereo, konuma bağlı ses ve çevre akustiğini konuş. Turna Göleti için B seçeneğini öner. Yöntem, ana kütüphane ve TS API onayı olmadan kod yazma.', [], 'decision'),
+      ...next('S02', 'Ses ve yaşam döngüsü', 'A önerisiyle mevcut çağrıyı koruyarak sıcak yenileme, uzun duraklama, çıkış değişimi ve yinelenen sahnelerde sesin kararlılığını sınamayı konuş. B ayrıca oyun içi ses kontrolleri ekler. Uygulamadan önce seçimi bekle.', ['S01'], 'decision'),
       files: ['roadmap/SOUND.md'],
     },
-    idea('S02', 'Ses ve yaşam döngüsü', 'Duraklatma, sahne değişimi ve sıcak yenilemede sızıntı ve tekrarlı oynatmayı önle.', ['S01']),
   ] },
   { id: 'PARITY', scope: 'future', title: 'Uzun vadeli Three.js kapsamı', items: [
     idea('U01', 'Kullanım örneklerine göre açıkları çıkar', 'Model, malzeme, animasyon, etkileşim ve özel efekt örneklerinden bir uyumluluk tablosu oluştur. Yeni kapsamı ayrı tartış.'),
@@ -141,4 +141,4 @@ export const goals = [
   { title: 'Bir glTF modeli aynı kalite hattında', needs: ['M01','M02','M03'], note: 'Değiştirilmemiş fener örneği. Statik glTF alt kümesi sınandı.' },
   { title: 'M1 MacBook’ta 1080p ve 60 FPS', needs: ['D06','D07'], note: 'M3 Pro ölçümü ayrı tutulur. Yoğun ormanda M1 için 60 FPS sözü vermek erken.' },
 ]
-export const priority = ['S01']
+export const priority = ['S02']

@@ -1,0 +1,41 @@
+{
+  "before": 0,
+  "rate": 48000,
+  "first_sample": 2048,
+  "first_context_s": 0.09114583333333333,
+  "first_after_click_ms": 254.8458333512147,
+  "window_s": 5,
+  "start_s": 1.0293333333333334,
+  "buffers": 118,
+  "frames_per_buffer": 2048,
+  "nonzero": 483324,
+  "silent": 0,
+  "peak": 0.38136187195777893,
+  "lead_min_ms": 35.145833333334764,
+  "lead_mean_ms": 38.852048022600854,
+  "late": 0,
+  "gaps": 0,
+  "max_gap_ms": 0,
+  "invalid": 0,
+  "muted": 178,
+  "total": 178,
+  "clips": [
+    [
+      1,
+      "Flight"
+    ],
+    [
+      -1,
+      "Glide"
+    ],
+    [
+      1,
+      "Flight"
+    ]
+  ],
+  "physics_buffers": 12,
+  "physics_nonzero": 0,
+  "returned": true,
+  "state": "running",
+  "errors": []
+}

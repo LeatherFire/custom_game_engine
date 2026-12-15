@@ -6,7 +6,7 @@ Luma bir çalışma adı. Rust ve wgpu ile yazılan motor, aynı TypeScript oyun
 
 ## Kaldığımız yerden devam
 
-[Native sahne paneli](#luma-editor), [Orman Gölü](#orman-gölü), [Orman Nehri](#orman-nehri), [Ege Koyu](#ege-koyu) ve [Açık Okyanus](#açık-okyanus) hazır. [Dört su sahnesini karşılaştır](output/water/index.html) veya [ölçümleri incele](output/water/README.md). [Dağ Vadisi](#dağ-vadisi) ve [kıyı yerleşimi](output/contact/README.md) hazır. [Sabit model LOD’u](output/static-lod/README.md) ilk iki modelde ölçüldü. [Bölgesel yükleme](output/streaming/README.md) vadide çalışıyor. [100 km’de kamera hareketi](output/distance/README.md) ölçüldü. [Rapier ve Jolt ölçümleri](output/physics/index.html) hazır. [Fizik Atölyesi](#fizik-atölyesi) ile sert temaslı Rapier 3D kullanılabilir. [Turna Göleti](#turna-göleti) glTF iskelet animasyonunu gösteriyor. Sıradaki karar [klip geçişleri](roadmap/ANIMATION.md#n02--klip-geçişleri-ve-oyun-kontrolü). Tarayıcı oyun hedefi olarak kalacak. UE5 ve M1 doğrulamalarını daha sonra ele alacağız.
+[Native sahne paneli](#luma-editor), [Orman Gölü](#orman-gölü), [Orman Nehri](#orman-nehri), [Ege Koyu](#ege-koyu) ve [Açık Okyanus](#açık-okyanus) hazır. [Dört su sahnesini karşılaştır](output/water/index.html) veya [ölçümleri incele](output/water/README.md). [Dağ Vadisi](#dağ-vadisi) ve [kıyı yerleşimi](output/contact/README.md) hazır. [Sabit model LOD’u](output/static-lod/README.md) ilk iki modelde ölçüldü. [Bölgesel yükleme](output/streaming/README.md) vadide çalışıyor. [100 km’de kamera hareketi](output/distance/README.md) ölçüldü. [Rapier ve Jolt ölçümleri](output/physics/index.html) hazır. [Fizik Atölyesi](#fizik-atölyesi) ile sert temaslı Rapier 3D kullanılabilir. [Turna Göleti](#turna-göleti) glTF iskelet animasyonunu, klip geçişlerini ve [konuma bağlı sesi](output/sound/README.md) gösteriyor. Sıradaki karar [S02 ses ve yaşam döngüsü](roadmap/SOUND.md#s02--ses-ve-yaşam-döngüsü). Tarayıcı oyun hedefi olarak kalacak. UE5 ve M1 doğrulamalarını daha sonra ele alacağız.
 
 [İş ağacını](roadmap/index.html) yerel klasörde tarayıcıyla açın. Her işin kabul koşuluna, ön koşullarına ve varsa kanıtlarına gidebilirsiniz. **Yeni sohbette devam** düğmesi, o anki sıraya göre bir metin hazırlar. Aynı klasörde `npm run roadmap:next` de çalışır. GitHub üzerinden [yazılı planı](ROADMAP.md) okuyabilirsiniz.
 
@@ -69,7 +69,7 @@ Derlemeden sonra **output/Luma.app** dosyasını Finder'da çift tıklayın. Pak
 | **A** | [Açık Okyanus](output/ocean/ocean.png) | [ocean.ts](game/ocean.ts) |
 | **Z** | [Dağ Vadisi](output/valley/valley.png) | [valley.ts](game/valley.ts) |
 | **X** | [Fizik Atölyesi](output/physics/workshop/physics.mp4) | [physics.ts](game/physics.ts) |
-| **E** | [Turna Göleti](output/transitions/flight.mp4) | [flight.ts](game/flight.ts) |
+| **E** | [Turna Göleti](output/sound/flight.mp4) | [flight.ts](game/flight.ts) |
 | **M** | [Fener](output/lantern.png) | [Yerleşik model görünümü](src/scene.rs) |
 
 Sürükleyerek veya sağ ve sol ok tuşlarıyla kamerayı döndürün. Tekerlekle yaklaşın. Sayı tuşları sahneyi başlangıç kamerasıyla açar. **M** ile fenerden önceki sahneye dönün. **Esc** Mac penceresini kapatır.
@@ -80,6 +80,10 @@ Sürükleyerek veya sağ ve sol ok tuşlarıyla kamerayı döndürün. Tekerlekl
 
 Editörde `npm run editor -- --scene flight`, oyuncuda `target/release/luma-engine --scene flight`, tarayıcıda [yerel oyun](http://127.0.0.1:5173/?scene=flight) ile açılır.
 
+Tarayıcıda oyuna tıklayın veya bir tuşa basın. Kanat sesinin yönü ve şiddeti kamerayla birlikte değişir. Öndeki turna süzülürken onun kanat sesi azalır. Diğer kuş, su ve rüzgâr kendi ritminde devam eder.
+
+[Sesli uçuş · 6 sn](output/sound/flight.mp4) · [Kıyıdan dinle · 20 sn stereo](output/sound/shore.wav) · [Ses ölçümleri](output/sound/README.md)
+
 [1080p geçiş videosu](output/transitions/flight.mp4) · [Editör](output/transitions/editor.png) · [Kaynak model](assets/animation/README.md) · [İskelet testleri](output/animation/README.md) · [Geçiş testleri](output/transitions/README.md)
 
 ```ts
@@ -87,6 +91,9 @@ const bird = scene.model('assets/animation/crane.glb', {
   position: [0, 1.4, 0],
   animation: { clip: 'Flight', loop: true, speed: 1, start: 0 },
 })
+scene.sound('wings.wav', { follow: bird, clip: 'Flight' })
+scene.sound('water.wav', { loop: true })
+scene.sound('wind.wav', { loop: true })
 scene.onUpdate(({ input }) => {
   if (input.axis < 0) bird.play('Glide', { fade: 0.35 })
   if (input.axis > 0) bird.play('Flight')
@@ -98,6 +105,14 @@ scene.onUpdate(({ input }) => {
 - Aynı modele farklı hızlar ve başlangıçlar verebilirsiniz. `set` ile tüm nesneyi taşımak klibi başa sarmaz. Başarılı sıcak yenileme modelle birlikte oynatımı yeniden başlatır.
 - `play` hedefi değiştirir. `fade` saniye cinsindendir, varsayılanı 0,35’tir. Sıfır anında değiştirir. Aynı hedefi tekrar istemek klibi başa sarmaz. Modelin hızı ve döngü ayarı korunur. Başlangıç klibi verilmemişse ilk geçiş dosyadaki pozdan başlar.
 - Her köşe en fazla dört eklemden etkilenir. İskeletsiz düğüm animasyonu, yüz şekilleri ve kök hareketini fiziğe aktarma henüz yoktur. [N03 durum makinesi](roadmap/ANIMATION.md#n03--animasyon-durum-makinesi) sonraya kaydedildi.
+
+### Sahnede ses
+
+`scene.sound` çağrısını ses başına bir kez yapın. Yalın dosya adı [assets/audio](assets/audio/README.md) altında aranır. `assets/` ile başlayan göreli yol da geçerlidir. Kısa, mono veya stereo PCM16 WAV kullanın. Dosya başına üst sınır 16 MiB.
+
+- `follow` verilmezse ses kameradan bağımsız çalar. Hareketli bir nesneyi izlemek için `follow` ve tercihen mono bir kayıt kullanın.
+- Varsayılan oynatma tek seferliktir. `loop: true` kaydı yineler. Tarayıcıda etkileşimden önceki tek seferlik olaylar sonradan topluca çalınmaz.
+- `clip` bir model ve eşleşen animasyon gerektirir. Bu durumda `loop` vermeyin. Sesin süresini ve vuruş anlarını klibe göre hazırlayın. Sesin zamanı, hızı ve şiddeti klibe ve geçişe uyar.
 
 ## Fizik Atölyesi
 
@@ -461,7 +476,7 @@ Hareketli karşılaştırma için proje dizininde `npm run build` sonrasında re
 
 ## Doğrulama
 
-[Turna Göleti deneyi](output/animation/README.md#yeniden-çalıştırma) iki platformda klipleri, uzak konumları ve yükleme gecikmesini sınar. [Geçiş deneyi](output/transitions/README.md#yeniden-çalıştırma) yarıda yön değiştirme ve anlık geçişi aynı rotada karşılaştırır.
+[Turna Göleti deneyi](output/animation/README.md#yeniden-çalıştırma) iki platformda klipleri, uzak konumları ve yükleme gecikmesini sınar. [Geçiş deneyi](output/transitions/README.md#yeniden-çalıştırma) yarıda yön değiştirme ve anlık geçişi aynı rotada karşılaştırır. [Ses deneyi](output/sound/README.md#yeniden-çalıştırma) konuma bağlı karışımı ve canlı çıkışı ayrı ölçer.
 
 **`npm run test:render`** macOS üzerinde TypeScript sahnelerini derler ve 19 deneyi baştan çalıştırır. İlk başarısız ölçümde durur. Önceden kaydedilmiş görüntülere ihtiyaç duymaz. Diğer sistemlerde yalnız CPU doku testi çalışır. Aşağıdaki komutlar ayrı testleri, 1080p görüntüleri ve performans ölçümlerini üretmek içindir.
 
