@@ -10,9 +10,12 @@ export interface Surface extends Transform {
   color?: `#${string}`
   metallic?: number
   roughness?: number
+  /** Omit for visuals only. Fixed bodies collide. Dynamic bodies also fall and rotate. */
+  body?: 'fixed' | 'dynamic'
 }
 export interface Entity {
   readonly id: number
+  /** Dynamic bodies restart at the last authored transform with these edits and zero velocity. */
   set(transform: Transform): void
   remove(): void
 }
@@ -25,9 +28,10 @@ export interface Frame {
 }
 export interface Scene {
   box(options?: Surface): Entity
+  /** A sphere with a body requires the same diameter on all three axes. */
   sphere(options?: Surface): Entity
-  ground(options?: Surface): Entity
-  model(path?: string, options?: Transform): Entity
+  ground(options?: Surface & { body?: 'fixed' }): Entity
+  model(path?: string, options?: Transform & { body?: never }): Entity
   sun(options?: { direction?: Vec3; intensity?: number }): void
   camera(options: { position: Vec3; target?: Vec3; fov?: number }): void
   onUpdate(update: (frame: Frame) => void): void
@@ -48,6 +52,11 @@ function distant(v: Vec3) {
   return Math.abs(v[0]) > 100 || Math.abs(v[1]) > 100 || Math.abs(v[2]) > 100
 }
 
+// Even a small mismatch in a starting gap can change a chain of impacts.
+function precisePosition(v: Vec3, body: number) {
+  return distant(v) || (body !== 0 && v.some(value => Math.fround(value) !== value))
+}
+
 function scale(size: number | Vec3): Vec3 {
   const xyz: Vec3 = typeof size === 'number' ? [size, size, size] : size
   if (!xyz.every(n => n > 0)) throw new RangeError('size must be positive')
@@ -56,6 +65,34 @@ function scale(size: number | Vec3): Vec3 {
 
 function same(a: Vec3, b: Vec3) {
   return a[0] === b[0] && a[1] === b[1] && a[2] === b[2]
+}
+
+// Spawn commands reserve header slot 14 for the body. Transforms retain that choice in Rust.
+function bodyCode(op: number, body: Surface['body']) {
+  if (body === undefined) return 0
+  if (op === 5) throw new TypeError('Models do not support a body')
+  if (body === 'fixed') return 1
+  if (op === 3) throw new TypeError('Ground only supports a fixed body')
+  if (body === 'dynamic') return 2
+  throw new TypeError('Expected a fixed or dynamic body')
+}
+
+function fitsFloat(n: number) {
+  return Number.isFinite(n) && Number.isFinite(Math.fround(n))
+}
+
+function checkBodyTransform(op: number, p: Vec3, s: Vec3, yaw: number) {
+  if (p.length !== 3 || s.length !== 3 || !fitsFloat(yaw)) {
+    throw new RangeError('Expected a 3D body transform with finite yaw')
+  }
+  for (let i = 0; i < 3; i++) {
+    if (!fitsFloat(p[i]!) || !fitsFloat(s[i]!) || Math.fround(s[i]!) <= 0) {
+      throw new RangeError('Body position and positive size must fit in Float32')
+    }
+  }
+  if (op === 2 && (s[0] !== s[1] || s[0] !== s[2])) {
+    throw new RangeError('Sphere bodies require a uniform diameter')
+  }
 }
 
 function rgb(hex: string): Vec3 {
@@ -83,10 +120,12 @@ export function createScene(setup: (scene: Scene) => void, saved: string) {
     for (let i = 0; i < 3; i++) data[offset + i] = v[i]! - Math.fround(v[i]!)
   }
 
-  // Wire format matches the Rust decoder. Paths immediately follow their header.
+  // Paths follow the header and any high-precision position residuals.
   function write(op: number, id: number, p = origin, s = one, yaw = 0,
                  color = one, metal = 0, rough = 1, extra = 0, bytes?: number[]) {
-    const wide = op === 6 ? distant(p) || distant(s) : op !== 4 && distant(p)
+    // On transform edits the mode guides packing only. Rust already owns that binding.
+    const body = op === 7 || (op >= 1 && op <= 3) ? extra : 0
+    const wide = op === 6 ? distant(p) || distant(s) : op !== 4 && precisePosition(p, body)
     const payload = used + stride + (wide ? op === 6 ? 6 : 3 : 0)
     const end = payload + (bytes?.length ?? 0)
     if (end > data.length) {
@@ -102,7 +141,7 @@ export function createScene(setup: (scene: Scene) => void, saved: string) {
     data.set(color, used + 9)
     data[used + 12] = metal
     data[used + 13] = rough
-    data[used + 14] = extra
+    data[used + 14] = op === 7 ? 0 : extra
     data[used + 15] = bytes?.length ?? 0
     if (wide) {
       residual(p, used + stride)
@@ -114,12 +153,14 @@ export function createScene(setup: (scene: Scene) => void, saved: string) {
 
   function spawn(op: number, options: Surface, color: string, metal: number,
                  rough: number, path?: string): Entity {
-    const id = nextId++
-    if (id > 0xffffff) throw new RangeError('Entity ID space exhausted')
+    const body = bodyCode(op, options.body)
     // Snapshot caller-owned vectors. Reusing a mutable tuple on later ticks is safe.
     const position: [number, number, number] = [...(options.position ?? origin)]
     const size: [number, number, number] = [...scale(options.size ?? (op === 3 ? 200 : 1))]
     let yaw = options.yaw ?? 0
+    if (body) checkBodyTransform(op, position, size, yaw)
+    const id = nextId++
+    if (id > 0xffffff) throw new RangeError('Entity ID space exhausted')
     let alive = true
     const metallic = options.metallic ?? metal
     const roughness = options.roughness ?? rough
@@ -129,7 +170,7 @@ export function createScene(setup: (scene: Scene) => void, saved: string) {
     let written = batch
     let offset = used
     write(op, id, position, size, yaw, rgb(options.color ?? color), metallic,
-      roughness, 0, path ? pathBytes(path) : undefined)
+      roughness, body, path ? pathBytes(path) : undefined)
 
     return {
       id,
@@ -138,13 +179,15 @@ export function createScene(setup: (scene: Scene) => void, saved: string) {
         const p = transform.position ?? position
         const s = transform.size === undefined ? size : scale(transform.size)
         const angle = transform.yaw ?? yaw
-        if (angle === yaw && same(p, position) && same(s, size)) return
+        if (body) checkBodyTransform(op, p, s, angle)
+        // Physics may have moved a dynamic body since the last authored pose.
+        if (body !== 2 && angle === yaw && same(p, position) && same(s, size)) return
         if (p !== position) [position[0], position[1], position[2]] = p
         if (s !== size) [size[0], size[1], size[2]] = s
         yaw = angle
         // A compact record cannot grow in place past the next command.
         // On a first long jump append one wide transform, then reuse it.
-        if (written === batch && (data[offset]! >= precise || !distant(position))) {
+        if (written === batch && (data[offset]! >= precise || !precisePosition(position, body))) {
           data.set(position, offset + 2)
           if (data[offset]! >= precise) residual(position, offset + stride)
           data.set(size, offset + 5)
@@ -152,7 +195,7 @@ export function createScene(setup: (scene: Scene) => void, saved: string) {
         } else {
           written = batch
           offset = used
-          write(7, id, position, size, yaw)
+          write(7, id, position, size, yaw, one, 0, 0, body)
         }
       },
       remove() {

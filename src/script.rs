@@ -253,6 +253,50 @@ mod tests {
     use super::*;
 
     #[test]
+    #[ignore = "requires the built game bundle"]
+    fn physics_reload_restarts_the_same_scene_and_keeps_failed_candidates_out() {
+        use crate::scene::{Object, Scene};
+        let mut script = Script::with_scene(18).unwrap();
+        let args = [1. / 60., 0., 0., 0., 0., 0.];
+        let mut scene = Scene::default();
+        let start = script.current.frame(args).unwrap();
+        scene.apply(&start).unwrap();
+        let positions = |scene: &Scene| {
+            let mut rows: Vec<_> = scene
+                .world
+                .query::<&Object>()
+                .iter()
+                .map(|(_, o)| (o.id, o.position))
+                .collect();
+            rows.sort_by_key(|r| r.0);
+            rows
+        };
+        let initial = positions(&scene);
+        assert!(scene.physics.is_some());
+        for _ in 0..120 {
+            assert!(script.current.frame(args).unwrap().is_empty());
+            scene.advance_physics(args[0]);
+        }
+        assert_ne!(positions(&scene), initial);
+        assert!(
+            script
+                .reload("() => () => { throw Error('bad') }", args)
+                .is_err()
+        );
+        assert!(script.current.frame(args).unwrap().is_empty());
+        let source = fs::read_to_string(BUNDLE).unwrap();
+        let reloaded = script.reload(&source, args).unwrap();
+        assert_eq!(reloaded, start);
+        scene.apply(&reloaded).unwrap();
+        assert_eq!(positions(&scene), initial);
+        assert!(scene.physics.is_some());
+        scene
+            .apply(&Script::new().unwrap().current.frame(args).unwrap())
+            .unwrap();
+        assert!(scene.physics.is_none());
+    }
+
+    #[test]
     fn reload_preserves_state_and_rejects_broken_updates() {
         let source = r#"(s, slot) => {
             if (slot !== 2) throw Error('lost scene');

@@ -19,9 +19,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         Some("--hall") => 9,
         Some("--atelier") => 10,
         Some("--atelier-detail") => 11,
+        Some("--physics") => 18,
         _ => {
             return Err(
-                "Expected --chrome, --hall, --atelier, --atelier-detail or no arguments".into(),
+                "Expected --chrome, --hall, --atelier, --atelier-detail, --physics or no arguments"
+                    .into(),
             );
         }
     };
@@ -55,9 +57,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     let initial = Script::with_scene(scene)?.frame(DT, 0., [0.; 4])?;
     let hall = scene == 9;
-    let fixed_sun = matches!(scene, 6 | 10 | 11);
+    let physics = scene == 18;
+    let fixed_sun = matches!(scene, 6 | 10 | 11 | 18);
     // Paths begin after any translation residuals. The selected timelapse
-    // cameras themselves use the original, compact record.
+    // camera paths use compact records. The physics camera stays fixed.
     fn command(mut data: &[f32], op: f32) -> Option<&[f32]> {
         while let Some((header, rest)) = data.split_at_checked(16) {
             if header[0] == op {
@@ -85,14 +88,18 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     } else {
         angles(&Script::with_scene(8)?.frame(DT, 0., [0.; 4])?)
     };
-    let camera = command(&initial, 6.).ok_or("Missing camera")?;
+    let camera = command(&initial, 6.)
+        .or_else(|| command(&initial, 22.))
+        .ok_or("Missing camera")?;
     let eye = Vec3::from_slice(&camera[2..5]);
     let target = Vec3::from_slice(&camera[5..8]);
     // Keep the whole bench in focus for the close-up material comparison.
     engine.set_depth_of_field(hall || scene == 10);
-    engine.render(&view, &initial, [0.; 4], DT)?;
+    // Let exposure settle before releasing the objects, then record each actual tick.
+    let warmup_dt = if physics { 0. } else { DT };
+    engine.render(&view, &initial, [0.; 4], warmup_dt)?;
     for _ in 1..32 {
-        engine.render(&view, &[], [0.; 4], DT)?;
+        engine.render(&view, &[], [0.; 4], warmup_dt)?;
     }
 
     let mut stream = std::io::stdout().lock();
@@ -106,7 +113,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         sun[0] = 4.;
         sun[2..5].copy_from_slice(&[az.sin() * el.cos(), el.sin(), az.cos() * el.cos()]);
         sun[14] = 1.;
-        if fixed_sun {
+        if fixed_sun && !physics {
             // Slide past the spheres without changing their material, the
             // sun or the focus point used by the local reflection capture.
             let k = t * t * (3. - 2. * t);
@@ -135,7 +142,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             shot[1][2..5].copy_from_slice(&pos.to_array());
             shot[1][5..8].copy_from_slice(&aim.to_array());
             engine.render(&view, shot.as_flattened(), [0.; 4], DT)?;
-        } else {
+        } else if !physics {
             // Regenerate the full sky when fast-forwarding the wind.
             engine.set_sky_time(t * 50.);
             engine.render(&view, &sun, [0.; 4], DT)?;

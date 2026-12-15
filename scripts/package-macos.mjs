@@ -39,6 +39,7 @@ try {
   await mkdir(join(contents, 'MacOS'), { recursive: true })
   await mkdir(join(resources, 'dist'), { recursive: true })
   await copyFile(join(metadata.target_directory, 'release/luma-engine'), join(contents, 'MacOS', name))
+  await copyFile('dist/Luma-Physics-Licenses.txt', join(resources, 'Luma-Physics-Licenses.txt'))
   if (editor) await copyFile('scripts/mac/Editor-Licenses.txt', join(resources, 'Editor-Licenses.txt'))
   await copyFile('dist/game.js', join(resources, 'dist/game.js'))
   await cp('assets', join(resources, 'assets'), {

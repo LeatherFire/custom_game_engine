@@ -1,0 +1,41 @@
+TS
+✔ body modes use the existing spawn header, including at 100 km, and idle in JS (0.218833ms)
+✔ fractional contact gaps survive local spawns and a compact edit becoming wide (0.115ms)
+✔ unsupported body modes and invalid poses fail before writing a command (0.291625ms)
+ℹ pass 60
+ℹ fail 0
+Rust · native
+test physics::tests::no_unrequested_physics_or_malformed_colliders ... ok
+test physics::tests::fractional_ticks_interpolate_and_stalls_are_bounded ... ok
+test physics::tests::sleeping_contacts_survive_origin_shifts_and_wake_when_support_leaves ... ok
+test physics::tests::teleport_resets_momentum_shape_and_previous_step_without_leaking_handles ... ok
+test physics::tests::tower_is_stable_at_all_three_rates_and_after_hot_reload ... ok
+test result: ok. 127 passed; 0 failed; 21 ignored; 0 measured; 0 filtered out; finished in 0.30s
+Metal + JavaScriptCore
+test renderer::shadow_test::distant_valley_keeps_depth_across_both_origin_shifts ... ok
+test script::tests::physics_reload_restarts_the_same_scene_and_keeps_failed_candidates_out ... ok
+test result: ok. 21 passed; 0 failed; 0 ignored; 0 measured; 127 filtered out; finished in 24.44s
+Editor
+test result: ok. 128 passed; 0 failed; 21 ignored; 0 measured; 0 filtered out; finished in 0.30s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+Clippy native (all features), wasm32-unknown-unknown (physics-check)
+    Finished `release` profile [optimized] target(s) in 16.33s
+    Finished `release` profile [optimized] target(s) in 14.89s
+Chrome · WebGPU
+"player 1080p, main -> X -> X -> 1 -> X, no console errors"
+metal · app vs replay
+frame	mae	peak	gt3	gt10	gt32	temporal_mae
+31	0.00000048	1	0	0	0	NA
+web · app vs replay
+frame	mae	peak	gt3	gt10	gt32	temporal_mae
+31	0.00009066	1	0	0	0	NA
+output/Luma.app: valid on disk
+output/Luma.app: satisfies its Designated Requirement
+output/Luma Editor.app: valid on disk
+output/Luma Editor.app: satisfies its Designated Requirement
+50 paket · licenses/physics/THIRD-PARTY.txt
+target/release/examples/distance_check: OK
+dist/luma_bg.wasm: OK
+dist/luma.js: OK
+ts/engine.ts: OK
+game/physics.ts: OK

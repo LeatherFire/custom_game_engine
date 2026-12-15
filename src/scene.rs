@@ -1,4 +1,5 @@
 //! One packet per frame. IDs belong to the game, entity generations to Rust.
+use crate::physics::{BodySpec, Physics};
 use glam::{DVec3, Mat4, Quat, Vec3};
 use hecs::{Entity, World};
 use std::collections::HashMap;
@@ -68,6 +69,7 @@ impl Camera {
 pub struct Scene {
     pub world: World,
     ids: HashMap<u32, Entity>,
+    pub(crate) physics: Option<Box<Physics>>,
     pub camera: Camera,
     pub origin: DVec3,
     // Fixed reference for wind, lighting and material phase during a visit.
@@ -89,6 +91,7 @@ impl Default for Scene {
         Self {
             world: World::new(),
             ids: HashMap::new(),
+            physics: None,
             camera: Camera::default(),
             origin: DVec3::ZERO,
             anchor: None,
@@ -190,6 +193,22 @@ impl Scene {
         self.center_on(self.origin + self.camera.eye.as_dvec3());
     }
 
+    pub fn advance_physics(&mut self, dt: f32) {
+        if let Some(physics) = &mut self.physics {
+            self.dirty |= physics.advance(&mut self.world, self.origin, dt);
+        }
+    }
+
+    fn despawn(&mut self, entity: Entity) {
+        if let Some(physics) = &mut self.physics {
+            physics.remove(entity);
+            if physics.is_empty() {
+                self.physics = None;
+            }
+        }
+        let _ = self.world.despawn(entity);
+    }
+
     fn set_camera(&mut self, camera: Camera) {
         self.dirty |= camera.focus != self.camera.focus;
         self.camera = camera;
@@ -263,6 +282,7 @@ impl Scene {
                             }
                         }
                     };
+                    let body = BodySpec::decode(c[14], &shape, size)?;
                     let entity = self.world.spawn((Object {
                         id,
                         shape,
@@ -275,7 +295,12 @@ impl Scene {
                         roughness: c[13],
                     },));
                     if let Some(old) = self.ids.insert(id, entity) {
-                        let _ = self.world.despawn(old);
+                        self.despawn(old);
+                    }
+                    if let Some(spec) = body {
+                        self.physics
+                            .get_or_insert_default()
+                            .insert(entity, spec, position, c[8]);
                     }
                     self.dirty = true;
                     self.models_changed = true;
@@ -290,6 +315,9 @@ impl Scene {
                 7 => {
                     if let Some(entity) = self.ids.get(&id) {
                         let mut object = self.world.get::<&mut Object>(*entity).unwrap();
+                        if let Some(physics) = &mut self.physics {
+                            physics.reset_pose(*entity, &object.shape, position, size, c[8])?;
+                        }
                         self.dirty |= object.transform != matrix;
                         object.position = position;
                         object.transform = matrix;
@@ -297,7 +325,7 @@ impl Scene {
                 }
                 8 => {
                     if let Some(old) = self.ids.remove(&id) {
-                        let _ = self.world.despawn(old);
+                        self.despawn(old);
                         self.dirty = true;
                         self.models_changed = true;
                     }
@@ -326,7 +354,9 @@ mod tests {
         values[0] = (op + 16) as f32;
         values[1] = 1.;
         values[5..8].fill(1.);
-        values[14] = 52.;
+        if op == 6 {
+            values[14] = 52.;
+        }
         for (j, v) in [position, target]
             .into_iter()
             .take(if op == 6 { 2 } else { 1 })

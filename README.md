@@ -6,7 +6,7 @@ Luma bir çalışma adı. Rust ve wgpu ile yazılan motor, aynı TypeScript oyun
 
 ## Kaldığımız yerden devam
 
-[Native sahne paneli](#luma-editor), [Orman Gölü](#orman-gölü), [Orman Nehri](#orman-nehri), [Ege Koyu](#ege-koyu) ve [Açık Okyanus](#açık-okyanus) hazır. [Dört su sahnesini karşılaştır](output/water/index.html) veya [ölçümleri incele](output/water/README.md). [Dağ Vadisi](#dağ-vadisi) ve [kıyı yerleşimi](output/contact/README.md) hazır. [Sabit model LOD’u](output/static-lod/README.md) ilk iki modelde ölçüldü. [Bölgesel yükleme](output/streaming/README.md) vadide çalışıyor. [100 km’de kamera hareketi](output/distance/README.md) ölçüldü. [Rapier ve Jolt ölçümleri](output/physics/index.html) hazır. Sıradaki karar [fizik altyapısı](roadmap/PHYSICS.md). Tarayıcı oyun hedefi olarak kalacak. UE5 ve M1 doğrulamalarını daha sonra ele alacağız.
+[Native sahne paneli](#luma-editor), [Orman Gölü](#orman-gölü), [Orman Nehri](#orman-nehri), [Ege Koyu](#ege-koyu) ve [Açık Okyanus](#açık-okyanus) hazır. [Dört su sahnesini karşılaştır](output/water/index.html) veya [ölçümleri incele](output/water/README.md). [Dağ Vadisi](#dağ-vadisi) ve [kıyı yerleşimi](output/contact/README.md) hazır. [Sabit model LOD’u](output/static-lod/README.md) ilk iki modelde ölçüldü. [Bölgesel yükleme](output/streaming/README.md) vadide çalışıyor. [100 km’de kamera hareketi](output/distance/README.md) ölçüldü. [Rapier ve Jolt ölçümleri](output/physics/index.html) hazır. [Fizik Atölyesi](#fizik-atölyesi) ile sert temaslı Rapier 3D kullanılabilir. Sıradaki karar [glTF iskelet animasyonu](roadmap/ANIMATION.md). Tarayıcı oyun hedefi olarak kalacak. UE5 ve M1 doğrulamalarını daha sonra ele alacağız.
 
 [İş ağacını](roadmap/index.html) yerel klasörde tarayıcıyla açın. Her işin kabul koşuluna, ön koşullarına ve varsa kanıtlarına gidebilirsiniz. **Yeni sohbette devam** düğmesi, o anki sıraya göre bir metin hazırlar. Aynı klasörde `npm run roadmap:next` de çalışır. GitHub üzerinden [yazılı planı](ROADMAP.md) okuyabilirsiniz.
 
@@ -25,7 +25,7 @@ open "output/Luma Editor.app"
 
 ![Luma Editor ile orman sahnesi](output/editor-forest.png)
 
-- **Sahne** · Önizlemeye tıklayıp 15 görünüm arasından seçin. Ok düğmeleri sırayla ilerler. Listede Esc geri döner. Tuşla gezinmek için Tab ve Enter kullanın.
+- **Sahne** · Önizlemeye tıklayıp 20 görünüm arasından seçin. Ok düğmeleri sırayla ilerler. Listede Esc geri döner. Tuşla gezinmek için Tab ve Enter kullanın.
 - **Kamera** · Sürükleyin, sağ ve sol oklarla dönün, tekerlekle yaklaşın. **K** başlangıç kadrajına döner. Oyunun saati ilerlemeye devam eder.
 - **Atmosfer** · **W** rüzgârı, **F** hacimsel ve basit sis arasında geçişi, **C** dinamik bulutları ve sabit panoramayı kontrol eder.
 - **Panel** · Sağ üstteki simge veya **U** paneli gizler. Geri açmak için **U** kullanın. Alt satırda FPS, kare süresi ve 3B alanın gerçek piksel boyutu görünür.
@@ -68,9 +68,27 @@ Derlemeden sonra **output/Luma.app** dosyasını Finder'da çift tıklayın. Pak
 | **D** | [Ege Koyu](output/ocean/sea.png) | [sea.ts](game/sea.ts) |
 | **A** | [Açık Okyanus](output/ocean/ocean.png) | [ocean.ts](game/ocean.ts) |
 | **Z** | [Dağ Vadisi](output/valley/valley.png) | [valley.ts](game/valley.ts) |
+| **X** | [Fizik Atölyesi](output/physics/workshop/physics.mp4) | [physics.ts](game/physics.ts) |
 | **M** | [Fener](output/lantern.png) | [Yerleşik model görünümü](src/scene.rs) |
 
 Sürükleyerek veya sağ ve sol ok tuşlarıyla kamerayı döndürün. Tekerlekle yaklaşın. Sayı tuşları sahneyi başlangıç kamerasıyla açar. **M** ile fenerden önceki sahneye dönün. **Esc** Mac penceresini kapatır.
+
+## Fizik Atölyesi
+
+**X** ile açın, düşüşü yeniden başlatmak için tekrar **X** tuşuna basın. Mac'te `target/release/luma-engine --scene physics` ve tarayıcıda [yerel oyun](http://127.0.0.1:5173/?scene=physics) aynı [sahneyi](game/physics.ts) çalıştırır. Başlangıç konumu dünya merkezinden 100 km uzakta. Pirinç küre basamağa çarpıp domino taşlarını devirir. Hareketler fizik motorundan gelir.
+
+[1080p video](output/physics/workshop/physics.mp4) · [Mac ve web ölçümleri](output/physics/workshop/README.md) · [Teknik karar](roadmap/PHYSICS.md)
+
+```ts
+scene.ground({ body: 'fixed' })
+scene.box({ position: [-1, 4.5, 0], body: 'dynamic' })
+scene.sphere({ position: [1, 4.5, 0], body: 'dynamic' })
+```
+
+- `body` yazılmazsa nesne sadece çizilir. `fixed` sabittir ve diğer nesnelerle çarpışır. `dynamic` yerçekimiyle hareket eder ve dönebilir.
+- Kutu ve küre iki seçeneği de kabul eder. Fizik küresinin çapı her eksende aynı olmalıdır. Düz zemin yalnızca sabit gövde alır. Zeminin sınırından çıkan cisim düşebilir. glTF modellerine otomatik çarpışma şekli eklenmez.
+- Dinamik bir nesnede `set` hareketi yeniden başlatır. Verilmeyen alanlar son yazdığınız konum, boyut ve açıdan alınır. Hız sıfırlanır. Yerçekimini sürdürmek için her karede `set` çağırmayın. `remove()` hem görünümü hem fizik gövdesini kaldırır.
+- Sahne değiştiğinde veya başarılı sıcak yenilemede fizik baştan kurulur. Kod yenilenirken JSON oyun durumu korunur. Oyuncu, editör, WASM ve JS paketini birlikte güncelleyin.
 
 ## Dağ Vadisi
 

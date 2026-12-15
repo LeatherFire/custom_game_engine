@@ -6,6 +6,7 @@ import ts from 'typescript'
 
 await mkdir('dist', { recursive: true })
 await copyFile('ts/host.js', 'dist/host.js')
+await copyFile('licenses/physics/THIRD-PARTY.txt', 'dist/Luma-Physics-Licenses.txt')
 
 let published
 let program

@@ -20,7 +20,7 @@ test('generated game runs with no DOM or Node globals', async () => {
 
 test('each demo starts with a reset, survives reload and idles without per-object calls', async () => {
   const start = runInNewContext(await readFile('dist/game.js', 'utf8'))
-  const sceneCount = 18
+  const sceneCount = 19
   const scenes = new Set()
   for (let slot = 0; slot < sceneCount; slot++) {
     const frame = start('{}', slot)
@@ -273,6 +273,77 @@ test('coalesces writes and snapshots reusable position vectors', () => {
   const batch = tick(0)
   assert.equal(batch.length, 16)
   assert.deepEqual(Array.from(batch.slice(2, 9)), [4, 2, 3, 5, 5, 5, 2])
+})
+
+test('body modes use the existing spawn header, including at 100 km, and idle in JS', () => {
+  let ball, ground
+  const point = [100000.0005, 3, 0]
+  const tick = createScene(scene => {
+    ground = scene.ground({ body: 'fixed' })
+    scene.box({ body: 'dynamic' })
+    ball = scene.sphere({ body: 'dynamic', position: point })
+    ball.set({ size: [2, 2, 2] })
+    scene.box({ body: 'fixed' })
+    scene.sphere({ size: [2, 1, 1] })
+  }, '{}')
+  const packet = tick(0)
+  assert.deepEqual([...commands(packet)].map(({ i }) => [packet[i], packet[i + 14]]),
+    [[0, 0], [3, 1], [1, 2], [18, 2], [1, 1], [2, 0]])
+  assert.equal(packet.length, 6 * 16 + 3)
+  ground.set({ position: [0, 0, 0] })
+  assert.equal(tick(1 / 60).length, 0)
+  // Explicitly returning to the initial position must restart a falling body.
+  ball.set({ position: point })
+  const move = tick(1 / 60)
+  assert.equal(move.length, 19)
+  assert.deepEqual(Array.from(move.slice(0, 2)), [23, ball.id])
+  assert.ok(Math.abs(move[2] + move[16] - point[0]) < 1e-8)
+  assert.deepEqual(Array.from(move.slice(5, 8)), [2, 2, 2])
+  assert.equal(move[14], 0)
+  ball.remove()
+  assert.deepEqual(Array.from(tick(0).slice(0, 2)), [8, ball.id])
+})
+
+test('fractional contact gaps survive local spawns and a compact edit becoming wide', () => {
+  let tile
+  const tick = createScene(scene => {
+    scene.box({ body: 'fixed', position: [-0.96, 0.41, 1.21] })
+    tile = scene.box({ body: 'dynamic' })
+    scene.box({ position: [0.1, 0.2, 0.3] })
+    tile.set({ position: [0.1, 1, 0] })
+    tile.set({ position: [0.34, 1, 0] })
+  }, '{}')
+  const a = tick(0)
+  assert.deepEqual([...commands(a)].map(({i}) => a[i]), [0, 17, 1, 1, 23])
+  assert(Math.abs(a[18] + a[32] + 0.96) < 1e-13)
+  const last = a.length - 19
+  assert.equal(a[last + 14], 0)
+  assert(Math.abs(a[last + 2] + a[last + 16] - 0.34) < 1e-13)
+})
+
+test('unsupported body modes and invalid poses fail before writing a command', () => {
+  let ball
+  const tick = createScene(scene => {
+    assert.throws(() => scene.ground({ body: 'dynamic' }), /fixed/)
+    assert.throws(() => scene.box({ body: 'kinematic' }), /body/)
+    assert.throws(() => scene.model(undefined, { body: 'fixed' }), /Models/)
+    assert.throws(() => scene.sphere({ body: 'fixed', size: [1, 1, 2] }), /diameter/)
+    assert.throws(() => scene.box({ body: 'dynamic', size: 1e-60 }), /Float32/)
+    assert.throws(() => scene.ground({ body: 'fixed', position: [1e40, 0, 0] }), /Float32/)
+    ball = scene.sphere({ body: 'dynamic', position: [1, 2, 3] })
+  }, '{}')
+  assert.equal(tick(0).length, 32)
+  assert.throws(() => ball.set({ position: [4, 5, 6], size: [1, 2, 1] }), /diameter/)
+  assert.throws(() => ball.set({ position: [NaN, 0, 0] }), /Float32/)
+  assert.throws(() => ball.set({ yaw: 1e40 }), /yaw/)
+  assert.throws(() => ball.set({ size: 1e40 }), /Float32/)
+  assert.equal(tick(0).length, 0)
+  ball.set({ yaw: 0.5 })
+  ball.set({ size: 3 })
+  assert.throws(() => ball.set({ size: 1e-60 }), /Float32/)
+  const move = tick(0)
+  assert.equal(move.length, 16)
+  assert.deepEqual(Array.from(move.slice(0, 9)), [7, ball.id, 1, 2, 3, 3, 3, 3, 0.5])
 })
 
 test('model path is UTF-8, next record starts after its last byte', () => {

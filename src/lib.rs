@@ -8,6 +8,9 @@ pub mod load;
 mod lod;
 mod mesh;
 mod mips;
+mod physics;
+#[cfg(feature = "physics-check")]
+pub use physics::physics_trace;
 mod pipeline;
 mod probes;
 pub mod profile;
@@ -485,6 +488,7 @@ impl Engine {
         };
         scene.camera.orbit(input);
         scene.follow_viewer();
+        scene.advance_physics(dt);
         self.renderer.render(
             &self.device,
             &self.queue,

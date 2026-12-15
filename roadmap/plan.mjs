@@ -108,14 +108,14 @@ export const groups = [
     done('B03', 'Uzak koordinatlarda kararlılık', 'B onaylandı. 1, 10 ve 100 km’de ölçüm yapıldı. 100 km’de 0,5 mm’lik 200 kamera adımında kayıp 187’den sıfıra indi. İki yönlü geçişte Metal kamera, gölge ve ayna derinlikleri eşleşti. Vadi ve okyanus Metal ve WebGPU’da karşılaştırıldı. Vadi standart turunda M3 Pro 46,8–47,1 FPS.', 'roadmap/WORLD.md output/distance/README.md output/distance/index.html output/distance/checks.txt output/distance/valley.tsv output/distance/ocean.tsv output/distance/valley.png ts/engine.ts src/scene.rs scripts/check-distance.mjs', ['B02']),
   ] },
   { id: 'PHYS', scope: 'future', title: 'Fizik', items: [
-    {
-      ...next('R01', 'Fizik altyapısı seçimi', 'M3 Pro’da Rapier ve Jolt karşılaştırıldı. Kullanıcının son isteğiyle seçim yeniden açık. Rapier sert temas ayarını öner, uygulamadan önce motor seçimini bekle. TS için nesne oluştururken body seçeneği onaylandı.', ['B03'], 'decision'),
-      files: ['roadmap/PHYSICS.md', 'output/physics/README.md', 'output/physics/index.html', 'output/physics/quality.tsv', 'output/physics/timing.tsv', 'benchmarks/physics/src/main.rs'],
-    },
-    idea('R02', 'Çarpışma ve sabit zaman adımı', 'Onaylı body seçeneğiyle kutu, küre ve zemini oyun koduna bağla. Sabit adım, 100 km, kamera geçişi, sahne kapanışı, Metal ve WebGPU karşılaştırmasını doğrula.', ['R01']),
+    done('R01', 'Fizik altyapısı seçimi', 'Aynı M3 Pro üzerinde iki motor karşılaştırıldı. Kullanıcı Rapier 3D f64 ve sert temas ayarını onayladı. Bağımlılık ve lisanslar Mac ve web dağıtımına eklendi.', 'roadmap/PHYSICS.md output/physics/README.md output/physics/index.html output/physics/quality.tsv output/physics/timing.tsv benchmarks/physics/src/main.rs Cargo.toml Cargo.lock scripts/physics-licenses.mjs licenses/physics/THIRD-PARTY.txt', ['B03']),
+    done('R02', 'Çarpışma ve sabit zaman adımı', 'TS body seçeneği onaylandı. Fizik Atölyesi 120 Hz adımla çalışıyor. Merkezde ve 100 km’de, 30/60/120 Hz kare süreleri ile 24 koşuda fizik sonuçları eşleşti. Dört kamera geçişiyle 19 gövde 4,53 saniyede durdu. Metal ve WebGPU’da sekizer kare doğrulandı. M3 Pro’da 1080p turu 70,8–71,3 FPS.', 'output/physics/workshop/README.md output/physics/workshop/physics.mp4 output/physics/workshop/metal.png output/physics/workshop/web.png output/physics/workshop/steps.tsv output/physics/workshop/summary.tsv output/physics/workshop/checks.txt output/physics/workshop/sizes.tsv src/physics.rs src/physics/tests.rs src/physics/trace.rs src/scene.rs ts/engine.ts game/physics.ts scripts/check-physics-steps.mjs scripts/check-physics-render.mjs', ['R01']),
   ] },
   { id: 'ANIM', scope: 'future', title: 'Animasyon', items: [
-    idea('N01', 'glTF iskeleti ve klipler', 'Bir animasyonlu modelin eklem hareketlerini, sınırlarını ve gölgelerini oynat.'),
+    {
+      ...next('N01', 'glTF iskeleti ve klipler', 'CPU, karede bir kez GPU hesabı ve çizim başına köşe hesabını karşılaştır. Ortak GPU pozu seçeneği B’yi öner ve onay bekle. Animasyonun TypeScript API’si ayrı bir karar.', ['R02'], 'decision'),
+      files: ['roadmap/ANIMATION.md'],
+    },
     idea('N02', 'Klip geçişleri ve oyun kontrolü', 'Klipler arasında kesintisiz geçiş ve oyun olaylarıyla zamanlamayı iki platformda sına.', ['N01']),
   ] },
   { id: 'SOUND', scope: 'future', title: 'Ses', items: [
@@ -134,4 +134,4 @@ export const goals = [
   { title: 'Bir glTF modeli aynı kalite hattında', needs: ['M01','M02','M03'], note: 'Değiştirilmemiş fener örneği. Statik glTF alt kümesi sınandı.' },
   { title: 'M1 MacBook’ta 1080p ve 60 FPS', needs: ['D06','D07'], note: 'M3 Pro ölçümü ayrı tutulur. Yoğun ormanda M1 için 60 FPS sözü vermek erken.' },
 ]
-export const priority = ['R01']
+export const priority = ['N01']

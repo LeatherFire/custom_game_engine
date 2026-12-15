@@ -41,6 +41,7 @@ scenes![
     ("Ege Koyu", "D", "sea"),
     ("Açık Okyanus", "A", "ocean"),
     ("Dağ Vadisi", "Z", "valley"),
+    ("Fizik Atölyesi", "X", "physics"),
     ("Fener", "M", "lantern"),
 ];
 
