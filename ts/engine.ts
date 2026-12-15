@@ -39,6 +39,14 @@ const origin: Vec3 = [0, 0, 0]
 const one: Vec3 = [1, 1, 1]
 const empty = new Float32Array()
 const stride = 16
+const precise = 16
+
+// Two f32 parts preserve a JS point to well below a millimetre. Small
+// coordinates retain the original packet. Sizes, angles and light directions
+// are never positions, even for very large ground planes.
+function distant(v: Vec3) {
+  return Math.abs(v[0]) > 100 || Math.abs(v[1]) > 100 || Math.abs(v[2]) > 100
+}
 
 function scale(size: number | Vec3): Vec3 {
   const xyz: Vec3 = typeof size === 'number' ? [size, size, size] : size
@@ -71,16 +79,22 @@ export function createScene(setup: (scene: Scene) => void, saved: string) {
   const updates: Array<(frame: Frame) => void> = []
   const frame: Frame = { dt: 0, time: 0, input: { orbitX: 0, orbitY: 0, zoom: 0, axis: 0 } }
 
+  function residual(v: Vec3, offset: number) {
+    for (let i = 0; i < 3; i++) data[offset + i] = v[i]! - Math.fround(v[i]!)
+  }
+
   // Wire format matches the Rust decoder. Paths immediately follow their header.
   function write(op: number, id: number, p = origin, s = one, yaw = 0,
                  color = one, metal = 0, rough = 1, extra = 0, bytes?: number[]) {
-    const end = used + stride + (bytes?.length ?? 0)
+    const wide = op === 6 ? distant(p) || distant(s) : op !== 4 && distant(p)
+    const payload = used + stride + (wide ? op === 6 ? 6 : 3 : 0)
+    const end = payload + (bytes?.length ?? 0)
     if (end > data.length) {
       const bigger = new Float32Array(Math.max(end, data.length * 2))
       bigger.set(data)
       data = bigger
     }
-    data[used] = op
+    data[used] = wide ? op + precise : op
     data[used + 1] = id
     data.set(p, used + 2)
     data.set(s, used + 5)
@@ -90,7 +104,11 @@ export function createScene(setup: (scene: Scene) => void, saved: string) {
     data[used + 13] = rough
     data[used + 14] = extra
     data[used + 15] = bytes?.length ?? 0
-    if (bytes) data.set(bytes, used + stride)
+    if (wide) {
+      residual(p, used + stride)
+      if (op === 6) residual(s, used + stride + 3)
+    }
+    if (bytes) data.set(bytes, payload)
     used = end
   }
 
@@ -124,9 +142,11 @@ export function createScene(setup: (scene: Scene) => void, saved: string) {
         if (p !== position) [position[0], position[1], position[2]] = p
         if (s !== size) [size[0], size[1], size[2]] = s
         yaw = angle
-        if (written === batch) {
-          // Coalesce into this tick's spawn or previous transform record.
+        // A compact record cannot grow in place past the next command.
+        // On a first long jump append one wide transform, then reuse it.
+        if (written === batch && (data[offset]! >= precise || !distant(position))) {
           data.set(position, offset + 2)
+          if (data[offset]! >= precise) residual(position, offset + stride)
           data.set(size, offset + 5)
           data[offset + 8] = yaw
         } else {

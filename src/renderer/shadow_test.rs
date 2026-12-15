@@ -905,6 +905,104 @@ fn check_valley_views(full: &Engine, other: &Engine, tick: u32) -> Result<u64, P
 
 #[test]
 #[ignore = "requires Metal and npm run build"]
+fn distant_valley_keeps_depth_across_both_origin_shifts() -> Result<(), Box<dyn std::error::Error>>
+{
+    use glam::DVec3;
+    const OFFSET: DVec3 = DVec3::new(60_000., 0., -80_000.);
+
+    // Translate in f64 before splitting the high and low words. Some of the
+    // source trees already have residuals. Path bytes follow both words.
+    fn translated(mut source: &[f32]) -> Vec<f32> {
+        let mut out = Vec::new();
+        while !source.is_empty() {
+            let (header, rest) = source.split_at(16);
+            let tag = header[0] as u32;
+            let op = tag & !16;
+            let count = match op {
+                6 => 6,
+                1 | 2 | 3 | 5 | 7 => 3,
+                _ => 0,
+            };
+            let (low, rest) = rest.split_at(if tag == op { 0 } else { count });
+            let (path, rest) = rest.split_at(header[15] as usize);
+            let start = out.len();
+            out.extend_from_slice(header);
+            if count > 0 {
+                out[start] = (op + 16) as f32;
+                for i in 0..count {
+                    let value = f64::from(header[2 + i])
+                        + f64::from(low.get(i).copied().unwrap_or_default())
+                        + OFFSET[i % 3];
+                    let high = value as f32;
+                    out[start + 2 + i] = high;
+                    out.push((value - f64::from(high)) as f32);
+                }
+            }
+            out.extend_from_slice(path);
+            source = rest;
+        }
+        out
+    }
+
+    let dt = 1. / 60.;
+    let mut local = Script::with_scene(17)?.frame(dt, 0., [0.; 4])?;
+    let (mut near, a) = sized_target(1920, 1080)?;
+    let (mut far, b) = sized_target(1920, 1080)?;
+    let step = 1. / 2048.;
+    let route = [
+        30.,
+        32.,
+        32. + step,
+        32. + 2. * step,
+        38.,
+        16.,
+        16. - step,
+        16. - 2. * step,
+        30.,
+    ];
+    let mut reflected = 0;
+    for (tick, z) in route.into_iter().enumerate() {
+        let mut camera = [0.; 16];
+        camera[0] = 6.;
+        camera[2..8].copy_from_slice(&[0., 9.5, z, 0., 8.65, 8.]);
+        camera[14] = 52.;
+        local.extend(camera);
+        near.render(&a, &local, [0.; 4], dt)?;
+        near.device.poll(PollType::Wait)?;
+        far.render(&b, &translated(&local), [0.; 4], dt)?;
+        far.device.poll(PollType::Wait)?;
+        local.clear();
+
+        // At exactly 32 m and 16 m the old origin must still be in use.
+        let origin = if (2..=5).contains(&tick) { 48. } else { 0. };
+        assert_eq!(near.game.origin, DVec3::Z * origin);
+        assert_eq!(far.game.origin, OFFSET + near.game.origin);
+        assert_eq!(near.game.camera.eye.z, z - origin as f32);
+        assert!(near.game.camera == far.game.camera, "camera at {tick}");
+        assert_eq!(near.renderer.frame, tick as u32 + 1);
+        assert_eq!(near.renderer.frame, far.renderer.frame);
+        let depth = |e: &Engine| read_depth(e, e.renderer.depth.texture(), 0);
+        assert!(depth(&near)? == depth(&far)?, "camera depth at {tick}");
+        reflected += check_valley_views(&near, &far, tick as u32)?;
+    }
+    assert!(reflected > 0);
+    let frames = route.len() as u64;
+    let eye = frames * 1920 * 1080;
+    let sun = near.renderer.shadows[..3]
+        .iter()
+        .map(|view| {
+            let tex = view.texture();
+            frames * u64::from(tex.width()) * u64::from(tex.height())
+        })
+        .sum::<u64>();
+    println!(
+        "100 km · {frames} × 1080p · 2 origin shifts · identical depth samples · camera {eye} · 3 sun cascades {sun} · mirror {reflected}"
+    );
+    Ok(())
+}
+
+#[test]
+#[ignore = "requires Metal and npm run build"]
 fn valley_tiles_preserve_depth() -> Result<(), Box<dyn std::error::Error>> {
     let dt = 1. / 60.;
     let scene = Script::with_scene(17)?.frame(dt, 0., [0.; 4])?;

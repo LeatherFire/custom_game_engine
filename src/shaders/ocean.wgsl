@@ -11,7 +11,7 @@ fn open_grid(ij:vec2f)->vec2f {
 }
 fn wave_field(xz:vec2f,band:u32,footprint:f32,layer:u32)->vec4f{
     let mip=log2(max(1.,footprint*256./OCEAN_WIDTH[band]));
-    return textureSampleLevel(waves,wave_sampler,ocean_uv(xz,band),i32(layer+band),mip);
+    return textureSampleLevel(waves,wave_sampler,ocean_uv(xz+frame.ocean_phase[band].xy,band),i32(layer+band),mip);
 }
 fn ocean_weight(p:vec2f)->f32 {
     if frame.sea.z>1.5 {return 1.;}
@@ -111,7 +111,7 @@ fn marine_mirror(p:vec3f,ray:vec3f,rough:f32,depth:f32)->vec3f {
         if sample.w<=depth {return env;}
         if i==2 {
             let agree=1.-smoothstep(1.5,8.,abs(q.w-sample.w));
-            let weight=agree*edge_fade(uv)*smoothstep(-.08,.75,p.y+distance*ray.y);
+            let weight=agree*edge_fade(uv)*smoothstep(-.08,.75,p.y-frame.lake.y+distance*ray.y);
             return mix(env,sample.rgb,weight);
         }
         distance=(sample.w-depth)/step.w;

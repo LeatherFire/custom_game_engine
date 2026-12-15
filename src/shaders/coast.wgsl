@@ -8,7 +8,7 @@ fn shore_sample(ij:vec2u)->vec3f {
 }
 fn shore_at(p:vec2f)->vec3f {
     if abs(frame.sea.z)>1.5 {return vec3f(0.,0.,1.);}
-    let g=sea_grid(p);
+    let g=sea_grid(p-frame.lake.xz);
     if any(g<vec2f(0.)) || any(g>vec2f(384.,240.)) { return vec3f(0.,0.,1.); }
     let i=min(vec2u(g),vec2u(383,239));
     let d=g-vec2f(i);
@@ -18,5 +18,5 @@ fn shore_at(p:vec2f)->vec3f {
 fn surface_height(p:vec2f)->f32 {
     if frame.sea.z<=0. {return water_level(p);}
     let shore=shore_at(p);
-    return select(-1.,shore.x,shore.z>.001);
+    return frame.lake.y+select(-1.,shore.x,shore.z>.001);
 }

@@ -484,6 +484,7 @@ impl Engine {
             &mut self.game
         };
         scene.camera.orbit(input);
+        scene.follow_viewer();
         self.renderer.render(
             &self.device,
             &self.queue,

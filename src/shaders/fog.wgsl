@@ -59,7 +59,7 @@ fn integrate_air(@builtin(global_invocation_id) id:vec3u) {
         let len=t-prev;
         let mid=.5*(t+prev);
         let p=origin+ray*mid;
-        let altitude=max(0.,p.y);
+        let altitude=max(0.,p.y+frame.phase.w);
         let near=mix(.22,.78,alignment);
         let layer=exp(-.185*altitude);
         let woods=canopy*smoothstep(4.,13.,mid)*(1.-smoothstep(1.,4.,altitude));

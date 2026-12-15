@@ -6,7 +6,7 @@ Luma bir çalışma adı. Rust ve wgpu ile yazılan motor, aynı TypeScript oyun
 
 ## Kaldığımız yerden devam
 
-[Native sahne paneli](#luma-editor), [Orman Gölü](#orman-gölü), [Orman Nehri](#orman-nehri), [Ege Koyu](#ege-koyu) ve [Açık Okyanus](#açık-okyanus) hazır. [Dört su sahnesini karşılaştır](output/water/index.html) veya [ölçümleri incele](output/water/README.md). [Dağ Vadisi](#dağ-vadisi) ve [kıyı yerleşimi](output/contact/README.md) hazır. [Sabit model LOD’u](output/static-lod/README.md) ilk iki modelde ölçüldü. [Bölgesel yükleme](output/streaming/README.md) vadide çalışıyor. Sıradaki karar [uzak koordinatlarda kararlılık](roadmap/WORLD.md). Tarayıcı oyun hedefi olarak kalacak. UE5 ve M1 doğrulamalarını daha sonra ele alacağız.
+[Native sahne paneli](#luma-editor), [Orman Gölü](#orman-gölü), [Orman Nehri](#orman-nehri), [Ege Koyu](#ege-koyu) ve [Açık Okyanus](#açık-okyanus) hazır. [Dört su sahnesini karşılaştır](output/water/index.html) veya [ölçümleri incele](output/water/README.md). [Dağ Vadisi](#dağ-vadisi) ve [kıyı yerleşimi](output/contact/README.md) hazır. [Sabit model LOD’u](output/static-lod/README.md) ilk iki modelde ölçüldü. [Bölgesel yükleme](output/streaming/README.md) vadide çalışıyor. [100 km’de kamera hareketi](output/distance/README.md) ölçüldü. Sıradaki karar [fizik altyapısı](roadmap/PHYSICS.md). Tarayıcı oyun hedefi olarak kalacak. UE5 ve M1 doğrulamalarını daha sonra ele alacağız.
 
 [İş ağacını](roadmap/index.html) yerel klasörde tarayıcıyla açın. Her işin kabul koşuluna, ön koşullarına ve varsa kanıtlarına gidebilirsiniz. **Yeni sohbette devam** düğmesi, o anki sıraya göre bir metin hazırlar. Aynı klasörde `npm run roadmap:next` de çalışır. GitHub üzerinden [yazılı planı](ROADMAP.md) okuyabilirsiniz.
 
@@ -119,6 +119,8 @@ Mac uygulamasında **J** tuşuyla göle geçin. **W** rüzgârı durdurduğunda 
 [Sahne](game/lake.ts) normal bir GLB modeli yükler. Modeldeki boş `LumaLake` düğümü su seviyesini ve yüzeyin sınırlarını verir. Kıyıyı gerçek arazi ve kayaların suyla kesişimi belirler. [Teknik açıklama](ARCHITECTURE.md#orman-gölü)
 
 ## Yüzey çakışması ve kamera hareketi
+
+Motor uzak konumlarda hesaplama başlangıcını otomatik olarak kameraya yakın tutar. Oyun kodunda dünya koordinatlarını her zamanki gibi kullanın. Konumu TS tarafında erkenden `Math.fround` ile yuvarlamak veya `Float32Array` içine koymak hassasiyeti azaltabilir. Oyuncu, WASM ve oyun paketini birlikte güncelleyin. [Merkez ve 100 km görüntülerini karşılaştırın](output/distance/index.html) veya [hareket ölçümlerine bakın](output/distance/README.md).
 
 [İlk kamera düzeltmesinin 12 saniyelik karşılaştırmasını izleyin](output/stability.mp4). İlk bölümde yan panellerin kırmızı kısımları önde kalmalı. Ortada aynı yerde duran iki kutunun rengi değişmemeli. İkinci bölümde kamera kayarken ince çizgileri ve kırmızı kartın arkasında açılan alanı izleyin. İki motor sürümünün Metal görüntüleri aynı hızda yavaşlatıldı.
 
@@ -431,6 +433,10 @@ npm run test:platform -- --scene valley --bank
 node scripts/check-static.mjs
 node scripts/valley-stream.mjs --check
 node scripts/check-stream.mjs .tools/b02/run-$(date +%s)
+cargo build --release --locked --example distance_check
+mkdir -p .tools/b03
+node scripts/check-distance.mjs .tools/b03/valley-$(date +%s)
+node scripts/check-distance.mjs .tools/b03/ocean-$(date +%s) ocean
 npm run test:contact
 cargo run --release --locked --example ocean_check -- .tools/ocean/shots
 cargo test --locked --all-targets

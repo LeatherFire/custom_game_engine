@@ -56,17 +56,19 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let initial = Script::with_scene(scene)?.frame(DT, 0., [0.; 4])?;
     let hall = scene == 9;
     let fixed_sun = matches!(scene, 6 | 10 | 11);
-    // Model paths follow the 16-float header as a variable number of bytes.
+    // Paths begin after any translation residuals. The selected timelapse
+    // cameras themselves use the original, compact record.
     fn command(mut data: &[f32], op: f32) -> Option<&[f32]> {
         while let Some((header, rest)) = data.split_at_checked(16) {
             if header[0] == op {
                 return Some(header);
             }
-            data = if header[0] == 5. {
-                rest.get(header[15] as usize..)?
-            } else {
-                rest
+            let extra = match header[0] as u32 {
+                22 => 6,
+                17 | 18 | 19 | 21 | 23 => 3,
+                _ => 0,
             };
+            data = rest.get(extra + header[15] as usize..)?;
         }
         None
     }

@@ -38,13 +38,25 @@ impl Plant {
         }
     }
 
+    #[cfg(test)]
     pub fn bend(self, model: Mat4, seconds: f64) -> Vec4 {
+        self.bend_at(model, seconds, model.w_axis.truncate().as_dvec3())
+    }
+
+    pub fn bend_at(self, model: Mat4, seconds: f64, position: glam::DVec3) -> Vec4 {
         // Follow the cloud drift (+X, -Z) with slower near-ground gusts.
         let direction = Vec2::new(3., -1.).normalize();
-        let root = model.w_axis.xz();
+        let root = position.as_vec3().xz();
         let (strength, rate, detail) = self.response();
-        let drift = seconds - f64::from(root.dot(direction)) / 3.4;
-        let seed = f64::from(root.dot(Vec2::new(1.73, 2.31)));
+        let dot = |axis: Vec2| {
+            if root.abs().max_element() <= 100. {
+                f64::from(root.dot(axis))
+            } else {
+                position.x * f64::from(axis.x) + position.z * f64::from(axis.y)
+            }
+        };
+        let drift = seconds - dot(direction) / 3.4;
+        let seed = dot(Vec2::new(1.73, 2.31));
         let wave = (1.13 * drift + 0.78 * (0.67 * drift + seed * 0.04).sin()).sin();
         let gust = (0.5 + 0.5 * wave).powi(2) as f32;
         let sway = (seconds * f64::from(rate) + seed).sin() as f32;

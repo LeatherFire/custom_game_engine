@@ -34,12 +34,23 @@ test('each demo starts with a reset, survives reload and idles without per-objec
   assert.throws(() => start('{}', sceneCount), /Invalid scene/)
 })
 
+function* commands(packet) {
+  let i = 0
+  while (i < packet.length) {
+    const op = packet[i] & ~16
+    const path = i + 16 + (packet[i] & 16 ? op === 6 ? 6 : 3 : 0)
+    yield { i, op, path }
+    i = path + packet[i + 15]
+  }
+  assert.equal(i, packet.length)
+}
+
 async function demoModels(slot) {
   const start = runInNewContext(await readFile('dist/game.js', 'utf8'))
   const packet = start('{}', slot)(0)
   const models = []
-  for (let i = 0; i < packet.length; i += 16 + packet[i + 15]) {
-    if (packet[i] === 5) models.push(Buffer.from(packet.subarray(i + 16, i + 16 + packet[i + 15])).toString())
+  for (const {i,op,path} of commands(packet)) {
+    if (op === 5) models.push(Buffer.from(packet.subarray(path, path + packet[i + 15])).toString())
   }
   return models
 }
@@ -195,8 +206,8 @@ test('workshop close-up changes only the camera', async () => {
   const start = runInNewContext(await readFile('dist/game.js', 'utf8'))
   const wide = start('{}', 10)(0)
   const detail = start('{}', 11)(0)
-  for (let i = 0; i < wide.length; i += 16 + wide[i + 15]) {
-    if (wide[i] !== 6) continue
+  for (const {i,op} of commands(wide)) {
+    if (op !== 6) continue
     assert.equal(detail[i], 6)
     assert.notDeepEqual(wide.slice(i + 2, i + 15), detail.slice(i + 2, i + 15))
     wide.set(detail.slice(i + 2, i + 15), i + 2)
@@ -208,7 +219,7 @@ test('daylight and sunset keep camera and scenery fixed', async () => {
   const start = runInNewContext(await readFile('dist/game.js', 'utf8'))
   const day = start('{}', 7)(0)
   const sunset = start('{}', 8)(0)
-  const sun = day.findIndex((op, i) => i % 16 === 0 && op === 4)
+  const sun = [...commands(day)].find(cmd => cmd.op === 4)?.i
   assert.ok(sun >= 0)
   assert.notDeepEqual(day.slice(sun + 2, sun + 5), sunset.slice(sun + 2, sun + 5))
   day.set(sunset.slice(sun + 2, sun + 5), sun + 2)
@@ -377,4 +388,54 @@ test('development routes resolve only from the declared static roots', async () 
   await assert.rejects(resource('/compare/../Cargo.toml'))
   await assert.rejects(resource('/Cargo.toml'))
   await assert.rejects(resource('/reference/README.md'))
+})
+
+test('wide positions preserve movement and coalesce edits without moving UTF-8 paths', () => {
+  let item, camera
+  const point = [-80000.0001, 0.000123, 60000.123456]
+  const path = 'assets/orman/çalı.glb'
+  const tick = createScene(s => {
+    item = s.model(path, { position: point })
+    camera = s.camera
+    s.sun({ direction: [1, 3, 2] })
+  }, '{}')
+  const unpack = (data,offset,n) => Array.from({length:n},(_,i)=>data[offset+2+i]+data[offset+16+i])
+  const accurate = (actual,expected) => actual.forEach((x,i)=>assert.ok(Math.abs(x-expected[i])<1e-8))
+  point[0] += .0005
+  item.set({position: point})
+  camera({position: point, target: [point[0], 0, 0]})
+  const data = tick(1/60)
+  assert.equal(data[16], 16+5)
+  accurate(unpack(data,16,3),point)
+  const next = 16+19+Buffer.byteLength(path)
+  assert.equal(Buffer.from(data.slice(35,next)).toString(), path)
+  assert.equal(data[next],4)
+  assert.equal(data[next+16],16+6)
+  accurate(unpack(data,next+16,6),[...point,point[0],0,0])
+  assert.equal(data.length,next+16+22)
+  point[0] += .0005
+  item.set({position:point})
+  point[0] -= .001
+  item.set({position:point})
+  const move = tick(1/60)
+  assert.equal(move.length,19)
+  accurate(unpack(move,0,3),point)
+  assert.equal(tick(1/60).length,0)
+})
+
+test('precision follows the target even with a local camera and changing transforms', () => {
+  const tick = createScene(s=>{
+    const box=s.box()
+    s.camera({position:[1,2,3],target:[100000.0005,1,0]})
+    box.set({position:[100000.0005,0,0]})
+    box.set({position:[2,3,4]})
+    s.sun({direction:[500,1,1]})
+  },'{}')
+  const data=tick(0)
+  assert.equal(data[32],22)
+  assert.ok(Math.abs(data[37]+data[51]-100000.0005)<1e-8)
+  assert.equal(data[54],23)
+  assert.deepEqual(Array.from(data.slice(56,59)),[2,3,4])
+  assert.deepEqual(Array.from(data.slice(70,73)),[0,0,0])
+  assert.equal(data[73],4)
 })

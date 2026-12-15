@@ -7,7 +7,7 @@ const N: u32 = 256;
 const BANDS: u32 = 3;
 const LEVELS: u32 = N.ilog2() + 1;
 const SAMPLES: u32 = N * N * BANDS;
-const WIDTH: [f32; 3] = [271., 49., 7.45];
+pub(super) const WIDTH: [f32; 3] = [271., 49., 7.45];
 pub(crate) const FFT: &str = include_str!("../shaders/fft.wgsl");
 pub(crate) const MAP: &str = concat!(
     include_str!("../shaders/ocean_bands.wgsl"),

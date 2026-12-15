@@ -8,7 +8,7 @@ use crate::{
     vertices::Inputs,
 };
 use bytemuck::{Pod, Zeroable, bytes_of, cast_slice};
-use glam::{Mat4, Vec3, Vec4};
+use glam::{DVec3, Mat4, Vec3, Vec4};
 use std::ops::Range;
 use wgpu::{BindingResource as R, *};
 
@@ -52,6 +52,8 @@ pub(crate) struct Frame {
     river_extent: Vec4,
     river_banks: [Vec4; 8],
     sea: Vec4,
+    phase: Vec4,
+    ocean_phase: [Vec4; 3],
 }
 #[repr(C)]
 #[derive(Clone, Copy, Pod, Zeroable)]
@@ -154,6 +156,7 @@ pub struct Renderer {
     background: BindGroup,
     screen: Screen,
     prev: Camera,
+    prev_origin: DVec3,
     last_sun: Vec4,
     middle_incomplete: bool,
     captured_sun: Vec4,
@@ -309,13 +312,25 @@ fn camera_cut(previous: Camera, camera: Camera) -> bool {
 
 const SUN_RADII: [f32; 3] = [5., 20., 90.];
 
+#[cfg(test)]
 fn cascades(sun: Vec3, focus: Vec3) -> [Mat4; 3] {
+    anchored_cascades(sun, focus, DVec3::ZERO)
+}
+
+// A shift by an integer number of metres isn't generally an integer number
+// of shadow texels after rotation into light space. Preserve that fraction.
+fn anchored_cascades(sun: Vec3, focus: Vec3, offset: DVec3) -> [Mat4; 3] {
     let rotation = Mat4::look_to_rh(Vec3::ZERO, -sun, up(sun));
     let center = rotation.transform_point3(focus);
+    let rotated = rotation.as_dmat4().transform_vector3(offset);
     SUN_RADII.map(|r| {
         let texel = 2. * r / MAP_SIZE as f32;
-        let x = (center.x / texel).round() * texel;
-        let y = (center.y / texel).round() * texel;
+        let align = |v: f32, delta: f64| {
+            let sub = (delta % f64::from(texel)) as f32;
+            ((v + sub) / texel).round() * texel - sub
+        };
+        let x = align(center.x, rotated.x);
+        let y = align(center.y, rotated.y);
         Mat4::orthographic_rh(
             x - r,
             x + r,
@@ -619,6 +634,7 @@ impl Renderer {
             background,
             screen: Screen::new(device, width, height, format),
             prev: Camera::default(),
+            prev_origin: DVec3::ZERO,
             last_sun: Vec4::ZERO,
             middle_incomplete: false,
             captured_sun: Vec4::ZERO,
@@ -654,6 +670,10 @@ impl Renderer {
         let mut lake_object = None;
         let mut river_object = None;
         let mut seabed = None;
+        let mut sea_position = Vec3::ZERO;
+        let mut ocean_phase = [Vec4::ZERO; 3];
+        let mut surface_phase = Vec3::ZERO;
+        let phase = scene.phase();
         let mut valley = None;
         for (_, o) in scene.world.query_mut::<&Object>() {
             if matches!(&o.shape,Shape::Model(p) if p==crate::stream::SOURCE) {
@@ -666,15 +686,36 @@ impl Renderer {
                 {
                     return Err("Only one water surface per scene is supported".into());
                 }
+                if mesh.lake.is_some() || mesh.river.is_some() || mesh.sea.is_some() {
+                    // A remote basin can be visited after starting at zero.
+                    // Keep small waves and shoreline noise local to its asset.
+                    surface_phase = (scene.origin - o.position).as_vec3();
+                }
                 if let Some(marker) = mesh.lake.as_deref() {
                     lake = Some(lake::Lake::new(o.transform * *marker)?);
                     lake_object = Some((&o.shape, o.transform));
                 }
                 if let Some(bed) = mesh.sea.as_ref() {
-                    if o.transform != Mat4::IDENTITY {
+                    sea_position = o.transform.w_axis.truncate();
+                    if o.transform != Mat4::from_translation(sea_position) {
                         return Err(
-                            "Sea and ocean surfaces require an identity model transform".into()
+                            "Sea and ocean surfaces require unit scale and no rotation".into()
                         );
+                    }
+                    if matches!(bed.as_ref(), sea::Domain::Open { .. }) {
+                        // Open water follows the eye. Reduce the phase on the
+                        // CPU before sampling any of the three FFT bands.
+                        let d = scene.origin - o.position;
+                        ocean_phase = ocean::WIDTH.map(|period| {
+                            let w = f64::from(period);
+                            Vec4::new((d.x % w) as f32, (d.z % w) as f32, 0., 0.)
+                        });
+                        // Each analytic chop frequency is a multiple of .01.
+                        let period = 100. * std::f64::consts::TAU;
+                        ocean_phase[0].z = (d.x % period) as f32;
+                        ocean_phase[0].w = (d.z % period) as f32;
+                        sea_position.x = 0.;
+                        sea_position.z = 0.;
                     }
                     seabed = Some(bed.clone());
                 }
@@ -739,7 +780,7 @@ impl Renderer {
                 sea::Domain::Cove(_) => 0.55,
                 sea::Domain::Open { .. } => 1.8,
             };
-            scene.camera.eye.y = scene.camera.eye.y.max(min_height);
+            scene.camera.eye.y = scene.camera.eye.y.max(sea_position.y + min_height);
         }
         let active_bed = seabed.as_ref().filter(|_| self.water);
         let coast_changed = match (active_bed, self.sea.as_ref()) {
@@ -773,10 +814,12 @@ impl Renderer {
         let (width, height) = (self.width as f32, self.height as f32);
         let sample = self.frame % 16 + 1;
         let clip = jittered_clip(camera, width, height, sample);
-        let sea_visible = self
-            .sea
-            .as_ref()
-            .is_some_and(|sea| sea.visible(clip, camera.eye.y));
+        let sea_visible = self.sea.as_ref().is_some_and(|sea| {
+            sea.visible(
+                clip * Mat4::from_translation(sea_position),
+                camera.eye.y - sea_position.y,
+            )
+        });
         let river_visible =
             self.water && river.is_some_and(|(surface, model)| surface.visible(clip * model));
         let mirrored = lake
@@ -816,7 +859,13 @@ impl Renderer {
         }
         // Both projections use this frame's sample. Their difference records
         // real motion only, leaving the temporal resolve on a fixed pixel grid.
-        let previous = if self.frame == 0 { camera } else { self.prev };
+        let mut previous = if self.frame == 0 { camera } else { self.prev };
+        if self.frame != 0 && self.prev_origin != scene.origin {
+            // Models, water and the sky all project into this same space.
+            let shift = (self.prev_origin - scene.origin).as_vec3();
+            previous.eye += shift;
+            previous.focus += shift;
+        }
         let previous_clip = jittered_clip(previous, width, height, sample);
         let sunlight = scene.sun.extend(scene.power);
         let geometry_changed = self.frame == 0 || scene.dirty;
@@ -850,7 +899,7 @@ impl Renderer {
             previous_clip,
             inverse: clip.inverse(),
             shadows: {
-                let [near, mid, far] = cascades(scene.sun, camera.focus);
+                let [near, mid, far] = anchored_cascades(scene.sun, camera.focus, phase);
                 // Without a built-in floor, use the same AO layer to estimate
                 // how much of the sky is blocked by a canopy or a roof.
                 let top = camera.focus + Vec3::Y * 50.;
@@ -864,13 +913,15 @@ impl Renderer {
             grid: crate::probes::origin(camera.focus, self.probe_gi),
             reflection: Vec4::ZERO,
             sea: sea_params,
+            phase: surface_phase.extend(phase.y as f32),
+            ocean_phase,
             river: river.map_or(Vec4::ZERO, |(s, m)| {
                 s.profile(m, mirrored.is_some() && sw > 0)
             }),
             river_extent: river.map_or(Vec4::ZERO, |(s, _)| s.extent),
             river_banks: river.map_or([Vec4::ZERO; 8], |(s, _)| s.banks),
             lake: if self.sea.is_some() {
-                Vec4::W * sea_params.x
+                sea_position.extend(sea_params.x)
             } else if let Some((_, model)) = river {
                 // The river current continues when foliage wind is disabled.
                 model.w_axis.truncate().extend(if self.water {
@@ -1000,11 +1051,17 @@ impl Renderer {
                     } else {
                         -height
                     };
-                    item.wind = plant.bend(o.transform, weather);
+                    let root = o.position - scene.origin + phase;
+                    item.wind = plant.bend_at(o.transform, weather, root);
                     item.previous_wind = if self.frame == 0 {
                         item.wind
                     } else {
-                        plant.bend(o.previous, self.previous_weather)
+                        let previous_root = if o.previous.w_axis == o.transform.w_axis {
+                            root
+                        } else {
+                            o.previous.w_axis.truncate().as_dvec3() + phase
+                        };
+                        plant.bend_at(o.previous, self.previous_weather, previous_root)
                     };
                 }
                 // Check each part against the frustum once. Upon the first
@@ -1559,7 +1616,7 @@ impl Renderer {
             &mut encoder,
             &mut timings,
             queue,
-            camera.focus,
+            camera.focus + phase.as_vec3(),
             sunlight,
             dt,
         );
@@ -1985,6 +2042,7 @@ impl Renderer {
         }
         self.frame = self.frame.wrapping_add(1);
         self.prev = camera;
+        self.prev_origin = scene.origin;
         if leaving_valley {
             assets.unload_valley();
         }
@@ -2017,6 +2075,73 @@ impl Renderer {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn submillimeter_tracking_keeps_projected_motion_at_distance() {
+        // Fix the Halton sample to isolate point projection from AA jitter.
+        let pixel = |camera, point| {
+            let p = jittered_clip(camera, 1920., 1080., 1).project_point3(point);
+            (p.x + 1.) * 960.
+        };
+        let local = |x| Camera {
+            eye: Vec3::new(x, 1., 4.),
+            focus: Vec3::new(x, 1., 0.),
+            fov: 52.,
+        };
+        for d in [0., 1000., 10000., 100000.] {
+            let mut scene = Scene::default();
+            let mut worst = [0_f32; 2];
+            let mut stopped = [0; 2];
+            let mut last = [f32::NAN; 2];
+            for i in 0..=200 {
+                let offset = i as f64 * 0.0005;
+                let x = d + offset;
+                let high = x as f32;
+                let low = (x - f64::from(high)) as f32;
+                let mut pose = [0.; 22];
+                pose[0] = 22.;
+                pose[2..8].copy_from_slice(&[high, 1., 4., high, 1., 0.]);
+                pose[14] = 52.;
+                pose[16] = low;
+                pose[19] = low;
+                scene.apply(&pose).unwrap();
+                let point = DVec3::new(d, 1., 0.);
+                let ideal = pixel(local(offset as f32), Vec3::Y);
+                let actual = [
+                    pixel(local(high), point.as_vec3()),
+                    pixel(scene.camera, (point - scene.origin).as_vec3()),
+                ];
+                for j in 0..2 {
+                    worst[j] = worst[j].max((actual[j] - ideal).abs());
+                    stopped[j] += u32::from(actual[j] == last[j]);
+                }
+                last = actual;
+            }
+            println!(
+                "projection_m {d} steps 200 stalled_before {} stalled_after {} max_px_before {:.7} max_px_after {:.7}",
+                stopped[0], stopped[1], worst[0], worst[1]
+            );
+            assert_eq!(stopped[1], 0);
+            assert!(worst[1] < 0.001);
+            if d == 100000. {
+                assert!(stopped[0] > 150 && worst[0] > 0.5);
+            }
+        }
+    }
+
+    #[test]
+    fn moving_origin_keeps_the_solar_texel_grid() {
+        let sun = Vec3::new(-2.8, 3.3, 3.6).normalize();
+        let focus = Vec3::new(-3., 5., 28.);
+        let original = cascades(sun, focus);
+        for delta in [Vec3::Z * 48., Vec3::new(-48., 48., 48.)] {
+            let shifted = anchored_cascades(sun, focus - delta, delta.as_dvec3());
+            for (a, b) in original.iter().zip(shifted) {
+                let error = a.project_point3(focus) - b.project_point3(focus - delta);
+                assert!(error.abs().max_element() < 0.00001, "{error:?}");
+            }
+        }
+    }
 
     #[test]
     fn canopy_tracks_overhead_area_and_ignores_low_plants() {

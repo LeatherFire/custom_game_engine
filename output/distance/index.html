@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="tr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Luma · Dağ Vadisi · 100 km</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101417;color:#edf4f6;font:15px/1.5 system-ui,sans-serif}
+main{max-width:1420px;margin:auto;padding:clamp(16px,4vw,58px)}
+header,nav,footer{display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;gap:12px}
+header{padding-bottom:18px}h1{font-size:clamp(22px,3.4vw,37px);letter-spacing:-.04em;font-weight:570;margin:0}
+small{letter-spacing:.12em;color:#9bcfc7;font-weight:600}
+p,footer{color:#a7bac2;margin:4px 0 0}a{color:#a6e5da;text-underline-offset:4px}
+select{color:inherit;background:#202a30;border:1px solid #42535c;border-radius:8px;padding:10px;font:inherit;max-width:100%}
+figure{position:relative;isolation:isolate;aspect-ratio:16/9;overflow:hidden;border-radius:10px;background:#192125;margin:0;--split:50%}
+figure img{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#left{clip-path:inset(0 calc(100% - var(--split)) 0 0)}
+figure:focus-within{outline:3px solid #a6e5da;outline-offset:4px}
+i{position:absolute;left:var(--split);top:0;bottom:0;width:2px;transform:translateX(-50%);background:white;box-shadow:0 0 7px #17202c}
+i::after{position:absolute;top:50%;left:1px;transform:translate(-50%,-50%);content:"‹  ›";width:39px;height:39px;line-height:35px;background:#101417cc;border:2px solid #fff;border-radius:50%;font:22px/32px system-ui;text-align:center;white-space:pre}
+input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:ew-resize;margin:0;touch-action:pan-y}
+span{position:absolute;top:12px;left:12px;padding:5px 10px;background:#0c1015c9;font-size:clamp(10px,2vw,14px);border-radius:5px}
+span+span{left:auto;right:12px}
+nav{margin:14px 0}footer{font-size:14px;border-top:1px solid #314049;padding-top:15px;margin-top:20px}
+</style>
+<main>
+<header>
+<div><small>LUMA &nbsp; / &nbsp; B03</small><h1>Dağ Vadisi · 100 km</h1><p>1920 × 1080 &nbsp; · &nbsp; Quality &nbsp; · &nbsp; 50. kare</p></div>
+<select aria-label="Karşılaştırılacak görüntüler">
+<option>Önce ve sonra · Metal</option>
+<option>Merkez ve 100 km · Metal</option>
+<option>Metal ve WebGPU · 100 km</option>
+</select>
+</header>
+<figure>
+<img id="right" alt="Yeni sürüm, Metal ile 100 km" src="valley.png">
+<img id="left" alt="Önceki sürüm, Metal ile 100 km" src="before.png">
+<span>Önce · 100 km</span><span>Sonra · 100 km</span>
+<i aria-hidden="true"></i>
+<input type="range" aria-label="Soldaki görüntünün payı" value="50" min="0" max="100" step="0.1">
+</figure>
+<nav><a href="before.png">Sol görüntüyü aç</a><p>Ayırıcıyı sürükleyin veya ok tuşlarını kullanın.</p><a href="valley.png">Sağ görüntüyü aç</a></nav>
+<p>Kamera bu karede 32 m sınırını yarım milimetre geçti. Gölün yansımasına ve ağaçların gölgelerine bakın. İlk karşılaştırma ışık ve rüzgâr farklarını da içerir.</p>
+<footer><a href="README.md">Hareket ve piksel ölçümleri</a><a href="ocean-web.png">Açık Okyanus · WebGPU</a></footer>
+</main>
+<script>
+const pairs=[
+  [['before.png','Önce · 100 km'],['valley.png','Sonra · 100 km']],
+  [['center.png','Merkez'],['valley.png','100 km']],
+  [['valley.png','Metal'],['valley-web.png','WebGPU']]
+]
+const split=document.querySelector('input')
+const select=document.querySelector('select')
+function move(){
+  document.querySelector('figure').style.setProperty('--split',split.value+'%')
+}
+function show(){
+  pairs[select.selectedIndex].forEach(([image,label],i)=>{
+    const target=document.getElementById(i?'right':'left')
+    target.src=image
+    target.alt=label
+    document.querySelectorAll('figure span')[i].textContent=label
+    document.querySelectorAll('nav a')[i].href=image
+  })
+  split.value=50
+  move()
+}
+split.addEventListener('input',move)
+select.addEventListener('change',show)
+show()
+</script>
+</html>

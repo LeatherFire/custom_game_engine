@@ -11,7 +11,7 @@ fn cloud_light(d:vec3f,level:f32)->vec4f {
 fn cloud_sun(p:vec3f)->f32 {
     if frame.weather.w==0. {return 1.;}
     let s=frame.sunlight.xyz;
-    let delta=p-vec3f(frame.weather.x,0.,frame.weather.y);
+    let delta=p-vec3f(frame.weather.x,-frame.phase.w,frame.weather.y);
     let ray=normalize(s+delta*(max(0.,s.y)/1750.));
     let transmission=cloud_light(ray,1.8).a;
     return mix(.28,1.,transmission);

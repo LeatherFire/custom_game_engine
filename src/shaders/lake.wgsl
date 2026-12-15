@@ -117,7 +117,7 @@ fn refracted_bed(p:vec3f, ray:vec3f, original:vec4f) -> vec4f {
     let base=textureLoad(lake_bed,xy,0);
     let vertical=max(.0001,frame.eye.y-frame.lake.y);
     let water_depth=select(max(0.,vertical*(base.w/depth-1.)),20.,base.w==0.);
-    let slope=lake_slopes(p.xz,dpdx(p.xz),dpdy(p.xz))*smoothstep(.0,.19,water_depth);
+    let slope=lake_slopes(p.xz+frame.phase.xz,dpdx(p.xz),dpdy(p.xz))*smoothstep(.0,.19,water_depth);
     let n=normalize(vec3f(-slope.x,1.,-slope.y));
     let up=vec3f(0.,1.,0.);
     let incidence=saturate(dot(eye,n));

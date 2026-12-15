@@ -1,5 +1,5 @@
 //! One packet per frame. IDs belong to the game, entity generations to Rust.
-use glam::{Mat4, Quat, Vec3};
+use glam::{DVec3, Mat4, Quat, Vec3};
 use hecs::{Entity, World};
 use std::collections::HashMap;
 
@@ -17,6 +17,9 @@ pub struct Object {
     pub id: u32,
     pub lod: usize,
     pub shape: Shape,
+    // Keep the source translation. Repeated cell changes must never round
+    // the same stationary object back and forth, even when it was far away.
+    pub position: DVec3,
     pub transform: Mat4,
     pub previous: Mat4,
     pub color: Vec3,
@@ -66,6 +69,9 @@ pub struct Scene {
     pub world: World,
     ids: HashMap<u32, Entity>,
     pub camera: Camera,
+    pub origin: DVec3,
+    // Fixed reference for wind, lighting and material phase during a visit.
+    anchor: Option<DVec3>,
     // Viewer input moves the live camera, never the pose authored by the scene.
     #[cfg(all(target_os = "macos", feature = "editor"))]
     camera_home: Camera,
@@ -84,6 +90,8 @@ impl Default for Scene {
             world: World::new(),
             ids: HashMap::new(),
             camera: Camera::default(),
+            origin: DVec3::ZERO,
+            anchor: None,
             #[cfg(all(target_os = "macos", feature = "editor"))]
             camera_home: Camera::default(),
             sun: Vec3::new(-2.8, 3.3, 3.6).normalize(),
@@ -110,6 +118,7 @@ impl Scene {
             id: 1,
             lod: 0,
             shape: Shape::Ground,
+            position: DVec3::ZERO,
             transform: Mat4::from_scale(Vec3::splat(200.)),
             previous: Mat4::from_scale(Vec3::splat(200.)),
             color: Vec3::new(0.27, 0.23, 0.19),
@@ -121,6 +130,7 @@ impl Scene {
             id: 2,
             lod: 0,
             shape: Shape::Lantern,
+            position: m.w_axis.truncate().as_dvec3(),
             transform: m,
             previous: m,
             color: Vec3::ONE,
@@ -134,6 +144,52 @@ impl Scene {
         });
         scene
     }
+    pub fn phase(&self) -> DVec3 {
+        self.origin - self.anchor.unwrap_or_default()
+    }
+
+    // 48 m = 60 probe spacings. The 32 m dead band leaves 16 m of
+    // hysteresis. Only the axes that actually need moving are shifted.
+    fn center_on(&mut self, eye: DVec3) {
+        let first = self.anchor.is_none();
+        let anchor = *self
+            .anchor
+            .get_or_insert_with(|| (eye / 200.).round() * 200.);
+        let mut next = if first { anchor } else { self.origin };
+        for axis in 0..3 {
+            if (eye[axis] - next[axis]).abs() > 32. {
+                next[axis] = anchor[axis] + ((eye[axis] - anchor[axis]) / 48.).round() * 48.;
+            }
+        }
+        if next == self.origin {
+            return;
+        }
+        let delta = (self.origin - next).as_vec3();
+        self.origin = next;
+        self.camera.eye += delta;
+        self.camera.focus += delta;
+        #[cfg(all(target_os = "macos", feature = "editor"))]
+        {
+            self.camera_home.eye += delta;
+            self.camera_home.focus += delta;
+        }
+        for (_, o) in self.world.query_mut::<&mut Object>() {
+            let stationary = o.previous.w_axis == o.transform.w_axis;
+            o.transform.w_axis = (o.position - next).as_vec3().extend(1.);
+            if stationary {
+                o.previous.w_axis = o.transform.w_axis;
+            } else {
+                o.previous.w_axis += delta.extend(0.);
+            }
+        }
+        // Local-space caches must be refilled. Keep temporal history alive.
+        self.dirty = true;
+    }
+
+    pub fn follow_viewer(&mut self) {
+        self.center_on(self.origin + self.camera.eye.as_dvec3());
+    }
+
     fn set_camera(&mut self, camera: Camera) {
         self.dirty |= camera.focus != self.camera.focus;
         self.camera = camera;
@@ -151,20 +207,43 @@ impl Scene {
         }
     }
     pub fn apply(&mut self, mut packet: &[f32]) -> Result<(), String> {
+        let mut pose = None;
         while !packet.is_empty() {
             let (c, rest) = packet.split_at_checked(16).ok_or("truncated TS command")?;
             if !c.iter().all(|v| v.is_finite()) {
                 return Err("non-finite TS command".into());
             }
             packet = rest;
-            let op = c[0] as u32;
+            let tag = c[0] as u32;
+            let op = tag & !16;
             let id = c[1] as u32;
-            let pos = Vec3::from_slice(&c[2..]);
+            let mut position = Vec3::from_slice(&c[2..]).as_dvec3();
             let size = Vec3::from_slice(&c[5..]);
+            let mut target = size.as_dvec3();
+            if tag != op {
+                if !matches!(op, 1 | 2 | 3 | 5 | 6 | 7) {
+                    return Err("Invalid precision flag".into());
+                }
+                let (low, rest) = packet
+                    .split_at_checked(if op == 6 { 6 } else { 3 })
+                    .ok_or("Truncated position residual")?;
+                if !low.iter().all(|x| x.is_finite()) {
+                    return Err("Non-finite position residual".into());
+                }
+                packet = rest;
+                position += Vec3::from_slice(low).as_dvec3();
+                if op == 6 {
+                    target += Vec3::from_slice(&low[3..]).as_dvec3();
+                }
+            }
+            let pos = (position - self.origin).as_vec3();
             let matrix =
                 Mat4::from_scale_rotation_translation(size, Quat::from_rotation_y(c[8]), pos);
             match op {
-                0 => *self = Self::default(),
+                0 => {
+                    *self = Self::default();
+                    pose = None;
+                }
                 1 | 2 | 3 | 5 => {
                     let shape = match op {
                         1 => Shape::Box,
@@ -188,6 +267,7 @@ impl Scene {
                         id,
                         shape,
                         lod: 0,
+                        position,
                         transform: matrix,
                         previous: matrix,
                         color: Vec3::from_slice(&c[9..]).map(linear),
@@ -201,18 +281,17 @@ impl Scene {
                     self.models_changed = true;
                 }
                 4 => {
-                    self.sun = pos.try_normalize().unwrap_or(self.sun);
+                    self.sun = Vec3::from_slice(&c[2..])
+                        .try_normalize()
+                        .unwrap_or(self.sun);
                     self.power = c[14];
                 }
-                6 => self.set_camera(Camera {
-                    eye: pos,
-                    focus: size,
-                    fov: c[14].clamp(5., 120.),
-                }),
+                6 => pose = Some((position, target, c[14].clamp(5., 120.))),
                 7 => {
                     if let Some(entity) = self.ids.get(&id) {
                         let mut object = self.world.get::<&mut Object>(*entity).unwrap();
                         self.dirty |= object.transform != matrix;
+                        object.position = position;
                         object.transform = matrix;
                     }
                 }
@@ -226,6 +305,14 @@ impl Scene {
                 _ => return Err(format!("Unknown TS opcode {op}")),
             }
         }
+        if let Some((eye, focus, fov)) = pose {
+            self.center_on(eye);
+            self.set_camera(Camera {
+                eye: (eye - self.origin).as_vec3(),
+                focus: (focus - self.origin).as_vec3(),
+                fov,
+            });
+        }
         Ok(())
     }
 }
@@ -233,6 +320,92 @@ impl Scene {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn wide(op: u32, position: DVec3, target: DVec3) -> Vec<f32> {
+        let mut values = vec![0.; 16];
+        values[0] = (op + 16) as f32;
+        values[1] = 1.;
+        values[5..8].fill(1.);
+        values[14] = 52.;
+        for (j, v) in [position, target]
+            .into_iter()
+            .take(if op == 6 { 2 } else { 1 })
+            .enumerate()
+        {
+            let start = 2 + 3 * j;
+            values[start..start + 3].copy_from_slice(&v.as_vec3().to_array());
+            values.extend((v - v.as_vec3().as_dvec3()).as_vec3().to_array());
+        }
+        values
+    }
+
+    #[test]
+    fn travel_then_return_recovers_stationary_and_moving_positions() {
+        let mut scene = Scene::default();
+        let far = DVec3::new(60_000.000_75, 0.125, -80_000.000_25);
+        let pose = |target| wide(6, target + DVec3::Z * 4., target);
+        scene.apply(&pose(DVec3::ZERO)).unwrap();
+        scene.apply(&wide(1, far, DVec3::ZERO)).unwrap();
+        let sun = scene.sun;
+        scene.reset = false;
+        for turn in 0..4 {
+            for i in (0..=1000).chain((0..1000).rev()) {
+                let point = far * (i as f64 / 1000.);
+                scene.apply(&pose(point)).unwrap();
+                assert!(scene.camera.eye.abs().max_element() <= 32.);
+                assert!(!scene.reset);
+                if i == 1000 {
+                    let o = scene.world.get::<&Object>(scene.ids[&1]).unwrap();
+                    assert_eq!(o.transform.w_axis.truncate(), scene.camera.focus);
+                    assert_eq!(o.transform, o.previous);
+                    assert!(
+                        (o.transform.w_axis.truncate().as_dvec3() + scene.origin - far).length()
+                            < 0.000002
+                    );
+                }
+            }
+            assert_eq!(scene.origin, DVec3::ZERO, "return {turn}");
+        }
+        scene.apply(&pose(far)).unwrap();
+        let next = far + DVec3::X * 0.0005;
+        scene.apply(&wide(7, next, DVec3::ZERO)).unwrap();
+        let o = scene.world.get::<&Object>(scene.ids[&1]).unwrap();
+        assert!((o.transform.w_axis.x - o.previous.w_axis.x - 0.0005).abs() < 0.000002);
+        drop(o);
+        let mut light = [0.; 16];
+        light[0] = 4.;
+        light[2..5].copy_from_slice(&[-2.8, 3.3, 3.6]);
+        scene.apply(&light).unwrap();
+        assert_eq!(scene.sun, sun);
+        scene.apply(&[0.; 16]).unwrap();
+        assert_eq!(scene.origin, DVec3::ZERO);
+        assert!(scene.world.is_empty() && scene.anchor.is_none());
+    }
+
+    #[test]
+    fn precise_wire_checks_residuals_and_bounds_origin_churn() {
+        let mut scene = Scene::default();
+        let pose = |x: f64| wide(6, DVec3::new(x, 1., 4.), DVec3::new(x, 1., 0.));
+        for (x, origin) in [
+            (0., 0.),
+            (32., 0.),
+            (32.0005, 48.),
+            (31.9995, 48.),
+            (16., 48.),
+            (15.9995, 0.),
+            (-32.1, -48.),
+        ] {
+            scene.apply(&pose(x)).unwrap();
+            assert_eq!(scene.origin.x, origin);
+            assert!((scene.origin.x + f64::from(scene.camera.eye.x) - x).abs() < 0.000002);
+        }
+        let mut bad = pose(100_000.);
+        assert!(scene.apply(&bad[..21]).is_err());
+        bad[18] = f32::NAN;
+        assert!(scene.apply(&bad).is_err());
+        bad[0] = 20.;
+        assert!(scene.apply(&bad).is_err());
+    }
 
     #[cfg(all(target_os = "macos", feature = "editor"))]
     #[test]

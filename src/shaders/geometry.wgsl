@@ -197,8 +197,8 @@ fn material(v:Raster,front:bool,base:vec4f,dx:vec2f,dy:vec2f,curvature:f32) -> G
     if params.z>0.5 {
         // Ground UVs span one unit across the plane. Convert their existing
         // gradients to metres, including foreshortening at grazing angles.
-        let p=v.world.xz;
         let m=objects[v.instance].model;
+        let p=v.world.xz-m[3].xz;
         let axes=mat2x2f(m[0].xz,m[2].xz);
         let footprint=max(length(axes*dx),length(axes*dy));
         // Attenuate each band as the pixel spans multiple noise cells.
@@ -222,9 +222,9 @@ fn material(v:Raster,front:bool,base:vec4f,dx:vec2f,dy:vec2f,curvature:f32) -> G
     }
     // Damp mineral surfaces just above the actual water line. Leave plants
     // and distant, unrelated ground at the same elevation untouched.
-    if frame.sea.z>0. && mat.pbr.z<0. && metal<.1 && v.world.y<1.2 {
+    if frame.sea.z>0. && mat.pbr.z<0. && metal<.1 && v.world.y-frame.lake.y<1.2 {
         let coast=shore_at(v.world.xz);
-        let cover=coast.x-v.world.y;
+        let cover=coast.x+frame.lake.y-v.world.y;
         let wash=coast.y*(1.-smoothstep(.018,.17,abs(cover)));
         // The film drains quickly, while damp sand stays dark for longer.
         let wet=smoothstep(.12,1.,wash);
@@ -235,7 +235,7 @@ fn material(v:Raster,front:bool,base:vec4f,dx:vec2f,dy:vec2f,curvature:f32) -> G
     } else if any(frame.lake_axes!=vec4f(0.)) && mat.pbr.z<0. && metal<.1 {
         let height=v.world.y-water_level(v.world.xz);
         if height>-.06 && height<.24 && inside_lake(v.world) {
-            let rim=.065+.135*noise(v.world.xz*5.3+v.world.y);
+            let rim=.065+.135*noise((v.world.xz+frame.phase.xz)*5.3+(v.world.y+frame.phase.y));
             let wet=(1.-smoothstep(.008,rim,height))*smoothstep(-.06,-.003,height);
             albedo*=1.-.38*wet;
             rough=mix(rough,min(.25,rough),wet*.88);

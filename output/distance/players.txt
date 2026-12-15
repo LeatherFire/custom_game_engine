@@ -1,0 +1,4 @@
+0fbe135db05a3a6130f8d82678127684c7f2d2c6aa5bedada6bb3e825e576dea  .tools/b03/b02-player
+f7f92ef0aac076c045dda2cb1ddcf2f8d605fc8327e3ab1075de5e0b137ad43f  .tools/b03/b02-game.js
+6665be0178a1bc9969fbfee44ce6c7e920229e54809b304726a00d98782783f9  target/release/luma-engine
+932cba4ea6706fa2f80bf792aec3fa4294765d31fceb6d2d6aaa444f0f75a6aa  dist/game.js

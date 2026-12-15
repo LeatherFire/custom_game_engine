@@ -85,10 +85,10 @@ fn sea_neighbor(i:u32,center:f32)->f32 {
         slope=v.shore_slope;
         velocity=v.speed;
     }
-    let p=vec3f(displaced.x,y,displaced.y);
+    let p=vec3f(displaced.x,y,displaced.y)+frame.lake.xyz;
     var clip=frame.clip*vec4f(p,1.);
     clip.z=max(clip.z,clip.w*1e-7);
-    return SeaVertex(clip,p,slope,velocity,wash,prev,xz);
+    return SeaVertex(clip,p,slope,velocity,wash,prev+frame.lake.y,xz);
 }
 
 fn sea_foam(xz:vec2f,drift:vec2f,u:f32,footprint:f32)->f32 {
@@ -115,9 +115,11 @@ fn sea_foam(xz:vec2f,drift:vec2f,u:f32,footprint:f32)->f32 {
     let t=frame.sea.x;
     let wind=frame.sea.y;
     let breaking=v.wash.z;
-    let q=p.xz+vec2f(.134*sin(dot(p.xz,vec2f(.85,2.3))-t*1.1),
-                    .093*cos(dot(p.xz,vec2f(2.6,-1.14))+t*1.3))
-             +.175*vec2f(cos(.43*p.x+t*.53),sin(.83*p.z-t*.45));
+    let local=p-frame.lake.xyz;
+    let pattern=select(local,p+vec3f(frame.ocean_phase[0].z,0.,frame.ocean_phase[0].w),frame.sea.z>1.5);
+    let q=pattern.xz+vec2f(.134*sin(dot(pattern.xz,vec2f(.85,2.3))-t*1.1),
+                    .093*cos(dot(pattern.xz,vec2f(2.6,-1.14))+t*1.3))
+             +.175*vec2f(cos(.43*pattern.x+t*.53),sin(.83*pattern.z-t*.45));
     let chop=wave(vec2f(-3.12,4.3),q,dx,dy,t*6.85,.047)
         +wave(vec2f(4.81,7.21),q,dx,dy,t*9.06,.042)
         +wave(vec2f(11.7,9.1),q,dx,dy,t*11.6,.035)
@@ -169,7 +171,7 @@ fn sea_foam(xz:vec2f,drift:vec2f,u:f32,footprint:f32)->f32 {
     if depth<42. && amount<1. {
         bed=mix(refracted_bed(p,ray,original),original,smoothstep(27.,42.,depth));
     }
-    bed.w=mix(bed.w,5.,smoothstep(13.,35.,-p.z));
+    bed.w=mix(bed.w,5.,smoothstep(13.,35.,-local.z));
     bed.w=mix(bed.w,18.,amount);
     let optical=bed.w*(1./max(.12,-ray.y)+.79/sqrt(.437+.563*sun.y*sun.y));
     let transmit=exp(-vec3f(1.34,.53,.42)*optical);
@@ -187,33 +189,34 @@ fn sea_foam(xz:vec2f,drift:vec2f,u:f32,footprint:f32)->f32 {
     let spec=lake_fresnel(saturate(dot(h,eye)))*a2/(4.*PI*d*d*max(.046,eye_dot));
     let glint=light*min(spec,16.)*smoothstep(0.,.052,nl);
 
-    let phase=fract(t*1.24+.16*sin(p.x*1.4+.41*p.z));
-    let crest=smoothstep(.05,.32,p.y)*smoothstep(.08,.29,breaking);
+    let phase=fract(t*1.24+.16*sin(pattern.x*1.4+.41*pattern.z));
+    let crest=smoothstep(.05,.32,local.y)*smoothstep(.08,.29,breaking);
     let coverage=saturate(v.wash.y*.69+breaking*.32+crest*.35);
     var foam=0.;
     if coverage>.012 {
         // Include height on the steep leading face, otherwise vertical
         // foam streaks stretch across the whole depth of the breaker.
-        let coord=p.xz+vec2f(.16,-.88)*p.y;
+        let coord=local.xz+vec2f(.16,-.88)*local.y;
         let drift=v.velocity/1.24;
         let a=sea_foam(coord,drift,phase-.5,footprint);
         let b=sea_foam(coord,drift,fract(phase+.5)-.5,footprint);
         let noise=mix(b,a,smoothstep(0.,1.,1.-abs(phase*2.-1.)));
-        let islands=foam_noise(p.xz*vec2f(2.8,3.6)+.47*sin(p.z*6.8-t*2.));
+        let islands=foam_noise(local.xz*vec2f(2.8,3.6)+.47*sin(local.z*6.8-t*2.));
         let lace=noise+.17*(islands-.5);
         let head=crest*smoothstep(.31,.66,lace);
         foam=saturate(smoothstep(.685-.252*coverage,.86-.236*coverage,lace)*coverage+.63*head)
             *smoothstep(.004,.042,v.wash.x);
     }
     if caps>.009 {
-        let foam_p=v.param*.86;
+        let fixed=select(v.param,v.param+frame.phase.xz,frame.sea.z>1.5);
+        let foam_p=fixed*.86;
         let detail=mix(sea_foam(foam_p,v.velocity*.33,fract(phase+.5)-.5,footprint),
                        sea_foam(foam_p,v.velocity*.33,phase-.5,footprint),
                        1.-abs(phase*2.-1.));
         // Lace, streaks of draining foam and a fine fringe share the same
         // compressed coordinates. Reduce only subpixel contrast in the distance.
-        let along=dot(v.param,vec2f(.887,.462));
-        let across=dot(v.param,vec2f(-.462,.887));
+        let along=dot(fixed,vec2f(.887,.462));
+        let across=dot(fixed,vec2f(-.462,.887));
         let ribbons=foam_noise(vec2f(along*2.7,across*12.-.46*t)+detail*1.2);
         let density=.68*detail+.32*ribbons;
         let small=smoothstep(.51-.32*caps,.73-.3*caps,density)*smoothstep(.01,.84,caps);
@@ -248,7 +251,7 @@ struct Spray {
     let y=seed.x+age*(.73+1.38*v-4.905*age);
     let p=xz+age*(seed.yz+(vec2f(u,v)-.5)*1.54);
     let corner=array<vec2f,6>(vec2f(-1.,-1.),vec2f(1.,-1.),vec2f(-1.,1.),vec2f(-1.,1.),vec2f(1.,-1.),vec2f(1.,1.))[i];
-    let center=frame.clip*vec4f(p.x,y,p.y,1.);
+    let center=frame.clip*vec4f(vec3f(p.x,y,p.y)+frame.lake.xyz,1.);
     let radius=vec2f(.016,.031)*(.55+.83*u);
     let offset=corner*radius*vec2f(frame.viewport.w*frame.viewport.x,1.);
     return Spray(center+vec4f(offset,0.,0.),corner,(1.-smoothstep(.12,.42,age))*.7);

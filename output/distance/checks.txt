@@ -1,0 +1,24 @@
+✔ wide positions preserve movement and coalesce edits without moving UTF-8 paths (0.492042ms)
+✔ precision follows the target even with a local camera and changing transforms (0.120541ms)
+ℹ pass 57
+ℹ fail 0
+clusters 20 stones 80 vertices 355060 floating 0 buried 0 insufficient_contact_or_exposure 0 submerged 2
+test renderer::tests::moving_origin_keeps_the_solar_texel_grid ... ok
+test scene::tests::precise_wire_checks_residuals_and_bounds_origin_churn ... ok
+test scene::tests::travel_then_return_recovers_stationary_and_moving_positions ... ok
+test result: ok. 122 passed; 0 failed; 20 ignored; 0 measured; 0 filtered out; finished in 0.29s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 123 passed; 0 failed; 20 ignored; 0 measured; 0 filtered out; finished in 0.29s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+projection_m 0 steps 200 stalled_before 0 stalled_after 0 max_px_before 0.0000000 max_px_after 0.0000000
+projection_m 1000 steps 200 stalled_before 0 stalled_after 0 max_px_before 0.0274048 max_px_after 0.0000000
+projection_m 10000 steps 200 stalled_before 98 stalled_after 0 max_px_before 0.2436523 max_px_after 0.0000000
+projection_m 100000 steps 200 stalled_before 187 stalled_after 0 max_px_before 2.3886108 max_px_after 0.0000000
+100 km · 9 × 1080p · 2 origin shifts · identical depth samples · camera 18662400 · 3 sun cascades 113246208 · mirror 10062741
+test result: ok. 20 passed; 0 failed; 0 ignored; 0 measured; 122 filtered out; finished in 26.29s
+mode base_requests source_requests page_requests errors
+normal 1 0 16 0
+corrupt 1 1 0 0
+off 0 1 0 0
+output/Luma Editor.app: valid on disk
+output/Luma.app: valid on disk

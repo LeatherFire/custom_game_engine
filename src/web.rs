@@ -153,6 +153,13 @@ impl WebEngine {
         }
         String::new()
     }
+    /// Capture harness: supply the same assets as Metal before the first
+    /// tick, without adding a hidden frame of simulation and TAA history.
+    pub fn preload_asset(&mut self, path: String, bytes: Vec<u8>) {
+        if path.starts_with("assets/") && !path.contains("..") {
+            self.engine.assets.files.insert(path, bytes);
+        }
+    }
     pub fn provide_asset(&mut self, path: String, bytes: Vec<u8>) {
         self.pending.remove(&path);
         // An earlier scene may still have a response in flight. Only retain

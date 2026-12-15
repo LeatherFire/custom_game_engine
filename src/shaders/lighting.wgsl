@@ -292,7 +292,7 @@ fn simple_air(p:vec3f, pixel:vec2f, surface:vec3f, edge:f32) -> vec4f {
             q=(frame.shadows[2]*vec4f(pos,1.)).xyz;
         }
         let visibility=textureSampleCompareLevel(atlas,compare,q.xy*vec2f(.5,-.5)+.5,cascade,q.z-.00004);
-        let density=exp(-.12*max(0.,pos.y));
+        let density=exp(-.12*max(0.,pos.y+frame.phase.w));
         column+=density;
         lit+=visibility*density;
     }
@@ -359,11 +359,11 @@ fn leaf_transmittance(albedo:vec3f)->vec3f {
 // Approximate caustic folds on the actual illuminated bed. Project toward
 // the refracted sun so the pattern slides with the light, never the camera.
 fn shallow_caustics(p:vec3f, sun_dir:vec3f)->f32 {
-    if frame.sea.z>0. && p.y>1.1 {return 1.;}
+    if frame.sea.z>0. && p.y-frame.lake.y>1.1 {return 1.;}
     let depth=surface_height(p.xz)-p.y;
     if depth<=0. || depth>=1.9 || frame.lake.w<0. || (frame.sea.z==0. && !inside_lake(p)) {return 1.;}
     let incoming=refract(-sun_dir,vec3f(0.,1.,0.),1./1.333);
-    let q=(p.xz-incoming.xz*(depth/max(.1,-incoming.y)))*12.;
+    let q=(p.xz+frame.phase.xz-incoming.xz*(depth/max(.1,-incoming.y)))*12.;
     let t=frame.lake.w;
     let cell=q+1.23*sin(q.yx*1.3+vec2f(t*1.7,t*1.2))+.75*cos(q*.72-t*1.5);
     let a=sin(cell.x+.27*cell.y+t*.78)+cos(cell.y*1.21-t*.82);

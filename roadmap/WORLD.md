@@ -28,7 +28,7 @@ Konumlar bellekte kalır. Dalga, ağaç ve kaya modelleri bağımsız bölgeler 
 
 ## B03 · Uzak koordinatlarda kararlılık
 
-**Seçim bekliyor.** Başlangıçtan kilometrelerce uzaklaştığımızda küçük hareketler yuvarlanabilir. Bu, kamera yavaşça ilerlerken taşların, ağaçların veya gölgelerin sıçraması olarak görünebilir. [Ters derinlik](../README.md#yüzey-çakışması-ve-kamera-hareketi) birbirine yakın yüzeyleri ayırmaya yardım eder. Konum hesabında daha önce kaybolmuş hassasiyeti geri getiremez.
+**B onaylandı ve uygulandı.** [Karşılaştırma](../output/distance/index.html) · [Ölçümler ve kapsam](../output/distance/README.md). Başlangıçtan kilometrelerce uzaklaştığımızda küçük hareketler yuvarlanabilir. Bu, kamera yavaşça ilerlerken taşların, ağaçların veya gölgelerin sıçraması olarak görünebilir. [Ters derinlik](../README.md#yüzey-çakışması-ve-kamera-hareketi) birbirine yakın yüzeyleri ayırmaya yardım eder. Konum hesabında daha önce kaybolmuş hassasiyeti geri getiremez.
 
 | Seçenek | Yaklaşım | Sınır |
 |---|---|---|
@@ -36,8 +36,8 @@ Konumlar bellekte kalır. Dalga, ağaç ve kaya modelleri bağımsız bölgeler 
 | **B · Kameraya yakın bir başlangıç kullan** | Önce A’yı ölçelim. Kameranın yakınında ortak bir referans seçip nesneleri buna göre çizelim. Kamera uzaklaşınca referans da taşınsın. | Önceki kare, gölge, yansıma, rüzgâr ve su aynı yer değişimini hesaba katmalı. |
 | C · Dünyayı bağımsız hücrelere ayır | Her nesne için hücre numarası ve o hücre içindeki konumu tutalım. | Çok geniş haritalar için esnek. Sahne kaydı, oyun verisi, ilerideki fizik ve komşu hücrelerin birlikte çizimi daha kapsamlı değişir. |
 
-**Önerim B.** Mevcut kare paketini ve kamera yolunu genişletmek, bu aşamada tüm dünya temsilini değiştirmekten daha sınırlı bir iş. Önce TypeScript tarafında koordinatların nerede 32 bite indiğini izleyelim. Yerel farkı bu dönüşümden önce hesaplayalım. Hedef oyun API’sini ve kare başına tek paketi korumak. API veya temel mimari için başka bir değişiklik gerekirse ayrıca karar alalım.
+**Neden B?** Mevcut [TS paketini](../ts/engine.ts) ve [sahne okuyucusunu](../src/scene.rs) genişletmek, bütün dünyanın veri modelini değiştirmeden küçük hareketleri korumamızı sağladı. Yerel fark, GPU matrisine yazılmadan önce 64 bitte hesaplanıyor. Oyun API’si ve kare başına tek paket korundu. Yeni kütüphane veya dış kaynak eklenmedi.
 
-Onaydan sonra aynı kısa rotayı merkezde, 1 km, 10 km ve 100 km ötede deneyelim. Yavaş hareket, geri dönüş ve referans değişimi sırasında görüntüdeki piksel kaymasını, gölgeleri, göl yansımasını, rüzgârı ve suyu iki platformda karşılaştıralım. Bunlar deney mesafeleridir. Desteklenen mesafeler ölçümden sonra belirlenecek.
+**Sonuç.** 100 km’de 0,5 mm’lik 200 adımdan önce 187’si kayboluyordu. Yeni sürümde bu deneyde kayıp olmadı. Merkez ve uzak sahne, ileri ve geri referans değişimi, rüzgâr, göl, yansıma ve okyanus sınandı. Bu mesafe görüş menzilini belirtmez. [Teknik notlar](../ARCHITECTURE.md#b03--kameraya-yakın-koordinatlar) taşıma ve kayıt biçimini açıklıyor.
 
-UE5 ve M1 doğrulamaları ertelendi.
+Sırada [R01 fizik altyapısı](PHYSICS.md) kararı var. UE5 ve M1 doğrulamaları ertelendi.

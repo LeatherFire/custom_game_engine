@@ -104,6 +104,19 @@ Dağ Vadisi tek bir sabit arazi modelidir. `assets/nature/valley.glb` için [yü
 - [Dosya kuyruğu](src/stream/io.rs) aynı anda en fazla altı işi tutar. Tamamlanıp GPU’yu bekleyenler de bu sınıra dahildir. Native’de tek çalışan dosyaları okur. [Web oyuncusu](web/app.js) eşzamansız istekleri 10 saniyeyle sınırlar. Bir karede en fazla iki yanıt işlenir. Geç gelen ve artık gerekmeyen veri bırakılır. Bölge kimliği veya FNV-1a toplamı tutmazsa hazır taban kullanılır. Gerekiyorsa 120 kare sonra yeniden istenir.
 - [Çizici](src/renderer.rs) sahneden son vadi nesnesi kalkınca sayfaları ve kuyruğu bırakır. Ortak bitki ve taşlar etkin sahnenin kullandığı model adlarına göre tutulur. Arazi sayfaları nesne oluşturmaz. Büyük dünyalarda yüksekliklerin ve yerleşimin de bölgesel yüklenmesi açık bir iştir.
 
+### B03 · Kameraya yakın koordinatlar
+
+[Karar](roadmap/WORLD.md) · [Görüntü ve hareket testleri](output/distance/README.md)
+
+[TS yazıcısı](ts/engine.ts) bir konum ekseni ±100 m dışındaysa işlem koduna 16 ekler. Güneş yönü, açı, boyut ve renkler değişmez. Başlığın hemen ardından her eksen için `v - Math.fround(v)` farkı gelir. 1, 2, 3, 5 ve 7 için üç, 6 için kamera ve hedef sırasıyla altı ek kelime taşınır. 15. alan yalnız UTF-8 yol uzunluğudur. [Okuyucu](src/scene.rs) konumu 64 bitte birleştirir. Önceden 32 bite yuvarlanmış bir girişte kaybolan bilgi geri getirilemez. Yeni oyuncu kısa kayıtları da okur. Eski oynatıcı 16 işaretini tanımadığından oyun paketiyle birlikte güncellenmelidir.
+
+1. Nesnenin dünya ötelemesi `DVec3` olarak saklanır. Çizim için yerel fark alındıktan sonra 32 bit matrise yazılır. İlk kamera konumuna yakın 200 m katı, sahnenin sabit referansıdır. Herhangi bir eksende kamera yerel merkezden 32 m’yi geçince o eksende en yakın 48 m katına kayılır. 48 m, 0,8 m’lik 60 yoklama aralığıdır. 16 m geri dönüş payı, sınırda küçük hareketlerle tekrar tekrar taşınmayı önler.
+2. Başlangıç değişiminde [sahne](src/scene.rs) nesneleri kayıtlı dünya konumlarından tekrar yerleştirir. Önceki nesne, editörün başlangıç kamerası ve [çizicinin](src/renderer.rs) önceki kamerası aynı uzaya taşınır. Konuma bağlı önbellekler yenilenir. Bu işlem TAA geçmişini tek başına sıfırlamaz. Gerçek kamera kesmesi denetimi devam eder.
+3. Güneş doğrultusuyla döndürülmüş gölge ızgarasında kaymanın bir gölge pikselinden küçük kalanı 64 bitte hesaplanır. [Rüzgâr](src/wind.rs) ve bulutlar sabit referansı izler. Kıyı gürültüsü, göl dalgaları ve kırılan ışık deseni su modeline göre örneklenir. Düz zemin dokusu modelin ötelemesini kullanır.
+4. [Koy ve okyanus](src/shaders/sea.wgsl) konum ötelemesini destekler. Dönüş ve ölçek kısıtları sürer. [Açık okyanusun](src/renderer/ocean.rs) üç FFT bandında kayma, bant genişliğine göre ayrı ayrı küçültülür. İnce dalgaların ortak dönemi ve köpüğün sabit konumu korunur. Birim dönüşümde eski su seviyesi değişmez.
+
+Modelin içindeki çok büyük yerel köşeler, sınırsız coğrafi mesafeler, gezegen eğriliği ve dünya akışının yeni katmanları bu çalışmanın dışında. Çözüm sahne koordinatları içindir. Mevcut kamera, GI ve gölge yöntemleri korunur.
+
 ## Native sahne paneli
 
 [Editör](src/editor/mod.rs) yalnız macOS ve `editor` özelliği birlikte seçildiğinde derlenir. [Mac paketleyicisi](scripts/package-macos.mjs) uygulama adı, paket kimliği ve [lisans bildirimlerini](scripts/mac/Editor-Licenses.txt) oyuncudan ayırır. [Panel](src/editor/panel.rs) kendi önizleme JPEG’lerini içerir. Bunlar örnek sahnelerin sabit görüntüleridir. Kısayollar ve düğmeler aynı motor durumunu okur. Girdi panelde başlarsa kameraya gitmez. Kamera komutu sahnedeki son yazılmış pozu geri çağırır ve gerekiyorsa geçmişi sıfırlar. Script, oyun nesneleri ve hava saati korunur.
@@ -371,7 +384,7 @@ Kadraj dışı yansımaları mevcut wgpu çizim hattına ekledik. [Küp haritas�
 
 [ts/entry.ts](ts/entry.ts) başlatma sırasında sahne seçer. Sıralama main, car, architecture, nature, studio, studio-blue, chrome, sky, sunset, hall, atelier, atelier-detail, ridge, lake, river, sea, ocean ve valley şeklindedir. 5 ve 6 aynı [ışık odasının](game/studio.ts) tek duvar rengini değiştirir. 7 [Krom sahnesini](game/chrome.ts), 8 ve 9 [terası](game/sky.ts), 0 [ışık galerisini](game/hall.ts), T [cam atölyesini](game/atelier.ts), Y aynı atölyenin yakın planını açar. Sahne seçimi yeni oyun durumu oluşturur. Kod yenileme etkin sahneyi ve JSON durumunu korur. M tuşu ayrı fener görünümünü açıp kapatır. Bir oyun sahnesi seçildiğinde hareket ve pozlama geçmişi sıfırlanır. G ile aydınlatma, R ile yansımalar, C ile gökyüzü, F ile sis, V ile cam geçirgenliği veya B ile alan derinliği değiştirildiğinde kamera korunur. Oyun kodundan ek kurulum veya yeni bir komut gerekmez.
 
-Kare başına tek oyun çağrısı yapılır. Girişler zaman, geçen süre, iki sürükleme ekseni, yakınlaştırma ve ok tuşlarının hareket miktarıdır. Dönüş değeri bir Float32Array komut paketidir. Değişiklik yoksa uzunluk sıfırdır. Aynı nesneye tek karede birden fazla dönüşüm verilirse son değer yazılır. Native köprü ömrü sınırlı JS belleğini tek seferde kopyalar. WASM geçişinde de kopya olabilir.
+Kare başına tek oyun çağrısı yapılır. Girişler zaman, geçen süre, iki sürükleme ekseni, yakınlaştırma ve ok tuşlarının hareket miktarıdır. Dönüş değeri bir Float32Array komut paketidir. Değişiklik yoksa uzunluk sıfırdır. Aynı nesneye tek karede birden fazla dönüşüm verildiğinde son değer geçerlidir. Kısa kayıttan hassas kayda geçişte önceki kaydın ardından tek bir geniş dönüşüm eklenebilir. Native köprü ömrü sınırlı JS belleğini tek seferde kopyalar. WASM geçişinde de kopya olabilir.
 
 | Float32 konumu | Anlam |
 |---|---|
@@ -384,7 +397,7 @@ Kare başına tek oyun çağrısı yapılır. Girişler zaman, geçen süre, iki
 | 14 | Işık çarpanı veya dikey görüş açısı |
 | 15 | Model yolunun UTF-8 bayt sayısı |
 
-İşlemler sırasıyla 0 sıfırla, 1 kutu, 2 küre, 3 zemin, 4 güneş, 5 model, 6 kamera, 7 dönüşüm ve 8 kaldır. Model yolunun her baytı başlıktan sonra bir float olarak yazılır. Sonraki başlık hemen ardından başlar. Boş yol yerleşik örnek modeli seçer. Protokol değişirse TS yazıcısını, Rust okuyucusunu ve iki tarafın testlerini birlikte güncelleyin.
+İşlemler sırasıyla 0 sıfırla, 1 kutu, 2 küre, 3 zemin, 4 güneş, 5 model, 6 kamera, 7 dönüşüm ve 8 kaldır. Model yolunun her baytı başlıktan ve varsa konum ekinden sonra bir float olarak yazılır. Sonraki başlık hemen ardından başlar. Boş yol yerleşik örnek modeli seçer. Protokol değişirse TS yazıcısını, Rust okuyucusunu ve iki tarafın testlerini birlikte güncelleyin.
 
 ## Uyarlamalı ekran ışığı
 
@@ -398,4 +411,4 @@ Güncel öncelikler, tamamlanma koşulları ve dış bağımlılıklar [yol hari
 
 Sabit yüzey listesinin ilk oluşturma maliyetini ve sonraki karelerdeki kazancı ayrı ölçün. [1080p orman turlarını](output/quality-check.txt) aynı güç koşullarında, arka plan yükünü kaydederek M3 Pro ve M1 üzerinde tekrarlayın. [Hareket testini](examples/motion_check.rs) eğik çizgiler ve saydam yüzeylerle genişletin. Işığın değişim hızını ve ilk yükleme sırasında kalan duraklamaları değerlendirin.
 
-MVP sonrasında göl, nehir, deniz kıyısı ve açık okyanus ayrı örnek sahnelerde çalışıyor. Avludaki sabit havuz geometrisi bu çalışmayı kapsamıyor. Parçalı arazinin ilk örneği Dağ Vadisi. Yamaç ve kıyı teması A02’de doğrulandı. B01, sabit modeller için otomatik ayrıntı seçimini ekledi. B02, vadide yüzey ayrıntısını bölgeye göre getirir. Uzak koordinatlar, fizik, animasyon ve ses ayrı aşamalardır. Ana kütüphane, TS API, mimari, GI, gölge tekniği veya kapsam değişiminden önce seçenekleri ve öneriyi proje sahibiyle değerlendirin.
+MVP sonrasında göl, nehir, deniz kıyısı ve açık okyanus ayrı örnek sahnelerde çalışıyor. Avludaki sabit havuz geometrisi bu çalışmayı kapsamıyor. Parçalı arazinin ilk örneği Dağ Vadisi. Yamaç ve kıyı teması A02’de doğrulandı. B01, sabit modeller için otomatik ayrıntı seçimini ekledi. B02, vadide yüzey ayrıntısını bölgeye göre getirir. B03, uzak konumlarda kameraya yakın bir çizim başlangıcı kullanır. Fizik, animasyon ve ses ayrı aşamalardır. Ana kütüphane, TS API, mimari, GI, gölge tekniği veya kapsam değişiminden önce seçenekleri ve öneriyi proje sahibiyle değerlendirin.
