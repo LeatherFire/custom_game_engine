@@ -54,7 +54,7 @@ export function gpuFrames(raw,host) {
       const [id,span,name,window,estimate] = line.split('\t')
       assert(name && +span>0 && +window>=0 && +estimate>=0 && +estimate<=+window)
       assert.equal(host[id]?.id,+id)
-      if (!frames.has(+id)) frames.set(+id,{route:host[id].route,span:+span,stages:new Map()})
+      if (!frames.has(+id)) frames.set(+id,{id:+id,route:host[id].route,span:+span,stages:new Map()})
       const frame = frames.get(+id)
       assert.equal(frame.span,+span)
       assert(!frame.stages.has(name))

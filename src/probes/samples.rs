@@ -30,6 +30,8 @@ pub(super) struct Samples {
     state: State,
     storage: Option<(Buffer, BindGroup)>,
     stable_frames: u32,
+    #[cfg(feature = "live-check")]
+    generation: u32,
 }
 
 fn storage(device: &Device, layout: &BindGroupLayout, capacity: u32) -> (Buffer, BindGroup) {
@@ -62,6 +64,8 @@ impl Samples {
             state: State::Empty,
             storage: None,
             stable_frames: 0,
+            #[cfg(feature = "live-check")]
+            generation: 0,
         }
     }
 
@@ -100,6 +104,22 @@ impl Samples {
         (1..=MAX_SAMPLES).contains(&n).then_some((group, n))
     }
 
+    // Observe the actual asynchronous receipt without polling or waiting.
+    // This may already be ready at submission even if this draw could not use it.
+    #[cfg(feature = "live-check")]
+    pub fn receipt(&self) -> [u32; 2] {
+        let status = match &self.state {
+            State::Empty => 0,
+            State::Tracking { count } => match count.load(Ordering::Relaxed) {
+                PENDING => 1,
+                0 => 3,
+                _ => 2,
+            },
+            State::Bypass => 3,
+        };
+        [self.generation, status]
+    }
+
     pub fn bytes(&self) -> u64 {
         self.storage.as_ref().map_or(0, |(buffer, _)| buffer.size())
     }
@@ -123,6 +143,10 @@ impl Samples {
             self.storage = Some(storage(device, &self.layout, capacity));
         }
         let (source, group) = self.storage.as_ref()?.clone();
+        #[cfg(feature = "live-check")]
+        {
+            self.generation = self.generation.wrapping_add(1);
+        }
         let count = Arc::new(AtomicU32::new(PENDING));
         self.state = State::Tracking {
             count: count.clone(),

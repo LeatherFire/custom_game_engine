@@ -103,6 +103,11 @@ export async function webRun(dir, route, gpu, observe, ssr, build) {
     const fields = ['start','stamp','scripted','rendered','submitted','route','keys','dx','dt']
     const tsv = rows.map((row,i)=>[i,...fields.map(k=>row[k].toFixed(5))].join('\t'))
     writeFileSync(join(dir,'host.tsv'),['id\t'+fields.join('\t'),...tsv,''].join('\n'))
+    if (rows[0]?.probes) {
+      const head = 'id\tgrid\tchanged\tfixed\tlive\trecord\treuse\tsamples\tbytes\tserial\tstatus\tfaces\tcenter'
+      const events = rows.map((r,i)=>[i,...r.probes].join('\t'))
+      writeFileSync(join(dir,'probes.tsv'),[head,...events,''].join('\n'))
+    }
     if (gpu) writeFileSync(join(dir,'gpu.txt'),reports.join('\n---\n'))
     if (!trace.valid) throw Error('Chrome trace: '+trace.reason)
     return {version, submissions:rows.length, presentations:trace.presentMs.length, first}

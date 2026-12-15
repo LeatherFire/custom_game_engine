@@ -90,7 +90,7 @@ update(join(work, 'Cargo.lock'), lock.replace(entry, id))
 
 execFileSync('cargo', [
   'rustc', '--release', '--offline', '--locked', '--manifest-path', manifest,
-  '--target-dir', target, '--bin', 'luma-live', '--', '--cfg', 'luma_presented',
+  '--target-dir', target, '--bin', 'luma-live', '--features', 'live-check', '--', '--cfg', 'luma_presented',
 ], { cwd: root, stdio: 'inherit' })
 copyFileSync(join(target, 'release/luma-live'), join(out, 'luma-live'))
 console.log('H01 · Metal sunum ölçümü için .tools/h01/luma-live hazır.')

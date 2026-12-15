@@ -149,6 +149,10 @@ impl WebEngine {
     pub fn set_streaming(&mut self, enabled: bool) {
         self.engine.set_streaming(enabled);
     }
+    #[cfg(feature = "live-check")]
+    pub fn probe_events(&self) -> Vec<u32> {
+        self.engine.probe_events().to_vec()
+    }
     pub fn stream_stats(&self) -> Vec<u32> {
         self.engine.stream_stats().to_vec()
     }

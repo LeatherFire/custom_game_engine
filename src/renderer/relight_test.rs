@@ -169,3 +169,79 @@ fn retained_walk_tracks_live_pose_static_edit_and_reload() -> Result<(), Box<dyn
     assert_eq!((reload[0], reload[5], reload[7]), (1, 0, 0));
     Ok(())
 }
+
+// Same pose, camera, lighting clock and grid at each sampled step. Rotate the
+// three modes between runs. Keep all frames fully lit and wait only in this
+// offscreen experiment. Timings are not live presentation measurements.
+#[test]
+#[ignore = "requires Metal and npm run build"]
+fn isolate_probe_recording() -> Result<(), Box<dyn std::error::Error>> {
+    use std::time::Instant;
+    const DT: f32 = 1. / 60.;
+    let instance = Instance::new(&InstanceDescriptor {
+        backends: Backends::METAL,
+        ..Default::default()
+    });
+    let mut engine = pollster::block_on(Engine::new(&instance, None, 1920, 1080))?;
+    let view = engine
+        .device
+        .create_texture(&TextureDescriptor {
+            label: Some("H09 offscreen"),
+            size: Extent3d {
+                width: 1920,
+                height: 1080,
+                depth_or_array_layers: 1,
+            },
+            mip_level_count: 1,
+            sample_count: 1,
+            dimension: TextureDimension::D2,
+            format: engine.format,
+            usage: TextureUsages::RENDER_ATTACHMENT,
+            view_formats: &[],
+        })
+        .create_view(&Default::default());
+    let packet = Script::with_scene(21)?.frame(DT, 0., [0.; 4])?;
+    let mut results = Vec::new();
+    for run in 0..3 {
+        engine.set_sky_time(0.);
+        engine.render(&view, &packet, [0.; 4], DT)?;
+        engine.device.poll(PollType::Wait)?;
+        let mut origin = None;
+        for frame in 1..=78 {
+            let measure = frame >= 9 && frame % 3 == 0;
+            let mode = (frame / 3 + run) % 3;
+            if measure {
+                assert!(engine.renderer.probes.can_relight());
+                match mode {
+                    // Invalidate the comparison key only. The camera, actual
+                    // probe field, ray schedule and GPU allocation stay put.
+                    1 => engine.renderer.gi_cache.forget_surfaces(),
+                    // Reset only the receipt before begin_frame. The unchanged
+                    // inputs satisfy the normal one-frame recording delay.
+                    2 => engine.renderer.probes.begin_frame(&engine.device, true),
+                    _ => (),
+                }
+            }
+            let start = Instant::now();
+            engine.render(&view, &[], [0.; 4], DT)?;
+            engine.device.poll(PollType::Wait)?;
+            let ms = start.elapsed().as_secs_f64() * 1000.;
+            if measure {
+                let [moved, _, fixed, live, record, reuse, ..] = engine.gi_work();
+                assert_eq!(moved, 0);
+                assert!(fixed > 0 && live > 0);
+                assert_eq!((record, reuse), [(0, 1), (0, 0), (1, 0)][mode]);
+                assert_eq!(engine.reflection_work()[3], 0);
+                let camera = engine.game.camera;
+                let grid = crate::probes::origin(camera.focus, true);
+                assert_eq!(grid, *origin.get_or_insert(grid));
+                results.push((run, frame, mode, ms, fixed, live));
+            }
+        }
+    }
+    for (run, frame, mode, ms, fixed, live) in results {
+        let label = ["reuse", "full", "record"][mode];
+        eprintln!("H09\t{run}\t{frame}\t{label}\t{ms:.6}\t{fixed}\t{live}");
+    }
+    Ok(())
+}

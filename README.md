@@ -717,6 +717,8 @@ cargo test --locked --release --lib deferred_middle_depth -- --ignored --nocaptu
 
 [H07 · Çam Geçidi](output/gi-cache/README.md) karakter yürürken de sabit yüzeylerin kayıtlarını kullanır. Motor hareketli parçaları güncel pozlarıyla çizer ve her iki grubun ışığını yeniden hesaplar. İlk kayıt zaman ve en çok 64 MiB ek GPU belleği ister. Bölge kayarsa, sabit yüzeyler değişirse veya liste sığmazsa o karede bütün yüzeyler işlenir. TypeScript ayarı gerekmez.
 
+[H09 · Bölge geçişlerini kare kare incele](output/regions/index.html) · [Yöntem ve bulgular](output/regions/README.md). Çam Geçidi’nde Metal’deki 30 ms üzeri 11 aralığın 10’u yeni yüzey kaydına denk geldi. Mevcut H07 çizimi korunuyor. 1080p Quality ile bu oturumda M3 Pro’da Metal 51,11 FPS, Chrome 48,25 FPS verdi.
+
 [Önceki sabit orman kontrolünde](output/gi-reuse-check.txt) sekiz Metal karesi karşılaştırıldı. Kayıtlı yüzeylerden hesaplanan ışıkla tam çizim arasındaki en büyük kare ortalaması 255 üzerinden 0,000723 renk farkıydı. Düşük pil ve değişken arka plan yükü nedeniyle yeni bir 1080p performans sonucu verilmedi.
 
 ```sh

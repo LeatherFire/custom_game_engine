@@ -1,0 +1,321 @@
+--- a/src/probes.rs
++++ b/src/probes.rs
+@@ -372,7 +372,7 @@
+     pub fn sample_count(&self) -> u64 {
+         self.samples
+             .ready()
+-            .map_or(0, |(_, count)| u64::from(count))
++            .map_or(0, |(_, extent)| u64::from(extent.samples))
+     }
+
+     #[cfg(feature = "live-check")]
+@@ -390,7 +390,7 @@
+         timings: &mut Timings<'_>,
+         frame: &BindGroup,
+     ) {
+-        let (group, count) = self.samples.ready().expect("validated sample list");
++        let (group, extent) = self.samples.ready().expect("validated sample list");
+         let mut pass = encoder.begin_compute_pass(&ComputePassDescriptor {
+             label: Some("Relight GI surfaces"),
+             timestamp_writes: timings.compute(Stage::GiRelight),
+@@ -399,7 +399,7 @@
+         pass.set_bind_group(0, frame, &[]);
+         pass.set_bind_group(1, group, &[]);
+         pass.set_bind_group(2, &self.raster_bindings, &[]);
+-        pass.dispatch_workgroups(count.div_ceil(64), 1, 1);
++        pass.dispatch_workgroups(extent.threads.div_ceil(64), samples::LANES as u32, 1);
+     }
+
+     pub fn record(
+--- a/src/probes/samples.rs
++++ b/src/probes/samples.rs
+@@ -2,25 +2,33 @@
+ //! still lights every hit. A tiny asynchronous receipt lets us reuse a list
+ //! only after the GPU has confirmed that it contains every candidate.
+ use crate::pipeline::{bind, layout};
+-use std::sync::{
+-    Arc,
+-    atomic::{AtomicU32, Ordering},
+-};
++use std::sync::{Arc, OnceLock};
+ use wgpu::*;
+
+-// 8-byte header, then 40 bytes per StoredSample (probe_lighting.wgsl).
+-const HEADER: u64 = 8;
++// Independent append counters, one sticky overflow flag and full precision hits.
++// Keep in sync with probe_lighting.wgsl. The total allocation still fits 64 MiB.
++pub(super) const LANES: usize = 16;
++const COUNTER_WORDS: usize = 32;
++const HEADER: u64 = ((LANES * COUNTER_WORDS + 1) * 4) as u64;
+ const STRIDE: u64 = 40;
+ const MIN_TRIANGLES: u64 = 250_000;
+ const MAX_SAMPLES: u32 = ((64 * 1024 * 1024 - HEADER) / STRIDE) as u32;
+-const PENDING: u32 = u32::MAX;
++#[derive(Clone, Copy, Debug, PartialEq)]
++pub(super) struct Extent {
++    pub samples: u32,
++    pub threads: u32,
++}
++
++// One write per async callback. An unconfirmed or rejected result never
++// enables reuse, including when an old map completes after a grid change.
++type Reply = Arc<OnceLock<Option<Extent>>>;
+
+ #[derive(Default)]
+ enum State {
+     #[default]
+     Empty,
+     Tracking {
+-        count: Arc<AtomicU32>,
++        count: Reply,
+     },
+     Bypass,
+ }
+@@ -84,24 +92,23 @@
+         }
+         self.stable_frames = self.stable_frames.saturating_add(1);
+         if let State::Tracking { count } = &self.state {
+-            if count.load(Ordering::Relaxed) == PENDING {
++            if count.get().is_none() {
+                 // Non-blocking on native. Browser callbacks run on the event loop.
+                 let _ = device.poll(PollType::Poll);
+             }
+-            if count.load(Ordering::Relaxed) == 0 {
++            if matches!(count.get(), Some(None)) {
+                 self.storage = None;
+                 self.state = State::Bypass;
+             }
+         }
+     }
+
+-    pub fn ready(&self) -> Option<(&BindGroup, u32)> {
++    pub fn ready(&self) -> Option<(&BindGroup, Extent)> {
+         let State::Tracking { count } = &self.state else {
+             return None;
+         };
+         let (_, group) = self.storage.as_ref()?;
+-        let n = count.load(Ordering::Relaxed);
+-        (1..=MAX_SAMPLES).contains(&n).then_some((group, n))
++        Some((group, (*count.get()?)?))
+     }
+
+     // Observe the actual asynchronous receipt without polling or waiting.
+@@ -110,10 +117,10 @@
+     pub fn receipt(&self) -> [u32; 2] {
+         let status = match &self.state {
+             State::Empty => 0,
+-            State::Tracking { count } => match count.load(Ordering::Relaxed) {
+-                PENDING => 1,
+-                0 => 3,
+-                _ => 2,
++            State::Tracking { count } => match count.get() {
++                None => 1,
++                Some(None) => 3,
++                Some(Some(_)) => 2,
+             },
+             State::Bypass => 3,
+         };
+@@ -147,7 +154,7 @@
+         {
+             self.generation = self.generation.wrapping_add(1);
+         }
+-        let count = Arc::new(AtomicU32::new(PENDING));
++        let count = Arc::new(OnceLock::new());
+         self.state = State::Tracking {
+             count: count.clone(),
+         };
+@@ -176,15 +183,25 @@
+     pub(super) group: BindGroup,
+     source: Buffer,
+     staging: Buffer,
+-    count: Arc<AtomicU32>,
+-}
+-
+-fn validated(count: u32, overflow: u32, capacity: u32) -> u32 {
+-    if overflow == 0 && count <= capacity {
+-        count
+-    } else {
+-        0
+-    }
++    count: Reply,
++}
++
++fn validated(header: [u32; LANES + 1], capacity: u32) -> Option<Extent> {
++    if header[LANES] != 0 || capacity > MAX_SAMPLES {
++        return None;
++    }
++    let mut extent = Extent {
++        samples: 0,
++        threads: 0,
++    };
++    for &n in &header[..LANES] {
++        if n > capacity / LANES as u32 {
++            return None;
++        }
++        extent.threads = extent.threads.max(n);
++        extent.samples += n;
++    }
++    (extent.samples != 0).then_some(extent)
+ }
+
+ impl Receipt {
+@@ -205,12 +222,15 @@
+             .map_async(MapMode::Read, move |result| {
+                 let n = if result.is_ok() {
+                     let bytes = staging.slice(..).get_mapped_range();
+-                    let header: [u32; 2] = bytemuck::pod_read_unaligned(&bytes);
+-                    validated(header[0], header[1], capacity)
++                    let header = std::array::from_fn(|i| {
++                        let start = i * COUNTER_WORDS * 4;
++                        bytemuck::pod_read_unaligned(&bytes[start..start + 4])
++                    });
++                    validated(header, capacity)
+                 } else {
+-                    0
++                    None
+                 };
+-                count.store(n, Ordering::Relaxed);
++                let _ = count.set(n);
+             });
+     }
+ }
+@@ -229,11 +249,44 @@
+
+     #[test]
+     fn incomplete_lists_never_become_visible() {
+-        assert_eq!(validated(24, 0, 24), 24);
+-        assert_eq!(validated(25, 0, 24), 0);
+-        assert_eq!(validated(12, 1, 24), 0);
+-        assert_eq!(validated(PENDING, 0, MAX_SAMPLES), 0);
+-        assert_eq!(validated(0, 0, MAX_SAMPLES), 0);
++        let mut header = [0; LANES + 1];
++        assert_eq!(validated(header, MAX_SAMPLES), None);
++        header[0] = 2;
++        header[4] = 1;
++        assert_eq!(
++            validated(header, 32),
++            Some(Extent {
++                samples: 3,
++                threads: 2
++            })
++        );
++        assert_eq!(validated(header, 31), None);
++        header[LANES] = 1;
++        assert_eq!(validated(header, MAX_SAMPLES), None);
++        header[LANES] = 0;
++        header[1] = u32::MAX;
++        assert_eq!(validated(header, MAX_SAMPLES), None);
++    }
++
++    #[test]
++    fn relight_visits_every_entry_and_skips_unused_tail_slots() {
++        for stride in 1..=129_u32 {
++            let mut header = [0; LANES + 1];
++            for (lane, n) in header[..LANES].iter_mut().enumerate() {
++                *n = stride.saturating_sub(lane as u32);
++            }
++            let extent = validated(header, stride * LANES as u32 + 5).unwrap();
++            let mut count = 0;
++            for (lane, &n) in header[..LANES].iter().enumerate() {
++                for x in 0..extent.threads.next_multiple_of(64) {
++                    if x < n {
++                        assert!(lane as u32 * stride + x < (lane as u32 + 1) * stride);
++                        count += 1;
++                    }
++                }
++            }
++            assert_eq!(count, extent.samples);
++        }
+     }
+
+     #[test]
+@@ -249,7 +302,7 @@
+                 panic!()
+             };
+             assert_eq!(members[0].offset, 0);
+-            assert_eq!(members[1].offset, 4);
++            assert_eq!(members[1].offset, 4 * (LANES * COUNTER_WORDS) as u32);
+             assert_eq!(u64::from(members[2].offset), HEADER);
+             let naga::TypeInner::Array { stride, .. } = module.types[members[2].ty].inner else {
+                 panic!()
+--- a/src/shaders/probe_relight.wgsl
++++ b/src/shaders/probe_relight.wgsl
+@@ -1,7 +1,7 @@
+ // The capture pass has completed. Read the validated counts as ordinary
+ // integers so the compute threads need no atomic access to the header.
+ struct SampleList {
+-    count:u32,
++    counts:array<u32,SAMPLE_LANES*COUNTER_WORDS>,
+     overflow:u32,
+     entries:array<StoredSample>,
+ };
+@@ -11,8 +11,8 @@
+
+ @compute @workgroup_size(64)
+ fn relight(@builtin(global_invocation_id) id:vec3u) {
+-    if id.x>=recorded.count {return;}
+-    let s=recorded.entries[id.x];
++    if id.x>=recorded.counts[id.y*COUNTER_WORDS] {return;}
++    let s=recorded.entries[id.y*(arrayLength(&recorded.entries)/SAMPLE_LANES)+id.x];
+     light_sample(SurfaceSample(load3(s.world),s.key&0x7fffffffu,
+         load3(s.normal),s.key>>31u,load3(s.diffuse),vec3f(0.)));
+ }
+--- a/src/shaders/probe_lighting.wgsl
++++ b/src/shaders/probe_lighting.wgsl
+@@ -58,3 +58,8 @@
+     let rank=u32(31.*sqrt(saturate(dot(outgoing,vec3f(.21,.72,.07))*.5)));
+     atomicMax(&surfaces[sample.cell],rgb|(face<<24u)|(rank<<27u));
+ }
++
++// Contiguous ranges with independent counters. Keep hot writes apart.
++// Both layouts must match probes/samples.rs.
++const SAMPLE_LANES = 16u;
++const COUNTER_WORDS = 32u;
+--- a/src/shaders/probe_surface.wgsl
++++ b/src/shaders/probe_surface.wgsl
+@@ -1,6 +1,6 @@
+ // Capture all three projections, including hidden and back-facing surfaces.
+ struct SampleList {
+-    count:atomic<u32>,
++    counts:array<atomic<u32>,SAMPLE_LANES*COUNTER_WORDS>,
+     overflow:atomic<u32>,
+     entries:array<StoredSample>,
+ };
+@@ -28,11 +28,15 @@
+ }
+
+ fn surface_input(v:Projection) -> SurfaceSample {
+-    let base=base_color(v.uv,v.color);
+     let dx=dpdx(v.uv);
+     let dy=dpdy(v.uv);
+     let cell=floor((v.world-frame.grid.xyz)*(10./frame.grid.w)+4.5);
+-    if any(cell<vec3f(0.)) || any(cell>=vec3f(CELLS)) || base.a<mat.pbr.z {discard;}
++    // Projection discards one coordinate. Fragments beyond that axis
++    // cannot reach the volume. Keep derivatives before the branch so
++    // surviving edge fragments retain the original texture footprint.
++    if any(cell<vec3f(0.)) || any(cell>=vec3f(CELLS)) {discard;}
++    let base=textureSampleGrad(base_tex,textures,v.uv,dx,dy)*mat.color*v.color;
++    if base.a<mat.pbr.z {discard;}
+     // Avoid fetching maps for discarded texels and non-metallic plants.
+     var metal=0.;
+     if mat.pbr.x>0. {
+@@ -55,12 +59,15 @@
+
+ @fragment fn record_surface(v:Projection) -> @location(0) f32 {
+     let sample=surface_input(v);
+-    let capacity=arrayLength(&recorded.entries);
+-    let index=atomicAdd(&recorded.count,1u);
+-    if index<capacity {
++    let capacity=arrayLength(&recorded.entries)/SAMPLE_LANES;
++    let tile=vec2u(v.position.xy)/4u;
++    let lane=((tile.x+tile.y*101u+v.instance*10103u)*2654435761u)>>28u;
++    let rank=atomicAdd(&recorded.counts[lane*COUNTER_WORDS],1u);
++    if rank<capacity {
++        let index=capacity*lane+rank;
+         recorded.entries[index]=StoredSample(store3(sample.world),store3(sample.normal),
+             store3(sample.diffuse),sample.cell|(sample.thin<<31u));
+-    } else if index==capacity {
++    } else if rank==capacity {
+         atomicStore(&recorded.overflow,1u);
+     }
+     // The current frame always gets full lighting, even on overflow.

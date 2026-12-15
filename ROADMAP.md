@@ -4,9 +4,9 @@
 
 Küp, küre, zemin ve güneş ilk karede sinematik görünsün. Kaliteli bir glTF modeli ek ayar istemesin. Aynı sade TypeScript kodunu önce Mac’te, sonra tarayıcıda çalıştır. İnsanlar ve ajanlar değişiklikleri kolayca yapıp doğrulayabilsin.
 
-**2/4 başarı ölçütü doğrulandı. 76/108 iş tamamlandı.** 2026-12-15
+**2/4 başarı ölçütü doğrulandı. 77/109 iş tamamlandı.** 2026-12-15
 
-MVP **30/34** · Destekleyici işler **20/20** · MVP sonrası **21/27** · V2 araştırma ve geliştirme **5/27**
+MVP **30/34** · Destekleyici işler **20/20** · MVP sonrası **21/27** · V2 araştırma ve geliştirme **6/28**
 
 Sayılar kayıtlı sonuçları gösterir. İş yükleri farklıdır. Kapsam büyüdükçe toplam değişir. Bir test koşusu ayrı bir iş sayılmaz.
 
@@ -14,9 +14,9 @@ V2 başlangıcındaki durum için [UE5 örneklemini ve 5.400 kareyi](output/v2/R
 
 ## Sıradaki iş
 
-Onay bekliyor · H09 · Bölge geçişlerinde yavaş kareler. Öneri A. Çam Geçidi’nde bölge değişimi, ilk kayıt, GPU yanıtı ve kare sunumunu eşleştir. 60 FPS açığını ve tekil gecikmeleri ayrı ölç. C seçeneği H08 olarak saklı. Diğer seçenekler Q01 ilk görüntü ve AI02 ajan tanıları. Önce yönü kullanıcıyla seç.
+Onay bekliyor · H08 · Dolaylı ışık C · Bölgesel yenileme. Önerim C. Kamera bölge değiştirince örtüşen sabit yüzeyleri koru, yalnız yeni veya değişen kısmı yenile. Güncel ışık, hareket, tam hassasiyet ve güvenli tam çizim korunsun. Sınır sızıntısını, eski poz izini, bellek kullanımını ve yavaş kareleri iki platformda H07 ile karşılaştır. H10 diğer seçenek. Teknik değişiklik için kullanıcı onayını bekle.
 
-[H09 · Bölge geçişlerinde yavaş kareler](roadmap/V2.md)
+[H08 · Dolaylı ışık C · Bölgesel yenileme](roadmap/V2.md)
 
 **Sonraya bırakılan doğrulamalar**
 
@@ -29,7 +29,6 @@ Onay bekliyor · H09 · Bölge geçişlerinde yavaş kareler. Öneri A. Çam Ge�
 - [W09 · Okyanus C · Yerel dalga etkileşimi](roadmap/OCEAN.md)
 - [N03 · Animasyon C · Durum makinesi](roadmap/ANIMATION.md)
 - [U06 · Giriş A2 · Adlandırılmış eylemler](roadmap/PARITY.md)
-- [H08 · Dolaylı ışık C · Bölgesel yenileme](roadmap/V2.md)
 - [U07 · Seçim B · GPU ile parça kimliği](roadmap/PARITY.md)
 - [U08 · Karakter B · Dinamik gövde](roadmap/PHYSICS.md)
 
@@ -42,7 +41,7 @@ Onay bekliyor · H09 · Bölge geçişlerinde yavaş kareler. Öneri A. Çam Ge�
 
 ## Yeni sohbette devam
 
-> Luma projesinde devam edelim. AGENTS.md ve ROADMAP.md dosyalarını oku, git durumunu ve npm run roadmap:next çıktısını kontrol et. Eski bir devam metniyle güncel kayıt çelişirse güncel sırayı izle. Onay bekliyor · H09 · Bölge geçişlerinde yavaş kareler. Öneri A. Çam Geçidi’nde bölge değişimi, ilk kayıt, GPU yanıtı ve kare sunumunu eşleştir. 60 FPS açığını ve tekil gecikmeleri ayrı ölç. C seçeneği H08 olarak saklı. Diğer seçenekler Q01 ilk görüntü ve AI02 ajan tanıları. Önce yönü kullanıcıyla seç. Kullanıcı D03 (Eşleşen UE5 referans karesi) ve D06 (M1 MacBook temel ölçümü) işlerini erteledi. Yeni kanıt veya yönlendirme gelene kadar bu işleri açık tut ve sıradaki işe devam et. İleride tekrar görüşülecek seçenekler W08 (Deniz C · Kıvrılıp devrilen dalgalar), W09 (Okyanus C · Yerel dalga etkileşimi), N03 (Animasyon C · Durum makinesi), U06 (Giriş A2 · Adlandırılmış eylemler), H08 (Dolaylı ışık C · Bölgesel yenileme), U07 (Seçim B · GPU ile parça kimliği), U08 (Karakter B · Dinamik gövde). Bunları yeni onayla ele al. V2 için roadmap/V2.md dosyasını oku. Öneriler uygulama onayı değildir. Kaliteyi koru. Kapsam, mimari, ana kütüphane, TS API, GI veya gölge tekniği değişirse önce seçenek sun ve onayımı bekle. Test sonuçlarını ve sıradaki adımı yol haritasına işle.
+> Luma projesinde devam edelim. AGENTS.md ve ROADMAP.md dosyalarını oku, git durumunu ve npm run roadmap:next çıktısını kontrol et. Eski bir devam metniyle güncel kayıt çelişirse güncel sırayı izle. Onay bekliyor · H08 · Dolaylı ışık C · Bölgesel yenileme. Önerim C. Kamera bölge değiştirince örtüşen sabit yüzeyleri koru, yalnız yeni veya değişen kısmı yenile. Güncel ışık, hareket, tam hassasiyet ve güvenli tam çizim korunsun. Sınır sızıntısını, eski poz izini, bellek kullanımını ve yavaş kareleri iki platformda H07 ile karşılaştır. H10 diğer seçenek. Teknik değişiklik için kullanıcı onayını bekle. Kullanıcı D03 (Eşleşen UE5 referans karesi) ve D06 (M1 MacBook temel ölçümü) işlerini erteledi. Yeni kanıt veya yönlendirme gelene kadar bu işleri açık tut ve sıradaki işe devam et. İleride tekrar görüşülecek seçenekler W08 (Deniz C · Kıvrılıp devrilen dalgalar), W09 (Okyanus C · Yerel dalga etkileşimi), N03 (Animasyon C · Durum makinesi), U06 (Giriş A2 · Adlandırılmış eylemler), U07 (Seçim B · GPU ile parça kimliği), U08 (Karakter B · Dinamik gövde). Bunları yeni onayla ele al. V2 için roadmap/V2.md dosyasını oku. Öneriler uygulama onayı değildir. Kaliteyi koru. Kapsam, mimari, ana kütüphane, TS API, GI veya gölge tekniği değişirse önce seçenek sun ve onayımı bekle. Test sonuçlarını ve sıradaki adımı yol haritasına işle.
 
 Aynı proje klasörünü aç. Bu dosya [plan.mjs](roadmap/plan.mjs) üzerinden üretilir. Düzenlemelerden sonra `npm run roadmap` ve `npm run check` çalıştır.
 
@@ -69,9 +68,9 @@ flowchart LR
   PHYS --> ANIM["Animasyon · 2/3"]
   ANIM --> SOUND["Ses · 2/2"]
   SOUND --> PARITY["Uzun vadeli Three.js kapsamı · 2/3"]
-  Luma --> v2["V2 araştırma ve geliştirme · 5/27"]
+  Luma --> v2["V2 araştırma ve geliştirme · 6/28"]
   v2 --> VQUALITY["İlk kare ve hareket kalitesi · 0/5"]
-  v2 --> VBUDGET["Sabit kalitede kare bütçesi · 3/9"]
+  v2 --> VBUDGET["Sabit kalitede kare bütçesi · 4/10"]
   v2 --> VAGENT["İnsanlar ve yapay zekâ ajanları · 0/5"]
   v2 --> VPRODUCT["Oyun ve proje üretimi · 2/8"]
 ```
@@ -223,13 +222,14 @@ MVP sonrası oklar görüşme sırasını gösterir. Teknik bağımlılıklar il
 - [ ] **Q04 İç mekân ışığı ve yansıma sınırları** · Öneri · İnce bölme, odadan dışarı geçiş ve iki hareketli parlak nesnede ışık sızıntısı, yansıma konum hatası ve toparlanma süresini ölç. GI ve gölge tekniği değişecekse seçenekleri sun. Ön koşullar L03, L06, Q02.
 - [ ] **Q05 Eş koşullarda görsel tercih** · Öneri · D03 gelince ayarsız deneyle aynı içerik ve ışık deneyini ayır. Sabit kare ile hareketi kör ve rastgele sırada değerlendir. Görsel ödünleri, katılımcı sayısını, beraberlikleri ve kare sürelerini yayımla. Ön koşullar D03, Q02, Q03.
 
-### Sabit kalitede kare bütçesi · 3/9
+### Sabit kalitede kare bütçesi · 4/10
 
 - [x] **H01 Canlı sunum ve takılma kaydı** · A onaylandı. Çam Geçidi’nde 1080p tam kalitede üçer canlı tur, dört ayrı GPU profili ve altı tanı çifti kaydedildi. Isınma, ilk görüntü, p50/p95/p99, 60 Hz açığı ve RSS ayrıldı. M3 Pro’da Metal 38,5–39,5 ve Chrome 34,9–37,7 FPS. 60 FPS açık hedef. Ön koşullar D05, W06, U04. [README.md](output/live/README.md) · [index.html](output/live/index.html) · [summary.tsv](output/live/summary.tsv) · [diagnostic.tsv](output/live/diagnostic.tsv) · [gpu.tsv](output/live/gpu.tsv) · [records.json.gz](output/live/records.json.gz) · [report.mjs](scripts/live/report.mjs)
 - [x] **H06 Çam Geçidi’nde yerel yansıma tekrarları** · A onaylandı. 812 adımda 4.872 yüzün 2.737’si tekrar çizilmedi. Altı yüzün ışık ve filtreleri korundu. İki platformda 56 görüntü çifti ve 12 canlı tur ölçüldü. M3 Pro’da Metal 39,2 → 41,6 FPS, Chrome 38,4 → 40,9 FPS. p99 hâlâ yaklaşık 33 ms. Ön koşullar H01. [README.md](output/reflections/README.md) · [index.html](output/reflections/index.html) · [faces.tsv](output/reflections/faces.tsv) · [timings.tsv](output/reflections/timings.tsv) · [records.json.gz](output/reflections/records.json.gz) · [metal-walk-new.tsv](output/reflections/diff/metal-walk-new.tsv) · [web-walk-new.tsv](output/reflections/diff/web-walk-new.tsv) · [reflection_cache.rs](src/renderer/reflection_cache.rs) · [reflection_check.rs](examples/reflection_check.rs)
 - [x] **H07 Hareketli karakter ve dolaylı ışık yüzeyleri** · B seçildi. Sabit kayıt Metal’de 812 adımın 780’inde tekrar kullanıldı. Aynı kaliteyle 56 görüntü çifti, 56 tekrar, renk, ince duvar ve hareketli ışık denetimleri yapıldı. 12 canlı turda M3 Pro 1080p Metal 44,71 → 49,49 FPS, WebGPU 42,13 → 47,19 FPS. Tekil gecikmeler ve 60 FPS hedefi açık. Ön koşullar H06. [README.md](output/gi-cache/README.md) · [summary.tsv](output/gi-cache/summary.tsv) · [checks.txt](output/gi-cache/checks.txt) · [gi-walk.tsv](output/gi-walk.tsv) · [gi_cache.rs](src/renderer/gi_cache.rs) · [gi.mjs](scripts/live/gi.mjs)
-- [ ] **H08 Dolaylı ışık C · Bölgesel yenileme** · Öneri · Bölge kaymasının maliyeti doğrulandığında yalnız yeni veya değişen alanı topla. Tam hassasiyet, güncel ışık ve hareketli adayları koru. Sınır sızıntısı, eski poz izi ve bellek kullanımını tam çizimle karşılaştır. Teknik seçim için tekrar onay al. Ön koşullar H07. [V2.md](roadmap/V2.md)
-- [ ] **H09 Bölge geçişlerinde yavaş kareler** · Onay bekliyor · Öneri A. Çam Geçidi’nde bölge değişimi, ilk kayıt, GPU yanıtı ve kare sunumunu eşleştir. 60 FPS açığını ve tekil gecikmeleri ayrı ölç. C seçeneği H08 olarak saklı. Diğer seçenekler Q01 ilk görüntü ve AI02 ajan tanıları. Önce yönü kullanıcıyla seç. Ön koşullar H07. [V2.md](roadmap/V2.md) · [README.md](output/gi-cache/README.md)
+- [ ] **H08 Dolaylı ışık C · Bölgesel yenileme** · Onay bekliyor · Önerim C. Kamera bölge değiştirince örtüşen sabit yüzeyleri koru, yalnız yeni veya değişen kısmı yenile. Güncel ışık, hareket, tam hassasiyet ve güvenli tam çizim korunsun. Sınır sızıntısını, eski poz izini, bellek kullanımını ve yavaş kareleri iki platformda H07 ile karşılaştır. H10 diğer seçenek. Teknik değişiklik için kullanıcı onayını bekle. Ön koşullar H07, H09. [V2.md](roadmap/V2.md) · [README.md](output/regions/README.md)
+- [x] **H09 Bölge geçişlerinde yavaş kareler** · A onaylandı. Çam Geçidi’nde 12 canlı tur, 8 GPU turu ve 24 eşli adım ölçüldü. Metal’de 30 ms üzerindeki 11 aralığın 10’u yeni kayıtla, biri onay öncesi tam çizimle eşleşti. Chrome sunumları ayrı tutuldu. H07 korundu, 60 FPS açık. Ön koşullar H07. [README.md](output/regions/README.md) · [index.html](output/regions/index.html) · [transitions.tsv](output/regions/transitions.tsv) · [isolate.tsv](output/regions/isolate.tsv) · [records.json.gz](output/regions/records.json.gz) · [regions.mjs](scripts/live/regions.mjs) · [relight_test.rs](src/renderer/relight_test.rs)
+- [ ] **H10 Dolaylı ışık listesinin GPU üzerinde doğrulanması** · Öneri · H07’de onay öncesindeki tam çizimleri azaltmayı değerlendir. Geçerli sayı, taşma ve kayıt kimliğini GPU üzerinde denetle. Eksik veya eski liste aynı karede tam çizime dönmeli. Ek komut maliyetini ve kazancı Metal ile WebGPU üzerinde ölç. Teknik seçim için ayrıca onay al. Ön koşullar H09.
 - [ ] **H02 Turna yansımasının güncelleme maliyeti** · Öneri · Kamera odağı, kuş pozu ve sabit yüzeyleri tek tek dondurarak güncellenen yansıma yüzlerini say. Deneyi tam içerikle doğrula. Mevcut yöntemde gereksiz güncellemeyi azaltırken hareketli yansımada donma ve boşluk oluşmamalı. Ön koşullar H01, Q02, N02.
 - [ ] **H03 Ormanda görünmeyen opak yüzeyler** · Öneri · Göl, nehir, koy ve vadide arazi, kaya, gövde ve yaprağın maliyetini ayrı ölç. Ana kameranın gizli yüzeylerini güvenli ele. Su, gölge, ani kamera dönüşü ve ince ayrıntıları aynı rotada denetle. Ön koşullar H01, Q02, P11.
 - [ ] **H04 Model yükleme ve bellek sınırı** · Öneri · Soğuk ve sıcak açılışta dosya, çözme, GPU yükü ve bekleme zamanını ayır. Vadide iki yönde 10 tur sonrası bellek büyümesi, iptal edilen istekler ve en uzun durmayı kaydet. Ön koşullar H01, B02, P07.

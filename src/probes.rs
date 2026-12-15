@@ -375,6 +375,11 @@ impl Probes {
             .map_or(0, |(_, count)| u64::from(count))
     }
 
+    #[cfg(feature = "live-check")]
+    pub fn receipt(&self) -> [u32; 2] {
+        self.samples.receipt()
+    }
+
     pub fn sample_bytes(&self) -> u64 {
         self.samples.bytes()
     }

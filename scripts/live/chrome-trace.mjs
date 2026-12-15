@@ -6,16 +6,40 @@
 const category = 'disabled-by-default-devtools.timeline.frame'
 const marks = new Set(['luma-live-ready', 'luma-live-start', 'luma-live-end'])
 
-function collect(events, batch) {
+// H09 is diagnostic only. Keep Chrome's frame identifiers, not page URLs,
+// script arguments or raw track handles. Never round a 64-bit numeric ID.
+const frameEvents = new Set(['BeginFrame', 'BeginMainThreadFrame', 'RequestMainThreadFrame',
+  'Commit', 'ActivateLayerTree', 'DrawFrame', 'DroppedFrame', 'SubmitCompositorFrame'])
+const frameKeys = ['frameSeqId', 'frameId', 'frameToken', 'layerTreeId', 'layerTreeHostId',
+  'frame_source', 'frame_sequence', 'source_id', 'sequence_number', 'frame_token',
+  'layer_tree_host_id', 'begin_frame_id', 'frame_id', 'display_trace_id']
+function identifiers(args) {
+  const ids = {}
+  for (const item of [args, args?.data, args?.frame_reporter, args?.begin_frame_id]) {
+    if (!item) continue
+    for (const key of frameKeys) {
+      const value = item[key]
+      if (Number.isSafeInteger(value) ||
+          (typeof value === 'string' && /^(?:0x[0-9a-f]{1,16}|\d{1,20})$/i.test(value))) ids[key] = value
+    }
+  }
+  return ids
+}
+
+function collect(events, batch, linkFrames) {
   for (const { pid, ts, cat, name, ph, args, id2 } of batch) {
     if (!Number.isSafeInteger(ts) || !Number.isSafeInteger(pid)) continue
     if (cat === 'blink.user_timing' && marks.has(name) && ph === 'I') {
       events.push({ pid, ts, name })
+    } else if (linkFrames && cat === 'blink.user_timing' && ph === 'I' && /^luma-frame-\d{1,9}$/.test(name)) {
+      events.push({ pid, ts, name: 'host', host: Number(name.slice(11)) })
     } else if (cat?.includes(category)) {
       if (name === 'PipelineReporter' && (ph === 'b' || ph === 'e')) {
         const reporter = args?.frame_reporter
         events.push({ pid, ts, name, ph, id: id2?.local, state: reporter?.state,
-          tree: reporter?.layer_tree_host_id })
+          tree: reporter?.layer_tree_host_id, ids: linkFrames && ph === 'b' ? identifiers(args) : undefined })
+      } else if (linkFrames && frameEvents.has(name) && ['I','X','B','E'].includes(ph)) {
+        events.push({ pid, ts, name, ph, ids: identifiers(args) })
       } else if (name === 'DrawFrame' && ph === 'I') {
         events.push({ pid, ts, name })
       }
@@ -23,7 +47,7 @@ function collect(events, batch) {
   }
 }
 
-function summarize(events, dataLossOccurred) {
+function summarize(events, dataLossOccurred, linkFrames) {
   const result = {
     source: 'Chrome PipelineReporter / presentation_feedback.timestamp',
     physicalVerified: false, dataLossOccurred, valid: false, reason: null,
@@ -47,9 +71,14 @@ function summarize(events, dataLossOccurred) {
   // its own end in timestamp order, including begins before the start mark.
   const active = new Map(), trees = new Set(), presented = new Map()
   const renderer = events.filter(e => e.pid === pid).sort((a,b) => a.ts - b.ts)
+  const links = linkFrames ? { marks: [], events: [], reports: [] } : null
   for (const e of renderer) {
     if (e.ts >= end) break
-    if (e.name === 'DrawFrame' && e.ts >= start) result.drawFrames++
+    if (links && e.name === 'host') links.marks.push({ host: e.host, us: e.ts - start })
+    if (links && frameEvents.has(e.name)) {
+      links.events.push({ name: e.name, us: e.ts - start, ph: e.ph, ...e.ids })
+    }
+    if (e.name === 'DrawFrame' && e.ts >= start && (!e.ph || e.ph === 'I')) result.drawFrames++
     if (e.name !== 'PipelineReporter') continue
     if (e.ph === 'b') {
       if (e.ts >= start && active.has(e.id)) return invalid('overlapping-reporter')
@@ -65,6 +94,9 @@ function summarize(events, dataLossOccurred) {
       continue
     }
     if (e.id == null || !begin?.state) return invalid('unmatched-reporter')
+    if (links && /^STATE_[A-Z_]+$/.test(begin.state)) {
+      links.reports.push({ beginUs: begin.ts - start, endUs: e.ts - start, state: begin.state, ...begin.ids })
+    }
     if (begin.state === 'STATE_DROPPED') result.droppedReports++
     const partial = begin.state === 'STATE_PRESENTED_PARTIAL'
     if (!partial && begin.state !== 'STATE_PRESENTED_ALL') continue
@@ -80,6 +112,7 @@ function summarize(events, dataLossOccurred) {
   result.partialFrames = [...presented.values()].filter(Boolean).length
   result.presentMs = times.map(ts => (ts - start) / 1000)
   result.intervalsMs = times.slice(1).map((ts,i) => (ts - times[i]) / 1000)
+  if (links) result.links = links
   result.valid = true
   return result
 }
@@ -88,8 +121,9 @@ function summarize(events, dataLossOccurred) {
 // params and returns an unsubscribe function. Stop after the last feedback.
 export async function startChromeTrace(send, on) {
   const events = []
+  const linkFrames = process.env.LUMA_FRAME_IDS === '1'
   const complete = Promise.withResolvers()
-  const offData = on('Tracing.dataCollected', ({ value }) => collect(events, value))
+  const offData = on('Tracing.dataCollected', ({ value }) => collect(events, value, linkFrames))
   const offDone = on('Tracing.tracingComplete', complete.resolve)
   const cleanup = () => {
     offData()
@@ -114,7 +148,7 @@ export async function startChromeTrace(send, on) {
       await send('Tracing.end')
       timer = setTimeout(() => complete.resolve({}), 15000)
       const { dataLossOccurred } = await complete.promise
-      return summarize(events, dataLossOccurred ?? null)
+      return summarize(events, dataLossOccurred ?? null, linkFrames)
     } finally {
       clearTimeout(timer)
       cleanup()

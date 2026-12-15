@@ -175,7 +175,7 @@ pub struct Renderer {
     pub reflection_work: [u64; 12],
     gi_cache: gi_cache::Cache,
     pub gi_work: [u64; 8],
-    probes: crate::probes::Probes,
+    pub(crate) probes: crate::probes::Probes,
     frame: u32,
 }
 

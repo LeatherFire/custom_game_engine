@@ -25,6 +25,11 @@ pub(super) struct Cache {
 }
 
 impl Cache {
+    #[cfg(test)]
+    pub(super) fn forget_surfaces(&mut self) {
+        self.surfaces.clear();
+    }
+
     // The projection depends on the *snapped* grid, not camera.focus.
     pub fn update(
         &mut self,

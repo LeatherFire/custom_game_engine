@@ -1,6 +1,6 @@
 // Only the local H01 harness serves these hooks. No clock adjustments,
 // readback, frame capture, or completion waits in the animation loop.
-function probe(route, gpu) {
+function probe(route, gpu, markFrames) {
   const rows = []
   let ready, first, start, prev = -1, row, began = false
   const result = Promise.withResolvers()
@@ -46,6 +46,7 @@ function probe(route, gpu) {
         base = end
       }
       prev = t
+      if (markFrames) performance.mark('luma-frame-' + rows.length)
       row = { start: now, stamp, route: t, keys, dx }
       return [keys, dx, dy]
     },
@@ -54,6 +55,7 @@ function probe(route, gpu) {
     end(engine, loading, dt) {
       row.submitted = performance.now()
       row.dt = dt * 1000
+      if (engine.probe_events) row.probes = Array.from(engine.probe_events())
       rows.push(row)
       if (!loading && ready === undefined) {
         first = row.rendered
@@ -68,7 +70,7 @@ function probe(route, gpu) {
 }
 
 export function instrument(source, route, gpu) {
-  let code = 'const live = (' + probe + ')(' + JSON.stringify(route) + ',' + JSON.stringify(gpu) + ')\n' + source
+  let code = 'const live = (' + probe + ')(' + JSON.stringify(route) + ',' + JSON.stringify(gpu) + ',' + (process.env.LUMA_FRAME_IDS === '1') + ')\n' + source
   function replace(a,b) {
     if (code.split(a).length !== 2) throw Error('H01 hook changed: ' + a)
     code = code.replace(a, b)

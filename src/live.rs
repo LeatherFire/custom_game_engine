@@ -36,6 +36,7 @@ struct Segment {
     orbit: [f64; 2],
 }
 struct Row {
+    probes: [u32; 12],
     start: f64,
     acquired: f64,
     scripted: f64,
@@ -134,12 +135,20 @@ impl Run {
         (input, [keys, -1., -1., 0.])
     }
 
-    pub fn record(&mut self, times: [f64; 5], dt: f32, keys: f32, dx: f32) -> Result<()> {
+    pub fn record(
+        &mut self,
+        times: [f64; 5],
+        probes: [u32; 12],
+        dt: f32,
+        keys: f32,
+        dx: f32,
+    ) -> Result<()> {
         let [start, acquired, scripted, rendered, submitted] = times;
         if self.frames.len() >= 8192 {
             return Err("Live trace capacity exceeded".into());
         }
         self.frames.push(Row {
+            probes,
             start,
             acquired,
             scripted,
@@ -185,6 +194,20 @@ impl Run {
             file,
             "id\tstart\tacquired\tscripted\trendered\tsubmitted\troute\tkeys\tdx\tdt\tpresented"
         )?;
+        let mut probes =
+            std::io::BufWriter::new(std::fs::File::create_new(self.dir.join("probes.tsv"))?);
+        writeln!(
+            probes,
+            "id\tgrid\tchanged\tfixed\tlive\trecord\treuse\tsamples\tbytes\tserial\tstatus\tfaces\tcenter"
+        )?;
+        for (i, row) in self.frames.iter().enumerate() {
+            write!(probes, "{i}")?;
+            for value in row.probes {
+                write!(probes, "\t{value}")?;
+            }
+            writeln!(probes)?;
+        }
+        probes.flush()?;
         let times = TIMES.lock().unwrap();
         for (i, r) in self.frames.iter().enumerate() {
             let shown = match times[i] {

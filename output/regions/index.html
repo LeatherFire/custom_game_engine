@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:,">
+<title>Bölge geçişleri · Çam Geçidi · Luma</title>
+<style>
+:root {
+  --bg:#101a20; --surface:#192932; --line:#30454e; --dim:#b2c3c8; --ink:#f1f6f6;
+  --mint:#7ce2cd; --amber:#ffc17a; --blue:#9cbfff;
+  background:var(--bg); color:var(--ink); font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;
+  font-variant-numeric:tabular-nums;
+}
+* { box-sizing:border-box }
+body,h1,h2,p,figure,dl,dd { margin:0 }
+main { width:min(1160px,100% - 64px); margin:auto; padding-bottom:30px }
+header,footer,.flex,.brand,.group,nav { display:flex; gap:12px; align-items:center }
+header,footer,.flex { justify-content:space-between; flex-wrap:wrap }
+header,footer,p,dt,figcaption { font-size:13px; color:var(--dim) }
+header { padding:17px 0; border-bottom:1px solid var(--line) }
+a { color:inherit; text-decoration:none }
+a:hover,footer a,.brand svg { color:var(--mint) }
+.brand { font-size:21px; font-weight:700; letter-spacing:-.04em; color:var(--ink); gap:8px }
+h1 { font-size:clamp(29px,4vw,42px); line-height:1.14; font-weight:620; letter-spacing:-.045em; margin-bottom:7px }
+h2 { font-size:19px; font-weight:600; letter-spacing:-.02em }
+.hero { margin:26px 0 23px; gap:18px }
+nav { flex-wrap:wrap; gap:8px }
+.group { gap:2px; padding:4px; border-radius:9px; background:#08151c }
+button { color:var(--dim); padding:7px 12px; font:inherit; font-size:14px; font-weight:550; border:none; border-radius:6px; background:transparent; cursor:pointer }
+button:hover { background:#324852; color:var(--ink) }
+button[aria-pressed=true] { background:var(--mint); color:#092328 }
+:focus-visible { outline:2px solid var(--mint); outline-offset:4px }
+dl { display:grid; grid-template-columns:repeat(4,1fr); gap:16px }
+.totals { padding:15px 0 18px; border-block:1px solid var(--line); margin-bottom:20px }
+dd { font-size:clamp(20px,3vw,30px); letter-spacing:-.035em; font-weight:570 }
+.totals dd small { font-size:15px; color:var(--dim); font-weight:450; letter-spacing:0 }
+.totals div:first-child dd { color:var(--mint) }
+canvas { width:100%; height:288px; cursor:crosshair; touch-action:pan-y; display:block; margin:8px 0 }
+figcaption { max-width:100ch }
+.details { margin:18px 0; padding:16px 20px 18px; border-radius:12px; background:var(--surface) }
+.details dl { margin-top:12px; grid-template-columns:1fr 1.55fr 1fr 1fr }
+.details dd { font-size:17px; letter-spacing:-.01em }
+.details .group button { font-size:13px; padding:5px 10px }
+#mode { color:var(--amber) }
+footer { border-top:1px solid var(--line); margin-top:18px; padding-top:15px }
+@media(max-width:700px) {
+  main { width:calc(100% - 32px) }
+  .hero { margin:20px 0 16px; gap:14px }
+  dl,.details dl { grid-template-columns:1fr 1fr; gap:10px }
+  .details { padding:12px 14px }
+  .details dd { font-size:15px }
+  button { padding:7px 10px }
+  h2 { font-size:17px }
+  canvas { height:264px }
+}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <a class="brand" href="../../roadmap/index.html"><svg viewBox="0 0 32 32" width="29" height="29" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M16 2 29 9.5V23L16 30 3 23V9.5ZM3 9.5 16 17l13-7.5M16 17v13"/><path d="M9 13v6l7 4 7-4v-6"/></svg>Luma</a>
+  <span>H09 · Çam Geçidi</span>
+</header>
+<section class="flex hero">
+  <div><h1>Bölge geçişleri</h1><p>Apple M3 Pro · 1920 × 1080 · Quality · 13,2 saniyelik rota</p></div>
+  <nav aria-label="Ölçüm seçimi">
+    <div class="group" role="group" aria-label="Platform" data-field="platform">
+      <button value="metal">Metal</button><button value="web">Chrome</button>
+    </div>
+    <div class="group" role="group" aria-label="Sürüm" data-field="variant">
+      <button value="base">H07</button><button value="new">Deney</button>
+    </div>
+    <div class="group" role="group" aria-label="Tur" data-field="run">
+      <button value="1" aria-label="Tur 1">1</button><button value="2" aria-label="Tur 2">2</button><button value="3" aria-label="Tur 3">3</button>
+    </div>
+  </nav>
+</section>
+<dl class="totals">
+  <div><dt>Ortalama hız</dt><dd><span id="fps">–</span> <small>FPS</small></dd></div>
+  <div><dt>Sunum aralığı · p99</dt><dd><span id="p99">–</span> <small>ms</small></dd></div>
+  <div><dt>Bölge değişimi</dt><dd id="grids">–</dd></div>
+  <div><dt>Onay bekleyen kare</dt><dd id="wait">–</dd></div>
+</dl>
+<figure>
+  <div class="flex"><h2 id="title">Sunum aralığı</h2><p>60 FPS hedefi · 16,67 ms</p></div>
+  <canvas role="slider" aria-label="Oyun karesi" aria-describedby="method" aria-valuemin="1" tabindex="0" id="chart"></canvas>
+  <figcaption id="method"></figcaption>
+</figure>
+<section class="details">
+  <div class="flex">
+    <h2 id="selected">Seçili kare</h2>
+    <div class="group" role="group" aria-label="Kayıtlar arasında gezin">
+      <button id="prev">← Önceki kayıt</button><button id="next">Sonraki kayıt →</button>
+    </div>
+  </div>
+  <dl aria-live="polite">
+    <div><dt>Rota zamanı</dt><dd id="time"></dd></div>
+    <div><dt>Dolaylı ışık</dt><dd id="mode"></dd></div>
+    <div><dt>Yansıma merkezi</dt><dd id="center"></dd></div>
+    <div><dt id="detailLabel">Sunum aralığı</dt><dd id="detail"></dd></div>
+  </dl>
+</section>
+<p>Grafik üzerinde gezinin veya bir kareye dokunun. Ok tuşlarıyla kare kare ilerleyebilirsiniz. Onay işareti, motorun GPU yanıtını ilk gördüğü kareyi gösterir.</p>
+<footer><span>Canlı ölçüm · Her seçim tek bir turu gösterir.</span><a href="README.md">Yöntem ve karşılaştırma ↗</a></footer>
+</main>
+<script src="data.js"></script>
+<script>
+const $ = id => document.getElementById(id)
+const graph = $('chart'), ctx = graph.getContext('2d')
+const format = (n,d=2)=>n.toFixed(d).replace('.',',')
+const modes = {grid:'Bölge değişti',record:'Yüzey kaydı',waiting:'Onay bekleniyor',
+  first:'İlk kullanım',center:'Yeniden kullanım',steady:'Yeniden kullanım',
+  other:'Diğer',rejected:'Kayıt reddedildi'}
+const bands = [
+  ['Bölge', '#9cbfff',f=>f.mode==='grid'],
+  ['Kayıt', '#ffc17a',f=>f.mode==='record'],
+  ['Bekleme', '#ec94b2',f=>f.mode==='waiting'],
+  ['Onay', '#7ce2cd',f=>f.ack]
+]
+const data = globalThis.regions
+const widthLeft = 63, right = 14, duration = 13200
+let active, index, left, width, series, maxMs
+function peak(row) {
+  return Math.max(-1,...row.frames.filter(f=>f.mode==='grid'||f.mode==='record').map(f=>f.gap??-1))
+}
+function choose(row) {
+  active = row
+  for (const b of document.querySelectorAll('nav button')) {
+    b.setAttribute('aria-pressed',String(row[b.parentElement.dataset.field])===b.value)
+  }
+  const metal = row.platform==='metal'
+  const times = row.points.map(p=>p[1]).sort((a,b)=>a-b)
+  $('fps').textContent = format(1000*times.length/times.reduce((a,b)=>a+b,0))
+  $('p99').textContent = format(times[Math.ceil(times.length*.99)-1])
+  $('grids').textContent = row.frames.filter(f=>f.mode==='grid').length
+  $('wait').textContent = row.frames.filter(f=>f.mode==='waiting').length
+  $('title').textContent = metal ? 'Metal sunum aralığı' : 'Chrome sunum geri bildirimi'
+  $('method').textContent = metal
+    ? 'Her nokta, kare kimliğiyle eşlenen iki sunum arasındaki süreyi gösterir. Yatay eksen oyunun rota zamanıdır. Aynı ana denk gelen olayların birbirini tetiklediği kesinleşmez.'
+    : 'Üst grafik Chrome’un bildirdiği sunum aralıklarını, alt satırlar oyunun olaylarını gösterir. Zaman ekseni ortaktır. Chrome bildirimi tek bir oyun karesiyle eşleştirilemiyor.'
+  $('detailLabel').textContent = metal ? 'Sunum aralığı' : 'GPU onayı'
+  series = metal ? row.frames.filter(f=>Number.isFinite(f.gap)).map(f=>[f.t,f.gap]) : row.points
+  maxMs = Math.max(50,Math.ceil(Math.max(...times)/10)*10)
+  graph.setAttribute('aria-valuemax',row.frames.length)
+  const slow = peak(row)
+  const start = row.frames.findIndex(f=>metal && slow>=0
+    ? (f.mode==='grid'||f.mode==='record') && f.gap===slow : f.mode==='record')
+  select(Math.max(0,start))
+}
+function select(i) {
+  index = Math.min(active.frames.length-1,Math.max(0,i))
+  const f = active.frames[index], metal = active.platform==='metal'
+  $('selected').textContent = 'Oyun karesi · '+f.id
+  $('time').textContent = format(f.t/1000,3)+' sn'
+  $('mode').textContent = modes[f.mode]+(f.ack && metal?' · Onay':'')
+  $('center').textContent = f.center?'Değişti':'Sabit'
+  $('detail').textContent = metal ? (Number.isFinite(f.gap)?format(f.gap)+' ms':'Ölçüm yok') : (f.ack?'Bu karede':'—')
+  graph.setAttribute('aria-valuenow',index+1)
+  graph.setAttribute('aria-valuetext',[$('selected'),$('time'),$('mode'),$('detail')].map(e=>e.textContent).join(', '))
+  draw()
+}
+function draw() {
+  const w = graph.clientWidth, h = graph.clientHeight
+  const ratio = window.devicePixelRatio || 1
+  if (graph.width!==Math.round(ratio*w)||graph.height!==Math.round(ratio*h)) {
+    graph.width = Math.round(ratio*w)
+    graph.height = Math.round(ratio*h)
+  }
+  ctx.setTransform(ratio,0,0,ratio,0,0)
+  ctx.clearRect(0,0,w,h)
+  left = widthLeft
+  width = w-left-right
+  const bottom=h-118, x=t=>left+t/duration*width, y=ms=>bottom-ms/maxMs*(bottom-13)
+  const f=active.frames[index], web=active.platform==='web'
+  function line(x1,y1,x2,y2,color) {
+    ctx.strokeStyle=color
+    ctx.beginPath()
+    ctx.moveTo(x1,y1)
+    ctx.lineTo(x2,y2)
+    ctx.stroke()
+  }
+  ctx.font='12px system-ui'
+  ctx.textBaseline='middle'
+  ctx.textAlign='right'
+  for (const ms of [0,1000/60,1000/30,maxMs]) {
+    const label = ms===0 || ms===maxMs ? ms+' ms' : format(ms)
+    ctx.fillStyle=ms===1000/60?'#7ce2cd':'#b2c3c8'
+    ctx.fillText(label,left-9,y(ms))
+    line(left,y(ms),w-right,y(ms),ms===1000/60?'#438c82':'#39505b')
+  }
+  ctx.strokeStyle='#91abb89e'
+  ctx.beginPath()
+  for (const [t,gap] of series) ctx.lineTo(x(t),y(gap))
+  ctx.stroke()
+  for (const [t,gap] of series) {
+    ctx.fillStyle=gap>33.34?'#ec94b2':gap>25.01?'#ffc17a':'#abc7d2'
+    ctx.fillRect(x(t)-1,y(gap)-1,2,2)
+  }
+  bands.forEach(([title,color,test],i)=>{
+    const top=bottom+15+i*20
+    ctx.fillStyle=color
+    ctx.fillText(title,left-9,top+6)
+    ctx.fillStyle='#20343e'
+    ctx.fillRect(left,top,width,12)
+    ctx.fillStyle=color
+    for (const r of active.frames) if(test(r)) ctx.fillRect(x(r.t)-1,top,3,12)
+  })
+  ctx.fillStyle='#b2c3c8'
+  for (const t of w<600?[0,4,8,13.2]:[0,2,4,6,8,10,12,13.2]) {
+    ctx.textAlign=t===0?'left':t===13.2?'right':'center'
+    ctx.fillText(format(t,t===13.2?1:0)+' s',x(t*1000),h-12)
+  }
+  // The host cursor never crosses the independent Chrome feedback trace.
+  line(x(f.t),web?bottom+9:8,x(f.t),h-28,'#f1f6f6')
+  if (!web && Number.isFinite(f.gap)) {
+    ctx.fillStyle='#101a20'
+    ctx.strokeStyle='#fff'
+    ctx.lineWidth=2
+    ctx.beginPath()
+    ctx.arc(x(f.t),y(f.gap),5,0,2*Math.PI)
+    ctx.fill()
+    ctx.stroke()
+    ctx.lineWidth=1
+  }
+}
+function seek(event) {
+  const time = duration*(event.clientX-graph.getBoundingClientRect().left-left)/width
+  let closest=0
+  active.frames.forEach((f,i)=>{
+    if(Math.abs(f.t-time)<Math.abs(active.frames[closest].t-time)) closest=i
+  })
+  if (closest!==index) select(closest)
+}
+function jump(delta) {
+  const n=active.frames.length
+  for(let step=1;step<=n;step++) {
+    const i=(index+delta*step+n)%n
+    if (active.frames[i].mode==='record') return select(i)
+  }
+}
+graph.onpointerdown=seek
+graph.onpointermove=e=>{ if(e.pointerType==='mouse'||e.buttons) seek(e) }
+graph.onkeydown=e=>{
+  const keys={ArrowLeft:index-1,ArrowRight:index+1,ArrowDown:index-1,ArrowUp:index+1,
+    Home:0,End:active.frames.length-1,PageUp:index+10,PageDown:index-10}
+  if (Object.hasOwn(keys,e.key)) {e.preventDefault();select(keys[e.key])}
+}
+$('prev').onclick=()=>jump(-1)
+$('next').onclick=()=>jump(1)
+for(const b of document.querySelectorAll('nav button')) b.onclick=()=>{
+  const field=b.parentElement.dataset.field
+  choose(data.find(row=>['platform','variant','run'].every(k=>String(row[k])===(k===field?b.value:String(active[k])))))
+}
+const initial=data.filter(r=>r.platform==='metal'&&r.variant==='base').sort((a,b)=>peak(b)-peak(a))[0]
+choose(initial)
+new ResizeObserver(draw).observe(graph)
+</script>
+</body>
+</html>

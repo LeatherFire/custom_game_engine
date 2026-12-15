@@ -842,6 +842,7 @@ mod native {
             #[cfg(luma_presented)]
             self.trace.record(
                 [begin, acquired, scripted, rendered, crate::live::now()],
+                self.engine.probe_events(),
                 dt,
                 extra[0],
                 input[0],

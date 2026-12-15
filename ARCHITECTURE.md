@@ -436,6 +436,14 @@ Sekiz komşunun toplam ağırlığı 0,24'ün altına düştükçe zayıf bir do
 
 [Bölme testi](examples/gi_check.rs) her adımda 256 × 256 çözünürlükte 64 kare bekleyip merkezdeki 64 × 64 bölgeyi okur. Toplanmış renk kanallarıyla `(R - (G+B)/2) / (R+G+B)` hesaplanır. Kırmızı kaynağın sonucundan nötr kaynak çıkarılır. Bu farkı hem açık hem kapalı hem de yeniden açılmış bölmede ölçmek, yalnızca gölgenin kararmasını renk transferiyle karıştırmayı önler.
 
+### H09 · Bölge geçişi ölçümü
+
+[Canlı ölçüm](output/regions/README.md) H01’in sunum kayıtlarını ve H07’nin bölge kararını kullanıyor. Ayrı bir izleme kütüphanesi veya oyun komutu eklenmedi. Yalnız `live-check` derlemesinde [örnek listesi](src/probes/samples.rs) her yeni kayda sıra numarası veriyor. [Metal](src/live.rs) ve [web](scripts/live/browser.mjs) gönderimden sonra aynı alanları `probes.tsv` dosyasına yazıyor. Normal oyuncu ve editör bu kaydı tutmuyor.
+
+[Olay çözümleyicisi](scripts/live/probe-events.mjs) çizim kararını gönderim sonrası gözlenen durumdan ayırır. Durum 0 boş, 1 bekliyor, 2 geçerli, 3 reddedildi anlamına gelir. Yeni bölge veya değişen yüzeyler eski kaydın takibini keser. İlk onay ile ilk kullanım ayrı sayılır. Canlı yolda yeni bir GPU beklemesi, okuma isteği veya ekran yakalama yok. Metal sunumu bitiş karesinin kimliğine bağlanır. Chrome’un bağımsız geri bildirimi yalnız genel zaman çizelgesine girer.
+
+[Sabit kamera deneyi](src/renderer/relight_test.rs) yalnız testte karşılaştırma anahtarını veya doğrulama durumunu sıfırlar. Aynı ızgarada yeniden kullanım, tam çizim ve liste yazan tam çizim döndürülür. Bu deneyde GPU beklenir. [Rapor](scripts/live/regions.mjs) sabit adımların, GPU sorgulu turların ve canlı sunumların sonuçlarını ayrı doğrular.
+
 ## Yerel yansımalar
 
 Kadraj dışı yansımaları mevcut wgpu çizim hattına ekledik. [Küp haritası](src/reflections.rs) sahneyi altı yönde, her yönde 512 × 512 pikselde kaydeder. Yüz sırası ve yönler [WebGPU küp doku tanımına](https://www.w3.org/TR/webgpu/#texture-view-creation) göre seçildi. WGSL kodu projeye ait. Ek kütüphane, donanım ışın izleme veya TypeScript ayarı gerekmez.
