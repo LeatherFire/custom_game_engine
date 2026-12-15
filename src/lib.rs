@@ -356,6 +356,12 @@ impl Engine {
         self.renderer.plant_work
     }
 
+    /// Last main view's terrain triangles submitted, triangles before
+    /// culling, and indexed draws. Excludes sun, reflection and GI views.
+    pub fn terrain_work(&self) -> [u64; 3] {
+        self.renderer.terrain_work
+    }
+
     /// Last frame's (submitted, full detail) plant triangle counts for the
     /// eye and for the three sun maps combined. Excludes cached views.
     pub fn vegetation_triangles(&self) -> [(u64, u64); 2] {

@@ -26,6 +26,7 @@ pub struct Mesh {
     pub lake: Option<Box<Mat4>>,
     pub river: Option<Box<RiverMesh>>,
     pub sea: Option<std::sync::Arc<crate::renderer::sea::Domain>>,
+    pub terrain: Option<Box<crate::renderer::terrain_tiles::Tiles>>,
 }
 
 /// Baked in model coordinates, outside the opaque material batches.
@@ -217,6 +218,8 @@ pub fn fit(meshes: &mut [Mesh]) {
     if scale > 0. {
         let origin = min + size * Vec3::new(0.5, 0., 0.5);
         for mesh in meshes {
+            // Preview fitting invalidates model-space tile bounds.
+            mesh.terrain = None;
             mesh.material.thickness /= scale;
             for vertex in &mut mesh.vertices {
                 vertex.position = ((Vec3::from(vertex.position) - origin) / scale).to_array();
@@ -624,6 +627,26 @@ pub fn load_document(
             return Err("Repeated node in glTF scene graph".into());
         }
         let world = parent * Mat4::from_cols_array_2d(&node.transform().matrix());
+        let terrain = if let Some(tag) = node.extension_value("LUMA_terrain") {
+            if world != Mat4::IDENTITY
+                || node.mesh().is_none_or(|mesh| mesh.primitives().len() != 1)
+                || ["LUMA_ocean", "LUMA_sea", "LUMA_river"]
+                    .iter()
+                    .any(|name| node.extension_value(name).is_some())
+            {
+                return Err("Expected one world-aligned LUMA_terrain primitive".into());
+            }
+            Some(
+                tag.get("trianglesPerTile")
+                    .and_then(|n| n.as_u64())
+                    .and_then(|n| u32::try_from(n).ok())
+                    .and_then(|n| n.checked_mul(3))
+                    .filter(|&n| n > 0)
+                    .ok_or("Invalid LUMA_terrain trianglesPerTile")?,
+            )
+        } else {
+            None
+        };
         if let Some(tag) = node.extension_value("LUMA_ocean") {
             if sea.is_some()
                 || !tag.is_object()
@@ -758,8 +781,42 @@ pub fn load_document(
                     })
                 }
             };
+            // A tile describes contiguous spans of one primitive. Never append
+            // another node to that stream, even if its material is identical.
+            if batch.terrain.is_some() || (terrain.is_some() && !batch.indices.is_empty()) {
+                return Err("LUMA_terrain needs its own material batch".into());
+            }
+            if let Some(stride) = terrain {
+                let count = prim
+                    .indices()
+                    .ok_or("LUMA_terrain requires indices")?
+                    .count();
+                if batch.material.alpha_cutoff != -1.
+                    || batch.material.transmission != 0.
+                    || count > u32::MAX as usize
+                    || !count.is_multiple_of(stride as usize)
+                {
+                    return Err("Expected opaque, complete LUMA_terrain tiles".into());
+                }
+                validate_triangle_accessors(&prim, "LUMA_terrain")?;
+                for (semantic, a) in prim.attributes() {
+                    use gltf::accessor::{DataType as D, Dimensions};
+                    if matches!(semantic, gltf::Semantic::TexCoords(_))
+                        && (a.dimensions() != Dimensions::Vec2
+                            || !matches!(
+                                (a.data_type(), a.normalized()),
+                                (D::F32, false) | (D::U8 | D::U16, true)
+                            ))
+                    {
+                        return Err("Invalid LUMA_terrain texcoord accessor".into());
+                    }
+                }
+            }
             let set = material_uv_set(batch.material.coat_uv, prim.material())?;
             append(batch, prim, &buffers, world, set)?;
+            if let Some(stride) = terrain {
+                batch.terrain = Some(crate::renderer::terrain_tiles::Tiles::new(batch, stride)?);
+            }
         }
     }
     if batches.is_empty() {
@@ -800,6 +857,17 @@ fn validate_river_primitive(prim: &gltf::Primitive<'_>) -> Result<(), String> {
             "LUMA_river needs triangles, float2 velocity in TEXCOORD_0 and foam in COLOR_0".into(),
         );
     }
+    validate_triangle_accessors(prim, "LUMA_river")
+}
+
+fn validate_triangle_accessors(prim: &gltf::Primitive<'_>, tag: &str) -> Result<(), String> {
+    use gltf::{
+        Semantic,
+        accessor::{DataType, Dimensions},
+    };
+    let floats = |a: gltf::Accessor<'_>, shape| {
+        a.data_type() == DataType::F32 && !a.normalized() && a.dimensions() == shape
+    };
     if !prim
         .get(&Semantic::Positions)
         .is_some_and(|a| floats(a, Dimensions::Vec3))
@@ -815,7 +883,7 @@ fn validate_river_primitive(prim: &gltf::Primitive<'_>) -> Result<(), String> {
                 || !matches!(a.data_type(), DataType::U8 | DataType::U16 | DataType::U32)
         })
     {
-        return Err("Invalid LUMA_river geometry accessor".into());
+        return Err(format!("Invalid {tag} geometry accessor"));
     }
     Ok(())
 }
@@ -994,6 +1062,55 @@ fn generate_tangents(vertices: &mut [Vertex], indices: &[u32]) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn terrain_tag_describes_complete_index_runs_without_duplicating_vertices() {
+        let mut bytes: Vec<_> = [
+            0_f32, 0., 0., 1., 0., 0., 0., 0., 1., 1., 0., 1., 0., 1., 0., 0., 1., 0., 0., 1., 0.,
+            0., 1., 0.,
+        ]
+        .into_iter()
+        .flat_map(f32::to_le_bytes)
+        .collect();
+        bytes.extend([0, 2, 1, 1, 2, 3]);
+        let doc = r#"{
+            "asset":{"version":"2.0"}, "extensionsUsed":["LUMA_terrain"],
+            "scenes":[{"nodes":[0,1]}],
+            "nodes":[{"mesh":0,"extensions":{"LUMA_terrain":{"trianglesPerTile":1}}},
+                     {"name":"LumaLake"}],
+            "materials":[{"alphaMode":"OPAQUE"}],
+            "meshes":[{"primitives":[{"attributes":{"POSITION":0,"NORMAL":1},
+                "indices":2,"material":0}]}],
+            "buffers":[{"uri":"grid.bin","byteLength":102}],
+            "bufferViews":[{"buffer":0,"byteLength":48},
+                {"buffer":0,"byteOffset":48,"byteLength":48},
+                {"buffer":0,"byteOffset":96,"byteLength":6}],
+            "accessors":[{"bufferView":0,"componentType":5126,"count":4,
+                "type":"VEC3","min":[0,0,0],"max":[1,0,1]},
+                {"bufferView":1,"componentType":5126,"count":4,"type":"VEC3"},
+                {"bufferView":2,"componentType":5121,"count":6,"type":"SCALAR"}]
+        }"#;
+        let read = |s: &str| load(s.as_bytes(), |_| Some(bytes.clone()));
+        let terrain = read(doc).unwrap();
+        assert_eq!(terrain.len(), 1);
+        assert!(terrain[0].terrain.is_some() && terrain[0].lake.is_some());
+        assert_eq!(terrain[0].vertices.len(), 4);
+        assert_eq!(terrain[0].indices, [0, 2, 1, 1, 2, 3]);
+        let plain = read(&doc.replace("LUMA_terrain", "OTHER_extension")).unwrap();
+        assert!(plain[0].terrain.is_none());
+        assert_eq!(plain[0].indices, terrain[0].indices);
+        for n in ["0", "-2", "1.5", "3", "4294967296", "null"] {
+            assert!(read(&doc.replace("Tile\":1", &format!("Tile\":{n}"))).is_err());
+        }
+        assert!(read(&doc.replace("OPAQUE", "BLEND")).is_err());
+        assert!(read(&doc.replace("\"indices\":2,", "")).is_err());
+        assert!(read(&doc.replace("\"mesh\":0,", "")).is_err());
+        assert!(read(&doc.replace("\"mesh\":0,", "\"mesh\":0,\"scale\":[2,1,1],")).is_err());
+        assert!(read(&doc.replace("\"componentType\":5121", "\"componentType\":5120")).is_err());
+        let shared = doc.replace("\"name\":\"LumaLake\"", "\"mesh\":0");
+        assert!(read(&shared).is_err());
+        assert!(read(&shared.replace("[0,1]", "[1,0]")).is_err());
+    }
 
     #[test]
     fn lake_marker_bakes_parent_transform_once_and_ignores_unused_nodes() {

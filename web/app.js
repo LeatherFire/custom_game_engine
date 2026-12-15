@@ -1,8 +1,8 @@
 const canvas = document.querySelector('canvas')
 const status = document.getElementById('status')
-const scenes = ['main', 'car', 'architecture', 'nature', 'studio', 'studio-blue', 'chrome', 'sky', 'sunset', 'hall', 'atelier', 'atelier-detail', 'ridge', 'lake', 'river', 'sea', 'ocean']
-const labels = ['Küp ve küre', 'Otomobil', 'Avlu', 'Orman', 'Işık odası', 'Işık odası · Mavi', 'Krom', 'Gökyüzü', 'Gün batımı', 'Işık galerisi', 'Cam atölyesi', 'Yakın plan', 'Çam sırtı', 'Orman Gölü', 'Orman Nehri', 'Ege Koyu', 'Açık Okyanus']
-const sceneKeys = [...Array.from('1234567890', digit => 'Digit' + digit), 'KeyT', 'KeyY', 'KeyP', 'KeyJ', 'KeyN', 'KeyD', 'KeyA']
+const scenes = ['main', 'car', 'architecture', 'nature', 'studio', 'studio-blue', 'chrome', 'sky', 'sunset', 'hall', 'atelier', 'atelier-detail', 'ridge', 'lake', 'river', 'sea', 'ocean', 'valley']
+const labels = ['Küp ve küre', 'Otomobil', 'Avlu', 'Orman', 'Işık odası', 'Işık odası · Mavi', 'Krom', 'Gökyüzü', 'Gün batımı', 'Işık galerisi', 'Cam atölyesi', 'Yakın plan', 'Çam sırtı', 'Orman Gölü', 'Orman Nehri', 'Ege Koyu', 'Açık Okyanus', 'Dağ Vadisi']
+const sceneKeys = [...Array.from('1234567890', digit => 'Digit' + digit), 'KeyT', 'KeyY', 'KeyP', 'KeyJ', 'KeyN', 'KeyD', 'KeyA', 'KeyZ']
 const params = new URLSearchParams(location.search)
 const capture = params.get('capture') === '1'
 

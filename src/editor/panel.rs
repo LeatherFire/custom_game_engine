@@ -40,6 +40,7 @@ scenes![
     ("Orman Nehri", "N", "river"),
     ("Ege Koyu", "D", "sea"),
     ("Açık Okyanus", "A", "ocean"),
+    ("Dağ Vadisi", "Z", "valley"),
     ("Fener", "M", "lantern"),
 ];
 

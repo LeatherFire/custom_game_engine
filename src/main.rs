@@ -32,9 +32,9 @@ mod native {
     };
 
     type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
-    const USAGE: &str = "luma-engine [--scene main|car|architecture|nature|studio|studio-blue|chrome|sky|sunset|hall|atelier|atelier-detail|ridge|lake|river|sea|ocean] [--ssgi] [--ssr] [--static-sky] [--sky-time seconds] [--no-wind] [--no-water] [--no-lod] [--no-impostors] [--no-occlusion] [--simple-fog] [--dof] [--no-glass] [--model] [--capture image.png] [--bench|--bench-frames|--bench-sun|--bench-load|--bench-load-detail] [--profile|--profile-detail]";
+    const USAGE: &str = "luma-engine [--scene main|car|architecture|nature|studio|studio-blue|chrome|sky|sunset|hall|atelier|atelier-detail|ridge|lake|river|sea|ocean|valley] [--ssgi] [--ssr] [--static-sky] [--sky-time seconds] [--no-wind] [--no-water] [--no-lod] [--no-impostors] [--no-occlusion] [--simple-fog] [--dof] [--no-glass] [--model] [--capture image.png] [--bench|--bench-frames|--bench-sun|--bench-load|--bench-load-detail] [--profile|--profile-detail]";
     const TITLE: &str = "Luma · Metal";
-    pub(crate) const SCENES: [&str; 17] = [
+    pub(crate) const SCENES: [&str; 18] = [
         "main",
         "car",
         "architecture",
@@ -52,6 +52,7 @@ mod native {
         "river",
         "sea",
         "ocean",
+        "valley",
     ];
     const KEYS: [KeyCode; SCENES.len()] = [
         KeyCode::Digit1,
@@ -71,6 +72,7 @@ mod native {
         KeyCode::KeyN,
         KeyCode::KeyD,
         KeyCode::KeyA,
+        KeyCode::KeyZ,
     ];
 
     #[derive(Default)]
@@ -593,11 +595,11 @@ mod native {
         #[cfg(not(feature = "editor"))]
         fn player_title(&self, width: f64, rate: &str) {
             let scenes = if width >= 1400. {
-                "1 Küp  2 Otomobil  3 Avlu  4 Orman  5/6 Işık  7 Krom  8 Gökyüzü  9 Gün batımı  0 Işık galerisi  T Cam atölyesi  Y Yakın plan  P Çam sırtı  J Orman Gölü  N Orman Nehri  D Ege Koyu  A Açık Okyanus  M Fener"
+                "1 Küp  2 Otomobil  3 Avlu  4 Orman  5/6 Işık  7 Krom  8 Gökyüzü  9 Gün batımı  0 Işık galerisi  T Cam atölyesi  Y Yakın plan  P Çam sırtı  J Orman Gölü  N Orman Nehri  D Ege Koyu  A Açık Okyanus  Z Dağ Vadisi  M Fener"
             } else if width >= 1080. {
-                "1–7 Sahneler  8 Gökyüzü  9 Gün batımı  0 Işık galerisi  T Cam atölyesi  Y Yakın plan  P Çam sırtı  J Orman Gölü  N Orman Nehri  D Ege Koyu  A Açık Okyanus  M Fener"
+                "1–7 Sahneler  8 Gökyüzü  9 Gün batımı  0 Işık galerisi  T Cam atölyesi  Y Yakın plan  P Çam sırtı  J Orman Gölü  N Orman Nehri  D Ege Koyu  A Açık Okyanus  Z Dağ Vadisi  M Fener"
             } else {
-                "1–9  0 Galeri  T Atölye  Y Yakın  P Çam sırtı  J Göl  N Nehir  D Deniz  A Okyanus  M Fener"
+                "1–9  0 Galeri  T Atölye  Y Yakın  P Çam sırtı  J Göl  N Nehir  D Deniz  A Okyanus  Z Vadi  M Fener"
             };
             let mode = if self.engine.probe_gi() {
                 "Hibrit GI"
@@ -779,6 +781,11 @@ mod native {
             if options.profile {
                 options.start_profile(&mut engine);
             }
+            let scene = if options.model {
+                "lantern"
+            } else {
+                SCENES[options.scene as usize]
+            };
             // Complete one orbit at a fixed simulation rate. Wait after every frame
             // to measure serialized CPU + GPU latency without a display refresh cap.
             let input = [0., 0., 0., std::f32::consts::TAU / SAMPLES as f32];
@@ -787,6 +794,7 @@ mod native {
             let mut impostors = [0u64; 2];
             let mut occlusion = [0u64; 2];
             let mut plant_work = [0u64; 4];
+            let mut terrain_work = [0u64; 3];
             for (i, ms) in samples.iter_mut().enumerate() {
                 let start = Instant::now();
                 let mut packet = script.frame(DT, (WARMUP + i) as f32 * DT, input)?;
@@ -821,6 +829,11 @@ mod native {
                 for (total, count) in plant_work.iter_mut().zip(engine.plant_work()) {
                     *total += count;
                 }
+                if scene == "valley" {
+                    for (total, count) in terrain_work.iter_mut().zip(engine.terrain_work()) {
+                        *total += count;
+                    }
+                }
                 for (total, count) in impostors.iter_mut().zip(engine.impostor_counts()) {
                     *total += u64::from(count);
                 }
@@ -842,11 +855,6 @@ mod native {
             samples.sort_unstable_by(f64::total_cmp);
             let mean = samples.iter().sum::<f64>() / SAMPLES as f64;
             let p95 = samples[(95 * SAMPLES).div_ceil(100) - 1];
-            let scene = if options.model {
-                "lantern"
-            } else {
-                SCENES[options.scene as usize]
-            };
             let specular = if options.ssr { "SSR" } else { "Local + SSR" };
             let mode = if options.ssgi { "SSGI" } else { "DDGI + SSGI" };
             let sky = if options.static_sky {
@@ -886,8 +894,8 @@ mod native {
                 "occlusion on"
             };
             let water = match (scene, options.no_water) {
-                ("lake" | "river" | "sea" | "ocean", true) => " · water off",
-                ("lake" | "river" | "sea" | "ocean", false) => " · water on",
+                ("lake" | "river" | "sea" | "ocean" | "valley", true) => " · water off",
+                ("lake" | "river" | "sea" | "ocean" | "valley", false) => " · water on",
                 _ => "",
             };
             println!(
@@ -897,6 +905,12 @@ mod native {
                 "mean {mean:.2} ms · p95 {p95:.2} ms · {:.1} FPS",
                 1000. / mean
             );
+            if scene == "valley" {
+                let [triangles, before, draws] = terrain_work;
+                println!(
+                    "Terrain · {SAMPLES}-frame totals · {triangles} triangles · {before} before culling · {draws} draws"
+                );
+            }
             for (pass, (drawn, full)) in ["camera", "sun"].into_iter().zip(plants) {
                 if full > 0 {
                     let saved = 100. * (full as f64 - drawn as f64) / full as f64;

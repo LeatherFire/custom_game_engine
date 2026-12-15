@@ -20,7 +20,7 @@ test('generated game runs with no DOM or Node globals', async () => {
 
 test('each demo starts with a reset, survives reload and idles without per-object calls', async () => {
   const start = runInNewContext(await readFile('dist/game.js', 'utf8'))
-  const sceneCount = 17
+  const sceneCount = 18
   const scenes = new Set()
   for (let slot = 0; slot < sceneCount; slot++) {
     const frame = start('{}', slot)
@@ -129,6 +129,16 @@ test('open ocean uses one world-aligned marker without a shallow water grid', as
   assert.ok(gltf.scenes[gltf.scene].nodes.includes(gltf.nodes.indexOf(marker)))
   for (const key of ['mesh', 'matrix', 'translation', 'rotation', 'scale']) assert.equal(marker[key], undefined)
   assert.ok(!gltf.nodes.some(node => node.extensions?.LUMA_sea))
+})
+
+test('mountain valley loads the terrain once alongside the forest', async () => {
+  const path = 'assets/nature/valley.glb'
+  const models = await demoModels(17)
+  assert.equal(models.filter(model => model === path).length, 1)
+  assert.ok(models.includes('assets/nature/pine.glb'))
+  const { type, body } = await resource('/' + path)
+  assert.equal(type, 'model/gltf-binary')
+  assert.equal(body.toString('ascii', 0, 4), 'glTF')
 })
 
 test('glass workshop loads a GLB with transmissive volume materials', async () => {

@@ -1,6 +1,6 @@
 //! Three real-time camera moves, sampled at 60 Hz for a 30 fps RGBA stream.
 //! See output/lake/README.md for the encoding command. Pass --river, --sea
-//! or --ocean for the other water scenes.
+//! --ocean or --valley for the other scenes.
 #[cfg(not(target_os = "macos"))]
 fn main() {
     eprintln!("Bu kayıt macOS ve Metal gerektirir.");
@@ -17,15 +17,32 @@ fn main() -> support::Result<()> {
 
     let mut target = Capture::new(1920, 1080)?;
     let scene_id = match std::env::args().nth(1).as_deref() {
+        Some("--valley") => 17,
         Some("--ocean") => 16,
         Some("--sea") => 15,
         Some("--river") => 14,
         None => 13,
-        _ => return Err("lake_clip [--river|--sea|--ocean]".into()),
+        _ => return Err("lake_clip [--river|--sea|--ocean|--valley]".into()),
     };
     let scene = Script::with_scene(scene_id)?.frame(1. / 60., 0., [0.; 4])?;
     let mut stream = std::io::stdout().lock();
-    let shots = if scene_id == 16 {
+    let shots = if scene_id == 17 {
+        // Cross the shared edge at x=0 in both directions. Hold the
+        // reflected peaks in view as the camera approaches the water.
+        [
+            (5, None, [12., -13., -425., 0.]),
+            (
+                4,
+                Some([-10., 16., 15., 5., 5., -20.]),
+                [-47., 7., -227., 0.],
+            ),
+            (
+                5,
+                Some([-3., 1.75, 10., 3., 3.5, -14.]),
+                [-42., -3., -285., 0.],
+            ),
+        ]
+    } else if scene_id == 16 {
         // Push across the swells, turn towards the stacks from above, then
         // skim the crests along the sun's reflection.
         [
@@ -87,7 +104,7 @@ fn main() -> support::Result<()> {
     };
     for (seconds, camera, total) in shots {
         // Keep the live wave state running through camera cuts.
-        let mut packet = if matches!(scene_id, 15 | 16) && camera.is_some() {
+        let mut packet = if matches!(scene_id, 15..=17) && camera.is_some() {
             Vec::new()
         } else {
             scene.clone()
@@ -96,7 +113,11 @@ fn main() -> support::Result<()> {
             let mut cmd: Record = [0.; 16];
             cmd[0] = 6.;
             cmd[2..8].copy_from_slice(&pose);
-            cmd[14] = if scene_id == 16 { 54. } else { 46. };
+            cmd[14] = match scene_id {
+                17 => 52.,
+                16 => 54.,
+                _ => 46.,
+            };
             packet.extend(cmd);
         }
         target.settle(&packet)?;

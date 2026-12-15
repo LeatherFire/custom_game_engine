@@ -30,6 +30,7 @@ pub struct Geometry {
     pub river: Option<Box<crate::renderer::river::River>>,
     pub basin: Option<Box<crate::renderer::lake_view::Basin>>,
     pub lake_ranges: Option<Box<crate::renderer::lake_ranges::LakeRanges>>,
+    pub terrain: Option<Box<crate::renderer::terrain_tiles::Tiles>>,
     pub double_sided: bool,
     pub vertex: crate::vertices::Streams,
     pub index: Buffer,
@@ -288,13 +289,18 @@ fn upload(
     } else {
         None
     };
-    let (basin, lake_ranges) = if plant.is_none() {
-        (
-            crate::renderer::lake_view::Basin::new(&mesh),
-            crate::renderer::lake_ranges::LakeRanges::new(&mesh),
-        )
+    if plant.is_some() && mesh.terrain.is_some() {
+        return Err("LUMA_terrain requires rigid geometry".into());
+    }
+    let basin = if plant.is_none() {
+        crate::renderer::lake_view::Basin::new(&mesh)
     } else {
-        (None, None)
+        None
+    };
+    let lake_ranges = if plant.is_none() && mesh.terrain.is_none() {
+        crate::renderer::lake_ranges::LakeRanges::new(&mesh)
+    } else {
+        None
     };
     let count = mesh.indices.len() as u32;
     let trunk = match plant {
@@ -535,6 +541,7 @@ fn upload(
             .transpose()?,
         basin,
         lake_ranges,
+        terrain: mesh.terrain,
         double_sided: m.double_sided,
         vertex,
         index,

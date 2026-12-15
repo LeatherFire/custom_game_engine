@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import { strict as assert } from 'node:assert'
 import { readFileSync } from 'node:fs'
-import { platformArgs, summarize } from './check-platform.mjs'
+import { parseRoute, platformArgs, summarize } from './check-platform.mjs'
 
 test('dry platform captures require a named water scene and preserve no-build', () => {
   assert.equal(platformArgs([]).dry, false)
@@ -20,6 +20,26 @@ const sequence = () => Array.from({length:37}, (_,frame) => ({
   mae:frame === 11 ? 3 : 1, lag:frame ? 20 : null,
   temporal:frame ? 2 : null, gt3:3, gt10:2, gt32:0,
 }))
+
+test('valley accepts the 37 native steps without combining a camera pose with orbit input', () => {
+  assert.deepEqual({ ...platformArgs(['--scene','valley','--no-build']) },
+    {scene:'valley', 'no-build':true, dry:false})
+  assert.throws(() => platformArgs(['--scene','valley','--dry']), /--dry/)
+  const rows = sequence().map(({frame, phase}) => {
+    const pose = (frame > 0 && frame <= 24) || frame === 29
+      ? [6,0,frame,2,3,0,0,0,0,1,1,1,0,1,50,0] : []
+    return [frame,phase,0,0,0,0,...pose].join('\t')
+  })
+  const parse = lines => parseRoute(lines.join('\n'), 'valley')
+  const steps = parse(rows)
+  assert.equal(steps.length, 37)
+  assert.equal(steps[12].camera[2], 12)
+  assert.equal(steps[29].camera[2], 29)
+  assert.deepEqual(steps[36].camera, [])
+  assert.throws(() => parse(rows.with(12, '12\tforward\t0\t0\t0\t0')), /Invalid/)
+  assert.throws(() => parse(rows.with(12, rows[12].replace('forward\t0', 'forward\t1'))), /Invalid/)
+  assert.throws(() => parse(rows.slice(0, 36)), /Incomplete/)
+})
 
 test('platform report separates the still, frame differences and pixel counts', () => {
   assert.deepEqual(summarize(sequence()), {

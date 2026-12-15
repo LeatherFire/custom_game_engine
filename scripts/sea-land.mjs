@@ -1,7 +1,7 @@
 // Rebuild from the project root with Node 25. Terrain, sand maps and
 // beach pebbles are procedural. Only the obstacle bake reads stone.glb.
 import { readFileSync, writeFileSync } from 'node:fs'
-import { crc32, deflateSync } from 'node:zlib'
+import { u32, rgbPng } from './land-image.mjs'
 import assert from 'node:assert/strict'
 import { boulders, terrain, groundAt, gridX as X, gridZ as Z, randomStream, noise, ease } from '../game/sea.ts'
 
@@ -27,29 +27,8 @@ function view(data) {
   return doc.bufferViews.push(ref) - 1
 }
 
-function u32(n, big = false) {
-  const b = Buffer.alloc(4)
-  if (big) b.writeUInt32BE(n)
-  else b.writeUInt32LE(n)
-  return b
-}
 function png(n, rgb) {
-  const chunk = (id, content) => {
-    const payload = Buffer.concat([Buffer.from(id), content])
-    return Buffer.concat([u32(content.length, true), payload, u32(crc32(payload), true)])
-  }
-  const header = Buffer.concat([u32(n,true), u32(n,true), Buffer.from([8,2,0,0,0])])
-  const pixels = Buffer.alloc(n*(n*3+1))
-  for (let i=0; i<n; ++i) {
-    const start = i*(n*3+1)
-    pixels[start] = 1 // PNG Sub
-    for (let j=0; j<n*3; ++j) {
-      const k = i*n*3+j
-      pixels[start+j+1] = rgb[k] - (j<3 ? 0 : rgb[k-3])
-    }
-  }
-  const image = Buffer.concat([Buffer.from('89504e470d0a1a0a','hex'),
-    chunk('IHDR',header), chunk('IDAT',deflateSync(pixels,{level:9})), chunk('IEND',Buffer.alloc(0))])
+  const image = rgbPng(n, rgb)
   const source = doc.images.push({bufferView: view(image), mimeType: 'image/png'})-1
   return {index: doc.textures.push({source})-1}
 }

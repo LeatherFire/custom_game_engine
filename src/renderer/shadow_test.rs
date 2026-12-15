@@ -846,3 +846,92 @@ fn tree_batching_keeps_geometry_and_visible_surfaces() -> Result<(), Box<dyn std
     }
     Ok(())
 }
+
+#[test]
+#[ignore = "requires Metal and npm run build"]
+fn valley_tiles_preserve_depth() -> Result<(), Box<dyn std::error::Error>> {
+    let dt = 1. / 60.;
+    let scene = Script::with_scene(17)?.frame(dt, 0., [0.; 4])?;
+    let (mut full, a) = sized_target(1920, 1080)?;
+    let (mut tiles, b) = sized_target(1920, 1080)?;
+    for (engine, view) in [(&mut full, &a), (&mut tiles, &b)] {
+        engine.render(view, &scene, [0.; 4], dt)?;
+        engine.device.poll(PollType::Wait)?;
+    }
+    // Remove only the tile metadata. Positions, index order, material,
+    // plants, culling volumes, camera jitter and water are unchanged.
+    let mut removed = 0;
+    for mesh in full.assets.meshes.values_mut().flatten() {
+        if mesh.terrain.take().is_some() {
+            removed += 1;
+        }
+    }
+    assert_eq!(removed, 1);
+    let mirror = |engine: &Engine| {
+        read_layer(
+            engine,
+            engine
+                .renderer
+                .lake_capture
+                .as_ref()
+                .unwrap()
+                .radiance
+                .texture(),
+            0,
+            TextureAspect::All,
+            8,
+        )
+    };
+    let mut saved = 0;
+    let mut reflected = 0;
+    for tick in 0..16 {
+        let mut camera = [0.; 16];
+        camera[0] = 6.;
+        let u = tick as f32 / 15.;
+        camera[2..8].copy_from_slice(&[
+            3. - 6. * u,
+            5. - 3.25 * u,
+            19. - 9. * u,
+            -2. + 5. * u,
+            4. - 0.5 * u,
+            -14.,
+        ]);
+        camera[14] = 52.;
+        full.render(&a, &camera, [0.; 4], dt)?;
+        full.device.poll(PollType::Wait)?;
+        tiles.render(&b, &camera, [0.; 4], dt)?;
+        let [drawn, all, runs] = tiles.terrain_work();
+        assert!(runs > 0 && drawn <= all && all > 0);
+        saved += all - drawn;
+        let depth = |e: &Engine| read_depth(e, e.renderer.depth.texture(), 0);
+        assert!(depth(&full)? == depth(&tiles)?, "camera depth at {tick}");
+        for layer in 0..3 {
+            let shadow =
+                |e: &Engine| read_depth(e, e.renderer.shadows[layer].texture(), layer as u32);
+            assert!(
+                shadow(&full)? == shadow(&tiles)?,
+                "sun depth {layer} at {tick}"
+            );
+        }
+        let [x, y, w, h] = tiles.renderer.mirror_rect;
+        assert_eq!(full.renderer.mirror_rect, tiles.renderer.mirror_rect);
+        let (left, right) = (mirror(&full)?, mirror(&tiles)?);
+        for row in y..y + h {
+            let start = ((row * 1920 + x) * 8) as usize;
+            let end = start + (w * 8) as usize;
+            let z = |bytes: &[u8]| u16::from_le_bytes([bytes[6], bytes[7]]);
+            for (p, q) in left[start..end]
+                .chunks_exact(8)
+                .zip(right[start..end].chunks_exact(8))
+            {
+                assert_eq!(z(p), z(q), "mirror depth at {tick}, row {row}");
+                reflected += 1u64;
+            }
+        }
+    }
+    assert!(saved > 0 && reflected > 0);
+    println!(
+        "16 × 1080p · Camera and all three sun cascades identical · {reflected} mirror depth samples identical · {saved} terrain triangles skipped"
+    );
+    Ok(())
+}

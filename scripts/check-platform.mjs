@@ -16,6 +16,10 @@ const waterViews = new Map([
   ['sea', 'Ege Koyu · manzara 00 / dalgalar 06 / tepeden 12 / ıslak kum 36'],
   ['ocean', 'Açık Okyanus · manzara 00 / su hizası 06 / yüksekten 12 / uzak ufuk 36'],
 ])
+const namedViews = new Map([
+  ...waterViews,
+  ['valley', 'Dağ Vadisi · manzara 00 / yamaç 06 / kıyı 12 / yüksekten 36'],
+])
 const phases = ['still', ...Array(12).fill('forward'), ...Array(12).fill('return'),
   ...Array(4).fill('pause'), 'cut', ...Array(7).fill('settle')]
 const execute = promisify(execFile)
@@ -76,21 +80,27 @@ async function capture(page, { origin, scene, steps, out, dry }) {
   }
 }
 
-export async function recordWeb(dir, scenes = standard, dry = false) {
-  const out = join(dir, 'web')
-  mkdirSync(out)
-  const steps = read(join(dir, 'route.tsv')).trim().split('\n').map((line, i) => {
+export function parseRoute(text, scene) {
+  const steps = text.trim().split('\n').map((line, i) => {
     const [index, phase, ...values] = line.split('\t')
     const commands = values.map(Number)
     const camera = commands.slice(4)
-    const pose = (scenes.includes('lake') && phase === 'cut') ||
-      (scenes.some(name => ['river', 'sea', 'ocean'].includes(name)) && ['forward', 'return', 'cut'].includes(phase))
+    // Lake moves by orbit, all other named routes use explicit native poses.
+    const pose = namedViews.has(scene) && (phase === 'cut' ||
+      (scene !== 'lake' && (phase === 'forward' || phase === 'return')))
     if (+index !== i || phase !== phases[i] || values.length !== (pose ? 20 : 4) ||
         !commands.every(Number.isFinite) || (pose && (camera[0] !== 6 ||
           camera[15] !== 0 || commands.slice(0, 4).some(v => v !== 0)))) throw Error('Invalid camera path')
     return {input: commands.slice(0, 4), camera}
   })
   if (steps.length !== phases.length) throw Error('Incomplete camera path')
+  return steps
+}
+
+export async function recordWeb(dir, scenes = standard, dry = false) {
+  const out = join(dir, 'web')
+  mkdirSync(out)
+  const steps = parseRoute(read(join(dir, 'route.tsv')), scenes[0])
   const server = createServer(serve)
   server.listen(0, '127.0.0.1')
   await once(server, 'listening')
@@ -180,11 +190,11 @@ export function review(dir, scenes = standard) {
       '· en yüksek ortalama fark', stats.worst, '· eşikleri aşanlar', stats.counts.join('/'))
   }
   const out = join(dir, 'review')
-  // The archived comparison viewer has four fixed tabs. Water runs have
+  // The archived comparison viewer has four fixed tabs. Named routes have
   // their own raw pairs, contact sheets and metrics, without that viewer.
-  const water = waterViews.get(scenes[0])
-  if (water) {
-    console.log(water, '·', join(dir, 'metrics.tsv'))
+  const view = namedViews.get(scenes[0])
+  if (view) {
+    console.log(view, '·', join(dir, 'metrics.tsv'))
     return
   }
   writeFileSync(join(out, 'frames.js'), 'const captures = ' + JSON.stringify(data) + '\n')
@@ -196,8 +206,8 @@ export function platformArgs(args) {
   const { values } = parseArgs({args, options: {
     scene: {type: 'string'}, 'no-build': {type: 'boolean'}, dry: {type: 'boolean', default: false},
   }})
-  if ((values.scene !== undefined || values.dry) && !waterViews.has(values.scene)) {
-    throw Error('Seçenekler · [--scene ' + [...waterViews.keys()].join('|') + ' [--dry]] [--no-build]')
+  if ((values.scene !== undefined && !namedViews.has(values.scene)) || (values.dry && !waterViews.has(values.scene))) {
+    throw Error('Seçenekler · [--scene ' + [...namedViews.keys()].join('|') + '] [--no-build] · --dry yalnızca su sahnelerinde')
   }
   return values
 }

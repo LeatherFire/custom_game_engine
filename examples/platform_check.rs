@@ -3,6 +3,7 @@
 //! npm run test:platform -- --scene river · pool, rapids and bank close-up.
 //! npm run test:platform -- --scene sea · cove, surf from above and wet sand.
 //! npm run test:platform -- --scene ocean · swells, whitecaps and distant horizon.
+//! npm run test:platform -- --scene valley · camera path shared by both terrain layouts.
 //! Add --dry to a water route to record the same cameras without water.
 //! The native side writes the shared inputs before the browser replays them.
 #[cfg(target_os = "macos")]
@@ -28,15 +29,12 @@ fn main() -> support::Result<()> {
         Some(s) if s == "--river" => check::Route::River,
         Some(s) if s == "--sea" => check::Route::Sea,
         Some(s) if s == "--ocean" => check::Route::Ocean,
-        _ => return Err("Expected DIR [--lake|--river|--sea|--ocean]".into()),
+        Some(s) if s == "--valley" => check::Route::Valley,
+        _ => return Err("Expected DIR [--lake|--river|--sea|--ocean|--valley]".into()),
     };
     let dry = match args.next() {
         None => false,
-        Some(flag)
-            if flag == "--dry" && route != check::Route::Standard && args.next().is_none() =>
-        {
-            true
-        }
+        Some(flag) if flag == "--dry" && route.supports_dry() && args.next().is_none() => true,
         _ => return Err("Expected a single --dry after a water scene".into()),
     };
     match mode.as_deref().and_then(|s| s.to_str()) {
@@ -63,6 +61,13 @@ mod check {
         River,
         Sea,
         Ocean,
+        Valley,
+    }
+
+    impl Route {
+        pub fn supports_dry(self) -> bool {
+            matches!(self, Self::Lake | Self::River | Self::Sea | Self::Ocean)
+        }
     }
 
     fn scenes(route: Route) -> &'static [(&'static str, u8)] {
@@ -72,6 +77,7 @@ mod check {
             Route::River => &[("river", 14)],
             Route::Sea => &[("sea", 15)],
             Route::Ocean => &[("ocean", 16)],
+            Route::Valley => &[("valley", 17)],
         }
     }
 
@@ -81,12 +87,8 @@ mod check {
         match i {
             0 => ("still", [0.; 4]),
             // Never orbit on top of an explicit pose.
-            1..=12 if matches!(route, Route::River | Route::Sea | Route::Ocean) => {
-                ("forward", [0.; 4])
-            }
-            13..=24 if matches!(route, Route::River | Route::Sea | Route::Ocean) => {
-                ("return", [0.; 4])
-            }
+            1..=12 if !matches!(route, Route::Standard | Route::Lake) => ("forward", [0.; 4]),
+            13..=24 if !matches!(route, Route::Standard | Route::Lake) => ("return", [0.; 4]),
             // Orbit down towards the waterline, then retrace the same arc.
             1..=12 if route == Route::Lake => ("forward", [0.84, -1.8, -37., 0.]),
             13..=24 if route == Route::Lake => ("return", [-0.84, 1.8, 37., 0.]),
@@ -138,6 +140,15 @@ mod check {
             // Align with the sun off the coast. The old 500 m far plane
             // would cut across the reflection below the horizon.
             (Route::Ocean, 29) => ([1520., 65., -1143., 1539.72, 50., -1201.], 54.),
+            (Route::Valley, 1..=24) => {
+                // Cross the x=0 tile boundary as the eye descends towards
+                // the lake, then inspect the same edge in reverse.
+                let vista = [0., 9.5, 30., 0., 8.65, 8.];
+                let slope = [3., 5., 19., -2., 4., -14.];
+                let shore = [-3., 1.75, 10., 3., 3.5, -14.];
+                (excursion(i, [vista, slope, shore]), 52.)
+            }
+            (Route::Valley, 29) => ([28., 44., 61., -4., 9., -37.], 52.),
             _ => return None,
         };
         let mut cmd = [0.; 16];
@@ -358,18 +369,21 @@ mod check {
         use super::*;
 
         #[test]
-        fn water_routes_keep_the_same_phases_and_do_not_compound_camera_motion() {
+        fn named_routes_keep_the_same_phases_and_do_not_compound_camera_motion() {
+            let tours = [Route::River, Route::Sea, Route::Ocean, Route::Valley];
+            assert_eq!(scenes(Route::Valley), &[("valley", 17)]);
+            assert!(!Route::Valley.supports_dry());
             for i in 0..=LAST {
                 assert_eq!(step(i, Route::Lake).0, step(i, Route::Standard).0);
                 assert!(camera(i, Route::Standard).is_none());
                 assert_eq!(camera(i, Route::Lake).is_some(), i == 29);
-                for route in [Route::River, Route::Sea, Route::Ocean] {
+                for route in tours {
                     assert_eq!(step(i, route), (step(i, Route::Standard).0, [0.; 4]));
                     assert_eq!(camera(i, route).is_some(), matches!(i, 1..=24 | 29));
                 }
             }
             for i in 1..=12 {
-                for route in [Route::River, Route::Sea, Route::Ocean] {
+                for route in tours {
                     let pose = camera(i, route).unwrap();
                     assert_eq!(pose, camera(24 - i, route).unwrap());
                     assert_eq!(pose[0], 6.);
@@ -388,6 +402,10 @@ mod check {
             assert!(camera(12, Route::Ocean).unwrap()[3] > 20.);
             let far = camera(29, Route::Ocean).unwrap();
             assert!(far[2].hypot(far[4]) > 1000. && far[3] > 60.);
+            let slope = camera(6, Route::Valley).unwrap();
+            let shore = camera(12, Route::Valley).unwrap();
+            assert!(slope[2] > 0. && shore[2] < 0. && shore[3] < slope[3]);
+            assert!(camera(29, Route::Valley).unwrap()[3] > slope[3]);
         }
 
         #[test]

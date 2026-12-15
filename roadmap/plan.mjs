@@ -99,11 +99,11 @@ export const groups = [
     done('W06', 'Su sahnelerinin bütçesi', 'Aynı sürüm ve 1080p Quality ile 5.760 zaman örneği, 16 GPU profili ve 296 Metal ve WebGPU kare çifti. Göl, nehir ve koyda ana kamera geometrisi, okyanusta bulutlar en uzun aşama. M3 Pro üzerinde ilk üç sahne su kapalıyken de ortalamada 16,67 ms sınırını aştı.', 'output/water/README.md output/water/index.html output/water/data.js output/water/summary.tsv output/water/timings.tsv output/water/stages.tsv output/water/plants.tsv output/water/parity.tsv output/water/build.txt scripts/check-water.mjs scripts/water/web.mjs scripts/water/metal.mjs scripts/water/report.mjs scripts/water.test.mjs roadmap/OCEAN.md', ['W02','W03','W04','W05']),
   ] },
   { id: 'LAND', scope: 'future', title: 'Prosedürel arazi', items: [
+    done('A01', 'Tekrarlanabilir arazi üretimi', 'B onaylandı. Dağ Vadisi 256 parça, 524.288 üçgen ve 15.165 ortak kenar ve köşe noktası içeriyor. Ayrı üretimlerde aynı tohum aynı sonucu verdi. Metal’de 16 karede kamera, güneş ve yansıma derinlikleri eşleşti. İki sürüm için Metal ve WebGPU görüntüleri, süreler ve native süreç belleği kaydedildi.', 'roadmap/TERRAIN.md output/valley/README.md output/valley/valley.png output/valley/valley.mp4 output/valley/valley-webgpu.png output/valley/editor.jpg output/valley/grid.txt output/valley/depth.txt output/valley/tiles.tsv output/valley/summary.tsv output/valley/terrain.tsv output/valley/load.tsv game/valley.ts game/valley-field.ts scripts/valley-land.mjs scripts/check-valley-grid.mjs scripts/check-valley.mjs scripts/valley-bench.mjs src/renderer/terrain_tiles.rs assets/nature/valley.glb'),
     {
-      ...next('A01', 'Tekrarlanabilir arazi üretimi', 'Hazır GLB, önceden üretilmiş parçalı arazi ve canlı üretim seçenekleri roadmap/TERRAIN.md içinde. Öneri B. Aynı tohumdan aynı yükseklik ve eğimleri üretmek için kullanıcının seçimini bekle.', [], 'decision'),
+      ...next('A02', 'Arazi, bitki ve su birleşimi', 'Dağ Vadisi’nde eğimli zemine oturan ağaç ve kayaları, kıyıdaki bitki dağılımını ve nehir yatağıyla teması birlikte sınama önerisi roadmap/TERRAIN.md içinde. Kullanıcının onayını bekle.', ['A01', 'W03'], 'decision'),
       files: ['roadmap/TERRAIN.md'],
     },
-    idea('A02', 'Arazi, bitki ve su birleşimi', 'Yamaç, nehir yatağı ve kıyı sınırlarını çatlaklar ve havada kalan nesneler açısından test et.', ['A01', 'W03']),
   ] },
   { id: 'WORLD', scope: 'future', title: 'Büyük sahne ve açık dünya', items: [
     idea('B01', 'Genel sahne LOD’u', 'Bitki dışındaki büyük modellerde geçiş, malzeme ve gölge kararlılığını test et.'),
@@ -134,4 +134,4 @@ export const goals = [
   { title: 'Bir glTF modeli aynı kalite hattında', needs: ['M01','M02','M03'], note: 'Değiştirilmemiş fener örneği. Statik glTF alt kümesi sınandı.' },
   { title: 'M1 MacBook’ta 1080p ve 60 FPS', needs: ['D06','D07'], note: 'M3 Pro ölçümü ayrı tutulur. Yoğun ormanda M1 için 60 FPS sözü vermek erken.' },
 ]
-export const priority = ['A01']
+export const priority = ['A02']

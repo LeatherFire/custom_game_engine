@@ -84,8 +84,8 @@ async function play(page, options, measure) {
   return 'W06-' + encodeURIComponent(JSON.stringify(result)) + '-end'
 }
 
-export async function web(dir, selected = scenes, runs = blocks) {
-  mkdirSync(dir, {recursive:true})
+// Every orbit uses a new document, but all blocks share the same browser.
+export async function withWebOrbit(measure) {
   const server = createServer((req,res) => {
     if (req.url !== '/orbit') return serve(req,res)
     res.writeHead(200, {'Content-Type':'text/html; charset=utf-8'})
@@ -103,19 +103,28 @@ export async function web(dir, selected = scenes, runs = blocks) {
   }
   try {
     await run('open','about:blank','--browser','chrome')
-    for (const scene of selected) {
-      for (const block of runs) {
-        const options = {origin,slot:13+scenes.indexOf(scene),wet:enabled(block),profile:block.endsWith('profile')}
-        const data = await run('run-code','page => ('+play.toString()+')(page,'+JSON.stringify(options)+','+orbit.toString()+')')
-        const encoded = data.match(/W06-(\S+?)-end/)
-        if (!encoded) throw Error('Missing browser result: ' + data.slice(0,300))
-        const result = JSON.parse(decodeURIComponent(encoded[1]))
-        writeFileSync(join(dir,scene+'-'+block+'.json'), JSON.stringify(result)+'\n')
-        console.log(scene, block, result.report?.split('\n')[0] ?? (result.ns.reduce((a,b)=>a+b)/180e6).toFixed(2)+' ms')
-      }
-    }
+    return await measure(async ({slot, wet, profile}) => {
+      const options = {origin,slot,wet,profile}
+      const data = await run('run-code','page => ('+play.toString()+')(page,'+JSON.stringify(options)+','+orbit.toString()+')')
+      const encoded = data.match(/W06-(\S+?)-end/)
+      if (!encoded) throw Error('Missing browser result: ' + data.slice(0,300))
+      return JSON.parse(decodeURIComponent(encoded[1]))
+    })
   } finally {
     server.close()
     await run('close')
   }
+}
+
+export async function web(dir, selected = scenes, runs = blocks) {
+  mkdirSync(dir, {recursive:true})
+  await withWebOrbit(async run => {
+    for (const scene of selected) {
+      for (const block of runs) {
+        const result = await run({slot:13+scenes.indexOf(scene),wet:enabled(block),profile:block.endsWith('profile')})
+        writeFileSync(join(dir,scene+'-'+block+'.json'), JSON.stringify(result)+'\n')
+        console.log(scene, block, result.report?.split('\n')[0] ?? (result.ns.reduce((a,b)=>a+b)/180e6).toFixed(2)+' ms')
+      }
+    }
+  })
 }

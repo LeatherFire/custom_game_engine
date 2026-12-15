@@ -25,6 +25,7 @@ pub(crate) mod sea;
 #[cfg(test)]
 mod sea_test;
 mod terrain;
+pub(crate) mod terrain_tiles;
 mod tree_batches;
 pub(crate) mod tree_ranges;
 pub(crate) mod trunk;
@@ -132,6 +133,7 @@ pub struct Renderer {
     pub plant_culling: bool,
     pub tree_batching: bool,
     pub plant_work: [u64; 4],
+    pub terrain_work: [u64; 3],
     pub lake_work: [u64; 6],
     #[cfg(test)]
     mirror_rect: [u32; 4],
@@ -555,6 +557,7 @@ impl Renderer {
             plant_culling: true,
             tree_batching: true,
             plant_work: [0; 4],
+            terrain_work: [0; 3],
             lake_work: [0; 6],
             #[cfg(test)]
             mirror_rect: [0; 4],
@@ -853,6 +856,7 @@ impl Renderer {
         let mut trees = std::collections::BTreeMap::new();
         let mut objects = Vec::with_capacity(scene.world.len() as usize);
         self.plant_work = [0; 4];
+        self.terrain_work = [0; 3];
         let mut woods = woods::Woods::new(width, height);
         let use_trunks = self.plant_culling && self.occlusion;
         let mut canopy = 0.;
@@ -1103,19 +1107,50 @@ impl Renderer {
                             && a.1.params.y == b.1.params.y))
             }) {
                 let mesh = group[0].0;
+                // The layer cache, GI and probe faces always receive the
+                // original mesh. Only trim the eye, sun and mirror views.
+                let tiles = mesh
+                    .terrain
+                    .as_deref()
+                    .filter(|_| i <= 3 || (i == LAKE && self.lake_culling));
+                if i == 0 && tiles.is_some() {
+                    self.terrain_work[1] += u64::from(mesh.count / 3) * group.len() as u64;
+                }
                 // Each instance can expose a different range. Merge adjacent
                 // equal ranges without reordering depth ties.
                 let mut start = instances.len() as u32;
                 let mut indices = 0..mesh.count;
-                let mut flush = |end, indices| {
-                    if end > start {
+                let mut flush = |items: &[InstanceData], indices| {
+                    let end = items.len() as u32;
+                    if start == end {
+                        return;
+                    }
+                    if let Some(tiles) = tiles {
+                        let water = (i == LAKE).then_some(frame.lake.y);
+                        // All runs of one terrain reference the very same
+                        // transform. Keep the original index and instance order.
+                        for id in start..end {
+                            let model = items[id as usize].model;
+                            for indices in tiles.ranges(vp * model, model, water) {
+                                if i == 0 {
+                                    self.terrain_work[0] += (indices.len() / 3) as u64;
+                                    self.terrain_work[2] += 1;
+                                }
+                                list.push(Batch {
+                                    mesh,
+                                    indices,
+                                    instances: id..id + 1,
+                                });
+                            }
+                        }
+                    } else {
                         list.push(Batch {
                             mesh,
                             indices,
                             instances: start..end,
                         });
-                        start = end;
                     }
+                    start = end;
                 };
                 for &(_, mut item, (draw_camera, skip_capture), (_, part, _, level)) in group {
                     if i == 0 && !draw_camera {
@@ -1304,7 +1339,7 @@ impl Renderer {
                         reduced[level - 1].push((item, range));
                     } else {
                         if range != indices {
-                            flush(instances.len() as u32, indices);
+                            flush(&instances, indices);
                             indices = range;
                         }
                         instances.push(item);
@@ -1316,7 +1351,7 @@ impl Renderer {
                         self.lake_work[2] += 1;
                     }
                 }
-                flush(instances.len() as u32, indices);
+                flush(&instances, indices);
                 if !sun_trees.is_empty() {
                     // Depth-only rendering has no color ties to preserve.
                     // Coalesce identical ranges across full detail and LOD.

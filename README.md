@@ -6,7 +6,7 @@ Luma bir çalışma adı. Rust ve wgpu ile yazılan motor, aynı TypeScript oyun
 
 ## Kaldığımız yerden devam
 
-[Native sahne paneli](#luma-editor), [Orman Gölü](#orman-gölü), [Orman Nehri](#orman-nehri), [Ege Koyu](#ege-koyu) ve [Açık Okyanus](#açık-okyanus) hazır. [Dört su sahnesini karşılaştır](output/water/index.html) veya [ölçümleri incele](output/water/README.md). Sıradaki karar [prosedürel arazi](roadmap/TERRAIN.md). Tarayıcı oyun hedefi olarak kalacak. UE5 ve M1 doğrulamalarını daha sonra ele alacağız.
+[Native sahne paneli](#luma-editor), [Orman Gölü](#orman-gölü), [Orman Nehri](#orman-nehri), [Ege Koyu](#ege-koyu) ve [Açık Okyanus](#açık-okyanus) hazır. [Dört su sahnesini karşılaştır](output/water/index.html) veya [ölçümleri incele](output/water/README.md). İlk parçalı arazi [Dağ Vadisi](#dağ-vadisi) hazır. Sıradaki öneri [bitki, kaya ve su teması](roadmap/TERRAIN.md). Tarayıcı oyun hedefi olarak kalacak. UE5 ve M1 doğrulamalarını daha sonra ele alacağız.
 
 [İş ağacını](roadmap/index.html) yerel klasörde tarayıcıyla açın. Her işin kabul koşuluna, ön koşullarına ve varsa kanıtlarına gidebilirsiniz. **Yeni sohbette devam** düğmesi, o anki sıraya göre bir metin hazırlar. Aynı klasörde `npm run roadmap:next` de çalışır. GitHub üzerinden [yazılı planı](ROADMAP.md) okuyabilirsiniz.
 
@@ -67,9 +67,18 @@ Derlemeden sonra **output/Luma.app** dosyasını Finder'da çift tıklayın. Pak
 | **N** | [Orman Nehri](output/river/river.png) | [river.ts](game/river.ts) |
 | **D** | [Ege Koyu](output/ocean/sea.png) | [sea.ts](game/sea.ts) |
 | **A** | [Açık Okyanus](output/ocean/ocean.png) | [ocean.ts](game/ocean.ts) |
+| **Z** | [Dağ Vadisi](output/valley/valley.png) | [valley.ts](game/valley.ts) |
 | **M** | [Fener](output/lantern.png) | [Yerleşik model görünümü](src/scene.rs) |
 
 Sürükleyerek veya sağ ve sol ok tuşlarıyla kamerayı döndürün. Tekerlekle yaklaşın. Sayı tuşları sahneyi başlangıç kamerasıyla açar. **M** ile fenerden önceki sahneye dönün. **Esc** Mac penceresini kapatır.
+
+## Dağ Vadisi
+
+[14 saniyelik Metal kaydı](output/valley/valley.mp4) · [WebGPU kıyısı](output/valley/shore-webgpu.png) · [Yüksekten](output/valley/high.png) · [Editör](output/valley/editor.jpg) · [Karşılaştırma](output/valley/README.md)
+
+**Z** ile açın. Vadinin 256 parçası ortak kenarlarda aynı köşeleri kullanır. Ana kamera, güneş ve göl yansıması kendi görüş alanlarındaki parçaları çizer. İlk sürüm sabit bir alan kullanır. Mac’te `npm run editor -- --scene valley` ile veya `npm run web` ardından [tarayıcıda](http://127.0.0.1:5173/?scene=valley) açabilirsiniz.
+
+[Üretici](game/valley-field.ts) ve [sahne](game/valley.ts) aynı araziyi örnekler. Tohumu veya yükseklik hesabını değiştirirseniz Node 25 ile `node scripts/valley-land.mjs` ve `node scripts/check-valley-grid.mjs` çalıştırıp modeli yeniden yükleyin.
 
 ## Açık Okyanus
 
@@ -411,6 +420,7 @@ npm run test:platform -- --scene lake
 npm run test:platform -- --scene river
 npm run test:platform -- --scene sea
 npm run test:platform -- --scene ocean
+npm run test:platform -- --scene valley
 cargo run --release --locked --example ocean_check -- .tools/ocean/shots
 cargo test --locked --all-targets
 cargo test --release --locked --lib -- --ignored --test-threads=1
