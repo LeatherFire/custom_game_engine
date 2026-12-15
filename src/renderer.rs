@@ -13,6 +13,7 @@ use std::ops::Range;
 use wgpu::{BindingResource as R, *};
 
 mod ambient;
+mod gi_cache;
 pub(crate) mod impostor;
 mod lake;
 pub(crate) mod lake_ranges;
@@ -26,6 +27,7 @@ pub(crate) mod river;
 pub(crate) mod sea;
 #[cfg(test)]
 mod sea_test;
+mod surface_list;
 mod terrain;
 pub(crate) mod terrain_tiles;
 mod tree_batches;
@@ -171,6 +173,8 @@ pub struct Renderer {
     reflections: Reflections,
     reflection_cache: reflection_cache::Cache,
     pub reflection_work: [u64; 12],
+    gi_cache: gi_cache::Cache,
+    pub gi_work: [u64; 8],
     probes: crate::probes::Probes,
     frame: u32,
 }
@@ -697,6 +701,8 @@ impl Renderer {
             reflections,
             reflection_cache: Default::default(),
             reflection_work: [0; 12],
+            gi_cache: Default::default(),
+            gi_work: [0; 8],
             probes,
             frame: 0,
         }
@@ -1005,13 +1011,13 @@ impl Renderer {
                     || self.captured_sun.distance(sunlight) > 0.018);
         let second_bounce = self.probe_gi && !lighting_changed && self.probes.second_bounce();
         let capture_gi = self.probe_gi && (geometry_changed || relight || second_bounce);
-        self.probes.begin_frame(device, geometry_changed);
-        let reuse_samples = capture_gi && self.probes.can_relight();
         // Reuse the previous field during small sun movements. Geometry
         // changes and lighting cuts must rebuild from the current surfaces.
         let reuse = !geometry_changed && sunlight.distance(self.captured_sun) < 0.1;
         if self.frame == 0 {
             self.reflection_cache = Default::default();
+            self.gi_cache = Default::default();
+            self.probes.reset_samples();
         }
         let refresh_surfaces =
             geometry_changed || self.reflection_cache.moved(center, scene.origin);
@@ -1107,11 +1113,14 @@ impl Renderer {
                 frame.ground = o.color.extend(o.transform.w_axis.y);
                 frame.shadows[3] = floor_view(camera.focus, frame.ground.w);
             }
-            if let Some(meshes) = self
-                .poses
-                .meshes(entity)
-                .or_else(|| assets.meshes.get(&o.shape))
-            {
+            let posed = self.poses.meshes(entity);
+            if let Some(meshes) = posed.or_else(|| assets.meshes.get(&o.shape)) {
+                // Keep a moving instance separate even when it shares geometry
+                // with a static wall. Check before advancing motion history.
+                let live_gi = capture_gi
+                    && (posed.is_some()
+                        || o.previous != o.transform
+                        || scene.physics.as_ref().is_some_and(|p| p.is_dynamic(entity)));
                 let skip_capture = update_requested
                     && refresh_surfaces
                     && matches!(o.shape, Shape::Model(_) | Shape::Lantern)
@@ -1236,6 +1245,10 @@ impl Renderer {
                         (
                             seen && proxy.is_none() && scene.hidden_avatar != Some(entity),
                             skip_capture,
+                            live_gi
+                                || mesh.emits_light
+                                || mesh.regions.is_some()
+                                || mesh.vertex.pose.is_some(),
                         ),
                         (&o.shape, part, o.id, o.lod),
                     ));
@@ -1355,10 +1368,11 @@ impl Renderer {
         const LAKE: usize = VIEW_COUNT + 1;
         const FIRST_FACE: usize = LAKE + 1;
         let mut lists: [Vec<Batch>; FIRST_FACE + FACES] = std::array::from_fn(|_| Vec::new());
+        let mut gi_live = Vec::new();
         for (i, list) in lists.iter_mut().enumerate() {
             let vp = match i {
                 0 => clip,
-                VIEW_COUNT if !capture_gi || reuse_samples => continue,
+                VIEW_COUNT if !capture_gi => continue,
                 VIEW_COUNT => crate::probes::bounds(frame.grid),
                 LAKE => match mirrored {
                     Some(m) if sw > 0 => mirror_view.crop * (clip * m),
@@ -1378,6 +1392,7 @@ impl Renderer {
             let grouped = self.vegetation_lod && matches!(i, 0 | 2 | 3 | LAKE);
             for group in objects.chunk_by(|a, b| {
                 std::ptr::eq(a.0, b.0)
+                    && (i != VIEW_COUNT || a.2.2 == b.2.2)
                     && (!grouped
                         || a.0.plant.is_none()
                         || a.0.lod.is_none()
@@ -1387,6 +1402,11 @@ impl Renderer {
                             && a.1.params.y == b.1.params.y))
             }) {
                 let mesh = group[0].0;
+                let list = if i == VIEW_COUNT && group[0].2.2 {
+                    &mut gi_live
+                } else {
+                    &mut *list
+                };
                 // The layer cache, GI and probe faces always receive the
                 // original mesh. Only trim the eye, sun and mirror views.
                 let tiles = mesh
@@ -1435,7 +1455,7 @@ impl Renderer {
                     }
                     start = end;
                 };
-                for &(_, mut item, (draw_camera, skip_capture), (_, part, id, level)) in group {
+                for &(_, mut item, (draw_camera, skip_capture, _), (_, part, id, level)) in group {
                     if i == 0 && !draw_camera {
                         continue;
                     }
@@ -1866,36 +1886,81 @@ impl Renderer {
         );
         self.fog.draw(queue, &mut encoder, &mut timings, &frame);
         let mut receipt = None;
+        self.gi_work = [0; 8];
         if self.probe_gi {
+            let mixed = !gi_live.is_empty();
+            let batches = &mut lists[VIEW_COUNT];
+            if mixed {
+                gi_cache::prioritize(batches, &mut gi_live);
+            }
+            let (moved, changed) = if capture_gi {
+                self.gi_cache.update(
+                    gi_cache::Region {
+                        grid: frame.grid,
+                        origin: scene.origin,
+                    },
+                    batches,
+                    &instances,
+                )
+            } else {
+                (false, false)
+            };
+            self.probes.begin_frame(device, changed);
             if capture_gi {
                 self.captured_sun = sunlight;
-                if reuse_samples {
+                let triangles = |items: &[Batch]| {
+                    items
+                        .iter()
+                        .map(|b| (b.indices.len() / 3) as u64 * b.instances.len() as u64)
+                        .sum::<u64>()
+                };
+                let fixed = triangles(batches);
+                let reuse = self.probes.can_relight();
+                self.probes.clear_surfaces(&mut encoder);
+                if reuse {
                     self.probes.relight(&mut encoder, &mut timings, &views[0].1);
                 } else {
-                    let batches = &lists[VIEW_COUNT];
-                    if !geometry_changed {
-                        let triangles = batches
-                            .iter()
-                            .map(|b| (b.indices.len() / 3) as u64 * b.instances.len() as u64)
-                            .sum();
-                        receipt = self.probes.record(device, triangles);
+                    receipt = self.probes.record(device, fixed, mixed);
+                    if let Some(list) = &receipt {
+                        list.reset_header(&mut encoder);
                     }
+                }
+                self.gi_work = [
+                    u64::from(moved),
+                    u64::from(changed),
+                    fixed,
+                    triangles(&gi_live),
+                    u64::from(receipt.is_some()),
+                    u64::from(reuse),
+                    self.probes.sample_count(),
+                    self.probes.sample_bytes(),
+                ];
+                // Both groups compete in the same freshly cleared cells. Live
+                // draws always use current vertices and never append to the list.
+                if !reuse || !gi_live.is_empty() {
                     let mut rp = self.probes.capture(
                         &mut encoder,
-                        timings.render_if(Stage::GiCapture, !batches.is_empty()),
+                        timings.render_if(
+                            Stage::GiCapture,
+                            !batches.is_empty() || !gi_live.is_empty(),
+                        ),
                         &views[0].1,
                         receipt.as_ref(),
                     );
-                    draw_surface(
-                        &mut rp,
-                        batches,
-                        3,
-                        self.probes.capture_pipelines(receipt.is_some()),
-                    );
-                    drop(rp);
-                    if let Some(readback) = &receipt {
-                        readback.copy(&mut encoder);
+                    if !reuse {
+                        draw_surface(
+                            &mut rp,
+                            batches,
+                            3,
+                            self.probes.capture_pipelines(receipt.is_some()),
+                        );
                     }
+                    if !gi_live.is_empty() {
+                        draw_surface(&mut rp, &gi_live, 3, self.probes.capture_pipelines(false));
+                    }
+                }
+                if let Some(readback) = &receipt {
+                    readback.copy(&mut encoder);
                 }
             }
             self.probes.update(

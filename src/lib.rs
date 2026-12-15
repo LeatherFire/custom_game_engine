@@ -384,6 +384,12 @@ impl Engine {
         self.renderer.reflection_work
     }
 
+    /// Last probe capture: grid moved, static inputs invalidated, static and
+    /// live triangles, recording, reuse, confirmed sample count and list bytes.
+    pub fn gi_work(&self) -> [u64; 8] {
+        self.renderer.gi_work
+    }
+
     /// Compare the current camera and sunlight culling with the previous path.
     pub fn set_plant_culling(&mut self, enabled: bool) {
         self.renderer.plant_culling = enabled;

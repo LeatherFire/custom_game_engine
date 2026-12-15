@@ -1,4 +1,4 @@
-// H06 · Keep live presentation stats separate from deterministic GPU-waiting
+// H06/H07 · Keep live presentation stats separate from deterministic GPU-waiting
 // captures. The archived measurements also work offline and on other devices.
 import assert from 'node:assert/strict'
 import { readFileSync,writeFileSync,mkdirSync } from 'node:fs'
@@ -7,8 +7,11 @@ import { gzipSync,gunzipSync } from 'node:zlib'
 import { readWindow, phases, phase } from './window.mjs'
 import { numbers, pacing } from './stats.mjs'
 
-const [dir,out='output/reflections'] = process.argv.slice(2)
-assert(dir,'node scripts/live/reflections.mjs DIR|--check [OUTPUT]')
+const args = process.argv.slice(2)
+const gi = args.at(-1)==='--gi'
+if (gi) args.pop()
+const [dir,out=gi?'output/gi-cache':'output/reflections'] = args
+assert(dir && args.length<=2 && !out.startsWith('--'),'node scripts/live/reflections.mjs DIR|--check [OUTPUT] [--gi]')
 const check = dir==='--check'
 const archive = join(out,'records.json.gz')
 const raw = check ? JSON.parse(gunzipSync(readFileSync(archive))) : {}
@@ -76,9 +79,10 @@ for (const [key,hash] of Object.entries(hashes.base)) {
   else assert.equal(hashes.new[key],hash,key)
 }
 
-// Group per-face reasons. The masks can overlap (e.g. motion + skinning).
+// Only H06 has a separate per-face replay. The masks can overlap.
 const routes = []
-for (const [key,name,count] of [['walk','Yürüyüş',547],['orbit','Kamera turu',265]]) {
+const replays = gi ? [] : [['walk','Yürüyüş',547],['orbit','Kamera turu',265]]
+for (const [key,name,count] of replays) {
   const data = numbers(read(join('new',key,'reflections.tsv')))
   assert.equal(data.length,count)
   for (const [index,row] of data.entries()) {
@@ -104,5 +108,6 @@ if (!check) {
   writeFileSync(archive,gzipSync(JSON.stringify(raw),{level:9}))
 }
 for (const [label,table] of Object.entries(rows)) emit(label+'.tsv',table.join('\n')+'\n')
-emit('data.js','globalThis.reflectionData='+JSON.stringify({platforms,routes,still:284},(_,v)=>round(v))+'\n')
-console.log('H06 · 12 canlı tur, 812 sabit adım · '+(check?'arşivle eşleşiyor':'rapor yazıldı'))
+if (!gi) emit('data.js','globalThis.reflectionData='+JSON.stringify({platforms,routes,still:284},(_,v)=>round(v))+'\n')
+const summary = gi ? 'H07 · 12 canlı tur' : 'H06 · 12 canlı tur, 812 sabit adım'
+console.log(summary+' · '+(check?'arşivle eşleşiyor':'rapor yazıldı'))

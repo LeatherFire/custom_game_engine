@@ -142,6 +142,12 @@ impl Physics {
         }
     }
 
+    pub(crate) fn is_dynamic(&self, entity: Entity) -> bool {
+        self.bindings
+            .get(&entity)
+            .is_some_and(|b| self.world.bodies[b.handle].is_dynamic())
+    }
+
     pub fn is_empty(&self) -> bool {
         self.bindings.is_empty() && self.player.is_none()
     }

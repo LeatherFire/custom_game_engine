@@ -59,7 +59,7 @@ fn surface_input(v:Projection) -> SurfaceSample {
     let index=atomicAdd(&recorded.count,1u);
     if index<capacity {
         recorded.entries[index]=StoredSample(store3(sample.world),store3(sample.normal),
-            store3(sample.diffuse),store3(sample.emission),sample.cell|(sample.thin<<31u));
+            store3(sample.diffuse),sample.cell|(sample.thin<<31u));
     } else if index==capacity {
         atomicStore(&recorded.overflow,1u);
     }

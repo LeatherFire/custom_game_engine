@@ -1,0 +1,32 @@
+    Finished `release` profile [optimized] target(s) in 0.26s
+     Running unittests src/lib.rs (target/release/deps/luma_engine-1165f0b3c08de076)
+
+running 2 tests
+test renderer::relight_test::retained_forest_tracks_moving_light ... Luma | Metal | Apple M3 Pro | 320×180
+Reuse false · mean CPU + GPU time over 8 frames 22.798 ms
+Frame with initial GI recording 51.722 ms
+Reuse true · mean CPU + GPU time over 8 frames 13.451 ms
+Worst frame mean RGB difference 0.000133/255
+ok
+test renderer::relight_test::retained_walk_tracks_live_pose_static_edit_and_reload ... Luma | Metal | Apple M3 Pro | 320×180
+ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 223 filtered out; finished in 2.12s
+
+    Finished `release` profile [optimized] target(s) in 0.11s
+     Running `target/release/examples/gi_check`
+Luma | Metal | Apple M3 Pro | 256×256
+Red minus neutral · SSGI 0.00000 · hybrid 0.16389 · blocked 0.00201 · reopened 0.17029
+    Finished `release` profile [optimized] target(s) in 0.11s
+     Running `target/release/examples/wall_check`
+Luma | Metal | Apple M3 Pro | 256×256
+Metal · 2 cm opaque divider · 32 frames · open red minus neutral 0.16669 centre / 0.17395 whole
+Receiver to divider centre 18 cm · residual centre 0.00% · whole 0.05%
+Receiver to divider centre 23 cm · residual centre 0.00% · whole 0.00%
+Receiver to divider centre 31 cm · residual centre 0.00% · whole 0.00%
+Receiver to divider centre 47 cm · residual centre 1.48% · whole 1.57%
+Receiver to divider centre 70 cm · residual centre 0.00% · whole 0.00%
+    Finished `release` profile [optimized] target(s) in 0.11s
+     Running `target/release/examples/reflection_check`
+Luma | Metal | Apple M3 Pro | 256×256
+Reflected red minus blue · screen control 0.00000 · local 1.00552 · aside 0.00828 · restored 1.04184

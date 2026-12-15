@@ -8,9 +8,9 @@ use std::sync::{
 };
 use wgpu::*;
 
-// 8-byte header, then 52 bytes per StoredSample (probe_lighting.wgsl).
+// 8-byte header, then 40 bytes per StoredSample (probe_lighting.wgsl).
 const HEADER: u64 = 8;
-const STRIDE: u64 = 52;
+const STRIDE: u64 = 40;
 const MIN_TRIANGLES: u64 = 250_000;
 const MAX_SAMPLES: u32 = ((64 * 1024 * 1024 - HEADER) / STRIDE) as u32;
 const PENDING: u32 = u32::MAX;
@@ -20,7 +20,6 @@ enum State {
     #[default]
     Empty,
     Tracking {
-        group: BindGroup,
         count: Arc<AtomicU32>,
     },
     Bypass,
@@ -29,6 +28,7 @@ enum State {
 pub(super) struct Samples {
     pub layout: BindGroupLayout,
     state: State,
+    storage: Option<(Buffer, BindGroup)>,
     stable_frames: u32,
 }
 
@@ -36,7 +36,7 @@ fn storage(device: &Device, layout: &BindGroupLayout, capacity: u32) -> (Buffer,
     let buffer = device.create_buffer(&BufferDescriptor {
         label: Some("GI projection hits"),
         size: HEADER + STRIDE * u64::from(capacity),
-        usage: BufferUsages::STORAGE | BufferUsages::COPY_SRC,
+        usage: BufferUsages::STORAGE | BufferUsages::COPY_SRC | BufferUsages::COPY_DST,
         mapped_at_creation: false,
     });
     let group = bind(device, layout, &[buffer.as_entire_binding()]);
@@ -60,8 +60,15 @@ impl Samples {
         Self {
             layout,
             state: State::Empty,
+            storage: None,
             stable_frames: 0,
         }
+    }
+
+    pub fn reset(&mut self) {
+        self.storage = None;
+        self.state = State::Empty;
+        self.stable_frames = 0;
     }
 
     pub fn begin_frame(&mut self, device: &Device, changed: bool) {
@@ -72,40 +79,52 @@ impl Samples {
             return;
         }
         self.stable_frames = self.stable_frames.saturating_add(1);
-        if let State::Tracking { count, .. } = &self.state {
+        if let State::Tracking { count } = &self.state {
             if count.load(Ordering::Relaxed) == PENDING {
                 // Non-blocking on native. Browser callbacks run on the event loop.
                 let _ = device.poll(PollType::Poll);
             }
             if count.load(Ordering::Relaxed) == 0 {
+                self.storage = None;
                 self.state = State::Bypass;
             }
         }
     }
 
     pub fn ready(&self) -> Option<(&BindGroup, u32)> {
-        let State::Tracking { group, count } = &self.state else {
+        let State::Tracking { count } = &self.state else {
             return None;
         };
+        let (_, group) = self.storage.as_ref()?;
         let n = count.load(Ordering::Relaxed);
         (1..=MAX_SAMPLES).contains(&n).then_some((group, n))
     }
 
-    pub fn record(&mut self, device: &Device, triangles: u64) -> Option<Receipt> {
-        // Don't allocate an expensive one-use list during animation or loading.
-        if !matches!(self.state, State::Empty)
-            || self.stable_frames < super::STRIDE
-            || triangles < MIN_TRIANGLES
-        {
+    pub fn bytes(&self) -> u64 {
+        self.storage.as_ref().map_or(0, |(buffer, _)| buffer.size())
+    }
+
+    pub fn record(&mut self, device: &Device, triangles: u64, live: bool) -> Option<Receipt> {
+        if triangles < MIN_TRIANGLES {
+            self.storage = None;
             return None;
         }
-        // Budget one entry per triangle up to the cap. Large projections
-        // may exceed this budget and fall back to normal rasterization.
-        let capacity = triangles.min(u64::from(MAX_SAMPLES)) as u32;
-        let (source, group) = storage(device, &self.layout, capacity);
+        // Live draws already require another capture. One repeated region
+        // is enough to start recording. Quiet scenes keep the original delay.
+        let delay = if live { 1 } else { super::STRIDE };
+        if !matches!(self.state, State::Empty) || self.stable_frames < delay {
+            return None;
+        }
+        // Budget up to three projections per triangle for mixed scenes.
+        // A grid shift reuses only the allocation, never its previous header,
+        // samples or receipt. Commands are ordered on the same queue.
+        let capacity = capacity(triangles, live);
+        if self.bytes() < HEADER + STRIDE * u64::from(capacity) {
+            self.storage = Some(storage(device, &self.layout, capacity));
+        }
+        let (source, group) = self.storage.as_ref()?.clone();
         let count = Arc::new(AtomicU32::new(PENDING));
         self.state = State::Tracking {
-            group: group.clone(),
             count: count.clone(),
         };
         let staging = device.create_buffer(&BufferDescriptor {
@@ -121,6 +140,12 @@ impl Samples {
             count,
         })
     }
+}
+
+fn capacity(triangles: u64, live: bool) -> u32 {
+    triangles
+        .saturating_mul(if live { 3 } else { 1 })
+        .min(u64::from(MAX_SAMPLES)) as u32
 }
 
 pub(crate) struct Receipt {
@@ -139,6 +164,10 @@ fn validated(count: u32, overflow: u32, capacity: u32) -> u32 {
 }
 
 impl Receipt {
+    pub fn reset_header(&self, encoder: &mut CommandEncoder) {
+        encoder.clear_buffer(&self.source, 0, Some(HEADER));
+    }
+
     pub fn copy(&self, encoder: &mut CommandEncoder) {
         encoder.copy_buffer_to_buffer(&self.source, 0, &self.staging, 0, HEADER);
     }
@@ -165,6 +194,14 @@ impl Receipt {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn mixed_capacity_never_exceeds_the_original_budget() {
+        assert_eq!(capacity(MIN_TRIANGLES, false), 250_000);
+        assert_eq!(capacity(MIN_TRIANGLES, true), 750_000);
+        assert_eq!(capacity(u64::MAX, true), MAX_SAMPLES);
+        assert!(HEADER + STRIDE * u64::from(MAX_SAMPLES) <= 64 * 1024 * 1024);
+    }
 
     #[test]
     fn incomplete_lists_never_become_visible() {

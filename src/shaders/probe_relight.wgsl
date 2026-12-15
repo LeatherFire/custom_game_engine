@@ -14,5 +14,5 @@ fn relight(@builtin(global_invocation_id) id:vec3u) {
     if id.x>=recorded.count {return;}
     let s=recorded.entries[id.x];
     light_sample(SurfaceSample(load3(s.world),s.key&0x7fffffffu,
-        load3(s.normal),s.key>>31u,load3(s.diffuse),load3(s.emission)));
+        load3(s.normal),s.key>>31u,load3(s.diffuse),vec3f(0.)));
 }

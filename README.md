@@ -715,9 +715,9 @@ cargo test --locked --release --lib deferred_middle_depth -- --ignored --nocaptu
 
 #### Ormanda hareketli güneş
 
-Geometri sabitse motor bir yaprağın konumunu, yönünü ve rengini saklayıp ışığı yeniden hesaplayabilir. Bu sayede güneş ve bulutlar hareket ederken yoğun sahnelerde aynı üçgenlerin dolaylı ışık için tekrar çizilmesi önlenir. İlk kayıt süre ve en çok 64 MiB ek bellek gerektirir. Bir nesne değişince veya liste sığmadığında motor tam çizime döner. TypeScript tarafında ayar gerekmez.
+[H07 · Çam Geçidi](output/gi-cache/README.md) karakter yürürken de sabit yüzeylerin kayıtlarını kullanır. Motor hareketli parçaları güncel pozlarıyla çizer ve her iki grubun ışığını yeniden hesaplar. İlk kayıt zaman ve en çok 64 MiB ek GPU belleği ister. Bölge kayarsa, sabit yüzeyler değişirse veya liste sığmazsa o karede bütün yüzeyler işlenir. TypeScript ayarı gerekmez.
 
-[Kısa Metal ve WebGPU kontrolünde](output/gi-reuse-check.txt) sekiz Metal karesi karşılaştırıldı. Kayıtlı yüzeylerden hesaplanan ışıkla tam çizim arasındaki en büyük kare ortalaması 255 üzerinden 0,000723 renk farkıydı. Düşük pil ve değişken arka plan yükü nedeniyle yeni bir 1080p performans sonucu verilmedi.
+[Önceki sabit orman kontrolünde](output/gi-reuse-check.txt) sekiz Metal karesi karşılaştırıldı. Kayıtlı yüzeylerden hesaplanan ışıkla tam çizim arasındaki en büyük kare ortalaması 255 üzerinden 0,000723 renk farkıydı. Düşük pil ve değişken arka plan yükü nedeniyle yeni bir 1080p performans sonucu verilmedi.
 
 ```sh
 npm run build

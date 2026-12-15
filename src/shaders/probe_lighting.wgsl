@@ -14,12 +14,12 @@ struct SurfaceSample {
     emission:vec3f,
 };
 // Scalar arrays avoid vec3 padding in storage. Cell indices fit in 22
-// bits, so the high bit can carry the two-sided foliage flag.
+// bits, so the high bit can carry the two-sided foliage flag. Emissive
+// materials always take the live raster path, retaining the original precision.
 struct StoredSample {
     world:array<f32,3>,
     normal:array<f32,3>,
     diffuse:array<f32,3>,
-    emission:array<f32,3>,
     key:u32,
 };
 

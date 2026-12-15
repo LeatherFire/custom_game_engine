@@ -72,6 +72,7 @@ fn record(dir: &Path) -> Result<()> {
     let mut target = support::Capture::new(SIZE.0, SIZE.1)?;
     let mut measurements = Vec::with_capacity(steps.len());
     let mut reflections = Vec::with_capacity(steps.len());
+    let mut gi = env::var_os("LUMA_GI_STATS").map(|_| Vec::with_capacity(steps.len()));
     for (frame, (packet, shot)) in steps.iter().enumerate() {
         let start = Instant::now();
         target.tick_with_input(packet, input[frame])?;
@@ -79,6 +80,9 @@ fn record(dir: &Path) -> Result<()> {
         // Okuma, sayaçlar ve PNG sıkıştırması kare süresinin dışında.
         measurements.push((start.elapsed().as_nanos(), target.engine.stream_stats()));
         reflections.push(target.engine.reflection_work());
+        if let Some(rows) = &mut gi {
+            rows.push(target.engine.gi_work());
+        }
         if *shot {
             image::save_buffer(
                 out.join(format!("{frame:03}.png")),
@@ -102,6 +106,21 @@ fn record(dir: &Path) -> Result<()> {
         writeln!(results)?;
     }
     fs::write(dir.join("metal.tsv"), results)?;
+    if let Some(gi) = gi {
+        let mut rows = Vec::new();
+        writeln!(
+            rows,
+            "frame\tmoved\tchanged\tstatic\tlive\trecord\treuse\tsamples\tbytes"
+        )?;
+        for (frame, stats) in gi.into_iter().enumerate() {
+            write!(rows, "{frame}")?;
+            for n in stats {
+                write!(rows, "\t{n}")?;
+            }
+            writeln!(rows)?;
+        }
+        fs::write(dir.join("gi.tsv"), rows)?;
+    }
     if env::var_os("LUMA_REFLECTION_STATS").is_some() {
         let mut rows = Vec::new();
         writeln!(

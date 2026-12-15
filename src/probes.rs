@@ -353,12 +353,30 @@ impl Probes {
     pub fn second_bounce(&self) -> bool {
         self.schedule.age == STRIDE
     }
+    pub fn reset_samples(&mut self) {
+        self.samples.reset();
+    }
+
     pub fn begin_frame(&mut self, device: &Device, changed: bool) {
         self.samples.begin_frame(device, changed);
     }
 
     pub fn can_relight(&self) -> bool {
         self.samples.ready().is_some()
+    }
+
+    pub fn clear_surfaces(&self, encoder: &mut CommandEncoder) {
+        encoder.clear_buffer(&self.cells, 0, None);
+    }
+
+    pub fn sample_count(&self) -> u64 {
+        self.samples
+            .ready()
+            .map_or(0, |(_, count)| u64::from(count))
+    }
+
+    pub fn sample_bytes(&self) -> u64 {
+        self.samples.bytes()
     }
 
     pub fn relight(
@@ -368,7 +386,6 @@ impl Probes {
         frame: &BindGroup,
     ) {
         let (group, count) = self.samples.ready().expect("validated sample list");
-        encoder.clear_buffer(&self.cells, 0, None);
         let mut pass = encoder.begin_compute_pass(&ComputePassDescriptor {
             label: Some("Relight GI surfaces"),
             timestamp_writes: timings.compute(Stage::GiRelight),
@@ -380,8 +397,13 @@ impl Probes {
         pass.dispatch_workgroups(count.div_ceil(64), 1, 1);
     }
 
-    pub fn record(&mut self, device: &Device, triangles: u64) -> Option<samples::Receipt> {
-        self.samples.record(device, triangles)
+    pub fn record(
+        &mut self,
+        device: &Device,
+        triangles: u64,
+        live: bool,
+    ) -> Option<samples::Receipt> {
+        self.samples.record(device, triangles, live)
     }
 
     pub fn capture_pipelines(&self, recording: bool) -> (&RenderPipeline, &RenderPipeline) {
@@ -399,7 +421,6 @@ impl Probes {
         frame: &BindGroup,
         recording: Option<&samples::Receipt>,
     ) -> RenderPass<'a> {
-        encoder.clear_buffer(&self.cells, 0, None);
         let mut rp = pass(
             encoder,
             "Capture GI surfaces",

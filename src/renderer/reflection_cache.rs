@@ -1,90 +1,14 @@
 //! Reuse the depth and material attachments already owned by each cube face.
 //! Radiance is evaluated independently, including moving shadows and GI.
 //! Compare the actual ordered draw inputs, never a lossy pose or camera hash.
-use super::{Batch, DVec3, FACES, InstanceData, Mat4, Vec3, Vec4};
-use std::ops::Range;
-use wgpu::{BindGroup, Buffer};
+use super::{Batch, DVec3, FACES, InstanceData, Vec3, surface_list::SurfaceList};
 
 const ALL: u8 = (1 << FACES) - 1;
-
-#[derive(Clone, Copy, PartialEq)]
-struct Surface {
-    model: Mat4,
-    tint: Vec4,
-    params: Vec4,
-}
-
-impl From<&InstanceData> for Surface {
-    fn from(i: &InstanceData) -> Self {
-        // Cube draws disable bending. Previous transforms and wind only
-        // contribute velocity, which reflection_geometry does not store.
-        debug_assert_eq!(i.tint.w, 0.);
-        Self {
-            model: i.model,
-            tint: i.tint,
-            params: i.params,
-        }
-    }
-}
-
-// Strong handles avoid address reuse after asset replacement. There is no
-// additional texture or mesh upload. Mutable skin/stream buffers bypass this.
-struct Draw {
-    vertices: Buffer,
-    indices: Buffer,
-    material: BindGroup,
-    range: Range<u32>,
-    count: usize,
-}
-
-#[derive(Default)]
-struct Face {
-    draws: Vec<Draw>,
-    items: Vec<Surface>,
-}
-
-impl Face {
-    fn matches(&self, batches: &[Batch], instances: &[InstanceData]) -> bool {
-        if self.draws.len() != batches.len() {
-            return false;
-        }
-        let mut items = self.items.iter();
-        self.draws.iter().zip(batches).all(|(old, b)| {
-            old.vertices == b.mesh.vertex.storage
-                && old.indices == b.mesh.index
-                && old.material == b.mesh.material
-                && old.range == b.indices
-                && old.count == b.instances.len()
-                && b.instances
-                    .clone()
-                    .all(|n| items.next() == Some(&Surface::from(&instances[n as usize])))
-        })
-    }
-
-    fn store(&mut self, batches: &[Batch], instances: &[InstanceData]) {
-        self.draws.clear();
-        self.items.clear();
-        for b in batches {
-            self.draws.push(Draw {
-                vertices: b.mesh.vertex.storage.clone(),
-                indices: b.mesh.index.clone(),
-                material: b.mesh.material.clone(),
-                range: b.indices.clone(),
-                count: b.instances.len(),
-            });
-            self.items.extend(
-                b.instances
-                    .clone()
-                    .map(|n| Surface::from(&instances[n as usize])),
-            );
-        }
-    }
-}
 
 #[derive(Default)]
 pub(super) struct Cache {
     center: Option<(Vec3, DVec3)>,
-    faces: [Face; FACES],
+    faces: [SurfaceList; FACES],
     dynamic: u8,
     valid: u8,
 }
@@ -136,8 +60,7 @@ impl Cache {
             // its new list is empty. Never compare against a stale static list.
             if (work.posed | work.fallback) & bit != 0 {
                 self.valid &= !bit;
-                face.draws.clear();
-                face.items.clear();
+                face.clear();
             } else if self.valid & bit == 0 || work.moved != 0 || !face.matches(list, instances) {
                 if self.valid & bit != 0 && work.moved == 0 {
                     work.changed |= bit;
@@ -158,26 +81,6 @@ impl Cache {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use bytemuck::Zeroable;
-
-    #[test]
-    fn surface_key_tracks_material_and_model_but_not_motion_history() {
-        let mut item = InstanceData::zeroed();
-        let base = Surface::from(&item);
-        item.previous = Mat4::IDENTITY;
-        item.previous_wind = Vec4::ONE;
-        item.wind = Vec4::ONE;
-        assert!(base == Surface::from(&item));
-        item.model = Mat4::IDENTITY;
-        assert!(base != Surface::from(&item));
-        item.model = Mat4::ZERO;
-        item.tint.x = 0.25;
-        assert!(base != Surface::from(&item));
-        item.tint.x = 0.;
-        item.params.y = 0.01;
-        assert!(base != Surface::from(&item));
-    }
-
     #[test]
     fn dirty_empty_face_clears_once_and_rebase_invalidates_every_face() {
         let mut cache = Cache::default();
