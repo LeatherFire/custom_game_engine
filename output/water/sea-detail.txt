@@ -1,0 +1,35 @@
+Metal 1920×1080 · sea · DDGI + SSGI · Local + SSR · dynamic sky · scene sun · wind on · water on · LOD on · impostors on · occlusion on · volumetric fog · DoF off · transmission on · 180 frames · CPU + GPU (serialized)
+mean 21.02 ms · p95 26.26 ms · 47.6 FPS
+Plant triangles · camera · 301154832/386513990 · 22.08% saved
+Plant triangles · sun · 699282659/755052134 · 7.39% saved
+Trunk occlusion · 180-frame totals · 722 hidden parts · 3211253 hidden triangles
+Indexed plant draws · 180-frame totals · 15010 camera · 4989 sun
+Tree impostors · 180-frame totals · 1115 replaced · 2829 transitioning
+Camera occlusion · 180-frame totals · 45790 tested · 2369 hidden
+GPU aralığı · 180 kare ölçüldü · 0 atlandı · ortalama 18.138 ms · p95 23.392 ms
+Ayrıntılı ölçümde G-buffer bölünür. Ek çizim geçişleri süreleri etkileyebilir.
+GPU aşaması               Ort. ms    Etkin ms      p95 ms      Ham ms   Etkin kare
+Opak yüzeyler               3.979       3.979       6.804       3.979          180
+SSGI + AO + SSR             3.534       3.534       4.932       7.764          180
+Orta gölge                  3.303       3.303       6.591       3.303          180
+Bulutlar                    3.031       3.031       4.256       3.031          180
+Uzak gölge                  2.359       2.359       4.664       2.359          180
+Su yüzeyi                   2.341       2.341       3.760      10.063          180
+Aydınlatma                  2.328       2.328       3.179       4.244          180
+Yapraklar ve maskeler       2.157       2.157       3.617       2.463          180
+Okyanus FFT                 1.638       1.638       2.593       1.638          180
+Yakın gölge                 1.619       1.619       3.770       1.619          180
+TAA                         0.669       0.669       0.898       9.947          180
+Hacimsel sis                0.665       0.665       0.927       0.665          180
+Uzak ağaç ve geçiş          0.473       0.734       1.133       0.879          116
+GI ışınları                 0.444       0.952       1.128       0.444           84
+Deniz kıyı akışı            0.222       0.222       0.315       0.222          180
+Yerel yansımalar            0.215       6.446       0.000       0.215            6
+Bloom                       0.145       0.145       0.284      10.104          180
+AgX ve çıkış                0.142       0.142       0.207      10.127          180
+Otomatik pozlama            0.066       0.066       0.165       0.066          180
+GI yeniden aydınlatma       0.020       0.596       0.000       0.020            6
+Yansıma filtresi            0.009       0.260       0.000       0.009            6
+Ham ms başlangıç ve bitiş arasındaki ortalama süredir. Tahminler, önceki görüntüyü beklerken geçen süreyi düşer.
+Ort. ve p95 tüm ölçülen kareleri kapsar. Etkin ms, aşamanın çalıştığı karelerin ortalamasıdır.
+GPU aralığı ilk aşamanın başlangıcından son bitişe kadar geçen süredir. Aşamalar örtüşebilir.

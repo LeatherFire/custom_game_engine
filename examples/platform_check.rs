@@ -3,6 +3,7 @@
 //! npm run test:platform -- --scene river · pool, rapids and bank close-up.
 //! npm run test:platform -- --scene sea · cove, surf from above and wet sand.
 //! npm run test:platform -- --scene ocean · swells, whitecaps and distant horizon.
+//! Add --dry to a water route to record the same cameras without water.
 //! The native side writes the shared inputs before the browser replays them.
 #[cfg(target_os = "macos")]
 pub mod support;
@@ -21,21 +22,27 @@ fn main() -> support::Result<()> {
         args.next()
             .ok_or("Expected --record DIR or --compare DIR")?,
     );
-    let route = match args.next().as_deref().and_then(|s| s.to_str()) {
+    let route = match args.next().as_deref() {
         None => check::Route::Standard,
-        Some("--lake") => check::Route::Lake,
-        Some("--river") => check::Route::River,
-        Some("--sea") => check::Route::Sea,
-        Some("--ocean") => check::Route::Ocean,
+        Some(s) if s == "--lake" => check::Route::Lake,
+        Some(s) if s == "--river" => check::Route::River,
+        Some(s) if s == "--sea" => check::Route::Sea,
+        Some(s) if s == "--ocean" => check::Route::Ocean,
         _ => return Err("Expected DIR [--lake|--river|--sea|--ocean]".into()),
     };
-    if args.next().is_some() {
-        return Err("Unexpected argument".into());
-    }
+    let dry = match args.next() {
+        None => false,
+        Some(flag)
+            if flag == "--dry" && route != check::Route::Standard && args.next().is_none() =>
+        {
+            true
+        }
+        _ => return Err("Expected a single --dry after a water scene".into()),
+    };
     match mode.as_deref().and_then(|s| s.to_str()) {
-        Some("--record") => check::record(&dir, route),
-        Some("--compare") => check::compare(&dir, route),
-        _ => Err("Expected --record DIR or --compare DIR".into()),
+        Some("--record") => check::record(&dir, route, dry),
+        Some("--compare") if !dry => check::compare(&dir, route),
+        _ => Err("Expected --record DIR [SCENE [--dry]] or --compare DIR [SCENE]".into()),
     }
 }
 
@@ -142,7 +149,7 @@ mod check {
         Some(cmd)
     }
 
-    pub fn record(dir: &Path, route: Route) -> Result<()> {
+    pub fn record(dir: &Path, route: Route, dry: bool) -> Result<()> {
         let metal = dir.join("metal");
         fs::create_dir(&metal)?;
         let mut path = fs::File::create_new(dir.join("route.tsv"))?;
@@ -158,6 +165,7 @@ mod check {
             let mut script = Script::with_scene(slot)?;
             let mut target = Capture::new(SIZE.0, SIZE.1)?;
             target.engine.set_model(name == "lantern");
+            target.engine.set_water(!dry);
             let dt = 1. / 60.;
             for i in 0..32 {
                 let packet = script.frame(dt, i as f32 * dt, [0.; 4])?;

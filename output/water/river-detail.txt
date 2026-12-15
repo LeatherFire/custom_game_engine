@@ -1,0 +1,33 @@
+Metal 1920×1080 · river · DDGI + SSGI · Local + SSR · dynamic sky · scene sun · wind on · water on · LOD on · impostors on · occlusion on · volumetric fog · DoF off · transmission on · 180 frames · CPU + GPU (serialized)
+mean 23.78 ms · p95 33.10 ms · 42.1 FPS
+Plant triangles · camera · 277244450/386193317 · 28.21% saved
+Plant triangles · sun · 948373416/1029055656 · 7.84% saved
+Trunk occlusion · 180-frame totals · 1230 hidden parts · 3229121 hidden triangles
+Indexed plant draws · 180-frame totals · 14386 camera · 10441 sun
+Camera occlusion · 180-frame totals · 0 tested · 0 hidden
+GPU aralığı · 180 kare ölçüldü · 0 atlandı · ortalama 20.793 ms · p95 29.282 ms
+Ayrıntılı ölçümde G-buffer bölünür. Ek çizim geçişleri süreleri etkileyebilir.
+GPU aşaması               Ort. ms    Etkin ms      p95 ms      Ham ms   Etkin kare
+Opak yüzeyler               5.340       5.340       8.971       5.340          180
+SSGI + AO + SSR             4.345       4.345       5.314       9.960          180
+Su yansıma geometrisi       4.073       4.073       9.542       4.073          180
+Orta gölge                  4.013       4.013       5.967       4.013          180
+Su yansıma ışığı            3.824       3.824       6.136       4.334          180
+Yakın gölge                 3.461       3.461       5.683       3.461          180
+Uzak gölge                  3.279       3.279       5.248       3.279          180
+Bulutlar                    2.749       2.749       4.183       2.749          180
+Aydınlatma                  2.556       2.556       3.714       5.627          180
+Hacimsel sis                1.616       1.616       2.787       1.616          180
+Su yüzeyi                   0.883       0.883       2.093      10.827          180
+GI ışınları                 0.872       1.869       2.463       0.872           84
+Yapraklar ve maskeler       0.658       0.658       1.303       4.519          180
+TAA                         0.631       0.631       0.880      11.312          180
+Yerel yansımalar            0.483      14.492       0.000       0.483            6
+GI yüzey kaydı              0.416      12.487       0.000       0.416            6
+Bloom                       0.160       0.160       0.350      11.310          180
+AgX ve çıkış                0.141       0.141       0.166      11.097          180
+Otomatik pozlama            0.064       0.064       0.179       0.064          180
+Yansıma filtresi            0.042       1.271       0.000       0.042            6
+Ham ms başlangıç ve bitiş arasındaki ortalama süredir. Tahminler, önceki görüntüyü beklerken geçen süreyi düşer.
+Ort. ve p95 tüm ölçülen kareleri kapsar. Etkin ms, aşamanın çalıştığı karelerin ortalamasıdır.
+GPU aralığı ilk aşamanın başlangıcından son bitişe kadar geçen süredir. Aşamalar örtüşebilir.

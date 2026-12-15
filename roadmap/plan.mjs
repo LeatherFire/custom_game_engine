@@ -96,13 +96,13 @@ export const groups = [
     done('W03', 'Orman nehri', 'B onaylandı. 36 m boyunca 3,6 m alçalan yatakta sabit kayaları dolaşan akış, köpük ve ıslak kıyı. Eğimde ekran yansıması, düzlükte göl aynası. 37 Metal ve WebGPU çifti. M3 Pro 1080p turunda 42,4 FPS. Açılışta 31,66 ms. 60 FPS hedefi açık.', 'roadmap/RIVER.md output/river/README.md output/river/river.png output/river/river.mp4 output/river/top.png output/river/low-webgpu.png output/river/metal.txt output/river/tour.tsv output/river/parity.tsv output/river/lake-check.tsv game/river.ts scripts/river-land.mjs src/shaders/river.wgsl examples/river_check.rs', ['W02']),
     done('W04', 'Deniz · Ege Koyu', 'B onaylandı. 48 × 30 m kıyıda canlı sığ su, köpük, sıçrama ve yavaş kuruyan kum. C için dalga önü verisi saklanıyor. 810 karelik akış testi ve 37 eşlenmiş Metal ve WebGPU çifti. M3 Pro 1080p turunda 45,1 FPS. 60 FPS henüz sağlanmadı.', 'roadmap/SEA.md output/sea/README.md output/sea/sea.mp4 output/sea/sea.png output/sea/break.png output/sea/shore-webgpu.png output/sea/metal.txt output/sea/tour.tsv output/sea/parity.tsv output/sea/solver.txt output/sea/swash.png game/sea.ts scripts/sea-land.mjs src/renderer/sea.rs src/shaders/surf.wgsl src/shaders/sea.wgsl examples/sea_check.rs', ['W01']),
     done('W05', 'Açık okyanus', 'B onaylandı. Üç FFT katmanı, uzakta süzülen güneş parıltısı ve köpük, koya ortak dalga girişi. C için bölgesel etki çizimden ayrılabilir. 37 okyanus ve 37 koy kare çifti. M3 Pro 1080p Quality turunda okyanus 124,3 FPS, koy 45,0 FPS. Koyun süresi 0,57 ms arttı.', 'roadmap/OCEAN.md output/ocean/README.md output/ocean/ocean.mp4 output/ocean/ocean.png output/ocean/ocean-webgpu.png output/ocean/high.png output/ocean/far.png output/ocean/metal.txt output/ocean/fft.txt output/ocean/solver.txt output/ocean/parity.tsv output/ocean/cove-parity.tsv output/ocean/tour.tsv output/ocean/glints.tsv game/ocean.ts scripts/ocean-land.mjs src/renderer/ocean.rs src/shaders/fft.wgsl src/shaders/ocean.wgsl examples/ocean_check.rs', ['W01', 'W04']),
-    {
-      ...next('W06', 'Su sahnelerinin bütçesi', 'Göl, nehir, koy ve okyanusu aynı sürümde ve eşlenmiş kameralarla Metal ve WebGPU üzerinde ölçme önerisi roadmap/OCEAN.md içinde. Hedef, görüntü kalitesini koruyarak en pahalı çizim adımını belirlemek. Kullanıcının kararını bekle.', ['W02','W03','W04','W05'], 'decision'),
-      files: ['roadmap/OCEAN.md'],
-    },
+    done('W06', 'Su sahnelerinin bütçesi', 'Aynı sürüm ve 1080p Quality ile 5.760 zaman örneği, 16 GPU profili ve 296 Metal ve WebGPU kare çifti. Göl, nehir ve koyda ana kamera geometrisi, okyanusta bulutlar en uzun aşama. M3 Pro üzerinde ilk üç sahne su kapalıyken de ortalamada 16,67 ms sınırını aştı.', 'output/water/README.md output/water/index.html output/water/data.js output/water/summary.tsv output/water/timings.tsv output/water/stages.tsv output/water/plants.tsv output/water/parity.tsv output/water/build.txt scripts/check-water.mjs scripts/water/web.mjs scripts/water/metal.mjs scripts/water/report.mjs scripts/water.test.mjs roadmap/OCEAN.md', ['W02','W03','W04','W05']),
   ] },
   { id: 'LAND', scope: 'future', title: 'Prosedürel arazi', items: [
-    idea('A01', 'Tekrarlanabilir arazi üretimi', 'Aynı tohumdan aynı yükseklik ve eğimleri üret. Mevcut GLB yüzey okumasından ayrı değerlendir.'),
+    {
+      ...next('A01', 'Tekrarlanabilir arazi üretimi', 'Hazır GLB, önceden üretilmiş parçalı arazi ve canlı üretim seçenekleri roadmap/TERRAIN.md içinde. Öneri B. Aynı tohumdan aynı yükseklik ve eğimleri üretmek için kullanıcının seçimini bekle.', [], 'decision'),
+      files: ['roadmap/TERRAIN.md'],
+    },
     idea('A02', 'Arazi, bitki ve su birleşimi', 'Yamaç, nehir yatağı ve kıyı sınırlarını çatlaklar ve havada kalan nesneler açısından test et.', ['A01', 'W03']),
   ] },
   { id: 'WORLD', scope: 'future', title: 'Büyük sahne ve açık dünya', items: [
@@ -134,4 +134,4 @@ export const goals = [
   { title: 'Bir glTF modeli aynı kalite hattında', needs: ['M01','M02','M03'], note: 'Değiştirilmemiş fener örneği. Statik glTF alt kümesi sınandı.' },
   { title: 'M1 MacBook’ta 1080p ve 60 FPS', needs: ['D06','D07'], note: 'M3 Pro ölçümü ayrı tutulur. Yoğun ormanda M1 için 60 FPS sözü vermek erken.' },
 ]
-export const priority = ['W06']
+export const priority = ['A01']

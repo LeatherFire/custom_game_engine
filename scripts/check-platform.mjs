@@ -24,7 +24,7 @@ const read = path => readFileSync(path, 'utf8')
 
 // Runs in an isolated Playwright CLI session. Wait for the exact frame and
 // a paint, never advance the simulation by the wall time of a screenshot.
-async function capture(page, { origin, scene, steps, out }) {
+async function capture(page, { origin, scene, steps, out, dry }) {
   const errors = []
   const consoleMessage = m => {
     if (m.type() === 'error') errors.push(m.text())
@@ -34,7 +34,7 @@ async function capture(page, { origin, scene, steps, out }) {
   page.on('pageerror', pageError)
   try {
     await page.setViewportSize({ width: 1920, height: 1080 })
-    await page.goto(origin + '/?capture=1&step=1&scene=' + scene)
+    await page.goto(origin + '/?capture=1&step=1&scene=' + scene + (dry ? '&water=off' : ''))
     for (const [i, step] of steps.entries()) {
       if (i) {
         await page.evaluate(({ input, camera }) => {
@@ -56,14 +56,14 @@ async function capture(page, { origin, scene, steps, out }) {
       await page.waitForSelector('body[data-capture-frame="' + (32 + i) + '"]', { timeout: 25000 })
       if (errors.length) throw Error(errors.join('\n'))
       if (!i) {
-        const valid = await page.evaluate(name => {
+        const valid = await page.evaluate(({ name, water }) => {
           const canvas = document.querySelector('canvas')
           const info = document.body.dataset
           return canvas.width === 1920 && canvas.height === 1080 && devicePixelRatio === 1 &&
             info.scene === name && info.ready === 'true' && info.gi === 'hybrid' && info.profile === 'off' &&
-            info.reflections === 'local' && info.glass === 'on' && info.wind === 'on' && info.water === 'on' && info.sky === 'dynamic' &&
+            info.reflections === 'local' && info.glass === 'on' && info.wind === 'on' && info.water === water && info.sky === 'dynamic' &&
             info.lod === 'on' && info.occlusion === 'on' && info.impostors === 'on' && info.fog === 'volume' && info.dof === 'off'
-        }, scene)
+        }, { name: scene, water: dry ? 'off' : 'on' })
         if (!valid) throw Error('Unexpected scene settings or resolution')
       }
       await page.screenshot({ path: out + '/' + scene + '-' + String(i).padStart(2, '0') + '.png' })
@@ -76,7 +76,7 @@ async function capture(page, { origin, scene, steps, out }) {
   }
 }
 
-export async function recordWeb(dir, scenes = standard) {
+export async function recordWeb(dir, scenes = standard, dry = false) {
   const out = join(dir, 'web')
   mkdirSync(out)
   const steps = read(join(dir, 'route.tsv')).trim().split('\n').map((line, i) => {
@@ -105,7 +105,7 @@ export async function recordWeb(dir, scenes = standard) {
   try {
     await command('open', 'about:blank', '--browser', 'chrome')
     for (const scene of scenes) {
-      const data = JSON.stringify({ origin, scene, steps, out })
+      const data = JSON.stringify({ origin, scene, steps, out, dry })
       const result = await command('run-code', 'page => (' + capture.toString() + ')(page,' + data + ')')
       const marker = 'Captured ' + scene + ' ' + steps.length
       if (!result.includes(marker)) throw Error(result.slice(0, 600))
@@ -192,12 +192,19 @@ export function review(dir, scenes = standard) {
   console.log('Karşılaştırma ·', join(out, 'index.html'))
 }
 
+export function platformArgs(args) {
+  const { values } = parseArgs({args, options: {
+    scene: {type: 'string'}, 'no-build': {type: 'boolean'}, dry: {type: 'boolean', default: false},
+  }})
+  if ((values.scene !== undefined || values.dry) && !waterViews.has(values.scene)) {
+    throw Error('Seçenekler · [--scene ' + [...waterViews.keys()].join('|') + ' [--dry]] [--no-build]')
+  }
+  return values
+}
+
 async function main() {
   if (process.platform !== 'darwin') throw Error('Metal ölçümü için macOS gerekir.')
-  const { values } = parseArgs({options: {scene: {type: 'string'}, 'no-build': {type: 'boolean'}}})
-  if (values.scene !== undefined && !waterViews.has(values.scene)) {
-    throw Error('Seçenekler · [--scene ' + [...waterViews.keys()].join('|') + '] [--no-build]')
-  }
+  const values = platformArgs(process.argv.slice(2))
   const scenes = values.scene ? [values.scene] : standard
   const args = values.scene ? ['--' + values.scene] : []
   process.chdir(fileURLToPath(new URL('../', import.meta.url)))
@@ -214,15 +221,15 @@ async function main() {
   }
   const shaderCount = verifyBuild(binary, 'dist/luma_bg.wasm')
   mkdirSync('output/playwright', { recursive: true })
-  const dir = mkdtempSync('output/playwright/platform-frames-')
+  const dir = mkdtempSync('output/playwright/platform-frames-' + (values.dry ? 'dry-' : ''))
   console.log('Kayıtlar ·', dir)
   const hash = path => createHash('sha256').update(readFileSync(path)).digest('hex')
   const models = readdirSync('assets', { recursive: true }).filter(p => p.endsWith('.glb')).sort()
   const files = ['dist/game.js', 'dist/host.js', 'web/app.js', 'dist/luma.js', 'dist/luma_bg.wasm', binary,
     ...models.map(model => join('assets', model))]
   const hashes = files.map(hash)
-  run(binary, '--record', dir, ...args)
-  await recordWeb(dir, scenes)
+  run(binary, '--record', dir, ...args, ...(values.dry ? ['--dry'] : []))
+  await recordWeb(dir, scenes, values.dry)
   if (files.some((f,i) => hash(f) !== hashes[i])) throw Error('Build changed during capture')
   writeFileSync(join(dir, 'build.txt'), [shaderCount + ' WGSL', ...files.map((f,i) => hashes[i] + '  ' + f)].join('\n') + '\n')
   run(binary, '--compare', dir, ...args)

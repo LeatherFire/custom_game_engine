@@ -1,7 +1,18 @@
 import { test } from 'node:test'
 import { strict as assert } from 'node:assert'
 import { readFileSync } from 'node:fs'
-import { summarize } from './check-platform.mjs'
+import { platformArgs, summarize } from './check-platform.mjs'
+
+test('dry platform captures require a named water scene and preserve no-build', () => {
+  assert.equal(platformArgs([]).dry, false)
+  assert.throws(() => platformArgs(['--dry']), /--scene/)
+  assert.throws(() => platformArgs(['--scene', 'main', '--dry']), /--scene/)
+  for (const scene of ['lake', 'river', 'sea', 'ocean']) {
+    assert.equal(platformArgs(['--scene', scene]).dry, false)
+    assert.deepEqual({ ...platformArgs(['--scene', scene, '--no-build', '--dry']) },
+      { scene, 'no-build': true, dry: true })
+  }
+})
 
 const sequence = () => Array.from({length:37}, (_,frame) => ({
   frame, scene:'forest', phase:frame === 0 ? 'still' : frame <= 12 ? 'forward' : frame <= 24 ? 'return'

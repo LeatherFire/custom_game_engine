@@ -75,6 +75,28 @@ impl WebEngine {
         }
         Some(text)
     }
+
+    // Offscreen diagnostics only. The browser waits for the queue between
+    // calls, allowing the last timestamp copies to finish without injecting
+    // extra frames into the orbit or affecting the live eight-row HUD.
+    pub fn benchmark_profile(&mut self) -> Option<String> {
+        let profiler = self.engine.renderer.profiler.as_mut()?;
+        profiler.collect(&self.engine.device, &self.engine.queue);
+        let report = profiler.report()?;
+        let mut text = format!(
+            "{}\t{}\t{:.6}\t{:.6}",
+            report.frames, report.skipped, report.span_ms, report.p95_ms
+        );
+        for row in report.rows {
+            write!(
+                text,
+                "\n{}\t{:.6}\t{:.6}\t{:.6}\t{:.6}\t{}",
+                row.label, row.mean_ms, row.active_ms, row.p95_ms, row.window_ms, row.active
+            )
+            .ok()?;
+        }
+        Some(text)
+    }
     pub fn set_sky_time(&mut self, seconds: f32) {
         self.engine.set_sky_time(seconds);
     }

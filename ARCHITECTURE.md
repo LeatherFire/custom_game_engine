@@ -108,6 +108,12 @@ Süreler kuyruktan alınan nanosaniye katsayısıyla hesaplanır. Büyük sayaç
 
 En erken başlangıç ile en geç bitiş arasındaki GPU aralığı yalnızca ana çizim komutlarını kapsar. TypeScript, model yükleme, ilk çevre haritası ve ağaç görüntülerini hazırlama, sunum ve ekran yenilemesi bu ölçüme girmez. SSGI, AO ve SSR tek gölgelendiricide çalışır. Rapor bunları birlikte gösterir. Ayrıntılı modda opak, alfa maskeli ve uzak ağaç grupları için hedefler ve derinlik yeniden yüklenir. Çizim sırası korunur. Bu modun ek bellek trafiği sonuçları etkileyebilir.
 
+### Su sahnelerini ölçme
+
+[W06](output/water/README.md) için ayrı bir ölçüm motoru kurmadan mevcut [Metal turunu](src/main.rs), [platform çekimini](scripts/check-platform.mjs) ve GPU sayaçlarını kullandık. [WebGPU turu](scripts/water/web.mjs) aynı TypeScript paketini, WASM motorunu ve sahne girdisini çalıştırır. Varlıklar yüklenince simülasyon saatini başa alır. 32 ısınma karesinden sonra her karede 2π/180 radyan döner. Kare başında oyun paketi üretilir. Metal aygıtı veya tarayıcı kuyruğu bitince süre kaydedilir. Çevrimdışı ölçüm, ekranın yenileme hızına bağlanmaz.
+
+Su kapalı, açık, açık, kapalı sırasıyla dört turda profil kapalıdır. Ardından iki ayrı turda zaman damgaları okunur. [WebEngine::benchmark_profile](src/web.rs) son sayaçları yeni kare çizmeden toplar. Bu yöntem oyun API’sini ve canlı panelin satır sayısını değiştirmez. [Rapor üreticisi](scripts/water/report.mjs) iki platformda 180 zaman damgası örneğini, iki çekim rotasının ve dosya özetlerinin eşleşmesini, ana kameranın bitki çizim sayılarını denetler. Güneşin gölge alanı yansıma görünümünü de kapsayabildiği için o sayaçları ayrı saklar.
+
 ## Görüntü kalitesi ve maliyet
 
 1. [Geometri](src/shaders/geometry.wgsl) önce opakları, sonra yaprak gibi alfa maskeli yüzeyleri çizer. Aynı geometriye ait örnekler oyun kimliği sırasıyla birlikte işlenir. Saydam geometri en son uzaktan yakına çizilir. Ortak ORM dokusunda kırmızı kanal AO, yeşil pürüzlülük, mavi metalik değerdir. Bu doku bir kez yüklenip örneklenir.

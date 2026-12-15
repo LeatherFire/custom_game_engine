@@ -6,7 +6,7 @@ Luma bir çalışma adı. Rust ve wgpu ile yazılan motor, aynı TypeScript oyun
 
 ## Kaldığımız yerden devam
 
-[Native sahne paneli](#luma-editor), [Orman Gölü](#orman-gölü), [Orman Nehri](#orman-nehri), [Ege Koyu](#ege-koyu) ve [Açık Okyanus](#açık-okyanus) hazır. Sıradaki öneri dört su sahnesini aynı koşullarda ölçmek. Tarayıcı oyun hedefi olarak kalacak. UE5 ve M1 doğrulamalarını daha sonra ele alacağız.
+[Native sahne paneli](#luma-editor), [Orman Gölü](#orman-gölü), [Orman Nehri](#orman-nehri), [Ege Koyu](#ege-koyu) ve [Açık Okyanus](#açık-okyanus) hazır. [Dört su sahnesini karşılaştır](output/water/index.html) veya [ölçümleri incele](output/water/README.md). Sıradaki karar [prosedürel arazi](roadmap/TERRAIN.md). Tarayıcı oyun hedefi olarak kalacak. UE5 ve M1 doğrulamalarını daha sonra ele alacağız.
 
 [İş ağacını](roadmap/index.html) yerel klasörde tarayıcıyla açın. Her işin kabul koşuluna, ön koşullarına ve varsa kanıtlarına gidebilirsiniz. **Yeni sohbette devam** düğmesi, o anki sıraya göre bir metin hazırlar. Aynı klasörde `npm run roadmap:next` de çalışır. GitHub üzerinden [yazılı planı](ROADMAP.md) okuyabilirsiniz.
 
@@ -537,6 +537,12 @@ Aşağıdaki başlangıç ölçümleri Reversed-Z ve ilk kamera düzeltmeleri ek
 [Cam testi](examples/glass_check.rs) her kürenin içindeki bir bölgeyi aynı malzemenin geçirgenliği sıfırlanmış haliyle karşılaştırır. [Renk oranlarını ve iki piksel aralığındaki kontrastı](output/glass-check.txt) ölçer. Bu kontrol, optik doğruluğu veya kırılma açısını ölçmez.
 
 ### Performans ve platform karşılaştırması
+
+#### Su sahneleri
+
+[W06 karşılaştırmasını](output/water/index.html) çevrimdışı açabilirsiniz. Göl, nehir, koy ve okyanusta suyu açıp kapatarak aynı konumdaki kareleri sürgüyle karşılaştırın. Metal ve WebGPU turları ayrı gösterilir. [M3 Pro ölçümlerinde](output/water/README.md) göl, nehir ve koyda en uzun aşama ana kameranın geometri çizimiydi.
+
+Mac’te `npm run bench:water` sırasıyla kamera turlarını, görüntü karşılaştırmalarını ve GPU ölçümlerini çalıştırır. Chrome, WebGPU zaman damgası desteği ve `npm run test:platform` için kullanılan araçlar gerekir. Geçici kayıtlar için birkaç GB boş alan ayırın. Tek bir susuz çekim için örneğin `npm run test:platform -- --scene lake --dry` kullanın. Yeni raporun yolu komutun sonunda yazılır.
 
 #### Gölge haritaları
 

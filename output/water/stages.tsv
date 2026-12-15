@@ -1,0 +1,255 @@
+scene	system	mode	stage	mean_ms	active_ms	p95_ms	raw_ms	active
+lake	metal	dry	Geometri (G-buffer)	5.575	5.575	8.984	5.575	180
+lake	metal	dry	SSGI + AO + SSR	3.311	3.311	4.406	8.647	180
+lake	metal	dry	Uzak gölge	3.059	3.059	4.486	3.059	180
+lake	metal	dry	Orta gölge	3.008	3.008	4.933	3.008	180
+lake	metal	dry	Bulutlar	2.857	2.857	4.6	2.857	180
+lake	metal	dry	Aydınlatma	2.466	2.466	3.182	5.391	180
+lake	metal	dry	Yakın gölge	1.93	1.93	2.934	1.93	180
+lake	metal	dry	GI ışınları	0.982	2.104	2.597	0.982	84
+lake	metal	dry	TAA	0.782	0.782	1.189	9.399	180
+lake	metal	dry	Hacimsel sis	0.754	0.754	1.264	0.754	180
+lake	metal	dry	Bloom	0.247	0.247	1.119	9.681	180
+lake	metal	dry	Yerel yansımalar	0.197	5.901	0	0.197	6
+lake	metal	dry	AgX ve çıkış	0.166	0.166	0.374	9.635	180
+lake	metal	dry	Otomatik pozlama	0.064	0.064	0.16	0.064	180
+lake	metal	dry	Yansıma filtresi	0.017	0.519	0	0.017	6
+lake	metal	dry	GI yeniden aydınlatma	0.007	0.195	0	0.007	6
+lake	metal	wet	Geometri (G-buffer)	6.934	6.934	9.09	6.934	180
+lake	metal	wet	Su yansıma geometrisi	5.375	5.375	9.434	5.375	180
+lake	metal	wet	Su yansıma ışığı	4.448	4.448	5.946	5.475	180
+lake	metal	wet	Uzak gölge	3.588	3.588	5.293	3.588	180
+lake	metal	wet	Orta gölge	3.501	3.501	5.634	3.501	180
+lake	metal	wet	SSGI + AO + SSR	3.413	3.413	4.529	10.63	180
+lake	metal	wet	Bulutlar	2.868	2.868	4.531	2.868	180
+lake	metal	wet	Aydınlatma	2.472	2.472	3.29	7.263	180
+lake	metal	wet	Yakın gölge	2.026	2.026	3.884	2.026	180
+lake	metal	wet	Hacimsel sis	1.517	1.517	3.009	1.517	180
+lake	metal	wet	GI ışınları	0.98	2.101	2.843	0.98	84
+lake	metal	wet	Su yüzeyi	0.893	0.893	1.523	11.489	180
+lake	metal	wet	TAA	0.77	0.77	1.052	12.228	180
+lake	metal	wet	Yerel yansımalar	0.213	6.375	0	0.213	6
+lake	metal	wet	Bloom	0.17	0.17	0.381	12.424	180
+lake	metal	wet	AgX ve çıkış	0.156	0.156	0.319	12.023	180
+lake	metal	wet	Yansıma filtresi	0.074	2.206	0	0.074	6
+lake	metal	wet	Otomatik pozlama	0.064	0.064	0.158	0.064	180
+lake	metal	wet	GI yeniden aydınlatma	0.009	0.267	0	0.009	6
+lake	web	dry	Geometri (G-buffer)	4.689101	4.689101	7.798784	4.689101	180
+lake	web	dry	SSGI + AO + SSR	3.22692	3.22692	4.128768	8.739226	180
+lake	web	dry	Uzak gölge	2.928731	2.928731	4.063232	2.928731	180
+lake	web	dry	Orta gölge	2.820233	2.820233	4.194304	2.820233	180
+lake	web	dry	Aydınlatma	2.497286	2.497286	3.538944	5.542161	180
+lake	web	dry	Bulutlar	2.246793	2.246793	2.62144	2.246793	180
+lake	web	dry	Yakın gölge	1.402106	1.402106	1.572864	1.402106	180
+lake	web	dry	Hacimsel sis	0.709973	0.709973	1.179648	0.709973	180
+lake	web	dry	TAA	0.525016	0.525016	0.786432	9.240576	180
+lake	web	dry	GI ışınları	0.312024	0.668623	0.917504	0.312024	84
+lake	web	dry	Bloom	0.310568	0.310568	1.507328	9.590465	180
+lake	web	dry	Yerel yansımalar	0.191511	5.745323	0	0.191511	6
+lake	web	dry	AgX ve çıkış	0.168209	0.168209	0.32768	9.67457	180
+lake	web	dry	Otomatik pozlama	0.049152	0.049152	0.131072	0.049152	180
+lake	web	dry	Yansıma filtresi	0.008738	0.262144	0	0.008738	6
+lake	web	dry	GI yeniden aydınlatma	0.006554	0.196608	0	0.006554	6
+lake	web	wet	Geometri (G-buffer)	6.772782	6.772782	8.84736	6.772782	180
+lake	web	wet	Su yansıma geometrisi	4.784492	4.784492	8.323072	4.784492	180
+lake	web	wet	Su yansıma ışığı	4.374528	4.374528	6.291456	5.414002	180
+lake	web	wet	Uzak gölge	3.745018	3.745018	5.832704	3.745018	180
+lake	web	wet	Orta gölge	3.581906	3.581906	5.373952	3.581906	180
+lake	web	wet	SSGI + AO + SSR	3.182865	3.182865	3.801088	10.409665	180
+lake	web	wet	Bulutlar	2.453231	2.453231	3.801088	2.453231	180
+lake	web	wet	Aydınlatma	2.41573	2.41573	2.752512	7.237359	180
+lake	web	wet	Yakın gölge	1.494949	1.494949	1.6384	1.494949	180
+lake	web	wet	Hacimsel sis	0.854517	0.854517	1.507328	0.854517	180
+lake	web	wet	Su yüzeyi	0.781699	0.781699	0.98304	11.181898	180
+lake	web	wet	TAA	0.466762	0.466762	0.589824	11.641014	180
+lake	web	wet	GI ışınları	0.297461	0.637416	0.851968	0.297461	84
+lake	web	wet	Yerel yansımalar	0.19588	5.876395	0	0.19588	6
+lake	web	wet	AgX ve çıkış	0.156194	0.156194	0.196608	11.562735	180
+lake	web	wet	Bloom	0.148184	0.148184	0.262144	11.837986	180
+lake	web	wet	Otomatik pozlama	0.062259	0.062259	0.131072	0.062259	180
+lake	web	wet	Yansıma filtresi	0.044783	1.343488	0	0.044783	6
+lake	web	wet	GI yeniden aydınlatma	0.005825	0.174763	0	0.005825	6
+river	metal	dry	Geometri (G-buffer)	5.114	5.114	8.911	5.114	180
+river	metal	dry	SSGI + AO + SSR	4.354	4.354	5.59	9.737	180
+river	metal	dry	Orta gölge	3.564	3.564	6.233	3.564	180
+river	metal	dry	Yakın gölge	3.419	3.419	5.916	3.419	180
+river	metal	dry	Bulutlar	2.755	2.755	4.846	2.755	180
+river	metal	dry	Aydınlatma	2.641	2.641	4.035	5.478	180
+river	metal	dry	Uzak gölge	2.515	2.515	3.979	2.515	180
+river	metal	dry	GI ışınları	0.892	1.912	2.584	0.892	84
+river	metal	dry	Hacimsel sis	0.714	0.714	1.335	0.714	180
+river	metal	dry	TAA	0.698	0.698	1.086	10.387	180
+river	metal	dry	Yerel yansımalar	0.485	14.563	0	0.485	6
+river	metal	dry	GI yüzey kaydı	0.395	11.84	0	0.395	6
+river	metal	dry	Bloom	0.236	0.236	0.919	10.684	180
+river	metal	dry	AgX ve çıkış	0.163	0.163	0.387	10.616	180
+river	metal	dry	Otomatik pozlama	0.089	0.089	0.193	0.089	180
+river	metal	dry	Yansıma filtresi	0.021	0.616	0	0.021	6
+river	metal	wet	Geometri (G-buffer)	6.029	6.029	10.636	6.029	180
+river	metal	wet	SSGI + AO + SSR	4.484	4.484	6.041	10.041	180
+river	metal	wet	Su yansıma geometrisi	4.359	4.359	9.078	4.359	180
+river	metal	wet	Orta gölge	4.047	4.047	6.242	4.047	180
+river	metal	wet	Su yansıma ışığı	3.756	3.756	6.47	4.428	180
+river	metal	wet	Yakın gölge	3.468	3.468	5.787	3.468	180
+river	metal	wet	Uzak gölge	3.343	3.343	5.339	3.343	180
+river	metal	wet	Bulutlar	2.836	2.836	4.577	2.836	180
+river	metal	wet	Aydınlatma	2.666	2.666	4.132	5.628	180
+river	metal	wet	Hacimsel sis	1.709	1.709	3.582	1.709	180
+river	metal	wet	GI ışınları	0.933	2	2.551	0.933	84
+river	metal	wet	Su yüzeyi	0.909	0.909	2.291	10.881	180
+river	metal	wet	TAA	0.653	0.653	0.987	11.308	180
+river	metal	wet	Yerel yansımalar	0.529	15.876	0	0.529	6
+river	metal	wet	GI yüzey kaydı	0.46	13.803	0	0.46	6
+river	metal	wet	Bloom	0.167	0.167	0.434	11.453	180
+river	metal	wet	AgX ve çıkış	0.149	0.149	0.307	11.296	180
+river	metal	wet	Otomatik pozlama	0.067	0.067	0.184	0.067	180
+river	metal	wet	Yansıma filtresi	0.039	1.184	0	0.039	6
+river	web	dry	Geometri (G-buffer)	4.914836	4.914836	8.84736	4.914836	180
+river	web	dry	SSGI + AO + SSR	4.170638	4.170638	4.980736	9.768141	180
+river	web	dry	Orta gölge	3.550959	3.550959	6.029312	3.550959	180
+river	web	dry	Yakın gölge	2.870477	2.870477	4.718592	2.870477	180
+river	web	dry	Aydınlatma	2.642557	2.642557	3.670016	5.615343	180
+river	web	dry	Uzak gölge	2.518767	2.518767	3.93216	2.518767	180
+river	web	dry	Bulutlar	2.308324	2.308324	3.014656	2.308324	180
+river	web	dry	Hacimsel sis	0.663006	0.663006	1.31072	0.663006	180
+river	web	dry	TAA	0.458024	0.458024	0.720896	10.212693	180
+river	web	dry	Yerel yansımalar	0.434722	13.041664	0	0.434722	6
+river	web	dry	GI yüzey kaydı	0.376832	11.30496	0	0.376832	6
+river	web	dry	GI ışınları	0.220638	0.472795	0.589824	0.220638	84
+river	web	dry	Bloom	0.179496	0.179496	0.393216	10.447167	180
+river	web	dry	AgX ve çıkış	0.156558	0.156558	0.262144	10.513795	180
+river	web	dry	Otomatik pozlama	0.057526	0.057526	0.131072	0.057526	180
+river	web	dry	Yansıma filtresi	0.010923	0.32768	0	0.010923	6
+river	web	wet	Geometri (G-buffer)	6.015113	6.015113	9.699328	6.015113	180
+river	web	wet	SSGI + AO + SSR	4.318822	4.318822	5.308416	10.267671	180
+river	web	wet	Su yansıma ışığı	4.12804	4.12804	6.160384	4.65961	180
+river	web	wet	Orta gölge	4.032284	4.032284	5.767168	4.032284	180
+river	web	wet	Su yansıma geometrisi	3.971482	3.971482	8.781824	3.971482	180
+river	web	wet	Uzak gölge	3.306291	3.306291	5.373952	3.306291	180
+river	web	wet	Yakın gölge	2.854093	2.854093	4.456448	2.854093	180
+river	web	wet	Aydınlatma	2.654936	2.654936	3.670016	5.959771	180
+river	web	wet	Bulutlar	2.29995	2.29995	3.407872	2.29995	180
+river	web	wet	Hacimsel sis	1.249553	1.249553	2.686976	1.249553	180
+river	web	wet	Su yüzeyi	0.833035	0.833035	2.097152	11.084686	180
+river	web	wet	Yerel yansımalar	0.490792	14.723755	0	0.490792	6
+river	web	wet	GI yüzey kaydı	0.420523	12.61568	0	0.420523	6
+river	web	wet	TAA	0.407415	0.407415	0.589824	11.38069	180
+river	web	wet	GI ışınları	0.249765	0.535211	0.720896	0.249765	84
+river	web	wet	AgX ve çıkış	0.149276	0.149276	0.262144	11.374865	180
+river	web	wet	Bloom	0.111047	0.111047	0.196608	11.540161	180
+river	web	wet	Otomatik pozlama	0.057526	0.057526	0.131072	0.057526	180
+river	web	wet	Yansıma filtresi	0.03204	0.961195	0	0.03204	6
+sea	metal	dry	Geometri (G-buffer)	6.132	6.132	9.734	6.132	180
+sea	metal	dry	Orta gölge	3.819	3.819	7.178	3.819	180
+sea	metal	dry	SSGI + AO + SSR	3.606	3.606	5.509	8.472	180
+sea	metal	dry	Bulutlar	2.812	2.812	4.574	2.812	180
+sea	metal	dry	Uzak gölge	2.788	2.788	4.56	2.788	180
+sea	metal	dry	Aydınlatma	2.399	2.399	3.462	4.922	180
+sea	metal	dry	Yakın gölge	1.285	1.285	2.384	1.285	180
+sea	metal	dry	GI ışınları	0.91	1.951	2.514	0.91	84
+sea	metal	dry	Hacimsel sis	0.725	0.725	1.233	0.725	180
+sea	metal	dry	TAA	0.714	0.714	1.172	9.125	180
+sea	metal	dry	Bloom	0.207	0.207	0.628	9.366	180
+sea	metal	dry	Yerel yansımalar	0.197	5.92	0	0.197	6
+sea	metal	dry	AgX ve çıkış	0.16	0.16	0.326	9.318	180
+sea	metal	dry	Otomatik pozlama	0.072	0.072	0.163	0.072	180
+sea	metal	dry	GI yeniden aydınlatma	0.02	0.588	0	0.02	6
+sea	metal	dry	Yansıma filtresi	0.011	0.315	0	0.011	6
+sea	metal	wet	Geometri (G-buffer)	6.348	6.348	10.28	6.348	180
+sea	metal	wet	Orta gölge	3.785	3.785	7.222	3.785	180
+sea	metal	wet	SSGI + AO + SSR	3.637	3.637	5.145	8.617	180
+sea	metal	wet	Bulutlar	3.106	3.106	4.319	3.106	180
+sea	metal	wet	Uzak gölge	2.879	2.879	4.889	2.879	180
+sea	metal	wet	Su yüzeyi	2.47	2.47	4.139	11.055	180
+sea	metal	wet	Aydınlatma	2.389	2.389	3.265	5.022	180
+sea	metal	wet	Yakın gölge	1.687	1.687	4.323	1.687	180
+sea	metal	wet	Okyanus FFT	1.686	1.686	2.757	1.686	180
+sea	metal	wet	TAA	0.733	0.733	1.221	11.122	180
+sea	metal	wet	Hacimsel sis	0.693	0.693	1.037	0.693	180
+sea	metal	wet	GI ışınları	0.454	0.972	1.305	0.454	84
+sea	metal	wet	Deniz kıyı akışı	0.233	0.233	0.358	0.233	180
+sea	metal	wet	Yerel yansımalar	0.207	6.225	0	0.207	6
+sea	metal	wet	Bloom	0.198	0.198	0.522	11.324	180
+sea	metal	wet	AgX ve çıkış	0.155	0.155	0.325	11.288	180
+sea	metal	wet	Otomatik pozlama	0.076	0.076	0.176	0.076	180
+sea	metal	wet	GI yeniden aydınlatma	0.021	0.631	0	0.021	6
+sea	metal	wet	Yansıma filtresi	0.01	0.303	0	0.01	6
+sea	web	dry	Geometri (G-buffer)	5.519588	5.519588	9.895936	5.519588	180
+sea	web	dry	SSGI + AO + SSR	3.490884	3.490884	5.24288	8.534244	180
+sea	web	dry	Orta gölge	3.395129	3.395129	6.5536	3.395129	180
+sea	web	dry	Uzak gölge	2.585395	2.585395	4.325376	2.585395	180
+sea	web	dry	Bulutlar	2.393156	2.393156	3.014656	2.393156	180
+sea	web	dry	Aydınlatma	2.3917	2.3917	3.145728	5.056831	180
+sea	web	dry	Yakın gölge	1.189842	1.189842	4.718592	1.189842	180
+sea	web	dry	Hacimsel sis	0.704148	0.704148	1.245184	0.704148	180
+sea	web	dry	TAA	0.44965	0.44965	0.65536	8.975155	180
+sea	web	dry	GI ışınları	0.256683	0.550034	0.786432	0.256683	84
+sea	web	dry	Yerel yansımalar	0.188962	5.668864	0	0.188962	6
+sea	web	dry	Bloom	0.182044	0.182044	0.393216	9.201983	180
+sea	web	dry	AgX ve çıkış	0.15583	0.15583	0.262144	9.299922	180
+sea	web	dry	Otomatik pozlama	0.056798	0.056798	0.131072	0.056798	180
+sea	web	dry	GI yeniden aydınlatma	0.02585	0.775509	0	0.02585	6
+sea	web	dry	Yansıma filtresi	0.007282	0.218453	0	0.007282	6
+sea	web	wet	Geometri (G-buffer)	5.584395	5.584395	9.109504	5.584395	180
+sea	web	wet	SSGI + AO + SSR	3.501443	3.501443	4.849664	8.602328	180
+sea	web	wet	Orta gölge	3.437727	3.437727	6.684672	3.437727	180
+sea	web	wet	Bulutlar	2.865015	2.865015	3.801088	2.865015	180
+sea	web	wet	Uzak gölge	2.734672	2.734672	4.58752	2.734672	180
+sea	web	wet	Aydınlatma	2.358204	2.358204	3.080192	5.110716	180
+sea	web	wet	Su yüzeyi	2.291575	2.291575	3.997696	10.878976	180
+sea	web	wet	Yakın gölge	2.095696	2.095696	6.422528	2.095696	180
+sea	web	wet	Okyanus FFT	1.636944	1.636944	2.555904	1.636944	180
+sea	web	wet	Hacimsel sis	0.680482	0.680482	1.048576	0.680482	180
+sea	web	wet	TAA	0.468582	0.468582	0.65536	10.748268	180
+sea	web	wet	GI ışınları	0.251585	0.539112	0.65536	0.251585	84
+sea	web	wet	Deniz kıyı akışı	0.222458	0.222458	0.32768	0.222458	180
+sea	web	wet	Yerel yansımalar	0.195516	5.865472	0	0.195516	6
+sea	web	wet	Bloom	0.160927	0.160927	0.393216	10.960896	180
+sea	web	wet	AgX ve çıkış	0.154738	0.154738	0.262144	11.015145	180
+sea	web	wet	Otomatik pozlama	0.060439	0.060439	0.131072	0.060439	180
+sea	web	wet	GI yeniden aydınlatma	0.018204	0.546133	0	0.018204	6
+sea	web	wet	Yansıma filtresi	0.00801	0.240299	0	0.00801	6
+ocean	metal	dry	Bulutlar	1.92	1.92	3.253	1.92	180
+ocean	metal	dry	TAA	0.587	0.587	0.63	2.855	180
+ocean	metal	dry	GI ışınları	0.512	1.096	2.135	0.512	84
+ocean	metal	dry	Geometri (G-buffer)	0.412	1.197	2.025	0.412	62
+ocean	metal	dry	Hacimsel sis	0.37	0.37	0.516	0.37	180
+ocean	metal	dry	Aydınlatma	0.167	0.167	0.291	2.24	180
+ocean	metal	dry	AgX ve çıkış	0.123	0.123	0.126	2.959	180
+ocean	metal	dry	Bloom	0.094	0.094	0.214	2.945	180
+ocean	metal	dry	SSGI + AO + SSR	0.091	0.091	0.148	2.299	180
+ocean	metal	dry	Otomatik pozlama	0.037	0.037	0.118	0.037	180
+ocean	metal	wet	Bulutlar	2.323	2.323	3.01	2.323	180
+ocean	metal	wet	Su yüzeyi	1.751	1.751	2.283	3.429	180
+ocean	metal	wet	Okyanus FFT	1.456	1.456	2.259	1.456	180
+ocean	metal	wet	TAA	0.788	0.788	1.24	3.977	180
+ocean	metal	wet	Geometri (G-buffer)	0.382	1.11	1.33	0.382	62
+ocean	metal	wet	Hacimsel sis	0.382	0.382	0.534	0.382	180
+ocean	metal	wet	GI ışınları	0.375	0.804	1.223	0.375	84
+ocean	metal	wet	Bloom	0.218	0.218	1.027	4.25	180
+ocean	metal	wet	Aydınlatma	0.165	0.165	0.317	2.496	180
+ocean	metal	wet	AgX ve çıkış	0.152	0.152	0.303	4.38	180
+ocean	metal	wet	SSGI + AO + SSR	0.092	0.092	0.164	2.558	180
+ocean	metal	wet	Otomatik pozlama	0.073	0.073	0.193	0.073	180
+ocean	web	dry	Bulutlar	1.654056	1.654056	1.96608	1.654056	180
+ocean	web	dry	Hacimsel sis	0.360812	0.360812	0.458752	0.360812	180
+ocean	web	dry	TAA	0.355351	0.355351	0.393216	2.621804	180
+ocean	web	dry	GI ışınları	0.316757	0.678766	0.720896	0.316757	84
+ocean	web	dry	Geometri (G-buffer)	0.311296	0.903763	0.98304	0.311296	62
+ocean	web	dry	Aydınlatma	0.176219	0.176219	0.196608	2.231137	180
+ocean	web	dry	AgX ve çıkış	0.119057	0.119057	0.131072	2.725569	180
+ocean	web	dry	SSGI + AO + SSR	0.084105	0.084105	0.131072	2.290119	180
+ocean	web	dry	Bloom	0.055342	0.055342	0.065536	2.676053	180
+ocean	web	dry	Otomatik pozlama	0.021845	0.021845	0.065536	0.021845	180
+ocean	web	wet	Bulutlar	2.161232	2.161232	2.555904	2.161232	180
+ocean	web	wet	Su yüzeyi	1.628206	1.628206	1.835008	3.233473	180
+ocean	web	wet	Okyanus FFT	1.460725	1.460725	2.097152	1.460725	180
+ocean	web	wet	TAA	0.471859	0.471859	0.65536	3.554964	180
+ocean	web	wet	Geometri (G-buffer)	0.429989	1.248355	1.376256	0.429989	62
+ocean	web	wet	Hacimsel sis	0.354987	0.354987	0.393216	0.354987	180
+ocean	web	wet	GI ışınları	0.294184	0.630394	0.65536	0.294184	84
+ocean	web	wet	Bloom	0.172214	0.172214	0.65536	3.763223	180
+ocean	web	wet	Aydınlatma	0.164932	0.164932	0.196608	2.3775	180
+ocean	web	wet	AgX ve çıkış	0.154374	0.154374	0.196608	3.893202	180
+ocean	web	wet	SSGI + AO + SSR	0.082648	0.082648	0.131072	2.437939	180
+ocean	web	wet	Otomatik pozlama	0.041142	0.041142	0.131072	0.041142	180

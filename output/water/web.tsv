@@ -1,0 +1,5 @@
+scene	browser	vendor	architecture	files
+lake	Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36	apple	metal-3	assets/nature/fern.glb,assets/nature/flower.glb,assets/nature/grass.glb,assets/nature/lakebed.glb,assets/nature/pine.glb,assets/nature/stone.glb
+river	Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36	apple	metal-3	assets/nature/fern.glb,assets/nature/flower.glb,assets/nature/grass.glb,assets/nature/pine.glb,assets/nature/riverbed.glb,assets/nature/stone.glb,assets/nature/stump.glb
+sea	Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36	apple	metal-3	assets/nature/fern.glb,assets/nature/flower.glb,assets/nature/grass.glb,assets/nature/pine.glb,assets/nature/seabed.glb,assets/nature/stone.glb
+ocean	Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36	apple	metal-3	assets/nature/ocean.glb

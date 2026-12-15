@@ -29,4 +29,4 @@
 
 ## W06 · Su sahnelerinin bütçesi
 
-**Öneri, onay bekliyor.** Göl, nehir, koy ve okyanusu tek bir sürümde aynı çözünürlük ve kamera kurallarıyla karşılaştıralım. Önce her sahnede Metal ve WebGPU için aynı rotayı, su açık ve kapalı görüntüleri, ortalama süreyi ve p95’i kaydedelim. Sonra kara, yansıma, su yüzeyi ve dalga hesabı maliyetlerini ayırıp en yüksek maliyetli bölümü belirleyelim. Ölçüm aşamasında çözünürlük veya görüntü ayrıntısı değişmesin. C seçenekleri, ana kütüphane veya mimari değişikliği bu ölçümün kapsamında yok.
+**Onaylandı ve ölçüldü.** [Karşılaştırma](../output/water/index.html) su açık ve kapalı halde 296 kare çiftini, [sonuçlar](../output/water/README.md) 5.760 kare zamanını ve GPU profillerini kapsıyor. M3 Pro’da ana kameranın geometri çizimi göl, nehir ve koyda ilk sırada. Yansıma kamerası ayrıca göl ve nehirdeki gölge alanını genişletiyor. Çözünürlük ve ayrıntı korundu. Açık okyanus iki platformda da tur boyunca 16,67 ms altında kaldı. Sıradaki karar [A01 · Arazi](TERRAIN.md).
