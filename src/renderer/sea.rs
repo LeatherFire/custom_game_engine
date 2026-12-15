@@ -31,32 +31,15 @@ pub(crate) fn bed(points: impl ExactSizeIterator<Item = [f32; 3]>) -> Result<Arc
         .collect()
 }
 
-pub(super) fn visible(clip: Mat4, eye_y: f32) -> bool {
-    // A wide horizon box can intersect each frustum plane individually
-    // even when all four corner rays point above the highest wave.
-    if eye_y > 1.45 {
-        let inv = clip.inverse();
-        if [-1., 1.].into_iter().all(|x| {
-            [-1., 1.]
-                .into_iter()
-                .all(|y| inv.project_point3(Vec3::new(x, y, 0.)).y > 1.45)
-        }) {
-            return false;
-        }
-    }
-    super::visible(
-        clip,
-        Vec3::new(-550., -0.8, -550.),
-        Vec3::new(550., 1.45, 12.),
-    )
+pub(crate) enum Domain {
+    Cove(Arc<[f32]>),
+    Open { heading: f32 },
 }
 
 pub(super) struct Sea {
-    pub bed: Arc<[f32]>,
-    pub state: Buffer,
-    pipeline: ComputePipeline,
-    groups: Vec<BindGroup>,
-    clock: Buffer,
+    pub bed: Arc<Domain>,
+    pub coast: Option<Coast>,
+    pub waves: super::ocean::Ocean,
     indices: Buffer,
     count: u32,
     ticks: u64,
@@ -65,8 +48,15 @@ pub(super) struct Sea {
     steps: usize,
 }
 
-impl Sea {
-    pub fn new(device: &Device, bed: &Arc<[f32]>, wind: bool) -> Self {
+pub(super) struct Coast {
+    pub state: Buffer,
+    pipeline: ComputePipeline,
+    groups: Vec<BindGroup>,
+    clock: Buffer,
+}
+
+impl Coast {
+    fn new(device: &Device, bed: &[f32], waves: &super::ocean::Ocean) -> Self {
         let module = device.create_shader_module(ShaderModuleDescriptor {
             label: Some("Coastal shallow water"),
             source: ShaderSource::Wgsl(crate::pipeline::SURF.into()),
@@ -120,16 +110,41 @@ impl Sea {
                         }),
                         src.as_entire_binding(),
                         dst.as_entire_binding(),
+                        BindingResource::TextureView(&waves.field),
+                        BindingResource::Sampler(&waves.sampler),
                     ],
                 )
             })
             .collect();
 
-        // One continuous surface. Outside the solver, stretch cells towards
-        // the horizon without adding a second mesh or a T-junction.
-        let width = NX + 2 * APRON;
-        let mut grid = Vec::<u32>::with_capacity(((width - 1) * (NZ + APRON - 1) * 6) as usize);
-        for row in 0..NZ + APRON - 1 {
+        Self {
+            state,
+            pipeline,
+            groups,
+            clock,
+        }
+    }
+}
+
+impl Sea {
+    pub fn new(device: &Device, bed: &Arc<Domain>, wind: bool) -> Self {
+        let heading = match **bed {
+            Domain::Open { heading } => heading,
+            Domain::Cove(_) => -0.48,
+        };
+        let waves = super::ocean::Ocean::new(device, heading);
+        let (coast, width, height) = match bed.as_ref() {
+            Domain::Open { .. } => (None, 385, 385),
+            Domain::Cove(z) => (
+                Some(Coast::new(device, z, &waves)),
+                NX + 2 * APRON,
+                NZ + APRON,
+            ),
+        };
+        // The cove extends offshore from its fixed shoreline. Open water
+        // follows the camera, sampling the same world on all four sides.
+        let mut grid = Vec::<u32>::with_capacity(((width - 1) * (height - 1) * 6) as usize);
+        for row in 0..height - 1 {
             for col in 0..width - 1 {
                 let i = row * width + col;
                 grid.extend([i, i + width, i + 1, i + 1, i + width, i + width + 1]);
@@ -142,10 +157,8 @@ impl Sea {
         });
         Self {
             bed: bed.clone(),
-            state,
-            pipeline,
-            groups,
-            clock,
+            coast,
+            waves,
             indices,
             count: grid.len() as u32,
             ticks: 0,
@@ -153,6 +166,20 @@ impl Sea {
             wind: f32::from(wind),
             steps: 0,
         }
+    }
+
+    pub fn visible(&self, clip: Mat4, eye_y: f32) -> bool {
+        let top = if self.coast.is_some() { 1.6 } else { 2.0 };
+        if eye_y <= top {
+            return true;
+        }
+        let inv = clip.inverse();
+        // A ray may hit the horizon beyond the scene's finite far plane.
+        [-1., 1.].into_iter().any(|x| {
+            [-1., 1.]
+                .into_iter()
+                .any(|y| inv.project_point3(Vec3::new(x, y, 0.)).y < eye_y)
+        })
     }
 
     pub fn advance(&mut self, queue: &Queue, dt: f32, wind: bool) -> Vec4 {
@@ -170,17 +197,31 @@ impl Sea {
             slot[..4].copy_from_slice(&[
                 self.ticks as f32 / 120.,
                 self.wind,
-                f32::from(seed),
-                f32::from(i == 0),
+                if seed {
+                    1.
+                } else if i == 0 {
+                    -1.
+                } else {
+                    0.
+                },
+                (i as f32 + 1. - self.steps as f32) / 120.,
             ]);
         }
         if self.steps != 0 {
-            queue.write_buffer(&self.clock, 0, bytemuck::cast_slice(&bytes[..self.steps]));
+            if let Some(c) = &self.coast {
+                queue.write_buffer(&c.clock, 0, bytemuck::cast_slice(&bytes[..self.steps]));
+            }
+            self.waves.advance(
+                queue,
+                self.ticks as f32 / 120.,
+                self.wind,
+                self.steps as f32 / 120.,
+            );
         }
         Vec4::new(
             self.ticks as f32 / 120.,
             self.wind,
-            1.,
+            if self.coast.is_some() { 1. } else { 2. },
             self.steps as f32 / 120.,
         )
     }
@@ -189,19 +230,27 @@ impl Sea {
         if self.steps == 0 {
             return;
         }
+        self.waves.simulate(encoder, timings);
+        let Some(c) = &self.coast else {
+            return;
+        };
         let mut pass = encoder.begin_compute_pass(&ComputePassDescriptor {
             label: Some("Breaking waves, run-up and drying"),
             timestamp_writes: timings.compute(Stage::Surf),
         });
-        pass.set_pipeline(&self.pipeline);
-        for group in self.groups.iter().take(self.steps) {
+        pass.set_pipeline(&c.pipeline);
+        for group in c.groups.iter().take(self.steps) {
             pass.set_bind_group(0, group, &[]);
             pass.dispatch_workgroups(NX.div_ceil(8), NZ.div_ceil(8), 1);
         }
     }
     pub fn draw(&self, pass: &mut RenderPass, spray: &RenderPipeline) {
+        pass.set_bind_group(3, &self.waves.draw, &[]);
         pass.set_index_buffer(self.indices.slice(..), IndexFormat::Uint32);
         pass.draw_indexed(0..self.count, 0, 0..1);
+        if self.coast.is_none() {
+            return;
+        }
         pass.set_pipeline(spray);
         pass.draw(0..6, 0..CELLS);
     }

@@ -23,3 +23,9 @@ fn offshore(p:vec2f,t:f32,wind:f32)->vec3f {
          + ocean_wave(p,vec2f(.31,.807),t*2.72+1.83,.042*wind)
          + ocean_wave(p,vec2f(-.81,1.11),t*3.63,.021*wind);
 }
+
+// A sheltered swell supplements the long open-water mode in this cove.
+// Keep the level within the shallow solver's depth and velocity envelope.
+fn incident_height(p:vec2f,t:f32,breeze:f32,long_wave:f32)->f32 {
+    return offshore(p,t,breeze).x+.14*long_wave;
+}

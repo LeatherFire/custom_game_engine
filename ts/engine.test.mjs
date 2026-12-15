@@ -20,8 +20,9 @@ test('generated game runs with no DOM or Node globals', async () => {
 
 test('each demo starts with a reset, survives reload and idles without per-object calls', async () => {
   const start = runInNewContext(await readFile('dist/game.js', 'utf8'))
+  const sceneCount = 17
   const scenes = new Set()
-  for (let slot = 0; slot < 16; slot++) {
+  for (let slot = 0; slot < sceneCount; slot++) {
     const frame = start('{}', slot)
     const packet = frame(0)
     assert.equal(packet[0], 0)
@@ -29,8 +30,8 @@ test('each demo starts with a reset, survives reload and idles without per-objec
     assert.equal(frame(0).length, 0)
     assert.deepEqual(start(frame(), slot)(0), packet)
   }
-  assert.equal(scenes.size, 16)
-  assert.throws(() => start('{}', 16), /Invalid scene/)
+  assert.equal(scenes.size, sceneCount)
+  assert.throws(() => start('{}', sceneCount), /Invalid scene/)
 })
 
 async function demoModels(slot) {
@@ -112,6 +113,22 @@ test('sea loads one bathymetry grid with submerged and dry cells', async () => {
   assert.ok(position.min[1] < 0 && position.max[1] > 0)
   assert.deepEqual([position.min[0], position.min[2]], [-24, -18])
   assert.deepEqual([position.max[0], position.max[2]], [24, 12])
+})
+
+test('open ocean uses one world-aligned marker without a shallow water grid', async () => {
+  const path = 'assets/nature/ocean.glb'
+  assert.deepEqual(await demoModels(16), [path])
+  const { type, body } = await resource('/' + path)
+  assert.equal(type, 'model/gltf-binary')
+  assert.equal(body.toString('ascii', 0, 4), 'glTF')
+  const gltf = JSON.parse(body.toString('utf8', 20, 20 + body.readUInt32LE(12)))
+  assert.ok(gltf.extensionsUsed.includes('LUMA_ocean'))
+  const markers = gltf.nodes.filter(node => node.extensions?.LUMA_ocean)
+  assert.equal(markers.length, 1)
+  const [marker] = markers
+  assert.ok(gltf.scenes[gltf.scene].nodes.includes(gltf.nodes.indexOf(marker)))
+  for (const key of ['mesh', 'matrix', 'translation', 'rotation', 'scale']) assert.equal(marker[key], undefined)
+  assert.ok(!gltf.nodes.some(node => node.extensions?.LUMA_sea))
 })
 
 test('glass workshop loads a GLB with transmissive volume materials', async () => {

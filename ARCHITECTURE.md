@@ -68,6 +68,18 @@ Bu çözüm mevcut görünürlük, rüzgâr sınırları ve malzeme kodunu geni�
 
 [Metal ve WebGPU görüntüleri, süreler ve testler](output/sea/README.md)
 
+## Açık okyanus
+
+[W05 için B](roadmap/OCEAN.md) seçildi. Ortak [TypeScript sahnesi](game/ocean.ts) mevcut model komutuyla [bazalt kemeri](assets/nature/ocean.glb) yükler. `LUMA_ocean` birim dönüşümlü, çocuksuz, boş bir glTF düğümüdür. İsteğe bağlı `windHeading` radyan cinsinden +Z’den +X’e doğru rüzgâr yönüdür. Varsayılan −0,48. Bir modelde ve bir sahnede tek su yüzeyi kuralı sürer. Kamera su üstünde en az 1,8 m yüksekliğe ayarlanır. Tipik dalga yüksekliğine göre seçilmiş bu sınır her olası tepeyi kapsamaz.
+
+- [Spektrum](src/renderer/ocean.rs) yüklemede sabit bir tohumla her ölçek için yönlü karmaşık katsayılar üretir. Periyotlar 271 m, 49 m ve 7,45 m. Enerjinin yoğunlaştığı dalga boyları 38 m, 5,4 m ve 76 cm. İlk katman +Z’ye yakın uzun dalgaları taşır. Diğer iki katman rüzgârın yönünü izler. **W** değişiminde şiddet kademeli olarak hedefe yaklaşır. Durgun hâlde uzun dalga genliğinin %83’ü kalır.
+- [GPU’da ters FFT](src/shaders/fft.wgsl) her güncellemede 256 × 256 noktalı üç katmanı önce satır, sonra sütun boyunca dönüştürür. İki karmaşık sayıdan yükseklik, iki yatay yer değiştirme ve düşey hız çıkar. [Yüzey hesabı](src/shaders/ocean_map.wgsl) yatay sıkışmadan köpük başlatır ve zamanla söndürür. [Alt çözünürlükler](src/shaders/ocean_mip.wgsl) eğim ve eğim karesini ayrı saklar. Piksele sığmayan ayrıntı güneş parıltısının genişliğine aktarılır. Önceki XYZ hareketi TAA’da aynı dünya noktasından örneklenir.
+- [Su ağı](src/renderer/sea.rs) açıkta 385 × 385 köşe ile kamerayı izler. [Dalga koordinatları](src/shaders/ocean.wgsl) dünya eksenlerine bağlı kalır. Uzak suyun ters derinliği 500 m sınırında sıfırın üzerinde tutulur. Diğer nesnelerin uzak kesme düzlemi korunur. Uzak su deniz pusuyla ufka karışır. Yansıma ekran dışına çıktığında gök örneklenir. Göl aynası veya sığ su tamponları açık okyanusta oluşturulmaz.
+- [Koyun girişinde](src/shaders/surf.wgsl) uzun katmanın yüksekliğinin %14’ü dört yerel dalgaya eklenir. Ara zamanlar düşey hızla yaklaşık hesaplanır. Son adım açık yüzeyle aynı yüksekliği kullanır. Kıyıya doğru sabit ağı koruyarak 53 m boyunca tam okyanusa geçilir. Kıyıdan okyanusa geri etki yoktur.
+- [C için sınır](src/shaders/ocean.wgsl) dünya konumunda örneklenen hareket ve ışık verileridir. İleride bölgesel bir alan, `deep_vertex` ve `deep_light` aşamalarında aynı konuma kendi yer değiştirmesini, eğimini ve köpüğünü ekleyebilir. Tekneyi periyodik FFT dokusuna yazmak etkiyi her döşemede yineler. Yerel engeller, tekne izi ve kıvrılan kıyı dalgası bu sürümde yoktur.
+
+[Metal ve WebGPU kayıtları, sayısal kontroller ve bellek hesabı](output/ocean/README.md)
+
 ## Native sahne paneli
 
 [Editör](src/editor/mod.rs) yalnız macOS ve `editor` özelliği birlikte seçildiğinde derlenir. [Mac paketleyicisi](scripts/package-macos.mjs) uygulama adı, paket kimliği ve [lisans bildirimlerini](scripts/mac/Editor-Licenses.txt) oyuncudan ayırır. [Panel](src/editor/panel.rs) kendi önizleme JPEG’lerini içerir. Bunlar örnek sahnelerin sabit görüntüleridir. Kısayollar ve düğmeler aynı motor durumunu okur. Girdi panelde başlarsa kameraya gitmez. Kamera komutu sahnedeki son yazılmış pozu geri çağırır ve gerekiyorsa geçmişi sıfırlar. Script, oyun nesneleri ve hava saati korunur.
@@ -346,4 +358,4 @@ Güncel öncelikler, tamamlanma koşulları ve dış bağımlılıklar [yol hari
 
 Sabit yüzey listesinin ilk oluşturma maliyetini ve sonraki karelerdeki kazancı ayrı ölçün. [1080p orman turlarını](output/quality-check.txt) aynı güç koşullarında, arka plan yükünü kaydederek M3 Pro ve M1 üzerinde tekrarlayın. [Hareket testini](examples/motion_check.rs) eğik çizgiler ve saydam yüzeylerle genişletin. Işığın değişim hızını ve ilk yükleme sırasında kalan duraklamaları değerlendirin.
 
-MVP sonrasında göl, nehir ve deniz kıyısı ayrı örnek sahnelerde çalışıyor. Açık okyanusta farklı ölçeklerdeki dalgaları ve ufku ayrıca ele alacağız. Avludaki sabit havuz geometrisi bu çalışmayı kapsamıyor. Arazi, açık dünya akışı, fizik, animasyon ve ses ayrı aşamalardır. Ana kütüphane, TS API, mimari, GI, gölge tekniği veya kapsam değişiminden önce seçenekleri ve öneriyi proje sahibiyle değerlendirin.
+MVP sonrasında göl, nehir, deniz kıyısı ve açık okyanus ayrı örnek sahnelerde çalışıyor. Avludaki sabit havuz geometrisi bu çalışmayı kapsamıyor. Arazi, açık dünya akışı, fizik, animasyon ve ses ayrı aşamalardır. Ana kütüphane, TS API, mimari, GI, gölge tekniği veya kapsam değişiminden önce seçenekleri ve öneriyi proje sahibiyle değerlendirin.

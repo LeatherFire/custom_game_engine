@@ -18,6 +18,7 @@ mod lake;
 pub(crate) mod lake_ranges;
 pub(crate) mod lake_view;
 pub(crate) mod occlusion;
+pub(crate) mod ocean;
 mod receivers;
 pub(crate) mod river;
 pub(crate) mod sea;
@@ -88,7 +89,9 @@ impl Buffers {
                     uniform.as_entire_binding(),
                     instances.as_entire_binding(),
                     // Without a coast the shader takes no samples.
-                    sea.map_or(&instances, |s| &s.state).as_entire_binding(),
+                    sea.and_then(|s| s.coast.as_ref())
+                        .map_or(&instances, |c| &c.state)
+                        .as_entire_binding(),
                 ],
             );
             (uniform, group)
@@ -620,7 +623,9 @@ impl Renderer {
                 }
                 if let Some(bed) = mesh.sea.as_ref() {
                     if o.transform != Mat4::IDENTITY {
-                        return Err("LUMA_sea needs a world-aligned bed at the origin".into());
+                        return Err(
+                            "Sea and ocean surfaces require an identity model transform".into()
+                        );
                     }
                     seabed = Some(bed.clone());
                 }
@@ -664,8 +669,12 @@ impl Renderer {
         } else {
             self.lake_capture = None;
         }
-        if seabed.is_some() {
-            scene.camera.eye.y = scene.camera.eye.y.max(0.55);
+        if let Some(domain) = seabed.as_deref() {
+            let min_height = match domain {
+                sea::Domain::Cove(_) => 0.55,
+                sea::Domain::Open { .. } => 1.8,
+            };
+            scene.camera.eye.y = scene.camera.eye.y.max(min_height);
         }
         let active_bed = seabed.as_ref().filter(|_| self.water);
         let coast_changed = match (active_bed, self.sea.as_ref()) {
@@ -676,10 +685,16 @@ impl Renderer {
         if coast_changed {
             self.sea = active_bed.map(|bed| sea::Sea::new(device, bed, self.wind));
         }
+        // The dry A/B run keeps marine air and distant visibility unchanged.
+        let dry_domain = if matches!(seabed.as_deref(), Some(sea::Domain::Open { .. })) {
+            -2. * Vec4::Z
+        } else {
+            Vec4::ZERO
+        };
         let sea_params = self
             .sea
             .as_mut()
-            .map_or(Vec4::ZERO, |s| s.advance(queue, dt, self.wind));
+            .map_or(dry_domain, |s| s.advance(queue, dt, self.wind));
         let camera = scene.camera;
         #[cfg(target_os = "macos")]
         crate::load::flush_assets(device, queue)?;
@@ -693,7 +708,10 @@ impl Renderer {
         let (width, height) = (self.width as f32, self.height as f32);
         let sample = self.frame % 16 + 1;
         let clip = jittered_clip(camera, width, height, sample);
-        let sea_visible = self.sea.is_some() && sea::visible(clip, camera.eye.y);
+        let sea_visible = self
+            .sea
+            .as_ref()
+            .is_some_and(|sea| sea.visible(clip, camera.eye.y));
         let river_visible =
             self.water && river.is_some_and(|(surface, model)| surface.visible(clip * model));
         let mirrored = lake

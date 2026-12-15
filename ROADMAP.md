@@ -4,17 +4,17 @@
 
 Küp, küre, zemin ve güneş ilk karede sinematik görünsün. Kaliteli bir glTF modeli ek ayar istemesin. Aynı sade TypeScript kodunu önce Mac’te, sonra tarayıcıda çalıştır.
 
-**2/4 başarı ölçütü doğrulandı. 56/76 iş tamamlandı.** 2026-12-15
+**2/4 başarı ölçütü doğrulandı. 57/76 iş tamamlandı.** 2026-12-15
 
-MVP **30/34** · Destekleyici işler **20/20** · MVP sonrası **6/22**
+MVP **30/34** · Destekleyici işler **20/20** · MVP sonrası **7/22**
 
 Sayılar kayıtlı sonuçları gösterir. İş yükleri farklıdır. Kapsam büyüdükçe toplam değişir. Bir test koşusu ayrı bir iş sayılmaz.
 
 ## Sıradaki iş
 
-Onay bekliyor · W05 · Okyanus. A, B ve C seçenekleri roadmap/OCEAN.md içinde. Öneri B, çok ölçekli dalgalar, açıkta köpük, uzakta dengeli güneş parıltısı ve Ege Koyu ile kesintisiz geçiş. Uygulamadan önce kullanıcının seçimini bekle.
+Onay bekliyor · W06 · Su sahnelerinin bütçesi. Göl, nehir, koy ve okyanusu aynı sürümde ve eşlenmiş kameralarla Metal ve WebGPU üzerinde ölçme önerisi roadmap/OCEAN.md içinde. Hedef, görüntü kalitesini koruyarak en pahalı çizim adımını belirlemek. Kullanıcının kararını bekle.
 
-[W05 · Okyanus](roadmap/OCEAN.md)
+[W06 · Su sahnelerinin bütçesi](roadmap/OCEAN.md)
 
 **Sonraya bırakılan doğrulamalar**
 
@@ -30,7 +30,7 @@ Onay bekliyor · W05 · Okyanus. A, B ve C seçenekleri roadmap/OCEAN.md içinde
 
 ## Yeni sohbette devam
 
-> Luma projesinde devam edelim. AGENTS.md ve ROADMAP.md dosyalarını oku, git durumunu ve npm run roadmap:next çıktısını kontrol et. Eski bir devam metniyle güncel kayıt çelişirse güncel sırayı izle. Onay bekliyor · W05 · Okyanus. A, B ve C seçenekleri roadmap/OCEAN.md içinde. Öneri B, çok ölçekli dalgalar, açıkta köpük, uzakta dengeli güneş parıltısı ve Ege Koyu ile kesintisiz geçiş. Uygulamadan önce kullanıcının seçimini bekle. Kullanıcı D03 (Eşleşen UE5 referans karesi) ve D06 (M1 MacBook temel ölçümü) işlerini erteledi. Yeni kanıt veya yönlendirme gelene kadar bu işleri açık tut ve sıradaki işe devam et. Kaliteyi koru. Kapsam, mimari, ana kütüphane, TS API, GI veya gölge tekniği değişirse önce seçenek sun ve onayımı bekle. Test sonuçlarını ve sıradaki adımı yol haritasına işle.
+> Luma projesinde devam edelim. AGENTS.md ve ROADMAP.md dosyalarını oku, git durumunu ve npm run roadmap:next çıktısını kontrol et. Eski bir devam metniyle güncel kayıt çelişirse güncel sırayı izle. Onay bekliyor · W06 · Su sahnelerinin bütçesi. Göl, nehir, koy ve okyanusu aynı sürümde ve eşlenmiş kameralarla Metal ve WebGPU üzerinde ölçme önerisi roadmap/OCEAN.md içinde. Hedef, görüntü kalitesini koruyarak en pahalı çizim adımını belirlemek. Kullanıcının kararını bekle. Kullanıcı D03 (Eşleşen UE5 referans karesi) ve D06 (M1 MacBook temel ölçümü) işlerini erteledi. Yeni kanıt veya yönlendirme gelene kadar bu işleri açık tut ve sıradaki işe devam et. Kaliteyi koru. Kapsam, mimari, ana kütüphane, TS API, GI veya gölge tekniği değişirse önce seçenek sun ve onayımı bekle. Test sonuçlarını ve sıradaki adımı yol haritasına işle.
 
 Aynı proje klasörünü aç. Bu dosya [plan.mjs](roadmap/plan.mjs) üzerinden üretilir. Düzenlemelerden sonra `npm run roadmap` ve `npm run check` çalıştır.
 
@@ -48,9 +48,9 @@ flowchart LR
   Luma --> support["Destekleyici işler · 20/20"]
   support --> FOREST["Bitkiler ve uzak sahne · 9/9"]
   support --> PERF["Hız ve kalite kontrolleri · 11/11"]
-  Luma --> future["MVP sonrası · 6/22"]
+  Luma --> future["MVP sonrası · 7/22"]
   future --> UI["Arayüz ve sahne araçları · 1/3"]
-  future --> WATER["Özel su sistemi · 5/7"]
+  future --> WATER["Özel su sistemi · 6/7"]
   WATER --> LAND["Prosedürel arazi · 0/2"]
   LAND --> WORLD["Büyük sahne ve açık dünya · 0/3"]
   WORLD --> PHYS["Fizik · 0/2"]
@@ -151,15 +151,15 @@ MVP sonrası oklar görüşme sırasını gösterir. Teknik bağımlılıklar il
 - [ ] **UI02 Oyuncu için menü ve göstergeler** · Öneri · İlk oynanabilir örnekten önce menü, metin, gösterge, ölçekleme ve girdi odağını Mac ve web üzerinde sına. TypeScript arayüzü için önce onay al.
 - [ ] **UI03 Native sahne editörü** · Öneri · Arazi ve nesne yerleştirme aşamasında masaüstü editöründe seçim, dönüşüm, geri alma ve kaydetmeyi tasarla. TypeScript dosyalarındaki kullanıcı değişikliklerini koru. Ön koşullar UI01.
 
-### Özel su sistemi · 5/7
+### Özel su sistemi · 6/7
 
 - [x] **W01 Göl ve kıyı için tasarım kararı** · C onaylandı. Tek seviyeli gölde tam çözünürlüklü aynalanmış kamera, gerçek tabana göre sığlık ve rüzgârlı yüzey. Diğer su türlerinin kararları ayrı. Ön koşullar UI01. [WATER.md](roadmap/WATER.md)
 - [x] **W02 Orman Gölü ve kıyı** · Rüzgâr, dalgalar, Fresnel, kırılma, emilim, sığlık ışığı ve ıslak kıyı. 37 Metal ve WebGPU çifti. M3 Pro’da sabit 1080p kare süresi 22,02 ms’den 28,46 ms’ye çıktı. Su kadraj dışındayken üç geçiş de atlandı. Ön koşullar W01. [README.md](output/lake/README.md) · [lake.mp4](output/lake/lake.mp4) · [lake.png](output/lake/lake.png) · [shore.png](output/lake/shore.png) · [low-webgpu.png](output/lake/low-webgpu.png) · [editor.png](output/lake/editor.png) · [parity.tsv](output/lake/parity.tsv) · [metal.txt](output/lake/metal.txt) · [webgpu.txt](output/lake/webgpu.txt) · [lake.ts](game/lake.ts) · [lake-land.mjs](scripts/lake-land.mjs) · [lakebed.glb](assets/nature/lakebed.glb) · [lake.rs](src/renderer/lake.rs) · [lake.wgsl](src/shaders/lake.wgsl) · [lake_check.rs](examples/lake_check.rs)
 - [x] **W07 Göl yansımasında görünmeyen ağaç ve yüzeyler** · Tam çözünürlükte rüzgâr ve dalga payıyla eleme. M3 Pro 1080p turunda yansıma ışığı %32,6 daha az piksel işledi, üçgen sayısı %5,6 azaldı. Tüm sahne 40,1 → 42,1 FPS. 16 ham tampon ve 68 eşlenmiş kare kontrol edildi. 60 FPS açık hedef. Ön koşullar W02. [visibility.md](output/lake/visibility.md) · [metal.txt](output/lake/visibility/metal.txt) · [webgpu.txt](output/lake/visibility/webgpu.txt) · [parity.tsv](output/lake/visibility/parity.tsv) · [metal-diff.tsv](output/lake/visibility/metal-diff.tsv) · [web-diff.tsv](output/lake/visibility/web-diff.tsv) · [lake_view.rs](src/renderer/lake_view.rs) · [lake_ranges.rs](src/renderer/lake_ranges.rs) · [shadow_test.rs](src/renderer/shadow_test.rs) · [lake_culling.rs](examples/lake_culling.rs)
 - [x] **W03 Orman nehri** · B onaylandı. 36 m boyunca 3,6 m alçalan yatakta sabit kayaları dolaşan akış, köpük ve ıslak kıyı. Eğimde ekran yansıması, düzlükte göl aynası. 37 Metal ve WebGPU çifti. M3 Pro 1080p turunda 42,4 FPS. Açılışta 31,66 ms. 60 FPS hedefi açık. Ön koşullar W02. [RIVER.md](roadmap/RIVER.md) · [README.md](output/river/README.md) · [river.png](output/river/river.png) · [river.mp4](output/river/river.mp4) · [top.png](output/river/top.png) · [low-webgpu.png](output/river/low-webgpu.png) · [metal.txt](output/river/metal.txt) · [tour.tsv](output/river/tour.tsv) · [parity.tsv](output/river/parity.tsv) · [lake-check.tsv](output/river/lake-check.tsv) · [river.ts](game/river.ts) · [river-land.mjs](scripts/river-land.mjs) · [river.wgsl](src/shaders/river.wgsl) · [river_check.rs](examples/river_check.rs)
 - [x] **W04 Deniz · Ege Koyu** · B onaylandı. 48 × 30 m kıyıda canlı sığ su, köpük, sıçrama ve yavaş kuruyan kum. C için dalga önü verisi saklanıyor. 810 karelik akış testi ve 37 eşlenmiş Metal ve WebGPU çifti. M3 Pro 1080p turunda 45,1 FPS. 60 FPS henüz sağlanmadı. Ön koşullar W01. [SEA.md](roadmap/SEA.md) · [README.md](output/sea/README.md) · [sea.mp4](output/sea/sea.mp4) · [sea.png](output/sea/sea.png) · [break.png](output/sea/break.png) · [shore-webgpu.png](output/sea/shore-webgpu.png) · [metal.txt](output/sea/metal.txt) · [tour.tsv](output/sea/tour.tsv) · [parity.tsv](output/sea/parity.tsv) · [solver.txt](output/sea/solver.txt) · [swash.png](output/sea/swash.png) · [sea.ts](game/sea.ts) · [sea-land.mjs](scripts/sea-land.mjs) · [sea.rs](src/renderer/sea.rs) · [surf.wgsl](src/shaders/surf.wgsl) · [sea.wgsl](src/shaders/sea.wgsl) · [sea_check.rs](examples/sea_check.rs)
-- [ ] **W05 Okyanus** · Onay bekliyor · A, B ve C seçenekleri roadmap/OCEAN.md içinde. Öneri B, çok ölçekli dalgalar, açıkta köpük, uzakta dengeli güneş parıltısı ve Ege Koyu ile kesintisiz geçiş. Uygulamadan önce kullanıcının seçimini bekle. Ön koşullar W01. [OCEAN.md](roadmap/OCEAN.md)
-- [ ] **W06 Su sahnelerinin bütçesi** · Öneri · Dört görünümü iki platformda aynı kameralarla karşılaştır. Kıyı hatalarını, hareketi ve kare maliyetini kaydet. Ön koşullar W02, W03, W04, W05.
+- [x] **W05 Açık okyanus** · B onaylandı. Üç FFT katmanı, uzakta süzülen güneş parıltısı ve köpük, koya ortak dalga girişi. C için bölgesel etki çizimden ayrılabilir. 37 okyanus ve 37 koy kare çifti. M3 Pro 1080p Quality turunda okyanus 124,3 FPS, koy 45,0 FPS. Koyun süresi 0,57 ms arttı. Ön koşullar W01, W04. [OCEAN.md](roadmap/OCEAN.md) · [README.md](output/ocean/README.md) · [ocean.mp4](output/ocean/ocean.mp4) · [ocean.png](output/ocean/ocean.png) · [ocean-webgpu.png](output/ocean/ocean-webgpu.png) · [high.png](output/ocean/high.png) · [far.png](output/ocean/far.png) · [metal.txt](output/ocean/metal.txt) · [fft.txt](output/ocean/fft.txt) · [solver.txt](output/ocean/solver.txt) · [parity.tsv](output/ocean/parity.tsv) · [cove-parity.tsv](output/ocean/cove-parity.tsv) · [tour.tsv](output/ocean/tour.tsv) · [glints.tsv](output/ocean/glints.tsv) · [ocean.ts](game/ocean.ts) · [ocean-land.mjs](scripts/ocean-land.mjs) · [ocean.rs](src/renderer/ocean.rs) · [fft.wgsl](src/shaders/fft.wgsl) · [ocean.wgsl](src/shaders/ocean.wgsl) · [ocean_check.rs](examples/ocean_check.rs)
+- [ ] **W06 Su sahnelerinin bütçesi** · Onay bekliyor · Göl, nehir, koy ve okyanusu aynı sürümde ve eşlenmiş kameralarla Metal ve WebGPU üzerinde ölçme önerisi roadmap/OCEAN.md içinde. Hedef, görüntü kalitesini koruyarak en pahalı çizim adımını belirlemek. Kullanıcının kararını bekle. Ön koşullar W02, W03, W04, W05. [OCEAN.md](roadmap/OCEAN.md)
 
 ### Prosedürel arazi · 0/2
 

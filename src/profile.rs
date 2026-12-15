@@ -17,6 +17,7 @@ const BYTES: u64 = CAPACITY as u64 * QUERY_SIZE as u64;
 
 #[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd)]
 pub(crate) enum Stage {
+    Ocean,
     Surf,
     Clouds,
     Atmosphere,
@@ -57,6 +58,7 @@ impl Stage {
         use Stage::*;
         let end = |key| ends.get(&key).copied().unwrap_or_default();
         match self {
+            Surf => end(Ocean),
             Cutouts => end(Opaque),
             Trees => end(Opaque).max(end(Cutouts)),
             Lighting => ends.values().copied().max().unwrap_or_default(),
@@ -74,6 +76,7 @@ impl Stage {
 
     fn label(self) -> &'static str {
         match self {
+            Self::Ocean => "Okyanus FFT",
             Self::Surf => "Deniz kıyı akışı",
             Self::Clouds => "Bulutlar",
             Self::Atmosphere => "Atmosfer",

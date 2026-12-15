@@ -25,7 +25,7 @@ pub struct Mesh {
     /// Optional empty glTF node, retained once on the first material batch.
     pub lake: Option<Box<Mat4>>,
     pub river: Option<Box<RiverMesh>>,
-    pub sea: Option<std::sync::Arc<[f32]>>,
+    pub sea: Option<std::sync::Arc<crate::renderer::sea::Domain>>,
 }
 
 /// Baked in model coordinates, outside the opaque material batches.
@@ -624,6 +624,30 @@ pub fn load_document(
             return Err("Repeated node in glTF scene graph".into());
         }
         let world = parent * Mat4::from_cols_array_2d(&node.transform().matrix());
+        if let Some(tag) = node.extension_value("LUMA_ocean") {
+            if sea.is_some()
+                || !tag.is_object()
+                || world != Mat4::IDENTITY
+                || node.mesh().is_some()
+                || node.children().next().is_some()
+                || node.extension_value("LUMA_river").is_some()
+                || node.extension_value("LUMA_sea").is_some()
+            {
+                return Err("Expected one empty, world-aligned LUMA_ocean node".into());
+            }
+            let heading = match tag.get("windHeading") {
+                None => -0.48,
+                Some(v) => {
+                    v.as_f64()
+                        .filter(|value| value.is_finite() && value.abs() <= std::f64::consts::TAU)
+                        .ok_or("Invalid ocean wind heading in radians")? as f32
+                }
+            };
+            sea = Some(std::sync::Arc::new(crate::renderer::sea::Domain::Open {
+                heading,
+            }));
+            continue;
+        }
         if let Some(tag) = node.extension_value("LUMA_sea") {
             if sea.is_some()
                 || !tag.is_object()
@@ -652,7 +676,9 @@ pub fn load_document(
                 .reader(|b| Some(&buffers[b.index()]))
                 .read_positions()
                 .ok_or("Invalid LUMA_sea grid")?;
-            sea = Some(crate::renderer::sea::bed(points)?);
+            sea = Some(std::sync::Arc::new(crate::renderer::sea::Domain::Cove(
+                crate::renderer::sea::bed(points)?,
+            )));
             continue;
         }
         if world.determinant() == 0. {

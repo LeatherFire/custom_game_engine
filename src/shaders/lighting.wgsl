@@ -234,6 +234,14 @@ fn fresnel(f0:vec3f,cosine:f32)->vec3f{
 // Use clear-air scattering over land, merging with the actual background
 // only as we approach the 500 m camera limit.
 fn distant_air(nearby:vec4f, dir:vec3f, dist:f32, edge:f32) -> vec4f {
+    // Keep the silhouettes and their reflections in the same marine air.
+    if abs(frame.sea.z)>1.5 {
+        if dist<=48. {return nearby;}
+        let mist=background(dir);
+        let transmission=exp(-.00059*(dist-48.));
+        let far=mix(vec4f(mist,0.),nearby,transmission);
+        return mix(far,vec4f(mist,0.),smoothstep(385.,495.,dist));
+    }
     if dist<=18. {return nearby;}
     if dist<=30. {
         return mix(nearby,vec4f(background(dir),0.),smoothstep(18.,110.,dist));

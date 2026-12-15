@@ -1,0 +1,5 @@
+test renderer::ocean::tests::ocean_energy_and_heading_are_independent ... ok
+test renderer::ocean::tests::ocean_fft_matches_direct_sum ... Katman 0 · 4 noktada en büyük mutlak fark 0.0009215 · köpük alanı %2.121 · rüzgârsız RMS oranı 0.830
+Katman 1 · 4 noktada en büyük mutlak fark 0.0004628 · köpük alanı %2.631 · rüzgârsız RMS oranı 0.140
+Katman 2 · 4 noktada en büyük mutlak fark 0.0000996 · köpük alanı %0.030 · rüzgârsız RMS oranı 0.050
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 116 filtered out; finished in 0.16s

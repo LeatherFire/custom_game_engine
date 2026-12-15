@@ -1,0 +1,36 @@
+Luma | Metal | Apple M3 Pro | 1920×1080
+Metal 1920×1080 · 1/60 s adım · 32 ısınma + 24 kare · her karede GPU beklenir
+Ayrı 4 GPU örneği · süreler örtüşebilir · ayna ve kıyı hesabı kapalı
+Parlaklık farkı · x 640..1280 ve y 580..960 içinde standart sapma /255
+ocean · rüzgâr 1 · dinamik gök 1
+ocean · su kapalı · ortalama 5.230 ms · p95 6.391 ms
+ocean · su açık · ortalama 7.351 ms · p95 9.440 ms
+  Okyanus FFT · 4/4 kare · tahmin 0.547 ms · ham 0.547 ms
+  Su yüzeyi · 4/4 kare · tahmin 1.690 ms · ham 3.842 ms
+ocean · su açık eksi kapalı +2.121 ms · parlaklık farkı 41.496 · 32–56. kare farkı açık 53.204, kapalı 0.036
+high · rüzgâr 1 · dinamik gök 1
+high · su kapalı · ortalama 5.256 ms · p95 6.735 ms
+high · su açık · ortalama 8.618 ms · p95 9.804 ms
+  Okyanus FFT · 4/4 kare · tahmin 0.479 ms · ham 0.479 ms
+  Su yüzeyi · 4/4 kare · tahmin 2.430 ms · ham 4.985 ms
+high · su açık eksi kapalı +3.362 ms · parlaklık farkı 27.264 · 32–56. kare farkı açık 29.825, kapalı 0.055
+low · rüzgâr 1 · dinamik gök 0
+low · su kapalı · ortalama 3.605 ms · p95 5.149 ms
+low · su açık · ortalama 5.481 ms · p95 6.910 ms
+  Okyanus FFT · 4/4 kare · tahmin 0.371 ms · ham 0.371 ms
+  Su yüzeyi · 4/4 kare · tahmin 2.112 ms · ham 2.771 ms
+low · su açık eksi kapalı +1.876 ms · parlaklık farkı 46.312 · 32–56. kare farkı açık 54.176, kapalı 0.047
+calm · rüzgâr 0 · dinamik gök 0
+calm · su kapalı · ortalama 3.620 ms · p95 5.004 ms
+calm · su açık · ortalama 5.047 ms · p95 5.321 ms
+  Okyanus FFT · 4/4 kare · tahmin 0.425 ms · ham 0.425 ms
+  Su yüzeyi · 4/4 kare · tahmin 1.209 ms · ham 1.814 ms
+calm · su açık eksi kapalı +1.427 ms · parlaklık farkı 39.212 · 32–56. kare farkı açık 20.914, kapalı 0.047
+far · rüzgâr 1 · dinamik gök 1
+far · su kapalı · ortalama 5.034 ms · p95 5.238 ms
+far · su açık · ortalama 7.447 ms · p95 9.599 ms
+  Okyanus FFT · 4/4 kare · tahmin 0.341 ms · ham 0.341 ms
+  Su yüzeyi · 4/4 kare · tahmin 1.975 ms · ham 4.217 ms
+far · su açık eksi kapalı +2.413 ms · parlaklık farkı 40.556 · 32–56. kare farkı açık 39.370, kapalı 0.069
+Yanal geçiş · x 720..1200 · y 360..420 · ortalama mutlak fark 0.504 /255 · iki komşudan da 32 üstü sapma 0/1699200
+Yanal geçiş · x 720..1200 · y 480..540 · ortalama mutlak fark 1.356 /255 · iki komşudan da 32 üstü sapma 0/1699200

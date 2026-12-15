@@ -14,6 +14,7 @@ const waterViews = new Map([
   ['lake', 'Göl · manzara 00 / su hizası 12 / sığ kıyı 36'],
   ['river', 'Nehir · manzara 00 / su hizası 06 / akıntı 12 / kıyı 36'],
   ['sea', 'Ege Koyu · manzara 00 / dalgalar 06 / tepeden 12 / ıslak kum 36'],
+  ['ocean', 'Açık Okyanus · manzara 00 / su hizası 06 / yüksekten 12 / uzak ufuk 36'],
 ])
 const phases = ['still', ...Array(12).fill('forward'), ...Array(12).fill('return'),
   ...Array(4).fill('pause'), 'cut', ...Array(7).fill('settle')]
@@ -83,7 +84,7 @@ export async function recordWeb(dir, scenes = standard) {
     const commands = values.map(Number)
     const camera = commands.slice(4)
     const pose = (scenes.includes('lake') && phase === 'cut') ||
-      ((scenes.includes('river') || scenes.includes('sea')) && ['forward', 'return', 'cut'].includes(phase))
+      (scenes.some(name => ['river', 'sea', 'ocean'].includes(name)) && ['forward', 'return', 'cut'].includes(phase))
     if (+index !== i || phase !== phases[i] || values.length !== (pose ? 20 : 4) ||
         !commands.every(Number.isFinite) || (pose && (camera[0] !== 6 ||
           camera[15] !== 0 || commands.slice(0, 4).some(v => v !== 0)))) throw Error('Invalid camera path')

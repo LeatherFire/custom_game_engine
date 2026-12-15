@@ -69,6 +69,7 @@ fn integrate_air(@builtin(global_invocation_id) id:vec3u) {
         if frame.river.x==0. && any(frame.lake_axes!=vec4f(0.)) {
             density*=mix(.135,1.,smoothstep(.94,1.72,basin_radius(p)));
         }
+        if abs(frame.sea.z)>1.5 {density*=.32;}
         let ds=1.-exp(-density*len);
         // Two stratified shadow tests per slab. Only occlusion is jittered,
         // so uniform illumination stays stable even before TAA resolves.

@@ -7,6 +7,7 @@ struct SeaVertex {
     @location(2) velocity:vec2f,
     @location(3) wash:vec3f, // depth, foam, breaker front
     @location(4) previous_y:f32,
+    @location(5) param:vec2f,
 }
 fn wet_surface(i:u32)->vec2f {
     let c=sea_cells[i];
@@ -20,7 +21,19 @@ fn sea_neighbor(i:u32,center:f32)->f32 {
 @vertex fn sea_vertex(@builtin(vertex_index) i:u32)->SeaVertex {
     let ij=vec2i(vec2u(i%641u,i/641u))-vec2i(128);
     let d=vec2f(ij-clamp(ij,vec2i(0),vec2i(384,240)));
-    let xz=vec2f(ij)*.125-vec2f(24.,18.)+.00023*d*d*d;
+    let ocean=frame.sea.z>1.5;
+    let edge=max(abs(d)-vec2f(110.),vec2f(0.));
+    var xz=vec2f(ij)*.125-vec2f(24.,18.)+.00023*d*d*d
+                +sign(d)*.16*edge*edge*edge*edge;
+    var spacing=.125+.00069*dot(d,d);
+    if ocean {
+        let index=vec2f(f32(i%385u),f32(i/385u))-vec2f(192.);
+        xz=open_grid(index);
+        let radius=max(abs(index.x),abs(index.y));
+        let outer=max(0.,radius-158.);
+        spacing=.151+.000144*radius*radius+.056*outer*outer*outer;
+    }
+    var displaced=xz;
     let t=frame.sea.x;
     let breeze=frame.sea.y;
     var y=0.;
@@ -28,7 +41,7 @@ fn sea_neighbor(i:u32,center:f32)->f32 {
     var slope=vec2f(0.);
     var velocity=vec2f(0.);
     var wash=vec3f(2.,0.,0.);
-    if all(d==vec2f(0.)) {
+    if !ocean && all(d==vec2f(0.)) {
         let k=sea_index(vec2u(ij));
         let c=sea_cells[k];
         let h=c.flow.x;
@@ -62,18 +75,20 @@ fn sea_neighbor(i:u32,center:f32)->f32 {
         }
         if ij.y<12 || abs(xz.x)>22.5 {
             let edge=1.-smoothstep(0.,1.5,min(xz.y+18.,24.-abs(xz.x)));
-            slope=mix(slope,offshore(xz,t,breeze).yz,edge);
+            slope=mix(slope,offshore(xz,t,breeze).yz+.14*wave_field(xz,0u,.125,3u).xy,edge);
         }
     } else {
-        let a=offshore(xz,t,breeze);
-        let attenuation=1.-smoothstep(68.,255.,length(xz));
-        y=a.x*attenuation;
-        slope=a.yz*attenuation;
-        prev=offshore(xz,t-frame.sea.w,breeze).x*attenuation;
-        velocity=vec2f(.19,.982)*y*2.45;
+        let v=deep_vertex(xz,spacing);
+        y=v.position.y;
+        displaced=v.position.xz;
+        prev=v.previous;
+        slope=v.shore_slope;
+        velocity=v.speed;
     }
-    let p=vec3f(xz.x,y,xz.y);
-    return SeaVertex(frame.clip*vec4f(p,1.),p,slope,velocity,wash,prev);
+    let p=vec3f(displaced.x,y,displaced.y);
+    var clip=frame.clip*vec4f(p,1.);
+    clip.z=max(clip.z,clip.w*1e-7);
+    return SeaVertex(clip,p,slope,velocity,wash,prev,xz);
 }
 
 fn sea_foam(xz:vec2f,drift:vec2f,u:f32,footprint:f32)->f32 {
@@ -87,8 +102,8 @@ fn sea_foam(xz:vec2f,drift:vec2f,u:f32,footprint:f32)->f32 {
 
 @fragment fn sea_surface(v:SeaVertex)->LakePixel {
     let p=v.world;
-    let dx=dpdx(p.xz);
-    let dy=dpdy(p.xz);
+    let dx=dpdx(v.param);
+    let dy=dpdy(v.param);
     let footprint=max(length(dx),length(dy));
     if v.wash.x<=.002 {discard;}
     let xy=vec2i(v.clip.xy);
@@ -109,17 +124,33 @@ fn sea_foam(xz:vec2f,drift:vec2f,u:f32,footprint:f32)->f32 {
         +wave(vec2f(-14.1,26.7),q,dx,dy,t*16.38,.037)
         +wave(vec2f(31.9,32.1),q,dx,dy,t*21.14,.023)
         +wave(vec2f(-63.4,47.21),q,dx,dy,t*27.6,.021);
-    let slope=v.slope+chop*(.16+.84*wind+breaking*1.32)*smoothstep(.0,.12,v.wash.x);
+    let amount=ocean_weight(v.param);
+    var slope=v.slope+chop*(.16+.84*wind+breaking*1.32)*smoothstep(.0,.12,v.wash.x);
+    var variance=0.;
+    var caps=0.;
+    if amount>0. {
+        let deep=deep_light(v.param,footprint);
+        slope=mix(slope,deep.slope+chop*(.10+.70*wind),amount);
+        variance=deep.variance*amount;
+        caps=deep.white*amount;
+    }
     let normal=normalize(vec3f(-slope.x,1.,-slope.y));
     let eye_dot=saturate(dot(normal,eye));
     let fresnel=lake_fresnel(eye_dot);
     let reflected=reflect(-eye,normal);
-    let rough=.068+.16*breaking+.1*smoothstep(10.,60.,depth);
+    let rough=mix(.068+.16*breaking+.1*smoothstep(10.,60.,depth),
+                 .072+.37*sqrt(variance)+.095*caps,amount);
     var mirror=vec3f(0.);
-    if depth<40. {
-        mirror=water_reflection(p,reflected,rough);
-    } else {
-        mirror=reflected_environment(p,reflected,rough);
+    let distant=smoothstep(.48,.97,amount);
+    if distant<1. {
+        if depth<40. {
+            mirror=water_reflection(p,reflected,rough);
+        } else {
+            mirror=reflected_environment(p,reflected,rough);
+        }
+    }
+    if distant>0. {
+        mirror=mix(mirror,marine_mirror(p,reflected,rough,depth),distant);
     }
     let sun=frame.sunlight.xyz;
     let nl=max(0.,dot(normal,sun));
@@ -135,18 +166,23 @@ fn sea_foam(xz:vec2f,drift:vec2f,u:f32,footprint:f32)->f32 {
     let sandy=vec3f(.29,.213,.128)*(.22*frame.sunlight.w+light*.17);
     let original=vec4f(mix(sandy,base.rgb,confidence),water_column);
     var bed=original;
-    if depth<42. {
+    if depth<42. && amount<1. {
         bed=mix(refracted_bed(p,ray,original),original,smoothstep(27.,42.,depth));
     }
     bed.w=mix(bed.w,5.,smoothstep(13.,35.,-p.z));
+    bed.w=mix(bed.w,18.,amount);
     let optical=bed.w*(1./max(.12,-ray.y)+.79/sqrt(.437+.563*sun.y*sun.y));
     let transmit=exp(-vec3f(1.34,.53,.42)*optical);
     let sea_color=mix(vec3f(.006,.152,.171),vec3f(.004,.046,.09),smoothstep(.53,3.3,bed.w));
     let rim=pow(saturate(dot(-eye,sun)),6.)*smoothstep(.04,.36,p.y);
-    let scatter=sea_color*(.55*frame.sunlight.w+light*(.19+nl*.34+rim*.26));
+    let back=smoothstep(.14,1.08,p.y)*pow(saturate(dot(-eye,sun)),4.);
+    let subsurface=vec3f(.001,.047,.062)*back*light;
+    let blue=vec3f(.002,.026,.054)*(.65*frame.sunlight.w+light*(.14+nl*.39))+subsurface;
+    let scatter=mix(sea_color*(.55*frame.sunlight.w+light*(.19+nl*.34+rim*.26)),blue,amount);
     let h=normalize(eye+sun+vec3f(.000001));
     let nh=saturate(dot(normal,h));
-    let a2=.000045+.0015*breaking+.00065*smoothstep(7.,48.,depth);
+    let a2=mix(.000045+.0015*breaking+.00065*smoothstep(7.,48.,depth),
+                 .00015+.47*variance+.0012*caps,amount);
     let d=1.-nh*nh*(1.-a2);
     let spec=lake_fresnel(saturate(dot(h,eye)))*a2/(4.*PI*d*d*max(.046,eye_dot));
     let glint=light*min(spec,16.)*smoothstep(0.,.052,nl);
@@ -169,14 +205,29 @@ fn sea_foam(xz:vec2f,drift:vec2f,u:f32,footprint:f32)->f32 {
         foam=saturate(smoothstep(.685-.252*coverage,.86-.236*coverage,lace)*coverage+.63*head)
             *smoothstep(.004,.042,v.wash.x);
     }
-    let froth=vec3f(.86,.94,.97)*((.19+.16*crest)*frame.sunlight.w+light*(.15+nl*.29));
-    let air=air_light(p,v.clip.xy,vec3f(0.),0.);
+    if caps>.009 {
+        let foam_p=v.param*.86;
+        let detail=mix(sea_foam(foam_p,v.velocity*.33,fract(phase+.5)-.5,footprint),
+                       sea_foam(foam_p,v.velocity*.33,phase-.5,footprint),
+                       1.-abs(phase*2.-1.));
+        // Lace, streaks of draining foam and a fine fringe share the same
+        // compressed coordinates. Reduce only subpixel contrast in the distance.
+        let along=dot(v.param,vec2f(.887,.462));
+        let across=dot(v.param,vec2f(-.462,.887));
+        let ribbons=foam_noise(vec2f(along*2.7,across*12.-.46*t)+detail*1.2);
+        let density=.68*detail+.32*ribbons;
+        let small=smoothstep(.51-.32*caps,.73-.3*caps,density)*smoothstep(.01,.84,caps);
+        foam=max(foam,mix(small,.42*caps,smoothstep(.035,.72,footprint)));
+    }
+    let froth=mix(vec3f(.86,.94,.97),vec3f(.54,.72,.79),amount)*((.19+.16*crest)*frame.sunlight.w+light*(.15+nl*.29));
+    let air=marine_air(p,eye,v.clip.xy,amount);
     let weight=(1.-foam)*(1.-fresnel)*transmit;
     let surface=mix(mirror*fresnel+glint+scatter*(1.-transmit)*(1.-fresnel),froth,foam);
     let water_light=surface*air.a+air.rgb*(1.-weight)+bed.rgb*weight;
     let contact=smoothstep(.002,.036,water_column)*smoothstep(0.,.046,base.w-depth);
     let color=mix(base.rgb,water_light,select(contact,1.,base.w==0.));
-    let old=vec3f(p.x,v.previous_y,p.z)-vec3f(v.velocity.x,0.,v.velocity.y)*frame.sea.w*foam;
+    let previous_motion=select(foam,1.,amount>0.);
+    let old=vec3f(p.x,v.previous_y,p.z)-vec3f(v.velocity.x,0.,v.velocity.y)*frame.sea.w*previous_motion;
     let prev=lake_uv(frame.previous_clip*vec4f(old,1.));
     return LakePixel(vec4f(color,depth),uv-prev);
 }

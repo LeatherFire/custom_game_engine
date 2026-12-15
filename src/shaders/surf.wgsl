@@ -5,6 +5,8 @@
 @group(0) @binding(1) var<storage,read> src:array<SeaCell>;
 @group(0) @binding(2) var<storage,read_write> dst:array<SeaCell>;
 
+@group(0) @binding(3) var incident:texture_2d_array<f32>;
+@group(0) @binding(4) var repeat_wave:sampler;
 struct WaterColumn {
     h:f32, vel:vec2f, bed:f32, foam:f32,
 }
@@ -52,7 +54,10 @@ fn advance_surf(@builtin(global_invocation_id) id:vec3u) {
     // A smooth seed fills the whole patch on the first tick only.
     let apron=max(1.-smoothstep(-17.9,-12.,p.y),smoothstep(19.,23.95,abs(p.x)));
     if init || apron>0. {
-        let w=offshore(p,step_info.x,step_info.y).x;
+        let band=textureSampleLevel(incident,repeat_wave,ocean_uv(p,0u),0,0.);
+        // Interpolate back from the frame's exact long-wave phase. The last
+        // fixed step and the first row of the outer mesh agree exactly.
+        let w=incident_height(p,step_info.x,step_info.y,band.x+step_info.w*band.w);
         let drive=select(apron*(.12+.88*apron),1.,init);
         h=mix(h,max(0.,w-a.bed),drive);
         v=mix(v,vec2f(.19,.982)*w*sqrt(9.81/max(.24,-a.bed)),drive);
@@ -81,6 +86,6 @@ fn advance_surf(@builtin(global_invocation_id) id:vec3u) {
     if spray.w>.48 && breaker>.49+.36*seed && compress>.81 && h>.034 {
         spray=vec4f(eta,v*.8,0.);
     }
-    let old_y=select(src[k].shore.w,a.bed+a.h,step_info.w>0.);
+    let old_y=select(src[k].shore.w,a.bed+a.h,step_info.z!=0.);
     dst[k]=SeaCell(vec4f(h,v*h,froth),vec4f(a.bed,soaking,breaker,select(old_y,eta,init)),spray);
 }

@@ -2,6 +2,7 @@
 //! npm run test:platform -- --scene lake · low pass and shoreline cut.
 //! npm run test:platform -- --scene river · pool, rapids and bank close-up.
 //! npm run test:platform -- --scene sea · cove, surf from above and wet sand.
+//! npm run test:platform -- --scene ocean · swells, whitecaps and distant horizon.
 //! The native side writes the shared inputs before the browser replays them.
 #[cfg(target_os = "macos")]
 pub mod support;
@@ -25,7 +26,8 @@ fn main() -> support::Result<()> {
         Some("--lake") => check::Route::Lake,
         Some("--river") => check::Route::River,
         Some("--sea") => check::Route::Sea,
-        _ => return Err("Expected --lake, --river, --sea or no arguments after DIR".into()),
+        Some("--ocean") => check::Route::Ocean,
+        _ => return Err("Expected DIR [--lake|--river|--sea|--ocean]".into()),
     };
     if args.next().is_some() {
         return Err("Unexpected argument".into());
@@ -53,6 +55,7 @@ mod check {
         Lake,
         River,
         Sea,
+        Ocean,
     }
 
     fn scenes(route: Route) -> &'static [(&'static str, u8)] {
@@ -61,6 +64,7 @@ mod check {
             Route::Lake => &[("lake", 13)],
             Route::River => &[("river", 14)],
             Route::Sea => &[("sea", 15)],
+            Route::Ocean => &[("ocean", 16)],
         }
     }
 
@@ -70,8 +74,12 @@ mod check {
         match i {
             0 => ("still", [0.; 4]),
             // Never orbit on top of an explicit pose.
-            1..=12 if matches!(route, Route::River | Route::Sea) => ("forward", [0.; 4]),
-            13..=24 if matches!(route, Route::River | Route::Sea) => ("return", [0.; 4]),
+            1..=12 if matches!(route, Route::River | Route::Sea | Route::Ocean) => {
+                ("forward", [0.; 4])
+            }
+            13..=24 if matches!(route, Route::River | Route::Sea | Route::Ocean) => {
+                ("return", [0.; 4])
+            }
             // Orbit down towards the waterline, then retrace the same arc.
             1..=12 if route == Route::Lake => ("forward", [0.84, -1.8, -37., 0.]),
             13..=24 if route == Route::Lake => ("return", [-0.84, 1.8, 37., 0.]),
@@ -114,6 +122,15 @@ mod check {
                 (excursion(i, [cove, breakers, surf]), 51.)
             }
             (Route::Sea, 29) => ([0.56, 0.74, 2., -1.3, 0.025, -0.72], 51.),
+            (Route::Ocean, 1..=24) => {
+                let stacks = [0., 3.8, 12., 0., 0.35, -12.];
+                let low = [4., 1.85, 6., 10.8, 0.2, -14.];
+                let high = [-9., 26., -21., -17., 8.5, -60.];
+                (excursion(i, [stacks, low, high]), 54.)
+            }
+            // Align with the sun off the coast. The old 500 m far plane
+            // would cut across the reflection below the horizon.
+            (Route::Ocean, 29) => ([1520., 65., -1143., 1539.72, 50., -1201.], 54.),
             _ => return None,
         };
         let mut cmd = [0.; 16];
@@ -338,13 +355,13 @@ mod check {
                 assert_eq!(step(i, Route::Lake).0, step(i, Route::Standard).0);
                 assert!(camera(i, Route::Standard).is_none());
                 assert_eq!(camera(i, Route::Lake).is_some(), i == 29);
-                for route in [Route::River, Route::Sea] {
+                for route in [Route::River, Route::Sea, Route::Ocean] {
                     assert_eq!(step(i, route), (step(i, Route::Standard).0, [0.; 4]));
                     assert_eq!(camera(i, route).is_some(), matches!(i, 1..=24 | 29));
                 }
             }
             for i in 1..=12 {
-                for route in [Route::River, Route::Sea] {
+                for route in [Route::River, Route::Sea, Route::Ocean] {
                     let pose = camera(i, route).unwrap();
                     assert_eq!(pose, camera(24 - i, route).unwrap());
                     assert_eq!(pose[0], 6.);
@@ -359,6 +376,10 @@ mod check {
             assert!(camera(24, Route::River).unwrap()[4] > 0.);
             assert!(camera(12, Route::Sea).unwrap()[3] > 8.);
             assert!(camera(29, Route::Sea).unwrap()[3] < 1.);
+            assert!(camera(6, Route::Ocean).unwrap()[3] < 2.);
+            assert!(camera(12, Route::Ocean).unwrap()[3] > 20.);
+            let far = camera(29, Route::Ocean).unwrap();
+            assert!(far[2].hypot(far[4]) > 1000. && far[3] > 60.);
         }
 
         #[test]

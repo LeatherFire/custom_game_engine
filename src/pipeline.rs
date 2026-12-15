@@ -42,9 +42,14 @@ const COMMON: &str = concat!(
 );
 pub(crate) const SURF: &str = concat!(
     include_str!("shaders/swell.wgsl"),
+    include_str!("shaders/ocean_bands.wgsl"),
     include_str!("shaders/surf.wgsl")
 );
-const SEA: &str = include_str!("shaders/sea.wgsl");
+const SEA: &str = concat!(
+    include_str!("shaders/ocean_bands.wgsl"),
+    include_str!("shaders/ocean.wgsl"),
+    include_str!("shaders/sea.wgsl")
+);
 const GEOMETRY: &str = include_str!("shaders/geometry.wgsl");
 const TREES: &str = include_str!("shaders/impostor.wgsl");
 pub const TREE_MAPS: [TextureFormat; 3] =
@@ -482,11 +487,12 @@ impl Pipelines {
             Some(DepthMode::Perspective),
             false,
         );
+        let wave_layout = crate::renderer::ocean::layout(device);
         let ocean = |name, vs, fs, blend| {
             make(
                 name,
                 &[COMMON, LIGHT, REFLECTION, LAKE, RIVER, SEA],
-                &[&frame, &background, &env],
+                &[&frame, &background, &env, &wave_layout],
                 vs,
                 Some(fs),
                 &[HDR, VELOCITY],
@@ -702,6 +708,9 @@ mod tests {
             [COMMON, LIGHT, REFLECTION, LAKE, RIVER].concat(),
             [COMMON, LIGHT, REFLECTION, LAKE, RIVER, SEA].concat(),
             SURF.to_owned(),
+            crate::renderer::ocean::FFT.to_owned(),
+            crate::renderer::ocean::MAP.to_owned(),
+            crate::renderer::ocean::MIP.to_owned(),
         ] {
             let m = naga::front::wgsl::parse_str(&shader)
                 .unwrap_or_else(|e| panic!("{}", e.emit_to_string(&shader)));

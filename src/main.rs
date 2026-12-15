@@ -32,9 +32,9 @@ mod native {
     };
 
     type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
-    const USAGE: &str = "luma-engine [--scene main|car|architecture|nature|studio|studio-blue|chrome|sky|sunset|hall|atelier|atelier-detail|ridge|lake|river|sea] [--ssgi] [--ssr] [--static-sky] [--sky-time seconds] [--no-wind] [--no-water] [--no-lod] [--no-impostors] [--no-occlusion] [--simple-fog] [--dof] [--no-glass] [--model] [--capture image.png] [--bench|--bench-frames|--bench-sun|--bench-load|--bench-load-detail] [--profile|--profile-detail]";
+    const USAGE: &str = "luma-engine [--scene main|car|architecture|nature|studio|studio-blue|chrome|sky|sunset|hall|atelier|atelier-detail|ridge|lake|river|sea|ocean] [--ssgi] [--ssr] [--static-sky] [--sky-time seconds] [--no-wind] [--no-water] [--no-lod] [--no-impostors] [--no-occlusion] [--simple-fog] [--dof] [--no-glass] [--model] [--capture image.png] [--bench|--bench-frames|--bench-sun|--bench-load|--bench-load-detail] [--profile|--profile-detail]";
     const TITLE: &str = "Luma · Metal";
-    pub(crate) const SCENES: [&str; 16] = [
+    pub(crate) const SCENES: [&str; 17] = [
         "main",
         "car",
         "architecture",
@@ -51,6 +51,7 @@ mod native {
         "lake",
         "river",
         "sea",
+        "ocean",
     ];
     const KEYS: [KeyCode; SCENES.len()] = [
         KeyCode::Digit1,
@@ -69,6 +70,7 @@ mod native {
         KeyCode::KeyJ,
         KeyCode::KeyN,
         KeyCode::KeyD,
+        KeyCode::KeyA,
     ];
 
     #[derive(Default)]
@@ -591,11 +593,11 @@ mod native {
         #[cfg(not(feature = "editor"))]
         fn player_title(&self, width: f64, rate: &str) {
             let scenes = if width >= 1400. {
-                "1 Küp  2 Otomobil  3 Avlu  4 Orman  5/6 Işık  7 Krom  8 Gökyüzü  9 Gün batımı  0 Işık galerisi  T Cam atölyesi  Y Yakın plan  P Çam sırtı  J Orman Gölü  N Orman Nehri  D Ege Koyu  M Fener"
+                "1 Küp  2 Otomobil  3 Avlu  4 Orman  5/6 Işık  7 Krom  8 Gökyüzü  9 Gün batımı  0 Işık galerisi  T Cam atölyesi  Y Yakın plan  P Çam sırtı  J Orman Gölü  N Orman Nehri  D Ege Koyu  A Açık Okyanus  M Fener"
             } else if width >= 1080. {
-                "1–7 Sahneler  8 Gökyüzü  9 Gün batımı  0 Işık galerisi  T Cam atölyesi  Y Yakın plan  P Çam sırtı  J Orman Gölü  N Orman Nehri  D Ege Koyu  M Fener"
+                "1–7 Sahneler  8 Gökyüzü  9 Gün batımı  0 Işık galerisi  T Cam atölyesi  Y Yakın plan  P Çam sırtı  J Orman Gölü  N Orman Nehri  D Ege Koyu  A Açık Okyanus  M Fener"
             } else {
-                "1–9  0 Galeri  T Atölye  Y Yakın  P Çam sırtı  J Göl  N Nehir  D Deniz  M Fener"
+                "1–9  0 Galeri  T Atölye  Y Yakın  P Çam sırtı  J Göl  N Nehir  D Deniz  A Okyanus  M Fener"
             };
             let mode = if self.engine.probe_gi() {
                 "Hibrit GI"
@@ -884,8 +886,8 @@ mod native {
                 "occlusion on"
             };
             let water = match (scene, options.no_water) {
-                ("lake" | "river" | "sea", true) => " · water off",
-                ("lake" | "river" | "sea", false) => " · water on",
+                ("lake" | "river" | "sea" | "ocean", true) => " · water off",
+                ("lake" | "river" | "sea" | "ocean", false) => " · water on",
                 _ => "",
             };
             println!(

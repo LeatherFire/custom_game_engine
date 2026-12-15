@@ -6,7 +6,7 @@ Luma bir çalışma adı. Rust ve wgpu ile yazılan motor, aynı TypeScript oyun
 
 ## Kaldığımız yerden devam
 
-[Native sahne paneli](#luma-editor), [Orman Gölü](#orman-gölü), [Orman Nehri](#orman-nehri) ve [Ege Koyu](#ege-koyu) hazır. Sıradaki konu açık okyanus için teknik seçim. Tarayıcı oyun hedefi olarak kalacak. UE5 ve M1 doğrulamalarını daha sonra ele alacağız.
+[Native sahne paneli](#luma-editor), [Orman Gölü](#orman-gölü), [Orman Nehri](#orman-nehri), [Ege Koyu](#ege-koyu) ve [Açık Okyanus](#açık-okyanus) hazır. Sıradaki öneri dört su sahnesini aynı koşullarda ölçmek. Tarayıcı oyun hedefi olarak kalacak. UE5 ve M1 doğrulamalarını daha sonra ele alacağız.
 
 [İş ağacını](roadmap/index.html) yerel klasörde tarayıcıyla açın. Her işin kabul koşuluna, ön koşullarına ve varsa kanıtlarına gidebilirsiniz. **Yeni sohbette devam** düğmesi, o anki sıraya göre bir metin hazırlar. Aynı klasörde `npm run roadmap:next` de çalışır. GitHub üzerinden [yazılı planı](ROADMAP.md) okuyabilirsiniz.
 
@@ -65,10 +65,19 @@ Derlemeden sonra **output/Luma.app** dosyasını Finder'da çift tıklayın. Pak
 | **P** | [Çam sırtı](output/ridge.png) | [ridge.ts](game/ridge.ts) |
 | **J** | [Orman Gölü](output/lake/lake.png) | [lake.ts](game/lake.ts) |
 | **N** | [Orman Nehri](output/river/river.png) | [river.ts](game/river.ts) |
-| **D** | [Ege Koyu](output/sea/sea.png) | [sea.ts](game/sea.ts) |
+| **D** | [Ege Koyu](output/ocean/sea.png) | [sea.ts](game/sea.ts) |
+| **A** | [Açık Okyanus](output/ocean/ocean.png) | [ocean.ts](game/ocean.ts) |
 | **M** | [Fener](output/lantern.png) | [Yerleşik model görünümü](src/scene.rs) |
 
 Sürükleyerek veya sağ ve sol ok tuşlarıyla kamerayı döndürün. Tekerlekle yaklaşın. Sayı tuşları sahneyi başlangıç kamerasıyla açar. **M** ile fenerden önceki sahneye dönün. **Esc** Mac penceresini kapatır.
+
+## Açık Okyanus
+
+[13 saniyelik Metal kaydı](output/ocean/ocean.mp4) · [Yüksekten](output/ocean/high.png) · [Su hizası](output/ocean/low.png) · [WebGPU](output/ocean/ocean-webgpu.png) · [Editör](output/ocean/editor.jpg) · [Ölçümler ve sınırlar](output/ocean/README.md)
+
+**A** açık okyanusa, **D** aynı uzun dalgaların kıyıya ulaştığı koya geçer. **W** rüzgârı açar ve kapatır. Kısa dalgalar yatışırken uzun dalgalar sürer. Sahne yüklenince deniz zamanı baştan başlar.
+
+Geliştirmede `npm run editor -- --scene ocean` veya `npm run web` ardından [okyanusu](http://127.0.0.1:5173/?scene=ocean) açın. [Model](assets/nature/ocean.glb) hazırdır. Bazalt kemeri yeniden üretmek için Node 25 ile `node scripts/ocean-land.mjs` çalıştırın.
 
 ## Ege Koyu
 
@@ -401,6 +410,8 @@ cargo run --release --locked --example lake_culling -- --bench
 npm run test:platform -- --scene lake
 npm run test:platform -- --scene river
 npm run test:platform -- --scene sea
+npm run test:platform -- --scene ocean
+cargo run --release --locked --example ocean_check -- .tools/ocean/shots
 cargo test --locked --all-targets
 cargo test --release --locked --lib -- --ignored --test-threads=1
 cargo run --release --locked --example wind_check

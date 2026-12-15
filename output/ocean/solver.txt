@@ -1,0 +1,11 @@
+running 3 tests
+test renderer::sea_test::sea_bed_checks_grid_layout_and_elevations ... ok
+test renderer::sea_test::sea_history_follows_the_bed_across_camera_and_resize ... Luma | Metal | Apple M3 Pro | 176×100
+ok
+test renderer::sea_test::sea_preserves_dry_rocks_and_recedes_over_wet_sand ... Koy · 810 kare · 54 örnek · en büyük su derinliği 2.212 m · kuru kaya hücresi 2267
+Kıyı · karaya doğru debi 1.155 m²/s · denize doğru -0.469 m²/s · köpük 1.000 · kırılma 1.000 · eşzamanlı sıçrama en çok 1773
+Kum hücresi · suyla kaplanan 795 · yeniden açığa çıkan 205 · yavaşça kuruyan 188
+Açık su ve kıyı sınırı · 10422 noktada en büyük yükseklik farkı 0.0521 mm
+ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 115 filtered out; finished in 1.57s
