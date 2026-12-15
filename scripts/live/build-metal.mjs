@@ -1,0 +1,96 @@
+// H01 · Ölçüm oyuncusunu derler. Normal oyuncuyu, Cargo kayıt defterini ve
+// projenin bağımlılık kilidini değiştirmez. Ölçümü kendiliğinden başlatmaz.
+import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
+import { copyFileSync, cpSync, existsSync, lstatSync, mkdirSync, readFileSync, readlinkSync, symlinkSync, writeFileSync } from 'node:fs'
+import { dirname, join, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+assert.equal(process.platform, 'darwin', 'H01 Metal ölçümü macOS gerektirir')
+const root = fileURLToPath(new URL('../../', import.meta.url))
+const out = join(root, '.tools/h01')
+const work = join(out, 'metal-build')
+const target = join(root, 'target')
+const manifest = join(work, 'Cargo.toml')
+const host = execFileSync('rustc', ['-vV'], { encoding: 'utf8' }).match(/^host: (.+)$/m)[1]
+const metadata = JSON.parse(execFileSync('cargo', [
+  'metadata', '--format-version', '1', '--offline', '--locked', '--filter-platform', host,
+], { cwd: root, encoding: 'utf8', maxBuffer: 32 * 1024 * 1024 }))
+const packages = metadata.packages.filter(p => p.name === 'wgpu-hal')
+assert.equal(packages.length, 1)
+const [hal] = packages
+assert.equal(hal.version, '26.0.6', 'Metal sunum yolunu yeni wgpu-hal sürümüyle yeniden doğrulayın')
+assert.ok(hal.source.startsWith('registry+'))
+const registry = dirname(hal.manifest_path)
+const local = join(work, 'wgpu-hal')
+const read = file => readFileSync(file, 'utf8')
+function update(file, text) {
+  const existing = lstatSync(file, { throwIfNoEntry: false })
+  if (existing) {
+    assert.ok(existing.isFile(), file)
+    if (read(file) === text) return
+  }
+  writeFileSync(file, text)
+}
+
+mkdirSync(work, { recursive: true })
+assert.ok(lstatSync(work).isDirectory())
+for (const name of ['src', 'assets', 'examples', 'tests']) {
+  const link = join(work, name)
+  const source = join(root, name)
+  if (!lstatSync(link, { throwIfNoEntry: false })) symlinkSync(source, link, 'dir')
+  assert.equal(resolve(work, readlinkSync(link)), source)
+}
+if (!existsSync(local)) cpSync(registry, local, { recursive: true })
+assert.ok(lstatSync(local).isDirectory())
+assert.equal(read(join(local, 'Cargo.toml')), read(hal.manifest_path))
+
+// wgpu-hal 26.0.6 (MIT / Apache-2.0) kendi metal ve block bağlarını kullanır.
+// Kuyruk kilidi altındaki sıra numarası, geri çağrılar farklı sırayla gelse de
+// ilgili oyuncu karesini belirler. Blok yalnız numarayı tutar, drawable'ı tutmaz.
+const source = 'src/metal/mod.rs'
+const metal = read(join(registry, source))
+const marker = '            command_buffer.set_label("(wgpu internal) Present");'
+assert.equal(metal.split(marker).length, 2)
+update(join(local, source), metal.replace(marker, marker + `
+
+            unsafe extern "C" {
+                fn luma_presented(id: usize, seconds: f64);
+            }
+            static NEXT_PRESENT: atomic::AtomicUsize = atomic::AtomicUsize::new(0);
+            let id = NEXT_PRESENT.fetch_add(1, atomic::Ordering::Relaxed);
+            let handler = block::ConcreteBlock::new(move |drawable: &metal::DrawableRef| {
+                // SAFETY: only the H01 executable links this HAL copy. Its callback
+                // accepts concurrent delivery and preserves Metal's zero timestamp.
+                unsafe { luma_presented(id, drawable.presented_time()) };
+            }).copy();
+            texture.drawable.add_presented_handler(&handler);`))
+
+// Ölçüm callback'i yalnız yürütülebilir dosyadadır. Ayrı bir cdylib üretme.
+// Cargo'ya kayıtlı sürümün yerel kopyasını kullanmasını söyle.
+const project = read(join(root, 'Cargo.toml'))
+assert.ok(project.includes('crate-type = ["cdylib", "rlib"]'))
+update(manifest, project.replace('[package]', '[package]\nautobins = false')
+  .replace('crate-type = ["cdylib", "rlib"]', 'crate-type = ["rlib"]') + `
+[[bin]]
+name = "luma-live"
+path = "src/main.rs"
+
+[patch.crates-io]
+wgpu-hal = { path = "wgpu-hal" }
+`)
+// Yerel yol bağımlılığının source ve checksum alanları yok. Diğer tüm
+// satırları koru, farklı bir çözüm gerektiren derlemeyi --locked durdursun.
+const lock = read(join(root, 'Cargo.lock'))
+const id = `name = "wgpu-hal"\nversion = "${hal.version}"`
+const checksum = 'a8d0e67224cc7305b3b4eb2cc57ca4c4c3afc665c1d1bee162ea806e19c47bdd'
+const entry = `${id}\nsource = "${hal.source}"\nchecksum = "${checksum}"`
+assert.ok(lock.includes(entry))
+update(join(work, 'Cargo.lock'), lock.replace(entry, id))
+
+execFileSync('cargo', [
+  'rustc', '--release', '--offline', '--locked', '--manifest-path', manifest,
+  '--target-dir', target, '--bin', 'luma-live', '--', '--cfg', 'luma_presented',
+], { cwd: root, stdio: 'inherit' })
+copyFileSync(join(target, 'release/luma-live'), join(out, 'luma-live'))
+console.log('H01 · Metal sunum ölçümü için .tools/h01/luma-live hazır.')

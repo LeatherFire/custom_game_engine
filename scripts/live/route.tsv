@@ -1,0 +1,12 @@
+end_ms	phase	keys	orbit_x	orbit_y
+600	idle	0	0	0
+1800	approach	1	0	0
+3200	stairs	1	0	0
+5000	terrace	1	0	0
+5550	contact	1	0	0
+6650	slide	9	0	0
+7600	turn	4	0	0
+8500	return	6	0	0
+9100	settle	0	0	0
+12500	orbit	0	-488	-16
+13200	rest	0	0	0

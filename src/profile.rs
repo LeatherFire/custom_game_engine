@@ -2,6 +2,7 @@
 //! A full readback ring loses a sample instead of stalling the render thread.
 use std::{
     collections::{BTreeMap, VecDeque},
+    fmt::Write,
     sync::{
         Arc,
         atomic::{AtomicU8, Ordering},
@@ -10,7 +11,12 @@ use std::{
 use wgpu::*;
 
 const HISTORY: usize = 180;
-const SLOTS: usize = 4;
+const HUD_SLOTS: usize = 4;
+const TRACE_SLOTS: usize = if cfg!(target_arch = "wasm32") {
+    16
+} else {
+    HUD_SLOTS
+};
 const PASSES: usize = 64;
 const CAPACITY: u32 = (PASSES * 2) as u32;
 const BYTES: u64 = CAPACITY as u64 * QUERY_SIZE as u64;
@@ -135,9 +141,75 @@ pub struct Row {
     pub active_ms: f64,
 }
 
+#[derive(Clone)]
 struct Sample {
     span_ms: f64,
     stages: Vec<(Stage, f64, f64)>,
+}
+
+// A live trace is opt-in even with the HUD enabled. Keep the frame id on
+// the query slot, not the readback callback: slots can complete out of order.
+#[derive(Default)]
+struct Trace {
+    frames: usize,
+    skipped: usize,
+    pending: [Option<usize>; TRACE_SLOTS],
+    ready: Vec<(usize, Sample)>,
+}
+
+impl Trace {
+    // Bound memory if a diagnostic stops draining. The normal HUD history
+    // has a separate rolling window and is never truncated by a trace read.
+    const LIMIT: usize = 8192;
+
+    fn begin(&mut self, slot: Option<usize>) {
+        let frame = self.frames;
+        self.frames += 1;
+        if let Some(index) = slot {
+            debug_assert!(self.pending[index].is_none());
+            self.pending[index] = Some(frame);
+        } else {
+            self.skipped += 1;
+        }
+    }
+
+    fn complete(&mut self, index: usize, sample: Option<&Sample>) {
+        // A draw submitted before the trace started belongs only to the HUD.
+        let Some(frame) = self.pending[index].take() else {
+            return;
+        };
+        if let Some(sample) = sample
+            && self.ready.len() < Self::LIMIT
+        {
+            self.ready.push((frame, sample.clone()));
+        } else {
+            self.skipped += 1;
+        }
+    }
+
+    fn invalidate_pending(&mut self) {
+        for id in &mut self.pending {
+            self.skipped += usize::from(id.take().is_some());
+        }
+    }
+
+    fn take(&mut self) -> String {
+        let pending = self.pending.iter().flatten().count();
+        let mut text = format!("{}\t{}\t{pending}", self.frames, self.skipped);
+        self.ready.sort_unstable_by_key(|(id, _)| *id);
+        for (frame, sample) in self.ready.drain(..) {
+            for (stage, estimate, window) in sample.stages {
+                write!(
+                    text,
+                    "\n{frame}\t{:.6}\t{}\t{window:.6}\t{estimate:.6}",
+                    sample.span_ms,
+                    stage.label()
+                )
+                .unwrap();
+            }
+        }
+        text
+    }
 }
 
 impl Sample {
@@ -340,28 +412,47 @@ impl Slot {
 }
 
 pub(crate) struct Profiler {
-    slots: [Slot; SLOTS],
+    slots: Vec<Slot>,
     period: f64,
     history: History,
+    trace: Option<Box<Trace>>,
     pub detail: bool,
 }
 
 impl Profiler {
     pub fn new(device: &Device, queue: &Queue, detail: bool) -> Self {
         Self {
-            slots: std::array::from_fn(|_| Slot::new(device)),
+            slots: (0..HUD_SLOTS).map(|_| Slot::new(device)).collect(),
             period: f64::from(queue.get_timestamp_period()),
             history: History::default(),
+            trace: None,
             detail,
         }
     }
 
     pub fn reset(&mut self) {
         self.history = History::default();
+        if let Some(trace) = &mut self.trace {
+            // Asset arrivals and camera resets must not renumber later frames.
+            trace.invalidate_pending();
+        }
         for slot in &mut self.slots {
             // Results from the old scene may still arrive on the event loop.
             slot.stale = true;
         }
+    }
+
+    pub fn start_trace(&mut self, device: &Device) {
+        // WebGPU callbacks may take several event-loop turns. Only a live
+        // diagnostic needs the extra slots. Keep pending HUD draws intact.
+        self.slots.resize_with(TRACE_SLOTS, || Slot::new(device));
+        self.trace = Some(Box::default());
+    }
+
+    pub fn take_trace(&mut self, device: &Device, queue: &Queue) -> Option<String> {
+        self.trace.as_ref()?;
+        self.collect(device, queue);
+        Some(self.trace.as_mut()?.take())
     }
 
     pub fn collect(&mut self, device: &Device, queue: &Queue) {
@@ -372,7 +463,7 @@ impl Profiler {
         // timestamp, even in another submission. Wait for the completion
         // signal, never the CPU, then batch all available readbacks.
         let mut copies = None;
-        let mut copying = [false; SLOTS];
+        let mut copying = [false; TRACE_SLOTS];
         for (index, slot) in self.slots.iter_mut().enumerate() {
             let sample = match slot.state.load(Ordering::Acquire) {
                 DRAWN if !slot.stale && !slot.overflow => {
@@ -396,6 +487,9 @@ impl Profiler {
                 _ => continue,
             };
             if !slot.stale {
+                if let Some(trace) = &mut self.trace {
+                    trace.complete(index, sample.as_ref());
+                }
                 self.history.add(sample);
             }
             slot.state.store(IDLE, Ordering::Release);
@@ -416,14 +510,18 @@ impl Profiler {
 
     fn acquire(&mut self, device: &Device, queue: &Queue) -> Option<&mut Slot> {
         self.collect(device, queue);
-        let Some(slot) = self
+        let available = self
             .slots
-            .iter_mut()
-            .find(|s| s.state.load(Ordering::Acquire) == IDLE)
-        else {
+            .iter()
+            .position(|s| s.state.load(Ordering::Acquire) == IDLE);
+        if let Some(trace) = &mut self.trace {
+            trace.begin(available);
+        }
+        let Some(index) = available else {
             self.history.skipped += 1;
             return None;
         };
+        let slot = &mut self.slots[index];
         slot.stages.clear();
         slot.stale = false;
         slot.overflow = false;
@@ -487,9 +585,11 @@ impl<'a> Timings<'a> {
     }
 
     pub fn after_submit(self, queue: &Queue) {
-        if let Some(slot) = self.slot
-            && !slot.stages.is_empty()
-        {
+        if let Some(slot) = self.slot {
+            if slot.stages.is_empty() {
+                slot.state.store(FAILED, Ordering::Release);
+                return;
+            }
             let state = Arc::clone(&slot.state);
             state.store(DRAWING, Ordering::Release);
             queue.on_submitted_work_done(move || state.store(DRAWN, Ordering::Release));
@@ -578,6 +678,65 @@ mod tests {
         assert!(sample(&[(Geometry, 1, u64::MAX)]).is_none());
         assert!(Sample::decode(&[Geometry], &[0; 12], 1.).is_none());
         assert!(Sample::decode(&[Geometry], &[0; 16], f64::NAN).is_none());
+    }
+
+    #[test]
+    fn trace_matches_draw_ids_despite_missing_slots_and_out_of_order_readback() {
+        let mut trace = Trace::default();
+        let frame = sample(&[(Geometry, 10, 14), (Lighting, 12, 17)]);
+        trace.complete(3, frame.as_ref()); // in flight before start
+        trace.begin(Some(0));
+        trace.begin(None);
+        trace.begin(Some(1));
+        trace.complete(1, frame.as_ref());
+        assert_eq!(
+            trace.take(),
+            "3\t1\t1\n2\t7.000000\tGeometri (G-buffer)\t4.000000\t4.000000\n2\t7.000000\tAydınlatma\t5.000000\t3.000000"
+        );
+        assert_eq!(trace.take(), "3\t1\t1");
+        trace.begin(Some(1));
+        trace.complete(1, None); // failed map
+        trace.complete(0, frame.as_ref());
+        assert!(trace.take().starts_with("4\t2\t0\n0\t7.000000\t"));
+        assert_eq!(trace.take(), "4\t2\t0");
+    }
+
+    #[test]
+    fn trace_reset_discards_only_in_flight_draws_and_keeps_the_timeline() {
+        let mut trace = Trace::default();
+        let frame = sample(&[(Geometry, 1, 4)]);
+        trace.begin(Some(1));
+        trace.begin(Some(2));
+        trace.complete(1, frame.as_ref());
+        trace.invalidate_pending();
+        trace.invalidate_pending();
+        trace.complete(2, frame.as_ref());
+        trace.begin(Some(0));
+        trace.complete(0, frame.as_ref());
+        let text = trace.take();
+        let ids: Vec<_> = text
+            .lines()
+            .skip(1)
+            .map(|line| line.split_once('\t').unwrap().0)
+            .collect();
+        assert_eq!(ids, ["0", "2"]);
+        assert_eq!(trace.take(), "3\t1\t0");
+    }
+
+    #[test]
+    fn trace_outlives_the_hud_window_but_does_not_grow_without_bound() {
+        let mut trace = Trace::default();
+        let frame = sample(&[(Geometry, 1, 4)]);
+        for _ in 0..=Trace::LIMIT {
+            trace.begin(Some(0));
+            trace.complete(0, frame.as_ref());
+        }
+        let text = trace.take();
+        assert_eq!(text.lines().count(), Trace::LIMIT + 1);
+        assert_eq!(trace.take(), format!("{}\t1\t0", Trace::LIMIT + 1));
+        trace.begin(Some(0));
+        trace.complete(0, frame.as_ref());
+        assert_eq!(trace.take().lines().count(), 2);
     }
 
     #[test]

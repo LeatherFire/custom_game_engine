@@ -1,0 +1,11 @@
+name	submittedAll	submittedRoute	feedbackRoute	skippedGpuAll	missingMetal	zeroMetalRoute	partialChrome	warmMs	dx	rssSamples
+metal-1	570	508	508		0	0		2009.22946	-487.99993	81
+metal-2	586	522	522		0	0		2021.29446	-488	79
+metal-3	584	520	518		0	1		2004.59892	-488.00001	78
+metal-gpu	590	525	524	0	0	0		2015.47946	-487.99998	79
+metal-detail	577	511	510	0	0	0		2014.57871	-488.00004	79
+web-1	564	493	493				0	2009.4	-488	87
+web-2	538	460	460				0	2015.3	-488.00006	83
+web-3	567	498	498				0	2007.3	-488.00003	86
+web-gpu	575	501	500	3			0	2017.5	-487.99998	83
+web-detail	551	482	481	3			0	2014.3	-488.00002	85

@@ -241,6 +241,29 @@ impl Engine {
         self.renderer.profiler.as_ref()?.report()
     }
 
+    /// Start a fresh diagnostic after enabling GPU profiling. Frame zero is
+    /// the next render, irrespective of earlier loading or warmup frames.
+    pub fn start_gpu_trace(&mut self) -> bool {
+        let Some(profiler) = self.renderer.profiler.as_mut() else {
+            return false;
+        };
+        profiler.start_trace(&self.device);
+        true
+    }
+
+    /// Poll once without waiting or drawing. TSV header values are cumulative
+    /// attempted frames, skipped frames and current pending count. Subsequent
+    /// lines contain frame, span_ms, stage, window_ms, estimate_ms. Join by
+    /// frame id across reads. Each completed stage is emitted only once.
+    /// Drain at least every 8192 frames, then poll until pending is zero
+    /// before turning off profiling. Returns None outside an active trace.
+    pub fn take_gpu_trace(&mut self) -> Option<String> {
+        self.renderer
+            .profiler
+            .as_mut()?
+            .take_trace(&self.device, &self.queue)
+    }
+
     /// Drain outstanding draws, then their query copies. Only for offscreen
     /// tests and benchmarks. Interactive rendering polls without waiting.
     #[cfg(not(target_arch = "wasm32"))]

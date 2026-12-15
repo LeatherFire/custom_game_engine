@@ -4,6 +4,8 @@
 mod editor;
 #[cfg(target_os = "macos")]
 mod input;
+#[cfg(all(luma_presented, target_os = "macos"))]
+mod live;
 #[cfg(not(target_os = "macos"))]
 fn main() {
     eprintln!("The native host requires macOS. Use npm run web for WebGPU.");
@@ -88,6 +90,8 @@ mod native {
 
     #[derive(Default)]
     struct Options {
+        #[cfg(luma_presented)]
+        boot: f64,
         ssgi: bool,
         ssr: bool,
         static_sky: bool,
@@ -148,6 +152,8 @@ mod native {
     }
 
     pub fn run() -> Result<()> {
+        #[cfg(luma_presented)]
+        let boot = crate::live::now();
         let mut options = Options::default();
         let mut args = std::env::args_os().skip(1);
         while let Some(arg) = args.next() {
@@ -255,6 +261,10 @@ mod native {
         }
         if options.capture.is_some() || options.bench || options.bench_load {
             return headless(options);
+        }
+        #[cfg(luma_presented)]
+        {
+            options.boot = boot;
         }
         let mut app = App {
             options,
@@ -442,6 +452,14 @@ mod native {
                         self.error = Some(error);
                         events.exit();
                     } else {
+                        #[cfg(luma_presented)]
+                        if live.trace.done {
+                            if let Err(e) = live.trace.finish(&mut live.engine) {
+                                self.error = Some(e);
+                            }
+                            events.exit();
+                            return;
+                        }
                         live.window.request_redraw();
                     }
                 }
@@ -451,6 +469,8 @@ mod native {
     }
 
     struct Live {
+        #[cfg(luma_presented)]
+        trace: crate::live::Run,
         #[cfg(feature = "editor")]
         editor: Editor,
         window: Arc<Window>,
@@ -485,6 +505,8 @@ mod native {
                 .with_theme(Some(winit::window::Theme::Dark))
                 .with_inner_size(winit::dpi::LogicalSize::new(1216., 580.))
                 .with_min_inner_size(winit::dpi::LogicalSize::new(640., 380.));
+            #[cfg(luma_presented)]
+            let attrs = attrs.with_inner_size(PhysicalSize::new(1920, 1080));
             let window = Arc::new(events.create_window(attrs)?);
             let instance = instance();
             let surface = instance.create_surface(window.clone())?;
@@ -506,9 +528,15 @@ mod native {
             if options.profile {
                 options.start_profile(&mut engine);
             }
+            #[cfg(luma_presented)]
+            if options.profile && !engine.start_gpu_trace() {
+                return Err("GPU timestamp queries unavailable".into());
+            }
             let start = Instant::now();
             window.request_redraw();
             let live = Self {
+                #[cfg(luma_presented)]
+                trace: crate::live::Run::new(options.boot, options.profile)?,
                 #[cfg(feature = "editor")]
                 editor: Editor::new(&window, &engine, options.scene)?,
                 window,
@@ -716,6 +744,8 @@ mod native {
         }
 
         fn draw(&mut self) -> Result<()> {
+            #[cfg(luma_presented)]
+            let begin = crate::live::now();
             let frame = match self.surface.get_current_texture() {
                 Ok(frame) => frame,
                 Err(wgpu::SurfaceError::Outdated | wgpu::SurfaceError::Lost) => {
@@ -725,6 +755,8 @@ mod native {
                 Err(wgpu::SurfaceError::Timeout) => return Ok(()),
                 Err(e) => return Err(e.into()),
             };
+            #[cfg(luma_presented)]
+            let acquired = crate::live::now();
             let now = Instant::now();
             let elapsed = now - self.previous;
             let dt = elapsed.as_secs_f32().min(0.1);
@@ -736,6 +768,21 @@ mod native {
             #[cfg(not(feature = "editor"))]
             let width = size.width;
             let (input, mut extra) = self.input.take(dt, PhysicalSize::new(width, size.height));
+            #[cfg(luma_presented)]
+            let input = {
+                if input != [0.; 4] || extra[0] != 0. || extra[3] != 0. {
+                    return Err("External input during the controlled route".into());
+                }
+                if (width, size.height) != (1920, 1080)
+                    || SCENES[self.script.slot() as usize] != "walk"
+                    || self.engine.showing_model()
+                {
+                    return Err("H01 requires 1920x1080 walk".into());
+                }
+                let (camera, movement) = self.trace.sample(acquired);
+                extra = movement;
+                camera
+            };
             let mut camera = input;
             let mut game = input;
             // A foreground lantern takes all viewer input. Otherwise arrows
@@ -774,6 +821,8 @@ mod native {
                     Vec::new()
                 }
             };
+            #[cfg(luma_presented)]
+            let scripted = crate::live::now();
             let view = frame.texture.create_view(&Default::default());
             self.engine.render(&view, &packet, camera, dt)?;
             self.scene_presented = self.script_error.is_none() && !self.engine.showing_model();
@@ -786,8 +835,17 @@ mod native {
             let action = self
                 .editor
                 .draw(&self.window, &self.engine, &view, elapsed)?;
+            #[cfg(luma_presented)]
+            let rendered = crate::live::now();
             self.window.pre_present_notify();
             frame.present();
+            #[cfg(luma_presented)]
+            self.trace.record(
+                [begin, acquired, scripted, rendered, crate::live::now()],
+                dt,
+                extra[0],
+                input[0],
+            )?;
             #[cfg(feature = "editor")]
             if let Some(action) = action {
                 self.action(action);

@@ -1,0 +1,499 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:,">
+<title>Çam Geçidi · Canlı oynanış · Luma</title>
+<style>
+:root {
+  --ink:#f1f6f6; --muted:#b2c3c8; --rule:#2d424b; --bg:#101a20; --surface:#192932;
+  --metal:#7ce2cd; --web:#9cbfff; --amber:#ffc17a; --accent:var(--metal);
+  font:15px/1.48 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;
+  font-variant-numeric:tabular-nums; background:var(--bg); color:var(--ink)
+}
+* { box-sizing:border-box }
+[hidden] { display:none!important }
+body,h1,h2,h3,p,figure { margin:0 }
+main { width:min(1240px,100% - 72px); margin:auto; padding:0 0 40px }
+header,.brand,.device,.controls,.group,.heading,.legend,.inspect,.arrows,footer {
+  display:flex; align-items:center; gap:12px
+}
+header,.heading,.inspect,footer { justify-content:space-between }
+header { padding:17px 0; font-size:14px }
+a { color:inherit; text-decoration:none }
+a:hover { color:var(--metal) }
+.brand { color:var(--ink); font-size:21px; font-weight:700; letter-spacing:-.04em; gap:8px }
+.brand svg { color:var(--metal) }
+.device,.legend,small,p,footer { color:var(--muted); font-size:13px }
+.device { flex-wrap:wrap }
+.heading { flex-wrap:wrap }
+.device span + span { padding-left:14px; border-left:1px solid var(--rule) }
+h1 { font-size:clamp(38px,4.4vw,58px); font-weight:620; letter-spacing:-.055em; line-height:1.12 }
+h2 { font-size:21px; font-weight:600; letter-spacing:-.03em; line-height:1.3 }
+h3 { font-size:16px; font-weight:600 }
+.hero {
+  position:relative; isolation:isolate; overflow:hidden; border-radius:14px;
+  padding:clamp(22px,2.5vw,35px); background:#162831
+}
+.hero img { position:absolute; z-index:-2; right:0; top:0; width:57%; height:100%; object-fit:cover; object-position:center 54% }
+.hero::before { content:""; position:absolute; z-index:-1; inset:0; background:linear-gradient(100deg,#162831 44%,#162831e8 50%,transparent 69%) }
+.hero p { max-width:53%; color:#d3e3e6; font-size:16px; margin:10px 0 21px }
+.hero strong { color:var(--amber); font-weight:650 }
+.controls { flex-wrap:wrap; gap:16px }
+.group { padding:4px; background:#0a171eeb; border-radius:9px; gap:2px }
+button { font:inherit; font-weight:540; color:var(--muted); font-size:14px; border:0; background:transparent; cursor:pointer; padding:8px 14px; border-radius:6px }
+button:hover { color:var(--ink); background:#324852 }
+button[aria-pressed=true] { background:#334a56; color:var(--ink) }
+#platforms button[aria-pressed=true] { background:var(--accent); color:#0b2128; font-weight:660 }
+button:disabled { opacity:.35; cursor:default }
+:focus-visible { outline:2px solid var(--accent); outline-offset:4px }
+#timeline { padding:27px 0 25px }
+.legend { gap:18px; flex-wrap:wrap }
+.legend span { display:inline-flex; align-items:center; gap:7px }
+.legend span::before { content:""; width:18px; border-top:2px dashed #c4d6dc }
+.legend .slow::before { width:8px; height:8px; border:0; border-radius:50%; background:var(--amber) }
+#peak { color:var(--amber); display:flex; align-items:center; gap:8px; padding:8px 12px; border:1px solid #765d43; background:#fcb14e0a }
+#peak:hover { background:#fcb14e24 }
+#plot { position:relative; margin:15px 0 0; cursor:crosshair; touch-action:pan-y; user-select:none }
+#graph { display:block; width:100%; height:248px; overflow:visible }
+#graph text { fill:var(--muted); font:12px -apple-system,BlinkMacSystemFont,system-ui,sans-serif }
+#graph .phase { font-size:11px }
+#guide { stroke:var(--accent); stroke-width:1; opacity:.9 }
+#marker { fill:var(--bg); stroke-width:3; stroke:var(--accent) }
+#tooltip {
+  position:absolute; z-index:2; pointer-events:none; background:#09161cf5; color:var(--ink);
+  border-radius:8px; padding:9px 13px; border:1px solid #455e68; font-size:13px;
+  box-shadow:0 4px 15px #0004; max-width:65%; overflow-wrap:anywhere
+}
+#tooltip strong { display:block; color:var(--accent); font-size:17px }
+.inspect { background:var(--surface); padding:14px 18px; gap:14px; border-radius:9px; margin-top:8px }
+.arrows { gap:5px }
+.arrows button { background:#243943; padding:7px; color:var(--ink); display:grid; place-items:center }
+.arrows button:hover { background:#3c5360 }
+#reading { flex:1; display:flex; align-items:baseline; gap:8px 18px; flex-wrap:wrap }
+#reading b { font-size:18px; font-weight:620; color:var(--accent) }
+#reading span { color:var(--muted); font-size:14px }
+#reading strong { font-weight:600 }
+#position { text-align:right; white-space:nowrap }
+#source { margin:11px 0 0; line-height:1.6 }
+.columns { border-top:1px solid var(--rule); padding:27px 0; display:grid; grid-template-columns:1fr 1.12fr; gap:5% }
+.columns section { min-width:0 }
+.columns h2 { margin-bottom:6px }
+.columns p { line-height:1.55 }
+table { width:100%; text-align:right; border-collapse:collapse; font-size:14px; margin:15px 0 }
+th,td { border-bottom:1px solid var(--rule); padding:9px 0 9px 8px }
+th { font-weight:500 }
+th:first-child { text-align:left; padding-left:0 }
+thead th { color:var(--muted); font-size:12px }
+td { white-space:nowrap }
+#metrics td:first-of-type,#current { color:var(--accent); font-weight:600 }
+#gpu th:first-child { width:34%; overflow-wrap:anywhere }
+#control { margin-top:28px; padding:20px; border:1px solid var(--rule); border-radius:12px; background:#15262e }
+#control h2 { font-size:19px }
+#control p { font-size:14px; line-height:1.5 }
+#control td:last-child { color:var(--accent); font-weight:600 }
+#gpu td:nth-child(3) { color:var(--accent); font-weight:600 }
+.bar { width:19% }
+.bar i { height:7px; background:#2c414c; display:block; overflow:hidden; border-radius:2px }
+.bar b { display:block; height:100%; background:var(--accent) }
+details { border-top:1px solid var(--rule); padding:19px 0; font-size:14px }
+summary { cursor:pointer; width:fit-content; font-weight:600 }
+details p { max-width:90ch; margin-top:10px; font-size:14px }
+footer { flex-wrap:wrap; border-top:1px solid var(--rule); padding-top:16px }
+footer a { color:var(--metal) }
+#error { padding:28px 0; color:var(--amber) }
+@media (max-width:1050px) {
+  .columns { grid-template-columns:1fr; gap:30px }
+  .bar { width:25% }
+  .hero img { width:53% }
+  .hero::before { background:linear-gradient(99deg,#162831 51%,#162831a6 59%,transparent 71%) }
+  .hero p { max-width:60% }
+  main { width:calc(100% - 44px) }
+}
+@media (max-width:760px) {
+  main { width:calc(100% - 28px) }
+  header { padding:13px 0; font-size:13px }
+  .device { font-size:12px; gap:7px }
+  .device span + span { padding-left:8px }
+  header .device:first-child span { display:none }
+  .hero { padding:18px }
+  .hero img { width:100%; height:155px; object-position:center 51% }
+  .hero::before { background:linear-gradient(0deg,#162831 calc(100% - 155px),#162831bb calc(100% - 126px),transparent calc(100% - 60px)) }
+  h1 { margin-top:99px; font-size:34px }
+  h2 { font-size:19px }
+  .hero p { font-size:14px; max-width:none; margin:8px 0 15px }
+  .controls { gap:8px 12px }
+  button { font-size:13px; padding:8px 12px }
+  .legend { width:100%; font-size:12px; gap:10px 16px }
+  #peak { margin-left:auto }
+  #timeline { padding:22px 0 }
+  #graph { height:224px }
+  .inspect { flex-wrap:wrap; padding:13px; gap:10px }
+  #reading { flex:1 0 100%; order:-1; gap:5px 12px }
+  #reading span { font-size:13px }
+  table { font-size:13px }
+  .bar { width:14% }
+}
+@media (max-width:480px) {
+  main { width:calc(100% - 24px) }
+  .hero { padding-inline:14px }
+  .controls .group { flex:1 }
+  .controls button { flex:auto; white-space:nowrap }
+  #peak { width:100%; justify-content:center; margin-top:3px }
+  th,td { padding:8px 0 8px 5px }
+  table { font-size:12px }
+  thead th { font-size:11px }
+  #gpu th:first-child { width:34% }
+  #gpu .bar { display:none }
+}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div class="device">
+      <a class="brand" href="../../roadmap/index.html" aria-label="Luma yol haritası">
+        <svg viewBox="0 0 32 32" width="29" height="29" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M16 2 29 9.5V23L16 30 3 23V9.5ZM3 9.5 16 17l13-7.5M16 17v13"/><path d="M9 13v6l7 4 7-4v-6"/></svg>Luma
+      </a>
+      <span>H01 · Canlı oynanış</span>
+    </div>
+    <div class="device"><span id="device"></span><span>1920 × 1080</span></div>
+  </header>
+  <div class="hero">
+    <img src="../character/metal.png" alt="Çam Geçidi’nde merdivenleri çıkan gezgin. Metal sahnesinden örnek görüntü.">
+    <h1>Çam Geçidi</h1>
+    <p id="insight" aria-live="polite"></p>
+    <div class="controls">
+      <div id="platforms" class="group" role="group" aria-label="Platform"></div>
+      <div id="rounds" class="group" role="group" aria-label="Ölçüm turu"></div>
+    </div>
+  </div>
+  <p id="error" role="status" hidden>Ölçüm verisi bulunamadı. Raporla birlikte gelen data.js dosyasını aynı klasöre koyun.</p>
+  <noscript>Grafiği incelemek için JavaScript’i etkinleştirin.</noscript>
+  <div id="report" hidden>
+    <section id="timeline" aria-labelledby="chart-title">
+      <div class="heading">
+        <h2 id="chart-title">Kareler arası süre <small>(ms)</small></h2>
+        <div class="legend">
+          <span>60 FPS hedefi · 16,67 ms</span>
+          <span class="slow">50 ms üstü</span>
+          <button id="peak">
+            <svg width="19" height="16" viewBox="0 0 20 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M0 10h5l3-8 4 12 3-7 2 3h3"/></svg>
+            En yavaş kareye git
+          </button>
+        </div>
+      </div>
+      <div id="plot" tabindex="0" role="slider" aria-label="Sunum aralığı seç" aria-describedby="source">
+        <svg id="graph" aria-hidden="true"></svg>
+        <div id="tooltip" hidden></div>
+      </div>
+      <div class="inspect">
+        <div class="arrows">
+          <button id="prev" aria-label="Önceki kare"><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m11 4-5 5 5 5"/></svg></button>
+          <button id="next" aria-label="Sonraki kare"><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m7 4 5 5-5 5"/></svg></button>
+        </div>
+        <div id="reading"></div>
+        <small id="position"></small>
+      </div>
+      <p id="source"></p>
+    </section>
+    <div class="columns">
+      <section>
+        <h2>Tur karşılaştırması</h2>
+        <p id="average"></p>
+        <table id="metrics" aria-label="Seçili tur ve platform ortalamaları">
+          <thead><tr><th scope="col">Ölçüm</th><th scope="col" id="current"></th><th scope="col">Metal</th><th scope="col">WebGPU</th></tr></thead>
+          <tbody></tbody>
+        </table>
+        <p>İlk sahne süresi, Metal’de uygulamanın açılmaya başladığı andan, Chrome’da ise gezinmenin başladığı andan sahnenin tam içerikle ilk gönderimine kadar geçer.</p>
+        <section id="control" hidden>
+          <h2>Yerel yansımanın etkisi</h2>
+          <p id="control-info"></p>
+          <table id="pairs" aria-label="Yerel yansımayla ve yalnız ekran yansımasıyla ortalama sunum aralığı">
+            <thead><tr><th scope="col">Çift</th><th scope="col">Tam kalite</th><th scope="col">Yalnız SSR</th><th scope="col">Fark</th></tr></thead>
+            <tbody></tbody>
+          </table>
+          <p>İkinci ölçüm türünde yalnız ekran yansıması (SSR) kalır. Kadraj dışındaki ayrıntılar değişebilir. Bu farkı görüntü korunarak elde edilmiş bir hızlanma saymıyoruz.</p>
+        </section>
+      </section>
+      <section>
+        <h2 id="gpu-title">GPU aşamaları</h2>
+        <p id="gpu-info"></p>
+        <table id="gpu" aria-label="GPU aşamalarının süreleri">
+          <thead><tr><th scope="col">Aşama</th><th class="bar" aria-label="Göreli tahmini süre"></th><th scope="col">Tahmin<br>ort. ms</th><th scope="col">Ham<br>ort. ms</th><th scope="col">Ham<br>p95 ms</th></tr></thead>
+          <tbody></tbody>
+        </table>
+        <p>Aşamalar, önceki işlemleri bekleme süresi çıkarılarak hesaplanan ortalama süre tahminine göre sıralandı. Ham ölçüm aralıkları örtüşebilir, bu yüzden süreleri toplamayın.</p>
+        <p>GPU verileri ayrı bir profil koşusundan gelir. Bu ölçümler tek bir takılmanın nedenini veya olası hız kazancını göstermez.</p>
+      </section>
+    </div>
+    <details>
+      <summary>Ölçümleri nasıl okumalı?</summary>
+      <p>Her nokta iki ardışık sunum arasındaki sürenin bittiği anı gösterir. Evre de o ana göre seçilir. Noktaya dokunun veya grafiğe odaklanıp sağ ve sol oklarla kareler arasında ilerleyin. Home ve End ilk ve son noktaya gider.</p>
+      <p>p50, aralıkların yarısının geçmediği süredir. p95 ve p99 aynı eşiği %95 ve %99 için verir. Daha kısa süre, daha hızlı sunum demektir.</p>
+      <p>60 Hz açığını tahmin etmek için sunum aralıklarının toplam süresini 16,667 ms’ye bölüp en yakın tam sayıya yuvarlıyoruz. Bundan ölçülen aralık sayısını çıkarıyoruz. Sonuç negatifse sıfır gösteriyoruz. Bu tahmin fiziksel ekranda düşen kare sayısını vermez.</p>
+      <p>50 ms üstü satırı, süresi 50 ms’yi kesin olarak aşan aralıkları sayar. Tam 50 ms süren aralıklar bu sayıya girmez.</p>
+      <p>Tepe RSS, süreç ağacının örneklenen toplam yerleşik bellek değerlerinin en yükseğidir. Chrome için yalıtılmış tarayıcı süreci ve alt süreçleri birlikte sayılır. Ortak sayfalar birden fazla kez sayılabilir. GPU belleği ayrı ölçülmedi.</p>
+    </details>
+  </div>
+  <footer><span>H01 · Çam Geçidi</span><a href="../../roadmap/index.html">Luma yol haritası</a></footer>
+</main>
+<script src="data.js"></script>
+<script>
+'use strict'
+const $ = id => document.getElementById(id)
+const data = globalThis.liveData ?? {}
+const names = ['Metal','WebGPU']
+const runs = (data.runs ?? []).filter(r => names.includes(r?.platform) && Number.isFinite(r.round))
+const phases = (data.phases ?? []).filter(p => Number.isFinite(p?.start) && p.end > p.start)
+const goal = 1000 / 60
+const formatters = [0,1,2,3].map(n => new Intl.NumberFormat('tr-TR', {
+  minimumFractionDigits:n, maximumFractionDigits:n,
+}))
+const fmt = (x, n = 1) => Number.isFinite(x) ? formatters[n].format(x) : '—'
+const phase = t => phases.find(p => p.start <= t && t < p.end)?.name ??
+  phases.find(p => t === p.end)?.name ?? 'Rota'
+const mean = (arr, key) => {
+  const values = arr.map(x => x[key]).filter(Number.isFinite)
+  return values.length ? values.reduce((a,b) => a+b) / values.length : null
+}
+function el(tag, text) {
+  const node = document.createElement(tag)
+  node.textContent = text
+  return node
+}
+function choice(id, label, value, select) {
+  const button = el('button',label)
+  button.dataset.value = value
+  button.onclick = select
+  $(id).append(button)
+}
+const byPlatform = name => runs.filter(r => r.platform === name).sort((a,b) => a.round-b.round)
+let run, points = [], chosen = 0, peak = 0, axis
+function show(platform, round) {
+  const tours = byPlatform(platform)
+  const next = tours.find(r => r.round === round) ?? tours[0]
+  if (!next) return
+  if (run?.platform !== platform) {
+    $('rounds').replaceChildren()
+    for (const {round} of tours) choice('rounds',round+'. tur',round,() => show(platform,round))
+  }
+  run = next
+  for (const button of $('platforms').children) button.setAttribute('aria-pressed',button.dataset.value === platform)
+  for (const button of $('rounds').children) button.setAttribute('aria-pressed',Number(button.dataset.value) === run.round)
+  document.documentElement.style.setProperty('--accent',platform === 'Metal' ? 'var(--metal)' : 'var(--web)')
+  points = (run.points ?? []).filter(p => Number.isFinite(p?.[0]) && Number.isFinite(p[1]) && p[1] > 0)
+    .sort((a,b) => a[0]-b[0])
+  peak = points.reduce((i,p,k) => p[1] > points[i][1] ? k : i, 0)
+  chosen = peak
+  const summary = $('insight')
+  summary.replaceChildren()
+  if (points.length) {
+    const [t, ms] = points[peak]
+    summary.append(el('strong',fmt(run.fps,1)+' FPS'), ' · Ortalama '+fmt(run.mean,2)+' ms. En uzun aralık “'+phase(t)+'” evresinde, '+fmt(t/1000,2)+' sn noktasında ',
+      el('strong',fmt(ms,2)+' ms'), ' sürdü.')
+  } else summary.textContent = 'Bu tur için sunum aralıkları doğrulanamadı.'
+  $('source').textContent = platform === 'Metal'
+    ? 'Metal sunum zamanları kullanıldı. Yatay eksen rota başlangıcından itibaren geçen süreyi gösterir.'
+    : 'Chrome’un sunum geri bildirimi kullanıldı. Fiziksel ekran taraması doğrulanmadı.'
+  $('plot').hidden = !points.length
+  $('reading').parentElement.hidden = !points.length
+  $('peak').disabled = !points.length
+  draw()
+  table()
+  profile()
+}
+function table() {
+  const series = names.map(byPlatform)
+  const n = series.map(s => s.length)
+  $('current').textContent = run.platform + ' ' + run.round
+  $('average').textContent = n[0] === n[1]
+    ? 'Son iki sütun her platformun '+n[0]+' tur ortalamasını gösterir.'
+    : 'Platform ortalamalarında Metal için '+n[0]+', WebGPU için '+n[1]+' tur var.'
+  const body = $('metrics').tBodies[0]
+  body.replaceChildren()
+  for (const [label,key,digits] of [
+    ['Hız · FPS','fps',1],['Ortalama · ms','mean',2],['p50 · ms','p50',2],['p95 · ms','p95',2],['p99 · ms','p99',2],
+    ['50 ms üstü','slow',0],['60 Hz açığı (tahmin)','missed',0],
+    ['İlk sahne · ms','first',0],['Tepe RSS · MiB','rss',0],
+  ]) {
+    const row = body.insertRow()
+    row.append(el('th',label),el('td',fmt(run[key],digits)))
+    for (const s of series) row.append(el('td',fmt(mean(s,key),digits || 1)))
+  }
+}
+function profile() {
+  const extra = (data.diagnostic ?? []).filter(d => d.platform===run.platform)
+  const pairs = $('pairs').tBodies[0]
+  pairs.replaceChildren()
+  for (const full of extra.filter(d=>d.local)) {
+    const other = extra.find(d=>!d.local && d.pair===full.pair)
+    if (!other) continue
+    const row = pairs.insertRow()
+    row.append(el('th',String(full.pair)),el('td',fmt(full.ms,2)),el('td',fmt(other.ms,2)),
+      el('td',fmt(full.ms-other.ms,2)))
+  }
+  $('control').hidden = !pairs.rows.length
+  $('control-info').textContent = run.platform+' için ayrı deneylerde kare başına ortalama süre (ms). Her çiftte aynı giriş planı kullanıldı.'
+
+  const gpu = (data.gpu ?? []).find(g => g?.platform === run.platform)
+  const estimate = s => Number.isFinite(s.estimate) ? s.estimate : -Infinity
+  const stages = (gpu?.stages ?? []).filter(s => Number.isFinite(s?.ms) && s.ms >= 0)
+    .sort((a,b) => estimate(b) - estimate(a) || b.ms - a.ms)
+  $('gpu-title').textContent = 'GPU aşamaları · '+run.platform
+  $('gpu-info').textContent = stages.length
+    ? fmt(gpu.frames,0)+' karede ortalama GPU süresi '+fmt(gpu.span,2)+' ms.'
+    : 'Bu platform için GPU aşama ölçümü yok.'
+  $('gpu').hidden = !stages.length
+  const body = $('gpu').tBodies[0]
+  body.replaceChildren()
+  for (const stage of stages) {
+    const row = body.insertRow()
+    const bar = el('td',''), track = el('i',''), fill = el('b','')
+    bar.className = 'bar'
+    fill.style.width = 100 * Math.max(0,estimate(stage)) / (Math.max(0,estimate(stages[0])) || 1) + '%'
+    track.append(fill)
+    bar.append(track)
+    row.append(el('th',stage.name ?? 'Aşama'),bar,el('td',fmt(stage.estimate,2)),
+      el('td',fmt(stage.ms,2)),el('td',fmt(stage.p95,2)))
+  }
+}
+
+const svg = $('graph')
+function shape(tag, attrs, label) {
+  const node = document.createElementNS(svg.namespaceURI,tag)
+  for (const key in attrs) node.setAttribute(key,attrs[key])
+  if (label) node.textContent = label
+  svg.append(node)
+  return node
+}
+function draw() {
+  if (!points.length) return
+  const w = svg.clientWidth, h = svg.clientHeight
+  if (!w || !h) return
+  const left = 43, right = w - 18, top = 15, base = h - 58
+  const end = Math.max(points.at(-1)[0],...phases.map(p => p.end),1)
+  const unit = points[peak][1] > 110 ? 50 : points[peak][1] > 55 ? 20 : 10
+  const max = Math.max(40,Math.ceil(points[peak][1] * 1.08 / unit) * unit)
+  const x = t => left + t / end * (right-left)
+  const y = ms => base - ms / max * (base-top)
+  axis = {x,y,left,right,end,base,w}
+  svg.replaceChildren()
+  svg.setAttribute('viewBox','0 0 '+w+' '+h)
+  const stride = unit * Math.ceil(max / unit / 5)
+  const line = (height,attrs) => shape('line',{x1:left,x2:right,y1:height,y2:height,...attrs})
+  for (let ms = 0; ms <= max; ms += stride) {
+    line(y(ms),{stroke:'var(--rule)'})
+    shape('text',{x:left-9,y:y(ms)+4,'text-anchor':'end'},fmt(ms,0))
+  }
+  for (const p of phases) {
+    const at = x(p.start), width = x(p.end) - at
+    if (p.start > 0) shape('line',{x1:at,x2:at,y1:top,y2:base,stroke:'var(--rule)','stroke-dasharray':'2 5'})
+    shape('rect',{x:at+1,y:base+6,width:Math.max(0,width-2),height:22,rx:3,fill:'#223641'})
+    if (width > 10 + 6.1 * (p.name?.length ?? 0)) {
+      shape('text',{x:at+width/2,y:base+21,'text-anchor':'middle',class:'phase'},p.name)
+    }
+  }
+  shape('rect',{id:'region',y:top,height:base+28-top,fill:'var(--accent)',opacity:.105})
+  const step = end / (right-left) > 23 ? 4000 : 2000
+  for (let t = 0; t < end; t += step) {
+    if (t && right - x(t) < 57) break
+    shape('text',{x:x(t),y:h-6,'text-anchor':'middle'},fmt(t/1000,0)+' sn')
+  }
+  shape('text',{x:right,y:h-6,'text-anchor':'end'},fmt(end/1000,1)+' sn')
+  const coords = points.map(([t,ms]) => x(t).toFixed(2)+','+y(ms).toFixed(2)).join(' ')
+  shape('polygon',{points:x(points[0][0])+','+base+' '+coords+' '+x(points.at(-1)[0])+','+base,
+    fill:'var(--accent)',opacity:.105})
+  shape('polyline',{points:coords,fill:'none',stroke:'var(--accent)','stroke-width':1.6,
+    'stroke-linejoin':'round','stroke-linecap':'round'})
+  line(y(goal),{stroke:'#dce8ea','stroke-width':1.4,'stroke-dasharray':'6 5'})
+  for (const [t,ms] of points) {
+    if (ms > 50) shape('circle',{cx:x(t),cy:y(ms),r:2.7,fill:'var(--amber)'})
+  }
+  shape('line',{id:'guide',y1:top,y2:base+28})
+  shape('circle',{id:'marker',r:5})
+  $('plot').setAttribute('aria-valuemin',1)
+  $('plot').setAttribute('aria-valuemax',points.length)
+  inspect(chosen)
+}
+function inspect(i, hover = false) {
+  if (!points.length || !axis) return
+  const {x,y,left,right,base,w} = axis
+  const [t,ms] = points[i]
+  const px = x(t), py = y(ms)
+  const p = phases.find(p => t >= p.start && t < p.end) ?? phases.find(p => t === p.end)
+  $('region').setAttribute('x',p ? x(p.start) : left)
+  $('region').setAttribute('width',p ? x(p.end)-x(p.start) : 0)
+  $('guide').setAttribute('x1',px)
+  $('guide').setAttribute('x2',px)
+  $('marker').setAttribute('cx',px)
+  $('marker').setAttribute('cy',py)
+  $('marker').style.stroke = ms > 50 ? 'var(--amber)' : 'var(--accent)'
+  const title = phase(t), time = fmt(t/1000,3)+' sn', interval = fmt(ms,2)+' ms'
+  const delta = ms - goal
+  const note = Math.abs(delta) < .005 ? 'Hedefte' : fmt(Math.abs(delta),2)+' ms '+(delta > 0 ? 'hedefin üstünde' : 'hedefin altında')
+  $('reading').replaceChildren(el('strong',title),el('span',time),el('b',interval),el('span',note))
+  $('position').textContent = 'Aralık '+fmt(i+1,0)+' / '+fmt(points.length,0)
+  $('prev').disabled = i === 0
+  $('next').disabled = i === points.length - 1
+  $('plot').setAttribute('aria-valuenow',i+1)
+  $('plot').setAttribute('aria-valuetext',[title,time,interval,note].join(', '))
+  const tip = $('tooltip')
+  tip.hidden = !hover
+  if (hover) {
+    tip.replaceChildren(el('strong',interval),document.createTextNode(title+' · '+time))
+    const pos = right-px > tip.offsetWidth+16 ? px+15 : px-tip.offsetWidth-15
+    tip.style.left = Math.min(w-tip.offsetWidth,Math.max(0,pos))+'px'
+    tip.style.top = Math.max(0,Math.min(base-tip.offsetHeight,py-22))+'px'
+  }
+}
+function pick(i) {
+  chosen = Math.min(points.length-1,Math.max(i,0))
+  inspect(chosen)
+}
+function nearest(e) {
+  const {left,right,end} = axis
+  const t = (e.clientX - svg.getBoundingClientRect().left - left) * end / (right-left)
+  let a = 0, b = points.length-1
+  while (a < b) {
+    const m = (a+b) >> 1
+    if (points[m][0] < t) a = m+1
+    else b = m
+  }
+  return a && t-points[a-1][0] < points[a][0]-t ? a-1 : a
+}
+$('plot').onpointermove = e => {
+  if (e.pointerType === 'touch' || e.buttons) pick(nearest(e))
+  else inspect(nearest(e),true)
+}
+$('plot').onpointerdown = e => pick(nearest(e))
+$('plot').onpointerleave = () => inspect(chosen)
+$('plot').onkeydown = e => {
+  const map = {ArrowLeft:chosen-1,ArrowRight:chosen+1,ArrowUp:chosen+1,ArrowDown:chosen-1,
+    PageDown:chosen-10,PageUp:chosen+10,Home:0,End:points.length-1}
+  if (Object.hasOwn(map,e.key)) {
+    e.preventDefault()
+    pick(map[e.key])
+  }
+}
+$('prev').onclick = () => pick(chosen-1)
+$('next').onclick = () => pick(chosen+1)
+$('peak').onclick = () => {
+  pick(peak)
+  $('plot').focus({preventScroll:true})
+}
+$('device').textContent = data.device ?? 'Cihaz belirtilmedi'
+if (runs.length) {
+  $('report').hidden = false
+  for (const name of names) {
+    if (byPlatform(name).length) choice('platforms',name,name,() => show(name,run.round))
+  }
+  const first = runs.reduce((a,b)=>b.max>a.max?b:a)
+  show(first.platform,first.round)
+  new ResizeObserver(draw).observe(svg)
+} else $('error').hidden = false
+</script>
+</body>
+</html>

@@ -89,6 +89,13 @@ impl WebEngine {
         }
         self.engine.gpu_profiling_supported()
     }
+    pub fn start_gpu_trace(&mut self) -> bool {
+        self.engine.start_gpu_trace()
+    }
+    pub fn take_gpu_trace(&mut self) -> Option<String> {
+        self.engine.take_gpu_trace()
+    }
+
     // One read for the entire HUD. Labels come from the engine's fixed
     // stage names. The first line holds sample count and GPU span in ms.
     pub fn gpu_profile(&self) -> Option<String> {

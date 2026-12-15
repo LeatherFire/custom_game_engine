@@ -139,9 +139,10 @@ export const groups = [
     idea('Q05', 'Eş koşullarda görsel tercih', 'D03 gelince ayarsız deneyle aynı içerik ve ışık deneyini ayır. Sabit kare ile hareketi kör ve rastgele sırada değerlendir. Görsel ödünleri, katılımcı sayısını, beraberlikleri ve kare sürelerini yayımla.', ['D03','Q02','Q03']),
   ] },
   { id: 'VBUDGET', scope: 'v2', title: 'Sabit kalitede kare bütçesi', items: [
+    done('H01', 'Canlı sunum ve takılma kaydı', 'A onaylandı. Çam Geçidi’nde 1080p tam kalitede üçer canlı tur, dört ayrı GPU profili ve altı tanı çifti kaydedildi. Isınma, ilk görüntü, p50/p95/p99, 60 Hz açığı ve RSS ayrıldı. M3 Pro’da Metal 38,5–39,5 ve Chrome 34,9–37,7 FPS. 60 FPS açık hedef.', 'output/live/README.md output/live/index.html output/live/summary.tsv output/live/diagnostic.tsv output/live/gpu.tsv output/live/records.json.gz scripts/live/report.mjs', ['D05','W06','U04']),
     {
-      ...next('H01', 'Canlı sunum ve takılma kaydı', 'U04 sonrası önceliği kullanıcıyla seç. Çam Geçidi’nde canlı kare sürelerini ölçmeyi öner. Alternatifler Q01 ilk kare kalitesi ve AI02 ajan tanıları. H01 onaylanırsa Mac ve Chrome’da aynı rotada ısınma, ilk görüntü, p50, p95, p99, kaçan yenilemeler ve bellek tepesini kaydet. Gerçek sunum aralığını GPU bekleyen turdan ve GPU profilinden ayrı tut.', ['D05','W06'], 'decision'),
-      files: ['roadmap/V2.md','output/character/timings.tsv'],
+      ...next('H06', 'Çam Geçidi’nde yerel yansıma tekrarları', 'H01 sonrası kullanıcıyla seç. Öneri, hareketten etkilenmeyen küp yüzlerinin geometri kaydını yeniden kullanmak. Hareketli yansımayı güncel tut. Önce hangi yüzün neden yenilendiğini say. Güvenli değilse tam çiz. Her iki platformda eş kareleri ve üçer canlı turu eski sürümle karşılaştır. Alternatifler Q01 ve AI02.', ['H01'], 'decision'),
+      files: ['roadmap/V2.md','output/live/README.md'],
     },
     idea('H02', 'Turna yansımasının güncelleme maliyeti', 'Kamera odağı, kuş pozu ve sabit yüzeyleri tek tek dondurarak güncellenen yansıma yüzlerini say. Deneyi tam içerikle doğrula. Mevcut yöntemde gereksiz güncellemeyi azaltırken hareketli yansımada donma ve boşluk oluşmamalı.', ['H01','Q02','N02']),
     idea('H03', 'Ormanda görünmeyen opak yüzeyler', 'Göl, nehir, koy ve vadide arazi, kaya, gövde ve yaprağın maliyetini ayrı ölç. Ana kameranın gizli yüzeylerini güvenli ele. Su, gölge, ani kamera dönüşü ve ince ayrıntıları aynı rotada denetle.', ['H01','Q02','P11']),
@@ -174,4 +175,4 @@ export const goals = [
   { title: 'Bir glTF modeli aynı kalite hattında', needs: ['M01','M02','M03'], note: 'Değiştirilmemiş fener örneği. Statik glTF alt kümesi sınandı.' },
   { title: 'M1 MacBook’ta 1080p ve 60 FPS', needs: ['D06','D07'], note: 'M3 Pro ölçümü ayrı tutulur. Yoğun ormanda M1 için 60 FPS sözü vermek erken.' },
 ]
-export const priority = ['H01']
+export const priority = ['H06']

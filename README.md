@@ -2,7 +2,7 @@
 
 Luma bir çalışma adı. Rust ve wgpu ile yazılan motor, aynı TypeScript oyununu macOS'ta Metal, tarayıcıda WebGPU üzerinde çalıştırıyor. Varsayılan **Quality** profili çizim çözünürlüğünü otomatik olarak düşürmüyor.
 
-[V2 değerlendirmesi](roadmap/V2.md) · [Ölçümler ve UE5 seçkisi](output/v2/README.md) · [Yol haritası](ROADMAP.md) · [Etkileşimli iş ağacı](roadmap/index.html) · [Mac uygulamasını oluşturma](#mac-uygulamasını-oluşturma) · [Karşılaştırma galerisi](output/compare.html) · [Ölçümler](#performans-ve-platform-karşılaştırması)
+[V2 değerlendirmesi](roadmap/V2.md) · [Canlı oynanış süreleri](output/live/index.html) · [Ölçümler ve UE5 seçkisi](output/v2/README.md) · [Yol haritası](ROADMAP.md) · [Etkileşimli iş ağacı](roadmap/index.html) · [Mac uygulamasını oluşturma](#mac-uygulamasını-oluşturma) · [Karşılaştırma galerisi](output/compare.html) · [Ölçümler](#performans-ve-platform-karşılaştırması)
 
 ## Kaldığımız yerden devam
 
@@ -504,6 +504,10 @@ Donanım adı ve uygulama, oyun paketi, fener dosyası özetleri raporun içinde
 Ufuk düzeltmesiyle paketlenen sürümde temel sahnenin ilk turunda 59, ikinci turunda 1, üçüncü turunda 4 kare sınırı aştı. İlk tur dahil üçü de raporda. [Dönüşümlü hız testinde](output/horizon/results.txt) eski sürümün de ilk turu daha yavaştı.
 
 Her satır 540 kareyi birlikte değerlendirir. FPS, toplam kare sayısının toplam saniyeye oranıdır. p95 için sıralı sürelerin %95’ine karşılık gelen sıra yukarı yuvarlanır. Sınır kontrolü yuvarlama öncesi 1/60 saniye üzerinden yapılır. Ölçümde işlemci her karede GPU’yu bekler. Pencere sunumu ve ilk yükleme dahil değildir. Adaptör bağlıydı, pil %39–40 arasındaydı. Güç ve arka plan yükü sonuçları etkileyebilir. **M1 MacBook doğrulaması hâlâ açık.**
+
+## Canlı oynanış süreleri
+
+[Çam Geçidi zaman çizelgesinde](output/live/index.html) platform ve tur seçip en yavaş kareye gidebilirsiniz. [H01 deneyi ve tekrar komutları](output/live/README.md) Metal sunumunu, Chrome geri bildirimini, CPU sürelerini ve ayrı GPU profillerini içeriyor. 1080p Quality ile M3 Pro’da Metal 38,5–39,5 FPS, Chrome 34,9–37,7 FPS aralığında kaldı. Normal oyuncunun görüntü ayarları korunuyor. Arşivden doğrulama için `node scripts/live/report.mjs --check` yeterli.
 
 ## GPU sürelerini ölçme
 
