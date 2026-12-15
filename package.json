@@ -5,7 +5,8 @@
   "scripts": {
     "build": "node scripts/bundle.mjs",
     "watch": "node scripts/bundle.mjs --watch",
-    "check": "tsc -p ts && node scripts/roadmap.mjs --check",
+    "check": "tsc -p ts && node scripts/roadmap.mjs --check && node scripts/parity.mjs --check",
+    "parity": "node scripts/parity.mjs",
     "test": "npm run build && node --test ts/*.test.mjs scripts/*.test.mjs",
     "test:contact": "node scripts/footprint.mjs --check && node scripts/shrub.mjs --check && node scripts/gravel.mjs --check && node scripts/check-valley-contact.mjs && node scripts/check-river-contact.mjs",
     "test:platform": "node scripts/check-platform.mjs",

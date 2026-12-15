@@ -127,8 +127,9 @@ export const groups = [
     done('S02', 'Ses ve yaşam döngüsü', 'A seçildi. Aynı scene.sound çağrısıyla 256 sıfırlama, 120 saniye çevrimdışı duraklama, 96 hatalı ve 24 geçerli Mac yenilemesi sınandı. Chrome’da gizli sekmeden dönüş ve askıya alınan çıkış tek ses bağlamıyla çalıştı. Yazılımla tetiklenen kopmada CoreAudio yeniden açıldı. Fiziksel kulaklık değişimi doğrulanmadı. S01 ile 12 PCM kaydı eşleşti.', 'roadmap/SOUND.md output/sound/lifecycle/README.md output/sound/lifecycle/checks.txt output/sound/lifecycle/web.json output/sound/lifecycle/live.json output/sound/lifecycle/summary.tsv src/audio/native.rs src/audio/web.rs src/audio/tests.rs scripts/check-audio-lifecycle.mjs src/script.rs ts/host.js', ['S01']),
   ] },
   { id: 'PARITY', scope: 'future', title: 'Uzun vadeli Three.js kapsamı', items: [
+    done('U01', 'Üç kullanım örneği ve Three.js özellik kataloğu', 'Ürün, karakter ve doğa için 27 adım incelendi. Bunları içeren 58 özellikte Mac ve web kanıtları ayrıldı. 34 TS örneği, altı sahnenin iki turu ve Three.js kaput seçimi sınandı.', 'output/capabilities/index.html output/capabilities/README.md roadmap/PARITY.md output/capabilities/frames.tsv output/capabilities/repeat.tsv output/capabilities/product.json roadmap/parity/catalog.mjs scripts/parity.mjs scripts/probe-product.mjs scripts/capture-parity.mjs', ['S02']),
     {
-      ...next('U01', 'Kullanım örneklerine göre açıkları çıkar', 'Three.js ile kapsamı karşılaştırmak için önce yöntemi seç. A önerisi ürün görüntüleyici, oynanabilir karakter ve doğa gezintisiyle başlamak. B önce geniş bir özellik kataloğu çıkarır. Seçimden sonra Mac ve web kanıtlarını ayrı göster. Yeni özellikleri ayrıca görüş.', ['S02'], 'decision'),
+      ...next('U02', 'İlk etkileşim hedefini seç', 'U01 raporuna göre A ortak fare ve klavye girişi, B ürünün parçalarını seçme ve boyama, C çarpışmalı karakter hareketi. Öneri A. Tıklama, sürükleme ve dört yönü ayır. Yönü ve ardından TS arayüzünü kullanıcıyla netleştirmeden kod yazma.', ['U01'], 'decision'),
       files: ['roadmap/PARITY.md'],
     },
   ] },
@@ -141,4 +142,4 @@ export const goals = [
   { title: 'Bir glTF modeli aynı kalite hattında', needs: ['M01','M02','M03'], note: 'Değiştirilmemiş fener örneği. Statik glTF alt kümesi sınandı.' },
   { title: 'M1 MacBook’ta 1080p ve 60 FPS', needs: ['D06','D07'], note: 'M3 Pro ölçümü ayrı tutulur. Yoğun ormanda M1 için 60 FPS sözü vermek erken.' },
 ]
-export const priority = ['U01']
+export const priority = ['U02']

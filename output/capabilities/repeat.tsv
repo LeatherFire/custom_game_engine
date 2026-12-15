@@ -1,0 +1,13 @@
+scene	platform	frame	mae	peak	gt3	gt10	gt32
+car	metal	31	0.00021750	4	3	0	0
+car	web	31	0.00001077	1	0	0	0
+flight	metal	31	0.00003874	1	0	0	0
+flight	web	31	0.00115258	1	0	0	0
+lake	metal	31	0.00000048	1	0	0	0
+lake	web	31	0.00000000	0	0	0	0
+physics	metal	31	0.00000000	0	0	0	0
+physics	web	31	0.00000322	1	0	0	0
+valley	metal	31	0.00000418	1	0	0	0
+valley	web	31	0.00045878	2	0	0	0
+main	metal	31	0.00000000	0	0	0	0
+main	web	31	0.00000000	0	0	0	0

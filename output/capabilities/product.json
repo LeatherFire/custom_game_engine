@@ -1,0 +1,17 @@
+{
+  "revision": "187",
+  "width": 1920,
+  "height": 1080,
+  "pixel": [
+    543,
+    709
+  ],
+  "hit": "BodyHood",
+  "face": 6369,
+  "control": "BodyDoorLColor1",
+  "shared_before": true,
+  "material": "Paint 1 Carmine",
+  "initial": "970a05",
+  "selected_after": "005fb8",
+  "control_after": "970a05"
+}
