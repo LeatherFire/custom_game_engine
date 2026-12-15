@@ -62,6 +62,16 @@ mod check {
         for frame in 0..32 {
             let commands = if frame == 0 { packet } else { &[] };
             engine.render(&view, commands, [0.; 4], 1. / 60.)?;
+            if frame == 0 && packet.len() == 16 && packet[0] == 7. {
+                // The panel crosses from +Z to +X or back. Both its new
+                // and vacated faces must update, the other four must survive.
+                let [relit, drawn, ..] = engine.reflection_work();
+                if relit != 0b111111 || drawn != 0b010001 {
+                    return Err(
+                        format!("Expected +X/+Z, got {drawn:06b} (relit {relit:06b})").into(),
+                    );
+                }
+            }
         }
         let buffer = engine.device.create_buffer(&BufferDescriptor {
             label: Some("Reflection patch"),

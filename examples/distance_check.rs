@@ -71,12 +71,14 @@ fn record(dir: &Path) -> Result<()> {
     fs::create_dir(&out)?;
     let mut target = support::Capture::new(SIZE.0, SIZE.1)?;
     let mut measurements = Vec::with_capacity(steps.len());
+    let mut reflections = Vec::with_capacity(steps.len());
     for (frame, (packet, shot)) in steps.iter().enumerate() {
         let start = Instant::now();
         target.tick_with_input(packet, input[frame])?;
         target.engine.device.poll(wgpu::PollType::Wait)?;
         // Okuma, sayaçlar ve PNG sıkıştırması kare süresinin dışında.
         measurements.push((start.elapsed().as_nanos(), target.engine.stream_stats()));
+        reflections.push(target.engine.reflection_work());
         if *shot {
             image::save_buffer(
                 out.join(format!("{frame:03}.png")),
@@ -100,6 +102,21 @@ fn record(dir: &Path) -> Result<()> {
         writeln!(results)?;
     }
     fs::write(dir.join("metal.tsv"), results)?;
+    if env::var_os("LUMA_REFLECTION_STATS").is_some() {
+        let mut rows = Vec::new();
+        writeln!(
+            rows,
+            "frame\trelit\tdrawn\tcold\tmoved\tposed\tprior\tchanged\tfallback\tinput\tclipped\tsubmitted\trequested"
+        )?;
+        for (frame, stats) in reflections.into_iter().enumerate() {
+            write!(rows, "{frame}")?;
+            for n in stats {
+                write!(rows, "\t{n}")?;
+            }
+            writeln!(rows)?;
+        }
+        fs::write(dir.join("reflections.tsv"), rows)?;
+    }
     let skin = target.engine.skin_stats();
     if skin[0] != 0 {
         fs::write(dir.join("metal-skin.json"), format!("{skin:?}"))?;

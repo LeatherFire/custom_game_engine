@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:,">
+<title>Çam Geçidi · Yerel yansımalar · Luma</title>
+<style>
+:root {
+  --bg:#101a20; --surface:#192932; --line:#30454e; --dim:#b2c3c8; --ink:#f1f6f6;
+  --mint:#7ce2cd; --amber:#ffc17a; --track:#2a3f49;
+  background:var(--bg); color:var(--ink); font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;
+  font-variant-numeric:tabular-nums
+}
+* { box-sizing:border-box }
+body,h1,h2,p,figure { margin:0 }
+main { width:min(1240px,100% - 64px); margin:auto; padding-bottom:32px }
+header,footer,.brand,.flex,.group,.legend,figcaption,.frame { display:flex; gap:12px; align-items:center }
+header,footer,.flex,figcaption { justify-content:space-between; flex-wrap:wrap }
+header,footer,small,p,.legend,figcaption { font-size:13px; color:var(--dim) }
+header { padding:17px 0; border-bottom:1px solid var(--line) }
+a { color:inherit; text-decoration:none }
+a:hover,footer a,.brand svg { color:var(--mint) }
+.brand { font-size:21px; font-weight:700; letter-spacing:-.04em; color:var(--ink); gap:8px }
+h1 { font-size:clamp(30px,4vw,44px); letter-spacing:-.045em; font-weight:620; line-height:1.16; margin:24px 0 21px }
+h2 { font-weight:600; font-size:21px; letter-spacing:-.03em }
+.hero { display:grid; grid-template-columns:1.55fr 1fr; gap:4%; align-items:start }
+.hero>* { min-width:0 }
+#picture { position:relative; overflow:hidden; aspect-ratio:16/9; background:var(--surface); border-radius:12px; --cut:50% }
+img { position:absolute; inset:0; width:100%; height:100%; object-fit:contain }
+#old { clip-path:inset(0 calc(100% - var(--cut)) 0 0) }
+.tag { position:absolute; top:14px; background:#0b161de6; padding:5px 11px; font-size:13px; border-radius:6px; font-weight:600 }
+.before { left:14px }
+.after { right:14px; color:var(--mint) }
+#divider { position:absolute; inset:0 auto 0 var(--cut); width:2px; background:#fff; transform:translateX(-50%) }
+#divider svg { position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); filter:drop-shadow(0 2px 7px #11232b66) }
+input { margin:0; cursor:ew-resize; appearance:none }
+input::-webkit-slider-thumb { appearance:none; width:1px; height:100% }
+input::-moz-range-thumb { width:1px; border:none }
+#split { position:absolute; inset:0; width:100%; height:100%; opacity:0 }
+button { font:inherit; font-size:14px; font-weight:560; padding:7px 12px; border:0; border-radius:6px; background:transparent; color:var(--dim); cursor:pointer }
+button:hover { background:#324852; color:var(--ink) }
+button[aria-pressed=true] { background:var(--mint); color:#092328 }
+button:disabled { opacity:.4; cursor:default }
+:focus-visible,#picture:focus-within,#graph:focus-within { outline:2px solid var(--mint); outline-offset:4px }
+.group { gap:2px; padding:4px; border-radius:9px; background:#08151c }
+figcaption { gap:6px; padding-top:8px }
+#rounds { margin-top:9px }
+table { width:100%; font-size:15px; text-align:right; border-collapse:collapse; margin:12px 0 }
+th,td { padding:10px 0 10px 6px; border-bottom:1px solid var(--line); line-height:1.4 }
+th { text-align:left; font-weight:500; padding-left:0 }
+thead th { font-size:13px; color:var(--dim); text-align:right }
+thead th:first-child { text-align:left }
+td:last-child { color:var(--mint); font-weight:620 }
+tr:first-child td { font-size:26px; letter-spacing:-.04em }
+thead tr:first-child th { font-size:13px }
+#method { margin-top:6px; max-width:65ch }
+#faces { padding:23px 0; border-top:1px solid var(--line); margin-top:24px }
+.legend { flex-wrap:wrap; gap:8px 19px; margin:10px 0 15px }
+.legend span::before { content:""; display:inline-block; width:16px; height:9px; border-radius:2px; margin-right:7px; background:var(--mint) }
+.legend .reuse::before { background:var(--track); border:1px solid #485e69 }
+#totals { margin-left:auto }
+.rows { display:grid; grid-template-columns:26px minmax(0,1fr) 176px; align-items:start; gap:12px }
+#graph { position:relative; min-width:0 }
+.face,.reason,.band { display:flex; height:26px; margin-bottom:5px; align-items:center }
+.face { color:var(--dim); font-size:13px; font-weight:650 }
+.reason { color:var(--mint); font-size:13px }
+.reason.off { color:var(--dim) }
+.band { display:block; background:var(--track); width:100%; border-radius:3px }
+#cursor { position:absolute; top:-4px; bottom:0; width:2px; transform:translateX(-50%); background:var(--amber); box-shadow:0 0 0 1px #09161c80; pointer-events:none }
+#cursor::before { content:""; position:absolute; left:-4px; top:-3px; width:10px; height:7px; background:var(--amber); clip-path:polygon(0 0,100% 0,50% 100%) }
+#time { position:absolute; inset:0; width:100%; height:100%; opacity:0 }
+#ticks { grid-column:2; display:flex; justify-content:space-between; color:var(--dim); font-size:12px; margin-top:-10px }
+.frame { margin:14px 0 9px; flex-wrap:wrap; background:var(--surface); padding:11px 14px; border-radius:9px; gap:7px }
+.frame button { background:#273e49; color:var(--ink); padding:4px 11px; font-size:17px }
+.frame button:hover { background:#385561 }
+output { font-weight:600; padding-left:6px; color:var(--amber); font-size:14px }
+#summary { margin-left:auto; color:var(--ink); font-size:14px }
+footer { border-top:1px solid var(--line); padding-top:18px }
+@media(max-width:960px) {
+  main { width:calc(100% - 36px) }
+  .hero { grid-template-columns:1fr; gap:20px }
+  .rows { grid-template-columns:24px minmax(0,1fr) 155px; gap:9px }
+  #totals { margin-left:0 }
+}
+@media(max-width:560px) {
+  main { width:calc(100% - 26px) }
+  header,footer,.legend,figcaption { font-size:12px }
+  h1 { margin:18px 0 }
+  h2 { font-size:19px }
+  .rows { grid-template-columns:21px minmax(0,1fr) 98px; gap:7px }
+  .face,.reason,.band { height:33px; font-size:11px; line-height:1.2 }
+  #ticks { margin-top:-5px; font-size:10px }
+  .legend { column-gap:11px }
+  #summary { width:100%; margin:0; font-size:13px }
+  .tag { top:8px; font-size:12px }
+  .after { right:8px }
+  .before { left:8px }
+  button { padding:7px 10px }
+}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <a class="brand" href="../../roadmap/index.html"><svg viewBox="0 0 32 32" width="29" height="29" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M16 2 29 9.5V23L16 30 3 23V9.5ZM3 9.5 16 17l13-7.5M16 17v13"/><path d="M9 13v6l7 4 7-4v-6"/></svg>Luma</a>
+  <span>H06 · Yerel yansımalar</span>
+</header>
+<h1>Çam Geçidi</h1>
+<div class="hero">
+  <figure>
+    <div id="picture">
+      <img src="after.png" alt="Çam Geçidi, yeni Metal sürümü">
+      <img src="before.png" id="old" alt="Aynı kare, eski Metal sürümü">
+      <span class="tag before">Eski</span><span class="tag after">Yeni</span>
+      <div id="divider"><svg width="38" height="38" viewBox="0 0 38 38" aria-hidden="true"><circle cx="19" cy="19" r="18" fill="white"/><path d="m15 13-6 6 6 6m8-12 6 6-6 6" fill="none" stroke="#192932" stroke-width="2"/></svg></div>
+      <input id="split" type="range" min="0" max="100" value="50" step=".1" aria-label="Eski ve yeni Metal görüntülerini ayıran çizgi">
+    </div>
+    <figcaption><span id="still">Metal · 1920 × 1080</span><span>Karşılaştırmak için çizgiyi sürükleyin.</span></figcaption>
+  </figure>
+  <section>
+    <div class="flex"><h2>Canlı oynanış</h2><div id="platforms" class="group" role="group" aria-label="Ölçüm platformu"></div></div>
+    <p id="rounds"></p>
+    <table aria-label="Sürüm karşılaştırması">
+      <thead><tr><th>Ölçüm</th><th>Eski</th><th>Yeni</th></tr></thead>
+      <tbody id="metrics"></tbody>
+    </table>
+    <p>p95 ve p99, sunum aralıklarının sırasıyla %95 ve %99’unun geçmediği süreyi gösterir. Daha kısa süre daha iyidir.</p>
+    <p id="method"></p>
+  </section>
+</div>
+<section id="faces">
+  <div class="flex">
+    <h2>Hangi yüzler yeniden çizildi?</h2>
+    <div id="routes" class="group" role="group" aria-label="Görüntü rotası"></div>
+  </div>
+  <div class="legend">
+    <span>Yeniden çizildi</span><span class="reuse">Yeniden kullanıldı</span>
+    <b id="totals"></b>
+  </div>
+  <div class="rows">
+    <div id="labels"></div>
+    <div id="graph">
+      <div id="bands"></div>
+      <div id="cursor"></div>
+      <input id="time" aria-label="Yansıma karesi" type="range" min="0" value="0">
+    </div>
+    <div id="reasons"></div>
+    <div id="ticks"></div>
+  </div>
+  <div class="frame">
+    <button id="prev" aria-label="Önceki kare">←</button><button id="next" aria-label="Sonraki kare">→</button>
+    <output id="readout" for="time"></output><span id="summary"></span>
+  </div>
+  <p>Her satır, yansıma küpünün baktığı yönlerden biri. Grafik yeni sürümde yüzeylerin çizimini gösterir. Aydınlatma her karede altı yüz için de yenilenir.</p>
+  <p>Bu kayıt saniyede 60 sabit adımla ilerler. Kareyi seçmek için grafiği sürükleyin veya ok tuşlarını kullanın. Üstteki Metal görüntüsü sabit kalır.</p>
+</section>
+<footer><span>H06 · Çam Geçidi</span><a href="../live/index.html">H01 canlı oynanış ölçümleri</a></footer>
+</main>
+<script src="data.js"></script>
+<script>
+'use strict'
+;(() => {
+const $ = id => document.getElementById(id)
+const data = globalThis.reflectionData ?? {}
+const fmt = (n,decimals=2) => Number.isFinite(n) ? n.toLocaleString('tr-TR',{
+  minimumFractionDigits:decimals, maximumFractionDigits:decimals,
+}) : '—'
+function element(tag,label) {
+  const node = document.createElement(tag)
+  node.textContent = label
+  return node
+}
+function choices(id, items, active, select) {
+  const group = $(id)
+  for (const item of items) {
+    const button = element('button',item.name)
+    button.onclick = () => {
+      for (const other of group.children) other.setAttribute('aria-pressed',other === button)
+      select(item)
+    }
+    group.append(button)
+  }
+  group.children[Math.max(0,items.findIndex(item=>item.name === active))]?.click()
+}
+$('split').oninput = () => $('picture').style.setProperty('--cut',$('split').value+'%')
+if (Number.isInteger(data.still)) $('still').textContent += ' · Yürüyüş, kare '+data.still
+choices('platforms',data.platforms ?? [],'Metal',({name,pairs}) => {
+  $('rounds').textContent = 'Her sürüm için '+pairs.length+' turun aritmetik ortalaması'
+  $('metrics').replaceChildren()
+  for (const [key,label] of [['fps','Hız · FPS'],['mean','Ortalama · ms'],['p95','p95 · ms'],['p99','p99 · ms']]) {
+    const row = $('metrics').insertRow()
+    row.append(element('th',label))
+    for (const version of ['before','after']) {
+      const values = pairs.map(pair=>pair[version]?.[key])
+      const mean = values.every(Number.isFinite) ? values.reduce((a,b)=>a+b,0)/values.length : NaN
+      row.append(element('td',fmt(mean)))
+    }
+  }
+  $('method').textContent = name === 'Metal' ? 'Metal sunum zamanları kullanıldı.'
+    : 'Chrome’un sunum geri bildirimi kullanıldı. Fiziksel ekran taraması doğrulanmadı.'
+})
+
+const directions = ['+X','−X','+Y','−Y','+Z','−Z']
+const time = $('time')
+let frames = []
+const reasons = directions.map(dir => {
+  $('labels').append(element('div',dir))
+  $('labels').lastChild.className = 'face'
+  const status = element('div','')
+  $('reasons').append(status)
+  return status
+})
+function inspect(index) {
+  const frame = frames[index]
+  if (!frame) return
+  time.value = index
+  $('cursor').style.left = 100*(index+.5)/frames.length+'%'
+  $('prev').disabled = !index
+  $('next').disabled = index === frames.length-1
+  $('readout').textContent = 'Kare '+index+' · '+fmt(index/60)+' sn'
+  let count = 0
+  reasons.forEach((node,i) => {
+    const bit = 1 << i
+    const draw = frame.drawn & bit
+    if (draw) count++
+    node.className = draw ? 'reason' : 'reason off'
+    node.textContent = !draw ? 'Yeniden kullanıldı' : frame.cold & bit ? 'İlk çizim'
+      : frame.moved & bit ? 'Merkez değişti' : frame.posed & bit ? 'Karakter bu yönde'
+      : frame.prior & bit ? 'Karakter ayrıldı' : 'Yeniden çizildi'
+  })
+  $('summary').textContent = count+' yüz çizildi, '+(6-count)+' yüz yeniden kullanıldı.'
+  time.setAttribute('aria-valuetext',$('readout').textContent+' · '+$('summary').textContent)
+}
+time.oninput = () => inspect(+time.value)
+$('prev').onclick = () => inspect(+time.value-1)
+$('next').onclick = () => inspect(+time.value+1)
+choices('routes',data.routes ?? [],'Yürüyüş',route => {
+  frames = route.frames
+  time.max = frames.length-1
+  $('bands').replaceChildren()
+  let drawn = 0
+  directions.forEach((_,axis) => {
+    const svg = document.createElementNS('http://www.w3.org/2000/svg','svg')
+    svg.setAttribute('viewBox','0 0 '+frames.length+' 1')
+    svg.setAttribute('preserveAspectRatio','none')
+    svg.setAttribute('class','band')
+    svg.setAttribute('aria-hidden','true')
+    const path = document.createElementNS(svg.namespaceURI,'path')
+    let shape = '', start = -1
+    for (let i=0;i<=frames.length;i++) {
+      if (frames[i]?.drawn & (1 << axis)) {
+        drawn++
+        if (start < 0) start = i
+      } else if (start >= 0) {
+        shape += 'M'+start+' 0H'+i+'V1H'+start+'Z'
+        start = -1
+      }
+    }
+    path.setAttribute('d',shape)
+    path.setAttribute('fill','var(--mint)')
+    svg.append(path)
+    $('bands').append(svg)
+  })
+  const total = 6 * frames.length
+  $('totals').textContent = frames.length+' karede yeniden kullanım %'+fmt(100*(total-drawn)/total,1)
+  $('ticks').replaceChildren()
+  for (const fraction of [0,.25,.5,.75,1]) {
+    $('ticks').append(element('span',fmt(fraction*(frames.length-1)/60,1)+' sn'))
+  }
+  inspect(route.name === 'Yürüyüş' && data.still < frames.length ? data.still : Math.floor(frames.length/2))
+})
+if (!data.platforms?.length) $('rounds').textContent = 'Ölçüm verileri bulunamadı. data.js dosyası raporla aynı klasörde olmalı.'
+})()
+</script>
+</body>
+</html>

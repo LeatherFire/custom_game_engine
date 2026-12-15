@@ -377,6 +377,13 @@ impl Engine {
         self.renderer.lake_work
     }
 
+    /// Cube face masks in +X,-X,+Y,-Y,+Z,-Z order: relit, drawn, cold,
+    /// moved, posed now, posed last capture, changed static input, fallback.
+    /// Then input, clipped and submitted triangle counts, and refresh request.
+    pub fn reflection_work(&self) -> [u64; 12] {
+        self.renderer.reflection_work
+    }
+
     /// Compare the current camera and sunlight culling with the previous path.
     pub fn set_plant_culling(&mut self, enabled: bool) {
         self.renderer.plant_culling = enabled;

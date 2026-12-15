@@ -507,7 +507,9 @@ Her satır 540 kareyi birlikte değerlendirir. FPS, toplam kare sayısının top
 
 ## Canlı oynanış süreleri
 
-[Çam Geçidi zaman çizelgesinde](output/live/index.html) platform ve tur seçip en yavaş kareye gidebilirsiniz. [H01 deneyi ve tekrar komutları](output/live/README.md) Metal sunumunu, Chrome geri bildirimini, CPU sürelerini ve ayrı GPU profillerini içeriyor. 1080p Quality ile M3 Pro’da Metal 38,5–39,5 FPS, Chrome 34,9–37,7 FPS aralığında kaldı. Normal oyuncunun görüntü ayarları korunuyor. Arşivden doğrulama için `node scripts/live/report.mjs --check` yeterli.
+[H06 · Yansımaları karşılaştır](output/reflections/index.html) · [Kare farkları ve ölçüm yöntemi](output/reflections/README.md). Çam Geçidi’nde değişmeyen küp yüzeyleri korunuyor. M3 Pro’da 1080p Quality ile aynı oturumda üçer çiftin ortalaması Metal’de 39,2’den 41,6 FPS’ye, Chrome’da 38,4’ten 40,9 FPS’ye çıktı. 60 FPS hedefine henüz ulaşılmadı.
+
+[H01 başlangıç ölçümünün zaman çizelgesinde](output/live/index.html) platform ve tur seçip en yavaş kareye gidebilirsiniz. [H01 deneyi ve tekrar komutları](output/live/README.md) Metal sunumunu, Chrome geri bildirimini, CPU sürelerini ve ayrı GPU profillerini içeriyor. 1080p Quality ile M3 Pro’da Metal 38,5–39,5 FPS, Chrome 34,9–37,7 FPS aralığında kaldı. Normal oyuncunun görüntü ayarları korunuyor. Arşivden doğrulama için `node scripts/live/report.mjs --check` yeterli.
 
 ## GPU sürelerini ölçme
 

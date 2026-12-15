@@ -1,0 +1,13 @@
+route	face	relit	drawn	cold	moved	posed	prior	changed	fallback	reused
+walk	+X	547	414	1	226	187	187	0	0	133
+walk	-X	547	227	1	226	0	0	0	0	320
+walk	+Y	547	227	1	226	0	0	0	0	320
+walk	-Y	547	361	1	226	132	132	0	0	186
+walk	+Z	547	421	1	226	194	194	0	0	126
+walk	-Z	547	227	1	226	0	0	0	0	320
+orbit	+X	265	43	1	42	0	0	0	0	222
+orbit	-X	265	43	1	42	0	0	0	0	222
+orbit	+Y	265	43	1	42	0	0	0	0	222
+orbit	-Y	265	43	1	42	0	0	0	0	222
+orbit	+Z	265	43	1	42	0	0	0	0	222
+orbit	-Z	265	43	1	42	0	0	0	0	222

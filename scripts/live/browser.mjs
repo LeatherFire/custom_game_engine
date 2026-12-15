@@ -45,9 +45,16 @@ function connect(child) {
   return {send,on}
 }
 
-export async function webRun(dir, route, gpu, observe, ssr) {
+export async function webRun(dir, route, gpu, observe, ssr, build) {
   const source = instrument(readFileSync('web/app.js', 'utf8'),route,gpu)
+  const served = new Set()
   const server = createServer((req,res) => {
+    if (build && (req.url === '/luma.js' || req.url === '/luma_bg.wasm')) {
+      served.add(req.url)
+      const type = req.url.endsWith('.wasm') ? 'application/wasm' : 'text/javascript'
+      res.writeHead(200,{'Content-Type':type,'Cache-Control':'no-store'})
+      return res.end(readFileSync(join(build,req.url.slice(1))))
+    }
     if (req.url !== '/app.js') return serve(req,res)
     res.writeHead(200,{'Content-Type':'text/javascript','Cache-Control':'no-store'})
     res.end(source)
@@ -87,6 +94,7 @@ export async function webRun(dir, route, gpu, observe, ssr) {
       expression: 'globalThis.liveResult', awaitPromise:true, returnByValue:true,
     })
     if (exceptionDetails || !result.value || errors.length) throw Error('Live run failed: '+[...errors,result.description].join(' ').slice(0,800))
+    if (build && served.size !== 2) throw Error('Expected JS and WASM from the selected build')
     const {rows,first,ready,start,reports} = result.value
     stopMemory()
     await delay(350)

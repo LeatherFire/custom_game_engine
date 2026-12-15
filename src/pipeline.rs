@@ -487,8 +487,12 @@ impl Pipelines {
                 terrain,
             )
         };
-        let (reflected_geometry, terrain_reflected_geometry) =
-            reflect("Reflection geometry", "vertex", "reflection_geometry", true);
+        let (reflected_geometry, terrain_reflected_geometry) = reflect(
+            "Reflection geometry",
+            "mirror_vertex",
+            "reflection_geometry",
+            true,
+        );
         let (lake_geometry, terrain_lake_geometry) =
             reflect("Lake mirror geometry", "vertex", "lake_geometry", true);
         let (lake_surface, terrain_lake_surface) = reflect(

@@ -21,6 +21,7 @@ pub(crate) mod occlusion;
 pub(crate) mod ocean;
 pub(crate) mod poses;
 mod receivers;
+mod reflection_cache;
 pub(crate) mod river;
 pub(crate) mod sea;
 #[cfg(test)]
@@ -168,6 +169,8 @@ pub struct Renderer {
     pub local_reflections: bool,
     reflection_env: BindGroup,
     reflections: Reflections,
+    reflection_cache: reflection_cache::Cache,
+    pub reflection_work: [u64; 12],
     probes: crate::probes::Probes,
     frame: u32,
 }
@@ -692,6 +695,8 @@ impl Renderer {
             local_reflections: true,
             reflection_env,
             reflections,
+            reflection_cache: Default::default(),
+            reflection_work: [0; 12],
             probes,
             frame: 0,
         }
@@ -1005,9 +1010,14 @@ impl Renderer {
         // Reuse the previous field during small sun movements. Geometry
         // changes and lighting cuts must rebuild from the current surfaces.
         let reuse = !geometry_changed && sunlight.distance(self.captured_sun) < 0.1;
+        if self.frame == 0 {
+            self.reflection_cache = Default::default();
+        }
+        let refresh_surfaces =
+            geometry_changed || self.reflection_cache.moved(center, scene.origin);
         let update_requested = self.local_reflections
             && self.reflections.schedule.needs_update(
-                geometry_changed || cloud_light,
+                refresh_surfaces || cloud_light,
                 sunlight,
                 sunlight != self.last_sun,
                 second_bounce,
@@ -1103,7 +1113,7 @@ impl Renderer {
                 .or_else(|| assets.meshes.get(&o.shape))
             {
                 let skip_capture = update_requested
-                    && geometry_changed
+                    && refresh_surfaces
                     && matches!(o.shape, Shape::Model(_) | Shape::Lantern)
                     && encloses_capture(o.transform, meshes, center);
                 let mut item = InstanceData {
@@ -1255,6 +1265,10 @@ impl Renderer {
         let enabled = self.local_reflections && glossy;
         frame.reflection = center.extend(f32::from(enabled));
         let capture_reflections = enabled && update_requested;
+        if !enabled && geometry_changed {
+            self.reflection_cache = Default::default();
+        }
+        self.reflection_work = [0; 12];
         // Simple air starts at the middle cascade, including in cubemap
         // captures. The volumetric view and probe lighting both try near first.
         let needs_center = !self.fog.active || capture_reflections || mirrored.is_some();
@@ -1350,7 +1364,7 @@ impl Renderer {
                     Some(m) if sw > 0 => mirror_view.crop * (clip * m),
                     _ => continue,
                 },
-                FIRST_FACE.. if !capture_reflections || !geometry_changed => break,
+                FIRST_FACE.. if !capture_reflections || !refresh_surfaces => break,
                 FIRST_FACE.. => cube_views[i - FIRST_FACE],
                 _ if updates[i - 1] == ShadowUpdate::Reuse => continue,
                 _ => frame.shadows[i - 1],
@@ -1451,8 +1465,10 @@ impl Renderer {
                     if i > 0 && (forward(mesh) || !visible(clip_from_local, min, max)) {
                         continue;
                     }
-                    if i == LAKE
-                        && self.lake_culling
+                    if i >= FIRST_FACE {
+                        self.reflection_work[8] += u64::from(mesh.count / 3);
+                    }
+                    if ((i == LAKE && self.lake_culling) || (i >= FIRST_FACE && self.plant_culling))
                         && let Some(bounds) = mesh.tree_bounds.as_deref()
                     {
                         let [x, y, _, w] = clip_from_local
@@ -1892,6 +1908,40 @@ impl Renderer {
             );
         }
         if capture_reflections {
+            let work = if refresh_surfaces {
+                self.reflection_cache.update(
+                    center,
+                    scene.origin,
+                    // Even a river without a mirror pool can wet nearby stones.
+                    // Streamed tiles and paint can also change material inputs.
+                    lake.is_some()
+                        || river.is_some()
+                        || seabed.is_some()
+                        || assets.valley_active
+                        || scene.repainted,
+                    &lists[FIRST_FACE..],
+                    &instances,
+                )
+            } else {
+                reflection_cache::Work {
+                    relit: (1 << FACES) - 1,
+                    ..Default::default()
+                }
+            };
+            self.reflection_work[..8].copy_from_slice(
+                &[
+                    work.relit,
+                    work.drawn,
+                    work.cold,
+                    work.moved,
+                    work.posed,
+                    work.previous_pose,
+                    work.changed,
+                    work.fallback,
+                ]
+                .map(u64::from),
+            );
+            self.reflection_work[11] = u64::from(refresh_surfaces);
             for (i, vp) in cube_views.into_iter().enumerate() {
                 let view = &views[VIEW_COUNT + i];
                 let cube = Frame {
@@ -1904,9 +1954,16 @@ impl Renderer {
                     ..frame
                 };
                 queue.write_buffer(&view.0, 0, bytes_of(&cube));
-                let targets = &self.reflections.faces[i];
                 let surface = &self.reflections.surfaces[i];
-                if geometry_changed {
+                let redraw = work.drawn & (1 << i) != 0;
+                for b in &lists[FIRST_FACE + i] {
+                    let triangles = (b.indices.len() / 3) as u64 * b.instances.len() as u64;
+                    self.reflection_work[9] += triangles;
+                    if redraw {
+                        self.reflection_work[10] += triangles;
+                    }
+                }
+                if redraw {
                     let mut rp = pass(
                         &mut encoder,
                         "Cache reflected surfaces",
@@ -1928,6 +1985,13 @@ impl Renderer {
                         ),
                     );
                 }
+            }
+            // Finish the independent surface writes first. Interleaving each
+            // face with its lighting would immediately sample the previous
+            // pass's outputs six times. Lighting still sees all current faces.
+            for (i, targets) in self.reflections.faces.iter().enumerate() {
+                let view = &views[VIEW_COUNT + i];
+                let surface = &self.reflections.surfaces[i];
                 let mut rp = pass(
                     &mut encoder,
                     "Capture reflection face",

@@ -4,9 +4,9 @@
 
 Küp, küre, zemin ve güneş ilk karede sinematik görünsün. Kaliteli bir glTF modeli ek ayar istemesin. Aynı sade TypeScript kodunu önce Mac’te, sonra tarayıcıda çalıştır. İnsanlar ve ajanlar değişiklikleri kolayca yapıp doğrulayabilsin.
 
-**2/4 başarı ölçütü doğrulandı. 74/105 iş tamamlandı.** 2026-12-15
+**2/4 başarı ölçütü doğrulandı. 75/106 iş tamamlandı.** 2026-12-15
 
-MVP **30/34** · Destekleyici işler **20/20** · MVP sonrası **21/27** · V2 araştırma ve geliştirme **3/24**
+MVP **30/34** · Destekleyici işler **20/20** · MVP sonrası **21/27** · V2 araştırma ve geliştirme **4/25**
 
 Sayılar kayıtlı sonuçları gösterir. İş yükleri farklıdır. Kapsam büyüdükçe toplam değişir. Bir test koşusu ayrı bir iş sayılmaz.
 
@@ -14,9 +14,9 @@ V2 başlangıcındaki durum için [UE5 örneklemini ve 5.400 kareyi](output/v2/R
 
 ## Sıradaki iş
 
-Onay bekliyor · H06 · Çam Geçidi’nde yerel yansıma tekrarları. H01 sonrası kullanıcıyla seç. Öneri, hareketten etkilenmeyen küp yüzlerinin geometri kaydını yeniden kullanmak. Hareketli yansımayı güncel tut. Önce hangi yüzün neden yenilendiğini say. Güvenli değilse tam çiz. Her iki platformda eş kareleri ve üçer canlı turu eski sürümle karşılaştır. Alternatifler Q01 ve AI02.
+Onay bekliyor · H07 · Hareketli karakter ve dolaylı ışık yüzeyleri. Öneri, Çam Geçidi’nde karakter hareket ederken sabit çevrenin dolaylı ışık için tekrar çizilen kısımlarını ölçmek. Mevcut DDGI ve SSGI kalitesini koruyarak tekrarları azaltma seçeneklerini kullanıcıyla tartış. Işık sızıntısı, renk aktarımı ve hareket izlerini denetle. Alternatifler Q01 ve AI02.
 
-[H06 · Çam Geçidi’nde yerel yansıma tekrarları](roadmap/V2.md)
+[H07 · Hareketli karakter ve dolaylı ışık yüzeyleri](roadmap/V2.md)
 
 **Sonraya bırakılan doğrulamalar**
 
@@ -41,7 +41,7 @@ Onay bekliyor · H06 · Çam Geçidi’nde yerel yansıma tekrarları. H01 sonra
 
 ## Yeni sohbette devam
 
-> Luma projesinde devam edelim. AGENTS.md ve ROADMAP.md dosyalarını oku, git durumunu ve npm run roadmap:next çıktısını kontrol et. Eski bir devam metniyle güncel kayıt çelişirse güncel sırayı izle. Onay bekliyor · H06 · Çam Geçidi’nde yerel yansıma tekrarları. H01 sonrası kullanıcıyla seç. Öneri, hareketten etkilenmeyen küp yüzlerinin geometri kaydını yeniden kullanmak. Hareketli yansımayı güncel tut. Önce hangi yüzün neden yenilendiğini say. Güvenli değilse tam çiz. Her iki platformda eş kareleri ve üçer canlı turu eski sürümle karşılaştır. Alternatifler Q01 ve AI02. Kullanıcı D03 (Eşleşen UE5 referans karesi) ve D06 (M1 MacBook temel ölçümü) işlerini erteledi. Yeni kanıt veya yönlendirme gelene kadar bu işleri açık tut ve sıradaki işe devam et. İleride tekrar görüşülecek seçenekler W08 (Deniz C · Kıvrılıp devrilen dalgalar), W09 (Okyanus C · Yerel dalga etkileşimi), N03 (Animasyon C · Durum makinesi), U06 (Giriş A2 · Adlandırılmış eylemler), U07 (Seçim B · GPU ile parça kimliği), U08 (Karakter B · Dinamik gövde). Bunları yeni onayla ele al. V2 için roadmap/V2.md dosyasını oku. Öneriler uygulama onayı değildir. Kaliteyi koru. Kapsam, mimari, ana kütüphane, TS API, GI veya gölge tekniği değişirse önce seçenek sun ve onayımı bekle. Test sonuçlarını ve sıradaki adımı yol haritasına işle.
+> Luma projesinde devam edelim. AGENTS.md ve ROADMAP.md dosyalarını oku, git durumunu ve npm run roadmap:next çıktısını kontrol et. Eski bir devam metniyle güncel kayıt çelişirse güncel sırayı izle. Onay bekliyor · H07 · Hareketli karakter ve dolaylı ışık yüzeyleri. Öneri, Çam Geçidi’nde karakter hareket ederken sabit çevrenin dolaylı ışık için tekrar çizilen kısımlarını ölçmek. Mevcut DDGI ve SSGI kalitesini koruyarak tekrarları azaltma seçeneklerini kullanıcıyla tartış. Işık sızıntısı, renk aktarımı ve hareket izlerini denetle. Alternatifler Q01 ve AI02. Kullanıcı D03 (Eşleşen UE5 referans karesi) ve D06 (M1 MacBook temel ölçümü) işlerini erteledi. Yeni kanıt veya yönlendirme gelene kadar bu işleri açık tut ve sıradaki işe devam et. İleride tekrar görüşülecek seçenekler W08 (Deniz C · Kıvrılıp devrilen dalgalar), W09 (Okyanus C · Yerel dalga etkileşimi), N03 (Animasyon C · Durum makinesi), U06 (Giriş A2 · Adlandırılmış eylemler), U07 (Seçim B · GPU ile parça kimliği), U08 (Karakter B · Dinamik gövde). Bunları yeni onayla ele al. V2 için roadmap/V2.md dosyasını oku. Öneriler uygulama onayı değildir. Kaliteyi koru. Kapsam, mimari, ana kütüphane, TS API, GI veya gölge tekniği değişirse önce seçenek sun ve onayımı bekle. Test sonuçlarını ve sıradaki adımı yol haritasına işle.
 
 Aynı proje klasörünü aç. Bu dosya [plan.mjs](roadmap/plan.mjs) üzerinden üretilir. Düzenlemelerden sonra `npm run roadmap` ve `npm run check` çalıştır.
 
@@ -68,9 +68,9 @@ flowchart LR
   PHYS --> ANIM["Animasyon · 2/3"]
   ANIM --> SOUND["Ses · 2/2"]
   SOUND --> PARITY["Uzun vadeli Three.js kapsamı · 2/3"]
-  Luma --> v2["V2 araştırma ve geliştirme · 3/24"]
+  Luma --> v2["V2 araştırma ve geliştirme · 4/25"]
   v2 --> VQUALITY["İlk kare ve hareket kalitesi · 0/5"]
-  v2 --> VBUDGET["Sabit kalitede kare bütçesi · 1/6"]
+  v2 --> VBUDGET["Sabit kalitede kare bütçesi · 2/7"]
   v2 --> VAGENT["İnsanlar ve yapay zekâ ajanları · 0/5"]
   v2 --> VPRODUCT["Oyun ve proje üretimi · 2/8"]
 ```
@@ -222,10 +222,11 @@ MVP sonrası oklar görüşme sırasını gösterir. Teknik bağımlılıklar il
 - [ ] **Q04 İç mekân ışığı ve yansıma sınırları** · Öneri · İnce bölme, odadan dışarı geçiş ve iki hareketli parlak nesnede ışık sızıntısı, yansıma konum hatası ve toparlanma süresini ölç. GI ve gölge tekniği değişecekse seçenekleri sun. Ön koşullar L03, L06, Q02.
 - [ ] **Q05 Eş koşullarda görsel tercih** · Öneri · D03 gelince ayarsız deneyle aynı içerik ve ışık deneyini ayır. Sabit kare ile hareketi kör ve rastgele sırada değerlendir. Görsel ödünleri, katılımcı sayısını, beraberlikleri ve kare sürelerini yayımla. Ön koşullar D03, Q02, Q03.
 
-### Sabit kalitede kare bütçesi · 1/6
+### Sabit kalitede kare bütçesi · 2/7
 
 - [x] **H01 Canlı sunum ve takılma kaydı** · A onaylandı. Çam Geçidi’nde 1080p tam kalitede üçer canlı tur, dört ayrı GPU profili ve altı tanı çifti kaydedildi. Isınma, ilk görüntü, p50/p95/p99, 60 Hz açığı ve RSS ayrıldı. M3 Pro’da Metal 38,5–39,5 ve Chrome 34,9–37,7 FPS. 60 FPS açık hedef. Ön koşullar D05, W06, U04. [README.md](output/live/README.md) · [index.html](output/live/index.html) · [summary.tsv](output/live/summary.tsv) · [diagnostic.tsv](output/live/diagnostic.tsv) · [gpu.tsv](output/live/gpu.tsv) · [records.json.gz](output/live/records.json.gz) · [report.mjs](scripts/live/report.mjs)
-- [ ] **H06 Çam Geçidi’nde yerel yansıma tekrarları** · Onay bekliyor · H01 sonrası kullanıcıyla seç. Öneri, hareketten etkilenmeyen küp yüzlerinin geometri kaydını yeniden kullanmak. Hareketli yansımayı güncel tut. Önce hangi yüzün neden yenilendiğini say. Güvenli değilse tam çiz. Her iki platformda eş kareleri ve üçer canlı turu eski sürümle karşılaştır. Alternatifler Q01 ve AI02. Ön koşullar H01. [V2.md](roadmap/V2.md) · [README.md](output/live/README.md)
+- [x] **H06 Çam Geçidi’nde yerel yansıma tekrarları** · A onaylandı. 812 adımda 4.872 yüzün 2.737’si tekrar çizilmedi. Altı yüzün ışık ve filtreleri korundu. İki platformda 56 görüntü çifti ve 12 canlı tur ölçüldü. M3 Pro’da Metal 39,2 → 41,6 FPS, Chrome 38,4 → 40,9 FPS. p99 hâlâ yaklaşık 33 ms. Ön koşullar H01. [README.md](output/reflections/README.md) · [index.html](output/reflections/index.html) · [faces.tsv](output/reflections/faces.tsv) · [timings.tsv](output/reflections/timings.tsv) · [records.json.gz](output/reflections/records.json.gz) · [metal-walk-new.tsv](output/reflections/diff/metal-walk-new.tsv) · [web-walk-new.tsv](output/reflections/diff/web-walk-new.tsv) · [reflection_cache.rs](src/renderer/reflection_cache.rs) · [reflection_check.rs](examples/reflection_check.rs)
+- [ ] **H07 Hareketli karakter ve dolaylı ışık yüzeyleri** · Onay bekliyor · Öneri, Çam Geçidi’nde karakter hareket ederken sabit çevrenin dolaylı ışık için tekrar çizilen kısımlarını ölçmek. Mevcut DDGI ve SSGI kalitesini koruyarak tekrarları azaltma seçeneklerini kullanıcıyla tartış. Işık sızıntısı, renk aktarımı ve hareket izlerini denetle. Alternatifler Q01 ve AI02. Ön koşullar H06. [V2.md](roadmap/V2.md) · [README.md](output/reflections/README.md)
 - [ ] **H02 Turna yansımasının güncelleme maliyeti** · Öneri · Kamera odağı, kuş pozu ve sabit yüzeyleri tek tek dondurarak güncellenen yansıma yüzlerini say. Deneyi tam içerikle doğrula. Mevcut yöntemde gereksiz güncellemeyi azaltırken hareketli yansımada donma ve boşluk oluşmamalı. Ön koşullar H01, Q02, N02.
 - [ ] **H03 Ormanda görünmeyen opak yüzeyler** · Öneri · Göl, nehir, koy ve vadide arazi, kaya, gövde ve yaprağın maliyetini ayrı ölç. Ana kameranın gizli yüzeylerini güvenli ele. Su, gölge, ani kamera dönüşü ve ince ayrıntıları aynı rotada denetle. Ön koşullar H01, Q02, P11.
 - [ ] **H04 Model yükleme ve bellek sınırı** · Öneri · Soğuk ve sıcak açılışta dosya, çözme, GPU yükü ve bekleme zamanını ayır. Vadide iki yönde 10 tur sonrası bellek büyümesi, iptal edilen istekler ve en uzun durmayı kaydet. Ön koşullar H01, B02, P07.
