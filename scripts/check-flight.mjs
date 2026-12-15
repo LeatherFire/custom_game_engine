@@ -40,10 +40,12 @@ function inspect(packet, paused) {
     const offset = i + 16 + (wide ? op === 6 ? 6 : 3 : 0)
     const end = offset + packet[i + 15]
     assert(Number.isSafeInteger(end) && end <= packet.length && end > i)
+    assert.notEqual(op, 10, 'Başlangıçta klip değişikliği beklenmiyor')
     if (op === 6) eye = [0, 1, 2].map(j => packet[i + 2 + j] + (wide ? packet[i + 16 + j] : 0))
     if (op === 9) {
       assert(model && model.id === id && !wide && end > offset, 'Klip modelin hemen ardından gelmeli')
       assert(paused ? packet[i + 3] === 0 : packet[i + 3] > 0, 'Beklenmeyen klip hızı')
+      assert.equal(Buffer.from(packet.subarray(offset, end)).toString(), 'Flight')
       frozen[i + 3] = 0
       birds.set(id, model.path)
     }
@@ -77,9 +79,22 @@ function inspectRoute(packet, birds, distance, frame) {
   assert(i === packet.length && expected.size === 0, error)
 }
 
+function addFrame(parts, packet, shot) {
+  const header = Buffer.alloc(8)
+  header.writeUInt32LE(packet.length)
+  header.writeUInt32LE(+shot, 4)
+  parts.push(header, Buffer.copyBytesFrom(packet))
+}
+
+function writePackets(out, parts, assets) {
+  mkdirSync(out, { recursive: true })
+  writeFileSync(join(out, 'packets.bin'), Buffer.concat(parts))
+  writeFileSync(join(out, 'assets.json'), JSON.stringify([...assets]))
+}
+
 function packets({ createScene, flight }, distance, mode, out) {
   const paused = mode === 'paused'
-  const tick = createScene(scene => flight(scene, distance, paused), '{}')
+  const tick = createScene(scene => flight(scene, distance, paused, false), '{}')
   const parts = []
   let setup
   for (let i = 0; i < frames; i++) {
@@ -87,18 +102,13 @@ function packets({ createScene, flight }, distance, mode, out) {
     assert(packet instanceof Float32Array && packet.every(Number.isFinite))
     if (!i) setup = inspect(packet, paused)
     else inspectRoute(packet, setup.birds, distance, i)
-    const header = Buffer.alloc(8)
-    header.writeUInt32LE(packet.length)
-    header.writeUInt32LE(+shots.includes(i), 4)
-    parts.push(header, Buffer.copyBytesFrom(packet))
+    addFrame(parts, packet, shots.includes(i))
   }
-  mkdirSync(out, { recursive: true })
-  writeFileSync(join(out, 'packets.bin'), Buffer.concat(parts))
-  writeFileSync(join(out, 'assets.json'), JSON.stringify([...setup.assets]))
+  writePackets(out, parts, setup.assets)
   return { ...setup, route: parts.slice(2) }
 }
 
-async function record(root) {
+async function recordRuns(root, prepare, packetsOnly = false) {
   const code = await bundle()
   const files = new Set([binary, 'dist/luma_bg.wasm', 'dist/luma.js', 'ts/engine.ts', 'game/flight.ts', 'game/lake.ts'])
   const dirs = []
@@ -106,20 +116,16 @@ async function record(root) {
   mkdirSync(root)
   let origin
   for (const d of distances) {
-    const [active, paused] = modes.map(mode => {
+    const active = prepare(code, d, mode => {
       const out = dir(root, d, mode)
       dirs.push(out)
-      return packets(code, d, mode, out)
-    })
-    assert.deepEqual(paused.frozen, active.frozen, 'Duraklatmada yalnız klip hızları değişebilir')
-    // İlk başlık ve paket hariç bütün kareleri artık konum baytlarıyla karşılaştır.
-    active.route.forEach((bytes, i) => {
-      assert(bytes.equals(paused.route[i]), `Kare ${1 + (i >> 1)} · duraklatma uçuş rotasını değiştirdi`)
+      return out
     })
     origin ??= active.eye
     assert(Math.abs(Math.hypot(...active.eye.map((x, j) => x - origin[j])) - d) < 0.0001, 'Kamera uzaklığı')
     for (const asset of active.assets) files.add(asset)
   }
+  if (packetsOnly) return
   const state = () => [...files].map(f => createHash('sha256').update(readFileSync(f)).digest('hex') + '  ' + f + '\n').join('')
   const before = state()
   writeFileSync(join(root, 'build.txt'), before)
@@ -128,7 +134,21 @@ async function record(root) {
   assert.equal(state(), before, 'Ölçüm sırasında derleme, sahne veya GLB değişti')
 }
 
-function compare(a, b) {
+function record(root) {
+  return recordRuns(root, (code, d, output) => {
+    const [active, paused] = modes.map(mode => {
+      return packets(code, d, mode, output(mode))
+    })
+    assert.deepEqual(paused.frozen, active.frozen, 'Duraklatmada yalnız klip hızları değişebilir')
+    // İlk başlık ve paket hariç bütün kareleri artık konum baytlarıyla karşılaştır.
+    active.route.forEach((bytes, i) => {
+      assert(bytes.equals(paused.route[i]), `Kare ${1 + (i >> 1)} · duraklatma uçuş rotasını değiştirdi`)
+    })
+    return active
+  })
+}
+
+function compare(a, b, shots) {
   const text = execFileSync(binary, ['--compare', a, b], { encoding: 'utf8' })
   const [header, ...rows] = text.trimEnd().split('\n')
   assert.equal(header, 'frame\tmae\tpeak\tgt3\tgt10\tgt32\ttemporal_mae')
@@ -144,7 +164,7 @@ function compare(a, b) {
 }
 
 // GPU tamamlanmasını bekleyen seri kare süreleri. İlk 32 kare ortalamaya girmez.
-function timing(path) {
+function timing(path, frames) {
   const [header, ...rows] = readFileSync(path, 'utf8').trim().split('\n')
   assert(header.startsWith('frame\tns\t') && rows.length === frames)
   const times = rows.map((line, i) => {
@@ -186,15 +206,14 @@ function difference(a, b, top, bottom, previous) {
     previous?.frame ?? 'NA', previous ? (temporal / channels).toFixed(8) : 'NA']
 }
 
-function analyze(root, split) {
+function compareRuns(root, modes, shots, frames) {
   const comparisons = [['mode', 'platform', 'distance_m', 'frame', 'mae', 'peak', 'gt3', 'gt10', 'gt32', 'temporal_mae']]
   const summary = [['mode', 'platform', 'distance_m', 'shots', 'mean_mae', 'max_mae', 'peak', 'mean_temporal', 'max_temporal']]
   const timings = [['mode', 'platform', 'distance_m', 'first_ms', 'warm_frames', 'mean_ms', 'p95_ms']]
   const memory = [['mode', 'platform', 'distance_m', 'instances', 'joint_matrices', 'influence_bytes', 'palette_bytes', 'posed_bytes']]
-  const motion = [['platform', 'distance_m', 'frame', 'region', 'top', 'bottom_exclusive', 'mae', 'peak', 'gt3', 'gt10', 'gt32', 'from', 'temporal_mae']]
   const failures = []
   function pair(mode, p, d, a, b) {
-    const rows = compare(a, b)
+    const rows = compare(a, b, shots)
     for (const row of rows) comparisons.push([mode, p, d, ...row])
     const mae = rows.map(r => +r[1]), temporal = rows.slice(1).map(r => +r[6])
     const max = Math.max(...mae), change = Math.max(...temporal)
@@ -208,7 +227,7 @@ function analyze(root, split) {
       pair(mode, 'metal-web', d, ...platforms.map(p => dir(root, d, mode, p)))
       for (const p of platforms) {
         const base = join(dir(root, d, mode), p)
-        timings.push([mode, p, d, ...timing(base + '.tsv')])
+        timings.push([mode, p, d, ...timing(base + '.tsv', frames)])
         const skin = JSON.parse(readFileSync(base + '-skin.json', 'utf8'))
         assert.deepEqual(skin.slice(0, 2), [2, 28], 'İki turna için toplam 28 eklem matrisi bekleniyor')
         assert.equal(skin.length, 5)
@@ -218,6 +237,18 @@ function analyze(root, split) {
       }
     }
   }
+  save(join(root, 'comparisons.tsv'), comparisons)
+  save(join(root, 'summary.tsv'), summary)
+  save(join(root, 'timings.tsv'), timings)
+  save(join(root, 'memory.tsv'), memory)
+  console.table(summary.slice(1))
+  console.table(timings.slice(1))
+  return failures
+}
+
+function analyze(root, split) {
+  const failures = compareRuns(root, modes, shots, frames)
+  const motion = [['platform', 'distance_m', 'frame', 'region', 'top', 'bottom_exclusive', 'mae', 'peak', 'gt3', 'gt10', 'gt32', 'from', 'temporal_mae']]
   // Takip kamerasında su düzlemi turnaların altında yaklaşık 615. satıra düşer.
   // 64 satır belirsizlik payı bırak. Bölgeler nesne maskesi değildir.
   const bands = [['wings', 0, split - 32], ['reflection', split + 32, 1080]]
@@ -238,15 +269,11 @@ function analyze(root, split) {
       failures.push([p, d, region, 'ara karelerde 10 tonu aşan fark en fazla 100 piksel'].join(' · '))
     }
   }
-  save(join(root, 'comparisons.tsv'), comparisons)
-  save(join(root, 'summary.tsv'), summary)
   save(join(root, 'motion.tsv'), motion)
-  save(join(root, 'timings.tsv'), timings)
-  save(join(root, 'memory.tsv'), memory)
-  console.table(summary.slice(1))
-  console.table(timings.slice(1))
   assert(!failures.length, failures.join('\n'))
 }
+
+export { addFrame, compareRuns, difference, dir, distances, inspect, inspectRoute, pixels, platforms, recordRuns, save, writePackets }
 
 if (import.meta.main) {
   const { positionals, values } = parseArgs({ allowPositionals: true, options: {

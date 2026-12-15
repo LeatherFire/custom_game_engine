@@ -198,3 +198,159 @@ fn crane_matches_three_js_between_keys_and_across_the_loop() {
         assert!(high.abs_diff_eq(max.into(), 1e-5), "{clip}: {high}");
     }
 }
+
+// Retain the indexed fixture's two palettes. Give the second skin its own
+// shorter node chain so an interrupted blend cannot share per-node snapshots.
+fn transition_rigs() -> [Arc<Rig>; 2] {
+    use gltf::json::{Value, deserialize::from_str};
+    let mut doc: Value = from_str(MODEL).unwrap();
+    doc["scenes"][0]["nodes"]
+        .as_array_mut()
+        .unwrap()
+        .push(6.into());
+    let nodes = doc["nodes"].as_array_mut().unwrap();
+    nodes.push(from_str(r#"{"translation":[-2,0,0],"children":[7]}"#).unwrap());
+    nodes.push(from_str(r#"{"translation":[0,3,0]}"#).unwrap());
+    doc["skins"][1]["joints"] = from_str("[6,7]").unwrap();
+
+    // Use the negative representation of +120 degrees. The long arc would
+    // turn the limb clockwise and matrix interpolation would shrink its length.
+    let mut data = bytes();
+    let q = -Quat::from_rotation_z(2. * std::f32::consts::FRAC_PI_3);
+    data.extend_from_slice(bytemuck::cast_slice(&[q.to_array(); 2]));
+    data.extend_from_slice(bytemuck::cast_slice(&[[3_f32, 1., 1.]; 2]));
+    doc["buffers"][0]["byteLength"] = data.len().into();
+    doc["bufferViews"][0]["byteLength"] = data.len().into();
+    for (offset, shape) in [(224, "VEC4"), (256, "VEC3")] {
+        let mut accessor = doc["accessors"][5].clone();
+        accessor["byteOffset"] = offset.into();
+        accessor["type"] = shape.into();
+        doc["accessors"].as_array_mut().unwrap().push(accessor);
+    }
+    doc["animations"].as_array_mut().unwrap().push(
+        from_str(
+            r#"{
+        "name":"Turn",
+        "channels":[
+            {"sampler":0,"target":{"node":1,"path":"rotation"}},
+            {"sampler":1,"target":{"node":1,"path":"scale"}},
+            {"sampler":2,"target":{"node":6,"path":"translation"}}
+        ],
+        "samplers":[{"input":4,"output":7},{"input":4,"output":8},{"input":4,"output":5}]
+    }"#,
+        )
+        .unwrap(),
+    );
+    let meshes = load(&doc.to_string(), data).unwrap();
+    [1, 2].map(|i| Arc::clone(&meshes[i].skin.as_ref().unwrap().rig))
+}
+
+fn evaluate(rig: &Rig, playback: &Playback, index: usize) -> Vec<Mat4> {
+    let mut result = Vec::new();
+    rig.evaluate(playback.pose(index, 0.), &mut result).unwrap();
+    result
+}
+
+#[test]
+fn fade_rotates_the_child_on_an_arc_and_fills_missing_channels_from_rest() {
+    let [rig, _] = transition_rigs();
+    let mut player = Playback::new(Some("Move".into()), 0.5, 1., true);
+    player.request("Turn".into(), 1.);
+    player.prepare(std::iter::once(rig.as_ref())).unwrap();
+    for i in 0..=4 {
+        let t = i as f32 * 0.25;
+        let weight = t * t * (3. - 2. * t);
+        let angle = 2. * std::f32::consts::FRAC_PI_3 * weight;
+        let matrices = evaluate(&rig, &player, 0);
+        // Joint order is tip, pivot. Undo the inverse binds at their bind points.
+        let pivot = matrices[1].transform_point3(Vec3::new(1., 1., 0.));
+        let tip = matrices[0].transform_point3(Vec3::new(1., 2., 0.));
+        // Only Move animates X. Turn omits it, so X approaches the rest value 1.
+        let x = 1. + 2. * (0.5 + t) * (1. - weight);
+        assert!(pivot.abs_diff_eq(Vec3::new(x, 1., 0.), 1e-5));
+        let (s, c) = angle.sin_cos();
+        assert!((tip - pivot).abs_diff_eq(Vec3::new(-s, c, 0.), 1e-5));
+        // Only Turn animates local scale. The parent's rotation applies after it.
+        let axis = matrices[1].transform_vector3(Vec3::X);
+        assert!(axis.abs_diff_eq(Vec3::new(c, s, 0.) * (1. + 2. * weight), 1e-5));
+        player.advance(0.25);
+    }
+}
+
+#[test]
+fn play_from_rest_and_reselecting_the_same_clip_do_not_restart_a_fade() {
+    let [rig, _] = transition_rigs();
+    let mut player = Playback::new(None, 0., 1., true);
+    let rigs = std::iter::once(rig.as_ref());
+    player.request("Turn".into(), 1.);
+    player.prepare(rigs.clone()).unwrap();
+    assert_eq!(evaluate(&rig, &player, 0), [Mat4::IDENTITY; 2]);
+    player.advance(0.5);
+    let mid = evaluate(&rig, &player, 0);
+    let key = player.key();
+    player.request("Turn".into(), 0.);
+    player.prepare(rigs.clone()).unwrap();
+    assert!(key == player.key());
+    assert_eq!(evaluate(&rig, &player, 0), mid);
+    assert!(player.pose(0, 0.).mix.is_some());
+    player.request("Missing".into(), 0.5);
+    assert!(player.prepare(rigs).is_err());
+    assert!(key == player.key());
+    player.advance(0.5);
+    assert!(player.pose(0, 0.).mix.is_none());
+    assert_eq!(player.pose(0, 0.).target.time, 1.);
+    assert_ne!(evaluate(&rig, &player, 0), mid);
+}
+
+#[test]
+fn immediate_cut_cancels_the_mix_and_inherits_speed_loop_and_pause() {
+    let [rig, _] = transition_rigs();
+    for (speed, repeat, expected) in [(2., true, 0.5), (2., false, 2.), (0., true, 0.)] {
+        let mut player = Playback::new(Some("Move".into()), 0.25, speed, repeat);
+        let rigs = std::iter::once(rig.as_ref());
+        player.request("Turn".into(), 1.);
+        player.prepare(rigs.clone()).unwrap();
+        player.advance(0.5);
+        let key = player.key();
+        player.request("Move".into(), 0.);
+        player.prepare(rigs.clone()).unwrap();
+        assert!(player.key() != key);
+        assert!(player.pose(0, 0.).mix.is_none());
+        assert_eq!(evaluate(&rig, &player, 0), [Mat4::IDENTITY; 2]);
+        player.advance(1.25);
+        let key = player.key();
+        player.request("Move".into(), 1.);
+        player.prepare(rigs).unwrap();
+        assert!(player.key() == key);
+        assert_eq!(player.pose(0, 0.).target.time, expected);
+        let translation = Mat4::from_translation(Vec3::X * (2. * expected));
+        assert_eq!(evaluate(&rig, &player, 0), [translation; 2]);
+    }
+}
+
+#[test]
+fn interrupted_fade_preserves_each_skeleton_and_resumes_the_outgoing_clock() {
+    let rigs = transition_rigs();
+    let mut player = Playback::new(Some("Move".into()), 0.75, 1., true);
+    player.request("Turn".into(), 1.);
+    player.prepare(rigs.iter().map(Arc::as_ref)).unwrap();
+    player.advance(0.5);
+    let before = [0, 1].map(|i| evaluate(&rigs[i], &player, i));
+    // The shorter skeleton translates from its own rest X (-2) toward Turn (2).
+    assert!(
+        before[1][1]
+            .transform_point3(Vec3::ZERO)
+            .abs_diff_eq(Vec3::Y * 3., 1e-6)
+    );
+    player.request("Move".into(), 0.5);
+    player.prepare(rigs.iter().map(Arc::as_ref)).unwrap();
+    for (i, rig) in rigs.iter().enumerate() {
+        assert_eq!(evaluate(rig, &player, i), before[i]);
+    }
+    player.advance(0.5);
+    for (i, rig) in rigs.iter().enumerate() {
+        let mut expected = Vec::new();
+        rig.sample(Some("Move"), 1.75, &mut expected).unwrap();
+        assert_eq!(evaluate(rig, &player, i), expected);
+    }
+}

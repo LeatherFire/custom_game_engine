@@ -462,7 +462,7 @@ impl Engine {
     pub fn toggle_model(&mut self) {
         self.set_model(!self.show_sample);
     }
-    #[cfg(all(target_os = "macos", feature = "editor"))]
+    #[cfg(target_os = "macos")]
     pub fn showing_model(&self) -> bool {
         self.show_sample
     }

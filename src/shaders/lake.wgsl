@@ -108,9 +108,18 @@ fn refracted_bed(p:vec3f, ray:vec3f, original:vec4f) -> vec4f {
 }
 
 @fragment fn lake_surface(v:LakeVertex)->LakePixel {
-    let p=v.world;
     let xy=vec2i(v.position.xy);
     let uv=v.position.xy*frame.viewport.xy;
+    // Interpolation across two large clipped triangles perturbs the phase
+    // of the shortest waves differently on Metal and WebGPU. Intersect the
+    // pixel ray with the lake plane. Use the reverse-Z far point in homogeneous
+    // space to avoid subtracting two nearly equal positions near the eye.
+    let far=frame.inv_clip*vec4f(uv*vec2f(2.,-2.)+vec2f(-1.,1.),0.,1.);
+    let line=far.xyz-frame.eye.xyz*far.w;
+    var p=v.world;
+    if abs(line.y)>1e-5 {
+        p=frame.eye.xyz+line*((frame.lake.y-frame.eye.y)/line.y);
+    }
     let depth=1./v.position.w;
     let path=p-frame.eye.xyz;
     let eye=-normalize(path);

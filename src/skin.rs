@@ -100,6 +100,47 @@ impl Skin {
     }
 }
 
+mod playback;
+use playback::{Frame, FromPose};
+pub(crate) use playback::{Key, Playback, Pose};
+
+#[derive(Clone, Copy)]
+struct Local {
+    t: Vec3,
+    r: Quat,
+    s: Vec3,
+}
+
+impl Local {
+    fn sample(mut self, tracks: &mut &[Track], index: usize, time: f32) -> Self {
+        while let Some(track) = tracks.first().filter(|a| a.node == index) {
+            let value = track.value(time);
+            match track.property {
+                Property::Translation => self.t = value.truncate(),
+                Property::Rotation => self.r = Quat::from_vec4(value).normalize(),
+                Property::Scale => self.s = value.truncate(),
+                Property::MorphTargetWeights => unreachable!(),
+            }
+            *tracks = &tracks[1..];
+        }
+        self
+    }
+
+    fn blend(self, other: Self, weight: f32) -> Self {
+        if weight <= 0. {
+            return self;
+        }
+        if weight >= 1. {
+            return other;
+        }
+        Self {
+            t: self.t.lerp(other.t, weight),
+            r: self.r.slerp(other.r, weight).normalize(),
+            s: self.s.lerp(other.s, weight),
+        }
+    }
+}
+
 pub struct Rig {
     // Parents precede children. Non-joint ancestors may also be animated.
     nodes: Vec<Node>,
@@ -273,52 +314,87 @@ impl Rig {
         self.clips.get(clip).map(|c| c.duration)
     }
 
-    /// Evaluate one clamped pose. The caller handles looping and owns the
-    /// buffer, so instances can sample the same rig at independent times.
+    fn tracks(&self, frame: Frame<'_>) -> Result<&[Track], String> {
+        if !frame.time.is_finite() {
+            return Err("Non-finite glTF animation time".into());
+        }
+        match frame.clip {
+            None => Ok(&[]),
+            Some(name) => self
+                .clips
+                .get(name)
+                .map(|clip| clip.tracks.as_slice())
+                .ok_or_else(|| format!("Unknown glTF clip {name}")),
+        }
+    }
+
+    // Blend in parent-local space before traversing the hierarchy. A missing
+    // channel inherits its own bind component, never the other clip's value.
+    fn locals<'a>(&'a self, pose: Pose<'a>) -> Result<impl Iterator<Item = Local> + 'a, String> {
+        let mut target = self.tracks(pose.target)?;
+        let mut source = match &pose.mix {
+            Some((FromPose::Running(frame), _)) => self.tracks(*frame)?,
+            _ => &[],
+        };
+        Ok(self.nodes.iter().enumerate().map(move |(index, node)| {
+            let Transform::Decomposed {
+                translation,
+                rotation,
+                scale,
+            } = node.rest
+            else {
+                // Matrix nodes are never animated. Keep their original matrix
+                // (including shear) in the hierarchy below.
+                return Local {
+                    t: Vec3::ZERO,
+                    r: Quat::IDENTITY,
+                    s: Vec3::ONE,
+                };
+            };
+            let rest = Local {
+                t: translation.into(),
+                r: Quat::from_array(rotation),
+                s: scale.into(),
+            };
+            let to = rest.sample(&mut target, index, pose.target.time);
+            let Some((from, weight)) = &pose.mix else {
+                return to;
+            };
+            let start = match from {
+                FromPose::Running(frame) => rest.sample(&mut source, index, frame.time),
+                FromPose::Interrupted(motion, drift) => motion[index].follow(*drift),
+            };
+            start.blend(to, *weight)
+        }))
+    }
+
+    #[cfg(test)]
     pub fn sample(
         &self,
         clip: Option<&str>,
         time: f32,
         output: &mut Vec<Mat4>,
     ) -> Result<(), String> {
-        if !time.is_finite() {
-            return Err("Non-finite glTF animation time".into());
-        }
-        let mut tracks = match clip {
-            None => &[][..],
-            Some(name) => self
-                .clips
-                .get(name)
-                .ok_or_else(|| format!("Unknown glTF clip {name}"))?
-                .tracks
-                .as_slice(),
-        };
+        self.evaluate(
+            Pose {
+                target: Frame { clip, time },
+                mix: None,
+            },
+            output,
+        )
+    }
+
+    pub fn evaluate(&self, pose: Pose<'_>, output: &mut Vec<Mat4>) -> Result<(), String> {
+        let locals = self.locals(pose)?;
         // Reuse the tail of the caller's allocation for joint world matrices.
         let count = self.joints.len();
         output.resize(count, Mat4::IDENTITY);
         output.reserve(self.nodes.len());
-        for (index, node) in self.nodes.iter().enumerate() {
+        for (node, trs) in self.nodes.iter().zip(locals) {
             let local = match node.rest {
                 Transform::Matrix { matrix } => Mat4::from_cols_array_2d(&matrix),
-                Transform::Decomposed {
-                    translation,
-                    rotation,
-                    scale,
-                } => {
-                    let mut t = Vec3::from(translation);
-                    let mut r = Quat::from_array(rotation);
-                    let mut s = Vec3::from(scale);
-                    while let Some(track) = tracks.first().filter(|a| a.node == index) {
-                        let value = track.value(time);
-                        match track.property {
-                            Property::Translation => t = value.truncate(),
-                            Property::Rotation => r = Quat::from_vec4(value).normalize(),
-                            Property::Scale => s = value.truncate(),
-                            Property::MorphTargetWeights => unreachable!(),
-                        }
-                        tracks = &tracks[1..];
-                    }
-                    Mat4::from_scale_rotation_translation(s, r, t)
+                Transform::Decomposed { .. } => {
+                    Mat4::from_scale_rotation_translation(trs.s, trs.r, trs.t)
                 }
             };
             let world = node
@@ -452,3 +528,6 @@ impl Track {
 
 #[cfg(test)]
 mod tests;
+
+#[cfg(test)]
+mod transition_tests;

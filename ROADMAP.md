@@ -4,22 +4,28 @@
 
 Küp, küre, zemin ve güneş ilk karede sinematik görünsün. Kaliteli bir glTF modeli ek ayar istemesin. Aynı sade TypeScript kodunu önce Mac’te, sonra tarayıcıda çalıştır.
 
-**2/4 başarı ölçütü doğrulandı. 66/76 iş tamamlandı.** 2026-12-15
+**2/4 başarı ölçütü doğrulandı. 67/79 iş tamamlandı.** 2026-12-15
 
-MVP **30/34** · Destekleyici işler **20/20** · MVP sonrası **16/22**
+MVP **30/34** · Destekleyici işler **20/20** · MVP sonrası **17/25**
 
 Sayılar kayıtlı sonuçları gösterir. İş yükleri farklıdır. Kapsam büyüdükçe toplam değişir. Bir test koşusu ayrı bir iş sayılmaz.
 
 ## Sıradaki iş
 
-Onay bekliyor · N02 · Klip geçişleri ve oyun kontrolü. Doğrudan değişim, süreli geçiş ve durum makinesini karşılaştır. B seçeneğini öner. Flight ile Glide arasında süreli geçiş ve TypeScript play çağrısı için kullanıcı onayını bekle.
+Onay bekliyor · S01 · Oynatma ve mekânsal ses. Stereo, konuma bağlı ses ve çevre akustiğini konuş. Turna Göleti için B seçeneğini öner. Yöntem, ana kütüphane ve TS API onayı olmadan kod yazma.
 
-[N02 · Klip geçişleri ve oyun kontrolü](roadmap/ANIMATION.md)
+[S01 · Oynatma ve mekânsal ses](roadmap/SOUND.md)
 
 **Sonraya bırakılan doğrulamalar**
 
 - D03 · UE5’ten 1920 × 1080 PNG, sürüm ve çekim ayarları
 - D06 · Apple M1 MacBook’tan Luma.html veya olcum.tsv, örnek kontrol komutu npm run bench:review -- Luma.html
+
+**İleride tekrar görüşülecek seçenekler**
+
+- [W08 · Deniz C · Kıvrılıp devrilen dalgalar](roadmap/SEA.md)
+- [W09 · Okyanus C · Yerel dalga etkileşimi](roadmap/OCEAN.md)
+- [N03 · Animasyon C · Durum makinesi](roadmap/ANIMATION.md)
 
 ## Dört başarı ölçütü
 
@@ -30,7 +36,7 @@ Onay bekliyor · N02 · Klip geçişleri ve oyun kontrolü. Doğrudan değişim,
 
 ## Yeni sohbette devam
 
-> Luma projesinde devam edelim. AGENTS.md ve ROADMAP.md dosyalarını oku, git durumunu ve npm run roadmap:next çıktısını kontrol et. Eski bir devam metniyle güncel kayıt çelişirse güncel sırayı izle. Onay bekliyor · N02 · Klip geçişleri ve oyun kontrolü. Doğrudan değişim, süreli geçiş ve durum makinesini karşılaştır. B seçeneğini öner. Flight ile Glide arasında süreli geçiş ve TypeScript play çağrısı için kullanıcı onayını bekle. Kullanıcı D03 (Eşleşen UE5 referans karesi) ve D06 (M1 MacBook temel ölçümü) işlerini erteledi. Yeni kanıt veya yönlendirme gelene kadar bu işleri açık tut ve sıradaki işe devam et. Kaliteyi koru. Kapsam, mimari, ana kütüphane, TS API, GI veya gölge tekniği değişirse önce seçenek sun ve onayımı bekle. Test sonuçlarını ve sıradaki adımı yol haritasına işle.
+> Luma projesinde devam edelim. AGENTS.md ve ROADMAP.md dosyalarını oku, git durumunu ve npm run roadmap:next çıktısını kontrol et. Eski bir devam metniyle güncel kayıt çelişirse güncel sırayı izle. Onay bekliyor · S01 · Oynatma ve mekânsal ses. Stereo, konuma bağlı ses ve çevre akustiğini konuş. Turna Göleti için B seçeneğini öner. Yöntem, ana kütüphane ve TS API onayı olmadan kod yazma. Kullanıcı D03 (Eşleşen UE5 referans karesi) ve D06 (M1 MacBook temel ölçümü) işlerini erteledi. Yeni kanıt veya yönlendirme gelene kadar bu işleri açık tut ve sıradaki işe devam et. İleride tekrar görüşülecek seçenekler W08 (Deniz C · Kıvrılıp devrilen dalgalar), W09 (Okyanus C · Yerel dalga etkileşimi), N03 (Animasyon C · Durum makinesi). Bunları yeni onayla ele al. Kaliteyi koru. Kapsam, mimari, ana kütüphane, TS API, GI veya gölge tekniği değişirse önce seçenek sun ve onayımı bekle. Test sonuçlarını ve sıradaki adımı yol haritasına işle.
 
 Aynı proje klasörünü aç. Bu dosya [plan.mjs](roadmap/plan.mjs) üzerinden üretilir. Düzenlemelerden sonra `npm run roadmap` ve `npm run check` çalıştır.
 
@@ -48,13 +54,13 @@ flowchart LR
   Luma --> support["Destekleyici işler · 20/20"]
   support --> FOREST["Bitkiler ve uzak sahne · 9/9"]
   support --> PERF["Hız ve kalite kontrolleri · 11/11"]
-  Luma --> future["MVP sonrası · 16/22"]
+  Luma --> future["MVP sonrası · 17/25"]
   future --> UI["Arayüz ve sahne araçları · 1/3"]
-  future --> WATER["Özel su sistemi · 7/7"]
+  future --> WATER["Özel su sistemi · 7/9"]
   WATER --> LAND["Prosedürel arazi · 2/2"]
   LAND --> WORLD["Büyük sahne ve açık dünya · 3/3"]
   WORLD --> PHYS["Fizik · 2/2"]
-  PHYS --> ANIM["Animasyon · 1/2"]
+  PHYS --> ANIM["Animasyon · 2/3"]
   ANIM --> SOUND["Ses · 0/2"]
   SOUND --> PARITY["Uzun vadeli Three.js kapsamı · 0/1"]
 ```
@@ -151,7 +157,7 @@ MVP sonrası oklar görüşme sırasını gösterir. Teknik bağımlılıklar il
 - [ ] **UI02 Oyuncu için menü ve göstergeler** · Öneri · İlk oynanabilir örnekten önce menü, metin, gösterge, ölçekleme ve girdi odağını Mac ve web üzerinde sına. TypeScript arayüzü için önce onay al.
 - [ ] **UI03 Native sahne editörü** · Öneri · Arazi ve nesne yerleştirme aşamasında masaüstü editöründe seçim, dönüşüm, geri alma ve kaydetmeyi tasarla. TypeScript dosyalarındaki kullanıcı değişikliklerini koru. Ön koşullar UI01.
 
-### Özel su sistemi · 7/7
+### Özel su sistemi · 7/9
 
 - [x] **W01 Göl ve kıyı için tasarım kararı** · C onaylandı. Tek seviyeli gölde tam çözünürlüklü aynalanmış kamera, gerçek tabana göre sığlık ve rüzgârlı yüzey. Diğer su türlerinin kararları ayrı. Ön koşullar UI01. [WATER.md](roadmap/WATER.md)
 - [x] **W02 Orman Gölü ve kıyı** · Rüzgâr, dalgalar, Fresnel, kırılma, emilim, sığlık ışığı ve ıslak kıyı. 37 Metal ve WebGPU çifti. M3 Pro’da sabit 1080p kare süresi 22,02 ms’den 28,46 ms’ye çıktı. Su kadraj dışındayken üç geçiş de atlandı. Ön koşullar W01. [README.md](output/lake/README.md) · [lake.mp4](output/lake/lake.mp4) · [lake.png](output/lake/lake.png) · [shore.png](output/lake/shore.png) · [low-webgpu.png](output/lake/low-webgpu.png) · [editor.png](output/lake/editor.png) · [parity.tsv](output/lake/parity.tsv) · [metal.txt](output/lake/metal.txt) · [webgpu.txt](output/lake/webgpu.txt) · [lake.ts](game/lake.ts) · [lake-land.mjs](scripts/lake-land.mjs) · [lakebed.glb](assets/nature/lakebed.glb) · [lake.rs](src/renderer/lake.rs) · [lake.wgsl](src/shaders/lake.wgsl) · [lake_check.rs](examples/lake_check.rs)
@@ -160,6 +166,8 @@ MVP sonrası oklar görüşme sırasını gösterir. Teknik bağımlılıklar il
 - [x] **W04 Deniz · Ege Koyu** · B onaylandı. 48 × 30 m kıyıda canlı sığ su, köpük, sıçrama ve yavaş kuruyan kum. C için dalga önü verisi saklanıyor. 810 karelik akış testi ve 37 eşlenmiş Metal ve WebGPU çifti. M3 Pro 1080p turunda 45,1 FPS. 60 FPS henüz sağlanmadı. Ön koşullar W01. [SEA.md](roadmap/SEA.md) · [README.md](output/sea/README.md) · [sea.mp4](output/sea/sea.mp4) · [sea.png](output/sea/sea.png) · [break.png](output/sea/break.png) · [shore-webgpu.png](output/sea/shore-webgpu.png) · [metal.txt](output/sea/metal.txt) · [tour.tsv](output/sea/tour.tsv) · [parity.tsv](output/sea/parity.tsv) · [solver.txt](output/sea/solver.txt) · [swash.png](output/sea/swash.png) · [sea.ts](game/sea.ts) · [sea-land.mjs](scripts/sea-land.mjs) · [sea.rs](src/renderer/sea.rs) · [surf.wgsl](src/shaders/surf.wgsl) · [sea.wgsl](src/shaders/sea.wgsl) · [sea_check.rs](examples/sea_check.rs)
 - [x] **W05 Açık okyanus** · B onaylandı. Üç FFT katmanı, uzakta süzülen güneş parıltısı ve köpük, koya ortak dalga girişi. C için bölgesel etki çizimden ayrılabilir. 37 okyanus ve 37 koy kare çifti. M3 Pro 1080p Quality turunda okyanus 124,3 FPS, koy 45,0 FPS. Koyun süresi 0,57 ms arttı. Ön koşullar W01, W04. [OCEAN.md](roadmap/OCEAN.md) · [README.md](output/ocean/README.md) · [ocean.mp4](output/ocean/ocean.mp4) · [ocean.png](output/ocean/ocean.png) · [ocean-webgpu.png](output/ocean/ocean-webgpu.png) · [high.png](output/ocean/high.png) · [far.png](output/ocean/far.png) · [metal.txt](output/ocean/metal.txt) · [fft.txt](output/ocean/fft.txt) · [solver.txt](output/ocean/solver.txt) · [parity.tsv](output/ocean/parity.tsv) · [cove-parity.tsv](output/ocean/cove-parity.tsv) · [tour.tsv](output/ocean/tour.tsv) · [glints.tsv](output/ocean/glints.tsv) · [ocean.ts](game/ocean.ts) · [ocean-land.mjs](scripts/ocean-land.mjs) · [ocean.rs](src/renderer/ocean.rs) · [fft.wgsl](src/shaders/fft.wgsl) · [ocean.wgsl](src/shaders/ocean.wgsl) · [ocean_check.rs](examples/ocean_check.rs)
 - [x] **W06 Su sahnelerinin bütçesi** · Aynı sürüm ve 1080p Quality ile 5.760 zaman örneği, 16 GPU profili ve 296 Metal ve WebGPU kare çifti. Göl, nehir ve koyda ana kamera geometrisi, okyanusta bulutlar en uzun aşama. M3 Pro üzerinde ilk üç sahne su kapalıyken de ortalamada 16,67 ms sınırını aştı. Ön koşullar W02, W03, W04, W05. [README.md](output/water/README.md) · [index.html](output/water/index.html) · [data.js](output/water/data.js) · [summary.tsv](output/water/summary.tsv) · [timings.tsv](output/water/timings.tsv) · [stages.tsv](output/water/stages.tsv) · [plants.tsv](output/water/plants.tsv) · [parity.tsv](output/water/parity.tsv) · [build.txt](output/water/build.txt) · [check-water.mjs](scripts/check-water.mjs) · [web.mjs](scripts/water/web.mjs) · [metal.mjs](scripts/water/metal.mjs) · [report.mjs](scripts/water/report.mjs) · [water.test.mjs](scripts/water.test.mjs) · [OCEAN.md](roadmap/OCEAN.md)
+- [ ] **W08 Deniz C · Kıvrılıp devrilen dalgalar** · Öneri · W04’ün sakladığı dalga önü verisini kullanarak kıvrılmayı, çarpma anını ve köpüğü birlikte değerlendir. Geometri ve maliyet için yeni karar gerekiyor. Ön koşullar W04. [SEA.md](roadmap/SEA.md)
+- [ ] **W09 Okyanus C · Yerel dalga etkileşimi** · Öneri · Ada, kaya veya hareketli nesnenin çevresinde dalga yönünü ve şiddetini yerel olarak değiştir. Açıkta W05 dalgalarını ve ufuk kararlılığını koru. Yöntem ayrıca seçilecek. Ön koşullar W05. [OCEAN.md](roadmap/OCEAN.md)
 
 ### Prosedürel arazi · 2/2
 
@@ -177,14 +185,15 @@ MVP sonrası oklar görüşme sırasını gösterir. Teknik bağımlılıklar il
 - [x] **R01 Fizik altyapısı seçimi** · Aynı M3 Pro üzerinde iki motor karşılaştırıldı. Kullanıcı Rapier 3D f64 ve sert temas ayarını onayladı. Bağımlılık ve lisanslar Mac ve web dağıtımına eklendi. Ön koşullar B03. [PHYSICS.md](roadmap/PHYSICS.md) · [README.md](output/physics/README.md) · [index.html](output/physics/index.html) · [quality.tsv](output/physics/quality.tsv) · [timing.tsv](output/physics/timing.tsv) · [main.rs](benchmarks/physics/src/main.rs) · [Cargo.toml](Cargo.toml) · [Cargo.lock](Cargo.lock) · [physics-licenses.mjs](scripts/physics-licenses.mjs) · [THIRD-PARTY.txt](licenses/physics/THIRD-PARTY.txt)
 - [x] **R02 Çarpışma ve sabit zaman adımı** · TS body seçeneği onaylandı. Fizik Atölyesi 120 Hz adımla çalışıyor. Merkezde ve 100 km’de, 30/60/120 Hz kare süreleri ile 24 koşuda fizik sonuçları eşleşti. Dört kamera geçişiyle 19 gövde 4,53 saniyede durdu. Metal ve WebGPU’da sekizer kare doğrulandı. M3 Pro’da 1080p turu 70,8–71,3 FPS. Ön koşullar R01. [README.md](output/physics/workshop/README.md) · [physics.mp4](output/physics/workshop/physics.mp4) · [metal.png](output/physics/workshop/metal.png) · [web.png](output/physics/workshop/web.png) · [steps.tsv](output/physics/workshop/steps.tsv) · [summary.tsv](output/physics/workshop/summary.tsv) · [checks.txt](output/physics/workshop/checks.txt) · [sizes.tsv](output/physics/workshop/sizes.tsv) · [physics.rs](src/physics.rs) · [tests.rs](src/physics/tests.rs) · [trace.rs](src/physics/trace.rs) · [scene.rs](src/scene.rs) · [engine.ts](ts/engine.ts) · [physics.ts](game/physics.ts) · [check-physics-steps.mjs](scripts/check-physics-steps.mjs) · [check-physics-render.mjs](scripts/check-physics-render.mjs)
 
-### Animasyon · 1/2
+### Animasyon · 2/3
 
 - [x] **N01 glTF iskeleti ve klipler** · GPU B ve model oluştururken animation seçeneği A onaylandı. Turna Göleti’nde iki bağımsız oynatım, poz geçmişi, güneş gölgesi ve su yansıması sınandı. Metal ve WebGPU’da 0 ve 100 km’de 80 görüntü karşılaştırıldı. M3 Pro’da 1080p kamera turu 34,5–34,6 FPS. Ön koşullar R02. [ANIMATION.md](roadmap/ANIMATION.md) · [README.md](output/animation/README.md) · [flight.mp4](output/animation/flight.mp4) · [editor.png](output/animation/editor.png) · [metal.png](output/animation/metal.png) · [web.png](output/animation/web.png) · [summary.tsv](output/animation/summary.tsv) · [timings.tsv](output/animation/timings.tsv) · [memory.tsv](output/animation/memory.tsv) · [loading.tsv](output/animation/loading.tsv) · [checks.txt](output/animation/checks.txt) · [README.md](assets/animation/README.md) · [flight.ts](game/flight.ts) · [engine.ts](ts/engine.ts) · [skin.rs](src/skin.rs) · [tests.rs](src/skin/tests.rs) · [poses.rs](src/renderer/poses.rs) · [skin.wgsl](src/shaders/skin.wgsl) · [animation.rs](src/renderer/shadow_test/animation.rs) · [check-flight.mjs](scripts/check-flight.mjs) · [check-flight-loading.mjs](scripts/check-flight-loading.mjs)
-- [ ] **N02 Klip geçişleri ve oyun kontrolü** · Onay bekliyor · Doğrudan değişim, süreli geçiş ve durum makinesini karşılaştır. B seçeneğini öner. Flight ile Glide arasında süreli geçiş ve TypeScript play çağrısı için kullanıcı onayını bekle. Ön koşullar N01. [ANIMATION.md](roadmap/ANIMATION.md)
+- [x] **N02 Klip geçişleri ve oyun kontrolü** · B ve model.play onaylandı. Süreli geçiş, kesintide poz ve hız takibi, bağımsız iki turna, gölge ve yansıma sınandı. Metal ve WebGPU’da 0 ve 100 km’de 216 görüntü karşılaştırıldı. M3 Pro 1080p takip kamerasında 33,3–33,4 FPS. Ön koşullar N01. [ANIMATION.md](roadmap/ANIMATION.md) · [README.md](output/transitions/README.md) · [flight.mp4](output/transitions/flight.mp4) · [compare.mp4](output/transitions/compare.mp4) · [summary.tsv](output/transitions/summary.tsv) · [timings.tsv](output/transitions/timings.tsv) · [checks.txt](output/transitions/checks.txt) · [flight.ts](game/flight.ts) · [engine.ts](ts/engine.ts) · [playback.rs](src/skin/playback.rs) · [transition_tests.rs](src/skin/transition_tests.rs) · [animation.rs](src/renderer/shadow_test/animation.rs) · [check-transitions.mjs](scripts/check-transitions.mjs) · [transition-video.mjs](scripts/transition-video.mjs)
+- [ ] **N03 Animasyon C · Durum makinesi** · Öneri · Kullanıcı C’yi sonraya bıraktı. Koşullarla çalışan hareket durumlarını ve kesinti önceliğini ele al. Basit play çağrısını ve N02’nin geçiş kalitesini koru. Yöntemi ve TS API’sini önce onaylat. Ön koşullar N02. [ANIMATION.md](roadmap/ANIMATION.md)
 
 ### Ses · 0/2
 
-- [ ] **S01 Oynatma ve mekânsal ses** · Öneri · Ses kaynağının uzaklık ve yöne göre davranışını aynı TS sahnesinde karşılaştır.
+- [ ] **S01 Oynatma ve mekânsal ses** · Onay bekliyor · Stereo, konuma bağlı ses ve çevre akustiğini konuş. Turna Göleti için B seçeneğini öner. Yöntem, ana kütüphane ve TS API onayı olmadan kod yazma. [SOUND.md](roadmap/SOUND.md)
 - [ ] **S02 Ses ve yaşam döngüsü** · Öneri · Duraklatma, sahne değişimi ve sıcak yenilemede sızıntı ve tekrarlı oynatmayı önle. Ön koşullar S01.
 
 ### Uzun vadeli Three.js kapsamı · 0/1

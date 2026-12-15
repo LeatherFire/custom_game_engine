@@ -711,6 +711,7 @@ impl Renderer {
                 && let Some(meshes) = assets.meshes.get(&o.shape)
             {
                 let mut clip = playback.filter(|p| !p.invalid);
+                let requested = clip.as_ref().is_some_and(|p| p.has_request());
                 scene.dirty |=
                     match self
                         .poses
@@ -719,14 +720,36 @@ impl Renderer {
                         Ok(changed) => changed,
                         Err(e) if !self.strict_assets && clip.is_some() => {
                             // A misspelled clip must not close the editor or prevent hot reload.
-                            clip.unwrap().invalid = true;
-                            let warning = format!("{:?}: {e}. Using the rest pose.", o.shape);
+                            let playback = clip.unwrap();
+                            // A bad target has already been discarded. A bad initial clip
+                            // can still have a valid play() waiting for the GLB to load.
+                            let mut retry = None;
+                            if requested {
+                                if playback.has_request() {
+                                    playback.reset_to_rest();
+                                }
+                                retry = self
+                                    .poses
+                                    .prepare(device, queue, entity, meshes, Some(playback), dt)
+                                    .ok();
+                            }
+                            let fallback = if retry.is_some() {
+                                "Continuing playback"
+                            } else {
+                                "Using the rest pose"
+                            };
+                            let warning = format!("{:?}: {e}. {fallback}.", o.shape);
                             #[cfg(target_arch = "wasm32")]
                             web_sys::console::warn_1(&warning.into());
                             #[cfg(not(target_arch = "wasm32"))]
                             eprintln!("{warning}");
-                            self.poses
-                                .prepare(device, queue, entity, meshes, None, dt)?
+                            if let Some(changed) = retry {
+                                changed
+                            } else {
+                                playback.invalid = true;
+                                self.poses
+                                    .prepare(device, queue, entity, meshes, None, dt)?
+                            }
                         }
                         Err(e) => return Err(format!("{:?}: {e}", o.shape)),
                     };

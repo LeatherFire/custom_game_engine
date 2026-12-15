@@ -29,6 +29,11 @@ export interface Entity {
   set(transform: Transform): void
   remove(): void
 }
+export interface Model extends Entity {
+  /** Crossfade to a named clip in seconds (default 0.35). Zero cuts immediately.
+   * Requesting the current target again leaves its clock and transition alone. */
+  play(clip: string, options?: { fade?: number }): void
+}
 export interface Frame {
   /** Elapsed seconds. */
   time: number
@@ -41,7 +46,7 @@ export interface Scene {
   /** A sphere with a body requires the same diameter on all three axes. */
   sphere(options?: Surface): Entity
   ground(options?: Surface & { body?: 'fixed' }): Entity
-  model(path?: string, options?: Transform & { body?: never; animation?: ModelAnimation }): Entity
+  model(path?: string, options?: Transform & { body?: never; animation?: ModelAnimation }): Model
   sun(options?: { direction?: Vec3; intensity?: number }): void
   camera(options: { position: Vec3; target?: Vec3; fov?: number }): void
   onUpdate(update: (frame: Frame) => void): void
@@ -118,18 +123,22 @@ function utf8Bytes(text: string): number[] {
   return Array.from(raw, byte => byte.charCodeAt(0))
 }
 
-function animationCommand(op: number, animation: ModelAnimation) {
-  if (op !== 5) throw new TypeError('Only models support animation')
-  if (typeof animation?.clip !== 'string' || !animation.clip.trim()) {
+function checkClip(clip: string) {
+  if (typeof clip !== 'string' || !clip.trim()) {
     throw new TypeError('Expected a nonempty animation clip name')
   }
+}
+
+function animationCommand(op: number, animation: ModelAnimation) {
+  if (op !== 5) throw new TypeError('Only models support animation')
+  checkClip(animation?.clip)
   const { clip, start = 0, speed = 1, loop = true } = animation
   if (typeof loop !== 'boolean') throw new TypeError('Animation loop must be a boolean')
   if (!fitsFloat(start) || start < 0 || !fitsFloat(speed) || speed < 0) {
     throw new RangeError('Animation start and speed must be nonnegative and fit in Float32')
   }
   const params: Vec3 = [start, speed, loop ? 1 : 0]
-  return { params, bytes: utf8Bytes(clip) }
+  return { clip, params, bytes: utf8Bytes(clip) }
 }
 
 export function createScene(setup: (scene: Scene) => void, saved: string) {
@@ -137,6 +146,8 @@ export function createScene(setup: (scene: Scene) => void, saved: string) {
   let data = new Float32Array(stride * 32)
   let used = 0
   let batch = 0
+  // Models changed together share one marker. Frames without clip switches do no bookkeeping.
+  let playBatch = { id: -1, discarded: false }
   const updates: Array<(frame: Frame) => void> = []
   const frame: Frame = { dt: 0, time: 0, input: { orbitX: 0, orbitY: 0, zoom: 0, axis: 0 } }
 
@@ -147,10 +158,10 @@ export function createScene(setup: (scene: Scene) => void, saved: string) {
   // UTF-8 paths and clip names follow the header and any position residuals.
   function write(op: number, id: number, p = origin, s = one, yaw = 0,
                  color = one, metal = 0, rough = 1, extra = 0, bytes?: number[]) {
-    // On transform edits the mode guides packing only. Rust already owns that binding.
-    const body = op === 7 || (op >= 1 && op <= 3) ? extra : 0
-    // Light directions and animation parameters are never positions.
-    const wide = op === 6 ? distant(p) || distant(s) : op !== 4 && op !== 9 && precisePosition(p, body)
+    // Only object transforms and cameras carry world positions. For transform edits
+    // the body mode guides packing only. Rust already owns that binding.
+    const transform = (op >= 1 && op <= 3) || op === 5 || op === 7
+    const wide = op === 6 ? distant(p) || distant(s) : transform && precisePosition(p, extra)
     const payload = used + stride + (wide ? op === 6 ? 6 : 3 : 0)
     const end = payload + (bytes?.length ?? 0)
     if (end > data.length) {
@@ -176,6 +187,9 @@ export function createScene(setup: (scene: Scene) => void, saved: string) {
     used = end
   }
 
+  function spawn(op: 5, options: Transform & { animation?: ModelAnimation }, color: string, metal: number,
+                 rough: number, path?: string): Model
+  function spawn(op: 1 | 2 | 3, options: Surface, color: string, metal: number, rough: number): Entity
   function spawn(op: number, options: Surface & { animation?: ModelAnimation }, color: string, metal: number,
                  rough: number, path?: string): Entity {
     const body = bodyCode(op, options.body)
@@ -199,7 +213,7 @@ export function createScene(setup: (scene: Scene) => void, saved: string) {
       roughness, body, path ? utf8Bytes(path) : undefined)
     if (animation) write(9, id, animation.params, origin, 0, origin, 0, 0, 0, animation.bytes)
 
-    return {
+    const entity: Entity = {
       id,
       set(transform) {
         if (!alive) throw new Error(`Entity ${id} has been removed`)
@@ -230,6 +244,33 @@ export function createScene(setup: (scene: Scene) => void, saved: string) {
         alive = false
       },
     }
+    if (op !== 5) return entity
+    let target = animation?.clip
+    let previous = target
+    let selection = playBatch
+    const play: Model['play'] = (clip, options = {}) => {
+      if (!alive) throw new Error(`Entity ${id} has been removed`)
+      checkClip(clip)
+      if (!options || typeof options !== 'object' || Array.isArray(options)) {
+        throw new TypeError('Expected play options with an optional fade in seconds')
+      }
+      const { fade = 0.35 } = options
+      if (!fitsFloat(fade) || fade < 0) {
+        throw new RangeError('Animation fade must be nonnegative and fit in Float32')
+      }
+      // A later update may have thrown before Rust received this selection.
+      if (selection.discarded) target = previous
+      if (clip === target) return
+      // Preserve interruption order. Only set() may rewrite a transform in place.
+      write(10, id, [fade, 0, 0], origin, 0, origin, 0, 0, 0, utf8Bytes(clip))
+      if (selection.id !== batch) {
+        previous = target
+        if (playBatch.id !== batch) playBatch = { id: batch, discarded: false }
+        selection = playBatch
+      }
+      target = clip
+    }
+    return Object.assign(entity, { play })
   }
 
   const scene: Scene = {
@@ -277,6 +318,9 @@ export function createScene(setup: (scene: Scene) => void, saved: string) {
         if (!Number.isFinite(data[i])) throw new RangeError('Commands must contain finite numbers')
       }
       return data.subarray(0, used)
+    } catch (error) {
+      if (playBatch.id === batch) playBatch.discarded = true
+      throw error
     } finally {
       batch++
       used = 0

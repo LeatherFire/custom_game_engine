@@ -13,30 +13,7 @@ pub enum Shape {
     Lantern,
 }
 
-/// Seconds are local to an instance, even when several instances share a rig.
-pub(crate) struct Playback {
-    pub clip: String,
-    pub invalid: bool,
-    seconds: f64,
-    speed: f64,
-    repeat: bool,
-}
-
-impl Playback {
-    pub fn sample_time(&mut self, duration: f32, dt: f32) -> f32 {
-        let end = f64::from(duration);
-        self.seconds = if self.repeat && end > 0. {
-            self.seconds.rem_euclid(end)
-        } else {
-            self.seconds.min(end)
-        };
-        let time = self.seconds as f32;
-        if dt.is_finite() && dt > 0. {
-            self.seconds += f64::from(dt) * self.speed;
-        }
-        time
-    }
-}
+pub(crate) use crate::skin::Playback;
 
 pub struct Object {
     /// Stable batch tie-breaker, independent of ECS storage and camera distance.
@@ -355,16 +332,17 @@ impl Scene {
                         self.models_changed = true;
                     }
                 }
-                9 => {
+                9 | 10 => {
                     let entity = *self.ids.get(&id).ok_or("Missing animation target")?;
                     if !matches!(
                         self.world.get::<&Object>(entity).unwrap().shape,
                         Shape::Model(_) | Shape::Lantern
-                    ) || self.world.satisfies::<&Playback>(entity).unwrap()
+                    ) || (op == 9 && self.world.satisfies::<&Playback>(entity).unwrap())
                     {
                         return Err("Expected a model without an animation".into());
                     }
                     if c[2] < 0.
+                        || (op == 10 && c[3..15].iter().any(|&x| x != 0.))
                         || c[3] < 0.
                         || !matches!(c[4], 0. | 1.)
                         || c[15] <= 0.
@@ -387,18 +365,21 @@ impl Scene {
                         return Err("Empty animation name".into());
                     }
                     packet = rest;
-                    self.world
-                        .insert_one(
-                            entity,
-                            Playback {
-                                clip,
-                                invalid: false,
-                                seconds: c[2].into(),
-                                speed: c[3].into(),
-                                repeat: c[4] == 1.,
-                            },
-                        )
-                        .map_err(|e| e.to_string())?;
+                    if op == 9 {
+                        self.world
+                            .insert_one(entity, Playback::new(Some(clip), c[2], c[3], c[4] == 1.))
+                            .map_err(|e| e.to_string())?;
+                    } else {
+                        if !self.world.satisfies::<&Playback>(entity).unwrap() {
+                            self.world
+                                .insert_one(entity, Playback::new(None, 0., 1., true))
+                                .map_err(|e| e.to_string())?;
+                        }
+                        self.world
+                            .get::<&mut Playback>(entity)
+                            .unwrap()
+                            .request(clip, c[2]);
+                    }
                 }
                 _ => return Err(format!("Unknown TS opcode {op}")),
             }
@@ -627,6 +608,103 @@ mod tests {
         packet
     }
 
+    fn play(id: f32, clip: &str, fade: f32) -> Vec<f32> {
+        let mut packet = animation(id, clip, [fade, 0., 0.]);
+        packet[0] = 10.;
+        packet
+    }
+
+    #[test]
+    fn play_without_initial_animation_preserves_utf8_and_adjacent_transform() {
+        let mut scene = Scene::default();
+        let far = DVec3::new(60_000.000_5, 1.25, -80_000.000_5);
+        let clip = "Süzülüş 🪶";
+        scene.apply(&model(1.)).unwrap();
+        let entity = scene.ids[&1];
+        assert!(!scene.world.satisfies::<&Playback>(entity).unwrap());
+        scene
+            .apply(&[play(1., clip, 123.5), wide(7, far, DVec3::ZERO)].concat())
+            .unwrap();
+        let position = scene.world.get::<&Object>(entity).unwrap().position;
+        assert!(position.distance(far) < 1e-8);
+        {
+            let playback = scene.world.get::<&Playback>(entity).unwrap();
+            assert_eq!(playback.target(), None);
+            assert_eq!(playback.requested(), Some((clip, 123.5)));
+        }
+        let mut delete = vec![0.; 16];
+        delete[..2].copy_from_slice(&[8., 1.]);
+        scene
+            .apply(&[wide(7, far, DVec3::ZERO), play(1., "Flight", 0.), delete].concat())
+            .unwrap();
+        assert!(scene.world.is_empty() && scene.ids.is_empty());
+        assert!(scene.apply(&play(1., clip, 0.)).is_err());
+    }
+
+    #[test]
+    fn play_keeps_the_authored_clip_and_only_the_last_request_per_model() {
+        let mut scene = Scene::default();
+        let initial = animation(1., "Flight", [0.83, 0.91, 1.]);
+        let packet = [
+            model(1.),
+            initial.clone(),
+            model(2.),
+            play(1., "Glide", 0.35),
+            play(2., "Glide", 0.35),
+            play(1., "İniş", 0.),
+        ]
+        .concat();
+        scene.apply(&packet).unwrap();
+        // Opcode 9 initializes a clock once. Only 10 may change the selection.
+        assert!(scene.apply(&initial).is_err());
+        let lead = scene.world.get::<&Playback>(scene.ids[&1]).unwrap();
+        let second = scene.world.get::<&Playback>(scene.ids[&2]).unwrap();
+        assert_eq!(lead.target(), Some("Flight"));
+        assert_eq!(lead.requested(), Some(("İniş", 0.)));
+        assert_eq!(second.target(), None);
+        assert_eq!(second.requested(), Some(("Glide", f64::from(0.35_f32))));
+    }
+
+    #[test]
+    fn play_rejects_bad_targets_precision_fade_and_names_before_mutating_playback() {
+        let mut scene = Scene::default();
+        let valid = play(1., "A", 0.5);
+        assert!(scene.apply(&valid).is_err());
+        scene.apply(&wide(1, DVec3::ZERO, DVec3::ZERO)).unwrap();
+        assert!(scene.apply(&valid).is_err());
+        scene.apply(&model(1.)).unwrap();
+        let entity = scene.ids[&1];
+        let mut flagged = valid.clone();
+        flagged[0] = 26.;
+        flagged.splice(16..16, [0.; 3]);
+        assert!(scene.apply(&flagged).is_err());
+        assert!(scene.apply(&play(1., "   ", 0.)).is_err());
+        assert!(!scene.world.satisfies::<&Playback>(entity).unwrap());
+        scene.apply(&valid).unwrap();
+        for (slot, value) in [
+            (2, -0.1),
+            (2, f32::INFINITY),
+            (2, f32::NAN),
+            (3, 1.), // Reserved, unlike the speed field in opcode 9.
+            (4, 1.),
+            (14, 1.),
+            (15, 0.),
+            (15, 0.5),
+            (15, 2.), // Truncated name.
+            (16, -1.),
+            (16, 65.5),
+            (16, 256.),
+            (16, f32::NAN),
+            (16, 255.), // Invalid UTF-8.
+        ] {
+            let mut bad = play(1., "B", 0.);
+            bad[slot] = value;
+            assert!(scene.apply(&bad).is_err(), "slot {slot}, value {value}");
+            let playback = scene.world.get::<&Playback>(entity).unwrap();
+            assert_eq!(playback.requested(), Some(("A", 0.5)));
+        }
+    }
+
     fn sample(scene: &Scene, id: u32, duration: f32, dt: f32) -> f32 {
         scene
             .world
@@ -647,8 +725,12 @@ mod tests {
         .concat();
         scene.apply(&packet).unwrap();
         assert_eq!(
-            scene.world.get::<&Playback>(scene.ids[&1]).unwrap().clip,
-            "Uçuş"
+            scene
+                .world
+                .get::<&Playback>(scene.ids[&1])
+                .unwrap()
+                .target(),
+            Some("Uçuş")
         );
         // Sample the authored offset before advancing. Only the first model loops.
         assert_eq!(sample(&scene, 1, 2., 0.25), 1.5);

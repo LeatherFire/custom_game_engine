@@ -22,11 +22,11 @@ scene.model('assets/animation/crane.glb', {
 })
 ```
 
-İlk poz, ara kareler, döngü sınırı, görüş alanı sınırları, önceki poz, sahne sıfırlama, güneş gölgesi, göl yansıması ve uzak koordinat testleri [ölçüm sayfasında](../output/animation/README.md). [Teknik sözleşme](../ARCHITECTURE.md#n01--iskelet-animasyonu) bir modelde aynı anda tek klibi destekler. Kök hareketini oyun nesnesine veya Rapier gövdesine aktarma, yüz ifadeleri ve ters kinematik kapsam dışında.
+İlk poz, ara kareler, döngü sınırı, görüş alanı sınırları, önceki poz, sahne sıfırlama, güneş gölgesi, göl yansıması ve uzak koordinat testleri [ölçüm sayfasında](../output/animation/README.md). [N01](../ARCHITECTURE.md#n01--iskelet-animasyonu) ilk klibi başlatır. N02 bu klibi oyun sırasında değiştirebilir. Kök hareketini oyun nesnesine veya Rapier gövdesine aktarma, yüz ifadeleri ve ters kinematik kapsam dışında.
 
 ## N02 · Klip geçişleri ve oyun kontrolü
 
-**Karar bekleniyor.** Bir turna kuvvetli kanat çırpmadan süzülmeye geçerken kanatları aniden konum değiştirmesin. Oyuncu yeniden hızlanırsa devam eden geçiş yumuşak biçimde yön değiştirsin.
+**15 Aralık 2026 · Kullanıcı B ve `play` API’sini onayladı.** Bir turna kuvvetli kanat çırpmadan süzülmeye geçerken kanatları aniden konum değiştirmesin. Oyuncu yeniden hızlanırsa devam eden geçiş yumuşak biçimde yön değiştirsin.
 
 | Seçenek | Oyunda kullanım | Sınır |
 |---|---|---|
@@ -34,4 +34,26 @@ scene.model('assets/animation/crane.glb', {
 | **B · Süreli geçiş** | Oyun bir klip ve geçiş süresi seçer. Rust eski ve yeni eklem pozlarını karıştırır. | Geçiş boyunca iki klip örneklenir |
 | C · Durum makinesi | Yürüme, koşma ve zıplama gibi durumlara kurallar bağlanır | İlk kullanımda daha çok tanım, araç ve hata ayıklama gerekir |
 
-**Önerim B.** Önerilen TypeScript çağrısı `bird.play('Glide', { fade: 0.35 })`. Süre saniye cinsinden. Yalnız değişiklik anında komut gönderelim. Ardışık veya yarıda kesilen geçişlerde mevcut pozu koruyalım. Önce iki turnayı ve 100 km’deki hareketi, sonra oyun girdisiyle kesilen geçişleri ölçelim. Klip içi olay bildirimlerinin API’si ayrıca değerlendirilecek. Bu öneri henüz uygulanmadı.
+**Neden B?** Süreli geçiş, bir klibin ortasında bile yön değiştirmeye izin veriyor. Tek model çağrısıyla çalışıyor. A, sıfır saniyelik geçişle kullanılabiliyor. Yeni bir animasyon çalışma ortamı eklemek yerine N01’in dosya okuyucusunu, bağımsız saatlerini ve ortak GPU pozunu genişlettik. Ek bağımlılık veya üçüncü taraf kodu alınmadı.
+
+```ts
+const bird = scene.model('assets/animation/crane.glb', {
+  animation: { clip: 'Flight', loop: true },
+})
+scene.onUpdate(({ input }) => {
+  if (input.axis < 0) bird.play('Glide', { fade: 0.35 })
+  if (input.axis > 0) bird.play('Flight')
+})
+```
+
+Varsayılan süre 0,35 saniye. Turna Göleti’nde otomatik geçişe geniş kanatlar için 0,55 saniye tanıdık. İkinci turna kendi temposunda devam ediyor. E ile otomatiğe dönülür. [Video](../output/transitions/flight.mp4) · [Geçiş ve kesinti ölçümleri](../output/transitions/README.md) · [Uygulama](../src/skin/playback.rs)
+
+## N03 · Animasyon durum makinesi
+
+**Kullanıcının sonraya bıraktığı C seçeneği.** Amaç, oyun her karede klip seçmek zorunda kalmadan hareketin koşullara göre değişmesi. Örneğin kuş bir komutla süzülmeye başlar, hız kaybedince kendiliğinden kanat çırpar. Yürüme, koşma ve zıplama gibi durumlarda da aynı mekanizma kullanılabilir.
+
+- Korunacaklar arasında basit `play` çağrısı, nesne başına bağımsız durum, tek TS paketi, N02’nin kesintideki poz ve hız devamlılığı, ortak GPU pozu ve uzak koordinat kararlılığı var.
+- Uygulamadan önce açıkça tanımlanan durumlar ile koddan yönetilen geçişleri karşılaştır. Koşulların önceliğini, çakışan istekleri, döngünün uygun anını beklemeyi ve manuel kontrolün nasıl geri verileceğini örnekle. TS tasarımını ayrıca onaylat.
+- Kabul örneği olarak aynı modeli kullanan iki karakterden yalnız birini hızlandır. Geçişin ortasında komutu değiştir. Klip ve durum sırası, tekrar üretilebilirlik, ayak kayması, gölge ve yansıma ile CPU/GPU maliyetini iki platformda sınayalım. N02 kayıtlarını karşılaştırma için sakla.
+
+Klip olayları, ayak sabitleme ve kök hareketi ayrıca tartışılacak. C henüz uygulanmadı.

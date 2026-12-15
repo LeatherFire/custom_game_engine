@@ -1,0 +1,37 @@
+N02 · 15 Aralık 2026 · Apple M3 Pro · 1920 × 1080 Quality
+npm test
+ℹ pass 66
+ℹ fail 0
+ℹ skipped 0
+cargo test --release --locked --lib -- --nocapture
+N02 · wing jump 0.000000000 m · hard cut 0.923023 m · incoming 0.6777 m/s · velocity delta 0.0951 m/s
+N02 · 30 vs 60 Hz · max matrix difference 0.00000000
+N02 · 30 vs 120 Hz · max matrix difference 0.00000000
+test result: ok. 145 passed; 0 failed; 24 ignored; 0 measured; 0 filtered out; finished in 0.31s
+cargo test --release --locked --lib -- --ignored --test-threads=1 --nocapture
+test renderer::shadow_test::animation::interrupted_fade_keeps_previous_vertices_and_shadow_at_rebase ... Luma | Metal | Apple M3 Pro | 160×90
+Model("assets/animation/crane.glb"): Unknown glTF clip 'Missing'. Continuing playback.
+test renderer::shadow_test::animation::poses_follow_clips_across_shadow_history_rebase_and_reload ... Luma | Metal | Apple M3 Pro | 160×90
+N01 · 129655 shadow texels changed
+Model("assets/animation/crane.glb"): Unknown glTF clip 'Typo'. Using the rest pose.
+Model("assets/animation/crane.glb"): Unknown glTF clip 'Typo'. Continuing playback.
+test script::tests::flight_controls_survive_failed_reload_and_reset_on_success ... ok
+test result: ok. 24 passed; 0 failed; 0 ignored; 0 measured; 145 filtered out; finished in 26.07s
+cargo test --release --locked --features editor
+test result: ok. 146 passed; 0 failed; 24 ignored; 0 measured; 0 filtered out; finished in 0.33s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+cargo test --release --locked --features editor panel_keeps -- --ignored --test-threads=1
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.90s
+cargo clippy --release --locked --all-targets --all-features -- -D warnings
+    Finished `release` profile [optimized] target(s) in 3.34s
+cargo clippy --release --locked --target wasm32-unknown-unknown --features physics-check --lib -- -D warnings
+    Finished `release` profile [optimized] target(s) in 3.03s
+Playwright CLI · Chrome · E ← → M ← M X E
+{"clips":[["Glide",0.3499999940395355],["Flight",0.3499999940395355]],"tracking":6,"lantern":"OK","reset":"automatic"}
+npm run test:platform -- --scene lake
+WebGPU · Captured lake 37
+lake · RGB 0.029462 · hareket 0.054909 · en yüksek ortalama fark 29 · eşikleri aşanlar 459/103/22
+Luma Editor · codesign --verify --strict · game.js ve crane.glb aynı
+Luma · codesign --verify --strict · game.js ve crane.glb aynı

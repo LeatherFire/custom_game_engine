@@ -22,6 +22,10 @@ impl Script {
         Self::with_scene(0)
     }
 
+    pub fn slot(&self) -> u8 {
+        self.slot
+    }
+
     pub fn with_scene(slot: u8) -> Result<Self, String> {
         let path = Path::new(BUNDLE);
         let modified = modified(path)?;
@@ -251,6 +255,39 @@ impl Vm {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    #[ignore = "requires the built game bundle"]
+    fn flight_controls_survive_failed_reload_and_reset_on_success() {
+        let mut script = Script::with_scene(19).unwrap();
+        let dt = 1. / 60.;
+        let idle = [dt, 0., 0., 0., 0., 0.];
+        let start = script.current.frame(idle).unwrap();
+        let tick = |time, key| [dt, time, 0., 0., 0., key];
+        let check = |packet: Vec<f32>, clip: &str| {
+            assert_eq!(packet[0], 10.);
+            assert_eq!(packet[2], 0.35);
+            assert_eq!(packet[15], clip.len() as f32);
+            let bytes: Vec<u8> = packet[16..16 + clip.len()]
+                .iter()
+                .map(|n| *n as u8)
+                .collect();
+            assert_eq!(bytes, clip.as_bytes());
+        };
+        check(script.current.frame(tick(dt, -dt)).unwrap(), "Glide");
+        assert!(
+            script
+                .reload("() => () => { throw Error('bad') }", idle)
+                .is_err()
+        );
+        let held = script.current.frame(tick(2. * dt, -dt)).unwrap();
+        // Two wide transforms plus the tracking camera, no repeated play().
+        assert_eq!(held.len(), 19 + 19 + 22);
+        check(script.current.frame(tick(3. * dt, dt)).unwrap(), "Flight");
+        let source = fs::read_to_string(BUNDLE).unwrap();
+        assert_eq!(script.reload(&source, idle).unwrap(), start);
+        check(script.current.frame(tick(dt, -dt)).unwrap(), "Glide");
+    }
 
     #[test]
     #[ignore = "requires the built game bundle"]

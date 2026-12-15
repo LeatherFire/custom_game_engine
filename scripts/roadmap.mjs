@@ -35,6 +35,7 @@ function validate(t, stack = []) {
   for (const ref of t.needs || []) validate(get(ref), [...stack, t.id])
   if (finished(t) || t.status === 'active') requirePlan(ready(t), 'Eksik ön koşul ' + t.id)
   if (t.status === 'decision') requirePlan(t.files?.length, 'Karar belgesini ekle ' + t.id)
+  if (t.revisit) requirePlan(t.files?.length && t.needs?.length, 'Önceki kararı ve belgeyi ekle ' + t.id)
   if (finished(t)) requirePlan(t.files?.length, 'Kanıt ekle ' + t.id)
   for (const f of t.files || []) {
     const path = resolve(root, f)
@@ -61,6 +62,9 @@ const decisions = ordered.filter(t => state(t) === 'decision')
 const current = queue[0] || decisions[0]
 const blocked = tasks.filter(t => state(t) === 'blocked')
 const deferred = tasks.filter(t => state(t) === 'deferred')
+const future = tasks.filter(t => t.revisit && state(t) === 'proposal')
+const reminder = future.length ? ' İleride tekrar görüşülecek seçenekler ' +
+  future.map(t => t.id + ' (' + t.title + ')').join(', ') + '. Bunları yeni onayla ele al.' : ''
 const later = deferred.length ? ' Kullanıcı ' + deferred.map(t => t.id + ' (' + t.title + ')').join(' ve ') +
   ' işlerini erteledi. Yeni kanıt veya yönlendirme gelene kadar bu işleri açık tut ve sıradaki işe devam et.' : ''
 const guidance = current ? (current.status === 'decision' ? 'Onay bekliyor · ' : '') + current.id + ' · ' + current.title + '. ' + current.check
@@ -69,7 +73,7 @@ const guidance = current ? (current.status === 'decision' ? 'Onay bekliyor · ' 
     ' için yeni kanıt olup olmadığına bak. Eksik ölçütleri açık tut. Sonraki aşamayı önce kullanıcıyla tartış.'
     : 'Sonraki aşamanın seçeneklerini kullanıcıyla değerlendir.'
 const prompt = 'Luma projesinde devam edelim. AGENTS.md ve ROADMAP.md dosyalarını oku, git durumunu ve npm run roadmap:next çıktısını kontrol et. ' +
-  'Eski bir devam metniyle güncel kayıt çelişirse güncel sırayı izle. ' + (current && current.status !== 'decision' ? 'Bu kayıt hazırlanırken sıradaki iş ' : '') + guidance + later + ' Kaliteyi koru. Kapsam, mimari, ana kütüphane, TS API, GI veya gölge tekniği değişirse önce seçenek sun ve onayımı bekle. Test sonuçlarını ve sıradaki adımı yol haritasına işle.'
+  'Eski bir devam metniyle güncel kayıt çelişirse güncel sırayı izle. ' + (current && current.status !== 'decision' ? 'Bu kayıt hazırlanırken sıradaki iş ' : '') + guidance + later + reminder + ' Kaliteyi koru. Kapsam, mimari, ana kütüphane, TS API, GI veya gölge tekniği değişirse önce seçenek sun ve onayımı bekle. Test sonuçlarını ve sıradaki adımı yol haritasına işle.'
 const summary = verified + '/' + goals.length + ' başarı ölçütü doğrulandı. ' + completed + '/' + tasks.length + ' iş tamamlandı.'
 if (process.argv.includes('--next')) {
   const plan = resolve(root,'ROADMAP.md')
@@ -90,6 +94,8 @@ function markdown() {
     ...(blocked.length ? ['Dış kaynak bekleyen işler · ' + blocked.map(t => t.id+' '+t.title).join(' · '), ''] : []),
     ...(deferred.length ? ['**Sonraya bırakılan doğrulamalar**', '',
       ...deferred.map(t => '- ' + t.id + ' · ' + (t.input || t.title)), ''] : []),
+    ...(future.length ? ['**İleride tekrar görüşülecek seçenekler**', '',
+      ...future.map(t => '- [' + t.id + ' · ' + t.title + '](' + t.files[0] + ')'), ''] : []),
     '## Dört başarı ölçütü', '',
     ...criteria.map(g => '- **' + g.result + '** · ' + g.title + ' (' + g.needs.join(', ') + '). ' + g.note), '',
     '## Yeni sohbette devam', '', '> ' + prompt, '',

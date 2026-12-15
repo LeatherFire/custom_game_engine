@@ -1,0 +1,286 @@
+//! Clocks and fades belong to the scene, not a renderer or a GPU buffer.
+//! A resize or a change of world origin can rebuild buffers mid-transition.
+use super::{Local, Rig};
+use glam::Vec3;
+
+#[derive(Clone)]
+struct Clock {
+    name: Option<String>,
+    seconds: f64,
+    speed: f64,
+    repeat: bool,
+    duration: f64,
+}
+
+impl Clock {
+    fn position(&self, offset: f64) -> f64 {
+        let t = self.seconds + offset * self.speed;
+        if self.repeat && self.duration > 0. {
+            t.rem_euclid(self.duration)
+        } else {
+            t.min(self.duration)
+        }
+    }
+
+    fn frame(&self, offset: f64) -> Frame<'_> {
+        Frame {
+            clip: self.name.as_deref(),
+            time: self.position(offset) as f32,
+        }
+    }
+}
+
+const PROBE: f64 = 1. / 120.;
+
+pub(super) struct Motion {
+    start: Local,
+    translation: Vec3,
+    rotation: Vec3,
+    scale: Vec3,
+}
+
+impl Motion {
+    fn new(start: Local, mid: Local, next: Local) -> Self {
+        // A discontinuous loop or STEP can cross one half of the probe.
+        // Reject that impulse rather than extrapolating a whole key jump.
+        fn slope(a: Vec3, b: Vec3) -> Vec3 {
+            let sum = a.length_squared() + b.length_squared();
+            if sum <= 1e-20 {
+                return Vec3::ZERO;
+            }
+            (a + b) * (2. * a.dot(b) / sum).clamp(0., 1.)
+        }
+        fn turn(a: glam::Quat, b: glam::Quat) -> Vec3 {
+            let delta = b * a.conjugate();
+            (if delta.w < 0. { -delta } else { delta }).to_scaled_axis()
+        }
+        Self {
+            start,
+            translation: slope(mid.t - start.t, next.t - mid.t),
+            rotation: slope(turn(start.r, mid.r), turn(mid.r, next.r)),
+            scale: slope(mid.s - start.s, next.s - mid.s),
+        }
+    }
+
+    pub(super) fn follow(&self, drift: f32) -> Local {
+        if drift == 0. {
+            return self.start;
+        }
+        let turn = (self.rotation * drift).clamp_length_max(0.35);
+        let scale = (self.scale * drift).clamp(-self.start.s.abs() * 0.4, self.start.s.abs() * 0.4);
+        Local {
+            t: self.start.t + self.translation * drift,
+            r: (glam::Quat::from_scaled_axis(turn) * self.start.r).normalize(),
+            s: self.start.s + scale,
+        }
+    }
+}
+
+enum Origin {
+    Running(Clock),
+    // Only on interruption. One bounded local pose and velocity per skeleton,
+    // never a stack of previously interrupted blends.
+    Interrupted(Vec<Vec<Motion>>),
+}
+
+struct Fade {
+    origin: Origin,
+    elapsed: f64,
+    duration: f64,
+}
+
+#[derive(Clone, Copy, Default)]
+pub(super) struct Frame<'a> {
+    pub clip: Option<&'a str>,
+    pub time: f32,
+}
+
+pub(super) enum FromPose<'a> {
+    Running(Frame<'a>),
+    Interrupted(&'a [Motion], f32),
+}
+
+#[derive(Default)]
+pub(crate) struct Pose<'a> {
+    pub(super) target: Frame<'a>,
+    pub(super) mix: Option<(FromPose<'a>, f32)>,
+}
+
+#[derive(Default, PartialEq)]
+pub(crate) struct Key(u64, f32, Option<f64>);
+
+pub(crate) struct Playback {
+    current: Clock,
+    fade: Option<Fade>,
+    // Commands can arrive before the GLB. Validate names against the loaded
+    // document before disturbing a working clip. Last request this tick wins.
+    pending: Option<(String, f64)>,
+    revision: u64,
+    pub invalid: bool,
+}
+
+impl Playback {
+    pub fn new(clip: Option<String>, start: f32, speed: f32, repeat: bool) -> Self {
+        Self {
+            current: Clock {
+                name: clip,
+                seconds: start.into(),
+                speed: speed.into(),
+                repeat,
+                duration: 0.,
+            },
+            fade: None,
+            pending: None,
+            revision: 1,
+            invalid: false,
+        }
+    }
+
+    pub fn request(&mut self, name: String, fade: f32) {
+        if self.invalid {
+            self.reset_to_rest();
+        }
+        self.pending = Some((name, fade.into()));
+    }
+
+    pub fn reset_to_rest(&mut self) {
+        self.current.name = None;
+        self.current.seconds = 0.;
+        self.current.duration = 0.;
+        self.fade = None;
+        self.invalid = false;
+        self.revision = self.revision.wrapping_add(1);
+    }
+
+    pub fn has_request(&self) -> bool {
+        self.pending.is_some()
+    }
+
+    pub fn prepare<'a>(
+        &mut self,
+        rigs: impl Iterator<Item = &'a Rig> + Clone,
+    ) -> Result<(), String> {
+        let first = rigs.clone().next().ok_or("Missing animation rig")?;
+        let duration = |name: &str| {
+            first
+                .duration(name)
+                .map(f64::from)
+                .ok_or_else(|| format!("Unknown glTF clip '{name}'"))
+        };
+        if let Some(name) = &self.current.name {
+            self.current.duration = duration(name)?;
+        }
+        let Some((name, seconds)) = self.pending.take() else {
+            return Ok(());
+        };
+        if self.current.name.as_ref() == Some(&name) {
+            return Ok(());
+        }
+        let mut target = Clock {
+            duration: duration(&name)?,
+            name: Some(name),
+            seconds: 0.,
+            speed: self.current.speed,
+            repeat: self.current.repeat,
+        };
+        let origin = if seconds == 0. {
+            None
+        } else if let Some(fade) = &self.fade {
+            // Reversing a fade resumes the still-moving outgoing clip.
+            if let Origin::Running(previous) = &fade.origin
+                && previous.name == target.name
+            {
+                target.seconds = previous.seconds;
+            }
+            let mut snapshots = Vec::new();
+            for (i, rig) in rigs.enumerate() {
+                let here = rig.locals(self.pose(i, 0.))?;
+                let mid = rig.locals(self.pose(i, PROBE * 0.5))?;
+                let ahead = rig.locals(self.pose(i, PROBE))?;
+                snapshots.push(
+                    here.zip(mid)
+                        .zip(ahead)
+                        .map(|((a, b), c)| Motion::new(a, b, c))
+                        .collect(),
+                );
+            }
+            Some(Origin::Interrupted(snapshots))
+        } else {
+            Some(Origin::Running(self.current.clone()))
+        };
+        self.current = target;
+        self.fade = origin.map(|origin| Fade {
+            origin,
+            elapsed: 0.,
+            duration: seconds,
+        });
+        self.revision = self.revision.wrapping_add(1);
+        Ok(())
+    }
+
+    pub fn key(&self) -> Key {
+        Key(
+            self.revision,
+            self.current.frame(0.).time,
+            self.fade.as_ref().map(|f| f.elapsed),
+        )
+    }
+
+    pub fn pose(&self, index: usize, offset: f64) -> Pose<'_> {
+        let target = self.current.frame(offset);
+        let mix = self.fade.as_ref().map(|f| {
+            let t = f.elapsed + offset;
+            let u = (t / f.duration).min(1.);
+            // Smoothstep has zero weight derivative at both ends, while
+            // moving source and destination clips retain their velocities.
+            let weight = (u * u * (3. - 2. * u)) as f32;
+            let source = match &f.origin {
+                Origin::Running(c) => FromPose::Running(c.frame(offset)),
+                Origin::Interrupted(poses) => {
+                    let limit = (0.5 * f.duration).min(0.1);
+                    let x = t.min(limit);
+                    let drift = (x * (1. - 0.5 * x / limit) / PROBE) as f32;
+                    FromPose::Interrupted(&poses[index], drift)
+                }
+            };
+            (source, weight)
+        });
+        Pose { target, mix }
+    }
+
+    pub fn advance(&mut self, dt: f32) {
+        if !dt.is_finite() || dt <= 0. {
+            return;
+        }
+        let dt = f64::from(dt);
+        self.current.seconds = self.current.position(dt);
+        if let Some(f) = &mut self.fade {
+            f.elapsed += dt;
+            if f.elapsed >= f.duration {
+                self.fade = None;
+            } else if let Origin::Running(c) = &mut f.origin {
+                c.seconds = c.position(dt);
+            }
+        }
+    }
+
+    #[cfg(test)]
+    pub fn requested(&self) -> Option<(&str, f64)> {
+        self.pending
+            .as_ref()
+            .map(|(name, fade)| (name.as_str(), *fade))
+    }
+
+    #[cfg(test)]
+    pub fn target(&self) -> Option<&str> {
+        self.current.name.as_deref()
+    }
+
+    #[cfg(test)]
+    pub fn sample_time(&mut self, duration: f32, dt: f32) -> f32 {
+        self.current.duration = duration.into();
+        let time = self.current.frame(0.).time;
+        self.advance(dt);
+        time
+    }
+}

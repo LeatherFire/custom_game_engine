@@ -1,0 +1,9 @@
+distance_m	frame	axis	id	clip	smooth_seconds	cut_seconds	command_bytes
+0	36	-1	276	Glide	0.35	0	84
+0	45	1	276	Flight	0.35	0	88
+0	78	-1	276	Glide	0.35	0	84
+0	115	1	276	Flight	0.35	0	88
+100000	36	-1	276	Glide	0.35	0	84
+100000	45	1	276	Flight	0.35	0	88
+100000	78	-1	276	Glide	0.35	0	84
+100000	115	1	276	Flight	0.35	0	88

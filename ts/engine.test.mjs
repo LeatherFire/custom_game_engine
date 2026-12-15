@@ -422,6 +422,110 @@ test('invalid animation options fail before writing a model or allocating its ID
   assert.equal(tick(0).length, 32)
 })
 
+test('play is model-only, accepts a first clip after spawn and tracks each target independently', () => {
+  let lead, second
+  const path = 'assets/animation/crane.glb'
+  const tick = createScene(scene => {
+    for (const obj of [scene.box(), scene.sphere(), scene.ground()]) assert.ok(!('play' in obj))
+    lead = scene.model(path, { animation: { clip: 'Flight' } })
+    second = scene.model(path)
+    lead.play('Flight')
+  }, '{}')
+  assert.deepEqual([...commands(tick(0))].map(({ op }) => op), [0, 1, 2, 3, 5, 9, 5])
+  second.play('Flight')
+  second.play('Flight', { fade: 0 })
+  const first = tick(1 / 60)
+  assert.deepEqual(Array.from(first), [10, second.id, Math.fround(.35), ...Array(12).fill(0), 6, ...Buffer.from('Flight')])
+  lead.play('Glide', { fade: 0 })
+  second.play('Glide', { fade: .5 })
+  const both = tick(1 / 60)
+  assert.deepEqual([...commands(both)].map(({ i }) => Array.from(both.slice(i, i + 3))),
+    [[10, lead.id, 0], [10, second.id, .5]])
+  lead.play('Glide')
+  second.play('Glide', { fade: 1 })
+  assert.equal(tick(1 / 60).length, 0)
+  lead.remove()
+  assert.throws(() => lead.play('Glide'), /removed/)
+  assert.throws(() => lead.play('Flight'), /removed/)
+  assert.deepEqual([...commands(tick(0))].map(({ op }) => op), [8])
+})
+
+test('a discarded update retries play without invalidating previously delivered targets', () => {
+  let lead, second
+  const tick = createScene(scene => {
+    lead = scene.model(undefined, { animation: { clip: 'Flight' } })
+    second = scene.model()
+    second.play('Flight')
+    scene.onUpdate(({ time }) => {
+      if (time === 1) {
+        lead.play('Landing')
+        lead.play('Glide')
+        second.play('Glide')
+        throw new Error('discard this frame')
+      }
+      if (time === 2) throw new Error('unrelated failure')
+      if (time >= 3) {
+        lead.play('Glide', { fade: .25 })
+        lead.play('Glide')
+        second.play('Flight')
+      }
+    })
+  }, '{}')
+  tick(0)
+  assert.throws(() => tick(1 / 60, 1), /discard this frame/)
+  assert.throws(() => tick(1 / 60, 2), /unrelated failure/)
+  const retry = tick(1 / 60, 3)
+  assert.deepEqual(Array.from(retry), [10, lead.id, .25, ...Array(12).fill(0), 5, ...Buffer.from('Glide')])
+  assert.equal(tick(1 / 60, 4).length, 0)
+})
+
+test('interrupted transitions keep order across coalesced transforms and UTF-8 buffer growth', () => {
+  const path = 'assets/gölet/turna.glb', glide = 'Süzülüş 🪶'.repeat(48)
+  const x = 100000.0005
+  const tick = createScene(scene => {
+    const bird = scene.model(path, { animation: { clip: 'Flight' } })
+    bird.play(glide, { fade: 123.5 })
+    bird.set({ yaw: 1 })
+    bird.play('Flight', { fade: 0 })
+    bird.set({ position: [x, 1, 2] })
+    bird.play(glide)
+    bird.set({ size: 2 })
+    bird.play(glide)
+    scene.sun()
+  }, '{}')
+  const data = tick(0)
+  const records = [...commands(data)]
+  assert.deepEqual(records.map(({ i }) => data[i]), [0, 5, 9, 10, 10, 23, 10, 4])
+  const text = ({ i, path }) => Buffer.from(data.subarray(path, path + data[i + 15])).toString()
+  assert.deepEqual(records.filter(({ op }) => [5, 9, 10].includes(op)).map(text),
+    [path, 'Flight', glide, 'Flight', glide])
+  for (const [index, fade, clip] of [[3, 123.5, glide], [4, 0, 'Flight'], [6, .35, glide]]) {
+    const { i } = records[index]
+    assert.deepEqual(Array.from(data.slice(i, i + 16)),
+      [10, 1, Math.fround(fade), ...Array(12).fill(0), Buffer.byteLength(clip)])
+  }
+  assert.equal(data[records[1].i + 8], 1)
+  const move = records[5].i
+  assert.ok(Math.abs(data[move + 2] + data[move + 16] - x) < 1e-8)
+  assert.deepEqual(Array.from(data.slice(move + 5, move + 9)), [2, 2, 2, 1])
+})
+
+test('invalid play requests leave the packet and the previous target intact', () => {
+  let bird
+  const tick = createScene(scene => { bird = scene.model(undefined, { animation: { clip: 'Flight' } }) }, '{}')
+  tick(0)
+  for (const clip of [undefined, null, '', '  ', 1]) assert.throws(() => bird.play(clip), /clip/)
+  for (const options of [null, [], .35]) assert.throws(() => bird.play('Glide', options), /options/)
+  for (const fade of [-.1, NaN, Infinity, 1e40, null, '0.35']) {
+    assert.throws(() => bird.play('Glide', { fade }), /fade/)
+  }
+  assert.throws(() => bird.play('Flight', { fade: -1 }), /fade/)
+  bird.play('Flight')
+  assert.equal(tick(0).length, 0)
+  bird.play('Glide')
+  assert.deepEqual([...commands(tick(0))].map(({ op }) => op), [10])
+})
+
 test('update gets input and restores explicit state from a JSON snapshot', () => {
   function setup(scene) {
     const obj = scene.box()

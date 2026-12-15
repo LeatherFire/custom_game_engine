@@ -332,8 +332,12 @@ async function start() {
       let key = (Number(keys.has('ArrowRight')) - Number(keys.has('ArrowLeft'))) * dt
       if (capture) [dx, dy, wheel, key] = step ?? [0, 0, 0, 0]
       let packet
+      const flight = scenes[slot] === 'flight'
       try {
-        packet = globalThis.engineFrame(dt, capture ? Math.fround(settledFrames * dt) : time, dx, dy, wheel, key)
+        const t = capture ? Math.fround(settledFrames * dt) : time
+        packet = flight && lantern
+          ? globalThis.engineFrame(dt, t, 0, 0, 0, 0)
+          : globalThis.engineFrame(dt, t, dx, dy, wheel, key)
         scriptError = undefined
       } catch (error) {
         // Keep polling for fixes even if a later game tick throws.
@@ -341,7 +345,7 @@ async function start() {
         scriptError = String(error)
         packet = new Float32Array()
       }
-      engine.tick(packet, dx, dy, wheel, key, dt)
+      engine.tick(packet, dx, dy, wheel, !lantern && flight ? 0 : key, dt)
       dx = dy = wheel = 0
       let path
       while ((path = engine.next_asset())) load(path).catch(fail)

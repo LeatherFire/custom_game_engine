@@ -50,6 +50,22 @@ fn check(
     time: f32,
     prev: Option<f32>,
 ) -> Result<(), PollError> {
+    let rig = &cpu[0].skin.as_ref().unwrap().rig;
+    let mut current = Vec::new();
+    let mut last = Vec::new();
+    rig.sample(clip, time, &mut current).unwrap();
+    if let Some(t) = prev {
+        rig.sample(clip, t, &mut last).unwrap()
+    }
+    check_positions(engine, cpu, &current, prev.map(|_| last.as_slice()))
+}
+
+fn check_positions(
+    engine: &Engine,
+    cpu: &[Mesh],
+    current: &[Mat4],
+    prev: Option<&[Mat4]>,
+) -> Result<(), PollError> {
     let entity = engine
         .game
         .world
@@ -85,12 +101,6 @@ fn check(
     for (part, m) in parts.iter().zip(cpu) {
         assert_eq!(part.vertex.history, prev.is_some());
         let skin = m.skin.as_ref().unwrap();
-        let mut current = Vec::new();
-        let mut last = Vec::new();
-        skin.rig.sample(clip, time, &mut current).unwrap();
-        if let Some(t) = prev {
-            skin.rig.sample(clip, t, &mut last).unwrap()
-        }
         let n = m.vertices.len();
         let (data, rest) = values.split_at(13 * n);
         values = rest;
@@ -106,14 +116,14 @@ fn check(
                     .sum::<Vec3>()
             };
             let pos = Vec3::from_slice(&data[i * 3..]);
-            assert!(pos.distance(point(&current)) < 1e-5);
+            assert!(pos.distance(point(current)) < 1e-5);
             assert!(pos.cmpge(part.min).all() && pos.cmple(part.max).all());
             let basis = &data[3 * n + 7 * i..];
             assert!((Vec3::from_slice(basis).length() - 1.).abs() < 1e-5);
             assert!((Vec3::from_slice(&basis[3..]).length() - 1.).abs() < 1e-5);
-            if prev.is_some() {
+            if let Some(last) = prev {
                 let old = Vec3::from_slice(&data[10 * n + i * 3..]);
-                assert!(old.distance(point(&last)) < 1e-5);
+                assert!(old.distance(point(last)) < 1e-5);
             }
         }
     }
@@ -164,5 +174,76 @@ fn poses_follow_clips_across_shadow_history_rebase_and_reload()
     engine.renderer.strict_assets = false;
     engine.render(&view, &bird(Some("Typo")), idle, 0.)?;
     check(&engine, &cpu, None, 0., None)?;
+    let mut recovery = bird(Some("Typo"));
+    recovery.extend(command(10., "Glide"));
+    engine.render(&view, &recovery, idle, 0.)?;
+    check(&engine, &cpu, Some("Glide"), 0., None)?;
+    Ok(())
+}
+
+#[test]
+#[ignore = "requires Metal"]
+fn interrupted_fade_keeps_previous_vertices_and_shadow_at_rebase()
+-> Result<(), Box<dyn std::error::Error>> {
+    use crate::skin::Playback;
+    let (mut engine, view) = target()?;
+    engine.set_dynamic_sky(false);
+    engine.set_probe_gi(false);
+    engine.set_local_reflections(false);
+    let cpu = mesh::load(&std::fs::read(CRANE)?, |_| None)?;
+    let rig = cpu[0].skin.as_ref().unwrap().rig.as_ref();
+    let depth = |e: &Engine| read_depth(e, e.renderer.shadows[0].texture(), 0);
+    let mut play = Playback::new(Some("Flight".into()), 0., 1., true);
+    let mut previous = Vec::new();
+    let mut tick = |engine: &mut Engine,
+                    mut packet: Vec<f32>,
+                    clip: Option<&str>,
+                    dt: f32,
+                    history: bool|
+     -> Result<(), Box<dyn std::error::Error>> {
+        if let Some(name) = clip {
+            let mut cmd = command(10., name);
+            cmd[2] = 0.375;
+            packet.extend(cmd);
+            play.request(name.into(), 0.375);
+        }
+        play.prepare([rig].into_iter())?;
+        let mut matrices = Vec::new();
+        rig.evaluate(play.pose(0, 0.), &mut matrices)?;
+        engine.render(&view, &packet, [0.; 4], dt)?;
+        check_positions(
+            engine,
+            &cpu,
+            &matrices,
+            history.then_some(previous.as_slice()),
+        )?;
+        previous = matrices;
+        play.advance(dt);
+        Ok(())
+    };
+    tick(&mut engine, bird(Some("Flight")), None, 0.625, false)?;
+    let bytes = engine.skin_stats();
+    tick(&mut engine, vec![], Some("Glide"), 0.125, true)?;
+    tick(&mut engine, vec![], None, 0., true)?;
+    let before = depth(&engine)?;
+    // The identical instant with a new target must have the exact same pose.
+    tick(&mut engine, vec![], Some("Flight"), 0.125, true)?;
+    assert!(before == depth(&engine)?);
+    let origin = engine.game.origin;
+    tick(&mut engine, camera(48.), None, 0.125, true)?;
+    assert_eq!(engine.game.origin.x, origin.x + 48.);
+    engine.game.reset = true;
+    tick(&mut engine, camera(0.), None, 0.125, false)?;
+    tick(&mut engine, vec![], None, 0., true)?;
+    assert!(before != depth(&engine)?);
+    assert_eq!(engine.skin_stats(), bytes);
+    // Earlier Flight phase is resumed, not restarted from zero.
+    engine.render(&view, &[], [0.; 4], 0.)?;
+    check(&engine, &cpu, Some("Flight"), 1.125, None)?;
+    engine.renderer.strict_assets = false;
+    let mut typo = command(10., "Missing");
+    typo[2] = 0.35;
+    engine.render(&view, &typo, [0.; 4], 0.)?;
+    check(&engine, &cpu, Some("Flight"), 1.125, None)?;
     Ok(())
 }

@@ -1,0 +1,7 @@
+platform	run	frames	mean_ms
+metal	before	108	28.999020
+metal	after	108	29.800125
+metal	after2	108	29.909845
+metal	before2	108	29.736035
+web	before	108	29.070370
+web	after	108	30.019444

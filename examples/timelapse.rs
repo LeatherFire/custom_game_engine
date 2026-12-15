@@ -12,7 +12,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     use wgpu::*;
 
     const DT: f32 = 1. / 60.;
-    const FRAMES: usize = 300;
+
     let scene = match std::env::args().nth(1).as_deref() {
         None => 7,
         Some("--chrome") => 6,
@@ -28,6 +28,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             );
         }
     };
+    let frames = if scene == 19 { 360 } else { 300 };
     let instance = Instance::new(&InstanceDescriptor {
         backends: Backends::METAL,
         ..Default::default()
@@ -105,8 +106,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     }
 
     let mut stream = std::io::stdout().lock();
-    for i in 0..FRAMES {
-        let t = i as f32 / (FRAMES - 1) as f32;
+    for i in 0..frames {
+        let t = i as f32 / (frames - 1) as f32;
         let u = (t / 0.92).min(1.);
         let blend = u * u * (3. - 2. * u);
         let az = az0 + (az1 - az0) * blend;

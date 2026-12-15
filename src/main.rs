@@ -686,9 +686,20 @@ mod native {
             let dt = elapsed.as_secs_f32().min(0.1);
             self.previous = now;
             let input = self.input.take(dt);
+            let mut camera = input;
+            let mut game = input;
+            if SCENES[self.script.slot() as usize] == "flight" {
+                // A foreground lantern takes all viewer input. Otherwise arrows
+                // control the lead bird without moving the tracking camera.
+                if self.engine.showing_model() {
+                    game = [0.; 4];
+                } else {
+                    camera[3] = 0.;
+                }
+            }
             let packet = match self
                 .script
-                .frame(dt, (now - self.start).as_secs_f32(), input)
+                .frame(dt, (now - self.start).as_secs_f32(), game)
             {
                 Ok(packet) => {
                     self.script_error = None;
@@ -704,7 +715,7 @@ mod native {
                 }
             };
             let view = frame.texture.create_view(&Default::default());
-            self.engine.render(&view, &packet, input, dt)?;
+            self.engine.render(&view, &packet, camera, dt)?;
             #[cfg(feature = "editor")]
             let action = self
                 .editor
@@ -802,7 +813,13 @@ mod native {
             };
             // Complete one orbit at a fixed simulation rate. Wait after every frame
             // to measure serialized CPU + GPU latency without a display refresh cap.
-            let input = [0., 0., 0., std::f32::consts::TAU / SAMPLES as f32];
+            // Flight has its own camera path. Injecting right-arrow input
+            // would also pin the lead bird to a single clip.
+            let input = if scene == "flight" {
+                [0.; 4]
+            } else {
+                [0., 0., 0., std::f32::consts::TAU / SAMPLES as f32]
+            };
             let mut samples = [0_f64; SAMPLES];
             let mut plants = [(0u64, 0u64); 2];
             let mut impostors = [0u64; 2];

@@ -3,7 +3,7 @@ import { groundAt } from './lake'
 
 // The two birds share their mesh, materials and animation data. The engine
 // samples their independent clocks without sending per-frame bone transforms.
-export default function flight(scene: Scene, distance = 100_000, paused = false) {
+export default function flight(scene: Scene, distance = 100_000, paused = false, automatic = true) {
   const at = (x: number, y: number, z: number): Vec3 => [x + .6*distance, y, z - .8*distance]
   scene.sun({ direction: [-.48, .235, -.86], intensity: 1.18 })
   scene.model('assets/nature/lakebed.glb', { position: at(0, 0, 0) })
@@ -43,9 +43,21 @@ export default function flight(scene: Scene, distance = 100_000, paused = false)
   // A tracking shot until the viewer takes over. This path controls whole
   // objects only. Pausing the clips leaves exactly the same two trajectories.
   let tracking = true
+  let manual = false
   let last = 0
   scene.onUpdate(({ time, input }) => {
-    if (input.orbitX || input.orbitY || input.zoom || input.axis) tracking = false
+    // Arrow keys take over the lead bird until the next scene reset.
+    // Its wing motion is independent of the circular flight path.
+    if (input.axis) {
+      manual = true
+      lead.play(input.axis < 0 ? 'Glide' : 'Flight', { fade: .35 })
+    }
+    if (automatic) {
+      const t = time % 6
+      if (!manual) lead.play(t >= 1.45 && t < 3.45 ? 'Glide' : 'Flight', { fade: .55 })
+      second.play(t >= 2.9 && t < 4.9 ? 'Glide' : 'Flight', { fade: .55 })
+    }
+    if (input.orbitX || input.orbitY || input.zoom) tracking = false
     if (time === last) return
     last = time
     const a = -.32*time, c = Math.cos(a), s = Math.sin(a)

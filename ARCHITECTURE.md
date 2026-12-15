@@ -132,11 +132,22 @@ Modelin içindeki çok büyük yerel köşeler, sınırsız coğrafi mesafeler, 
 [Onaylanan yöntem ve API](roadmap/ANIMATION.md) · [Ölçümler](output/animation/README.md) · [Örnek](game/flight.ts)
 
 - [Yükleyici](src/mesh.rs) aynı malzeme ve iskeletin parçalarını birleştirir. [İskelet](src/skin.rs) eklem sırasını, üst düğümleri ve ters bağlama matrislerini saklar. Birden çok örnek aynı değişmez veriyi paylaşır. İskeletli ağın kendi düğüm dönüşümü eklemlere ikinci defa uygulanmaz. [glTF eklem hiyerarşisi](https://registry.khronos.org/glTF/specs/2.0/glTF-2.0.html#joint-hierarchy)
-- [Klip zamanı](src/scene.rs) her hecs varlığında ayrı, saniye cinsinden f64 olarak ilerler. İlk hazır kare `start` değerini örnekler. Sonra geçen süre ve hızla ilerler. [Örnekleyici](src/skin.rs) öteleme, dönüş ve ölçek için STEP, LINEAR ve CUBICSPLINE kanallarını işler. LINEAR dönüşte en kısa küresel yolu, kübik eğrilerde anahtar aralığıyla ölçeklenen teğetleri kullanır. [glTF animasyonları](https://registry.khronos.org/glTF/specs/2.0/glTF-2.0.html#animations)
+- [Klip zamanı](src/skin/playback.rs) her hecs varlığında ayrı, saniye cinsinden f64 olarak ilerler. İlk hazır kare `start` değerini örnekler. Sonra geçen süre ve hızla ilerler. [Örnekleyici](src/skin.rs) öteleme, dönüş ve ölçek için STEP, LINEAR ve CUBICSPLINE kanallarını işler. LINEAR dönüşte en kısa küresel yolu, kübik eğrilerde anahtar aralığıyla ölçeklenen teğetleri kullanır. [glTF animasyonları](https://registry.khronos.org/glTF/specs/2.0/glTF-2.0.html#animations)
 - [Poz yöneticisi](src/renderer/poses.rs) aynı örnekte aynı iskeletin tüm malzemeleri için tek eklem paleti yükler. Bir karede **tek hesaplama geçişi**, değişmiş örnek başına her malzeme grubuna bir GPU işi gönderir. [Köşe hesabı](src/shaders/skin.wgsl) konumları, normalleri ve teğetleri üretir. Konum geçmişini aynı tamponda tutar. Duran poz tekrar hesaplanmaz. Sabit nesnelerin veri düzeni korunur.
 - [Çizim](src/renderer.rs) kamera, gölgeler, dolaylı ışık ve yansımalarda aynı köşe tamponlarını kullanır. Opak ve alfa eşikli yüzeylerin hareket vektörleri önceki yerel köşeyi önceki nesne dönüşümüyle taşır. İlk karede, durduğunda ve yeniden yüklemede önceki konum olarak güncel köşe kullanılır. Kamera referansı değişse bile poz yereldir. Saydam malzemeler mevcut ileri çizim yolunun sınırlarını korur.
 - Her eklem için ağırlığı sıfırdan büyük köşelerin kutusu çıkarılır. Her pozda bu kutular dönüştürülüp birleştirilir. Normalize pozitif ağırlıklarla karışan konumlar birleşimi çevreleyen kutuda kalır. Hareketsiz modele göre üretilen LOD ve örtücü verileri deforme olan parçalara uygulanmaz.
-- Geçersiz klip canlı uygulamada uyarı verir ve modeli başlangıç pozunda tutar. Katı Metal testinde hata döndürür. Web çekiminde farklı yükleme sıraları saati ileri taşımamalıdır. Oyun paketinin ilk karesi tüm varlıklar yüklenince yeniden kurulur. Canlı oyunda bu sıfırlama yapılmaz.
+- Geçersiz başlangıç klibi canlı uygulamada uyarı verir ve modelin dosyadaki pozuna döner. Katı Metal testinde hata döndürür. Web çekiminde farklı yükleme sıraları saati ileri taşımamalıdır. Oyun paketinin ilk karesi tüm varlıklar yüklenince yeniden kurulur. Canlı oyunda bu sıfırlama yapılmaz.
+
+## N02 · Klip geçişleri
+
+[Karar ve örnek](roadmap/ANIMATION.md) · [Kontrol kayıtları](output/transitions/README.md)
+
+- `Model.play` yalnızca hedef değiştiğinde oyun paketine 10 işlemini ekler. Kare hata verip atılırsa son gönderilmiş hedef korunur. GLB gelene dek model son isteği tutar. İstek geçersizse çalışan klip ve saati korunur. Hatalı ilk seçimle birlikte geçerli bir istek gelirse canlı uygulama dosyadaki pozdan başlar.
+- [Playback](src/skin/playback.rs) geçiş boyunca iki klibin saatlerini birbirinden bağımsız ilerletir. Yeni klip sıfırdan başlar. İlk geçişte hemen geri dönülürse hâlâ ilerleyen önceki saate dönülür. Hız ile döngü ayarı modele aittir. Geçiş süresi oyun saniyesiyle ölçülür. Hız sıfır olsa da pozlar arası geçiş ilerler.
+- [Rig](src/skin.rs) eksik kanallarda düğümün dinlenme değerini kullanır. Dönüşte kısa yayı izleyen küresel enterpolasyon, öteleme ve ölçekte doğrusal karışım uygulanır. Ağırlık, geçen sürenin geçiş süresine oranı u için u²(3−2u) olur. Önce yerel pozlar birleşir, sonra hiyerarşi ve ters bağlama matrisleri hesaplanır. Sabit matrisli düğümler korunur.
+- Kesintide her iskeletin mevcut pozu ve 1/120 saniyeye yayılan iki kısa farktan tahmini hızı saklanır. Tutarsız adımlar bastırılır. Önceki harekete katkı en çok 0,1 saniyede durur. Toplam ek dönüş 0,35 radyanla, ölçek farkı eksen başına %40 ile sınırlıdır. Poz sürekliliği korunur. Hızın birebir korunması garanti edilmez. Bir sonraki kesinti önceki kaydın yerini alır.
+- Çizici pozu klip değişim sayacı, örnek zamanı ve geçişte geçen süreyle izler. Saatler ve kesinti pozu sahnede kaldığı için kamera referansı veya GPU kaynakları değişince başa dönmez. Kamera, güneş gölgesi ve su aynı deforme edilmiş köşeleri kullanır.
+- [Göl yüzeyinde](src/shaders/lake.wgsl) piksel ışını ile yatay düzlemi kesiştiriyoruz. Ters Z uzak noktasından yönü homojen koordinatlarda çıkarıyoruz. Neredeyse paralel ışında üçgenin konumu korunur. Bu düzeltme iki platformda büyük su üçgenlerinin kısa dalga fazında ürettiği farkı azalttı. Nehir, deniz ve okyanusun şekli değişmedi.
 
 ## Native sahne paneli
 
@@ -410,7 +421,7 @@ Kare başına tek oyun çağrısı yapılır. Girişler zaman, geçen süre, iki
 | Float32 konumu | Anlam |
 |---|---|
 | 0, 1 | İşlem ve oyun kimliği |
-| 2–4 | Konum, güneşe doğru vektör veya 9 işleminde başlangıç saniyesi, hız ve döngü bayrağı |
+| 2–4 | Konum, güneşe doğru vektör veya 9 işleminde başlangıç saniyesi, hız ve döngü bayrağı. 10 işleminde geçiş süresi ve iki sıfır |
 | 5–7 | Boyut veya kamera hedefi |
 | 8 | Y ekseninde dönüş |
 | 9–11 | sRGB renk |
@@ -418,7 +429,7 @@ Kare başına tek oyun çağrısı yapılır. Girişler zaman, geçen süre, iki
 | 14 | Kutu, küre ve zemin oluştururken 0 görsel, 1 sabit, 2 dinamik. Güneşte ışık çarpanı, kamerada dikey görüş açısı |
 | 15 | Model yolu veya klip adının UTF-8 bayt sayısı |
 
-İşlemler sırasıyla 0 sıfırla, 1 kutu, 2 küre, 3 zemin, 4 güneş, 5 model, 6 kamera, 7 dönüşüm, 8 kaldır ve 9 klip seçimidir. 9 işlemi modelden hemen sonra aynı kimlikle gelir. Konum farkı eki almaz. 4. alandaki döngü bayrağı 0 veya 1 olur. Klip adı UTF-8 baytlarıyla başlığı izler. Model yolunun her baytı başlıktan ve varsa konum ekinden sonra bir float olarak yazılır. Sonraki başlık hemen ardından başlar. Boş yol yerleşik örnek modeli seçer. Protokol değişirse TS yazıcısını, Rust okuyucusunu ve iki tarafın testlerini birlikte güncelleyin.
+İşlemler sırasıyla 0 sıfırla, 1 kutu, 2 küre, 3 zemin, 4 güneş, 5 model, 6 kamera, 7 dönüşüm, 8 kaldır, 9 başlangıç klibi ve 10 hedef klip seçimidir. 10 işleminde 2. alan geçiş saniyesi, 3–14 arası sıfırdır. Konum farkı eki yoktur. 9 işlemi modelden hemen sonra aynı kimlikle gelir. Konum farkı eki almaz. 4. alandaki döngü bayrağı 0 veya 1 olur. Klip adı UTF-8 baytlarıyla başlığı izler. Model yolunun her baytı başlıktan ve varsa konum ekinden sonra bir float olarak yazılır. Sonraki başlık hemen ardından başlar. Boş yol yerleşik örnek modeli seçer. Protokol değişirse TS yazıcısını, Rust okuyucusunu ve iki tarafın testlerini birlikte güncelleyin.
 
 ## Uyarlamalı ekran ışığı
 

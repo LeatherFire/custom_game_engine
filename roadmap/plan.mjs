@@ -3,6 +3,10 @@
 const done = (id, title, check, files, needs) => ({ id, title, check, needs, status: 'done', files: files.split(' ') })
 const next = (id, title, check, needs = [], status = 'next') => ({ id, title, check, needs, status })
 const idea = (id, title, check, needs) => next(id, title, check, needs, 'proposal')
+// İlerisi için konuşulan seçenekleri hem iş ağacında hem devir metninde tut.
+const futureOption = (id, title, check, source, file) => ({
+  ...idea(id, title, check, [source]), files: [file], revisit: true,
+})
 export const updated = '2026-12-15'
 export const mission = 'Küp, küre, zemin ve güneş ilk karede sinematik görünsün. Kaliteli bir glTF modeli ek ayar istemesin. Aynı sade TypeScript kodunu önce Mac’te, sonra tarayıcıda çalıştır.'
 export const groups = [
@@ -97,6 +101,8 @@ export const groups = [
     done('W04', 'Deniz · Ege Koyu', 'B onaylandı. 48 × 30 m kıyıda canlı sığ su, köpük, sıçrama ve yavaş kuruyan kum. C için dalga önü verisi saklanıyor. 810 karelik akış testi ve 37 eşlenmiş Metal ve WebGPU çifti. M3 Pro 1080p turunda 45,1 FPS. 60 FPS henüz sağlanmadı.', 'roadmap/SEA.md output/sea/README.md output/sea/sea.mp4 output/sea/sea.png output/sea/break.png output/sea/shore-webgpu.png output/sea/metal.txt output/sea/tour.tsv output/sea/parity.tsv output/sea/solver.txt output/sea/swash.png game/sea.ts scripts/sea-land.mjs src/renderer/sea.rs src/shaders/surf.wgsl src/shaders/sea.wgsl examples/sea_check.rs', ['W01']),
     done('W05', 'Açık okyanus', 'B onaylandı. Üç FFT katmanı, uzakta süzülen güneş parıltısı ve köpük, koya ortak dalga girişi. C için bölgesel etki çizimden ayrılabilir. 37 okyanus ve 37 koy kare çifti. M3 Pro 1080p Quality turunda okyanus 124,3 FPS, koy 45,0 FPS. Koyun süresi 0,57 ms arttı.', 'roadmap/OCEAN.md output/ocean/README.md output/ocean/ocean.mp4 output/ocean/ocean.png output/ocean/ocean-webgpu.png output/ocean/high.png output/ocean/far.png output/ocean/metal.txt output/ocean/fft.txt output/ocean/solver.txt output/ocean/parity.tsv output/ocean/cove-parity.tsv output/ocean/tour.tsv output/ocean/glints.tsv game/ocean.ts scripts/ocean-land.mjs src/renderer/ocean.rs src/shaders/fft.wgsl src/shaders/ocean.wgsl examples/ocean_check.rs', ['W01', 'W04']),
     done('W06', 'Su sahnelerinin bütçesi', 'Aynı sürüm ve 1080p Quality ile 5.760 zaman örneği, 16 GPU profili ve 296 Metal ve WebGPU kare çifti. Göl, nehir ve koyda ana kamera geometrisi, okyanusta bulutlar en uzun aşama. M3 Pro üzerinde ilk üç sahne su kapalıyken de ortalamada 16,67 ms sınırını aştı.', 'output/water/README.md output/water/index.html output/water/data.js output/water/summary.tsv output/water/timings.tsv output/water/stages.tsv output/water/plants.tsv output/water/parity.tsv output/water/build.txt scripts/check-water.mjs scripts/water/web.mjs scripts/water/metal.mjs scripts/water/report.mjs scripts/water.test.mjs roadmap/OCEAN.md', ['W02','W03','W04','W05']),
+    futureOption('W08', 'Deniz C · Kıvrılıp devrilen dalgalar', 'W04’ün sakladığı dalga önü verisini kullanarak kıvrılmayı, çarpma anını ve köpüğü birlikte değerlendir. Geometri ve maliyet için yeni karar gerekiyor.', 'W04', 'roadmap/SEA.md'),
+    futureOption('W09', 'Okyanus C · Yerel dalga etkileşimi', 'Ada, kaya veya hareketli nesnenin çevresinde dalga yönünü ve şiddetini yerel olarak değiştir. Açıkta W05 dalgalarını ve ufuk kararlılığını koru. Yöntem ayrıca seçilecek.', 'W05', 'roadmap/OCEAN.md'),
   ] },
   { id: 'LAND', scope: 'future', title: 'Prosedürel arazi', items: [
     done('A01', 'Tekrarlanabilir arazi üretimi', 'B onaylandı. Dağ Vadisi 256 parça, 524.288 üçgen ve 15.165 ortak kenar ve köşe noktası içeriyor. Ayrı üretimlerde aynı tohum aynı sonucu verdi. Metal’de 16 karede kamera, güneş ve yansıma derinlikleri eşleşti. İki sürüm için Metal ve WebGPU görüntüleri, süreler ve native süreç belleği kaydedildi.', 'roadmap/TERRAIN.md output/valley/README.md output/valley/valley.png output/valley/valley.mp4 output/valley/valley-webgpu.png output/valley/editor.jpg output/valley/grid.txt output/valley/depth.txt output/valley/tiles.tsv output/valley/summary.tsv output/valley/terrain.tsv output/valley/load.tsv game/valley.ts game/valley-field.ts scripts/valley-land.mjs scripts/check-valley-grid.mjs scripts/check-valley.mjs scripts/valley-bench.mjs src/renderer/terrain_tiles.rs assets/nature/valley.glb'),
@@ -113,13 +119,14 @@ export const groups = [
   ] },
   { id: 'ANIM', scope: 'future', title: 'Animasyon', items: [
     done('N01', 'glTF iskeleti ve klipler', 'GPU B ve model oluştururken animation seçeneği A onaylandı. Turna Göleti’nde iki bağımsız oynatım, poz geçmişi, güneş gölgesi ve su yansıması sınandı. Metal ve WebGPU’da 0 ve 100 km’de 80 görüntü karşılaştırıldı. M3 Pro’da 1080p kamera turu 34,5–34,6 FPS.', 'roadmap/ANIMATION.md output/animation/README.md output/animation/flight.mp4 output/animation/editor.png output/animation/metal.png output/animation/web.png output/animation/summary.tsv output/animation/timings.tsv output/animation/memory.tsv output/animation/loading.tsv output/animation/checks.txt assets/animation/README.md game/flight.ts ts/engine.ts src/skin.rs src/skin/tests.rs src/renderer/poses.rs src/shaders/skin.wgsl src/renderer/shadow_test/animation.rs scripts/check-flight.mjs scripts/check-flight-loading.mjs', ['R02']),
-    {
-      ...next('N02', 'Klip geçişleri ve oyun kontrolü', 'Doğrudan değişim, süreli geçiş ve durum makinesini karşılaştır. B seçeneğini öner. Flight ile Glide arasında süreli geçiş ve TypeScript play çağrısı için kullanıcı onayını bekle.', ['N01'], 'decision'),
-      files: ['roadmap/ANIMATION.md'],
-    },
+    done('N02', 'Klip geçişleri ve oyun kontrolü', 'B ve model.play onaylandı. Süreli geçiş, kesintide poz ve hız takibi, bağımsız iki turna, gölge ve yansıma sınandı. Metal ve WebGPU’da 0 ve 100 km’de 216 görüntü karşılaştırıldı. M3 Pro 1080p takip kamerasında 33,3–33,4 FPS.', 'roadmap/ANIMATION.md output/transitions/README.md output/transitions/flight.mp4 output/transitions/compare.mp4 output/transitions/summary.tsv output/transitions/timings.tsv output/transitions/checks.txt game/flight.ts ts/engine.ts src/skin/playback.rs src/skin/transition_tests.rs src/renderer/shadow_test/animation.rs scripts/check-transitions.mjs scripts/transition-video.mjs', ['N01']),
+    futureOption('N03', 'Animasyon C · Durum makinesi', 'Kullanıcı C’yi sonraya bıraktı. Koşullarla çalışan hareket durumlarını ve kesinti önceliğini ele al. Basit play çağrısını ve N02’nin geçiş kalitesini koru. Yöntemi ve TS API’sini önce onaylat.', 'N02', 'roadmap/ANIMATION.md'),
   ] },
   { id: 'SOUND', scope: 'future', title: 'Ses', items: [
-    idea('S01', 'Oynatma ve mekânsal ses', 'Ses kaynağının uzaklık ve yöne göre davranışını aynı TS sahnesinde karşılaştır.'),
+    {
+      ...next('S01', 'Oynatma ve mekânsal ses', 'Stereo, konuma bağlı ses ve çevre akustiğini konuş. Turna Göleti için B seçeneğini öner. Yöntem, ana kütüphane ve TS API onayı olmadan kod yazma.', [], 'decision'),
+      files: ['roadmap/SOUND.md'],
+    },
     idea('S02', 'Ses ve yaşam döngüsü', 'Duraklatma, sahne değişimi ve sıcak yenilemede sızıntı ve tekrarlı oynatmayı önle.', ['S01']),
   ] },
   { id: 'PARITY', scope: 'future', title: 'Uzun vadeli Three.js kapsamı', items: [
@@ -134,4 +141,4 @@ export const goals = [
   { title: 'Bir glTF modeli aynı kalite hattında', needs: ['M01','M02','M03'], note: 'Değiştirilmemiş fener örneği. Statik glTF alt kümesi sınandı.' },
   { title: 'M1 MacBook’ta 1080p ve 60 FPS', needs: ['D06','D07'], note: 'M3 Pro ölçümü ayrı tutulur. Yoğun ormanda M1 için 60 FPS sözü vermek erken.' },
 ]
-export const priority = ['N02']
+export const priority = ['S01']

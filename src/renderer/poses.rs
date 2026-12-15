@@ -6,7 +6,7 @@ use crate::{
     pipeline::bind,
     profile::{Stage, Timings},
     scene::Playback,
-    skin::{Rig, Skin},
+    skin::{Key, Pose, Rig, Skin},
 };
 use glam::{Mat4, Vec3};
 use hecs::Entity;
@@ -113,7 +113,7 @@ struct Instance {
     meshes: Vec<Geometry>,
     palettes: Vec<Palette>,
     parts: Vec<Part>,
-    time: Option<f32>,
+    key: Option<Key>,
     changed: bool,
 }
 
@@ -182,7 +182,7 @@ impl Instance {
             meshes,
             palettes,
             parts,
-            time: None,
+            key: None,
             changed: false,
         }
     }
@@ -194,24 +194,21 @@ impl Instance {
         playback: Option<&mut Playback>,
         dt: f32,
     ) -> Result<bool, String> {
-        let (clip, time) = match playback {
-            None => (None, 0.),
-            Some(p) => {
-                let duration = self.palettes[0]
-                    .rig
-                    .duration(&p.clip)
-                    .ok_or_else(|| format!("Unknown glTF clip '{}'", p.clip))?;
-                let time = p.sample_time(duration, dt);
-                (Some(p.clip.as_str()), time)
-            }
-        };
-        self.changed = self.time != Some(time);
+        let mut playback = playback;
+        if let Some(p) = &mut playback {
+            p.prepare(self.palettes.iter().map(|p| p.rig.as_ref()))?;
+        }
+        let key = playback.as_deref().map(Playback::key).unwrap_or_default();
+        self.changed = self.key.as_ref() != Some(&key);
         for part in &self.parts {
-            self.meshes[part.index].vertex.history = self.changed && self.time.is_some();
+            self.meshes[part.index].vertex.history = self.changed && self.key.is_some();
         }
         if self.changed {
-            for p in &mut self.palettes {
-                p.rig.sample(clip, time, &mut p.matrices)?;
+            for (i, p) in self.palettes.iter_mut().enumerate() {
+                let pose = playback
+                    .as_ref()
+                    .map_or_else(Pose::default, |a| a.pose(i, 0.));
+                p.rig.evaluate(pose, &mut p.matrices)?;
                 queue.write_buffer(&p.buffer, 0, bytemuck::cast_slice(&p.matrices));
             }
             for part in &self.parts {
@@ -219,7 +216,10 @@ impl Instance {
                 let s = source[part.index].skin.as_ref().unwrap();
                 (m.min, m.max) = s.extent(&self.palettes[part.palette].matrices);
             }
-            self.time = Some(time);
+            self.key = Some(key);
+        }
+        if let Some(p) = playback {
+            p.advance(dt);
         }
         Ok(self.changed)
     }
