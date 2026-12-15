@@ -4,17 +4,17 @@
 
 Küp, küre, zemin ve güneş ilk karede sinematik görünsün. Kaliteli bir glTF modeli ek ayar istemesin. Aynı sade TypeScript kodunu önce Mac’te, sonra tarayıcıda çalıştır.
 
-**2/4 başarı ölçütü doğrulandı. 59/76 iş tamamlandı.** 2026-12-15
+**2/4 başarı ölçütü doğrulandı. 60/76 iş tamamlandı.** 2026-12-15
 
-MVP **30/34** · Destekleyici işler **20/20** · MVP sonrası **9/22**
+MVP **30/34** · Destekleyici işler **20/20** · MVP sonrası **10/22**
 
 Sayılar kayıtlı sonuçları gösterir. İş yükleri farklıdır. Kapsam büyüdükçe toplam değişir. Bir test koşusu ayrı bir iş sayılmaz.
 
 ## Sıradaki iş
 
-Onay bekliyor · A02 · Arazi, bitki ve su birleşimi. Dağ Vadisi’nde eğimli zemine oturan ağaç ve kayaları, kıyıdaki bitki dağılımını ve nehir yatağıyla teması birlikte sınama önerisi roadmap/TERRAIN.md içinde. Kullanıcının onayını bekle.
+Onay bekliyor · B01 · Genel sahne LOD’u. Bitki dışındaki sabit modeller için elle hazırlanan ayrıntı seviyelerini, mevcut sadeleştiriciyi genişletmeyi ve parça bazlı LOD’u roadmap/WORLD.md üzerinden karşılaştır. B önerisini sun ve kullanıcının kararını bekle.
 
-[A02 · Arazi, bitki ve su birleşimi](roadmap/TERRAIN.md)
+[B01 · Genel sahne LOD’u](roadmap/WORLD.md)
 
 **Sonraya bırakılan doğrulamalar**
 
@@ -30,7 +30,7 @@ Onay bekliyor · A02 · Arazi, bitki ve su birleşimi. Dağ Vadisi’nde eğimli
 
 ## Yeni sohbette devam
 
-> Luma projesinde devam edelim. AGENTS.md ve ROADMAP.md dosyalarını oku, git durumunu ve npm run roadmap:next çıktısını kontrol et. Eski bir devam metniyle güncel kayıt çelişirse güncel sırayı izle. Onay bekliyor · A02 · Arazi, bitki ve su birleşimi. Dağ Vadisi’nde eğimli zemine oturan ağaç ve kayaları, kıyıdaki bitki dağılımını ve nehir yatağıyla teması birlikte sınama önerisi roadmap/TERRAIN.md içinde. Kullanıcının onayını bekle. Kullanıcı D03 (Eşleşen UE5 referans karesi) ve D06 (M1 MacBook temel ölçümü) işlerini erteledi. Yeni kanıt veya yönlendirme gelene kadar bu işleri açık tut ve sıradaki işe devam et. Kaliteyi koru. Kapsam, mimari, ana kütüphane, TS API, GI veya gölge tekniği değişirse önce seçenek sun ve onayımı bekle. Test sonuçlarını ve sıradaki adımı yol haritasına işle.
+> Luma projesinde devam edelim. AGENTS.md ve ROADMAP.md dosyalarını oku, git durumunu ve npm run roadmap:next çıktısını kontrol et. Eski bir devam metniyle güncel kayıt çelişirse güncel sırayı izle. Onay bekliyor · B01 · Genel sahne LOD’u. Bitki dışındaki sabit modeller için elle hazırlanan ayrıntı seviyelerini, mevcut sadeleştiriciyi genişletmeyi ve parça bazlı LOD’u roadmap/WORLD.md üzerinden karşılaştır. B önerisini sun ve kullanıcının kararını bekle. Kullanıcı D03 (Eşleşen UE5 referans karesi) ve D06 (M1 MacBook temel ölçümü) işlerini erteledi. Yeni kanıt veya yönlendirme gelene kadar bu işleri açık tut ve sıradaki işe devam et. Kaliteyi koru. Kapsam, mimari, ana kütüphane, TS API, GI veya gölge tekniği değişirse önce seçenek sun ve onayımı bekle. Test sonuçlarını ve sıradaki adımı yol haritasına işle.
 
 Aynı proje klasörünü aç. Bu dosya [plan.mjs](roadmap/plan.mjs) üzerinden üretilir. Düzenlemelerden sonra `npm run roadmap` ve `npm run check` çalıştır.
 
@@ -48,10 +48,10 @@ flowchart LR
   Luma --> support["Destekleyici işler · 20/20"]
   support --> FOREST["Bitkiler ve uzak sahne · 9/9"]
   support --> PERF["Hız ve kalite kontrolleri · 11/11"]
-  Luma --> future["MVP sonrası · 9/22"]
+  Luma --> future["MVP sonrası · 10/22"]
   future --> UI["Arayüz ve sahne araçları · 1/3"]
   future --> WATER["Özel su sistemi · 7/7"]
-  WATER --> LAND["Prosedürel arazi · 1/2"]
+  WATER --> LAND["Prosedürel arazi · 2/2"]
   LAND --> WORLD["Büyük sahne ve açık dünya · 0/3"]
   WORLD --> PHYS["Fizik · 0/2"]
   PHYS --> ANIM["Animasyon · 0/2"]
@@ -161,14 +161,14 @@ MVP sonrası oklar görüşme sırasını gösterir. Teknik bağımlılıklar il
 - [x] **W05 Açık okyanus** · B onaylandı. Üç FFT katmanı, uzakta süzülen güneş parıltısı ve köpük, koya ortak dalga girişi. C için bölgesel etki çizimden ayrılabilir. 37 okyanus ve 37 koy kare çifti. M3 Pro 1080p Quality turunda okyanus 124,3 FPS, koy 45,0 FPS. Koyun süresi 0,57 ms arttı. Ön koşullar W01, W04. [OCEAN.md](roadmap/OCEAN.md) · [README.md](output/ocean/README.md) · [ocean.mp4](output/ocean/ocean.mp4) · [ocean.png](output/ocean/ocean.png) · [ocean-webgpu.png](output/ocean/ocean-webgpu.png) · [high.png](output/ocean/high.png) · [far.png](output/ocean/far.png) · [metal.txt](output/ocean/metal.txt) · [fft.txt](output/ocean/fft.txt) · [solver.txt](output/ocean/solver.txt) · [parity.tsv](output/ocean/parity.tsv) · [cove-parity.tsv](output/ocean/cove-parity.tsv) · [tour.tsv](output/ocean/tour.tsv) · [glints.tsv](output/ocean/glints.tsv) · [ocean.ts](game/ocean.ts) · [ocean-land.mjs](scripts/ocean-land.mjs) · [ocean.rs](src/renderer/ocean.rs) · [fft.wgsl](src/shaders/fft.wgsl) · [ocean.wgsl](src/shaders/ocean.wgsl) · [ocean_check.rs](examples/ocean_check.rs)
 - [x] **W06 Su sahnelerinin bütçesi** · Aynı sürüm ve 1080p Quality ile 5.760 zaman örneği, 16 GPU profili ve 296 Metal ve WebGPU kare çifti. Göl, nehir ve koyda ana kamera geometrisi, okyanusta bulutlar en uzun aşama. M3 Pro üzerinde ilk üç sahne su kapalıyken de ortalamada 16,67 ms sınırını aştı. Ön koşullar W02, W03, W04, W05. [README.md](output/water/README.md) · [index.html](output/water/index.html) · [data.js](output/water/data.js) · [summary.tsv](output/water/summary.tsv) · [timings.tsv](output/water/timings.tsv) · [stages.tsv](output/water/stages.tsv) · [plants.tsv](output/water/plants.tsv) · [parity.tsv](output/water/parity.tsv) · [build.txt](output/water/build.txt) · [check-water.mjs](scripts/check-water.mjs) · [web.mjs](scripts/water/web.mjs) · [metal.mjs](scripts/water/metal.mjs) · [report.mjs](scripts/water/report.mjs) · [water.test.mjs](scripts/water.test.mjs) · [OCEAN.md](roadmap/OCEAN.md)
 
-### Prosedürel arazi · 1/2
+### Prosedürel arazi · 2/2
 
 - [x] **A01 Tekrarlanabilir arazi üretimi** · B onaylandı. Dağ Vadisi 256 parça, 524.288 üçgen ve 15.165 ortak kenar ve köşe noktası içeriyor. Ayrı üretimlerde aynı tohum aynı sonucu verdi. Metal’de 16 karede kamera, güneş ve yansıma derinlikleri eşleşti. İki sürüm için Metal ve WebGPU görüntüleri, süreler ve native süreç belleği kaydedildi. [TERRAIN.md](roadmap/TERRAIN.md) · [README.md](output/valley/README.md) · [valley.png](output/valley/valley.png) · [valley.mp4](output/valley/valley.mp4) · [valley-webgpu.png](output/valley/valley-webgpu.png) · [editor.jpg](output/valley/editor.jpg) · [grid.txt](output/valley/grid.txt) · [depth.txt](output/valley/depth.txt) · [tiles.tsv](output/valley/tiles.tsv) · [summary.tsv](output/valley/summary.tsv) · [terrain.tsv](output/valley/terrain.tsv) · [load.tsv](output/valley/load.tsv) · [valley.ts](game/valley.ts) · [valley-field.ts](game/valley-field.ts) · [valley-land.mjs](scripts/valley-land.mjs) · [check-valley-grid.mjs](scripts/check-valley-grid.mjs) · [check-valley.mjs](scripts/check-valley.mjs) · [valley-bench.mjs](scripts/valley-bench.mjs) · [terrain_tiles.rs](src/renderer/terrain_tiles.rs) · [valley.glb](assets/nature/valley.glb)
-- [ ] **A02 Arazi, bitki ve su birleşimi** · Onay bekliyor · Dağ Vadisi’nde eğimli zemine oturan ağaç ve kayaları, kıyıdaki bitki dağılımını ve nehir yatağıyla teması birlikte sınama önerisi roadmap/TERRAIN.md içinde. Kullanıcının onayını bekle. Ön koşullar A01, W03. [TERRAIN.md](roadmap/TERRAIN.md)
+- [x] **A02 Arazi, bitki ve su birleşimi** · Dağ Vadisi’nde 444 çamın tüm taban örnekleri zemine oturdu. 2.106 model parçasında ve 1.380 çakılda temas doğrulandı. Orman Nehri’nde 80 sabit taş yatağa değiyor. 74 Metal ve WebGPU kare çifti kaydedildi. M3 Pro 1080p vadi turunda ek ayrıntılarla Metal süresi 1,30 ms, WebGPU süresi 0,52 ms arttı. Ön koşullar A01, W03. [TERRAIN.md](roadmap/TERRAIN.md) · [README.md](output/contact/README.md) · [bank.mp4](output/contact/bank.mp4) · [bank.png](output/contact/bank.png) · [ground.tsv](output/contact/ground.tsv) · [river.txt](output/contact/river.txt) · [gravel.txt](output/contact/gravel.txt) · [valley-metrics.tsv](output/contact/valley-metrics.tsv) · [river-metrics.tsv](output/contact/river-metrics.tsv) · [summary.tsv](output/contact/summary.tsv) · [load.tsv](output/contact/load.tsv) · [depth.txt](output/contact/depth.txt) · [valley-contact.ts](game/valley-contact.ts) · [valley.ts](game/valley.ts) · [check-valley-contact.mjs](scripts/check-valley-contact.mjs) · [check-river-contact.mjs](scripts/check-river-contact.mjs) · [footprint.mjs](scripts/footprint.mjs) · [gravel.mjs](scripts/gravel.mjs) · [shrub.mjs](scripts/shrub.mjs)
 
 ### Büyük sahne ve açık dünya · 0/3
 
-- [ ] **B01 Genel sahne LOD’u** · Öneri · Bitki dışındaki büyük modellerde geçiş, malzeme ve gölge kararlılığını test et.
+- [ ] **B01 Genel sahne LOD’u** · Onay bekliyor · Bitki dışındaki sabit modeller için elle hazırlanan ayrıntı seviyelerini, mevcut sadeleştiriciyi genişletmeyi ve parça bazlı LOD’u roadmap/WORLD.md üzerinden karşılaştır. B önerisini sun ve kullanıcının kararını bekle. Ön koşullar A02. [WORLD.md](roadmap/WORLD.md)
 - [ ] **B02 Bölgesel yükleme ve boşaltma** · Öneri · Uzun kamera rotasında sahne parçalarını önceden yükle. Bellek ve en uzun kare sürelerini kaydet. Ön koşullar B01.
 - [ ] **B03 Uzak koordinatlarda kararlılık** · Öneri · Kamera başlangıçtan uzaklaştığında nesne, arazi ve gölge hassasiyetini ölç. Ön koşullar B02.
 

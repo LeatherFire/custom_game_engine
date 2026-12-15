@@ -100,13 +100,13 @@ export const groups = [
   ] },
   { id: 'LAND', scope: 'future', title: 'Prosedürel arazi', items: [
     done('A01', 'Tekrarlanabilir arazi üretimi', 'B onaylandı. Dağ Vadisi 256 parça, 524.288 üçgen ve 15.165 ortak kenar ve köşe noktası içeriyor. Ayrı üretimlerde aynı tohum aynı sonucu verdi. Metal’de 16 karede kamera, güneş ve yansıma derinlikleri eşleşti. İki sürüm için Metal ve WebGPU görüntüleri, süreler ve native süreç belleği kaydedildi.', 'roadmap/TERRAIN.md output/valley/README.md output/valley/valley.png output/valley/valley.mp4 output/valley/valley-webgpu.png output/valley/editor.jpg output/valley/grid.txt output/valley/depth.txt output/valley/tiles.tsv output/valley/summary.tsv output/valley/terrain.tsv output/valley/load.tsv game/valley.ts game/valley-field.ts scripts/valley-land.mjs scripts/check-valley-grid.mjs scripts/check-valley.mjs scripts/valley-bench.mjs src/renderer/terrain_tiles.rs assets/nature/valley.glb'),
-    {
-      ...next('A02', 'Arazi, bitki ve su birleşimi', 'Dağ Vadisi’nde eğimli zemine oturan ağaç ve kayaları, kıyıdaki bitki dağılımını ve nehir yatağıyla teması birlikte sınama önerisi roadmap/TERRAIN.md içinde. Kullanıcının onayını bekle.', ['A01', 'W03'], 'decision'),
-      files: ['roadmap/TERRAIN.md'],
-    },
+    done('A02', 'Arazi, bitki ve su birleşimi', 'Dağ Vadisi’nde 444 çamın tüm taban örnekleri zemine oturdu. 2.106 model parçasında ve 1.380 çakılda temas doğrulandı. Orman Nehri’nde 80 sabit taş yatağa değiyor. 74 Metal ve WebGPU kare çifti kaydedildi. M3 Pro 1080p vadi turunda ek ayrıntılarla Metal süresi 1,30 ms, WebGPU süresi 0,52 ms arttı.', 'roadmap/TERRAIN.md output/contact/README.md output/contact/bank.mp4 output/contact/bank.png output/contact/ground.tsv output/contact/river.txt output/contact/gravel.txt output/contact/valley-metrics.tsv output/contact/river-metrics.tsv output/contact/summary.tsv output/contact/load.tsv output/contact/depth.txt game/valley-contact.ts game/valley.ts scripts/check-valley-contact.mjs scripts/check-river-contact.mjs scripts/footprint.mjs scripts/gravel.mjs scripts/shrub.mjs', ['A01','W03']),
   ] },
   { id: 'WORLD', scope: 'future', title: 'Büyük sahne ve açık dünya', items: [
-    idea('B01', 'Genel sahne LOD’u', 'Bitki dışındaki büyük modellerde geçiş, malzeme ve gölge kararlılığını test et.'),
+    {
+      ...next('B01', 'Genel sahne LOD’u', 'Bitki dışındaki sabit modeller için elle hazırlanan ayrıntı seviyelerini, mevcut sadeleştiriciyi genişletmeyi ve parça bazlı LOD’u roadmap/WORLD.md üzerinden karşılaştır. B önerisini sun ve kullanıcının kararını bekle.', ['A02'], 'decision'),
+      files: ['roadmap/WORLD.md'],
+    },
     idea('B02', 'Bölgesel yükleme ve boşaltma', 'Uzun kamera rotasında sahne parçalarını önceden yükle. Bellek ve en uzun kare sürelerini kaydet.', ['B01']),
     idea('B03', 'Uzak koordinatlarda kararlılık', 'Kamera başlangıçtan uzaklaştığında nesne, arazi ve gölge hassasiyetini ölç.', ['B02']),
   ] },
@@ -134,4 +134,4 @@ export const goals = [
   { title: 'Bir glTF modeli aynı kalite hattında', needs: ['M01','M02','M03'], note: 'Değiştirilmemiş fener örneği. Statik glTF alt kümesi sınandı.' },
   { title: 'M1 MacBook’ta 1080p ve 60 FPS', needs: ['D06','D07'], note: 'M3 Pro ölçümü ayrı tutulur. Yoğun ormanda M1 için 60 FPS sözü vermek erken.' },
 ]
-export const priority = ['A02']
+export const priority = ['B01']

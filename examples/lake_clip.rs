@@ -1,6 +1,6 @@
 //! Three real-time camera moves, sampled at 60 Hz for a 30 fps RGBA stream.
 //! See output/lake/README.md for the encoding command. Pass --river, --sea
-//! --ocean or --valley for the other scenes.
+//! --ocean or --valley for the other scenes. --bank visits the valley shore.
 #[cfg(not(target_os = "macos"))]
 fn main() {
     eprintln!("Bu kayıt macOS ve Metal gerektirir.");
@@ -16,17 +16,37 @@ fn main() -> support::Result<()> {
     use support::{Capture, Record};
 
     let mut target = Capture::new(1920, 1080)?;
-    let scene_id = match std::env::args().nth(1).as_deref() {
-        Some("--valley") => 17,
+    let arg = std::env::args().nth(1);
+    let scene_id = match arg.as_deref() {
+        Some("--valley" | "--bank") => 17,
         Some("--ocean") => 16,
         Some("--sea") => 15,
         Some("--river") => 14,
         None => 13,
-        _ => return Err("lake_clip [--river|--sea|--ocean|--valley]".into()),
+        _ => return Err("lake_clip [--river|--sea|--ocean|--valley|--bank]".into()),
     };
     let scene = Script::with_scene(scene_id)?.frame(1. / 60., 0., [0.; 4])?;
     let mut stream = std::io::stdout().lock();
-    let shots = if scene_id == 17 {
+    let shots = if arg.as_deref() == Some("--bank") {
+        // Walk past the boulders, skim the wet margin, then turn to the peaks.
+        [
+            (
+                4,
+                Some([0.15, 2., 20.4, 4., 1.1, 14.]),
+                [-27., -15., -227., 0.],
+            ),
+            (
+                4,
+                Some([8.8, 0.7, 12.3, 12., 0.52, 9.1]),
+                [23., 7., -183., 0.],
+            ),
+            (
+                4,
+                Some([5.6, 0.95, 17.9, 0.5, 1.65, 7.]),
+                [25., 17., -164., 0.],
+            ),
+        ]
+    } else if scene_id == 17 {
         // Cross the shared edge at x=0 in both directions. Hold the
         // reflected peaks in view as the camera approaches the water.
         [
@@ -102,9 +122,9 @@ fn main() -> support::Result<()> {
             ),
         ]
     };
-    for (seconds, camera, total) in shots {
+    for (shot, (seconds, camera, total)) in shots.into_iter().enumerate() {
         // Keep the live wave state running through camera cuts.
-        let mut packet = if matches!(scene_id, 15..=17) && camera.is_some() {
+        let mut packet = if shot > 0 && matches!(scene_id, 15..=17) && camera.is_some() {
             Vec::new()
         } else {
             scene.clone()

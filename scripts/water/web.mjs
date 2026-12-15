@@ -9,7 +9,8 @@ import { scenes, blocks, enabled } from './metal.mjs'
 
 // Run in a fresh page for every block. Same WASM, host and TS game as the
 // player, with a GPU fence instead of a vsync cap. No screenshot in the loop.
-async function orbit({ slot, wet, profile }) {
+async function orbit({ slot, wet, profile, load }) {
+  const startLoad = load ? performance.now() : 0
   const [{ default: init, create_engine }] = await Promise.all([import('/luma.js'), import('/host.js')])
   await init()
   const canvas = document.querySelector('canvas')
@@ -30,12 +31,23 @@ async function orbit({ slot, wet, profile }) {
   // Load the GLBs before counting the 32 warmup frames. Do not advance
   // camera, wind or wave time during a fetch.
   const files = []
+  let startup
   while (true) {
+    const ready = load ? performance.now() : 0
     tick(0, 0)
     const pending = []
     let path
     while ((path = engine.next_asset())) pending.push(path)
-    if (!pending.length) break
+    if (!pending.length) {
+      // The first tick with all GLBs present also starts the 32-frame warmup.
+      // Include fetch and initialization, but not Chrome or HTML startup.
+      if (load) {
+        await fence()
+        const end = performance.now()
+        startup = {setup:ready-startLoad, first:end-ready, total:end-startLoad}
+      }
+      break
+    }
     if (files.length + pending.length > 128) throw Error('Unexpected asset count')
     await Promise.all(pending.map(async name => {
       const url = new URL(name, location.origin)
@@ -69,7 +81,7 @@ async function orbit({ slot, wet, profile }) {
     if (!report?.startsWith('180\t0\t')) throw Error('Incomplete GPU timestamps: ' + report?.split('\n')[0])
   }
   if (errors.length || engine.next_asset()) throw Error('WebGPU error or late asset ' + errors.join('; '))
-  return { ns: profile ? undefined : ns, report, slot, wet, files:files.sort(), browser:navigator.userAgent,
+  return { ns: profile ? undefined : ns, report, slot, wet, load:startup, files:files.sort(), browser:navigator.userAgent,
     adapter:device.adapterInfo?.vendor, architecture:device.adapterInfo?.architecture }
 }
 
@@ -103,8 +115,8 @@ export async function withWebOrbit(measure) {
   }
   try {
     await run('open','about:blank','--browser','chrome')
-    return await measure(async ({slot, wet, profile}) => {
-      const options = {origin,slot,wet,profile}
+    return await measure(async ({slot, wet, profile, load}) => {
+      const options = {origin,slot,wet,profile,load}
       const data = await run('run-code','page => ('+play.toString()+')(page,'+JSON.stringify(options)+','+orbit.toString()+')')
       const encoded = data.match(/W06-(\S+?)-end/)
       if (!encoded) throw Error('Missing browser result: ' + data.slice(0,300))

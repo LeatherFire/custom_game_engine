@@ -356,4 +356,10 @@ const text = Buffer.concat([json, Buffer.alloc(-json.length & 3, 32)])
 const u32 = n => { const b = Buffer.alloc(4); b.writeUInt32LE(n); return b }
 const file = Buffer.concat([Buffer.from('glTF'),u32(2),u32(28+text.length+offset),
   u32(text.length),Buffer.from('JSON'),text,u32(offset),Buffer.from('BIN\0'), ...blocks])
-writeFileSync('assets/nature/riverbed.glb', file)
+const target = 'assets/nature/riverbed.glb'
+if (process.argv.includes('--check')) {
+  assert(file.equals(readFileSync(target)), 'Stale river bed or flow. Run node scripts/river-land.mjs')
+  console.log('riverbed.glb matches the terrain and flow bake, bytes',file.length)
+} else {
+  writeFileSync(target, file)
+}

@@ -1,39 +1,59 @@
 // A01 · node scripts/valley-bench.mjs .tools/valley/bench
-// İki model aynı isimle, yalnızca ölçümün kendi çalışma dizininde sunulur.
+// A02 · node scripts/valley-bench.mjs .tools/a02/bench-valley --contact
+// İki model veya iki TS paketi yalnızca ölçümün kendi dizininde değiştirilir.
 import { execFileSync, spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { constants, copyFileSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { constants, copyFileSync, cpSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { profile, timing } from './water/report.mjs'
+import { parseArgs } from 'node:util'
+import { plantWork, profile, timing } from './water/report.mjs'
 import { withWebOrbit } from './water/web.mjs'
 
+const {values:{contact}, positionals} = parseArgs({options:{contact:{type:'boolean'}}, allowPositionals:true})
+if (positionals.length > 1) throw Error('Beklenen · [çıktı dizini] [--contact]')
 const root = fileURLToPath(new URL('../', import.meta.url))
 const model = 'assets/nature/valley.glb'
+const subject = contact ? 'dist/game.js' : model
+const modes = contact ? ['a01','a02'] : ['single','tiled']
+const source = mode => mode + (contact ? '.js' : '.glb')
 const player = 'target/release/luma-engine'
 const order = ['a1', 'b1', 'b2', 'a2']
 const blocks = [...order, 'a-profile', 'b-profile']
-const variant = block => block.startsWith('a') ? 'single' : 'tiled'
+const variant = block => modes[block.startsWith('a') ? 0 : 1]
 const config = ['--scene', 'valley']
 const check = (ok, message) => { if (!ok) throw Error(message) }
 const copy = (source, dest) => copyFileSync(source, dest, constants.COPYFILE_FICLONE)
 const digest = file => createHash('sha256').update(readFileSync(file)).digest('hex')
 const table = header => [header.split(' ')]
 
-// Sayısal sonuçlara kaynak olan TS paketi, oyuncu ve modeller tüm turlarda sabit.
-// Yarıda kesilen ölçümler de oyun dosyalarını değiştirmez.
+// Oyuncu ve arazi sabitken yalnızca sahne yerleşimini karşılaştır. İki
+// sürüm de aynı ts/ dizinini ve üretim paketleyicisini kullanır.
+function bundleGames() {
+  cpSync(join(root,'ts'), 'ts', {recursive:true})
+  for (const [i, game] of ['.tools/a02/base/game','game'].entries()) {
+    cpSync(join(root,game), 'game', {recursive:true})
+    execFileSync(process.execPath,[join(root,'scripts/bundle.mjs')])
+    copy('dist/game.js', source(modes[i]))
+    rmSync('game',{recursive:true})
+  }
+}
+
 function prepare(dir) {
   mkdirSync('dist')
   mkdirSync('assets/nature', {recursive:true})
   const files = ['dist/game.js', 'dist/host.js', 'dist/luma.js', 'dist/luma_bg.wasm',
-    ...readdirSync(join(root,'assets/nature')).filter(name => name.endsWith('.glb') && name !== 'valley.glb')
-      .sort().map(name => 'assets/nature/'+name)]
+    ...readdirSync(join(root,'assets/nature')).filter(name => name.endsWith('.glb'))
+      .sort().map(name => 'assets/nature/'+name)].filter(file => file !== subject)
   for (const path of files) copy(join(root,path), path)
   copy(join(root,player),'luma-engine')
-  copy(join(root,model),'tiled.glb')
-  copy(join(root,'.tools/valley/single.glb'),'single.glb')
-  const hashes = new Map([...files, 'luma-engine', 'single.glb', 'tiled.glb'].map(path => [path,digest(path)]))
-  check(hashes.get('single.glb') !== hashes.get('tiled.glb'), 'Tek parça ve parçalı modeller aynı')
+  if (contact) bundleGames()
+  else {
+    copy(join(root,model),'tiled.glb')
+    copy(join(root,'.tools/valley/single.glb'),'single.glb')
+  }
+  const hashes = new Map([...files, 'luma-engine', ...modes.map(source)].map(path => [path,digest(path)]))
+  check(hashes.get(source(modes[0])) !== hashes.get(source(modes[1])), 'Karşılaştırılan dosyalar aynı')
   const build = [...hashes].map(([path,hash]) => hash+'  '+path)
   writeFileSync(join(dir,'build.txt'),build.join('\n')+'\n')
 }
@@ -43,21 +63,33 @@ function metal(block, tables, dir) {
   const report = execFileSync('./luma-engine', [...config, ...flags], {encoding:'utf8'})
   writeFileSync(join(dir,'metal-'+block+'.txt'),report)
   const counts = report.match(/^Terrain · 180-frame totals · (\d+) triangles · (\d+) before culling · (\d+) draws$/m)
-  check(report.includes('Metal 1920×1080 · valley ·') && report.includes('water on') && report.includes('180 frames · CPU + GPU (serialized)') &&
+  check(report.includes('Metal 1920×1080 · valley · DDGI + SSGI · Local + SSR') && !report.includes('Editor panel') &&
+    report.includes('water on') && report.includes('180 frames · CPU + GPU (serialized)') &&
     counts && +counts[1] > 0 && +counts[1] <= +counts[2] && +counts[3] > 0, 'Geçersiz Metal turu · '+block)
   if (tables.terrain[1]) check(tables.terrain[1][3] === counts[2], 'Vadi üçgen sayısı değişti')
-  tables.terrain.push([variant(block), block, ...counts.slice(1)])
+  const mode = variant(block)
+  tables.terrain.push([mode, block, ...counts.slice(1)])
+  if (contact) tables.plants.push([mode, block, ...plantWork(report,'valley')])
   return {report,ns:report.match(/^frames_ns\t(.+)$/m)?.[1].split(',').map(Number)}
 }
 
 async function web(block, tables, dir, run) {
   // A ve B aynı su, kamera ve Quality ayarlarını kullanır.
-  const result = await run({slot:17, wet:true, profile:block.endsWith('profile')})
+  const load = contact && !block.endsWith('profile')
+  const result = await run({slot:17, wet:true, profile:block.endsWith('profile'), load})
   writeFileSync(join(dir,'web-'+block+'.json'),JSON.stringify(result)+'\n')
   check(result.slot === 17 && result.wet && result.files.includes(model), 'Vadi yüklenemedi · '+block)
+  const mode = variant(block)
   const meta = [result.browser, result.adapter, result.architecture, result.files.join(',')]
-  if (tables.web[1]) check(tables.web[1].join() === meta.join(), 'WebGPU ortamı değişti')
-  else tables.web.push(meta)
+  if (tables.web[1]) check(tables.web[1].slice(0,3).join() === meta.slice(0,3).join(), 'WebGPU ortamı değişti')
+  const previous = contact ? tables.web.find(row => row[4] === mode) : tables.web[1]
+  if (previous) check(previous[3] === meta[3], 'WebGPU varlıkları değişti')
+  else tables.web.push(contact ? [...meta,mode] : meta)
+  if (load) {
+    const {setup,first,total} = result.load
+    check([setup,first,total].every(t => Number.isFinite(t) && t > 0), 'WebGPU yükleme ölçümü eksik')
+    tables['web-load'].push([mode,block,setup,first,total])
+  }
   return result
 }
 
@@ -65,7 +97,7 @@ async function orbit(system, tables, dir, run) {
   const tours = {}
   for (const block of blocks) {
     const mode = variant(block)
-    copy(mode+'.glb', model)
+    copy(source(mode),subject)
     const {ns,report} = system === 'metal' ? metal(block,tables,dir) : await web(block,tables,dir,run)
     if (!block.endsWith('profile')) {
       tours[block] = ns
@@ -87,7 +119,7 @@ async function orbit(system, tables, dir, run) {
 function measureLoad(tables,dir) {
   for (const block of order) {
     const mode = variant(block)
-    copy(mode+'.glb',model)
+    copy(source(mode),subject)
     const {status,stdout,stderr,error} = spawnSync('/usr/bin/time',['-l','./luma-engine',...config,'--bench-load'],
       {encoding:'utf8',env:{...process.env,LC_ALL:'C'}})
     if (error) throw error
@@ -102,7 +134,7 @@ function measureLoad(tables,dir) {
 
 async function main() {
   check(process.platform === 'darwin', 'Metal ölçümü için macOS gerekir')
-  const dir = resolve(process.argv[2] ?? '.tools/valley/bench')
+  const dir = resolve(positionals[0] ?? (contact ? '.tools/a02/bench-valley' : '.tools/valley/bench'))
   mkdirSync(dir,{recursive:true})
   const stage = mkdtempSync(join(dir,'.run-'))
   const cwd = process.cwd()
@@ -113,6 +145,11 @@ async function main() {
     terrain: table('mode block triangles before_culling draws'),
     load: table('mode block setup_ms first_ms total_ms max_rss_bytes peak_footprint_bytes'),
     web: table('browser vendor architecture files'),
+  }
+  if (contact) {
+    tables.web[0].push('mode')
+    tables.plants = table('mode block camera_triangles camera_draws sun_triangles sun_draws')
+    tables['web-load'] = table('mode block setup_ms first_ms total_ms')
   }
   try {
     process.chdir(stage)

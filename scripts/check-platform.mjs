@@ -163,7 +163,7 @@ export function summarize(rows) {
   }
 }
 
-export function review(dir, scenes = standard) {
+export function review(dir, scenes = standard, bank = false) {
   const [header, ...lines] = read(join(dir, 'metrics.tsv')).trimEnd().split('\n')
   const keys = header.split('\t')
   const details = read(join(dir, 'details.jsonl')).trimEnd().split('\n')
@@ -192,7 +192,8 @@ export function review(dir, scenes = standard) {
   const out = join(dir, 'review')
   // The archived comparison viewer has four fixed tabs. Named routes have
   // their own raw pairs, contact sheets and metrics, without that viewer.
-  const view = namedViews.get(scenes[0])
+  const view = bank ? 'Dağ Vadisi · manzara 00 / kıyı 06 / su hizası 12 / yakın plan 36'
+    : namedViews.get(scenes[0])
   if (view) {
     console.log(view, '·', join(dir, 'metrics.tsv'))
     return
@@ -205,7 +206,9 @@ export function review(dir, scenes = standard) {
 export function platformArgs(args) {
   const { values } = parseArgs({args, options: {
     scene: {type: 'string'}, 'no-build': {type: 'boolean'}, dry: {type: 'boolean', default: false},
+    bank: {type: 'boolean'},
   }})
+  if (values.bank && values.scene !== 'valley') throw Error('--bank yalnızca --scene valley ile kullanılabilir')
   if ((values.scene !== undefined && !namedViews.has(values.scene)) || (values.dry && !waterViews.has(values.scene))) {
     throw Error('Seçenekler · [--scene ' + [...namedViews.keys()].join('|') + '] [--no-build] · --dry yalnızca su sahnelerinde')
   }
@@ -217,10 +220,12 @@ async function main() {
   const values = platformArgs(process.argv.slice(2))
   const scenes = values.scene ? [values.scene] : standard
   const args = values.scene ? ['--' + values.scene] : []
+  if (values.bank) args.push('--bank')
   process.chdir(fileURLToPath(new URL('../', import.meta.url)))
   process.env.CARGO_BUILD_JOBS ??= '2'
   const target = JSON.parse(execFileSync('cargo', ['metadata', '--locked', '--format-version=1', '--no-deps'])).target_directory
-  const binary = join(target, 'release/examples/platform_check')
+  const executable = 'release/examples/platform_check'
+  const binary = join(target, executable)
   const wasm = join(target, 'wasm32-unknown-unknown/release/luma_engine.wasm')
   const local = '.tools/wasm-bindgen'
   if (!values['no-build']) {
@@ -231,7 +236,7 @@ async function main() {
   }
   const shaderCount = verifyBuild(binary, 'dist/luma_bg.wasm')
   mkdirSync('output/playwright', { recursive: true })
-  const dir = mkdtempSync('output/playwright/platform-frames-' + (values.dry ? 'dry-' : ''))
+  const dir = mkdtempSync('output/playwright/platform-frames-' + (values.dry ? 'dry-' : values.bank ? 'bank-' : ''))
   console.log('Kayıtlar ·', dir)
   const hash = path => createHash('sha256').update(readFileSync(path)).digest('hex')
   const models = readdirSync('assets', { recursive: true }).filter(p => p.endsWith('.glb')).sort()
@@ -241,8 +246,9 @@ async function main() {
   run(binary, '--record', dir, ...args, ...(values.dry ? ['--dry'] : []))
   await recordWeb(dir, scenes, values.dry)
   if (files.some((f,i) => hash(f) !== hashes[i])) throw Error('Build changed during capture')
-  writeFileSync(join(dir, 'build.txt'), [shaderCount + ' WGSL', ...files.map((f,i) => hashes[i] + '  ' + f)].join('\n') + '\n')
+  const records = files.map((f,i) => hashes[i] + '  ' + (f===binary ? 'target/'+executable : f))
+  writeFileSync(join(dir, 'build.txt'), [shaderCount + ' WGSL', ...records].join('\n') + '\n')
   run(binary, '--compare', dir, ...args)
-  review(dir, scenes)
+  review(dir, scenes, values.bank)
 }
 if (process.argv[1] === fileURLToPath(import.meta.url)) await main()

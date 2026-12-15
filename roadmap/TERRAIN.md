@@ -21,10 +21,10 @@
 
 ## A02 · Arazi, bitki ve su birleşimi
 
-**Öneri, onay bekliyor.** [A01](../output/valley/README.md) arazi parçalarının kenarlarını sınadı. Bir ağacın veya kayanın merkezindeki tek bir yükseklik örneği, eğimli zeminde bütün tabanının temas ettiğini göstermez.
+**Onaylandı ve uygulandı.** [Aynı kamerada önce ve sonra](../output/contact/README.md) · [Metal turu](../output/contact/bank.mp4)
 
-1. Ağaç gövdeleri ve kaya kümeleri için tabanın birkaç noktasında gerçek yüzey yüksekliğini ölçelim. Havada kalan, aşırı gömülen veya dik yamaçta tutunamayan örnekleri raporlayalım.
-2. Kıyıda su derinliği ve eğime göre ot, çalı, çakıl ve kaya dağılımını iyileştirelim. Orman Nehri’nde sabit kayalarla yatak temasını kontrol edelim. Yatak veya sabit kaya değişirse akış verisini yeniden üretelim.
-3. Zemin ve su kesişimini yakın planda ve hareket halinde Metal ve WebGPU’da sınayalım. Aynı kamera turunda yükleme ve kare süresi farkını kaydedelim.
+1. Çamların 16 taban noktasını ve kaya kümelerindeki dört taşın her birinden 12 noktayı tarıyoruz. Çam kökleri zeminin üstünde kalırsa veya taşlardan biri fazla gömülürse yeni yön ve komşu konumlar aranıyor.
+2. Kıyıdaki çakıl, çalı, ot ve eğreltileri suya göre yükseklik ve eğime göre dağıttık. [Nehir](../output/contact/river.txt) yatağındaki 80 sabit taşın tamamında temas bulundu. Akış verisini yeniden üretip karşılaştırdık, mevcut dosya aynen kaldı.
+3. Metal ve WebGPU’da toplam 74 kare çifti kaydedildi. [Vadi ölçümünde](../output/contact/summary.tsv) aynı rotanın ortalama kare süresi ek ayrıntılarla Metal’de 1,30 ms ve WebGPU’da 0,52 ms arttı.
 
-Yeni su tekniği, arazi akışı ve oyun API’si bu önerinin dışında kalıyor.
+Yerleşimi mevcut yükseklik örnekleyicisi ve GLB’lerden çıkardığımız küçük taban tablolarıyla genişlettik. Bu statik sahne için çalışma anında fizik motoru çalıştırmaya gerek kalmadı. Oyun API’si ve su tekniği değişmedi. Sırada [B01 kararı](WORLD.md) var.

@@ -4,6 +4,7 @@
 //! npm run test:platform -- --scene sea · cove, surf from above and wet sand.
 //! npm run test:platform -- --scene ocean · swells, whitecaps and distant horizon.
 //! npm run test:platform -- --scene valley · camera path shared by both terrain layouts.
+//! npm run test:platform -- --scene valley --bank · roots, stones and shallows.
 //! Add --dry to a water route to record the same cameras without water.
 //! The native side writes the shared inputs before the browser replays them.
 #[cfg(target_os = "macos")]
@@ -32,15 +33,18 @@ fn main() -> support::Result<()> {
         Some(s) if s == "--valley" => check::Route::Valley,
         _ => return Err("Expected DIR [--lake|--river|--sea|--ocean|--valley]".into()),
     };
-    let dry = match args.next() {
-        None => false,
-        Some(flag) if flag == "--dry" && route.supports_dry() && args.next().is_none() => true,
-        _ => return Err("Expected a single --dry after a water scene".into()),
+    let (route, dry) = match (args.next(), args.next()) {
+        (None, None) => (route, false),
+        (Some(flag), None) if flag == "--dry" && route.supports_dry() => (route, true),
+        (Some(flag), None) if flag == "--bank" && route == check::Route::Valley => {
+            (check::Route::ValleyBank, false)
+        }
+        _ => return Err("Expected --dry after a water scene or --bank after --valley".into()),
     };
     match mode.as_deref().and_then(|s| s.to_str()) {
         Some("--record") => check::record(&dir, route, dry),
         Some("--compare") if !dry => check::compare(&dir, route),
-        _ => Err("Expected --record DIR [SCENE [--dry]] or --compare DIR [SCENE]".into()),
+        _ => Err("Expected --record DIR [ROUTE [--dry]] or --compare DIR [ROUTE]".into()),
     }
 }
 
@@ -62,6 +66,7 @@ mod check {
         Sea,
         Ocean,
         Valley,
+        ValleyBank,
     }
 
     impl Route {
@@ -77,7 +82,7 @@ mod check {
             Route::River => &[("river", 14)],
             Route::Sea => &[("sea", 15)],
             Route::Ocean => &[("ocean", 16)],
-            Route::Valley => &[("valley", 17)],
+            Route::Valley | Route::ValleyBank => &[("valley", 17)],
         }
     }
 
@@ -149,6 +154,13 @@ mod check {
                 (excursion(i, [vista, slope, shore]), 52.)
             }
             (Route::Valley, 29) => ([28., 44., 61., -4., 9., -37.], 52.),
+            (Route::ValleyBank, 1..=24) => {
+                let vista = [0., 9.5, 30., 0., 8.65, 8.];
+                let bank = [0.15, 2., 20.4, 4., 1.1, 14.];
+                let shallows = [4.5, 0.67, 17.6, 10.7, 1.35, 8.5];
+                (excursion(i, [vista, bank, shallows]), 52.)
+            }
+            (Route::ValleyBank, 29) => ([8.8, 0.7, 12.3, 12., 0.52, 9.1], 52.),
             _ => return None,
         };
         let mut cmd = [0.; 16];
@@ -370,9 +382,17 @@ mod check {
 
         #[test]
         fn named_routes_keep_the_same_phases_and_do_not_compound_camera_motion() {
-            let tours = [Route::River, Route::Sea, Route::Ocean, Route::Valley];
+            let tours = [
+                Route::River,
+                Route::Sea,
+                Route::Ocean,
+                Route::Valley,
+                Route::ValleyBank,
+            ];
             assert_eq!(scenes(Route::Valley), &[("valley", 17)]);
+            assert_eq!(scenes(Route::ValleyBank), scenes(Route::Valley));
             assert!(!Route::Valley.supports_dry());
+            assert!(!Route::ValleyBank.supports_dry());
             for i in 0..=LAST {
                 assert_eq!(step(i, Route::Lake).0, step(i, Route::Standard).0);
                 assert!(camera(i, Route::Standard).is_none());
@@ -406,6 +426,12 @@ mod check {
             let shore = camera(12, Route::Valley).unwrap();
             assert!(slope[2] > 0. && shore[2] < 0. && shore[3] < slope[3]);
             assert!(camera(29, Route::Valley).unwrap()[3] > slope[3]);
+            assert_eq!(camera(24, Route::ValleyBank), camera(24, Route::Valley));
+            for i in [6, 12, 29] {
+                let pose = camera(i, Route::ValleyBank).unwrap();
+                assert!(pose[3] > 0. && pose[3] < 3.);
+                assert_ne!(camera(i, Route::Valley), Some(pose));
+            }
         }
 
         #[test]

@@ -1,0 +1,6 @@
+test renderer::shadow_test::valley_tiles_preserve_depth ... Luma | Metal | Apple M3 Pro | 1920×1080
+Luma | Metal | Apple M3 Pro | 1920×1080
+16 × 1080p · Camera and all three sun cascades identical · 19555200 mirror depth samples identical · 4196352 terrain triangles skipped
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 122 filtered out; finished in 3.65s

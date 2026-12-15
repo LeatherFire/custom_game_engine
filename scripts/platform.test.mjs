@@ -21,6 +21,14 @@ const sequence = () => Array.from({length:37}, (_,frame) => ({
   temporal:frame ? 2 : null, gt3:3, gt10:2, gt32:0,
 }))
 
+test('bank route keeps the valley scene and cannot combine with dry capture', () => {
+  assert.deepEqual({ ...platformArgs(['--scene','valley','--bank','--no-build']) },
+    {scene:'valley',bank:true,'no-build':true,dry:false})
+  assert.throws(() => platformArgs(['--bank']), /--scene valley/)
+  assert.throws(() => platformArgs(['--scene','river','--bank']), /--scene valley/)
+  assert.throws(() => platformArgs(['--scene','valley','--bank','--dry']), /--dry/)
+})
+
 test('valley accepts the 37 native steps without combining a camera pose with orbit input', () => {
   assert.deepEqual({ ...platformArgs(['--scene','valley','--no-build']) },
     {scene:'valley', 'no-build':true, dry:false})
