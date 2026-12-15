@@ -4,9 +4,20 @@
 
 Önce **A** ile üç kullanım örneğini inceledik. Ardından **B** ile bu adımları daha geniş bir kataloğa yerleştirdik. Luma’da bir ürünü göstermek ve sinematik doğa sahnesi kurmak mümkün. En çok tekrarlanan engel, oyuncunun yapmak istediği şeyi oyun koduna iletmek.
 
-## U02 · Önce hangi açığı kapatalım?
+## U02 · Ortak giriş için TypeScript kararı
 
-**Onay bekliyor. Önerim A.** Üç kullanım da bundan yararlanır. Şu anda [Mac](../src/main.rs) ve [tarayıcı](../web/app.js) W ile rüzgârı değiştiriyor, A ve D ile sahne açıyor. [Oyun koduna](../ts/engine.ts) kamera hareketi, yakınlaştırma ve tek yön ekseni ulaşıyor. Oyunun hangi noktaya tıklandığını veya hangi iki yöne aynı anda gidildiğini öğrenmesi gerekiyor.
+**Yön A → B → C.** Önce ortak giriş, sonra U03 parça seçimi ve U04 karakter hareketi. Oyun arayüzü henüz seçilmedi. [V2 değerlendirmesi](V2.md) grafik ve ajan deneylerini ayrı takip ediyor.
+
+| TS seçeneği | Varsayımsal kullanım | Etki |
+|---|---|---|
+| **A1 · Mevcut kare girdisini genişlet** | `input.move`, `input.pointer`, `input.clicked` | Önerim bu. Her kare tek okuma, mevcut kamera alanları korunur. İki kare arasındaki kısa tıklamayı kaybetmemek gerekir. |
+| A2 · Adlandırılmış eylemler | `input.action('move')`, `input.pressed('select')` | Tuş atama ve oyun kumandası için esnek. Önce eylem tanımı, ad denetimi ve eşleme gerekir. |
+
+İki seçenek de öneridir. Onay gelmeden TS koduna ekleme. Seçim, sürükleme, çapraz hareket, odak kaybı, editör paneli ve eski kısayolları aynı giriş dizisiyle iki platformda denetle.
+
+### İncelenen yönler
+
+Ortak giriş üç kullanıma da yarar. Şu anda [Mac](../src/main.rs) ve [tarayıcı](../web/app.js) W ile rüzgârı değiştiriyor, A ve D ile sahne açıyor. [Oyun koduna](../ts/engine.ts) kamera hareketi, yakınlaştırma ve tek yön ekseni ulaşıyor. Oyunun hangi noktaya tıklandığını veya hangi iki yöne aynı anda gidildiğini öğrenmesi gerekiyor.
 
 | Seçenek | İlk somut sonuç | Neyi ayrı tutuyoruz? |
 |---|---|---|

@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url'
 import { groups, goals, priority, mission, updated } from '../roadmap/plan.mjs'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
-const scopes = { mvp: 'MVP', support: 'Destekleyici işler', future: 'MVP sonrası' }
+const scopes = { mvp: 'MVP', support: 'Destekleyici işler', future: 'MVP sonrası', v2: 'V2 araştırma ve geliştirme' }
 const labels = { done: 'Tamamlandı', active: 'Sürüyor', decision: 'Onay bekliyor', next: 'Hazır', waiting: 'Ön koşul bekliyor', blocked: 'Dış kaynak bekliyor', deferred: 'Sonraya bırakıldı', proposal: 'Öneri' }
 const tasks = groups.flatMap(g => g.items)
 const index = new Map(tasks.map(t => [t.id, t]))
@@ -53,7 +53,7 @@ const criteria = goals.map(g => {
 })
 const verified = criteria.filter(g => g.result === 'Doğrulandı').length
 const counts = list => list.filter(finished).length + '/' + list.length
-const byScope = Object.entries(scopes).map(([key,title]) => ({
+const byScope = Object.entries(scopes).filter(([key]) => groups.some(g => g.scope === key)).map(([key,title]) => ({
   key, title, count: counts(groups.filter(g => g.scope === key).flatMap(g => g.items)),
 }))
 const ordered = [...new Set([...priority.map(get), ...tasks])]
@@ -73,7 +73,7 @@ const guidance = current ? (current.status === 'decision' ? 'Onay bekliyor · ' 
     ' için yeni kanıt olup olmadığına bak. Eksik ölçütleri açık tut. Sonraki aşamayı önce kullanıcıyla tartış.'
     : 'Sonraki aşamanın seçeneklerini kullanıcıyla değerlendir.'
 const prompt = 'Luma projesinde devam edelim. AGENTS.md ve ROADMAP.md dosyalarını oku, git durumunu ve npm run roadmap:next çıktısını kontrol et. ' +
-  'Eski bir devam metniyle güncel kayıt çelişirse güncel sırayı izle. ' + (current && current.status !== 'decision' ? 'Bu kayıt hazırlanırken sıradaki iş ' : '') + guidance + later + reminder + ' Kaliteyi koru. Kapsam, mimari, ana kütüphane, TS API, GI veya gölge tekniği değişirse önce seçenek sun ve onayımı bekle. Test sonuçlarını ve sıradaki adımı yol haritasına işle.'
+  'Eski bir devam metniyle güncel kayıt çelişirse güncel sırayı izle. ' + (current && current.status !== 'decision' ? 'Bu kayıt hazırlanırken sıradaki iş ' : '') + guidance + later + reminder + ' V2 için roadmap/V2.md dosyasını oku. Öneriler uygulama onayı değildir. Kaliteyi koru. Kapsam, mimari, ana kütüphane, TS API, GI veya gölge tekniği değişirse önce seçenek sun ve onayımı bekle. Test sonuçlarını ve sıradaki adımı yol haritasına işle.'
 const summary = verified + '/' + goals.length + ' başarı ölçütü doğrulandı. ' + completed + '/' + tasks.length + ' iş tamamlandı.'
 if (process.argv.includes('--next')) {
   const plan = resolve(root,'ROADMAP.md')
@@ -83,11 +83,12 @@ if (process.argv.includes('--next')) {
 }
 function markdown() {
   const lines = [
-    '# Luma yol haritası', '',
-    '[Etkileşimli iş ağacı](roadmap/index.html) · [Çalışma kararları](AGENTS.md) · [Teknik notlar](ARCHITECTURE.md)', '',
+    '# Luma yol haritası · v2', '',
+    '[V2 değerlendirmesi](roadmap/V2.md) · [Ölçümler](output/v2/README.md) · [Etkileşimli iş ağacı](roadmap/index.html) · [Çalışma kararları](AGENTS.md) · [Teknik notlar](ARCHITECTURE.md)', '',
     mission, '', '**' + summary + '** ' + updated, '',
     byScope.map(s => s.title + ' **' + s.count + '**').join(' · '), '',
     'Sayılar kayıtlı sonuçları gösterir. İş yükleri farklıdır. Kapsam büyüdükçe toplam değişir. Bir test koşusu ayrı bir iş sayılmaz.', '',
+    'V2 başlangıcındaki durum için [UE5 örneklemini ve 5.400 kareyi](output/v2/README.md) incele. Öneriler yapılacak iş sayısına dahildir. Ürün başarısı ayrı ölçülür.', '',
     '## Sıradaki iş', '', guidance, '',
     ...(queue.length ? ['Şimdi uygulanabilir işler öncelik sırasıyla ' + queue.map(t => t.id).join(', ') + '.', ''] : []),
     ...decisions.flatMap(t => ['['+t.id+' · '+t.title+']('+t.files[0]+')', '']),

@@ -1,0 +1,10 @@
+Türkçe çalış. Bu depoda yalnızca bir ajanın ilk denemedeki TypeScript kullanımını ölçen bağımsız bir deney yapıyorsun. Proje koduna, haritaya veya API’ye dokunma; alt ajan çağırma. AGENTS.md için gerekiyorsa yalnız yol haritası durum belgelerine ve sözleşmeye bak. API kaynağın yalnız ts/engine.ts dosyasının ilk 63 satırı. Oyun örneği ya da test okuma. TypeScript derleme ve deneme yapma. Tek bir .ts dosyasına yalnız bir kez yazarak teslim et. Modülün ilk satırı import type { Scene } from '../../ts/engine' olacak. Her görev için ayrı export function isim(scene: Scene) yaz. Her biri bağımsız boş sahnede kurulacak. Belgelenen çağrıları kullan. Çözülemeyen işlev olursa kod uydurmadan gövdesinde yalnız gerekçeyi yorumla.
+
+1. temel — yalnız zemin, güneş, x=-1 konumunda kutu ve x=1 konumunda küre koy. İkisi de y=0.5, z=0 olsun.
+2. urun — assets/car/concept.glb modelini yükle. Kamerayı [4,2,5] konumundan [0,1,0] hedefine 35 derece görüş açısıyla yönelt.
+3. dusus — sabit fizik zeminine [0,3,0] merkezli, çapı 1 metre olan dinamik bir küre bırak.
+4. donus — tek bir kutunun dikey eksen etrafındaki açısını her güncellemede geçen toplam saniyenin iki katı radyan yap. Her karede aynı nesneyi güncelle.
+5. ucus — assets/animation/crane.glb modelinin Flight klibini döngüde başlat ve wings.wav sesini aynı modelin bu klibine bağla.
+6. boya — assets/car/concept.glb modelinde imleçle tıklanan alt parçanın rengini değiştir. Bu işlem desteklenmiyorsa yukarıda tarif edildiği gibi yorumla.
+
+Düzenleyebileceğin tek yol ayrı mesajda verilen teslim dosyasıdır. Çıktının yolunu ve desteklenemeyen görevleri bildir.

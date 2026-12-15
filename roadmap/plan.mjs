@@ -8,7 +8,7 @@ const futureOption = (id, title, check, source, file) => ({
   ...idea(id, title, check, [source]), files: [file], revisit: true,
 })
 export const updated = '2026-12-15'
-export const mission = 'Küp, küre, zemin ve güneş ilk karede sinematik görünsün. Kaliteli bir glTF modeli ek ayar istemesin. Aynı sade TypeScript kodunu önce Mac’te, sonra tarayıcıda çalıştır.'
+export const mission = 'Küp, küre, zemin ve güneş ilk karede sinematik görünsün. Kaliteli bir glTF modeli ek ayar istemesin. Aynı sade TypeScript kodunu önce Mac’te, sonra tarayıcıda çalıştır. İnsanlar ve ajanlar değişiklikleri kolayca yapıp doğrulayabilsin.'
 export const groups = [
   { id: 'CORE', scope: 'mvp', title: 'Motor ve platformlar', items: [
     done('C01', 'Ortak Rust ve wgpu çekirdeği', 'Metal ve WebGPU aynı çizim hattını ve WGSL kaynaklarını kullanır.', 'Cargo.toml src/lib.rs src/renderer.rs'),
@@ -129,9 +129,38 @@ export const groups = [
   { id: 'PARITY', scope: 'future', title: 'Uzun vadeli Three.js kapsamı', items: [
     done('U01', 'Üç kullanım örneği ve Three.js özellik kataloğu', 'Ürün, karakter ve doğa için 27 adım incelendi. Bunları içeren 58 özellikte Mac ve web kanıtları ayrıldı. 34 TS örneği, altı sahnenin iki turu ve Three.js kaput seçimi sınandı.', 'output/capabilities/index.html output/capabilities/README.md roadmap/PARITY.md output/capabilities/frames.tsv output/capabilities/repeat.tsv output/capabilities/product.json roadmap/parity/catalog.mjs scripts/parity.mjs scripts/probe-product.mjs scripts/capture-parity.mjs', ['S02']),
     {
-      ...next('U02', 'İlk etkileşim hedefini seç', 'U01 raporuna göre A ortak fare ve klavye girişi, B ürünün parçalarını seçme ve boyama, C çarpışmalı karakter hareketi. Öneri A. Tıklama, sürükleme ve dört yönü ayır. Yönü ve ardından TS arayüzünü kullanıcıyla netleştirmeden kod yazma.', ['U01'], 'decision'),
-      files: ['roadmap/PARITY.md'],
+      ...next('U02', 'Ortak girişin TypeScript arayüzünü seç', 'Yön A → B → C. Önce tıklama, sürükleme ve dört yön için TS seçeneklerini karşılaştır. Öneri A1, mevcut frame.input alanını genişletmek. Onay gelmeden uygulama. V2’de Q01 ve H01 ölçümlerini, AI02 tanılarını ayrıca gündemde tut.', ['U01'], 'decision'),
+      files: ['roadmap/PARITY.md', 'roadmap/V2.md'],
     },
+  ] },
+  { id: 'VQUALITY', scope: 'v2', title: 'İlk kare ve hareket kalitesi', items: [
+    idea('Q01', 'İlk görünen kareden oturmuş görüntüye', 'Küp, fener, otomobil, göl ve iç mekânda ilk görünen kareyi ve 2, 8, 32, 120. kareleri Mac ve web’de al. Aynı sabit pozda pozlama, yansıma ve kenar hatalarını ayır. Boş ve eksik kareleri say.', ['P03','U01']),
+    idea('Q02', 'Hareket ve ses kabulü', 'Yavaş dönüş, hızlı kaydırma, ani kesme ve duruş içeren kayıtta iz, titreme ve ayrıntı kaybını birlikte ölç. Kanat olaylarıyla ses farkını kaydet. Dosya ve canlı çıktı sonuçlarını ayır.', ['Q01','S02']),
+    idea('Q03', 'Elle düzeltilmemiş model sınavı', 'Lisanslı 12 yeni glTF/GLB dosyasını iki hedefte tek çağrıyla aç. Şeffaflık, UV, normal, ölçek ve sıkıştırmayı sınıflandır. Dosya başına doğru görünüm, açık hata veya sessiz bozulma ile elle gereken adımları kaydet.', ['M03','M04']),
+    idea('Q04', 'İç mekân ışığı ve yansıma sınırları', 'İnce bölme, odadan dışarı geçiş ve iki hareketli parlak nesnede ışık sızıntısı, yansıma konum hatası ve toparlanma süresini ölç. GI ve gölge tekniği değişecekse seçenekleri sun.', ['L03','L06','Q02']),
+    idea('Q05', 'Eş koşullarda görsel tercih', 'D03 gelince ayarsız deneyle aynı içerik ve ışık deneyini ayır. Sabit kare ile hareketi kör ve rastgele sırada değerlendir. Görsel ödünleri, katılımcı sayısını, beraberlikleri ve kare sürelerini yayımla.', ['D03','Q02','Q03']),
+  ] },
+  { id: 'VBUDGET', scope: 'v2', title: 'Sabit kalitede kare bütçesi', items: [
+    idea('H01', 'Canlı sunum ve takılma kaydı', 'Aynı sürüm ve rotada Mac ve Chrome için ısınma, ilk görüntü, p50, p95, p99, kaçan yenilemeler ve bellek tepesini kaydet. Gerçek sunum aralığını GPU bekleyen turdan ve GPU profilinden ayrı tut.', ['D05','W06']),
+    idea('H02', 'Turna yansımasının güncelleme maliyeti', 'Kamera odağı, kuş pozu ve sabit yüzeyleri tek tek dondurarak güncellenen yansıma yüzlerini say. Deneyi tam içerikle doğrula. Mevcut yöntemde gereksiz güncellemeyi azaltırken hareketli yansımada donma ve boşluk oluşmamalı.', ['H01','Q02','N02']),
+    idea('H03', 'Ormanda görünmeyen opak yüzeyler', 'Göl, nehir, koy ve vadide arazi, kaya, gövde ve yaprağın maliyetini ayrı ölç. Ana kameranın gizli yüzeylerini güvenli ele. Su, gölge, ani kamera dönüşü ve ince ayrıntıları aynı rotada denetle.', ['H01','Q02','P11']),
+    idea('H04', 'Model yükleme ve bellek sınırı', 'Soğuk ve sıcak açılışta dosya, çözme, GPU yükü ve bekleme zamanını ayır. Vadide iki yönde 10 tur sonrası bellek büyümesi, iptal edilen istekler ve en uzun durmayı kaydet.', ['H01','B02','P07']),
+    idea('H05', 'Eşit görüntü maliyeti', 'Aynı cihaz, çözünürlük, malzeme, kamera, yük ve güç altında karşılıklı kalite ve maliyet eğrileri çıkar. Yeniden ölçekleme, ışın izleme ve kare üretimini kaydet. Eşleşmeyen koşullarda üstünlük ilan etme.', ['Q05','H01']),
+  ] },
+  { id: 'VAGENT', scope: 'v2', title: 'İnsanlar ve yapay zekâ ajanları', items: [
+    idea('AI01', 'Yardımsız görev karşılaştırması', 'Yeni görevlerde Luma ve Three.js için ilk çalışan kare, süre, düzeltme ve yan etkiyi ölç. İnsanları ve ajanları ayrı raporla. Desteksiz görevi başardık sayma. Aynı görevleri uygun UE5 aracı olduğunda tekrarla.', ['U01','U02']),
+    idea('AI02', 'Sürümlü tanılar ve sahne envanteri', 'Tiplerden üretilen yetenek listesi, dosya ve satır bilgili hata, canlı nesne, varlık ve kare kimliği aynı revizyonu göstermeli. Yükleme, betik ve sıcak yenileme hatalarını iki platformda sına.', ['T02','S02']),
+    idea('AI03', 'Salt okunur yerel MCP', 'Mimari ve ana kütüphane onayından sonra geliştirme ortamında sahneyi, eksik varlıkları, son hatayı, görüntüyü ve kare süresini aynı revizyondan sun. Eski veriyi işaretle. Oyuncu paketine sunucu ekleme.', ['AI02','P02']),
+    idea('AI04', 'Geri alınabilen ajan düzenlemesi', 'Editörle ortak kimlikler kullan. Önizleme, onaylı değişiklik ve geri alma sırasında kullanıcı düzenini koru. Eski revizyonu reddet, yinelenen isteği bir kez uygula. Başarısız denemede sahne ve dosya aynı kalmalı.', ['AI03','UI03']),
+    idea('AI05', 'Ajanın sonucu kendisinin doğrulaması', 'Yeni oturumda hata bulma, değişiklik, görüntü ve süre kıyası, gerekirse geri alma döngüsünü MCP açık ve kapalı sına. Kullanıcı müdahalesi, maliyet ve yanlış başarı bildirimlerini say.', ['AI01','AI04','Q02','H01']),
+  ] },
+  { id: 'VPRODUCT', scope: 'v2', title: 'Oyun ve proje üretimi', items: [
+    idea('U03', 'B · Ürün parçası seçimi ve boya', 'Kaput, cam ve boşluğa tıkla. Sürükleme seçim yapmamalı. Paylaşılan malzemede yalnız seçilen örneğin kaputu değişmeli. Eski çizim sayısı, bellek ve yükleme ile kıyasla.', ['U02','M01']),
+    idea('U04', 'C · Çarpışmalı karakter ve takip', 'Rapier ile duvarda durma, kayma, eğim, basamak ve takip kamerasını merkez ve 100 km’de aynı girişle doğrula. Hareketi gerçek hızdan ölç. TS tasarımı için ayrıca onay al.', ['U03','R02','B03']),
+    idea('U05', 'Oynanabilir orman gezintisi', 'Tek projede açılış menüsü, yürüme, göl kıyısında nesne seçimi, animasyon, adım sesi ve kayıttan dönüşü birleştir. Aynı TS oyununu Mac ve tarayıcıda 10 dakika kesintisiz dene.', ['U04','UI02','N03','S01']),
+    idea('J01', 'Bağımsız oyun projesi ve paket', 'Yeni projeyi motor kaynaklarındaki sahne listelerini değiştirmeden yarat. Yalnız gerekli varlık ve lisansları paketle. Temiz bir Mac ve tarayıcıda kur, çalıştır ve eksik dosya hatasını denetle.', ['C04','AI02']),
+    idea('J02', 'Özel davranış ve görsel genişletme', 'Çekirdeği çatallamadan bir yerel ışık, bir özel malzeme ve bir parçacık efekti kullanan dış örnek oluştur. Kararlı sınırları, desteklenmeyen cihazları ve performans etkisini tanımla. Mimari ve TS kararı önce gelir.', ['J01','Q04']),
+    idea('J03', 'Üretim kapsamının ikinci değerlendirmesi', 'İki bağımsız oyun projesinde navigasyon, ağ, sinematik zaman çizelgesi, çökme tanısı ve içerik üretimi açıklarını sırala. Her başlıkta mevcut çözüm, yeni uygulama, maliyet ve lisansı karşılaştır.', ['U05','J01']),
   ] },
 ]
 

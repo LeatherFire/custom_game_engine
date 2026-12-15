@@ -2,7 +2,7 @@
 <html lang="tr">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Luma – Yol haritası</title>
+<title>Luma · Yol haritası v2</title>
 <link rel="stylesheet" href="map.css">
 <header>
   <div class="brand"><svg viewBox="0 0 32 32" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M16 2 29 9.5V23L16 30 3 23V9.5ZM3 9.5 16 17l13-7.5M16 17v13"/><path d="M9 13v6l7 4 7-4v-6"/></svg>Luma</div>
@@ -11,12 +11,20 @@
 </header>
 <main>
   <section class="cover">
-    <div><h1>Yol haritası</h1><p id="mission"></p>
+    <div><h1>Yol haritası <small>v2</small></h1><p id="mission"></p>
       <div id="ruler" aria-hidden="true"></div>
       <p id="summary"></p>
     </div>
-    <img src="../output/metal.png" alt="Luma’nın Metal ile çizdiği küp, küre ve zemin">
+    <video controls preload="none" playsinline poster="../output/capabilities/flight-metal.png" src="../output/sound/flight.mp4" aria-label="Turna Göleti · sesli kayıt, 6 saniye"></video>
   </section>
+  <nav id="views" aria-label="Görünümler">
+    <a href="#home">İş ağacı</a>
+    <a href="#v2">V2 önerileri</a>
+    <a href="#evidence">Kare süreleri</a>
+    <a href="#sample">UE5 seçkisi</a>
+    <a href="#pilot">Ajan deneyi</a>
+  </nav>
+  <section id="evidence-panel" hidden aria-label="V2 başlangıç incelemesi"></section>
   <section class="tools" aria-label="İşleri bul">
     <button id="home">Genel bakış</button>
     <label><input id="search" type="search" placeholder="İş, kod veya konu ara" aria-label="Tüm işlerde ara"></label>
@@ -34,7 +42,7 @@
     <section id="panel" aria-live="polite" aria-label="Seçim"></section>
   </div>
   <footer>Her satır bir teslimatı sayar. İşlerin süreleri farklıdır. Yeni işler eklendikçe toplam değişir.
-    <a href="../ROADMAP.md">Yazılı plan</a> <a href="../AGENTS.md">Proje kararları</a>
+    <a href="V2.md">V2 değerlendirmesi</a> <a href="../output/v2/README.md">Ölçümler</a> <a href="../ROADMAP.md">Yazılı plan</a> <a href="../AGENTS.md">Proje kararları</a>
     <a href="../output/capabilities/index.html">Luma ve Three.js yetenekleri</a>
     <a href="../output/compare.html">Görsel galeri</a> <a href="../output/gpu-profile.html">GPU raporu</a>
     <a href="../output/platform/index.html">Metal ve WebGPU karşılaştırması</a>
@@ -51,5 +59,7 @@
   </form>
 </dialog>
 <script src="snapshot.js"></script>
+<script src="../output/v2/report.js"></script>
+<script src="evidence.js"></script>
 <script src="map.js"></script>
 </html>

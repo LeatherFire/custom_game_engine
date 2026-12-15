@@ -1,0 +1,34 @@
+{
+  "commit": "cc08995a462cb8e9e557671dc1d91bc8788e2fb9",
+  "hashes": {
+    "target/release/luma-engine": "1642c3910474b4074209684cb58ea199b78fd601fb43327749ee8834f64af421",
+    "dist/game.js": "9f7dae4ff9e183ce5d4f67273f4a30b2ce39b5c2add69e9294ab59b1d13cf7b9",
+    "dist/host.js": "cb4869bdbe177c8d092ccd26a36b42fed8b2e4ba58cf5f8859d399dba53c8a25"
+  },
+  "macOS": "26.6",
+  "chip": "Apple M3 Pro",
+  "start": {
+    "time": "2026-12-15T14:50:55.861Z",
+    "source": "Now drawing from 'AC Power' -InternalBattery-0 80%; AC attached; not charging present: true",
+    "lowPower": "0",
+    "load": "{ 3.29 3.12 3.25 }"
+  },
+  "scenes": [
+    "main",
+    "lantern",
+    "car",
+    "physics",
+    "valley",
+    "lake",
+    "flight",
+    "river",
+    "sea",
+    "ocean"
+  ],
+  "end": {
+    "time": "2026-12-15T14:53:01.725Z",
+    "source": "Now drawing from 'AC Power' -InternalBattery-0 80%; AC attached; not charging present: true",
+    "lowPower": "0",
+    "load": "{ 4.38 3.62 3.43 }"
+  }
+}

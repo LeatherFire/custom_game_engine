@@ -1,20 +1,22 @@
-# Luma yol haritası
+# Luma yol haritası · v2
 
-[Etkileşimli iş ağacı](roadmap/index.html) · [Çalışma kararları](AGENTS.md) · [Teknik notlar](ARCHITECTURE.md)
+[V2 değerlendirmesi](roadmap/V2.md) · [Ölçümler](output/v2/README.md) · [Etkileşimli iş ağacı](roadmap/index.html) · [Çalışma kararları](AGENTS.md) · [Teknik notlar](ARCHITECTURE.md)
 
-Küp, küre, zemin ve güneş ilk karede sinematik görünsün. Kaliteli bir glTF modeli ek ayar istemesin. Aynı sade TypeScript kodunu önce Mac’te, sonra tarayıcıda çalıştır.
+Küp, küre, zemin ve güneş ilk karede sinematik görünsün. Kaliteli bir glTF modeli ek ayar istemesin. Aynı sade TypeScript kodunu önce Mac’te, sonra tarayıcıda çalıştır. İnsanlar ve ajanlar değişiklikleri kolayca yapıp doğrulayabilsin.
 
-**2/4 başarı ölçütü doğrulandı. 70/80 iş tamamlandı.** 2026-12-15
+**2/4 başarı ölçütü doğrulandı. 70/101 iş tamamlandı.** 2026-12-15
 
-MVP **30/34** · Destekleyici işler **20/20** · MVP sonrası **20/26**
+MVP **30/34** · Destekleyici işler **20/20** · MVP sonrası **20/26** · V2 araştırma ve geliştirme **0/21**
 
 Sayılar kayıtlı sonuçları gösterir. İş yükleri farklıdır. Kapsam büyüdükçe toplam değişir. Bir test koşusu ayrı bir iş sayılmaz.
 
+V2 başlangıcındaki durum için [UE5 örneklemini ve 5.400 kareyi](output/v2/README.md) incele. Öneriler yapılacak iş sayısına dahildir. Ürün başarısı ayrı ölçülür.
+
 ## Sıradaki iş
 
-Onay bekliyor · U02 · İlk etkileşim hedefini seç. U01 raporuna göre A ortak fare ve klavye girişi, B ürünün parçalarını seçme ve boyama, C çarpışmalı karakter hareketi. Öneri A. Tıklama, sürükleme ve dört yönü ayır. Yönü ve ardından TS arayüzünü kullanıcıyla netleştirmeden kod yazma.
+Onay bekliyor · U02 · Ortak girişin TypeScript arayüzünü seç. Yön A → B → C. Önce tıklama, sürükleme ve dört yön için TS seçeneklerini karşılaştır. Öneri A1, mevcut frame.input alanını genişletmek. Onay gelmeden uygulama. V2’de Q01 ve H01 ölçümlerini, AI02 tanılarını ayrıca gündemde tut.
 
-[U02 · İlk etkileşim hedefini seç](roadmap/PARITY.md)
+[U02 · Ortak girişin TypeScript arayüzünü seç](roadmap/PARITY.md)
 
 **Sonraya bırakılan doğrulamalar**
 
@@ -36,7 +38,7 @@ Onay bekliyor · U02 · İlk etkileşim hedefini seç. U01 raporuna göre A orta
 
 ## Yeni sohbette devam
 
-> Luma projesinde devam edelim. AGENTS.md ve ROADMAP.md dosyalarını oku, git durumunu ve npm run roadmap:next çıktısını kontrol et. Eski bir devam metniyle güncel kayıt çelişirse güncel sırayı izle. Onay bekliyor · U02 · İlk etkileşim hedefini seç. U01 raporuna göre A ortak fare ve klavye girişi, B ürünün parçalarını seçme ve boyama, C çarpışmalı karakter hareketi. Öneri A. Tıklama, sürükleme ve dört yönü ayır. Yönü ve ardından TS arayüzünü kullanıcıyla netleştirmeden kod yazma. Kullanıcı D03 (Eşleşen UE5 referans karesi) ve D06 (M1 MacBook temel ölçümü) işlerini erteledi. Yeni kanıt veya yönlendirme gelene kadar bu işleri açık tut ve sıradaki işe devam et. İleride tekrar görüşülecek seçenekler W08 (Deniz C · Kıvrılıp devrilen dalgalar), W09 (Okyanus C · Yerel dalga etkileşimi), N03 (Animasyon C · Durum makinesi). Bunları yeni onayla ele al. Kaliteyi koru. Kapsam, mimari, ana kütüphane, TS API, GI veya gölge tekniği değişirse önce seçenek sun ve onayımı bekle. Test sonuçlarını ve sıradaki adımı yol haritasına işle.
+> Luma projesinde devam edelim. AGENTS.md ve ROADMAP.md dosyalarını oku, git durumunu ve npm run roadmap:next çıktısını kontrol et. Eski bir devam metniyle güncel kayıt çelişirse güncel sırayı izle. Onay bekliyor · U02 · Ortak girişin TypeScript arayüzünü seç. Yön A → B → C. Önce tıklama, sürükleme ve dört yön için TS seçeneklerini karşılaştır. Öneri A1, mevcut frame.input alanını genişletmek. Onay gelmeden uygulama. V2’de Q01 ve H01 ölçümlerini, AI02 tanılarını ayrıca gündemde tut. Kullanıcı D03 (Eşleşen UE5 referans karesi) ve D06 (M1 MacBook temel ölçümü) işlerini erteledi. Yeni kanıt veya yönlendirme gelene kadar bu işleri açık tut ve sıradaki işe devam et. İleride tekrar görüşülecek seçenekler W08 (Deniz C · Kıvrılıp devrilen dalgalar), W09 (Okyanus C · Yerel dalga etkileşimi), N03 (Animasyon C · Durum makinesi). Bunları yeni onayla ele al. V2 için roadmap/V2.md dosyasını oku. Öneriler uygulama onayı değildir. Kaliteyi koru. Kapsam, mimari, ana kütüphane, TS API, GI veya gölge tekniği değişirse önce seçenek sun ve onayımı bekle. Test sonuçlarını ve sıradaki adımı yol haritasına işle.
 
 Aynı proje klasörünü aç. Bu dosya [plan.mjs](roadmap/plan.mjs) üzerinden üretilir. Düzenlemelerden sonra `npm run roadmap` ve `npm run check` çalıştır.
 
@@ -63,6 +65,11 @@ flowchart LR
   PHYS --> ANIM["Animasyon · 2/3"]
   ANIM --> SOUND["Ses · 2/2"]
   SOUND --> PARITY["Uzun vadeli Three.js kapsamı · 1/2"]
+  Luma --> v2["V2 araştırma ve geliştirme · 0/21"]
+  v2 --> VQUALITY["İlk kare ve hareket kalitesi · 0/5"]
+  v2 --> VBUDGET["Sabit kalitede kare bütçesi · 0/5"]
+  v2 --> VAGENT["İnsanlar ve yapay zekâ ajanları · 0/5"]
+  v2 --> VPRODUCT["Oyun ve proje üretimi · 0/6"]
 ```
 
 MVP sonrası oklar görüşme sırasını gösterir. Teknik bağımlılıklar ilgili işte belirtilir.
@@ -199,4 +206,39 @@ MVP sonrası oklar görüşme sırasını gösterir. Teknik bağımlılıklar il
 ### Uzun vadeli Three.js kapsamı · 1/2
 
 - [x] **U01 Üç kullanım örneği ve Three.js özellik kataloğu** · Ürün, karakter ve doğa için 27 adım incelendi. Bunları içeren 58 özellikte Mac ve web kanıtları ayrıldı. 34 TS örneği, altı sahnenin iki turu ve Three.js kaput seçimi sınandı. Ön koşullar S02. [index.html](output/capabilities/index.html) · [README.md](output/capabilities/README.md) · [PARITY.md](roadmap/PARITY.md) · [frames.tsv](output/capabilities/frames.tsv) · [repeat.tsv](output/capabilities/repeat.tsv) · [product.json](output/capabilities/product.json) · [catalog.mjs](roadmap/parity/catalog.mjs) · [parity.mjs](scripts/parity.mjs) · [probe-product.mjs](scripts/probe-product.mjs) · [capture-parity.mjs](scripts/capture-parity.mjs)
-- [ ] **U02 İlk etkileşim hedefini seç** · Onay bekliyor · U01 raporuna göre A ortak fare ve klavye girişi, B ürünün parçalarını seçme ve boyama, C çarpışmalı karakter hareketi. Öneri A. Tıklama, sürükleme ve dört yönü ayır. Yönü ve ardından TS arayüzünü kullanıcıyla netleştirmeden kod yazma. Ön koşullar U01. [PARITY.md](roadmap/PARITY.md)
+- [ ] **U02 Ortak girişin TypeScript arayüzünü seç** · Onay bekliyor · Yön A → B → C. Önce tıklama, sürükleme ve dört yön için TS seçeneklerini karşılaştır. Öneri A1, mevcut frame.input alanını genişletmek. Onay gelmeden uygulama. V2’de Q01 ve H01 ölçümlerini, AI02 tanılarını ayrıca gündemde tut. Ön koşullar U01. [PARITY.md](roadmap/PARITY.md) · [V2.md](roadmap/V2.md)
+
+## V2 araştırma ve geliştirme
+
+### İlk kare ve hareket kalitesi · 0/5
+
+- [ ] **Q01 İlk görünen kareden oturmuş görüntüye** · Öneri · Küp, fener, otomobil, göl ve iç mekânda ilk görünen kareyi ve 2, 8, 32, 120. kareleri Mac ve web’de al. Aynı sabit pozda pozlama, yansıma ve kenar hatalarını ayır. Boş ve eksik kareleri say. Ön koşullar P03, U01.
+- [ ] **Q02 Hareket ve ses kabulü** · Öneri · Yavaş dönüş, hızlı kaydırma, ani kesme ve duruş içeren kayıtta iz, titreme ve ayrıntı kaybını birlikte ölç. Kanat olaylarıyla ses farkını kaydet. Dosya ve canlı çıktı sonuçlarını ayır. Ön koşullar Q01, S02.
+- [ ] **Q03 Elle düzeltilmemiş model sınavı** · Öneri · Lisanslı 12 yeni glTF/GLB dosyasını iki hedefte tek çağrıyla aç. Şeffaflık, UV, normal, ölçek ve sıkıştırmayı sınıflandır. Dosya başına doğru görünüm, açık hata veya sessiz bozulma ile elle gereken adımları kaydet. Ön koşullar M03, M04.
+- [ ] **Q04 İç mekân ışığı ve yansıma sınırları** · Öneri · İnce bölme, odadan dışarı geçiş ve iki hareketli parlak nesnede ışık sızıntısı, yansıma konum hatası ve toparlanma süresini ölç. GI ve gölge tekniği değişecekse seçenekleri sun. Ön koşullar L03, L06, Q02.
+- [ ] **Q05 Eş koşullarda görsel tercih** · Öneri · D03 gelince ayarsız deneyle aynı içerik ve ışık deneyini ayır. Sabit kare ile hareketi kör ve rastgele sırada değerlendir. Görsel ödünleri, katılımcı sayısını, beraberlikleri ve kare sürelerini yayımla. Ön koşullar D03, Q02, Q03.
+
+### Sabit kalitede kare bütçesi · 0/5
+
+- [ ] **H01 Canlı sunum ve takılma kaydı** · Öneri · Aynı sürüm ve rotada Mac ve Chrome için ısınma, ilk görüntü, p50, p95, p99, kaçan yenilemeler ve bellek tepesini kaydet. Gerçek sunum aralığını GPU bekleyen turdan ve GPU profilinden ayrı tut. Ön koşullar D05, W06.
+- [ ] **H02 Turna yansımasının güncelleme maliyeti** · Öneri · Kamera odağı, kuş pozu ve sabit yüzeyleri tek tek dondurarak güncellenen yansıma yüzlerini say. Deneyi tam içerikle doğrula. Mevcut yöntemde gereksiz güncellemeyi azaltırken hareketli yansımada donma ve boşluk oluşmamalı. Ön koşullar H01, Q02, N02.
+- [ ] **H03 Ormanda görünmeyen opak yüzeyler** · Öneri · Göl, nehir, koy ve vadide arazi, kaya, gövde ve yaprağın maliyetini ayrı ölç. Ana kameranın gizli yüzeylerini güvenli ele. Su, gölge, ani kamera dönüşü ve ince ayrıntıları aynı rotada denetle. Ön koşullar H01, Q02, P11.
+- [ ] **H04 Model yükleme ve bellek sınırı** · Öneri · Soğuk ve sıcak açılışta dosya, çözme, GPU yükü ve bekleme zamanını ayır. Vadide iki yönde 10 tur sonrası bellek büyümesi, iptal edilen istekler ve en uzun durmayı kaydet. Ön koşullar H01, B02, P07.
+- [ ] **H05 Eşit görüntü maliyeti** · Öneri · Aynı cihaz, çözünürlük, malzeme, kamera, yük ve güç altında karşılıklı kalite ve maliyet eğrileri çıkar. Yeniden ölçekleme, ışın izleme ve kare üretimini kaydet. Eşleşmeyen koşullarda üstünlük ilan etme. Ön koşullar Q05, H01.
+
+### İnsanlar ve yapay zekâ ajanları · 0/5
+
+- [ ] **AI01 Yardımsız görev karşılaştırması** · Öneri · Yeni görevlerde Luma ve Three.js için ilk çalışan kare, süre, düzeltme ve yan etkiyi ölç. İnsanları ve ajanları ayrı raporla. Desteksiz görevi başardık sayma. Aynı görevleri uygun UE5 aracı olduğunda tekrarla. Ön koşullar U01, U02.
+- [ ] **AI02 Sürümlü tanılar ve sahne envanteri** · Öneri · Tiplerden üretilen yetenek listesi, dosya ve satır bilgili hata, canlı nesne, varlık ve kare kimliği aynı revizyonu göstermeli. Yükleme, betik ve sıcak yenileme hatalarını iki platformda sına. Ön koşullar T02, S02.
+- [ ] **AI03 Salt okunur yerel MCP** · Öneri · Mimari ve ana kütüphane onayından sonra geliştirme ortamında sahneyi, eksik varlıkları, son hatayı, görüntüyü ve kare süresini aynı revizyondan sun. Eski veriyi işaretle. Oyuncu paketine sunucu ekleme. Ön koşullar AI02, P02.
+- [ ] **AI04 Geri alınabilen ajan düzenlemesi** · Öneri · Editörle ortak kimlikler kullan. Önizleme, onaylı değişiklik ve geri alma sırasında kullanıcı düzenini koru. Eski revizyonu reddet, yinelenen isteği bir kez uygula. Başarısız denemede sahne ve dosya aynı kalmalı. Ön koşullar AI03, UI03.
+- [ ] **AI05 Ajanın sonucu kendisinin doğrulaması** · Öneri · Yeni oturumda hata bulma, değişiklik, görüntü ve süre kıyası, gerekirse geri alma döngüsünü MCP açık ve kapalı sına. Kullanıcı müdahalesi, maliyet ve yanlış başarı bildirimlerini say. Ön koşullar AI01, AI04, Q02, H01.
+
+### Oyun ve proje üretimi · 0/6
+
+- [ ] **U03 B · Ürün parçası seçimi ve boya** · Öneri · Kaput, cam ve boşluğa tıkla. Sürükleme seçim yapmamalı. Paylaşılan malzemede yalnız seçilen örneğin kaputu değişmeli. Eski çizim sayısı, bellek ve yükleme ile kıyasla. Ön koşullar U02, M01.
+- [ ] **U04 C · Çarpışmalı karakter ve takip** · Öneri · Rapier ile duvarda durma, kayma, eğim, basamak ve takip kamerasını merkez ve 100 km’de aynı girişle doğrula. Hareketi gerçek hızdan ölç. TS tasarımı için ayrıca onay al. Ön koşullar U03, R02, B03.
+- [ ] **U05 Oynanabilir orman gezintisi** · Öneri · Tek projede açılış menüsü, yürüme, göl kıyısında nesne seçimi, animasyon, adım sesi ve kayıttan dönüşü birleştir. Aynı TS oyununu Mac ve tarayıcıda 10 dakika kesintisiz dene. Ön koşullar U04, UI02, N03, S01.
+- [ ] **J01 Bağımsız oyun projesi ve paket** · Öneri · Yeni projeyi motor kaynaklarındaki sahne listelerini değiştirmeden yarat. Yalnız gerekli varlık ve lisansları paketle. Temiz bir Mac ve tarayıcıda kur, çalıştır ve eksik dosya hatasını denetle. Ön koşullar C04, AI02.
+- [ ] **J02 Özel davranış ve görsel genişletme** · Öneri · Çekirdeği çatallamadan bir yerel ışık, bir özel malzeme ve bir parçacık efekti kullanan dış örnek oluştur. Kararlı sınırları, desteklenmeyen cihazları ve performans etkisini tanımla. Mimari ve TS kararı önce gelir. Ön koşullar J01, Q04.
+- [ ] **J03 Üretim kapsamının ikinci değerlendirmesi** · Öneri · İki bağımsız oyun projesinde navigasyon, ağ, sinematik zaman çizelgesi, çökme tanısı ve içerik üretimi açıklarını sırala. Her başlıkta mevcut çözüm, yeni uygulama, maliyet ve lisansı karşılaştır. Ön koşullar U05, J01.
