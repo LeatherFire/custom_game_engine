@@ -5,6 +5,9 @@ use bytemuck::{Pod, Zeroable};
 use glam::{Mat3, Mat4, Vec2, Vec3, Vec4};
 use image::RgbaImage;
 use std::collections::{BTreeMap, btree_map::Entry};
+use std::sync::Arc;
+
+use crate::skin::{Rig, Skin};
 
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Pod, Zeroable)]
@@ -22,6 +25,7 @@ pub struct Mesh {
     pub vertices: Vec<Vertex>,
     pub indices: Vec<u32>,
     pub material: Material,
+    pub skin: Option<Box<Skin>>,
     /// Optional empty glTF node, retained once on the first material batch.
     pub lake: Option<Box<Mat4>>,
     pub river: Option<Box<RiverMesh>>,
@@ -560,8 +564,8 @@ fn material(
     })
 }
 
-/// Load a static glTF/GLB scene. The caller resolves sidecar URIs relative to its asset root.
-/// Group primitives sharing a material so textures are decoded and uploaded only once.
+/// Load a glTF/GLB scene. The caller resolves sidecar URIs relative to its asset root.
+/// Group primitives sharing a material and a skin (or no skin).
 pub fn load(bytes: &[u8], external: impl Fn(&str) -> Option<Vec<u8>>) -> Result<Vec<Mesh>, String> {
     load_document(
         gltf::Gltf::from_slice(bytes).map_err(|e| e.to_string())?,
@@ -616,6 +620,7 @@ pub fn load_document(
     }
 
     let mut batches = BTreeMap::new();
+    let mut rigs = BTreeMap::new();
     let mut lake = None;
     let mut river = None;
     let mut sea = None;
@@ -626,6 +631,15 @@ pub fn load_document(
             return Err("Repeated node in glTF scene graph".into());
         }
         let world = parent * Mat4::from_cols_array_2d(&node.transform().matrix());
+        let skin = node.skin();
+        if skin.is_some()
+            && (node.mesh().is_none()
+                || ["LUMA_terrain", "LUMA_river", "LUMA_sea", "LUMA_ocean"]
+                    .iter()
+                    .any(|tag| node.extension_value(tag).is_some()))
+        {
+            return Err("Expected a regular triangle mesh on a glTF skin node".into());
+        }
         let terrain = if let Some(tag) = node.extension_value("LUMA_terrain") {
             if world != Mat4::IDENTITY
                 || node.mesh().is_none_or(|mesh| mesh.primitives().len() != 1)
@@ -703,10 +717,17 @@ pub fn load_document(
             )));
             continue;
         }
+        pending.extend(node.children().map(|n| (n, world)));
+        // glTF 2.0 §3.7.3.2: the mesh node transform affects its children, but
+        // the skinned vertices themselves are positioned by the joints alone.
+        let world = if skin.is_some() {
+            Mat4::IDENTITY
+        } else {
+            world
+        };
         if world.determinant() == 0. {
             continue;
         }
-        pending.extend(node.children().map(|n| (n, world)));
         if let Some(profile) = node.extension_value("LUMA_river") {
             if river.is_some() || world != Mat4::IDENTITY {
                 return Err("Expected one LUMA_river mesh in model coordinates".into());
@@ -757,6 +778,17 @@ pub fn load_document(
             }
             continue;
         };
+        let skin_index = skin.as_ref().map(gltf::Skin::index);
+        let rig = if let Some(skin) = skin {
+            Some(match rigs.entry(skin.index()) {
+                Entry::Occupied(e) => e.into_mut(),
+                Entry::Vacant(e) => {
+                    e.insert(Arc::new(Rig::load(&document, &scene, skin, &buffers)?))
+                }
+            })
+        } else {
+            None
+        };
         for prim in src.primitives() {
             if prim.mode() != gltf::mesh::Mode::Triangles {
                 return Err(format!("Unsupported glTF primitive {:?}", prim.mode()));
@@ -769,13 +801,19 @@ pub fn load_document(
             } else {
                 1.
             };
-            let batch = match batches.entry((mat.index(), scale.to_bits())) {
+            let batch = match batches.entry((mat.index(), scale.to_bits(), skin_index)) {
                 Entry::Occupied(e) => e.into_mut(),
                 Entry::Vacant(e) => {
                     let mut material = material(&document, mat, &buffers, &external)?;
                     material.thickness *= scale;
                     e.insert(Mesh {
                         material,
+                        skin: rig.as_ref().map(|rig| {
+                            Box::new(Skin {
+                                rig: Arc::clone(rig),
+                                weights: Vec::new(),
+                            })
+                        }),
                         ..Mesh::default()
                     })
                 }
@@ -919,6 +957,9 @@ fn append(
     world: Mat4,
     set: Option<u32>,
 ) -> Result<(), String> {
+    if mesh.skin.is_some() {
+        validate_triangle_accessors(&prim, "skinned glTF")?;
+    }
     let reader = prim.reader(|b| Some(&buffers[b.index()]));
     let mut uv = reader
         .read_tex_coords(set.unwrap_or(0))
@@ -1000,6 +1041,12 @@ fn append(
         for tri in indices.chunks_exact_mut(3) {
             tri.swap(1, 2);
         }
+    }
+
+    if let Some(skin) = mesh.skin.as_mut() {
+        // Flat shading expands each indexed triangle into independent vertices.
+        // Its joint attributes must follow the same permutation as positions.
+        skin.append(&prim, buffers, normals.is_none().then_some(&indices))?;
     }
 
     if normals.is_none() {

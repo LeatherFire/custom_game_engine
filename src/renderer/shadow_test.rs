@@ -1,4 +1,5 @@
 //! Offscreen Metal regression tests for depth rendering and GPU timing.
+mod animation;
 use crate::{Engine, script::Script};
 use wgpu::*;
 

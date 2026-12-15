@@ -29,6 +29,7 @@ pub struct Assets {
 }
 
 pub struct Geometry {
+    pub skin: Option<Box<crate::renderer::poses::Source>>,
     pub regions: Option<Box<crate::stream::Regions>>,
     pub lake: Option<Box<glam::Mat4>>,
     pub sea: Option<std::sync::Arc<crate::renderer::sea::Domain>>,
@@ -61,6 +62,47 @@ pub struct Geometry {
     pub tree_bounds: Option<Box<crate::wind::TreeBounds>>,
     pub min: glam::Vec3,
     pub max: glam::Vec3,
+}
+
+impl Geometry {
+    /// Shallow GPU handles for a posed instance. Rigid attachments keep their
+    /// existing streams. Baked scenery visibility data has no place here.
+    pub fn instance_part(&self) -> Self {
+        Self {
+            skin: None,
+            regions: None,
+            lake: None,
+            sea: None,
+            river: None,
+            basin: None,
+            lake_ranges: None,
+            terrain: None,
+            double_sided: self.double_sided,
+            vertex: self.vertex.clone(),
+            index: self.index.clone(),
+            index_format: self.index_format,
+            count: self.count,
+            lod: None,
+            rigid_extent: None,
+            material: self.material.clone(),
+            blend: self.blend,
+            transmissive: self.transmissive,
+            masked: self.masked,
+            leaf_mask: self.leaf_mask.clone(),
+            min_roughness: self.min_roughness,
+            glossy_coat: self.glossy_coat,
+            thin_foliage: self.thin_foliage,
+            occluder: None,
+            impostor: None,
+            plant: None,
+            wind_padding: glam::Vec3::ZERO,
+            trunk: None,
+            tree_ranges: None,
+            tree_bounds: None,
+            min: self.min,
+            max: self.max,
+        }
+    }
 }
 
 fn valid(name: &str) -> bool {
@@ -278,8 +320,16 @@ impl Assets {
                 meshes
             }
         };
+        let skinned = meshes.iter().any(|m| m.skin.is_some());
+        if skinned
+            && meshes.iter().any(|m| {
+                m.lake.is_some() || m.river.is_some() || m.sea.is_some() || m.terrain.is_some()
+            })
+        {
+            return Err("Water and terrain must be separate from skinned models".into());
+        }
         let plant = match shape {
-            Shape::Model(path) => crate::wind::Plant::named(path),
+            Shape::Model(path) if !skinned => crate::wind::Plant::named(path),
             _ => None,
         };
         let plant = plant.and_then(|kind| {
@@ -297,7 +347,8 @@ impl Assets {
             (height > 1e-5).then_some((kind, height))
         });
         let tree = crate::renderer::impostor::Tree::new(plant, &meshes);
-        let rigid = if !self.skip_static_lod
+        let rigid = if !skinned
+            && !self.skip_static_lod
             && plant.is_none()
             && matches!(shape, Shape::Model(_) | Shape::Lantern)
         {
@@ -381,7 +432,12 @@ fn upload(
         max = max.max(p);
     }
     // Keep only verified opaque patches of rigid parts as occluders.
-    let occluder = if plant.is_none() {
+    let skin = mesh
+        .skin
+        .take()
+        .map(|s| crate::renderer::poses::Source::new(device, *s, &mesh.vertices))
+        .transpose()?;
+    let occluder = if plant.is_none() && skin.is_none() {
         crate::renderer::occlusion::Occluder::from_mesh(&mesh, max - min)
     } else {
         None
@@ -389,12 +445,12 @@ fn upload(
     if plant.is_some() && mesh.terrain.is_some() {
         return Err("LUMA_terrain requires rigid geometry".into());
     }
-    let basin = if plant.is_none() {
+    let basin = if plant.is_none() && skin.is_none() {
         crate::renderer::lake_view::Basin::new(&mesh)
     } else {
         None
     };
-    let lake_ranges = if plant.is_none() && mesh.terrain.is_none() {
+    let lake_ranges = if plant.is_none() && mesh.terrain.is_none() && skin.is_none() {
         crate::renderer::lake_ranges::LakeRanges::new(&mesh)
     } else {
         None
@@ -438,7 +494,7 @@ fn upload(
             let (regions, vertex, index) = crate::stream::Regions::upload(device, &mesh, hashes);
             (Some(regions), vertex, index, IndexFormat::Uint16)
         } else {
-            let vertex = crate::vertices::Streams::upload(device, &mesh.vertices);
+            let vertex = crate::vertices::Streams::source(device, &mesh.vertices, skin.is_some());
             let (index, index_format) = if let Some(compact) = compact_indices(&mesh.indices) {
                 (
                     buffer(BufferUsages::INDEX, bytemuck::cast_slice(&compact)),
@@ -645,6 +701,7 @@ fn upload(
         ],
     );
     Ok(Geometry {
+        skin,
         regions,
         lake: mesh.lake,
         sea: mesh.sea,

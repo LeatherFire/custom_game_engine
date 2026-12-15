@@ -101,10 +101,13 @@ export function parseRoute(text, scene) {
 }
 
 export async function recordWeb(dir, scenes = standard, dry = false, staticLod = true, stream = true) {
-  const out = join(dir, 'web')
-  mkdirSync(out)
   const steps = parseRoute(read(join(dir, 'route.tsv')), scenes[0])
-  const server = createServer(serve)
+  await captureFrames(join(dir, 'web'), scenes, steps, { dry, staticLod, stream })
+}
+
+export async function captureFrames(out, scenes, steps, { dry = false, staticLod = true, stream = true, handler = serve } = {}) {
+  mkdirSync(out)
+  const server = createServer(handler)
   server.listen(0, '127.0.0.1')
   await once(server, 'listening')
   const origin = 'http://127.0.0.1:' + server.address().port

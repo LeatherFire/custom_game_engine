@@ -20,6 +20,7 @@ mod scene;
 mod screen;
 #[cfg(target_os = "macos")]
 pub mod script;
+mod skin;
 mod stream;
 mod vertices;
 #[cfg(target_arch = "wasm32")]
@@ -379,6 +380,12 @@ impl Engine {
     /// asset bytes, GPU geometry bytes, wanted and peak pending.
     pub fn stream_stats(&self) -> [u32; 12] {
         self.assets.stream_stats()
+    }
+
+    /// Live instances, joint matrices, then allocated influence, palette and
+    /// posed stream bytes. Excludes the base model shared with rigid rendering.
+    pub fn skin_stats(&self) -> [u64; 5] {
+        self.renderer.poses.stats(&self.assets)
     }
 
     /// Last frame's (submitted, full detail) plant triangle counts for the

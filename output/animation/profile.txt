@@ -1,0 +1,38 @@
+Luma | Metal | Apple M3 Pro | 1920×1080
+Metal 1920×1080 · flight · DDGI + SSGI · Local + SSR · dynamic sky · scene sun · wind on · LOD on · impostors on · occlusion on · volumetric fog · DoF off · transmission on · 180 frames · CPU + GPU (serialized)
+mean 29.08 ms · p95 31.54 ms · 34.4 FPS
+Static LOD · camera · 92711317 triangles · 94446919 full · 698 draws · 2801 instances · 939 reduced
+Static LOD · sun · 467345340 triangles · 467345340 full · 540 draws · 13860 instances · 0 reduced
+Static LOD · mirror · 87466493 triangles · 87466493 full · 681 draws · 2770 instances · 0 reduced
+Plant triangles · camera · 65285819/86971290 · 24.93% saved
+Plant triangles · sun · 462442932/500554320 · 7.61% saved
+Trunk occlusion · 180-frame totals · 0 hidden parts · 0 hidden triangles
+Indexed plant draws · 180-frame totals · 4965 camera · 4744 sun
+Camera occlusion · 180-frame totals · 0 tested · 0 hidden
+GPU aralığı · 180 kare ölçüldü · 0 atlandı · ortalama 25.739 ms · p95 27.751 ms
+GPU aşaması               Ort. ms    Etkin ms      p95 ms      Ham ms   Etkin kare
+Yansıma yüzeyleri          12.231      12.231      14.329      12.231          180
+Yerel yansımalar            8.176       8.176      10.253       8.176          180
+Geometri (G-buffer)         7.705       7.705       9.580       7.705          180
+Su yansıma ışığı            6.135       6.135       7.909       7.003          180
+SSGI + AO + SSR             3.644       3.644       4.780      12.019          180
+Su yansıma geometrisi       3.509       3.509       5.249       3.509          180
+GI yüzey kaydı              3.403       3.403       5.229       3.403          180
+Orta gölge                  2.484       2.484       4.205       2.484          180
+Uzak gölge                  2.357       2.357       3.704       2.357          180
+Üstten AO                   2.265       2.265       3.867       2.265          180
+Aydınlatma                  2.245       2.245       3.290       8.581          180
+Bulutlar                    2.207       2.207       2.956       2.207          180
+Yansıma filtresi            1.738       1.738       2.825       1.738          180
+Yakın gölge                 1.377       1.377       2.055       1.377          180
+Su yüzeyi                   1.279       1.279       2.297      13.227          180
+İskelet pozu                0.856       0.856       1.379       0.856          180
+Hacimsel sis                0.830       0.830       1.126       0.830          180
+TAA                         0.788       0.788       1.081      13.529          180
+GI ışınları                 0.770       0.770       1.115       0.770          180
+Bloom                       0.164       0.164       0.321      12.922          180
+AgX ve çıkış                0.148       0.148       0.207      12.524          180
+Otomatik pozlama            0.069       0.069       0.168       0.069          180
+Ham ms başlangıç ve bitiş arasındaki ortalama süredir. Tahminler, önceki görüntüyü beklerken geçen süreyi düşer.
+Ort. ve p95 tüm ölçülen kareleri kapsar. Etkin ms, aşamanın çalıştığı karelerin ortalamasıdır.
+GPU aralığı ilk aşamanın başlangıcından son bitişe kadar geçen süredir. Aşamalar örtüşebilir.

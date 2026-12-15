@@ -1,0 +1,3 @@
+delay_ms	frame	mae	peak	gt3	gt10	gt32	temporal_mae
+0	31	0.03089217	83	80	26	5	NA
+700	31	0.03098669	83	84	26	5	NA

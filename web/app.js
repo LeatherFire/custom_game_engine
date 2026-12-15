@@ -1,8 +1,8 @@
 const canvas = document.querySelector('canvas')
 const status = document.getElementById('status')
-const scenes = ['main', 'car', 'architecture', 'nature', 'studio', 'studio-blue', 'chrome', 'sky', 'sunset', 'hall', 'atelier', 'atelier-detail', 'ridge', 'lake', 'river', 'sea', 'ocean', 'valley', 'physics']
-const labels = ['Küp ve küre', 'Otomobil', 'Avlu', 'Orman', 'Işık odası', 'Işık odası · Mavi', 'Krom', 'Gökyüzü', 'Gün batımı', 'Işık galerisi', 'Cam atölyesi', 'Yakın plan', 'Çam sırtı', 'Orman Gölü', 'Orman Nehri', 'Ege Koyu', 'Açık Okyanus', 'Dağ Vadisi', 'Fizik Atölyesi']
-const sceneKeys = [...Array.from('1234567890', digit => 'Digit' + digit), 'KeyT', 'KeyY', 'KeyP', 'KeyJ', 'KeyN', 'KeyD', 'KeyA', 'KeyZ', 'KeyX']
+const scenes = ['main', 'car', 'architecture', 'nature', 'studio', 'studio-blue', 'chrome', 'sky', 'sunset', 'hall', 'atelier', 'atelier-detail', 'ridge', 'lake', 'river', 'sea', 'ocean', 'valley', 'physics', 'flight']
+const labels = ['Küp ve küre', 'Otomobil', 'Avlu', 'Orman', 'Işık odası', 'Işık odası · Mavi', 'Krom', 'Gökyüzü', 'Gün batımı', 'Işık galerisi', 'Cam atölyesi', 'Yakın plan', 'Çam sırtı', 'Orman Gölü', 'Orman Nehri', 'Ege Koyu', 'Açık Okyanus', 'Dağ Vadisi', 'Fizik Atölyesi', 'Turna Göleti']
+const sceneKeys = [...Array.from('1234567890', digit => 'Digit' + digit), 'KeyT', 'KeyY', 'KeyP', 'KeyJ', 'KeyN', 'KeyD', 'KeyA', 'KeyZ', 'KeyX', 'KeyE']
 const params = new URLSearchParams(location.search)
 const capture = params.get('capture') === '1'
 
@@ -309,14 +309,22 @@ async function start() {
     }
     engine.provide_asset(path, bytes)
     loading--
-    // Native capture waits for all assets before its fixed 32-frame warmup.
-    // Ignore elapsed loader frames when sampling clouds and wind in WebGPU.
-    if (capture && !loading) engine.set_sky_time(skyTime)
+    // Asset discovery may take several rounds (e.g. external glTF buffers).
+    // Restart the capture clocks together, even if a rig arrived before the
+    // rest of the scene. Live games keep their state and stream normally.
+    if (capture && !loading) {
+      globalThis.selectScene(slot)
+      engine.set_sky_time(skyTime)
+    }
   }
 
   let last = performance.now(), scriptError
   function render(now, step) {
     try {
+      if (capture && loading) {
+        requestAnimationFrame(render)
+        return
+      }
       if (resize()) profile.invalidate()
       const dt = capture ? Math.fround(1 / 60) : Math.min(0.1, Math.max(0, (now - last) / 1000))
       last = now

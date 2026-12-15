@@ -14,6 +14,7 @@
 /output/.luma-*/
 /output/*-frames/
 /output/playwright/platform-frames-*/
+/output/playwright/flight-load-*/
 .env
 .env.*
 !.env.example

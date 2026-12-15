@@ -20,9 +20,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         Some("--atelier") => 10,
         Some("--atelier-detail") => 11,
         Some("--physics") => 18,
+        Some("--flight") => 19,
         _ => {
             return Err(
-                "Expected --chrome, --hall, --atelier, --atelier-detail, --physics or no arguments"
+                "Expected --chrome, --hall, --atelier, --atelier-detail, --physics, --flight or no arguments"
                     .into(),
             );
         }
@@ -55,12 +56,13 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         mapped_at_creation: false,
     });
 
-    let initial = Script::with_scene(scene)?.frame(DT, 0., [0.; 4])?;
+    let mut script = Script::with_scene(scene)?;
+    let initial = script.frame(DT, 0., [0.; 4])?;
     let hall = scene == 9;
-    let physics = scene == 18;
-    let fixed_sun = matches!(scene, 6 | 10 | 11 | 18);
+    let realtime = matches!(scene, 18 | 19);
+    let fixed_sun = matches!(scene, 6 | 10 | 11 | 18 | 19);
     // Paths begin after any translation residuals. The selected timelapse
-    // camera paths use compact records. The physics camera stays fixed.
+    // camera paths use compact records. Physics and flight use their authored cameras.
     fn command(mut data: &[f32], op: f32) -> Option<&[f32]> {
         while let Some((header, rest)) = data.split_at_checked(16) {
             if header[0] == op {
@@ -96,7 +98,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     // Keep the whole bench in focus for the close-up material comparison.
     engine.set_depth_of_field(hall || scene == 10);
     // Let exposure settle before releasing the objects, then record each actual tick.
-    let warmup_dt = if physics { 0. } else { DT };
+    let warmup_dt = if realtime { 0. } else { DT };
     engine.render(&view, &initial, [0.; 4], warmup_dt)?;
     for _ in 1..32 {
         engine.render(&view, &[], [0.; 4], warmup_dt)?;
@@ -113,7 +115,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         sun[0] = 4.;
         sun[2..5].copy_from_slice(&[az.sin() * el.cos(), el.sin(), az.cos() * el.cos()]);
         sun[14] = 1.;
-        if fixed_sun && !physics {
+        if fixed_sun && !realtime {
             // Slide past the spheres without changing their material, the
             // sun or the focus point used by the local reflection capture.
             let k = t * t * (3. - 2. * t);
@@ -142,12 +144,17 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             shot[1][2..5].copy_from_slice(&pos.to_array());
             shot[1][5..8].copy_from_slice(&aim.to_array());
             engine.render(&view, shot.as_flattened(), [0.; 4], DT)?;
-        } else if !physics {
+        } else if !realtime {
             // Regenerate the full sky when fast-forwarding the wind.
             engine.set_sky_time(t * 50.);
             engine.render(&view, &sun, [0.; 4], DT)?;
         }
-        engine.render(&view, &[], [0.; 4], DT)?;
+        let packet = if scene == 19 {
+            script.frame(DT, i as f32 * DT, [0.; 4])?
+        } else {
+            Vec::new()
+        };
+        engine.render(&view, &packet, [0.; 4], DT)?;
         let mut encoder = engine.device.create_command_encoder(&Default::default());
         encoder.copy_texture_to_buffer(
             output.as_image_copy(),

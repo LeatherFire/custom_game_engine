@@ -1,0 +1,58 @@
+N01 · 2026-12-15 · Apple M3 Pro
+npm test
+ℹ pass 62
+ℹ fail 0
+ℹ skipped 0
+node scripts/crane.mjs --check
+Flight [ -1.9593005245538806, -0.5089159469884963, -1.5572181903363769 ] [ 1.9516365725439464, 1.3303042004196703, 1.4779719592081695 ]
+Glide [ -1.9650051936869515, -0.21325813652576933, -1.5531420549972914 ] [ 1.9615351000868495, 0.6037323783573454, 1.4776705464246807 ]
+Turna { bytes: 1371460, vertices: 23912, triangles: 46832, bones: 14 }
+cargo test --locked --release --lib
+test scene::tests::animation_clock_is_discarded_on_delete_replacement_and_reset ... ok
+test scene::tests::animation_holds_paused_and_zero_duration_clips ... ok
+test scene::tests::animation_packet_keeps_utf8_names_and_independent_model_clocks ... ok
+test scene::tests::animation_rejects_invalid_targets_headers_and_clip_bytes ... ok
+test skin::tests::gltf_rest_pose_and_animated_parent_respect_inverse_binds ... ok
+test skin::tests::shared_rig_keeps_static_batches_and_flat_vertex_weights_separate ... ok
+test skin::tests::invalid_skin_and_clip_data_returns_an_error ... ok
+test skin::tests::step_spherical_and_cubic_tracks_use_gltf_timing ... ok
+test skin::tests::crane_matches_three_js_between_keys_and_across_the_loop ... ok
+test result: ok. 136 passed; 0 failed; 22 ignored; 0 measured; 0 filtered out; finished in 0.31s
+cargo test --locked --release --lib -- --ignored --test-threads=1
+test renderer::shadow_test::animation::poses_follow_clips_across_shadow_history_rebase_and_reload ... ok
+test script::tests::physics_reload_restarts_the_same_scene_and_keeps_failed_candidates_out ... ok
+test result: ok. 22 passed; 0 failed; 0 ignored; 0 measured; 136 filtered out; finished in 24.32s
+N01 · 129655 shadow texels changed
+cargo test --release --locked --features editor
+test result: ok. 137 passed; 0 failed; 22 ignored; 0 measured; 0 filtered out; finished in 0.31s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+cargo test --release --locked --features editor panel_keeps -- --ignored --test-threads=1
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.65s
+cargo clippy --release --locked --all-targets --all-features -- -D warnings
+    Finished `release` profile [optimized] target(s) in 2.43s
+cargo clippy --release --locked --target wasm32-unknown-unknown --features physics-check --lib -- -D warnings
+    Finished `release` profile [optimized] target(s) in 2.04s
+npm run test:platform -- --scene lake
+lake · RGB 0.031777 · hareket 0.059573 · en yüksek ortalama fark 16 · eşikleri aşanlar 6274/1262/178
+npm run editor:app + npm run app · codesign --verify --strict · paketlerdeki GLB ve game.js birebir karşılaştırıldı
+Proje dizini dışında --scene flight --capture · Luma Editor 2432×1080 · Luma 1920×1080
+shasum -a256 -c output/animation/build.txt
+target/release/examples/distance_check: OK
+dist/luma_bg.wasm: OK
+dist/luma.js: OK
+ts/engine.ts: OK
+game/flight.ts: OK
+game/lake.ts: OK
+assets/nature/lakebed.glb: OK
+assets/nature/pine.glb: OK
+assets/nature/stone.glb: OK
+assets/animation/crane.glb: OK
+[STREAM]
+width=1920
+height=1080
+r_frame_rate=60/1
+duration=5.000000
+nb_frames=300
+[/STREAM]

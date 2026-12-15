@@ -96,6 +96,12 @@ fn surface_vertex(v:Vertex,index:u32,obj:Instance) -> Raster {
     o.prev=(frame.previous_clip*(obj.previous*vec4f(previous,1.))).xyw;
     return o;
 }
+@vertex fn posed_vertex(v:Vertex, @location(5) last:vec3f, @builtin(instance_index) index:u32) -> Raster {
+    let obj=objects[index];
+    var o=surface_vertex(v,index,obj);
+    o.prev=(frame.previous_clip*(obj.previous*vec4f(last,1.))).xyw;
+    return o;
+}
 fn shadow_position(pos:vec3f,index:u32)->vec4f {
     let obj=objects[index];
     return frame.clip*obj.model*vec4f(wind_position(pos,obj.tint.w,obj.wind),1.);

@@ -6,7 +6,7 @@ Luma bir çalışma adı. Rust ve wgpu ile yazılan motor, aynı TypeScript oyun
 
 ## Kaldığımız yerden devam
 
-[Native sahne paneli](#luma-editor), [Orman Gölü](#orman-gölü), [Orman Nehri](#orman-nehri), [Ege Koyu](#ege-koyu) ve [Açık Okyanus](#açık-okyanus) hazır. [Dört su sahnesini karşılaştır](output/water/index.html) veya [ölçümleri incele](output/water/README.md). [Dağ Vadisi](#dağ-vadisi) ve [kıyı yerleşimi](output/contact/README.md) hazır. [Sabit model LOD’u](output/static-lod/README.md) ilk iki modelde ölçüldü. [Bölgesel yükleme](output/streaming/README.md) vadide çalışıyor. [100 km’de kamera hareketi](output/distance/README.md) ölçüldü. [Rapier ve Jolt ölçümleri](output/physics/index.html) hazır. [Fizik Atölyesi](#fizik-atölyesi) ile sert temaslı Rapier 3D kullanılabilir. Sıradaki karar [glTF iskelet animasyonu](roadmap/ANIMATION.md). Tarayıcı oyun hedefi olarak kalacak. UE5 ve M1 doğrulamalarını daha sonra ele alacağız.
+[Native sahne paneli](#luma-editor), [Orman Gölü](#orman-gölü), [Orman Nehri](#orman-nehri), [Ege Koyu](#ege-koyu) ve [Açık Okyanus](#açık-okyanus) hazır. [Dört su sahnesini karşılaştır](output/water/index.html) veya [ölçümleri incele](output/water/README.md). [Dağ Vadisi](#dağ-vadisi) ve [kıyı yerleşimi](output/contact/README.md) hazır. [Sabit model LOD’u](output/static-lod/README.md) ilk iki modelde ölçüldü. [Bölgesel yükleme](output/streaming/README.md) vadide çalışıyor. [100 km’de kamera hareketi](output/distance/README.md) ölçüldü. [Rapier ve Jolt ölçümleri](output/physics/index.html) hazır. [Fizik Atölyesi](#fizik-atölyesi) ile sert temaslı Rapier 3D kullanılabilir. [Turna Göleti](#turna-göleti) glTF iskelet animasyonunu gösteriyor. Sıradaki karar [klip geçişleri](roadmap/ANIMATION.md#n02--klip-geçişleri-ve-oyun-kontrolü). Tarayıcı oyun hedefi olarak kalacak. UE5 ve M1 doğrulamalarını daha sonra ele alacağız.
 
 [İş ağacını](roadmap/index.html) yerel klasörde tarayıcıyla açın. Her işin kabul koşuluna, ön koşullarına ve varsa kanıtlarına gidebilirsiniz. **Yeni sohbette devam** düğmesi, o anki sıraya göre bir metin hazırlar. Aynı klasörde `npm run roadmap:next` de çalışır. GitHub üzerinden [yazılı planı](ROADMAP.md) okuyabilirsiniz.
 
@@ -69,9 +69,28 @@ Derlemeden sonra **output/Luma.app** dosyasını Finder'da çift tıklayın. Pak
 | **A** | [Açık Okyanus](output/ocean/ocean.png) | [ocean.ts](game/ocean.ts) |
 | **Z** | [Dağ Vadisi](output/valley/valley.png) | [valley.ts](game/valley.ts) |
 | **X** | [Fizik Atölyesi](output/physics/workshop/physics.mp4) | [physics.ts](game/physics.ts) |
+| **E** | [Turna Göleti](output/animation/flight.mp4) | [flight.ts](game/flight.ts) |
 | **M** | [Fener](output/lantern.png) | [Yerleşik model görünümü](src/scene.rs) |
 
 Sürükleyerek veya sağ ve sol ok tuşlarıyla kamerayı döndürün. Tekerlekle yaklaşın. Sayı tuşları sahneyi başlangıç kamerasıyla açar. **M** ile fenerden önceki sahneye dönün. **Esc** Mac penceresini kapatır.
+
+## Turna Göleti
+
+**E** ile iki turnayı göl üzerinde takip edin. Kamera sürükleme, yakınlaştırma veya ok tuşu girdisi aldığında kontrolü size bırakır. Takibe dönmek için yeniden **E** tuşuna basın. Editörde `npm run editor -- --scene flight`, oyuncuda `target/release/luma-engine --scene flight`, tarayıcıda [yerel oyun](http://127.0.0.1:5173/?scene=flight) ile açılır.
+
+[1080p uçuş](output/animation/flight.mp4) · [Editör](output/animation/editor.png) · [Kaynak model](assets/animation/README.md) · [Metal ve WebGPU sonuçları](output/animation/README.md)
+
+```ts
+scene.model('assets/animation/crane.glb', {
+  position: [0, 1.4, 0],
+  animation: { clip: 'Flight', loop: true, speed: 1, start: 0 },
+})
+```
+
+- `animation` verilmezse model dosyadaki başlangıç pozunda kalır. Klip adı büyük ve küçük harfe duyarlıdır. Örnek modelde `Flight` kanat çırpma, `Glide` süzülme hareketidir. İsimsiz klipler dosyadaki sıralarına göre `Animation_0`, `Animation_1` adını alır.
+- Yalnızca `clip` zorunlu. Yukarıdaki diğer üç değer varsayılandır. `start` saniye, `speed` hız çarpanıdır. İkisi de sıfır veya pozitif olmalıdır. `speed: 0` başlangıç anını tutar. `loop: false` son anahtarda durur.
+- Aynı modele farklı hızlar ve başlangıçlar verebilirsiniz. `set` ile tüm nesneyi taşımak klibi başa sarmaz. Başarılı sıcak yenileme modelle birlikte oynatımı yeniden başlatır.
+- Her köşe en fazla dört eklemden etkilenir. İlk sürümde bir model bir klip oynatır. İskeletsiz düğüm animasyonu, yüz şekilleri, kök hareketini fiziğe aktarma ve klipler arası geçiş henüz yoktur.
 
 ## Fizik Atölyesi
 
@@ -353,7 +372,7 @@ Yerel yansıma haritası tek noktadan kayıt alır. Yüzeyin merkezden uzaklığ
 
 Gökyüzü ve parlak yansımalar aynı hacimsel bulut hesabını kullanır. Işık geçirgenliği zemine yaklaşık olarak yansıtılır. Bulut görüntüsü 15 kare kadar geriden gelebilir. Çok pürüzlü yüzeylerde ve dağınık ışıkta HDR panorama katkısı sürer. Avludaki havuzun dalgaları sabit geometridir. Göl, nehir, deniz ve okyanus için ayrı su çalışması henüz yapılmadı.
 
-İçe aktarıcı statik glTF 2.0 üçgenlerini, GLB, JPEG/PNG, köşe renkleri (`COLOR_0`), normal, metalik, pürüzlülük, AO ve emisyon haritalarını destekler. Malzeme başına tek UV kümesi kullanır. `KHR_materials_emissive_strength` ile emisyon şiddetini, `KHR_materials_clearcoat` ile vernik miktarı ve pürüzlülüğünün hem katsayılarını hem dokularını okur. Cam için `KHR_materials_transmission`, `KHR_materials_volume` ve `KHR_materials_ior` okunur. Geçirgenlik ve kalınlık dokuları desteklenir. Verniğe özgü normal haritası, Draco, KTX2 ve iskelet animasyonu bu sürümde yoktur. Model çözme ve GPU'ya yükleme ilk gösterimde duraklamaya neden olabilir.
+İçe aktarıcı statik ve [iskeletli](#turna-göleti) glTF 2.0 üçgenlerini, GLB, JPEG/PNG, köşe renkleri (`COLOR_0`), normal, metalik, pürüzlülük, AO ve emisyon haritalarını destekler. Malzeme başına tek UV kümesi kullanır. `KHR_materials_emissive_strength` ile emisyon şiddetini, `KHR_materials_clearcoat` ile vernik miktarı ve pürüzlülüğünün hem katsayılarını hem dokularını okur. Cam için `KHR_materials_transmission`, `KHR_materials_volume` ve `KHR_materials_ior` okunur. Geçirgenlik ve kalınlık dokuları desteklenir. Verniğe özgü normal haritası, Draco ve KTX2 bu sürümde yoktur. Model çözme ve GPU'ya yükleme ilk gösterimde duraklamaya neden olabilir.
 
 Cam hesabı ekranda görülen yüzeylere ve yerel yansıma haritasına dayanır. Kadraj dışında, kesişen cisimlerde ve üst üste gelen cam katmanlarında hatalar görülebilir. Camın zemine düşürdüğü renkli ışık desenleri henüz hesaplanmıyor. Ayrıntılar için [malzeme kararlarına](ARCHITECTURE.md#cam-ve-malzeme-ayrıntıları) bakın.
 
@@ -434,6 +453,8 @@ Canlı panel son 180 geçerli kareye kadar veri toplar. `--bench` 32 ısınma ka
 Hareketli karşılaştırma için proje dizininde `npm run build` sonrasında referans sürümle `cargo run --release --locked --example light_motion -- --record light-frames` çalıştırın. Aynı sahneleri ve aynı örnek kodunu kullanan yeni sürümde `cargo run --release --locked --example light_motion -- --compare light-frames` ile 108 kareyi karşılaştırın. Kayıt için yeni bir dizin kullanın. Ölçüm renk farklarını raporlar, görsel kabulü otomatik karara bağlamaz.
 
 ## Doğrulama
+
+[Turna Göleti deneyi](output/animation/README.md#yeniden-çalıştırma) iki platformda klipleri, uzak konumları ve yükleme gecikmesini sınar.
 
 **`npm run test:render`** macOS üzerinde TypeScript sahnelerini derler ve 19 deneyi baştan çalıştırır. İlk başarısız ölçümde durur. Önceden kaydedilmiş görüntülere ihtiyaç duymaz. Diğer sistemlerde yalnız CPU doku testi çalışır. Aşağıdaki komutlar ayrı testleri, 1080p görüntüleri ve performans ölçümlerini üretmek içindir.
 

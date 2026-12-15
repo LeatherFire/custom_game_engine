@@ -10,6 +10,7 @@ import sea from '../game/sea'
 import ocean from '../game/ocean'
 import valley from '../game/valley'
 import physics from '../game/physics'
+import flight from '../game/flight'
 import studio from '../game/studio'
 import sky from '../game/sky'
 import hall from '../game/hall'
@@ -19,7 +20,7 @@ import { createScene, type Scene } from './engine'
 const scenes = [
   main, car, architecture, nature,
   studio, (scene: Scene) => studio(scene, '#2255ea'),
-  chrome, sky, (scene: Scene) => sky(scene, true), hall, atelier, detail, ridge, lake, river, sea, ocean, valley, physics,
+  chrome, sky, (scene: Scene) => sky(scene, true), hall, atelier, detail, ridge, lake, river, sea, ocean, valley, physics, flight,
 ]
 
 export default function start(saved: string, slot = 0) {

@@ -19,6 +19,7 @@ pub(crate) mod lake_ranges;
 pub(crate) mod lake_view;
 pub(crate) mod occlusion;
 pub(crate) mod ocean;
+pub(crate) mod poses;
 mod receivers;
 pub(crate) mod river;
 pub(crate) mod sea;
@@ -109,6 +110,7 @@ impl Buffers {
 
 pub struct Renderer {
     pub profiler: Option<Profiler>,
+    pub(crate) poses: poses::Poses,
     pipes: Pipelines,
     buffers: Buffers,
     width: u32,
@@ -237,6 +239,26 @@ fn draw_batches(
                 0,
                 (instances.start * projections)..(instances.end * projections),
             );
+        }
+    }
+}
+
+// Only moving surfaces need the extra previous-position stream. Keep the
+// original depth-tie order and the original layouts for all static draws.
+fn draw_camera(render: &mut RenderPass, batches: &[Batch], pipes: &Pipelines, masked: bool) {
+    let posed = |b: &Batch| b.mesh.vertex.pose.is_some();
+    for group in batches.chunk_by(|a, b| posed(a) == posed(b)) {
+        if posed(&group[0]) {
+            render.set_pipeline(if masked {
+                &pipes.posed_masked
+            } else {
+                &pipes.posed
+            });
+            draw_inputs(render, group, 1, Inputs::Motion);
+        } else if masked {
+            draw_cutouts(render, group, Inputs::Surface, &pipes.masked, &pipes.leaf);
+        } else {
+            draw_surface(render, group, 1, (&pipes.opaque, &pipes.terrain_opaque));
         }
     }
 }
@@ -620,6 +642,7 @@ impl Renderer {
             sea,
             wind: true,
             profiler: None,
+            poses: poses::Poses::default(),
             occlusion: true,
             occlusion_counts: [0; 2],
             tree_impostors: true,
@@ -675,11 +698,39 @@ impl Renderer {
         let mut surface_phase = Vec3::ZERO;
         let phase = scene.phase();
         let mut valley = None;
-        for (_, o) in scene.world.query_mut::<&Object>() {
+        self.poses.begin(scene);
+        for (entity, (o, playback)) in scene
+            .world
+            .query_mut::<(&Object, Option<&mut crate::scene::Playback>)>()
+        {
             if matches!(&o.shape,Shape::Model(p) if p==crate::stream::SOURCE) {
                 valley = Some((&o.shape, o.transform));
             }
             reset |= assets.prepare(&o.shape, device, queue, &self.pipes, self.strict_assets)?;
+            if matches!(o.shape, Shape::Model(_) | Shape::Lantern)
+                && let Some(meshes) = assets.meshes.get(&o.shape)
+            {
+                let mut clip = playback.filter(|p| !p.invalid);
+                scene.dirty |=
+                    match self
+                        .poses
+                        .prepare(device, queue, entity, meshes, clip.as_deref_mut(), dt)
+                    {
+                        Ok(changed) => changed,
+                        Err(e) if !self.strict_assets && clip.is_some() => {
+                            // A misspelled clip must not close the editor or prevent hot reload.
+                            clip.unwrap().invalid = true;
+                            let warning = format!("{:?}: {e}. Using the rest pose.", o.shape);
+                            #[cfg(target_arch = "wasm32")]
+                            web_sys::console::warn_1(&warning.into());
+                            #[cfg(not(target_arch = "wasm32"))]
+                            eprintln!("{warning}");
+                            self.poses
+                                .prepare(device, queue, entity, meshes, None, dt)?
+                        }
+                        Err(e) => return Err(format!("{:?}: {e}", o.shape)),
+                    };
+            }
             if let Some(mesh) = assets.meshes.get(&o.shape).and_then(|g| g.first()) {
                 if (mesh.lake.is_some() || mesh.river.is_some() || mesh.sea.is_some())
                     && (lake.is_some() || river_object.is_some() || seabed.is_some())
@@ -973,12 +1024,16 @@ impl Renderer {
         let mut woods = woods::Woods::new(width, height);
         let use_trunks = self.plant_culling && self.occlusion;
         let mut canopy = 0.;
-        for (_, o) in scene.world.query_mut::<&mut Object>() {
+        for (entity, o) in scene.world.query_mut::<&mut Object>() {
             if o.shape == Shape::Ground {
                 frame.ground = o.color.extend(o.transform.w_axis.y);
                 frame.shadows[3] = floor_view(camera.focus, frame.ground.w);
             }
-            if let Some(meshes) = assets.meshes.get(&o.shape) {
+            if let Some(meshes) = self
+                .poses
+                .meshes(entity)
+                .or_else(|| assets.meshes.get(&o.shape))
+            {
                 let skip_capture = update_requested
                     && geometry_changed
                     && matches!(o.shape, Shape::Model(_) | Shape::Lantern)
@@ -1607,6 +1662,7 @@ impl Renderer {
         }
         let mut timings = Timings::begin(self.profiler.as_mut(), device, queue);
         let mut encoder = device.create_command_encoder(&Default::default());
+        self.poses.dispatch(&mut encoder, &mut timings);
         if let Some(s) = &self.sea {
             s.simulate(&mut encoder, &mut timings);
         }
@@ -1871,12 +1927,7 @@ impl Renderer {
             );
 
             rp.set_bind_group(0, &views[0].1, &[]);
-            draw_surface(
-                &mut rp,
-                &opaque[..solids],
-                1,
-                (&self.pipes.opaque, &self.pipes.terrain_opaque),
-            );
+            draw_camera(&mut rp, &opaque[..solids], &self.pipes, false);
             if detail && solids < opaque.len() {
                 drop(rp);
                 rp = pass(
@@ -1889,13 +1940,7 @@ impl Renderer {
                 );
                 rp.set_bind_group(0, &views[0].1, &[]);
             }
-            draw_cutouts(
-                &mut rp,
-                &opaque[solids..],
-                Inputs::Surface,
-                &self.pipes.masked,
-                &self.pipes.leaf,
-            );
+            draw_camera(&mut rp, &opaque[solids..], &self.pipes, true);
             if detail && !tree_draws.is_empty() {
                 drop(rp);
                 rp = pass(

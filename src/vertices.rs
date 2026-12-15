@@ -33,6 +33,16 @@ const LAYOUTS: [VertexBufferLayout<'static>; 3] = [
     stream::<Basis>(&vertex_attr_array![1=>Float32x3, 3=>Float32x4]),
 ];
 
+const MOTION: [VertexBufferLayout<'static>; 4] = {
+    let [pos, coverage, basis] = LAYOUTS;
+    [
+        pos,
+        coverage,
+        basis,
+        stream::<[f32; 3]>(&vertex_attr_array![5=>Float32x3]),
+    ]
+};
+
 // The resident terrain keeps positions and coverage identical to the
 // original. The normal's fourth lane is ignored by the vec3f shader input.
 const TERRAIN_LAYOUTS: [VertexBufferLayout<'static>; 3] = {
@@ -49,6 +59,7 @@ pub enum Inputs {
     Position,
     Mask,
     Surface,
+    Motion,
 }
 
 impl Inputs {
@@ -61,12 +72,17 @@ impl Inputs {
             Self::Position => &LAYOUTS[..1],
             Self::Mask => &LAYOUTS[..2],
             Self::Surface => &LAYOUTS,
+            Self::Motion => &MOTION,
         }
     }
 }
 
+#[derive(Clone)]
 pub struct Streams {
     pub(crate) storage: Buffer,
+    // Positions, normal/tangent and previous positions. UV/color stay shared.
+    pub(crate) pose: Option<Buffer>,
+    pub(crate) history: bool,
     count: u64,
 }
 
@@ -92,24 +108,49 @@ fn pack(vertices: &[Vertex], bytes: &mut [u8]) {
 
 impl Streams {
     pub(crate) fn packed(storage: Buffer, count: u64) -> Self {
-        Self { storage, count }
+        Self {
+            storage,
+            count,
+            pose: None,
+            history: false,
+        }
     }
     pub fn upload(device: &Device, vertices: &[Vertex]) -> Self {
+        Self::source(device, vertices, false)
+    }
+    pub fn source(device: &Device, vertices: &[Vertex], skinned: bool) -> Self {
         let storage = device.create_buffer(&BufferDescriptor {
             label: Some("Mesh vertex streams"),
             size: size_of_val(vertices) as u64,
-            usage: BufferUsages::VERTEX,
+            usage: BufferUsages::VERTEX
+                | if skinned {
+                    BufferUsages::STORAGE
+                } else {
+                    BufferUsages::empty()
+                },
             mapped_at_creation: true,
         });
         pack(vertices, &mut storage.slice(..).get_mapped_range_mut());
         storage.unmap();
-        Self {
-            storage,
-            count: vertices.len() as u64,
-        }
+        Self::packed(storage, vertices.len() as u64)
     }
 
     pub fn bind(&self, pass: &mut RenderPass, inputs: Inputs) {
+        if let Some(pose) = &self.pose {
+            let n = self.count;
+            pass.set_vertex_buffer(0, pose.slice(..12 * n));
+            if inputs != Inputs::Position {
+                pass.set_vertex_buffer(1, self.storage.slice(12 * n..24 * n));
+            }
+            if matches!(inputs, Inputs::Surface | Inputs::Motion) {
+                pass.set_vertex_buffer(2, pose.slice(12 * n..40 * n));
+            }
+            if inputs == Inputs::Motion {
+                let offset = if self.history { 40 * n } else { 0 };
+                pass.set_vertex_buffer(3, pose.slice(offset..offset + 12 * n));
+            }
+            return;
+        }
         let mut offset = 0;
         for (slot, layout) in inputs.layouts().iter().enumerate() {
             let end = offset + self.count * layout.array_stride;

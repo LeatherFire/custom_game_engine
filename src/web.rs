@@ -134,6 +134,9 @@ impl WebEngine {
     pub fn stream_stats(&self) -> Vec<u32> {
         self.engine.stream_stats().to_vec()
     }
+    pub fn skin_stats(&self) -> Vec<f64> {
+        self.engine.skin_stats().map(|v| v as f64).to_vec()
+    }
     pub fn next_region(&mut self) -> String {
         self.engine
             .assets

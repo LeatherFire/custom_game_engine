@@ -13,6 +13,16 @@ export interface Surface extends Transform {
   /** Omit for visuals only. Fixed bodies collide. Dynamic bodies also fall and rotate. */
   body?: 'fixed' | 'dynamic'
 }
+export interface ModelAnimation {
+  /** Exact glTF clip name. */
+  clip: string
+  /** Repeat the clip. Defaults to true. */
+  loop?: boolean
+  /** Playback multiplier. Defaults to 1. Zero holds the starting pose. */
+  speed?: number
+  /** Initial offset into the clip, in seconds. Defaults to 0. */
+  start?: number
+}
 export interface Entity {
   readonly id: number
   /** Dynamic bodies restart at the last authored transform with these edits and zero velocity. */
@@ -31,7 +41,7 @@ export interface Scene {
   /** A sphere with a body requires the same diameter on all three axes. */
   sphere(options?: Surface): Entity
   ground(options?: Surface & { body?: 'fixed' }): Entity
-  model(path?: string, options?: Transform & { body?: never }): Entity
+  model(path?: string, options?: Transform & { body?: never; animation?: ModelAnimation }): Entity
   sun(options?: { direction?: Vec3; intensity?: number }): void
   camera(options: { position: Vec3; target?: Vec3; fov?: number }): void
   onUpdate(update: (frame: Frame) => void): void
@@ -102,10 +112,24 @@ function rgb(hex: string): Vec3 {
 }
 
 // Bare JavaScriptCore does not provide the browser's TextEncoder.
-function pathBytes(path: string): number[] {
-  const raw = encodeURIComponent(path).replace(/%([\da-f]{2})/ig, (_, byte) =>
+function utf8Bytes(text: string): number[] {
+  const raw = encodeURIComponent(text).replace(/%([\da-f]{2})/ig, (_, byte) =>
     String.fromCharCode(Number.parseInt(byte, 16)))
   return Array.from(raw, byte => byte.charCodeAt(0))
+}
+
+function animationCommand(op: number, animation: ModelAnimation) {
+  if (op !== 5) throw new TypeError('Only models support animation')
+  if (typeof animation?.clip !== 'string' || !animation.clip.trim()) {
+    throw new TypeError('Expected a nonempty animation clip name')
+  }
+  const { clip, start = 0, speed = 1, loop = true } = animation
+  if (typeof loop !== 'boolean') throw new TypeError('Animation loop must be a boolean')
+  if (!fitsFloat(start) || start < 0 || !fitsFloat(speed) || speed < 0) {
+    throw new RangeError('Animation start and speed must be nonnegative and fit in Float32')
+  }
+  const params: Vec3 = [start, speed, loop ? 1 : 0]
+  return { params, bytes: utf8Bytes(clip) }
 }
 
 export function createScene(setup: (scene: Scene) => void, saved: string) {
@@ -120,12 +144,13 @@ export function createScene(setup: (scene: Scene) => void, saved: string) {
     for (let i = 0; i < 3; i++) data[offset + i] = v[i]! - Math.fround(v[i]!)
   }
 
-  // Paths follow the header and any high-precision position residuals.
+  // UTF-8 paths and clip names follow the header and any position residuals.
   function write(op: number, id: number, p = origin, s = one, yaw = 0,
                  color = one, metal = 0, rough = 1, extra = 0, bytes?: number[]) {
     // On transform edits the mode guides packing only. Rust already owns that binding.
     const body = op === 7 || (op >= 1 && op <= 3) ? extra : 0
-    const wide = op === 6 ? distant(p) || distant(s) : op !== 4 && precisePosition(p, body)
+    // Light directions and animation parameters are never positions.
+    const wide = op === 6 ? distant(p) || distant(s) : op !== 4 && op !== 9 && precisePosition(p, body)
     const payload = used + stride + (wide ? op === 6 ? 6 : 3 : 0)
     const end = payload + (bytes?.length ?? 0)
     if (end > data.length) {
@@ -151,9 +176,10 @@ export function createScene(setup: (scene: Scene) => void, saved: string) {
     used = end
   }
 
-  function spawn(op: number, options: Surface, color: string, metal: number,
+  function spawn(op: number, options: Surface & { animation?: ModelAnimation }, color: string, metal: number,
                  rough: number, path?: string): Entity {
     const body = bodyCode(op, options.body)
+    const animation = options.animation === undefined ? undefined : animationCommand(op, options.animation)
     // Snapshot caller-owned vectors. Reusing a mutable tuple on later ticks is safe.
     const position: [number, number, number] = [...(options.position ?? origin)]
     const size: [number, number, number] = [...scale(options.size ?? (op === 3 ? 200 : 1))]
@@ -170,7 +196,8 @@ export function createScene(setup: (scene: Scene) => void, saved: string) {
     let written = batch
     let offset = used
     write(op, id, position, size, yaw, rgb(options.color ?? color), metallic,
-      roughness, body, path ? pathBytes(path) : undefined)
+      roughness, body, path ? utf8Bytes(path) : undefined)
+    if (animation) write(9, id, animation.params, origin, 0, origin, 0, 0, 0, animation.bytes)
 
     return {
       id,

@@ -112,11 +112,11 @@ export const groups = [
     done('R02', 'Çarpışma ve sabit zaman adımı', 'TS body seçeneği onaylandı. Fizik Atölyesi 120 Hz adımla çalışıyor. Merkezde ve 100 km’de, 30/60/120 Hz kare süreleri ile 24 koşuda fizik sonuçları eşleşti. Dört kamera geçişiyle 19 gövde 4,53 saniyede durdu. Metal ve WebGPU’da sekizer kare doğrulandı. M3 Pro’da 1080p turu 70,8–71,3 FPS.', 'output/physics/workshop/README.md output/physics/workshop/physics.mp4 output/physics/workshop/metal.png output/physics/workshop/web.png output/physics/workshop/steps.tsv output/physics/workshop/summary.tsv output/physics/workshop/checks.txt output/physics/workshop/sizes.tsv src/physics.rs src/physics/tests.rs src/physics/trace.rs src/scene.rs ts/engine.ts game/physics.ts scripts/check-physics-steps.mjs scripts/check-physics-render.mjs', ['R01']),
   ] },
   { id: 'ANIM', scope: 'future', title: 'Animasyon', items: [
+    done('N01', 'glTF iskeleti ve klipler', 'GPU B ve model oluştururken animation seçeneği A onaylandı. Turna Göleti’nde iki bağımsız oynatım, poz geçmişi, güneş gölgesi ve su yansıması sınandı. Metal ve WebGPU’da 0 ve 100 km’de 80 görüntü karşılaştırıldı. M3 Pro’da 1080p kamera turu 34,5–34,6 FPS.', 'roadmap/ANIMATION.md output/animation/README.md output/animation/flight.mp4 output/animation/editor.png output/animation/metal.png output/animation/web.png output/animation/summary.tsv output/animation/timings.tsv output/animation/memory.tsv output/animation/loading.tsv output/animation/checks.txt assets/animation/README.md game/flight.ts ts/engine.ts src/skin.rs src/skin/tests.rs src/renderer/poses.rs src/shaders/skin.wgsl src/renderer/shadow_test/animation.rs scripts/check-flight.mjs scripts/check-flight-loading.mjs', ['R02']),
     {
-      ...next('N01', 'glTF iskeleti ve klipler', 'CPU, karede bir kez GPU hesabı ve çizim başına köşe hesabını karşılaştır. Ortak GPU pozu seçeneği B’yi öner ve onay bekle. Animasyonun TypeScript API’si ayrı bir karar.', ['R02'], 'decision'),
+      ...next('N02', 'Klip geçişleri ve oyun kontrolü', 'Doğrudan değişim, süreli geçiş ve durum makinesini karşılaştır. B seçeneğini öner. Flight ile Glide arasında süreli geçiş ve TypeScript play çağrısı için kullanıcı onayını bekle.', ['N01'], 'decision'),
       files: ['roadmap/ANIMATION.md'],
     },
-    idea('N02', 'Klip geçişleri ve oyun kontrolü', 'Klipler arasında kesintisiz geçiş ve oyun olaylarıyla zamanlamayı iki platformda sına.', ['N01']),
   ] },
   { id: 'SOUND', scope: 'future', title: 'Ses', items: [
     idea('S01', 'Oynatma ve mekânsal ses', 'Ses kaynağının uzaklık ve yöne göre davranışını aynı TS sahnesinde karşılaştır.'),
@@ -134,4 +134,4 @@ export const goals = [
   { title: 'Bir glTF modeli aynı kalite hattında', needs: ['M01','M02','M03'], note: 'Değiştirilmemiş fener örneği. Statik glTF alt kümesi sınandı.' },
   { title: 'M1 MacBook’ta 1080p ve 60 FPS', needs: ['D06','D07'], note: 'M3 Pro ölçümü ayrı tutulur. Yoğun ormanda M1 için 60 FPS sözü vermek erken.' },
 ]
-export const priority = ['N01']
+export const priority = ['N02']

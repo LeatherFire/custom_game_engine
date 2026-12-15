@@ -1,0 +1,9 @@
+mode	platform	distance_m	instances	joint_matrices	influence_bytes	palette_bytes	posed_bytes
+playing	metal	0	2	28	765184	1792	2486848
+playing	web	0	2	28	765184	1792	2486848
+playing	metal	100000	2	28	765184	1792	2486848
+playing	web	100000	2	28	765184	1792	2486848
+paused	metal	0	2	28	765184	1792	2486848
+paused	web	0	2	28	765184	1792	2486848
+paused	metal	100000	2	28	765184	1792	2486848
+paused	web	100000	2	28	765184	1792	2486848

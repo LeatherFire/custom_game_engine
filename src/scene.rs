@@ -13,6 +13,31 @@ pub enum Shape {
     Lantern,
 }
 
+/// Seconds are local to an instance, even when several instances share a rig.
+pub(crate) struct Playback {
+    pub clip: String,
+    pub invalid: bool,
+    seconds: f64,
+    speed: f64,
+    repeat: bool,
+}
+
+impl Playback {
+    pub fn sample_time(&mut self, duration: f32, dt: f32) -> f32 {
+        let end = f64::from(duration);
+        self.seconds = if self.repeat && end > 0. {
+            self.seconds.rem_euclid(end)
+        } else {
+            self.seconds.min(end)
+        };
+        let time = self.seconds as f32;
+        if dt.is_finite() && dt > 0. {
+            self.seconds += f64::from(dt) * self.speed;
+        }
+        time
+    }
+}
+
 pub struct Object {
     /// Stable batch tie-breaker, independent of ECS storage and camera distance.
     pub id: u32,
@@ -330,6 +355,51 @@ impl Scene {
                         self.models_changed = true;
                     }
                 }
+                9 => {
+                    let entity = *self.ids.get(&id).ok_or("Missing animation target")?;
+                    if !matches!(
+                        self.world.get::<&Object>(entity).unwrap().shape,
+                        Shape::Model(_) | Shape::Lantern
+                    ) || self.world.satisfies::<&Playback>(entity).unwrap()
+                    {
+                        return Err("Expected a model without an animation".into());
+                    }
+                    if c[2] < 0.
+                        || c[3] < 0.
+                        || !matches!(c[4], 0. | 1.)
+                        || c[15] <= 0.
+                        || c[15].fract() != 0.
+                    {
+                        return Err("Invalid animation options".into());
+                    }
+                    let (bytes, rest) = packet
+                        .split_at_checked(c[15] as usize)
+                        .ok_or("Truncated animation name")?;
+                    if bytes
+                        .iter()
+                        .any(|&b| !((0.0..=255.0).contains(&b) && b.fract() == 0.))
+                    {
+                        return Err("Invalid animation name bytes".into());
+                    }
+                    let clip = String::from_utf8(bytes.iter().map(|&b| b as u8).collect())
+                        .map_err(|e| e.to_string())?;
+                    if clip.trim().is_empty() {
+                        return Err("Empty animation name".into());
+                    }
+                    packet = rest;
+                    self.world
+                        .insert_one(
+                            entity,
+                            Playback {
+                                clip,
+                                invalid: false,
+                                seconds: c[2].into(),
+                                speed: c[3].into(),
+                                repeat: c[4] == 1.,
+                            },
+                        )
+                        .map_err(|e| e.to_string())?;
+                }
                 _ => return Err(format!("Unknown TS opcode {op}")),
             }
         }
@@ -534,5 +604,132 @@ mod tests {
         assert_eq!(object.shape, Shape::Model(name.into()));
         assert_eq!(scene.camera.fov, 38.);
         assert_eq!(scene.camera.focus.y, 2.);
+    }
+
+    fn model(id: f32) -> Vec<f32> {
+        let path = "assets/animation/crane.glb";
+        let mut packet = vec![0.; 16];
+        packet[0] = 5.;
+        packet[1] = id;
+        packet[5..8].fill(1.);
+        packet[15] = path.len() as f32;
+        packet.extend(path.bytes().map(f32::from));
+        packet
+    }
+
+    fn animation(id: f32, clip: &str, params: [f32; 3]) -> Vec<f32> {
+        let mut packet = vec![0.; 16];
+        packet[0] = 9.;
+        packet[1] = id;
+        packet[2..5].copy_from_slice(&params);
+        packet[15] = clip.len() as f32;
+        packet.extend(clip.bytes().map(f32::from));
+        packet
+    }
+
+    fn sample(scene: &Scene, id: u32, duration: f32, dt: f32) -> f32 {
+        scene
+            .world
+            .get::<&mut Playback>(scene.ids[&id])
+            .unwrap()
+            .sample_time(duration, dt)
+    }
+
+    #[test]
+    fn animation_packet_keeps_utf8_names_and_independent_model_clocks() {
+        let mut scene = Scene::default();
+        let packet = [
+            model(1.),
+            animation(1., "Uçuş", [1.5, 2., 1.]),
+            model(2.),
+            animation(2., "Uçuş", [0.25, 1., 0.]),
+        ]
+        .concat();
+        scene.apply(&packet).unwrap();
+        assert_eq!(
+            scene.world.get::<&Playback>(scene.ids[&1]).unwrap().clip,
+            "Uçuş"
+        );
+        // Sample the authored offset before advancing. Only the first model loops.
+        assert_eq!(sample(&scene, 1, 2., 0.25), 1.5);
+        assert_eq!(sample(&scene, 2, 2., 0.25), 0.25);
+        assert_eq!(sample(&scene, 1, 2., 3.25), 0.);
+        assert_eq!(sample(&scene, 2, 2., 3.25), 0.5);
+        assert_eq!(sample(&scene, 1, 2., 1.), 0.5);
+        assert_eq!(sample(&scene, 2, 2., 1.), 2.);
+        assert_eq!(sample(&scene, 2, 2., 1.), 2.);
+    }
+
+    #[test]
+    fn animation_holds_paused_and_zero_duration_clips() {
+        let mut scene = Scene::default();
+        scene
+            .apply(
+                &[
+                    model(1.),
+                    animation(1., "Flight", [100_000.25, 0., 1.]),
+                    model(2.),
+                    animation(2., "SingleKey", [1., 1., 1.]),
+                ]
+                .concat(),
+            )
+            .unwrap();
+        for dt in [0., 1., 30.] {
+            assert_eq!(sample(&scene, 1, 2., dt), 0.25);
+            assert_eq!(sample(&scene, 2, 0., dt), 0.);
+        }
+    }
+
+    #[test]
+    fn animation_rejects_invalid_targets_headers_and_clip_bytes() {
+        let mut scene = Scene::default();
+        let valid = animation(1., "A", [0., 1., 1.]);
+        assert!(scene.apply(&valid).is_err());
+        let mut cube = [0.; 16];
+        cube[..2].copy_from_slice(&[1., 1.]);
+        cube[5..8].fill(1.);
+        scene.apply(&cube).unwrap();
+        assert!(scene.apply(&valid).is_err());
+        scene.apply(&model(1.)).unwrap();
+        for (slot, value) in [
+            (0, 25.), // Position residuals must never follow opcode 9.
+            (2, -1.),
+            (3, -1.),
+            (3, f32::INFINITY),
+            (4, 0.5),
+            (15, 0.),
+            (15, 1.5),
+            (15, 2.),
+            (16, -1.),
+            (16, 0.5),
+            (16, 256.),
+            (16, f32::NAN),
+            (16, 255.), // Invalid UTF-8.
+            (16, 32.),  // Whitespace only.
+        ] {
+            let mut bad = valid.clone();
+            bad[slot] = value;
+            assert!(scene.apply(&bad).is_err(), "slot {slot}, value {value}");
+            assert!(!scene.world.satisfies::<&Playback>(scene.ids[&1]).unwrap());
+        }
+        scene.apply(&valid).unwrap();
+        assert!(scene.apply(&valid).is_err());
+    }
+
+    #[test]
+    fn animation_clock_is_discarded_on_delete_replacement_and_reset() {
+        let mut scene = Scene::default();
+        let spawn = [model(1.), animation(1., "Flight", [0.25, 1., 1.])].concat();
+        let mut delete = [0.; 16];
+        delete[..2].copy_from_slice(&[8., 1.]);
+        for command in [delete.to_vec(), model(1.), vec![0.; 16]] {
+            scene.apply(&spawn).unwrap();
+            assert_eq!(sample(&scene, 1, 2., 1.), 0.25);
+            assert_eq!(sample(&scene, 1, 2., 0.), 1.25);
+            scene.apply(&command).unwrap();
+            assert_eq!(scene.world.query_mut::<&Playback>().into_iter().count(), 0);
+        }
+        assert!(scene.ids.is_empty());
+        assert!(scene.world.is_empty());
     }
 }

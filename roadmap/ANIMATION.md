@@ -1,23 +1,37 @@
 # N01 · glTF iskeleti ve klipler
 
-**Karar bekleniyor.** İlk hedef, bir GLB modelinin kolları hareket ettiğinde gölgesinin ve sudaki yansımasının da aynı hareketi izlemesi. Aynı TypeScript sahnesi Mac’te Metal, tarayıcıda WASM ve WebGPU ile çalışacak.
+**Onaylandı ve doğrulandı.** GPU yöntemi B, TypeScript API’si A. [Turna Göleti](../game/flight.ts) aynı modelin iki örneğini farklı başlangıç zamanları ve hızlarla oynatıyor. [Metal ve WebGPU sonuçları](../output/animation/README.md) ile [1080p kayıt](../output/animation/flight.mp4) hazır.
 
-[Mevcut yükleyici](../src/mesh.rs) düğüm dönüşümlerini köşelere uygulayıp statik parçaları birleştiriyor. Animasyonlu parçalarda düğüm hiyerarşisini, eklemleri ve köşe ağırlıklarını korumamız gerekiyor. Luma’nın zaten kullandığı `gltf` kütüphanesinin [iskelet](https://docs.rs/gltf/latest/gltf/skin/struct.Skin.html#method.reader) ve [klip kanalı](https://docs.rs/gltf/latest/gltf/animation/struct.Channel.html#method.reader) okuyucularıyla yükleyicimizi genişletebiliriz. Yeni bir ana kütüphane önermiyorum.
-
-## Eklem hareketini modele nasıl uygulayalım?
+## Poz nerede hesaplanıyor?
 
 | Seçenek | Kazanım | Maliyet |
 |---|---|---|
-| A · CPU | Rust her köşenin yeni konumunu hesaplar. Küçük bir modelde doğrulaması kolaydır. | Hareket eden modelin köşe verilerini her karede GPU’ya aktarmak gerekir. |
-| **B · GPU’da kare başına bir kez** | Rust klibi örnekler. GPU her etkin modelin köşelerini bir hesaplama geçişinde günceller. Kamera, gölgeler ve yansımalar sonucu paylaşır. | Hareketli modeller için ek GPU belleği ve çizim öncesi bir hesaplama geçişi gerekir. |
-| C · GPU’da her çizimde | Her çizim sırasında köşe gölgelendiricisi eklem matrislerini uygular. Ara geometri tamponu gerekmez. | Aynı hareket, gölge kademelerinde ve yansımalarda tekrar hesaplanır. |
+| A · CPU | Küçük modellerde kolay doğrulama | Her karede değişen köşeleri GPU’ya göndermek gerekir |
+| **B · GPU’da kare başına bir kez** | Rust klibi örnekler. GPU köşeleri günceller. Kamera, gölgeler ve yansımalar sonucu paylaşır. | Hareketli modeller için ek bellek ve bir hesaplama geçişi |
+| C · Her çizimde köşe programı | Ara geometri tamponu gerekmez | Her görünümde aynı köşeye aynı eklem hesabı tekrarlanır |
 
-**Önerim B.** Luma aynı modeli birkaç açıdan çiziyor. [Mevcut köşe tamponlarını](../src/vertices.rs) statik modellerde koruyup hareketli olanlarda tek bir poz paylaşalım. Hız ve bellek maliyetini iki platformda ayrı ölçelim.
+Mevcut [glTF yükleyicisini](../src/mesh.rs) ve [bölünmüş köşe akışlarını](../src/vertices.rs) genişlettik. Yeni bir dosya okuyucusu veya animasyon kütüphanesi eklemedik. Zaten kullanılan [gltf 1.4.1](https://crates.io/crates/gltf/1.4.1) MIT veya Apache-2.0 lisanslı. Kütüphanenin iskelet ve kanal okuyucularını kullanıyoruz. Klip örnekleme, sınırlar ve GPU hesabı Luma’ya ait. [Özgün turna](../assets/animation/README.md) için mevcut MIT lisanslı Three.js geliştirme bağımlılığı bağımsız karşılaştırma sağlıyor.
 
-## Kabul ölçütleri ve sınırlar
+## TypeScript kararı
 
-- Lisansı doğrulanmış bir modelde [iskeletin başlangıç pozunu](https://registry.khronos.org/glTF/specs/2.0/glTF-2.0.html#skins), [klibin](https://registry.khronos.org/glTF/specs/2.0/glTF-2.0.html#animations) ara pozlarını ve döngü sınırını karşılaştıralım. Aynı modelin iki örneği farklı zamanlarda oynayabilsin.
-- Hareketli parçalar kadraj kenarında erken kaybolmasın. Gölgeler ve yansımalar güncel pozu kullansın. Hareket vektörleri için önceki pozu saklayalım. İlk karede ve yeniden yüklemede eski pozdan iz kalmasın. [100 km’de referans değişimini](../output/distance/README.md) de sınayalım.
-- Oyun kodu eklem başına çağrı yapmasın. Kare başına tek paket korunsun. **TypeScript oynatma API’si ayrıca onay bekliyor.**
+A seçeneğinde oynatma ayarları modeli oluştururken verilir. Ayrı bir başlatma çağrısı gerekmez.
 
-N01’de tek seferde bir klip çalınacak. Kök hareketini oyun nesnesine veya Rapier gövdesine aktarma, yüz ifadeleri ve ters kinematik kapsam dışında. Klipler arası geçişler ve oyun olayları N02’de ele alınacak.
+```ts
+scene.model('assets/animation/crane.glb', {
+  animation: { clip: 'Flight', start: 0.25, speed: 1, loop: true },
+})
+```
+
+İlk poz, ara kareler, döngü sınırı, görüş alanı sınırları, önceki poz, sahne sıfırlama, güneş gölgesi, göl yansıması ve uzak koordinat testleri [ölçüm sayfasında](../output/animation/README.md). [Teknik sözleşme](../ARCHITECTURE.md#n01--iskelet-animasyonu) bir modelde aynı anda tek klibi destekler. Kök hareketini oyun nesnesine veya Rapier gövdesine aktarma, yüz ifadeleri ve ters kinematik kapsam dışında.
+
+## N02 · Klip geçişleri ve oyun kontrolü
+
+**Karar bekleniyor.** Bir turna kuvvetli kanat çırpmadan süzülmeye geçerken kanatları aniden konum değiştirmesin. Oyuncu yeniden hızlanırsa devam eden geçiş yumuşak biçimde yön değiştirsin.
+
+| Seçenek | Oyunda kullanım | Sınır |
+|---|---|---|
+| A · Doğrudan değiştir | Yeni klibe hemen geç | Poz farkı görünür bir sıçramaya yol açabilir |
+| **B · Süreli geçiş** | Oyun bir klip ve geçiş süresi seçer. Rust eski ve yeni eklem pozlarını karıştırır. | Geçiş boyunca iki klip örneklenir |
+| C · Durum makinesi | Yürüme, koşma ve zıplama gibi durumlara kurallar bağlanır | İlk kullanımda daha çok tanım, araç ve hata ayıklama gerekir |
+
+**Önerim B.** Önerilen TypeScript çağrısı `bird.play('Glide', { fade: 0.35 })`. Süre saniye cinsinden. Yalnız değişiklik anında komut gönderelim. Ardışık veya yarıda kesilen geçişlerde mevcut pozu koruyalım. Önce iki turnayı ve 100 km’deki hareketi, sonra oyun girdisiyle kesilen geçişleri ölçelim. Klip içi olay bildirimlerinin API’si ayrıca değerlendirilecek. Bu öneri henüz uygulanmadı.

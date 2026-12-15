@@ -1,0 +1,9 @@
+a	b	frame	mae	peak	gt3	gt10	gt32	temporal_mae
+before-main	after-main	31	0.00000000	0	0	0	0	NA
+before-lake	after-lake	31	0.00004951	6	1	0	0	NA
+native	packaged	31	0.00051328	4	1	0	0	NA
+native	webtest0	31	2.73683915	240	208238	123964	70159	NA
+native	webtest700	31	5.36315474	253	373492	277675	150064	NA
+native	webfix0	31	0.03092416	83	81	26	5	NA
+native	webfix700	31	0.03100936	83	82	27	5	NA
+webfix0	webfix700	31	0.00023470	17	3	1	0	NA

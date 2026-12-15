@@ -20,12 +20,13 @@ test('generated game runs with no DOM or Node globals', async () => {
 
 test('each demo starts with a reset, survives reload and idles without per-object calls', async () => {
   const start = runInNewContext(await readFile('dist/game.js', 'utf8'))
-  const sceneCount = 19
+  const sceneCount = 20
   const scenes = new Set()
   for (let slot = 0; slot < sceneCount; slot++) {
     const frame = start('{}', slot)
     const packet = frame(0)
     assert.equal(packet[0], 0)
+    if (slot === 19) assert.ok([...commands(packet)].some(({ op }) => op === 9), 'Turna Göleti needs a clip')
     scenes.add(packet.join(','))
     assert.equal(frame(0).length, 0)
     assert.deepEqual(start(frame(), slot)(0), packet)
@@ -357,6 +358,68 @@ test('model path is UTF-8, next record starts after its last byte', () => {
   assert.deepEqual(Array.from(data.slice(32, 32 + bytes.length)), Array.from(bytes))
   assert.equal(data[32 + bytes.length], 6)
   assert.equal(data[32 + bytes.length + 14], 60)
+})
+
+test('model clips share the spawn packet and survive UTF-8 paths, growth and edits at 100 km', () => {
+  const path = 'assets/gölet/turna.glb'
+  const clip = 'Süzülüş 🪶 '.repeat(48)
+  const x = 100000.0005
+  let near, far
+  const tick = createScene(scene => {
+    near = scene.model(path, { animation: { clip: 'Walk' } })
+    near.set({ yaw: 1 })
+    far = scene.model(path, {
+      position: [100000, 0, 1],
+      animation: { clip, loop: false, start: 120.5, speed: 0 },
+    })
+    far.set({ position: [x, 2, 3] })
+    near.set({ position: [-x, 1, 0] })
+    near.set({ size: 2 })
+    scene.sun()
+  }, '{}')
+  const packet = tick(0)
+  const records = [...commands(packet)]
+  assert.deepEqual(records.map(({ i }) => packet[i]), [0, 5, 9, 21, 9, 23, 4])
+  const text = ({ path, i }) => Buffer.from(packet.subarray(path, path + packet[i + 15])).toString()
+  assert.deepEqual(records.slice(1, 5).map(text), [path, 'Walk', path, clip])
+  for (const [index, id, start, speed, loop, name] of [
+    [2, near.id, 0, 1, 1, 'Walk'], [4, far.id, 120.5, 0, 0, clip],
+  ]) {
+    const { i } = records[index]
+    assert.deepEqual(Array.from(packet.slice(i, i + 16)),
+      [9, id, start, speed, loop, ...Array(10).fill(0), Buffer.byteLength(name)])
+  }
+  assert.equal(packet[records[1].i + 8], 1)
+  for (const [index, position] of [[3, x], [5, -x]]) {
+    const { i } = records[index]
+    assert.ok(Math.abs(packet[i + 2] + packet[i + 16] - position) < 1e-8)
+  }
+  assert.equal(packet[records[5].i + 5], 2)
+  assert.equal(tick(1 / 60).length, 0)
+  far.set({ yaw: 2 })
+  const move = tick(1 / 60)
+  assert.equal(move.length, 19)
+  assert.deepEqual(Array.from(move.slice(0, 2)), [23, far.id])
+})
+
+test('invalid animation options fail before writing a model or allocating its ID', () => {
+  const tick = createScene(scene => {
+    for (const animation of [null, {}, { clip: '  ' }, { clip: 1 }, { clip: '', start: 1 }]) {
+      assert.throws(() => scene.model(undefined, { animation }), /clip/)
+    }
+    const animation = { clip: 'Walk' }
+    for (const spawn of [scene.box, scene.sphere, scene.ground]) {
+      assert.throws(() => spawn({ animation }), /Only models/)
+    }
+    const spawn = options => scene.model(undefined, { animation: { ...animation, ...options } })
+    assert.throws(() => spawn({ loop: 1 }), /boolean/)
+    for (const value of [-1, NaN, Infinity, 1e40, null, '1']) {
+      assert.throws(() => spawn({ speed: value }), /speed/)
+      assert.throws(() => spawn({ start: value }), /start/)
+    }
+    assert.equal(scene.box().id, 1)
+  }, '{}')
+  assert.equal(tick(0).length, 32)
 })
 
 test('update gets input and restores explicit state from a JSON snapshot', () => {

@@ -82,6 +82,8 @@ pub struct Pipelines {
     pub shadow: RenderPipeline,
     pub masked_shadow: RenderPipeline,
     pub opaque: RenderPipeline,
+    pub posed: RenderPipeline,
+    pub posed_masked: RenderPipeline,
     pub terrain_opaque: RenderPipeline,
     pub masked: RenderPipeline,
     pub leaf: RenderPipeline,
@@ -307,6 +309,7 @@ impl Pipelines {
                     &[][..]
                 }
                 "depth_vertex" => Inputs::Position.layouts(),
+                "posed_vertex" => Inputs::Motion.layouts(),
                 "shadow_vertex" | "leaf_shadow_vertex" | "river_vertex" => Inputs::Mask.layouts(),
                 _ => Inputs::Surface.layouts(),
             };
@@ -401,12 +404,12 @@ impl Pipelines {
             "leaf_shadow_vertex",
             "leaf_shadow_mask",
         );
-        let surface = |name, fs, terrain| {
+        let surface = |name, vs, fs, terrain| {
             build(
                 name,
                 &[COMMON, GEOMETRY],
                 &[&frame, &materials],
-                "vertex",
+                vs,
                 Some(fs),
                 &[BASE, HDR, HDR, VELOCITY, COAT],
                 Some(DepthMode::Perspective),
@@ -414,9 +417,17 @@ impl Pipelines {
                 terrain,
             )
         };
-        let (opaque, terrain_opaque) = surface("Material pass", "geometry", true);
-        let masked = surface("Alpha-tested material pass", "masked_geometry", false).0;
-        let leaf = surface("Leaf material pass", "leaf_geometry", false).0;
+        let (opaque, terrain_opaque) = surface("Material pass", "vertex", "geometry", true);
+        let masked = surface(
+            "Alpha-tested material pass",
+            "vertex",
+            "masked_geometry",
+            false,
+        )
+        .0;
+        let leaf = surface("Leaf material pass", "vertex", "leaf_geometry", false).0;
+        let posed = surface("Skinned material", "posed_vertex", "geometry", false).0;
+        let posed_masked = surface("Skinned cutout", "posed_vertex", "masked_geometry", false).0;
         let tree_pass =
             |label, group: &BindGroupLayout, vs, fs, formats: &[TextureFormat], depth| {
                 make(
@@ -602,6 +613,8 @@ impl Pipelines {
             shadow,
             masked_shadow,
             opaque,
+            posed,
+            posed_masked,
             terrain_opaque: terrain_opaque.unwrap(),
             masked,
             leaf,
@@ -738,6 +751,7 @@ mod tests {
         use naga::valid::{Capabilities, ValidationFlags, Validator};
         for shader in [
             include_str!("shaders/ambient_bounds.wgsl").to_owned(),
+            include_str!("shaders/skin.wgsl").to_owned(),
             [COMMON, GEOMETRY].concat(),
             [COMMON, GEOMETRY, TREES].concat(),
             [COMMON, SKY].concat(),

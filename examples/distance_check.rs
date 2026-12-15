@@ -85,6 +85,10 @@ fn record(dir: &Path) -> Result<()> {
         writeln!(results)?;
     }
     fs::write(dir.join("metal.tsv"), results)?;
+    let skin = target.engine.skin_stats();
+    if skin[0] != 0 {
+        fs::write(dir.join("metal-skin.json"), format!("{skin:?}"))?;
+    }
     Ok(())
 }
 

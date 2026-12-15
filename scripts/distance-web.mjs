@@ -77,10 +77,11 @@ async function prepare(assets) {
   }
   globalThis.finish = async () => {
     await Promise.all(pending.values())
+    const skin = [...engine.skin_stats()]
     engine.free()
     device.destroy()
     if (errors.length) throw Error(errors.join('\n'))
-    return rows
+    return {rows, skin}
   }
 }
 
@@ -141,7 +142,8 @@ export async function recordDistances(dirs) {
       const result = await run('run-code', 'page => (' + replay.toString() + ')(page,' + options + ',' + prepare.toString() + ')')
       const encoded = result.match(/B03-(\S+?)-end/)
       if (!encoded) throw Error('Eksik WebGPU ölçümü · ' + result.slice(0, 300))
-      const rows = JSON.parse(decodeURIComponent(encoded[1]))
+      const {rows, skin} = JSON.parse(decodeURIComponent(encoded[1]))
+      if (skin[0]) writeFileSync(join(dir, 'web-skin.json'), JSON.stringify(skin))
       assert(rows.length && rows.every((row, i) => row.length === columns.length && row[0] === i &&
         row[1] > 0 && row.every(Number.isSafeInteger) && row[9] === 0), 'WebGPU sayaç hatası · ' + dir)
       writeFileSync(join(dir, 'web.tsv'), [columns, ...rows].map(row => row.join('\t')).join('\n') + '\n')

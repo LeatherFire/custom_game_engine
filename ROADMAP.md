@@ -4,17 +4,17 @@
 
 Küp, küre, zemin ve güneş ilk karede sinematik görünsün. Kaliteli bir glTF modeli ek ayar istemesin. Aynı sade TypeScript kodunu önce Mac’te, sonra tarayıcıda çalıştır.
 
-**2/4 başarı ölçütü doğrulandı. 65/76 iş tamamlandı.** 2026-12-15
+**2/4 başarı ölçütü doğrulandı. 66/76 iş tamamlandı.** 2026-12-15
 
-MVP **30/34** · Destekleyici işler **20/20** · MVP sonrası **15/22**
+MVP **30/34** · Destekleyici işler **20/20** · MVP sonrası **16/22**
 
 Sayılar kayıtlı sonuçları gösterir. İş yükleri farklıdır. Kapsam büyüdükçe toplam değişir. Bir test koşusu ayrı bir iş sayılmaz.
 
 ## Sıradaki iş
 
-Onay bekliyor · N01 · glTF iskeleti ve klipler. CPU, karede bir kez GPU hesabı ve çizim başına köşe hesabını karşılaştır. Ortak GPU pozu seçeneği B’yi öner ve onay bekle. Animasyonun TypeScript API’si ayrı bir karar.
+Onay bekliyor · N02 · Klip geçişleri ve oyun kontrolü. Doğrudan değişim, süreli geçiş ve durum makinesini karşılaştır. B seçeneğini öner. Flight ile Glide arasında süreli geçiş ve TypeScript play çağrısı için kullanıcı onayını bekle.
 
-[N01 · glTF iskeleti ve klipler](roadmap/ANIMATION.md)
+[N02 · Klip geçişleri ve oyun kontrolü](roadmap/ANIMATION.md)
 
 **Sonraya bırakılan doğrulamalar**
 
@@ -30,7 +30,7 @@ Onay bekliyor · N01 · glTF iskeleti ve klipler. CPU, karede bir kez GPU hesab�
 
 ## Yeni sohbette devam
 
-> Luma projesinde devam edelim. AGENTS.md ve ROADMAP.md dosyalarını oku, git durumunu ve npm run roadmap:next çıktısını kontrol et. Eski bir devam metniyle güncel kayıt çelişirse güncel sırayı izle. Onay bekliyor · N01 · glTF iskeleti ve klipler. CPU, karede bir kez GPU hesabı ve çizim başına köşe hesabını karşılaştır. Ortak GPU pozu seçeneği B’yi öner ve onay bekle. Animasyonun TypeScript API’si ayrı bir karar. Kullanıcı D03 (Eşleşen UE5 referans karesi) ve D06 (M1 MacBook temel ölçümü) işlerini erteledi. Yeni kanıt veya yönlendirme gelene kadar bu işleri açık tut ve sıradaki işe devam et. Kaliteyi koru. Kapsam, mimari, ana kütüphane, TS API, GI veya gölge tekniği değişirse önce seçenek sun ve onayımı bekle. Test sonuçlarını ve sıradaki adımı yol haritasına işle.
+> Luma projesinde devam edelim. AGENTS.md ve ROADMAP.md dosyalarını oku, git durumunu ve npm run roadmap:next çıktısını kontrol et. Eski bir devam metniyle güncel kayıt çelişirse güncel sırayı izle. Onay bekliyor · N02 · Klip geçişleri ve oyun kontrolü. Doğrudan değişim, süreli geçiş ve durum makinesini karşılaştır. B seçeneğini öner. Flight ile Glide arasında süreli geçiş ve TypeScript play çağrısı için kullanıcı onayını bekle. Kullanıcı D03 (Eşleşen UE5 referans karesi) ve D06 (M1 MacBook temel ölçümü) işlerini erteledi. Yeni kanıt veya yönlendirme gelene kadar bu işleri açık tut ve sıradaki işe devam et. Kaliteyi koru. Kapsam, mimari, ana kütüphane, TS API, GI veya gölge tekniği değişirse önce seçenek sun ve onayımı bekle. Test sonuçlarını ve sıradaki adımı yol haritasına işle.
 
 Aynı proje klasörünü aç. Bu dosya [plan.mjs](roadmap/plan.mjs) üzerinden üretilir. Düzenlemelerden sonra `npm run roadmap` ve `npm run check` çalıştır.
 
@@ -48,13 +48,13 @@ flowchart LR
   Luma --> support["Destekleyici işler · 20/20"]
   support --> FOREST["Bitkiler ve uzak sahne · 9/9"]
   support --> PERF["Hız ve kalite kontrolleri · 11/11"]
-  Luma --> future["MVP sonrası · 15/22"]
+  Luma --> future["MVP sonrası · 16/22"]
   future --> UI["Arayüz ve sahne araçları · 1/3"]
   future --> WATER["Özel su sistemi · 7/7"]
   WATER --> LAND["Prosedürel arazi · 2/2"]
   LAND --> WORLD["Büyük sahne ve açık dünya · 3/3"]
   WORLD --> PHYS["Fizik · 2/2"]
-  PHYS --> ANIM["Animasyon · 0/2"]
+  PHYS --> ANIM["Animasyon · 1/2"]
   ANIM --> SOUND["Ses · 0/2"]
   SOUND --> PARITY["Uzun vadeli Three.js kapsamı · 0/1"]
 ```
@@ -177,10 +177,10 @@ MVP sonrası oklar görüşme sırasını gösterir. Teknik bağımlılıklar il
 - [x] **R01 Fizik altyapısı seçimi** · Aynı M3 Pro üzerinde iki motor karşılaştırıldı. Kullanıcı Rapier 3D f64 ve sert temas ayarını onayladı. Bağımlılık ve lisanslar Mac ve web dağıtımına eklendi. Ön koşullar B03. [PHYSICS.md](roadmap/PHYSICS.md) · [README.md](output/physics/README.md) · [index.html](output/physics/index.html) · [quality.tsv](output/physics/quality.tsv) · [timing.tsv](output/physics/timing.tsv) · [main.rs](benchmarks/physics/src/main.rs) · [Cargo.toml](Cargo.toml) · [Cargo.lock](Cargo.lock) · [physics-licenses.mjs](scripts/physics-licenses.mjs) · [THIRD-PARTY.txt](licenses/physics/THIRD-PARTY.txt)
 - [x] **R02 Çarpışma ve sabit zaman adımı** · TS body seçeneği onaylandı. Fizik Atölyesi 120 Hz adımla çalışıyor. Merkezde ve 100 km’de, 30/60/120 Hz kare süreleri ile 24 koşuda fizik sonuçları eşleşti. Dört kamera geçişiyle 19 gövde 4,53 saniyede durdu. Metal ve WebGPU’da sekizer kare doğrulandı. M3 Pro’da 1080p turu 70,8–71,3 FPS. Ön koşullar R01. [README.md](output/physics/workshop/README.md) · [physics.mp4](output/physics/workshop/physics.mp4) · [metal.png](output/physics/workshop/metal.png) · [web.png](output/physics/workshop/web.png) · [steps.tsv](output/physics/workshop/steps.tsv) · [summary.tsv](output/physics/workshop/summary.tsv) · [checks.txt](output/physics/workshop/checks.txt) · [sizes.tsv](output/physics/workshop/sizes.tsv) · [physics.rs](src/physics.rs) · [tests.rs](src/physics/tests.rs) · [trace.rs](src/physics/trace.rs) · [scene.rs](src/scene.rs) · [engine.ts](ts/engine.ts) · [physics.ts](game/physics.ts) · [check-physics-steps.mjs](scripts/check-physics-steps.mjs) · [check-physics-render.mjs](scripts/check-physics-render.mjs)
 
-### Animasyon · 0/2
+### Animasyon · 1/2
 
-- [ ] **N01 glTF iskeleti ve klipler** · Onay bekliyor · CPU, karede bir kez GPU hesabı ve çizim başına köşe hesabını karşılaştır. Ortak GPU pozu seçeneği B’yi öner ve onay bekle. Animasyonun TypeScript API’si ayrı bir karar. Ön koşullar R02. [ANIMATION.md](roadmap/ANIMATION.md)
-- [ ] **N02 Klip geçişleri ve oyun kontrolü** · Öneri · Klipler arasında kesintisiz geçiş ve oyun olaylarıyla zamanlamayı iki platformda sına. Ön koşullar N01.
+- [x] **N01 glTF iskeleti ve klipler** · GPU B ve model oluştururken animation seçeneği A onaylandı. Turna Göleti’nde iki bağımsız oynatım, poz geçmişi, güneş gölgesi ve su yansıması sınandı. Metal ve WebGPU’da 0 ve 100 km’de 80 görüntü karşılaştırıldı. M3 Pro’da 1080p kamera turu 34,5–34,6 FPS. Ön koşullar R02. [ANIMATION.md](roadmap/ANIMATION.md) · [README.md](output/animation/README.md) · [flight.mp4](output/animation/flight.mp4) · [editor.png](output/animation/editor.png) · [metal.png](output/animation/metal.png) · [web.png](output/animation/web.png) · [summary.tsv](output/animation/summary.tsv) · [timings.tsv](output/animation/timings.tsv) · [memory.tsv](output/animation/memory.tsv) · [loading.tsv](output/animation/loading.tsv) · [checks.txt](output/animation/checks.txt) · [README.md](assets/animation/README.md) · [flight.ts](game/flight.ts) · [engine.ts](ts/engine.ts) · [skin.rs](src/skin.rs) · [tests.rs](src/skin/tests.rs) · [poses.rs](src/renderer/poses.rs) · [skin.wgsl](src/shaders/skin.wgsl) · [animation.rs](src/renderer/shadow_test/animation.rs) · [check-flight.mjs](scripts/check-flight.mjs) · [check-flight-loading.mjs](scripts/check-flight-loading.mjs)
+- [ ] **N02 Klip geçişleri ve oyun kontrolü** · Onay bekliyor · Doğrudan değişim, süreli geçiş ve durum makinesini karşılaştır. B seçeneğini öner. Flight ile Glide arasında süreli geçiş ve TypeScript play çağrısı için kullanıcı onayını bekle. Ön koşullar N01. [ANIMATION.md](roadmap/ANIMATION.md)
 
 ### Ses · 0/2
 
