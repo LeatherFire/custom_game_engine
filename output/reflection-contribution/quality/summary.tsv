@@ -1,0 +1,3 @@
+version	platform	pairs	mae_rgb	peak_rgba	max_tile_mae_rgb	changed_pixels	gt3	gt10	gt32	temporal_mae_rgb	consecutive_mae_rgb	max_consecutive_mae_rgb
+new	metal	47	0.000288459	12	0.063151042	77797	60	4	0	0.000560571	0.000011646	0.000178916
+new	web	47	0.000191181	20	0.063476563	49415	95	6	0	0.000373750	0.000129637	0.000511188

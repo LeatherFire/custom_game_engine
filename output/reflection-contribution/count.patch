@@ -1,0 +1,191 @@
+--- a/src/pipeline.rs
++++ b/src/pipeline.rs
+@@ -79,6 +79,7 @@
+ const LAKE: &str = include_str!("shaders/lake.wgsl");
+
+ pub struct Pipelines {
++    pub masks: [RenderPipeline; 2],
+     pub shadow: RenderPipeline,
+     pub masked_shadow: RenderPipeline,
+     pub opaque: RenderPipeline,
+@@ -620,6 +621,50 @@
+             None,
+             false,
+         );
++        let measured = LIGHT
++            .replace(
++                "fn surface_reflection(",
++                "var<private> counts:vec4f; fn surface_reflection(",
++            )
++            .replace(
++                "let floor_pos=p+spec_dir*t;",
++                "let floor_pos=p+spec_dir*t; counts.x=1.;",
++            )
++            .replace(
++                "spec_env=mix(spec_env,floor_light,weight);",
++                "
++                let border=max(abs(light_uv.x),abs(light_uv.y));
++                counts.y=select(0.,1.,weight==0.);
++                counts.z=select(0.,1.,weight>0. && (1.-smoothstep(.68,.99,border))==0.);
++                spec_env=mix(spec_env,floor_light,weight);",
++            );
++        let deferred = DEFERRED.replace("vec4f(surface.color,exclude)", "vec4f(counts.xyz,1.)");
++        let capture_mask = CAPTURE.replace(
++            "vec4f(min(surface.color,vec3f(16.)),1.)",
++            "vec4f(counts.xyz,1.)",
++        );
++        let masks = [
++            make(
++                "main mask",
++                &[COMMON, &measured, REFLECTION, &deferred],
++                &[&frame, &gbuffer, &env],
++                "fullscreen",
++                Some("light"),
++                &[HDR, HDR],
++                None,
++                false,
++            ),
++            make(
++                "cube mask",
++                &[COMMON, &measured, DEFERRED, &capture_mask],
++                &[&frame, &gbuffer, &capture_env],
++                "fullscreen",
++                Some("capture_reflection"),
++                &[HDR, HDR],
++                None,
++                false,
++            ),
++        ];
+         let sky = make(
+             "Atmosphere LUT",
+             &[COMMON, SKY],
+@@ -651,6 +696,7 @@
+             background,
+             capture,
+             relight,
++            masks,
+             reflected_geometry,
+             reflected_single,
+             reflected_opaque,
+--- a/src/renderer/shadow_test.rs
++++ b/src/renderer/shadow_test.rs
+@@ -1220,3 +1220,119 @@
+     );
+     Ok(())
+ }
++
++#[test]
++#[ignore = "Metal"]
++fn h12b() -> Result<(), Box<dyn std::error::Error>> {
++    use crate::pipeline::{HDR, VIEW_COUNT, copyable_target, pass};
++    use std::time::Instant;
++    for (label, slot) in [
++        ("walk", 21),
++        ("car", 1),
++        ("main", 0),
++        ("lake", 13),
++        ("hall", 9),
++    ] {
++        let (mut engine, view) = sized_target(1920, 1080)?;
++        let mut game = Script::with_scene(slot)?;
++        let packet = game.frame(1. / 60., 0., [0.; 4])?;
++        engine.render(&view, &packet, [0.; 4], 1. / 60.)?;
++        let r = &engine.renderer;
++        for cube in [false, true] {
++            let (w, h) = if cube { (512, 512) } else { (1920, 1080) };
++            let mut tally = [0usize; 4];
++            let mut targets = Vec::new();
++            for i in 0..if cube { 6 } else { 1 } {
++                if cube
++                    && (engine.reflection_work()[0] & (1 << i) == 0
++                        || r.reflection_cache.empty & (1 << i) != 0)
++                {
++                    continue;
++                }
++                let t = [0, 1].map(|_| {
++                    copyable_target(
++                        &engine.device,
++                        "probe",
++                        w,
++                        h,
++                        1,
++                        HDR,
++                        TextureUsages::COPY_SRC,
++                    )
++                    .create_view(&Default::default())
++                });
++                targets.push((i, t));
++            }
++            if targets.is_empty() {
++                println!("H12B {label} cube={cube} skipped");
++                continue;
++            }
++            let render = |mask: bool, n: usize| -> Result<[f64; 2], PollError> {
++                engine.device.poll(PollType::Wait)?;
++                let start = Instant::now();
++                let mut enc = engine.device.create_command_encoder(&Default::default());
++                for _ in 0..n {
++                    for (i, t) in &targets {
++                        let mut rp = pass(&mut enc, "h12b", &t.each_ref(), None, false, None);
++                        rp.set_pipeline(if mask {
++                            &r.pipes.masks[cube as usize]
++                        } else if cube {
++                            &r.pipes.capture
++                        } else {
++                            &r.pipes.lighting
++                        });
++                        rp.set_bind_group(
++                            0,
++                            &r.buffers.views[if cube { VIEW_COUNT + i } else { 0 }].1,
++                            &[],
++                        );
++                        rp.set_bind_group(
++                            1,
++                            if cube {
++                                &r.reflections.surfaces[*i].gbuffer
++                            } else {
++                                &r.gbuffer
++                            },
++                            &[],
++                        );
++                        rp.set_bind_group(2, if cube { &r.reflection_env } else { &r.env }, &[]);
++                        rp.draw(0..3, 0..1);
++                    }
++                }
++                let commands = enc.finish();
++                let submit = Instant::now();
++                engine.queue.submit([commands]);
++                engine.device.poll(PollType::Wait)?;
++                let scale = 1e3 / n as f64;
++                Ok([
++                    (submit - start).as_secs_f64() * scale,
++                    submit.elapsed().as_secs_f64() * scale,
++                ])
++            };
++            render(true, 1)?;
++            for (_, t) in &targets {
++                for px in
++                    read_layer(&engine, t[0].texture(), 0, TextureAspect::All, 8)?.chunks_exact(8)
++                {
++                    if px[7] != 0x3c {
++                        continue;
++                    }
++                    for j in 0..4 {
++                        tally[j] += usize::from(px[2 * j + 1] == 0x3c);
++                    }
++                }
++            }
++            let [floor, zero, edge, solid] = tally;
++            assert!(zero + edge <= floor && floor <= solid);
++            render(false, 2)?;
++            let mut ms = vec![];
++            for _ in 0..5 {
++                ms.push(render(false, 3)?);
++            }
++            println!(
++                "H12B {label} cube={cube} solid={solid} floor={floor} zero={zero} edge={edge} times={ms:?}"
++            );
++        }
++    }
++    Ok(())
++}

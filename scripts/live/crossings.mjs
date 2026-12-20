@@ -9,11 +9,12 @@ import { gzipSync, gunzipSync } from 'node:zlib'
 import { numbers } from './stats.mjs'
 
 const args = process.argv.slice(2)
-const coverage = args[0]==='--coverage'
+const contribution = args[0]==='--contribution'
+const coverage = contribution || args[0]==='--coverage'
 const reflection = coverage || args[0]==='--reflection'
 if (reflection) args.shift()
 const [action,src,dst] = args
-const output = coverage ? 'output/reflection-coverage/quality' : reflection ? 'output/reflection-cost/quality' : 'output/scroll/quality'
+const output = contribution ? 'output/reflection-contribution/quality' : coverage ? 'output/reflection-coverage/quality' : reflection ? 'output/reflection-cost/quality' : 'output/scroll/quality'
 const platforms = ['metal','web']
 const read = path => readFileSync(path,'utf8')
 const hash = path => createHash('sha256').update(readFileSync(path)).digest('hex')
@@ -145,14 +146,14 @@ function report(root, out, check) {
   }
   const variants = ['base','new']
   if (check ? raw['repeat/build.json'] : existsSync(join(root,'repeat'))) variants.push('repeat')
-  if (reflection) assert(variants.includes('repeat'),'Yansıma için yeni yapının ikinci çekimi gerekli')
+  if (reflection && !contribution) assert(variants.includes('repeat'),'Yansıma için yeni yapının ikinci çekimi gerekli')
   const builds = {}
   const inputs = {}
   const work = {}, hashesAfter = {}
   let pose
   const live = join(out,'../records.json.gz')
   const traces = existsSync(live) && JSON.parse(gunzipSync(readFileSync(live)))
-  const carTraces = coverage && JSON.parse(gunzipSync(readFileSync(join(out,'../car-records.json.gz'))))
+  const carTraces = contribution ? traces : coverage && JSON.parse(gunzipSync(readFileSync(join(out,'../car-records.json.gz'))))
   if (coverage) assert(traces,'Çam Geçidi arşivi eksik')
   for (const version of variants) {
     const manifest = builds[version] = JSON.parse(load(version+'/build.json'))
@@ -164,7 +165,7 @@ function report(root, out, check) {
       assert.notEqual(manifest['luma_bg.wasm'],builds.base['luma_bg.wasm'])
     }
     const trial = version==='repeat'?'new':version
-    const hashes = traces && JSON.parse(traces[trial+'/web-1/run.json']).hashes
+    const hashes = traces && JSON.parse(traces[(contribution?'walk/':'')+trial+'/web-1/run.json']).hashes
     if (hashes) {
       for (const file of Object.keys(manifest).filter(f=>f!=='distance_check')) {
         assert.equal(manifest[file],hashes[file],'Canlı turdan farklı yapı · '+file)
@@ -178,7 +179,7 @@ function report(root, out, check) {
       assert.equal(!!input['view.bin'],route!=='walk')
       assert(input['packets.bin'] && input[route==='car'?'assets/car/concept.glb':'assets/animation/walker.glb'])
       assert.deepEqual(input,inputs[route]??=input,'Paket, kamera veya model imzası değişti')
-      const assets = route==='car' ? carTraces && JSON.parse(carTraces[trial+'/web-1/run.json']).hashes : hashes
+      const assets = route==='car' ? carTraces && JSON.parse(carTraces[(contribution?'car/':'')+trial+'/web-1/run.json']).hashes : hashes
       if (assets) {
         assert.equal(assets['luma_bg.wasm'],wasm)
         assert.equal(assets['dist/game.js'],manifest['dist/game.js'])
@@ -323,7 +324,7 @@ function report(root, out, check) {
   // Diğer karelerin farkları ve piksel imzaları arşivde kalır.
   if (!check) mkdirSync(out,{recursive:true})
   for (const v of ['base','new']) {
-    const name = (coverage ? ['h11','h12'] : reflection ? ['h08','h11'] : ['h07','h08'])[v==='base'?0:1]+'.png'
+    const name = (contribution ? ['h11','h12b'] : coverage ? ['h11','h12'] : reflection ? ['h08','h11'] : ['h07','h08'])[v==='base'?0:1]+'.png'
     const dest=join(out,name)
     if (!check) {
       const sample = reflection ? 'live/metal/806.png' : 'walk/metal/284.png'
@@ -350,7 +351,7 @@ function report(root, out, check) {
     if (check) assert(read(file)===text,'Güncel olmayan kayıt · '+file)
     else writeFileSync(file,text)
   }
-  const label = reflection ? (coverage?'H12':'H11')+' · 1178 sabit adım ve 2 sahne ·' : 'H08 · 812 sabit adım ve 14 bölge geçişi ·'
+  const label = reflection ? (contribution?'H12-B':coverage?'H12':'H11')+' · 1178 sabit adım ve 2 sahne ·' : 'H08 · 812 sabit adım ve 14 bölge geçişi ·'
   console.log(label,files.get('images').length-1,
     'görüntü çifti ·',check?'arşivle eşleşiyor':'rapor yazıldı')
 }
@@ -358,4 +359,4 @@ function report(root, out, check) {
 if (action==='--capture') capture(src,dst)
 else if (action==='--report' && src) report(src,dst||output,false)
 else if (action==='--check') report(null,src||output,true)
-else throw Error('[--reflection|--coverage] --capture YAPI DİZİN / --report KÖK [ÇIKTI] / --check [ÇIKTI]')
+else throw Error('[--reflection|--coverage|--contribution] --capture YAPI DİZİN / --report KÖK [ÇIKTI] / --check [ÇIKTI]')

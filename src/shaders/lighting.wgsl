@@ -325,23 +325,29 @@ fn surface_reflection(p:vec3f,spec_dir:vec3f,rough:f32,pixel:vec2f,l:vec3f)->vec
     // sun map when a glossy reflection hits the floor outside the screen.
     if spec_dir.y<0. && p.y>frame.ground.w+.001 && frame.ground.w> -9000. && rough<.58 {
         let t=(frame.ground.w-p.y)/spec_dir.y;
-        let floor_pos=p+spec_dir*t;
-        // Approximate the roughness cone footprint in the near sun map.
-        let light_uv=(frame.shadows[0]*vec4f(floor_pos,1.)).xyz;
-        let angle=fract(dot(pixel,vec2f(.754877,.56984)))*2.*PI;
-        let spread=clamp(rough*rough*3.2*t,.02,.94);
-        let kernel=rotation(angle)*(spread*.25);
-        var shadow=0.;
-        for(var i=0;i<16;i++){
-            let o=kernel*DISK[i];
-            let position=floor_pos+vec3f(o.x,0.,o.y);
-            let q=(frame.shadows[0]*vec4f(position,1.)).xyz;
-            shadow+=textureSampleCompareLevel(atlas,compare,q.xy*vec2f(.5,-.5)+.5,0,q.z-.00004);
-        }
-        shadow=mix(1.,shadow/16.,.78*(1.-smoothstep(.68,.99,max(abs(light_uv.x),abs(light_uv.y)))));
-        let floor_light=frame.ground.rgb*(sunlight()*max(0.,l.y)*shadow*cloud_sun(floor_pos)/PI+vec3f(.13,.17,.25)*frame.sunlight.w);
         let weight=smoothstep(0.,.34,-spec_dir.y)*(1.-smoothstep(.22,.58,rough))*(1.-smoothstep(7.,15.,t));
-        spec_env=mix(spec_env,floor_light,weight);
+        // Keep the original fades. Only a zero coefficient removes a term.
+        if !SKIP_ZERO_FLOOR || weight>0. {
+            let floor_pos=p+spec_dir*t;
+            let light_uv=(frame.shadows[0]*vec4f(floor_pos,1.)).xyz;
+            let influence=.78*(1.-smoothstep(.68,.99,max(abs(light_uv.x),abs(light_uv.y))));
+            var shadow=1.;
+            if !SKIP_ZERO_FLOOR || influence>0. {
+                let angle=fract(dot(pixel,vec2f(.754877,.56984)))*2.*PI;
+                let spread=clamp(rough*rough*3.2*t,.02,.94);
+                let kernel=rotation(angle)*(spread*.25);
+                var sum=0.;
+                for(var i=0;i<16;i++){
+                    let o=kernel*DISK[i];
+                    let position=floor_pos+vec3f(o.x,0.,o.y);
+                    let q=(frame.shadows[0]*vec4f(position,1.)).xyz;
+                    sum+=textureSampleCompareLevel(atlas,compare,q.xy*vec2f(.5,-.5)+.5,0,q.z-.00004);
+                }
+                shadow=mix(1.,sum/16.,influence);
+            }
+            let floor_light=frame.ground.rgb*(sunlight()*max(0.,l.y)*shadow*cloud_sun(floor_pos)/PI+vec3f(.13,.17,.25)*frame.sunlight.w);
+            spec_env=mix(spec_env,floor_light,weight);
+        }
     }
     return spec_env*(1.-local.a)+local.rgb;
 }

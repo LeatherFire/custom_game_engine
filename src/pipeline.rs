@@ -55,15 +55,28 @@ const TREES: &str = include_str!("shaders/impostor.wgsl");
 pub const TREE_MAPS: [TextureFormat; 3] =
     [BASE, TextureFormat::Rgba8Unorm, TextureFormat::Rgba8Unorm];
 const SKY: &str = include_str!("shaders/sky.wgsl");
-const LIGHT: &str = concat!(
-    include_str!("shaders/probe_grid.wgsl"),
-    "\n",
-    include_str!("shaders/probe_sample.wgsl"),
-    "\n",
-    include_str!("shaders/cloud_sample.wgsl"),
-    "\n",
-    include_str!("shaders/lighting.wgsl")
-);
+// H12-B. On WebGPU the extra branches did not consistently pay for
+// themselves. Keep this a build-time choice, independent of scene or camera.
+macro_rules! light_source {
+    ($skip:literal) => {
+        concat!(
+            "const SKIP_ZERO_FLOOR = ",
+            $skip,
+            ";\n",
+            include_str!("shaders/probe_grid.wgsl"),
+            "\n",
+            include_str!("shaders/probe_sample.wgsl"),
+            "\n",
+            include_str!("shaders/cloud_sample.wgsl"),
+            "\n",
+            include_str!("shaders/lighting.wgsl")
+        )
+    };
+}
+#[cfg(target_os = "macos")]
+const LIGHT: &str = light_source!("true");
+#[cfg(not(target_os = "macos"))]
+const LIGHT: &str = light_source!("false");
 const DEFERRED: &str = include_str!("shaders/deferred.wgsl");
 const FORWARD: &str = include_str!("shaders/transparent.wgsl");
 const REFLECTION: &str = concat!(
@@ -772,6 +785,35 @@ pub fn pass<'a>(
 mod tests {
     use super::*;
     #[test]
+    fn floor_fades_preserve_every_positive_contribution() {
+        // The floor and shadow fades are independent. Dropping the latter
+        // must keep the lit floor at the edge of the near cascade.
+        fn fade(a: f32, b: f32, x: f32) -> f32 {
+            let t = ((x - a) / (b - a)).clamp(0., 1.);
+            1. - t * t * (3. - 2. * t)
+        }
+        let mix = |a: f32, b: f32, w: f32| a * (1. - w) + b * w;
+        for d in [7., 14.99, 15., 15.01] {
+            let weight = fade(7., 15., d);
+            assert_eq!(weight > 0., d < 15.);
+            for uv in [0.68, 0.989, 0.99, 0.991] {
+                let influence = 0.78 * fade(0.68, 0.99, uv);
+                assert_eq!(influence > 0., uv < 0.99);
+                for hits in 0..=16 {
+                    let shadow = mix(1., hits as f32 / 16., influence);
+                    let floor = |s| 0.3 + 1.75 * s;
+                    let original = mix(0.7, floor(shadow), weight);
+                    let optimized = if weight == 0. {
+                        0.7
+                    } else {
+                        mix(0.7, floor(if influence > 0. { shadow } else { 1. }), weight)
+                    };
+                    assert_eq!(original, optimized);
+                }
+            }
+        }
+    }
+    #[test]
     fn validate_shaders() {
         use naga::valid::{Capabilities, ValidationFlags, Validator};
         for shader in [
@@ -780,7 +822,8 @@ mod tests {
             [COMMON, GEOMETRY].concat(),
             [COMMON, GEOMETRY, TREES].concat(),
             [COMMON, SKY].concat(),
-            [COMMON, LIGHT, REFLECTION, DEFERRED].concat(),
+            [COMMON, light_source!("true"), REFLECTION, DEFERRED].concat(),
+            [COMMON, light_source!("false"), REFLECTION, DEFERRED].concat(),
             [COMMON, GEOMETRY, LIGHT, REFLECTION, FORWARD].concat(),
             [COMMON, GEOMETRY, REFLECTED_GEOMETRY].concat(),
             [COMMON, LIGHT, DEFERRED, CAPTURE].concat(),

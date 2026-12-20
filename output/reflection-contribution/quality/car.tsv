@@ -1,0 +1,5 @@
+version	platform	view	pairs	mae_rgb	peak_rgba	max_tile_mae_rgb	changed_pixels	gt3	gt10	gt32	temporal_mae_rgb
+new	metal	visible	5	0.000669850	12	0.046223958	17975	32	3	0	0.001295854
+new	metal	wall	8	0.000000000	0	0	0	0	0	0	0.000000000
+new	web	visible	5	0.000390528	11	0.042317708	10541	27	1	0	0.000720687
+new	web	wall	8	0.000000000	0	0	0	0	0	0	0.000000000
