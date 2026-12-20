@@ -249,6 +249,7 @@ fn extensions(out: &mut Report, root: &Value) {
                         ext,
                         "KHR_materials_volume"
                             | "KHR_materials_clearcoat"
+                            | crate::mesh::diffuse::NAME
                             | "LUMA_river"
                             | "LUMA_ocean"
                             | "LUMA_terrain"
@@ -271,9 +272,6 @@ fn extensions(out: &mut Report, root: &Value) {
                 )
             };
             let extra = match ext {
-                "KHR_materials_diffuse_transmission" => {
-                    "Malzemenin arkasındaki ışığın yayılımını kaynakla karşılaştırın."
-                }
                 "KHR_materials_unlit" => {
                     "Işık almayan yüzeyler yerine aydınlatılan temel PBR yüzeyleri görüntülenebilir."
                 }

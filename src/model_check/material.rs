@@ -1,8 +1,9 @@
 use super::{Report, Value, list};
+use crate::mesh::diffuse;
 use std::collections::BTreeSet;
 
 // mesh::material_uv_set bir malzemenin bütün haritaları için yalnız tek UV
-// kümesi taşır. Taban renkleri ve emisyon sRGB, veri haritaları doğrusaldır.
+// kümesi taşır. Taban, emisyon ve yayınık geçirgenlik renkleri sRGB'dir.
 const MAPS: &[(&str, bool)] = &[
     ("/pbrMetallicRoughness/baseColorTexture", true),
     ("/emissiveTexture", true),
@@ -15,6 +16,14 @@ const MAPS: &[(&str, bool)] = &[
     ),
     ("/extensions/KHR_materials_volume/thicknessTexture", false),
     (
+        "/extensions/KHR_materials_diffuse_transmission/diffuseTransmissionTexture",
+        false,
+    ),
+    (
+        "/extensions/KHR_materials_diffuse_transmission/diffuseTransmissionColorTexture",
+        true,
+    ),
+    (
         "/extensions/KHR_materials_clearcoat/clearcoatTexture",
         false,
     ),
@@ -23,6 +32,77 @@ const MAPS: &[(&str, bool)] = &[
         false,
     ),
 ];
+
+fn has_emission(mat: &Value) -> bool {
+    mat["extensions"]["KHR_materials_emissive_strength"]["emissiveStrength"]
+        .as_f64()
+        .unwrap_or(1.)
+        > 0.
+        && list(&mat["emissiveFactor"])
+            .iter()
+            .any(|v| v.as_f64().is_some_and(|c| c > 0.))
+}
+
+fn has_coat(mat: &Value) -> bool {
+    mat["extensions"]["KHR_materials_clearcoat"]["clearcoatFactor"]
+        .as_f64()
+        .is_some_and(|n| n > 0.)
+}
+
+fn map_enabled(path: &str, coated: bool, translucent: bool) -> bool {
+    if path.contains("clearcoat") {
+        coated
+    } else if path.contains(diffuse::NAME) {
+        translucent
+    } else {
+        path != "/emissiveTexture" || !translucent
+    }
+}
+
+fn uses_diffuse(out: &mut Report, mat: &Value, path: &str, coated: bool) -> bool {
+    let extensions = &mat["extensions"];
+    let Some(ext) = extensions.get(diffuse::NAME) else {
+        return false;
+    };
+    let pointer = format!("{path}/extensions/{}", diffuse::NAME);
+    if extensions.get("KHR_materials_unlit").is_some()
+        || extensions
+            .get("KHR_materials_pbrSpecularGlossiness")
+            .is_some()
+    {
+        out.error(
+            "INCOMPATIBLE_MATERIAL_EXTENSIONS",
+            &pointer,
+            "Yayınık geçirgenlik, unlit veya pbrSpecularGlossiness ile birlikte kullanılamaz.",
+            "Malzemeyi metalik ve pürüzlülük tabanlı PBR olarak dışa aktarın.",
+        );
+        return false;
+    }
+    match diffuse::factors(ext) {
+        Err(field) => {
+            out.error(
+                "INVALID_DIFFUSE_TRANSMISSION",
+                &format!("{pointer}{field}"),
+                "Yayınık geçirgenlik değeri geçersiz.",
+                "Miktarı ve üç renk bileşenini 0 ile 1 arasında sayı olarak belirtin.",
+            );
+            false
+        }
+        Ok((0., _)) => false,
+        Ok(_) if coated || has_emission(mat) => {
+            let issue = out.issue(
+                "warning",
+                "DIFFUSE_TRANSMISSION_LIMITED",
+                &pointer,
+                "Etkin emisyon veya vernik korunuyor. Aynı malzemede yayınık geçirgenlik uygulanmıyor.",
+                "Yayınık geçirgenlik için emisyon ve verniği ayrı malzemeye taşıyın.",
+            );
+            issue["extension"] = diffuse::NAME.into();
+            false
+        }
+        Ok(_) => true,
+    }
+}
 
 pub(super) fn scan(out: &mut Report, root: &Value, active: &[bool]) -> Vec<Option<u64>> {
     for (i, image) in list(&root["images"]).iter().enumerate() {
@@ -92,6 +172,7 @@ pub(super) fn scan(out: &mut Report, root: &Value, active: &[bool]) -> Vec<Optio
     let mut srgb = BTreeSet::new();
     let mut linear = BTreeSet::new();
     let mut normal_maps = 0;
+    let mut diffuse_materials = Vec::new();
     for (i, mat) in list(&root["materials"]).iter().enumerate() {
         let path = format!("/materials/{i}");
         let first_issue = out.issues.len();
@@ -106,7 +187,11 @@ pub(super) fn scan(out: &mut Report, root: &Value, active: &[bool]) -> Vec<Optio
         }
         alpha.insert(mode);
         let coat = &mat["extensions"]["KHR_materials_clearcoat"];
-        let coated = coat["clearcoatFactor"].as_f64().is_some_and(|n| n > 0.);
+        let coated = has_coat(mat);
+        let translucent = uses_diffuse(out, mat, &path, coated);
+        if translucent && active[i] {
+            diffuse_materials.push(i);
+        }
         if coated && coat.get("clearcoatNormalTexture").is_some() {
             out.warn(
                 "CLEARCOAT_NORMAL_IGNORED",
@@ -118,7 +203,7 @@ pub(super) fn scan(out: &mut Report, root: &Value, active: &[bool]) -> Vec<Optio
         normal_maps += usize::from(mat.get("normalTexture").is_some());
         let mut set = None;
         for &(key, color) in MAPS {
-            if key.contains("clearcoat") && !coated {
+            if !map_enabled(key, coated, translucent) {
                 continue;
             }
             let Some(info) = mat.pointer(key) else {
@@ -151,7 +236,21 @@ pub(super) fn scan(out: &mut Report, root: &Value, active: &[bool]) -> Vec<Optio
                     linear.insert(texture);
                 }
             }
-            let uv = info["texCoord"].as_u64().unwrap_or(0);
+            let uv = match info.get("texCoord") {
+                None => 0,
+                Some(v) => match v.as_u64().filter(|&n| n <= u64::from(u32::MAX)) {
+                    Some(n) => n,
+                    None => {
+                        out.error(
+                            "INVALID_TEX_COORD",
+                            &format!("{path}{key}/texCoord"),
+                            "Doku koordinatı kümesinin indisi geçersiz.",
+                            "texCoord için negatif olmayan 32 bit tam sayı kullanın.",
+                        );
+                        continue;
+                    }
+                },
+            };
             if active[i] && set.is_some_and(|s| s != uv) {
                 out.error(
                     "UNSUPPORTED_UV_SETS",
@@ -175,6 +274,9 @@ pub(super) fn scan(out: &mut Report, root: &Value, active: &[bool]) -> Vec<Optio
     out.features["normalMaps"] = normal_maps.into();
     out.features["srgbTextures"] = srgb.into_iter().collect();
     out.features["linearTextures"] = linear.into_iter().collect();
+    if !diffuse_materials.is_empty() {
+        out.features["diffuseTransmissionMaterials"] = diffuse_materials.into();
+    }
     sets
 }
 
@@ -216,11 +318,19 @@ impl Report {
             issue["texture"] = first.into();
         }
         // Eşleşme yalnız hata yolunda aranır. Harita adları ana denetimle ortaktır.
+        let diffuse_materials = list(&self.features["diffuseTransmissionMaterials"]);
         for (m, material) in root.materials.iter().enumerate() {
             let Ok(data) = gltf::json::serialize::to_value(material) else {
                 continue;
             };
+            let coated = has_coat(&data);
+            let translucent = diffuse_materials
+                .binary_search_by_key(&Some(m), super::index)
+                .is_ok();
             let Some((path, tex)) = MAPS.iter().find_map(|&(path, _)| {
+                if !map_enabled(path, coated, translucent) {
+                    return None;
+                }
                 let tex = super::index(&data.pointer(path)?["index"])?;
                 let src = root.textures.get(tex)?.source.value();
                 (src == image && (by_image || tex == n)).then_some((path, tex))

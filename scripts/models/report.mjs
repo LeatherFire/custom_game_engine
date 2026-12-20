@@ -36,6 +36,13 @@ const reviews={
   required:['diagnosed','Belge geçerli ancak aydınlatmasız malzeme uzantısı zorunlu.'],
   corrupt:['diagnosed','PNG olarak bildirilen baytlar çözülemiyor.'],
 }
+// Keep the original Q03 review reproducible while allowing a newly reviewed
+// capture to exercise M06. Never accept the old warning on a fresh run.
+const legacy=check && !raw.rows.find(r=>r.id==='orange').metal.report.features.diffuseTransmissionMaterials
+if(!legacy) {
+  reviews.orange[1]='Kabuk ve meyve çiziliyor. Renkli ışık geçişi etkin. Kaynak örnekleme ayarları için uyarı var.'
+  reviews.plant[1]='Yaprak damarları ve saksı görünüyor. Renkli ışık geçişi etkin. Yerel ışıklar ve iskeletsiz düğüm animasyonu uygulanmıyor.'
+}
 const names=[...models,...fixed,{id:'fern'},{id:'specimen'}]
 assert.equal(raw.schema,1)
 assert.deepEqual(raw.rows.map(r=>r.id),names.map(r=>r.id))
@@ -84,7 +91,9 @@ for(const row of raw.rows) {
     if(original) {
       if(['orange','plant'].includes(id)) {
         assert.equal(report.status,'warning')
-        assert(report.issues.some(i=>i.extension==='KHR_materials_diffuse_transmission' && i.materialName))
+        const missing=report.issues.some(i=>i.extension==='KHR_materials_diffuse_transmission' && i.materialName)
+        assert.equal(missing,legacy)
+        if(!legacy) assert.deepEqual(report.features.diffuseTransmissionMaterials,[id==='orange'?0:1])
       } else if(!code) assert.equal(report.status,'ok',id)
     }
     if(kind==='wind') assert(report.issues.some(i=>i.code==='WIND_NAME_DEPENDENT'))

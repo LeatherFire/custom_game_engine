@@ -63,12 +63,15 @@ fn invalid_position_index_outside_the_selected_scene_is_also_detected() {
 
 #[test]
 fn optional_material_has_a_location_and_keeps_a_usable_fallback() {
-    let report=inspect("yaprak.gltf",br#"{
+    let report = inspect(
+        "yaprak.gltf",
+        br#"{
         "asset":{"version":"2.0"},
-        "extensionsUsed":["KHR_materials_diffuse_transmission"],
-        "materials":[{"name":"Yaprak","alphaMode":"MASK","extensions":{"KHR_materials_diffuse_transmission":{}}}],
+        "extensionsUsed":["KHR_materials_unlit"],
+        "materials":[{"name":"Yaprak","alphaMode":"MASK","extensions":{"KHR_materials_unlit":{}}}],
         "nodes":[{"scale":[1,-2,1]}]
-    }"#);
+    }"#,
+    );
     assert!(!report.blocked());
     let json = report.json();
     assert_eq!(json["status"], "warning");
@@ -77,11 +80,140 @@ fn optional_material_has_a_location_and_keeps_a_usable_fallback() {
     assert_eq!(issue["materialName"], "Yaprak");
     assert_eq!(
         issue["usagePointer"],
-        "/materials/0/extensions/KHR_materials_diffuse_transmission"
+        "/materials/0/extensions/KHR_materials_unlit"
     );
     assert_eq!(json["features"]["scaledNodes"], 1);
     assert_eq!(json["features"]["mirroredNodes"], 1);
     assert_eq!(json["features"]["alphaModes"][0], "MASK");
+}
+
+#[test]
+fn diffuse_transmission_uses_alpha_and_srgb_and_annotates_images() {
+    let data = br#"{
+        "asset":{"version":"2.0"},
+        "extensionsUsed":["KHR_materials_diffuse_transmission"],
+        "images":[{"uri":"color.png"},{"uri":"shared.png"},{"uri":"unused.png"}],
+        "textures":[{"source":0},{"source":1},{"source":2}],
+        "materials":[
+            {"name":"Paper","alphaMode":"BLEND","emissiveTexture":{"index":0},"extensions":{
+                "KHR_materials_transmission":{"transmissionFactor":0.5},
+                "KHR_materials_diffuse_transmission":{"diffuseTransmissionFactor":1,
+                    "diffuseTransmissionColorTexture":{"index":0},"diffuseTransmissionTexture":{"index":1}}}},
+            {"extensions":{"KHR_materials_diffuse_transmission":{"diffuseTransmissionTexture":{"index":2}}}},
+            {"alphaMode":"MASK","extensions":{"KHR_materials_diffuse_transmission":{
+                "diffuseTransmissionFactor":0.1,"diffuseTransmissionColorTexture":{"index":1},
+                "diffuseTransmissionTexture":{"index":1}}}}
+        ]
+    }"#;
+    let mut report = inspect("paper.gltf", data);
+    assert_eq!(report.json()["status"], "ok");
+    let features = &report.json()["features"];
+    assert_eq!(
+        features["diffuseTransmissionMaterials"],
+        serde_json::json!([0, 2])
+    );
+    assert_eq!(features["srgbTextures"], serde_json::json!([0, 1]));
+    assert_eq!(features["linearTextures"], serde_json::json!([1]));
+    assert!(report.uses_image(0) && report.uses_image(1) && !report.uses_image(2));
+    report.error("RESOURCE_MISSING", "/images/0/uri", "", "");
+    report.annotate_resource(&gltf::Gltf::from_slice(data).unwrap().document);
+    let issue = &report.json()["issues"][0];
+    assert_eq!(issue["materialName"], "Paper");
+    assert_eq!(
+        issue["usagePointer"],
+        "/materials/0/extensions/KHR_materials_diffuse_transmission/diffuseTransmissionColorTexture"
+    );
+}
+
+#[test]
+fn diffuse_transmission_reports_invalid_input_at_the_source() {
+    let data = r#"{
+        "asset":{"version":"2.0"},"images":[{"uri":"a.png"}],"textures":[{"source":0}],
+        "materials":[{"normalTexture":{"index":0},"extensions":{
+            "KHR_materials_diffuse_transmission":{"diffuseTransmissionFactor":1,
+                "diffuseTransmissionColorFactor":[1,1,1],
+                "diffuseTransmissionTexture":{"index":0,"texCoord":0}}}}]
+    }"#;
+    for (part, bad, code, suffix) in [
+        (
+            "Factor\":1",
+            "Factor\":1.1",
+            "INVALID_DIFFUSE_TRANSMISSION",
+            "/diffuseTransmissionFactor",
+        ),
+        (
+            "[1,1,1]",
+            "[0,0]",
+            "INVALID_DIFFUSE_TRANSMISSION",
+            "/diffuseTransmissionColorFactor",
+        ),
+        (
+            "[1,1,1]",
+            "[-1,0,0]",
+            "INVALID_DIFFUSE_TRANSMISSION",
+            "/diffuseTransmissionColorFactor",
+        ),
+        (
+            "0,\"texCoord",
+            "3,\"texCoord",
+            "INVALID_INDEX",
+            "/diffuseTransmissionTexture/index",
+        ),
+        (
+            "texCoord\":0",
+            "texCoord\":-1",
+            "INVALID_TEX_COORD",
+            "/diffuseTransmissionTexture/texCoord",
+        ),
+        (
+            "texCoord\":0",
+            "texCoord\":1",
+            "UNSUPPORTED_UV_SETS",
+            "/diffuseTransmissionTexture",
+        ),
+    ] {
+        let report = inspect("bad.gltf", data.replace(part, bad).as_bytes());
+        let issue = report.first_error().unwrap();
+        assert_eq!(issue["code"], code);
+        assert_eq!(
+            issue["pointer"],
+            format!("/materials/0/extensions/KHR_materials_diffuse_transmission{suffix}")
+        );
+    }
+}
+
+#[test]
+fn diffuse_transmission_warns_on_fallback_and_rejects_required_or_incompatible_use() {
+    let data = r#"{
+        "asset":{"version":"2.0"},
+        "extensionsUsed":["KHR_materials_diffuse_transmission"],
+        "images":[{"uri":"diffuse.png"}],"textures":[{"source":0}],
+        "materials":[{"name":"Wax","emissiveFactor":[1,0,0],"extensions":{
+            "KHR_materials_diffuse_transmission":{"diffuseTransmissionFactor":1,
+                "diffuseTransmissionTexture":{"index":0}}}}]
+    }"#;
+    let report = inspect("wax.gltf", data.as_bytes());
+    assert!(!report.uses_image(0) && !report.blocked());
+    assert_eq!(
+        report.json()["issues"][0]["code"],
+        "DIFFUSE_TRANSMISSION_LIMITED"
+    );
+    assert_eq!(report.json()["issues"][0]["materialName"], "Wax");
+    let required = data.replace("extensionsUsed", "extensionsRequired");
+    assert_eq!(
+        inspect("wax.gltf", required.as_bytes())
+            .first_error()
+            .unwrap()["code"],
+        "UNSUPPORTED_REQUIRED_EXTENSION"
+    );
+    let unlit = data.replace(
+        "\"extensions\":{",
+        "\"extensions\":{\"KHR_materials_unlit\":{},",
+    );
+    assert_eq!(
+        inspect("wax.gltf", unlit.as_bytes()).first_error().unwrap()["code"],
+        "INCOMPATIBLE_MATERIAL_EXTENSIONS"
+    );
 }
 
 #[test]

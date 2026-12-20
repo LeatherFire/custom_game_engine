@@ -1285,7 +1285,8 @@ impl Renderer {
                         canopy += crown_cover(o.transform, mesh.min, mesh.max, camera.eye);
                     }
                     glossy |= mesh.glossy_coat
-                        || (mesh.min_roughness * o.roughness < cutoff && !mesh.thin_foliage);
+                        || (mesh.min_roughness * o.roughness < cutoff
+                            && (!mesh.thin_foliage || mesh.diffuse_layer));
                     let pad = if item.tint.w != 0. || proxy.is_some() {
                         mesh.wind_padding
                     } else {
@@ -1313,7 +1314,7 @@ impl Renderer {
                             seen && proxy.is_none() && scene.hidden_avatar != Some(entity),
                             skip_capture,
                             live_gi
-                                || mesh.emits_light
+                                || mesh.live_material
                                 || mesh.regions.is_some()
                                 || mesh.vertex.pose.is_some(),
                         ),
@@ -2353,6 +2354,7 @@ impl Renderer {
             &mut timings,
             &self.hdr,
             &self.albedo,
+            &self.coat,
             &self.normals,
             &self.depth,
             &self.velocity,

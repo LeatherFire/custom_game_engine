@@ -27,7 +27,9 @@ struct StoredSample {
 // Both fresh and retained samples use this exact lighting and reduction.
 fn light_sample(sample:SurfaceSample) {
     let n=sample.normal;
-    let thin=sample.thin!=0u;
+    // 1 = symmetric cutout, 2 = transmitted light on the opposite side.
+    // Only the live pass can produce 2. The stored one-bit flag is unchanged.
+    let thin=sample.thin==1u;
     let cos_l=dot(n,frame.sunlight.xyz);
     let nl=select(max(0.,cos_l),abs(cos_l)*.65,thin);
     let point=sample.world+select(n,-n,thin && cos_l<0.)*.012;
@@ -53,7 +55,8 @@ fn light_sample(sample:SurfaceSample) {
     // rejection, plus a brightness rank to resolve collisions deterministically.
     let a=abs(n);
     let axis=select(select(2u,1u,a.y>a.z),0u,a.x>=max(a.y,a.z));
-    let face=select(1u+axis*2u+u32(n[axis]<0.),7u,thin);
+    let outgoing_normal=select(n,-n,sample.thin==2u);
+    let face=select(1u+axis*2u+u32(outgoing_normal[axis]<0.),7u,thin);
     let rgb=pack4x8unorm(vec4f(sqrt(clamp(outgoing*.25,vec3f(0.),vec3f(1.))),0.));
     let rank=u32(31.*sqrt(saturate(dot(outgoing,vec3f(.21,.72,.07))*.5)));
     atomicMax(&surfaces[sample.cell],rgb|(face<<24u)|(rank<<27u));

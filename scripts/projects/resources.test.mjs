@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { dirname, join } from 'node:path'
+import { basename, dirname, join } from 'node:path'
 import test from 'node:test'
 import { resources } from './resources.mjs'
 
@@ -65,6 +65,58 @@ test('TS ve Rust için ortak liste yalnız seçilen varlıkları ve kullanılan 
   assert.deepEqual([...select(asset(a), asset(b)).keys()].sort(), [...common, license, a, b, image, bin].sort())
   write(b, glb(model).subarray(0, 24))
   assert.throws(() => select(asset(b)), { code: 'INVALID_GLB' })
+})
+
+test('Yayınık geçirgenlik etkinse miktar ve renk haritalarını kalınlıkla birlikte seçer', t => {
+  const { write, select } = fixture(t)
+  const a = 'assets/kağıt.gltf'
+  const b = 'assets/kağıt.glb'
+  const rgb = 'assets/renk.png'
+  const alpha = 'assets/miktar.png'
+  const thickness = 'assets/kalınlık.png'
+  const diffuse = {
+    diffuseTransmissionFactor: 0.75,
+    diffuseTransmissionTexture: { index: 0 }, diffuseTransmissionColorTexture: { index: 1 },
+  }
+  const material = {
+    emissiveTexture: { index: 3 },
+    extensions: {
+      KHR_materials_diffuse_transmission: diffuse,
+      KHR_materials_volume: { thicknessFactor: 0.4, thicknessTexture: { index: 2 } },
+    },
+  }
+  const doc = {
+    asset: { version: '2.0' }, materials: [material],
+    images: [alpha, rgb, thickness, 'emisyon.png'].map(path => ({ uri: basename(path) })),
+    textures: [{ source: 0 }, { source: 1 }, { source: 2 }, { source: 3 }],
+  }
+  write(a, JSON.stringify(doc))
+  write(b, glb(doc))
+  write(thickness, 'G')
+  write(alpha, 'A')
+  for (const path of [a, b]) {
+    assert.throws(() => select(asset(path)), { code: 'RESOURCE_MISSING', path: rgb })
+  }
+  write(rgb, 'sRGB')
+  const files = (...extra) => [...common, license, a, b, thickness, ...extra].sort()
+  const selected = () => [...select(asset(a), asset(b)).keys()].sort()
+  assert.deepEqual(selected(), files(alpha, rgb))
+  diffuse.diffuseTransmissionColorTexture.index = 0
+  delete material.emissiveTexture
+  write(a, JSON.stringify(doc))
+  material.extensions.KHR_materials_clearcoat = { clearcoatFactor: 1 }
+  write(b, glb(doc))
+  assert.deepEqual(selected(), files(alpha))
+  material.extensions.KHR_materials_clearcoat.clearcoatFactor = 0
+  material.emissiveFactor = [0, 0, 1]
+  write(a, JSON.stringify(doc))
+  assert.deepEqual(selected(), files())
+  material.extensions.KHR_materials_emissive_strength = { emissiveStrength: 0 }
+  write(a, JSON.stringify(doc))
+  assert.deepEqual(selected(), files(alpha))
+  diffuse.diffuseTransmissionFactor = 0
+  write(a, JSON.stringify(doc))
+  assert.deepEqual(selected(), files())
 })
 
 test('Eski Kehribar biçimi yalnız şemasız listede NOTICE.md ile korunur', t => {

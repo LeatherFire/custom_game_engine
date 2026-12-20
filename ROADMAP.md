@@ -4,9 +4,9 @@
 
 Küp, küre, zemin ve güneş ilk karede sinematik görünsün. Kaliteli bir glTF modeli ek ayar istemesin. Aynı sade TypeScript kodunu önce Mac’te, sonra tarayıcıda çalıştır. Kendi simülasyonunu yazmak isteyenlere Rust seçeneği sun. İnsanlar ve ajanlar değişiklikleri kolayca yapıp doğrulayabilsin.
 
-**2/4 başarı ölçütü doğrulandı. 87/121 iş tamamlandı.** 2026-12-20
+**2/4 başarı ölçütü doğrulandı. 88/121 iş tamamlandı.** 2026-12-20
 
-MVP **30/34** · Destekleyici işler **20/20** · MVP sonrası **24/28** · V2 araştırma ve geliştirme **13/39**
+MVP **30/34** · Destekleyici işler **20/20** · MVP sonrası **24/28** · V2 araştırma ve geliştirme **14/39**
 
 Sayılar kayıtlı sonuçları gösterir. İş yükleri farklıdır. Kapsam büyüdükçe toplam değişir. Bir test koşusu ayrı bir iş sayılmaz.
 
@@ -14,9 +14,9 @@ Sayılar kayıtlı sonuçları gösterir. İş yükleri farklıdır. Kapsam büy
 
 ## Sıradaki iş
 
-Onay bekliyor · M06 · Renkli ışığın ince malzemeden geçişi. Q03’teki mandalina ve saksı bitkisi için seçenekleri görüş. Öneri B, glTF değerleri ve dokularıyla ortak malzeme desteği. Karardan sonra enerji, renk, gölge, yapraklar ve camı iki hedefte karşılaştır. U05 için N03 onayı ayrıca gerekir.
+Onay bekliyor · N03 · Animasyon C · Durum makinesi. U05 gezintisi öncesinde geleceğe bırakılan C seçeneğini yeniden görüş. Öneri N03-B, karakter başına tanımlı durumlar ve öncelikli geçişler. Basit play çağrısı ve N02 geçişleri korunmalı. Yöntem ve TS oyun API’si onaylanmadan uygulama.
 
-[M06 · Renkli ışığın ince malzemeden geçişi](roadmap/MODEL-CHECK.md)
+[N03 · Animasyon C · Durum makinesi](roadmap/ANIMATION.md)
 
 Dış kaynak bekleyen işler · J01 Bağımsız oyun projesi ve paket
 
@@ -29,7 +29,6 @@ Dış kaynak bekleyen işler · J01 Bağımsız oyun projesi ve paket
 
 - [W08 · Deniz C · Kıvrılıp devrilen dalgalar](roadmap/SEA.md)
 - [W09 · Okyanus C · Yerel dalga etkileşimi](roadmap/OCEAN.md)
-- [N03 · Animasyon C · Durum makinesi](roadmap/ANIMATION.md)
 - [U06 · Giriş A2 · Adlandırılmış eylemler](roadmap/PARITY.md)
 - [Q07 · Model dönüştürme C · Özgün dosyayı koruyan ayrı sürüm](roadmap/MODEL-CHECK.md)
 - [AI03 · Ajan C · Salt okunur yerel MCP](roadmap/DIAGNOSTICS.md)
@@ -46,7 +45,7 @@ Dış kaynak bekleyen işler · J01 Bağımsız oyun projesi ve paket
 
 ## Yeni sohbette devam
 
-> Luma projesinde devam edelim. AGENTS.md ve ROADMAP.md dosyalarını oku, git durumunu ve npm run roadmap:next çıktısını kontrol et. Eski bir devam metniyle güncel kayıt çelişirse güncel sırayı izle. Onay bekliyor · M06 · Renkli ışığın ince malzemeden geçişi. Q03’teki mandalina ve saksı bitkisi için seçenekleri görüş. Öneri B, glTF değerleri ve dokularıyla ortak malzeme desteği. Karardan sonra enerji, renk, gölge, yapraklar ve camı iki hedefte karşılaştır. U05 için N03 onayı ayrıca gerekir. Dış kaynak bekleyen işler J01 (Temiz Apple Silicon Mac’te iki uygulamanın açılışı, imza ve 24 kare kaydı). Kullanıcı D03 (Eşleşen UE5 referans karesi) ve D06 (M1 MacBook temel ölçümü) işlerini erteledi. Yeni kanıt veya yönlendirme gelene kadar bu işleri açık tut ve sıradaki işe devam et. İleride tekrar görüşülecek seçenekler W08 (Deniz C · Kıvrılıp devrilen dalgalar), W09 (Okyanus C · Yerel dalga etkileşimi), N03 (Animasyon C · Durum makinesi), U06 (Giriş A2 · Adlandırılmış eylemler), Q07 (Model dönüştürme C · Özgün dosyayı koruyan ayrı sürüm), AI03 (Ajan C · Salt okunur yerel MCP), U07 (Seçim B · GPU ile parça kimliği), U08 (Karakter B · Dinamik gövde), J06 (Proje C · Native proje yöneticisi). Bunları yeni onayla ele al. V2 için roadmap/V2.md ve roadmap/unreal/README.md dosyalarını oku. Öneriler uygulama onayı değildir. Kaliteyi koru. Kapsam, mimari, ana kütüphane, TS API, GI veya gölge tekniği değişirse önce seçenek sun ve onayımı bekle. Test sonuçlarını ve sıradaki adımı yol haritasına işle.
+> Luma projesinde devam edelim. AGENTS.md ve ROADMAP.md dosyalarını oku, git durumunu ve npm run roadmap:next çıktısını kontrol et. Eski bir devam metniyle güncel kayıt çelişirse güncel sırayı izle. Onay bekliyor · N03 · Animasyon C · Durum makinesi. U05 gezintisi öncesinde geleceğe bırakılan C seçeneğini yeniden görüş. Öneri N03-B, karakter başına tanımlı durumlar ve öncelikli geçişler. Basit play çağrısı ve N02 geçişleri korunmalı. Yöntem ve TS oyun API’si onaylanmadan uygulama. Dış kaynak bekleyen işler J01 (Temiz Apple Silicon Mac’te iki uygulamanın açılışı, imza ve 24 kare kaydı). Kullanıcı D03 (Eşleşen UE5 referans karesi) ve D06 (M1 MacBook temel ölçümü) işlerini erteledi. Yeni kanıt veya yönlendirme gelene kadar bu işleri açık tut ve sıradaki işe devam et. İleride tekrar görüşülecek seçenekler W08 (Deniz C · Kıvrılıp devrilen dalgalar), W09 (Okyanus C · Yerel dalga etkileşimi), U06 (Giriş A2 · Adlandırılmış eylemler), Q07 (Model dönüştürme C · Özgün dosyayı koruyan ayrı sürüm), AI03 (Ajan C · Salt okunur yerel MCP), U07 (Seçim B · GPU ile parça kimliği), U08 (Karakter B · Dinamik gövde), J06 (Proje C · Native proje yöneticisi). Bunları yeni onayla ele al. V2 için roadmap/V2.md ve roadmap/unreal/README.md dosyalarını oku. Öneriler uygulama onayı değildir. Kaliteyi koru. Kapsam, mimari, ana kütüphane, TS API, GI veya gölge tekniği değişirse önce seçenek sun ve onayımı bekle. Test sonuçlarını ve sıradaki adımı yol haritasına işle.
 
 Aynı proje klasörünü aç. Bu dosya [plan.mjs](roadmap/plan.mjs) üzerinden üretilir. Düzenlemelerden sonra `npm run roadmap` ve `npm run check` çalıştır.
 
@@ -73,8 +72,8 @@ flowchart LR
   PHYS --> ANIM["Animasyon · 2/3"]
   ANIM --> SOUND["Ses · 2/2"]
   SOUND --> PARITY["Uzun vadeli Three.js kapsamı · 2/3"]
-  Luma --> v2["V2 araştırma ve geliştirme · 13/39"]
-  v2 --> VQUALITY["İlk kare ve hareket kalitesi · 2/9"]
+  Luma --> v2["V2 araştırma ve geliştirme · 14/39"]
+  v2 --> VQUALITY["İlk kare ve hareket kalitesi · 3/9"]
   v2 --> VBUDGET["Sabit kalitede kare bütçesi · 7/13"]
   v2 --> VAGENT["İnsanlar ve yapay zekâ ajanları · 1/5"]
   v2 --> VPRODUCT["Oyun ve proje üretimi · 3/12"]
@@ -205,7 +204,7 @@ MVP sonrası oklar görüşme sırasını gösterir. Teknik bağımlılıklar il
 
 - [x] **N01 glTF iskeleti ve klipler** · GPU B ve model oluştururken animation seçeneği A onaylandı. Turna Göleti’nde iki bağımsız oynatım, poz geçmişi, güneş gölgesi ve su yansıması sınandı. Metal ve WebGPU’da 0 ve 100 km’de 80 görüntü karşılaştırıldı. M3 Pro’da 1080p kamera turu 34,5–34,6 FPS. Ön koşullar R02. [ANIMATION.md](roadmap/ANIMATION.md) · [README.md](output/animation/README.md) · [flight.mp4](output/animation/flight.mp4) · [editor.png](output/animation/editor.png) · [metal.png](output/animation/metal.png) · [web.png](output/animation/web.png) · [summary.tsv](output/animation/summary.tsv) · [timings.tsv](output/animation/timings.tsv) · [memory.tsv](output/animation/memory.tsv) · [loading.tsv](output/animation/loading.tsv) · [checks.txt](output/animation/checks.txt) · [README.md](assets/animation/README.md) · [flight.ts](game/flight.ts) · [engine.ts](ts/engine.ts) · [skin.rs](src/skin.rs) · [tests.rs](src/skin/tests.rs) · [poses.rs](src/renderer/poses.rs) · [skin.wgsl](src/shaders/skin.wgsl) · [animation.rs](src/renderer/shadow_test/animation.rs) · [check-flight.mjs](scripts/check-flight.mjs) · [check-flight-loading.mjs](scripts/check-flight-loading.mjs)
 - [x] **N02 Klip geçişleri ve oyun kontrolü** · B ve model.play onaylandı. Süreli geçiş, kesintide poz ve hız takibi, bağımsız iki turna, gölge ve yansıma sınandı. Metal ve WebGPU’da 0 ve 100 km’de 216 görüntü karşılaştırıldı. M3 Pro 1080p takip kamerasında 33,3–33,4 FPS. Ön koşullar N01. [ANIMATION.md](roadmap/ANIMATION.md) · [README.md](output/transitions/README.md) · [flight.mp4](output/transitions/flight.mp4) · [compare.mp4](output/transitions/compare.mp4) · [summary.tsv](output/transitions/summary.tsv) · [timings.tsv](output/transitions/timings.tsv) · [checks.txt](output/transitions/checks.txt) · [flight.ts](game/flight.ts) · [engine.ts](ts/engine.ts) · [playback.rs](src/skin/playback.rs) · [transition_tests.rs](src/skin/transition_tests.rs) · [animation.rs](src/renderer/shadow_test/animation.rs) · [check-transitions.mjs](scripts/check-transitions.mjs) · [transition-video.mjs](scripts/transition-video.mjs)
-- [ ] **N03 Animasyon C · Durum makinesi** · Öneri · Kullanıcı C’yi sonraya bıraktı. Koşullarla çalışan hareket durumlarını ve kesinti önceliğini ele al. Basit play çağrısını ve N02’nin geçiş kalitesini koru. Yöntemi ve TS API’sini önce onaylat. Ön koşullar N02. [ANIMATION.md](roadmap/ANIMATION.md)
+- [ ] **N03 Animasyon C · Durum makinesi** · Onay bekliyor · U05 gezintisi öncesinde geleceğe bırakılan C seçeneğini yeniden görüş. Öneri N03-B, karakter başına tanımlı durumlar ve öncelikli geçişler. Basit play çağrısı ve N02 geçişleri korunmalı. Yöntem ve TS oyun API’si onaylanmadan uygulama. Ön koşullar N02. [ANIMATION.md](roadmap/ANIMATION.md)
 
 ### Ses · 2/2
 
@@ -220,14 +219,14 @@ MVP sonrası oklar görüşme sırasını gösterir. Teknik bağımlılıklar il
 
 ## V2 araştırma ve geliştirme
 
-### İlk kare ve hareket kalitesi · 2/9
+### İlk kare ve hareket kalitesi · 3/9
 
 - [x] **UE01 Unreal karşılaştırması ve Luma eksikleri** · UE 5.9 için dört alanda kullanıcı işleri, Epic kaynakları, Luma kanıtları ve açık kabul deneyleri arama ve süzme ile incelenebiliyor. UE6 hedefleri, belge dizini ve ilk 30 iş ayrı tutuldu. İnceleme tek bir teslimattır. Ön koşullar U01, H11. [README.md](roadmap/unreal/README.md) · [catalog.md](roadmap/unreal/catalog.md) · [index.html](roadmap/index.html) · [graphics.mjs](roadmap/unreal/graphics.mjs) · [world.mjs](roadmap/unreal/world.mjs) · [game.mjs](roadmap/unreal/game.mjs) · [production.mjs](roadmap/unreal/production.mjs) · [epic.txt](roadmap/unreal/epic.txt) · [view.js](roadmap/unreal/view.js) · [unreal.mjs](scripts/unreal.mjs) · [unreal-index.mjs](scripts/unreal-index.mjs)
 - [ ] **Q01 İlk görünen kareden oturmuş görüntüye** · Öneri · Küp, fener, otomobil, göl ve iç mekânda ilk görünen kareyi ve 2, 8, 32, 120. kareleri Mac ve web’de al. Aynı sabit pozda pozlama, yansıma ve kenar hatalarını ayır. Boş ve eksik kareleri say. Ön koşullar P03, U01.
 - [ ] **Q02 Hareket ve ses kabulü** · Öneri · Yavaş dönüş, hızlı kaydırma, ani kesme ve duruş içeren kayıtta iz, titreme ve ayrıntı kaybını birlikte ölç. Kanat olaylarıyla ses farkını kaydet. Dosya ve canlı çıktı sonuçlarını ayır. Ön koşullar Q01, S02.
 - [x] **Q03 Dış modelleri açma ve anlaşılır hata tanıları** · B uygulandı. Sketchfab kökenli içerikler dahil 12 özgün model ve 24 dosya doğrulandı. Metal ve WebGPU’da 10 model çizildi. İlk görüntüde 6 sorunsuz gözlem, 4 tanılı eksik ve 2 uyarısız görsel risk var. Dört olumsuz kontrol ve aynı bitkinin iki adı ayrıca sınandı. Otomatik dönüştürme kapalı. Ön koşullar M03, M04. [MODEL-CHECK.md](roadmap/MODEL-CHECK.md) · [README.md](output/models/README.md) · [index.html](output/models/index.html) · [results.json](output/models/results.json) · [sources.md](output/models/sources.md) · [wind.md](output/models/wind.md) · [model_check.rs](src/model_check.rs) · [document.rs](src/assets/document.rs) · [model_check.rs](examples/model_check.rs) · [corpus.mjs](scripts/models/corpus.mjs) · [run.mjs](scripts/models/run.mjs) · [report.mjs](scripts/models/report.mjs)
 - [ ] **Q07 Model dönüştürme C · Özgün dosyayı koruyan ayrı sürüm** · Öneri · Q03’ün kaynak özetlerini, lisansı ve tanılarını doğrula. Desteklenmeyen içerik için yalnız izinli bir kopya üret. Kalite, boyut, süre ve geri dönüşü iki hedefte ölç. Yeni kütüphane ve dönüşüm yöntemi için onay al. Ön koşullar Q03. [MODEL-CHECK.md](roadmap/MODEL-CHECK.md)
-- [ ] **M06 Renkli ışığın ince malzemeden geçişi** · Onay bekliyor · Q03’teki mandalina ve saksı bitkisi için seçenekleri görüş. Öneri B, glTF değerleri ve dokularıyla ortak malzeme desteği. Karardan sonra enerji, renk, gölge, yapraklar ve camı iki hedefte karşılaştır. U05 için N03 onayı ayrıca gerekir. Ön koşullar Q03, M04. [MODEL-CHECK.md](roadmap/MODEL-CHECK.md) · [TECH-WATCH.md](roadmap/TECH-WATCH.md) · [README.md](output/models/README.md)
+- [x] **M06 Renkli ışığın ince malzemeden geçişi** · C ile glTF miktarı, rengi ve dokuları mandalina ve yaprakta iki hedefte çalıştı. Sıfır, gölge ve kalınlık karşılaştırıldı. 36 sayısal durumda saçılma araştırıldı. İki akı yaklaşımı dokuz durumda fazla ışık geçirdi ve ayrı deneyde kaldı. Ön koşullar Q03, M04. [MODEL-CHECK.md](roadmap/MODEL-CHECK.md) · [TECH-WATCH.md](roadmap/TECH-WATCH.md) · [README.md](output/scattering/README.md) · [index.html](output/scattering/index.html) · [measurements.json](output/scattering/measurements.json) · [shadow.json](output/scattering/shadow.json) · [reference.tsv](output/scattering/reference.tsv) · [two-flux.tsv](output/scattering/two-flux.tsv) · [frames.tsv](output/scattering/frames.tsv) · [timing.json](output/scattering/timing.json) · [platform.tsv](output/scattering/platform.tsv) · [glass.txt](output/scattering/glass.txt) · [leaf.txt](output/scattering/leaf.txt) · [run.mjs](scripts/scattering/run.mjs) · [report.mjs](scripts/scattering/report.mjs) · [shadow.mjs](scripts/scattering/shadow.mjs) · [timing.mjs](scripts/scattering/timing.mjs) · [reference.mjs](scripts/scattering/reference.mjs) · [two-flux.mjs](scripts/scattering/two-flux.mjs) · [diffuse.rs](src/mesh/diffuse.rs) · [material.rs](src/model_check/material.rs) · [geometry.wgsl](src/shaders/geometry.wgsl) · [lighting.wgsl](src/shaders/lighting.wgsl)
 - [ ] **Q04 İç mekân ışığı ve yansıma sınırları** · Öneri · İnce bölme, odadan dışarı geçiş ve iki hareketli parlak nesnede ışık sızıntısı, yansıma konum hatası ve toparlanma süresini ölç. GI ve gölge tekniği değişecekse seçenekleri sun. Ön koşullar L03, L06, Q02.
 - [ ] **Q06 İlk görünür karede kayıp nesne ve eski yüzey denetimi** · Öneri · Ani dönüş, duvar açılması, aynı karede iki değişiklik ve vadi sayfası geldiğinde ana kamera, güneş ve altı yansıma yüzünü elemeyi kapatan güncel referansla karşılaştır. Kapı eşiğini iki yönde çok yakın kamera konumlarıyla, değişen ıslak kıyıyı sabit kamerayla da sına. H12 otomobil turundaki duvar geçişinde gerçek örtülmeyi kayıp nesne hatasından ayır. Geciken ilk kareyi ve gereksiz çizimi ayrı say. Ön koşullar UE01, H11.
 - [ ] **Q05 Eş koşullarda görsel tercih** · Öneri · D03 gelince ayarsız deneyle aynı içerik ve ışık deneyini ayır. Sabit kare ile hareketi kör ve rastgele sırada değerlendir. Görsel ödünleri, katılımcı sayısını, beraberlikleri ve kare sürelerini yayımla. Ön koşullar D03, Q02, Q03.

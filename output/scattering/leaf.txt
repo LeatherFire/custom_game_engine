@@ -1,0 +1,5 @@
+Luma | Metal | Apple M3 Pro | 512×288
+Luma · assets/nature/fern.glb
+[WIND_NAME_DEPENDENT]  Çift yüzlü, maskeli yüzeyler var. Rüzgâr ve bitki ayrıntısı dosya adına bağlı olabilir. Bir bitkiyi yeniden adlandırırken iki sürümün hareketini karşılaştırın. Maskeli bir yüzey tek başına bitki kanıtı değildir.
+Fern · green lift P95 minus median 103 /255 · bright cool pixels 828
+Opaque green /255 · back 114.55 · blocked 107.95 · front 148.51

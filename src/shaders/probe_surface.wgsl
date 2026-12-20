@@ -39,6 +39,23 @@ fn surface_input(v:Projection, partial:bool) -> SurfaceSample {
         emission*=textureSampleGrad(emissive_tex,textures,v.uv,dx,dy).rgb;
     }
     let n=normalize(v.normal);
+    if mat.emissive.w<0. {
+        var thickness=1.;
+        if mat.absorption.w>0. {thickness=textureSampleGrad(ao_tex,textures,v.uv,dx,dy).b;}
+        let layer=diffuse_layer(v.uv,dx,dy,v.instance,n,thickness,
+                                base.rgb*objects[v.instance].tint.rgb,metal);
+        // The probe grid stores one dominant lobe. Evaluate the sun-facing
+        // side on each refresh and never treat a transmission tint as light.
+        let flipped=dot(n,frame.sunlight.xyz)<0.;
+        let reflected=layer.front*(1.-layer.fraction);
+        let weights=vec3f(.21,.72,.07);
+        let sheet=mat.pbr.w>0. && layer.path==0.;
+        let back=select(flipped,dot(layer.back-reflected,weights)>0.,sheet);
+        let diffuse=select(reflected,layer.back,back);
+        let p=select(v.world,v.world-n*layer.path,flipped);
+        return SurfaceSample(p,cell_index(vec3u(cell)),select(n,-n,flipped),select(0u,2u,back),
+                             diffuse*(1.-metal),vec3f(0.));
+    }
     let thin=mat.pbr.w>.5 && mat.pbr.z>=0.;
     let diffuse=base.rgb*objects[v.instance].tint.rgb*(1.-metal);
     return SurfaceSample(v.world,cell_index(vec3u(cell)),n,u32(thin),diffuse,emission);

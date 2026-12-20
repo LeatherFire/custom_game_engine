@@ -40,6 +40,8 @@ naga = { version = "26", features = ["wgsl-in"] }
 
 [features]
 diagnostics = []
+# Lab only. glTF extinction alone does not specify a scattering albedo.
+scattering-check = []
 physics-check = []
 audio-check = []
 live-check = []

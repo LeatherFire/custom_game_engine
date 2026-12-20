@@ -5,6 +5,7 @@
 @group(0) @binding(4) var albedo: texture_2d<f32>;
 @group(0) @binding(5) var ambient: texture_2d<f32>; // attenuated indirect RGB, reflection share
 @group(0) @binding(6) var linear: sampler;
+@group(0) @binding(7) var layers: texture_2d<f32>;
 
 fn world(uv: vec2f, z: f32) -> vec3f {
     let h = view.inv_vp * vec4f(uv * vec2f(2, -2) + vec2f(-1, 1), z, 1);
@@ -136,7 +137,14 @@ fn indirect(pixel: Pixel) -> @location(0) vec4f {
     let reflectance = textureLoad(albedo, px, 0);
     let metal = reflectance.a;
     let noise = fract(dot(pixel.coord.xy, vec2f(0.7548777, 0.5698403)) + view.options.x * 0.618034);
-    let env = textureLoad(ambient, px, 0);
+    var env = textureLoad(ambient, px, 0);
+    var front = 1.;
+    // The bounce arrives on the visible side only. Keep the full base
+    // colour for metallic reflections, including mixed dielectric texels.
+    if env.a < 0. {
+        env.a = -env.a - 1.;
+        front -= textureLoad(layers, px, 0).x;
+    }
     var bounce = vec4f(0.);
     let receives_bounce = metal < 1.0 && any(reflectance.rgb > vec3f(0.));
     // Even without ambient light, a potential SSR hit uses visibility
@@ -146,7 +154,7 @@ fn indirect(pixel: Pixel) -> @location(0) vec4f {
         bounce = gather(p, n, px, linear_z, noise, receives_bounce);
     }
     let visibility = exp2(-5.0 * bounce.a);
-    let diffuse = reflectance.rgb * (1.0 - metal);
+    let diffuse = reflectance.rgb * (1.0 - metal) * front;
     // Leave sunlight, emission, clearcoat and air intact. A polished
     // reflection covers a much narrower solid angle than diffuse AO.
     let reflection_visibility = mix(1.0, visibility, smoothstep(0.04, 0.65, mat.w));

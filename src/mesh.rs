@@ -9,6 +9,8 @@ use std::sync::Arc;
 
 use crate::skin::{Rig, Skin};
 
+pub(crate) mod diffuse;
+
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Pod, Zeroable)]
 pub struct Vertex {
@@ -43,20 +45,23 @@ pub struct RiverMesh {
     pub run: f32,
 }
 
-/// Color and emissive images are sRGB. All other maps and factors are linear.
+/// Base, emissive and diffuse transmission RGB are sRGB. Factors, alpha and data maps are linear.
 pub struct Material {
     pub color: [f32; 4],
     pub metallic: f32,
     pub roughness: f32,
     pub emissive: [f32; 3],
     pub coat: [f32; 2],
-    coat_uv: Option<u32>,
+    extension_uv: Option<u32>,
     pub double_sided: bool,
     pub base_map: Option<RgbaImage>,
     pub mr_map: Option<RgbaImage>,
     pub normal_map: Option<RgbaImage>,
     pub normal_scale: f32,
     pub transmission: f32,
+    pub diffuse_transmission: f32,
+    pub diffuse_transmission_color: [f32; 3],
+    pub diffuse_transmission_map: Option<RgbaImage>,
     pub ior: f32,
     pub thickness: f32,
     pub absorption: [f32; 3],
@@ -76,13 +81,16 @@ impl Default for Material {
             roughness: 1.,
             emissive: [0.; 3],
             coat: [0.; 2],
-            coat_uv: None,
+            extension_uv: None,
             double_sided: false,
             base_map: None,
             mr_map: None,
             normal_map: None,
             normal_scale: 0.,
             transmission: 0.,
+            diffuse_transmission: 0.,
+            diffuse_transmission_color: [1.; 3],
+            diffuse_transmission_map: None,
             ior: 1.5,
             thickness: 0.,
             absorption: [0.; 3],
@@ -488,38 +496,40 @@ fn material(
         factor("clearcoatFactor"),
         factor("clearcoatRoughnessFactor"),
     ];
-    let mut coat_uv = None;
-    if coat[0] > 0. {
-        // gltf-rs exposes clearcoat through its untyped extension map. Check
-        // texture indices before dereferencing and enforce the common UV set.
-        let mut info = |name: &str| -> Result<Option<gltf::Texture<'_>>, String> {
-            let Some(value) = clearcoat.and_then(|ext| ext.get(name)) else {
-                return Ok(None);
-            };
-            let index = value
-                .get("index")
-                .and_then(|v| v.as_u64())
-                .and_then(|i| usize::try_from(i).ok())
-                .ok_or_else(|| format!("Invalid {name} index"))?;
-            let set = match value.get("texCoord") {
-                None => 0,
-                Some(uv) => uv
-                    .as_u64()
-                    .and_then(|i| u32::try_from(i).ok())
-                    .ok_or_else(|| format!("Invalid {name} texCoord"))?,
-            };
-            if coat_uv.is_some_and(|other| other != set) {
-                return Err("Multiple UV sets on one glTF material are unsupported".into());
-            }
-            coat_uv = Some(set);
-            document
-                .textures()
-                .nth(index)
-                .map(Some)
-                .ok_or_else(|| format!("Missing {name} texture {index}"))
+    // gltf-rs exposes these extensions through an untyped JSON map.
+    // Validate both their texture indices and the single shared UV set.
+    let mut extension_uv = None;
+    let mut info = |ext: Option<&gltf::json::Value>,
+                    name: &str|
+     -> Result<Option<gltf::Texture<'_>>, String> {
+        let Some(value) = ext.and_then(|ext| ext.get(name)) else {
+            return Ok(None);
         };
-        let strength = info("clearcoatTexture")?;
-        let roughness = info("clearcoatRoughnessTexture")?;
+        let index = value
+            .get("index")
+            .and_then(|v| v.as_u64())
+            .and_then(|i| usize::try_from(i).ok())
+            .ok_or_else(|| format!("Invalid {name} index"))?;
+        let set = match value.get("texCoord") {
+            None => 0,
+            Some(uv) => uv
+                .as_u64()
+                .and_then(|i| u32::try_from(i).ok())
+                .ok_or_else(|| format!("Invalid {name} texCoord"))?,
+        };
+        if extension_uv.is_some_and(|other| other != set) {
+            return Err("Multiple UV sets on one glTF material are unsupported".into());
+        }
+        extension_uv = Some(set);
+        document
+            .textures()
+            .nth(index)
+            .map(Some)
+            .ok_or_else(|| format!("Missing {name} texture {index}"))
+    };
+    if coat[0] > 0. {
+        let strength = info(clearcoat, "clearcoatTexture")?;
+        let roughness = info(clearcoat, "clearcoatRoughnessTexture")?;
         let shared = strength
             .as_ref()
             .zip(roughness.as_ref())
@@ -533,20 +543,45 @@ fn material(
             1,
         )?;
     }
+    let ext = mat.extension_value(diffuse::NAME);
+    let emissive = mat
+        .emissive_factor()
+        .map(|v| v * mat.emissive_strength().unwrap_or(1.));
+    let (mut diffuse_transmission, diffuse_transmission_color) = ext
+        .map(diffuse::factors)
+        .transpose()
+        .map_err(|field| format!("Invalid {}{field}", diffuse::NAME))?
+        .unwrap_or((0., [1.; 3]));
+    // These layers share storage with diffuse transmission. Q03 reports
+    // the fallback for optional use and rejects required extensions.
+    if coat[0] > 0. || emissive.iter().any(|&c| c > 0.) {
+        diffuse_transmission = 0.;
+    }
+    let diffuse_transmission_map = if diffuse_transmission > 0. {
+        let color = info(ext, "diffuseTransmissionColorTexture")?;
+        let amount = info(ext, "diffuseTransmissionTexture")?;
+        match (color, amount) {
+            (Some(rgb), Some(a)) if rgb.source().index() == a.source().index() => Some(map(rgb)?),
+            (rgb, a) => diffuse::pack(rgb.map(map).transpose()?, a.map(map).transpose()?)?,
+        }
+    } else {
+        None
+    };
     Ok(Material {
         color: pbr.base_color_factor(),
         metallic: pbr.metallic_factor(),
         roughness: pbr.roughness_factor(),
-        emissive: mat
-            .emissive_factor()
-            .map(|v| v * mat.emissive_strength().unwrap_or(1.)),
+        emissive,
         coat,
-        coat_uv,
+        extension_uv,
         double_sided: mat.double_sided(),
         base_map,
         mr_map,
         normal_map,
         normal_scale: mat.normal_texture().map_or(0., |t| t.scale()),
+        diffuse_transmission,
+        diffuse_transmission_color,
+        diffuse_transmission_map,
         transmission: transmission.map_or(0., |t| t.transmission_factor().clamp(0., 1.)),
         ior: mat.ior().unwrap_or(1.5),
         thickness: volume.map_or(0., |v| v.thickness_factor().max(0.)),
@@ -554,6 +589,7 @@ fn material(
         mapped_optics,
         emissive_map: mat
             .emissive_texture()
+            .filter(|_| diffuse_transmission == 0.)
             .map(|t| map(t.texture()))
             .transpose()?,
         ao_map,
@@ -851,7 +887,7 @@ pub fn load_document(
                     }
                 }
             }
-            let set = material_uv_set(batch.material.coat_uv, prim.material())?;
+            let set = material_uv_set(&batch.material, prim.material())?;
             let start = batch.indices.len();
             append(batch, prim, &buffers, world, set)?;
             if let Some(stride) = terrain {
@@ -941,14 +977,16 @@ fn validate_triangle_accessors(prim: &gltf::Primitive<'_>, tag: &str) -> Result<
     Ok(())
 }
 
-fn material_uv_set(coat_uv: Option<u32>, mat: gltf::Material<'_>) -> Result<Option<u32>, String> {
+fn material_uv_set(material: &Material, mat: gltf::Material<'_>) -> Result<Option<u32>, String> {
     let pbr = mat.pbr_metallic_roughness();
     let mut sets = [
-        coat_uv,
+        material.extension_uv,
         pbr.base_color_texture().map(|t| t.tex_coord()),
         pbr.metallic_roughness_texture().map(|t| t.tex_coord()),
         mat.normal_texture().map(|t| t.tex_coord()),
-        mat.emissive_texture().map(|t| t.tex_coord()),
+        mat.emissive_texture()
+            .filter(|_| material.emissive_map.is_some())
+            .map(|t| t.tex_coord()),
         mat.occlusion_texture().map(|t| t.tex_coord()),
         mat.transmission()
             .and_then(|t| t.transmission_texture())
@@ -1388,7 +1426,7 @@ mod tests {
     fn optical_scene(material: &str) -> Result<Vec<Mesh>, String> {
         let doc = r#"{
             "asset":{"version":"2.0"},
-            "extensionsUsed":["KHR_materials_transmission","KHR_materials_volume","KHR_materials_ior"],
+            "extensionsUsed":["KHR_materials_transmission","KHR_materials_volume","KHR_materials_ior","KHR_materials_diffuse_transmission"],
             "scenes":[{"nodes":[0,1]}],
             "nodes":[{"mesh":0},{"mesh":0,"scale":[-2,2,2]}],
             "meshes":[{"primitives":[{"attributes":{"POSITION":0,"TEXCOORD_0":1},"material":0}]}],
@@ -1408,9 +1446,9 @@ mod tests {
                     let tri = [0f32, 0., 0., 1., 0., 0., 0., 1., 0., 0., 0., 1., 0., 0., 1.];
                     return Some(tri.into_iter().flat_map(f32::to_le_bytes).collect());
                 }
-                "tr.png" => {
-                    RgbaImage::from_fn(2, 1, |x, _| image::Rgba([10 + x as u8, 80, 0, 255]))
-                }
+                "tr.png" => RgbaImage::from_fn(2, 1, |x, _| {
+                    image::Rgba([10 + x as u8, 80, 0, 40 + x as u8])
+                }),
                 "th.png" => {
                     RgbaImage::from_fn(1, 2, |_, y| image::Rgba([90, 20 + y as u8, 0, 255]))
                 }
@@ -1421,6 +1459,95 @@ mod tests {
             img.write_to(&mut png, image::ImageFormat::Png).unwrap();
             Some(png.into_inner())
         })
+    }
+
+    #[test]
+    fn diffuse_transmission_keeps_coverage_and_volume_channels_independent() {
+        let doc = r#"{
+            "alphaMode":"MASK","alphaCutoff":0.4,
+            "pbrMetallicRoughness":{"baseColorFactor":[1,1,1,0.8]},
+            "extensions":{
+                "KHR_materials_diffuse_transmission":{
+                    "diffuseTransmissionFactor":0.6,"diffuseTransmissionColorFactor":[0.8,0.3,0.2],
+                    "diffuseTransmissionTexture":{"index":0},"diffuseTransmissionColorTexture":{"index":0}},
+                "KHR_materials_transmission":{"transmissionFactor":0.2,"transmissionTexture":{"index":0}},
+                "KHR_materials_volume":{"thicknessFactor":0.5,"thicknessTexture":{"index":1},
+                    "attenuationColor":[0.25,0.5,1],"attenuationDistance":2}
+            }
+        }"#;
+        let mut meshes = optical_scene(doc).unwrap();
+        assert_eq!(meshes.len(), 2);
+        meshes.sort_by(|a, b| a.material.thickness.total_cmp(&b.material.thickness));
+        assert_eq!(meshes[0].material.thickness, 0.5);
+        assert_eq!(meshes[1].material.thickness, 1.);
+        for mesh in &meshes {
+            let mat = &mesh.material;
+            assert_eq!((mat.alpha_cutoff, mat.color[3]), (0.4, 0.8));
+            assert_eq!((mat.transmission, mat.diffuse_transmission), (0.2, 0.6));
+            assert_eq!(mat.diffuse_transmission_color, [0.8, 0.3, 0.2]);
+            assert_eq!(
+                mat.diffuse_transmission_map.as_ref().unwrap()[(1, 0)].0,
+                [11, 80, 0, 41]
+            );
+            assert_eq!(mat.ao_map.as_ref().unwrap()[(1, 1)].0, [255, 11, 21, 255]);
+            assert!(((-2. * mat.absorption[0]).exp() - 0.25).abs() < 1e-6);
+        }
+        let mixed = doc.replace(
+            r#""diffuseTransmissionTexture":{"index":0}"#,
+            r#""diffuseTransmissionTexture":{"index":0,"texCoord":1}"#,
+        );
+        assert!(optical_scene(&mixed).is_err_and(|e| e.contains("Multiple UV sets")));
+        let bad = doc.replace(
+            r#""diffuseTransmissionTexture":{"index":0}"#,
+            r#""diffuseTransmissionTexture":{"index":55}"#,
+        );
+        assert!(optical_scene(&bad).is_err_and(|e| e.contains("diffuseTransmissionTexture")));
+    }
+
+    #[test]
+    fn diffuse_transmission_defaults_and_layer_fallbacks() {
+        let doc = r#"{"extensions":{"KHR_materials_diffuse_transmission":{
+            "diffuseTransmissionFactor":1,"diffuseTransmissionColorTexture":{"index":0}
+        }}}"#;
+        let meshes = optical_scene(doc).unwrap();
+        let mat = &meshes[0].material;
+        assert_eq!(mat.diffuse_transmission, 1.);
+        assert_eq!(mat.diffuse_transmission_color, [1.; 3]);
+        assert_eq!(
+            mat.diffuse_transmission_map.as_ref().unwrap()[(1, 0)].0,
+            [11, 80, 0, 255]
+        );
+        let amount = doc.replace(
+            "diffuseTransmissionColorTexture",
+            "diffuseTransmissionTexture",
+        );
+        let meshes = optical_scene(&amount).unwrap();
+        assert_eq!(
+            meshes[0]
+                .material
+                .diffuse_transmission_map
+                .as_ref()
+                .unwrap()[(1, 0)]
+                .0,
+            [255, 255, 255, 41]
+        );
+        let disabled = doc.replace(r#""diffuseTransmissionFactor":1,"#, "");
+        let coated = doc.replace(
+            r#""extensions":{"#,
+            r#""extensions":{"KHR_materials_clearcoat":{"clearcoatFactor":0.5},"#,
+        );
+        let emitting = doc.replace(
+            r#""extensions":"#,
+            r#""emissiveFactor":[0,0.6,0],"emissiveTexture":{"index":1},"extensions":"#,
+        );
+        for src in [&disabled, &coated, &emitting] {
+            let meshes = optical_scene(src).unwrap();
+            let mat = &meshes[0].material;
+            assert_eq!(mat.diffuse_transmission, 0.);
+            assert!(mat.diffuse_transmission_map.is_none());
+            assert_eq!(mat.emissive_map.is_some(), src == &emitting);
+            assert_eq!(mat.coat[0] > 0., src == &coated);
+        }
     }
 
     #[test]

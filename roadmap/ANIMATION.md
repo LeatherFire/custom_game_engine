@@ -57,3 +57,15 @@ Varsayılan süre 0,35 saniye. Turna Göleti’nde otomatik geçişe geniş kana
 - Kabul örneği olarak aynı modeli kullanan iki karakterden yalnız birini hızlandır. Geçişin ortasında komutu değiştir. Klip ve durum sırası, tekrar üretilebilirlik, ayak kayması, gölge ve yansıma ile CPU/GPU maliyetini iki platformda sınayalım. N02 kayıtlarını karşılaştırma için sakla.
 
 Klip olayları, ayak sabitleme ve kök hareketi ayrıca tartışılacak. C henüz uygulanmadı.
+
+### U05 öncesinde N03 için yöntem seçimi
+
+N02’de geleceğe bırakılan C, durum makinesinin kapsamıdır. Aşağıdaki seçenekler N03’ün nasıl uygulanacağı içindir. **Karar bekliyor.** Oyun API’si de koddan önce onaylanmalı.
+
+| Yöntem | Oyunun yapacağı iş | Sınır |
+|---|---|---|
+| N03-A · Oyun kodu | Hızı ve eylemi okuyup hangi klibe geçeceğini oyunun kendi kodu belirler. Mevcut `play` yeterlidir. | Durum önceliği, kesinti ve tekrarlar her oyunda ayrıca çözülür. |
+| **N03-B · Karakter başına durumlar** | Oyun klipleri, geçiş koşullarını ve önceliği bir kez tanımlar. Hareket ve eylem değiştikçe ilgili değerleri yollar. | Koşulların kapsamı ve elle denetimin nasıl devralınacağı açıkça tanımlanmalı. |
+| N03-C · Katmanlı durumlar | Yürüme ve üst gövde eylemleri gibi eşzamanlı hareketler ayrı tanımlanır. | Karışım ve kemik maskeleri ek kapsam gerektirir. |
+
+**Öneri N03-B.** İlk örnekte hız sıfırdan yükselince duruştan yürüyüşe geçilsin. Bir etkileşim isteği yürüyüşü kesebilsin. Hareket tamamlandığında güncel hıza göre uygun klibe dönülsün. Aynı varlığı kullanan ikinci karakter sabit kalsın. Geçiş koşullarını insan ve ajan aynı kayıttan okuyabilsin. N02’nin basit klip kontrolü tek başına çalışmaya devam etsin. Bu öneri yürütme veya API onayı değildir.

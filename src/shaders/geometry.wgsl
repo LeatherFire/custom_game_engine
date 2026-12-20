@@ -176,6 +176,40 @@ fn filtered_roughness(r:f32,variance:f32) -> f32 {
     let a=r*r;
     return min(1.,sqrt(sqrt(a*a+min(variance,.008))));
 }
+// Negative mat.emissive.w selects KHR_materials_diffuse_transmission.
+// RGB and alpha have already been combined without mixing their transfers.
+struct DiffuseLayer {
+    front:vec3f,
+    back:vec3f,
+    path:f32,
+    fraction:f32,
+};
+fn diffuse_layer(uv:vec2f,dx:vec2f,dy:vec2f,instance:u32,n:vec3f,
+                 thickness:f32,base:vec3f,metal:f32) -> DiffuseLayer {
+    let image=textureSampleGrad(emissive_tex,textures,uv,dx,dy);
+    let amount=saturate(-mat.emissive.w*image.a);
+    let color=mat.emissive.rgb*image.rgb*amount;
+    // glTF node scale is baked at import. Convert the remaining instance
+    // scale along the geometric normal, independent of normal mapping.
+    let m=objects[instance].model;
+    let scale=length(transpose(mat3x3f(m[0].xyz,m[1].xyz,m[2].xyz))*n);
+    let path=mat.optics.y*thickness*scale;
+    let tau=mat.absorption.rgb*path;
+    let a=mat.coat.y;
+    if a>0. && path>0. && metal==0. && mat.optics.x==0. {
+        // Lab feature only. Two counter-propagating fluxes in a homogeneous
+        // dielectric slab. Use decaying exponentials even at large depth.
+        let q=sqrt(1.-a);
+        let e=exp(-q*tau);
+        let delta=1.-e*e;
+        let denom=q*(1.+e*e)+(1.-.5*a)*delta;
+        let transmitted=2.*q*e/denom;
+        let bounce=(.5*a)*delta/denom;
+        return DiffuseLayer(base*(1.-amount)+color*bounce,color*transmitted,path,0.);
+    }
+    return DiffuseLayer(base,color*exp(-tau),path,amount);
+}
+
 fn material(v:Raster,front:bool,base:vec4f,dx:vec2f,dy:vec2f,curvature:f32) -> GBuffer {
     let mr=textureSampleGrad(mr_tex,textures,v.uv,dx,dy);
     var emissive=mat.emissive.rgb;
@@ -255,7 +289,7 @@ fn material(v:Raster,front:bool,base:vec4f,dx:vec2f,dy:vec2f,curvature:f32) -> G
     g.coat=select(vec2f(0.),vec2f(coat.x,filtered_roughness(coat.y,variance)),coat.x>0.);
     // The high end of the coat roughness channel is unused if factor=0.
     // Reserve that combination for thin, alpha-tested foliage.
-    if mat.optics.x==0. && mat.pbr.z>=0. && mat.pbr.w>0. && mat.coat.x==0. && metal<.02 {
+    if mat.emissive.w>=0. && mat.optics.x==0. && mat.pbr.z>=0. && mat.pbr.w>0. && mat.coat.x==0. && metal<.02 {
         g.coat.y=1.;
         // Thin alpha-tested leaves have unresolved normal variation.
         g.normal.w=max(g.normal.w,.62);
@@ -263,6 +297,14 @@ fn material(v:Raster,front:bool,base:vec4f,dx:vec2f,dy:vec2f,curvature:f32) -> G
     // Procedural stone always has unit material occlusion. The unused
     // [1,2] range of its half-float alpha carries the horizon weight.
     g.emissive=vec4f(emissive,ao+edge_haze);
+    if mat.emissive.w<0. {
+        let layer=diffuse_layer(v.uv,dx,dy,v.instance,n,aux.b,albedo,metal);
+        g.base=vec4f(layer.front,metal);
+        // Preserve a strictly negative tag for zero thickness in RGBA16F.
+        // Coat RG holds the diffuse split and occlusion for this variant.
+        g.emissive=vec4f(layer.back,-(.0009765625+min(layer.path,65504.)));
+        g.coat=vec2f(layer.fraction,ao);
+    }
     let previous_uv=v.prev.xy/max(v.prev.z,.001)*vec2f(.5,-.5)+.5;
     g.velocity=v.pos.xy*frame.viewport.xy-previous_uv;
     return g;

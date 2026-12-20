@@ -34,6 +34,7 @@ impl Tree {
             let mat = &m.material;
             mat.transmission != 0.
                 || mat.alpha_cutoff == -2.
+                || mat.diffuse_transmission > 0.
                 || mat.coat[0] != 0.
                 || mat.emissive != [0.; 3]
                 || mat.emissive_map.is_some()

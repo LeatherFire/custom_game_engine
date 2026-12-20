@@ -37,6 +37,7 @@ pub fn extent(meshes: &[Mesh]) -> Option<f32> {
 fn eligible(m: &Mesh) -> bool {
     m.material.alpha_cutoff == -1.
         && m.material.transmission == 0.
+        && m.material.diffuse_transmission == 0.
         && m.material.emissive == [0.; 3]
         && m.material.emissive_map.is_none()
         && m.vertices.len() >= 256
@@ -148,6 +149,9 @@ mod tests {
         m.material.transmission = 0.01;
         assert!(!eligible(m));
         m.material.transmission = 0.;
+        m.material.diffuse_transmission = 0.3;
+        assert!(!eligible(m));
+        m.material.diffuse_transmission = 0.;
         m.material.emissive = [1., 0., 0.];
         assert!(!eligible(m));
         m.material.emissive = [0.; 3];

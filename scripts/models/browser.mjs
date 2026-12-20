@@ -58,7 +58,7 @@ async function capture(page, {url,path,packet,out,wind}) {
   } finally {page.off('pageerror',onError)}
 }
 
-export async function web(rows, files, out) {
+export async function web(rows, files, out, buildDir='.tools/q03/web') {
   const server=createServer((req,res)=>{
     const path=decodeURIComponent(req.url.slice(1))
     res.setHeader('Cache-Control','no-store')
@@ -67,7 +67,7 @@ export async function web(rows, files, out) {
       res.end('<!doctype html><link rel="icon" href="data:,"><style>body{margin:0}canvas{display:block}</style><canvas width="768" height="512"></canvas>')
     } else if(path==='luma.js' || path==='luma_bg.wasm') {
       res.setHeader('Content-Type',path.endsWith('.js')?'text/javascript':'application/wasm')
-      res.end(readFileSync(resolve('.tools/q03/web',path)))
+      res.end(readFileSync(resolve(buildDir,path)))
     } else if(files.has(path)) {
       res.end(readFileSync(files.get(path)))
     } else res.writeHead(404).end()

@@ -72,7 +72,7 @@ struct History {
 }
 
 struct Inputs {
-    sources: [TextureView; 5],
+    sources: [TextureView; 6],
     indirect: [gpu::BindGroup; 2],
     temporal: [gpu::BindGroup; 2],
 }
@@ -315,6 +315,7 @@ impl Screen {
         timings: &mut Timings<'_>,
         hdr: &TextureView,
         albedo: &TextureView,
+        layers: &TextureView,
         normal: &TextureView,
         depth: &TextureView,
         velocity: &TextureView,
@@ -330,7 +331,7 @@ impl Screen {
         forward: impl FnOnce(&mut gpu::CommandEncoder, &mut Timings<'_>, &TextureView),
     ) {
         use BindingResource::{Sampler, TextureView as Tex};
-        let sources = [hdr, albedo, normal, depth, velocity];
+        let sources = [hdr, albedo, layers, normal, depth, velocity];
         let changed = self
             .inputs
             .as_ref()
@@ -348,6 +349,7 @@ impl Screen {
                         Tex(albedo),
                         Tex(&self.history[i].color),
                         Sampler(&self.sampler),
+                        Tex(layers),
                     ],
                 )
             });

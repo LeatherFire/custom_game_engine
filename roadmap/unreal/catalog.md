@@ -2,7 +2,7 @@
 
 [Kısa değerlendirme ve öncelikler](README.md) · [Arama ve filtreler](../index.html#sample) · [Yol haritası](../../ROADMAP.md)
 
-58 başlık · 432 iş · 188 Epic kaynağı · 1998 dizin adresi · Luma 7ae03d7 + UI03-B
+58 başlık · 432 iş · 188 Epic kaynağı · 1998 dizin adresi · Luma 3fba798 + M06-C
 
 | Alan | Başlık | Var | Kısmi | Eksik | Belirsiz | Toplam |
 |---|---:|---:|---:|---:|---:|---:|
@@ -138,13 +138,13 @@ Katmanlı malzemelerde saklama ve aydınlatma maliyeti büyür. Substrate bütç
 | Kod | İş | Luma | Sınır veya kabul deneyi | İncele |
 |---|---|---|---|---|
 | MAT01 | Kutuyu ve küreyi farklı metal ve pürüz değerleriyle oluştur | Var | Gözlemevi örneğinde pirinç taban ile parlak küre farklı yüzey değerleri kullanıyor. | [Luma](../../game/sky.ts) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/physically-based-materials-in-unreal-engine) |
-| MAT02 | Dokulu glTF modeli malzemeleriyle aç | Var | Q03-B’de avokado, koltuk ve taburenin dokuları iki hedefte göründü. Çoklu UV ve zorunlu Draco desteklenmiyor. Portakal ve bitki eksik ışık geçirgenliği uyarısıyla açıldı. | [Luma](../../output/models/index.html) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/physically-based-materials-in-unreal-engine) |
+| MAT02 | Dokulu glTF modeli malzemeleriyle aç | Var | Q03-B’de avokado, koltuk ve taburenin dokuları iki hedefte göründü. Çoklu UV ve zorunlu Draco desteklenmiyor. M06-C ile mandalina ve bitkinin özgün geçirgenlik dokuları kullanılıyor. | [Luma](../../output/models/index.html) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/physically-based-materials-in-unreal-engine) |
 | MAT03 | Kabartmayı normal haritasından aydınlat | Var | Normal Tangent Mirror Test’te geometri, normal ve aynalı U/V sütunları Metal ve WebGPU’da kabartmalı göründü. Kanıt ilk kareyle sınırlı. Hareketli dikiş denetimi açık. | [Luma](../../output/models/index.html) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/physically-based-materials-in-unreal-engine) |
 | MAT04 | Modelin köşe rengini doku rengiyle birleştir | Kısmi | COLOR_0 okunuyor. Tek modelde vertex rengi, alfa ve yüzey çarpanını karşılaştır. | [Luma](../../src/mesh.rs) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/physically-based-materials-in-unreal-engine) |
 | MAT05 | Seçilen parçanın özgün malzemesini bozmadan rengini değiştir | Var | İki otomobilde seçim ve rengi geri alma sınandı. | [Luma](../../output/picking/README.md) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/creating-and-using-material-instances-in-unreal-engine) |
 | MAT06 | Vernikli boyanın üst parlama katmanını göster | Kısmi | Clearcoat yolu var. Vernik ve alt boya için farklı normal dokularını karşılaştır. | [Luma](../../src/mesh.rs) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/shading-models-in-unreal-engine) |
 | MAT07 | Cam kalınlığına göre arka planı renklendir ve kır | Var | Renkli cam testinde tek çıkış ve opak arka plan kullanıldı. Q03-B’de kehribar içindeki sivrisinek zor seçiliyor. Kamera ve iç yüzey kırılması ayrı sınanmalı. | [Luma](../../output/glass-check.txt) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/shading-models-in-unreal-engine) |
-| MAT08 | İnce yarı saydam yüzeyde beyaz parlama ve renkli geçirgenliği ayır | Kısmi | Saydam yol var. Q03-B’de yaprak ve portakal için KHR_materials_diffuse_transmission uyarısı geldi. Renkli ışık geçişini karşılıklı aydınlatmayla sınamak M06 önerisi. | [Luma](../../output/models/README.md) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/shading-models-in-unreal-engine) |
+| MAT08 | İnce yarı saydam yüzeyde beyaz parlama ve renkli geçirgenliği ayır | Kısmi | M06-C ile ince levha, mandalina ve yaprak iki yönden aydınlatıldı. Parlak yansıma geçiş renginden bağımsız hesaplanıyor. Emisyon ve vernik ile birlikte kullanım, yanal saçılma ve ayrı parlama ölçümü açık. | [Luma](../../output/scattering/README.md) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/shading-models-in-unreal-engine) |
 | MAT09 | Ciltte ışığın yüzey altına yayılmasını üret | Eksik | Profil yarıçapı değişince kulak ve yüz gölgesindeki renk dağılımını ölç. | [Luma](../../src/shaders/geometry.wgsl) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/shading-models-in-unreal-engine) |
 | MAT10 | Saç telinde yöne bağlı iki parlama lobu üret | Eksik | Işığı döndürüp tel doğrultusuna göre parlamayı izle. | [Luma](../../src/shaders/lighting.wgsl) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/shading-models-in-unreal-engine) |
 | MAT11 | Kumaşta lif kaynaklı kenar parlaması oluştur | Eksik | Kadifeyi eğik açıda düz plastikle karşılaştır. | [Luma](../../src/shaders/lighting.wgsl) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/shading-models-in-unreal-engine) |

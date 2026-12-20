@@ -67,8 +67,9 @@ pub struct Geometry {
     pub leaf_mask: Option<BindGroup>,
     pub min_roughness: f32,
     pub glossy_coat: bool,
-    pub emits_light: bool,
+    pub live_material: bool,
     pub thin_foliage: bool,
+    pub diffuse_layer: bool,
     pub occluder: Option<Box<crate::renderer::occlusion::Occluder>>,
     pub impostor: Option<Box<crate::renderer::impostor::Tree>>,
     pub plant: Option<(crate::wind::Plant, f32)>,
@@ -111,8 +112,9 @@ impl Geometry {
             leaf_mask: self.leaf_mask.clone(),
             min_roughness: self.min_roughness,
             glossy_coat: self.glossy_coat,
-            emits_light: self.emits_light,
+            live_material: self.live_material,
             thin_foliage: self.thin_foliage,
+            diffuse_layer: self.diffuse_layer,
             occluder: None,
             impostor: None,
             plant: None,
@@ -577,16 +579,21 @@ fn upload(
         mesh.material.color[..3].fill(1.);
     }
     let m = mesh.material;
+    // The forward pass already uses all 16 WebGPU texture slots. The loader
+    // resolves conflicts with emission and clearcoat before reaching here.
+    let diffuse_layer = m.diffuse_transmission > 0.;
+    let emission = if diffuse_layer {
+        let [r, g, b] = m.diffuse_transmission_color;
+        [r, g, b, -m.diffuse_transmission]
+    } else {
+        let [r, g, b] = m.emissive;
+        [r, g, b, f32::from(m.emissive_map.is_some())]
+    };
     let material = buffer(
         BufferUsages::UNIFORM,
         bytemuck::cast_slice(&[
             m.color,
-            [
-                m.emissive[0],
-                m.emissive[1],
-                m.emissive[2],
-                f32::from(m.emissive_map.is_some()),
-            ],
+            emission,
             [
                 m.metallic,
                 m.roughness,
@@ -595,9 +602,20 @@ fn upload(
             ],
             [
                 m.coat[0],
-                m.coat[1],
+                if diffuse_layer {
+                    if cfg!(feature = "scattering-check") {
+                        0.8
+                    } else {
+                        0.
+                    }
+                } else {
+                    m.coat[1]
+                },
                 f32::from(m.packed_ao),
-                f32::from(m.ao_map.is_some() && (!m.packed_ao || m.coat[0] > 0.)),
+                f32::from(
+                    m.ao_map.is_some()
+                        && (!m.packed_ao || m.coat[0] > 0. || (diffuse_layer && m.mapped_optics)),
+                ),
             ],
             [m.transmission, m.thickness, m.ior, m.normal_scale],
             [
@@ -765,7 +783,16 @@ fn upload(
             R::TextureView(&map(m.base_map, true, m.alpha_cutoff != -1., white)?),
             R::TextureView(&map(m.mr_map, false, false, white)?),
             R::TextureView(&map(m.normal_map, false, false, [128, 128, 255, 255])?),
-            R::TextureView(&map(m.emissive_map, true, false, white)?),
+            R::TextureView(&map(
+                if diffuse_layer {
+                    m.diffuse_transmission_map
+                } else {
+                    m.emissive_map
+                },
+                true,
+                false,
+                white,
+            )?),
             R::TextureView(&ao),
         ],
     );
@@ -799,7 +826,7 @@ fn upload(
         leaf_mask,
         min_roughness,
         glossy_coat,
-        emits_light: m.emissive != [0.; 3],
+        live_material: m.emissive != [0.; 3] || diffuse_layer,
         plant,
         occluder,
         impostor: None,
@@ -809,6 +836,7 @@ fn upload(
         tree_bounds: matches!(plant, Some((crate::wind::Plant::Tree, _)))
             .then(|| Box::new(crate::wind::TreeBounds::new(&mesh.vertices, min.y, max.y))),
         thin_foliage,
+        diffuse_layer,
         min,
         max,
     })

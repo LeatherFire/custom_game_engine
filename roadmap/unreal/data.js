@@ -1,7 +1,7 @@
 // npm run roadmap
 globalThis.lumaUnreal = {
  "date": "2026-12-20",
- "revision": "7ae03d7 + UI03-B",
+ "revision": "3fba798 + M06-C",
  "version": "5.9",
  "states": {
   "var": "Var",
@@ -560,7 +560,7 @@ globalThis.lumaUnreal = {
        "02",
        "Dokulu glTF modeli malzemeleriyle aç",
        "var",
-       "Q03-B’de avokado, koltuk ve taburenin dokuları iki hedefte göründü. Çoklu UV ve zorunlu Draco desteklenmiyor. Portakal ve bitki eksik ışık geçirgenliği uyarısıyla açıldı.",
+       "Q03-B’de avokado, koltuk ve taburenin dokuları iki hedefte göründü. Çoklu UV ve zorunlu Draco desteklenmiyor. M06-C ile mandalina ve bitkinin özgün geçirgenlik dokuları kullanılıyor.",
        "output/models/index.html"
       ],
       [
@@ -605,8 +605,8 @@ globalThis.lumaUnreal = {
        "08",
        "İnce yarı saydam yüzeyde beyaz parlama ve renkli geçirgenliği ayır",
        "kismi",
-       "Saydam yol var. Q03-B’de yaprak ve portakal için KHR_materials_diffuse_transmission uyarısı geldi. Renkli ışık geçişini karşılıklı aydınlatmayla sınamak M06 önerisi.",
-       "output/models/README.md",
+       "M06-C ile ince levha, mandalina ve yaprak iki yönden aydınlatıldı. Parlak yansıma geçiş renginden bağımsız hesaplanıyor. Emisyon ve vernik ile birlikte kullanım, yanal saçılma ve ayrı parlama ölçümü açık.",
+       "output/scattering/README.md",
        "https://dev.epicgames.com/documentation/unreal-engine/shading-models-in-unreal-engine"
       ],
       [

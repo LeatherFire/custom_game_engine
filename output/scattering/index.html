@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="tr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,"><title>Luma · Işık geçirgenliği</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101417;color:#eef3f2;font:15px/1.5 system-ui,sans-serif;color-scheme:dark}
+main{width:min(1096px,94%);margin:clamp(18px,5vh,60px) auto}
+header,nav,.switch,dl{display:flex;justify-content:space-between;align-items:center;gap:10px}
+header{border-bottom:1px solid #364141;padding-bottom:14px}
+b{letter-spacing:.16em;font-size:13px;color:#8ae4cc}
+h1{font-size:clamp(25px,4vw,38px);letter-spacing:-.04em;margin:18px 0}
+section{display:grid;grid-template-columns:minmax(0,768px) 1fr;gap:26px}
+figure,dd{margin:0}
+#view{position:relative;aspect-ratio:3/2;overflow:hidden;border-radius:9px;background:#20292e;--split:50%}
+img,#split{position:absolute;inset:0;width:100%;height:100%;margin:0}
+#left{clip-path:inset(0 calc(100% - var(--split)) 0 0)}
+#split{opacity:0;cursor:ew-resize}
+#view:focus-within,select:focus-visible{outline:3px solid #8ae4cc;outline-offset:4px}
+i{position:absolute;top:0;bottom:0;left:var(--split);width:2px;background:white;box-shadow:0 0 4px #0007;transform:translateX(-50%)}
+i:after{content:'‹  ›';white-space:pre;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);background:#121b20df;border:2px solid white;border-radius:50%;width:40px;text-align:center;font:600 20px/40px system-ui}
+a{color:#8ae4cc;text-underline-offset:4px}
+nav{margin:12px 0;font-size:14px}
+span,p,footer,dt{color:#b4c2c6}
+aside{min-width:260px}
+label,select{display:block;width:100%}
+select{background:#1e272d;color:inherit;border:1px solid #435056;padding:10px;margin:5px 0 14px;border-radius:6px;font:inherit}
+.switch{justify-content:start;cursor:pointer}
+#test{margin:0;width:18px;height:18px;accent-color:#8ae4cc}
+dl{border-top:1px solid #364141;padding-top:14px;margin:16px 0 0}
+dt,small,footer{font-size:13px}
+dd{font-size:24px;font-variant-numeric:tabular-nums}
+footer{border-top:1px solid #364141;margin-top:20px;padding-top:12px}
+footer p{margin:6px 0}
+@media(max-width:870px){main{max-width:768px}section{grid-template-columns:1fr;gap:12px}aside{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}aside label{min-width:0}aside p,aside>div{grid-column:1/-1}nav span{font-size:12px;text-align:center}nav a{white-space:nowrap}}
+</style>
+<main>
+<header><b>LUMA &nbsp; / &nbsp; M06-C</b><a href="measurements.json">Ölçümler ↗</a></header>
+<h1>Işık geçirgenliği</h1>
+<section>
+<figure>
+<div id="view">
+<img id="right" alt=""><img id="left" alt=""><i aria-hidden="true"></i>
+<input id="split" type="range" min="0" max="100" value="50" aria-label="Sol görüntünün payı" aria-describedby="hint">
+</div>
+<nav><a id="leftLink"></a><span id="hint">Sürükleyin veya ← → tuşlarını kullanın</span><a id="rightLink"></a></nav>
+</figure>
+<aside>
+<label>Model<select id="model"><option value="plant">Saksı bitkisi</option><option value="orange">Mandalina</option><option value="thin">İnce levha</option><option value="wedge">Kalınlık rampası</option><option value="zero">Sıfır geçirgenlik</option><option value="plain">Düz levha</option></select></label>
+<label>Güneş<select id="light"><option value="back">Arkadan</option><option value="front">Önden</option></select></label>
+<label>Hedef<select id="target"><option value="metal">Metal</option><option value="web">WebGPU</option></select></label>
+<label class="switch"><input type="checkbox" id="test" autocomplete="off">Hacim deneyi</label>
+<div aria-live="polite"><dl><div><dt>Ortalama fark</dt><dd id="mae"></dd></div><div><dt>En yüksek fark</dt><dd id="peak"></dd></div></dl>
+<small>768 × 512 · Mutlak RGB farkı, 0–255</small></div>
+<p id="note"></p>
+</aside>
+</section>
+<footer>
+<a href="../models/sources.md">Model kaynakları ve lisanslar</a> · Görüntüler Luma ile özgün modeller değiştirilmeden üretildi. Levhalar bu deney için oluşturuldu.
+<p><strong>Diffuse Transmission Plant</strong> · Rico Cilliers (2021), Eric Chadwick / Darmstadt Graphics Group GmbH © 2024 · <a href="https://polyhaven.com/a/potted_plant_02">Poly Haven</a> · <a href="https://github.com/KhronosGroup/glTF-Sample-Assets/blob/6927e3f720516e33929f0361d564a2c075f4b3d2/Models/DiffuseTransmissionPlant/README.md">Hak kaydı</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></p><p><strong>Mandarin Orange</strong> · zamdreamer © 2015, Eric Chadwick / Wayfair © 2023 · <a href="https://sketchfab.com/3d-models/orange-774bc66d11c24855bf722e35249fddf7">Sketchfab</a> · <a href="https://github.com/KhronosGroup/glTF-Sample-Assets/blob/6927e3f720516e33929f0361d564a2c075f4b3d2/Models/MandarinOrange/README.md">Hak kaydı</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></p>
+</footer>
+</main>
+<script>(function gallery(frames) {
+  const el=id=>document.getElementById(id)
+  const model=el('model'), test=el('test'), split=el('split')
+  function slide() {
+    el('view').style.setProperty('--split',split.value+'%')
+    split.setAttribute('aria-valuetext','Sol görüntü yüzde '+split.value)
+  }
+  function display() {
+    const experiment=test.checked
+    const suffix='-'+model.value+'-'+el('light').value+'-'+el('target').value
+    const right=(experiment?'scatter':'after')+suffix
+    const left=(experiment?'after':'before')+suffix
+    const caption=model.selectedOptions[0].text+' · '+el('light').selectedOptions[0].text+' · '+el('target').selectedOptions[0].text
+    function show(which,key,title) {
+      const link=el(which+'Link'), image=el(which)
+      link.href=image.src='frames/'+key+'.png'
+      link.textContent=title+' ↗'
+      image.alt=caption+' · '+title
+    }
+    show('left',left,experiment?'Dağıtım':'Önce')
+    show('right',right,experiment?'Deney':'Sonra')
+    const [mae,peak]=frames[right]
+    el('mae').textContent=mae.toLocaleString('tr-TR',{maximumFractionDigits:4})
+    el('peak').textContent=peak
+    el('note').textContent=experiment
+      ? model.value==='thin'?'Kontrol levhasının kalınlığı sıfır. Deney açıkken de görünümü korunmalı.':'Kalınlık soldan sağa 2 cm’den 40 cm’ye çıkar. Deneyde saçılma oranı 0,8 kabul edildi. Bu değer glTF’den gelmiyor.'
+      : {plant:'Yapraklardaki renk ve ışık geçişini saksıyla karşılaştırın.',orange:'Mandalina kabuğundaki ışık geçişini önden ve arkadan inceleyin.',thin:'Soldan sağa üç geçirgenlik düzeyi. Alt sırada ışığın rengi de değişir.',wedge:'Kalınlık soldan sağa 2 cm’den 40 cm’ye çıkar. Işık her renk kanalında farklı miktarda sönümlenir.',zero:'Geçirgenlik sıfır. Haritaların varlığı görüntüyü değiştirmemeli.',plain:'Geçirgenlik uzantısı olmayan karşılaştırma yüzeyi.'}[model.value]
+  }
+  test.onchange=()=>{
+    for(const option of model.options) option.disabled=test.checked && !['thin','wedge'].includes(option.value)
+    if(test.checked) model.value='wedge'
+    display()
+  }
+  for(const input of [model,el('light'),el('target')]) input.onchange=display
+  split.oninput=slide
+  slide()
+  display()
+})({"after-plain-front-metal":[0.0000051,1],"after-plain-front-web":[8e-7,1],"after-plain-back-metal":[0,0],"after-plain-back-web":[0,0],"after-zero-front-metal":[0.0000051,1],"after-zero-front-web":[8e-7,1],"after-zero-back-metal":[0,0],"after-zero-back-web":[0,0],"after-thin-front-metal":[19.2432353,80],"after-thin-front-web":[19.239279,80],"after-thin-back-metal":[60.0104014,124],"after-thin-back-web":[60.0049049,124],"after-wedge-front-metal":[33.517612,83],"after-wedge-front-web":[33.5163235,83],"after-wedge-back-metal":[66.6997206,151],"after-wedge-back-web":[66.7020111,151],"after-orange-front-metal":[0.3612061,98],"after-orange-front-web":[0.360193,98],"after-orange-back-metal":[19.8893221,214],"after-orange-back-web":[19.8896205,214],"after-plant-front-metal":[1.3056124,89],"after-plant-front-web":[1.3046366,89],"after-plant-back-metal":[7.6218372,159],"after-plant-back-web":[7.6211489,159],"scatter-thin-front-metal":[0,0],"scatter-thin-front-web":[0,0],"scatter-thin-back-metal":[0,0],"scatter-thin-back-web":[0,0],"scatter-wedge-front-metal":[33.7243059,69],"scatter-wedge-front-web":[33.7214186,68],"scatter-wedge-back-metal":[27.577496,66],"scatter-wedge-back-web":[27.5819923,66]})</script>
+</html>

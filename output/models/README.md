@@ -2,6 +2,8 @@
 
 20 Aralık 2026 · [Karşılaştırmalı galeri](index.html) · [Kaynaklar, lisanslar ve özetler](sources.md) · [JSON kayıtları](results.json) · [Rüzgâr](wind.md) · [Kararlar](../../roadmap/MODEL-CHECK.md)
 
+> Bu galeri Q03-B anındaki ilk ölçümü saklar. [M06-C karşılaştırmasında](../scattering/index.html) mandalina ve saksı bitkisinin geçirgenlik dokuları artık kullanılıyor. [Güncel sınırlamalar](../scattering/README.md)
+
 **12 modelden 10’u iki hedefte de çizildi.** Altı modelde ilk bakışta sorun gözlenmedi. İki model uyarılarla açıldı. İki modelin açılması gerekçesiyle birlikte durduruldu. Kalan iki modelde yükleyici uyarı vermedi ama görüntü ayrıca incelenmeli. Bu son grubu doğrulanmış bozulma olarak saymadık. Uzantı ve sınır durumlarını özellikle içeren bu küçük seçki rastgele bir modelin başarı olasılığını göstermez.
 
 Sketchfab kökenli mandalina ve kehribar ile tilkinin hareket verisini içeren Khronos sürümlerini kullandık. KayKit ve Poly Haven’dan da doğrudan örnekler aldık. Yayımlanan 24 dosyanın baytları korundu. Kaynak modeller deneme dizininde kalır. Ekran görüntüleriyle birlikte [yapımcı ve lisans kayıtlarını](sources.md) koruyun.

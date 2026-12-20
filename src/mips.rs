@@ -4,7 +4,7 @@ use std::sync::LazyLock;
 
 // Keep the inner loop free of pow() and avoid a full-size linear float image.
 // Linear values span 0..65535, with enough precision for the darkest sRGB codes.
-static TRANSFER: LazyLock<([f32; 256], Vec<u8>)> = LazyLock::new(|| {
+pub(crate) static TRANSFER: LazyLock<([f32; 256], Vec<u8>)> = LazyLock::new(|| {
     let linear = |code: f32| {
         let s = code / 255.;
         65535.

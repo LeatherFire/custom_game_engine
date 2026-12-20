@@ -213,6 +213,18 @@ Rust’ta `check_model(path)` çevrimdışı rapor ve kadraj sınırlarını ver
 
 [Q03 ölçümünde](output/models/README.md) Khronos doğrulayıcısı yalnız test tarafında çalışır. Gelecekte Q07, sürümlü `sourceRecord` içindeki orijinal dosya ve yan kaynak özetleri ile tanıları okuyabilir. Mevcut oyuncu türetilmiş model üretmez.
 
+### M06-C · Yayınık geçirgenlik ve hacim deneyi
+
+[Malzeme okuyucusu](src/mesh/diffuse.rs) ile [tanı](src/model_check/material.rs) aynı faktörleri denetler. [Paket seçimi](scripts/projects/resources.mjs) etkin malzeme haritalarını izler. Miktar, doğrusal alfa ile `diffuseTransmissionFactor` çarpımıdır. Renk, sRGB’den çözülen RGB ile doğrusal renk çarpanının bileşimidir. Farklı boyutlar iki eksendeki büyük çözünürlüğe doğrusal ışıkta örneklenir. Kaplama alfası kendi dokusunda kalır. Geçiş dokusunun mip düzeylerinde alfa kapsam düzeltmesi yapılmaz.
+
+[GPU'ya aktarım](src/assets.rs) ileri çizimin doku sınırını ve mevcut G-buffer boyutunu korur. Malzeme üniformunda negatif `emissive.w` geçirgenliği seçer. Renk ve miktar, o malzemede boş kalan emisyon dokusunu paylaşır. Etkin vernik veya emisyon önceliklidir ve `DIFFUSE_TRANSMISSION_LIMITED` üretilir. [Geometri geçişinde](src/shaders/geometry.wgsl) negatif emisyon alfası bu katmanın işaretini ve yol uzunluğunu taşır. RGB arka ışık katsayısıdır. Vernik alanlarında geçiş payı ve ortam örtmesi tutulur. Normal yolda eski kanallar değişmez.
+
+[Aydınlatmada](src/shaders/lighting.wgsl) metal ve camdan kalan yayınık pay, ön yüze `1 − t`, arka yüze `t` olarak ayrılır. Arka ışık rengi temel renkten bağımsızdır. Parlak yansıma, cam kırılması ve gölge filtresi mevcut hesapları kullanır. Kalınlık dokusunun G kanalı yardımcı dokuda B’ye taşınır. Beer–Lambert sönümü her renk kanalında ayrı uygulanır. Arka giriş noktası normal boyunca tahmin edilir. glTF düğümündeki eşit olmayan ölçekler camdaki gibi hacimden türetilen tek çarpana indirgenir. Oyun nesnesinin ölçeği ise yüzey normaline göre hesaplanır.
+
+Otomatik yaprak geçirgenliği açık malzeme katmanında kapalıdır. [Dolaylı ekran ışığı](src/screen/indirect.wgsl) yalnız ön payı alır. Katman işareti ortam tamponundaki yansıma payına kodlanır ve bu piksellerde var olan vernik dokusu okunur. [Prob yüzeyi](src/shaders/probe_surface.wgsl) renkli geçişi emisyon olarak kaydetmez. Canlı güncellemede hücre başına bir yön kalır. Çift taraflı ince levhada daha güçlü yayınık pay seçilir. Arka ışıkta giriş normali ile ışığın çıktığı yüz ayrıdır. Tam yön dağılımı veya renkli gölge haritası üretilmez.
+
+[Deney](output/scattering/README.md) için `scattering-check` özelliği yalnız cam geçişi olmayan, metal olmayan kalın levhada iki akı hesabını açar. Ön ve arka akılar aynı geçiş payını paylaşır. Normal derlemede saçılma oranı sıfırdır. Uzamsal yayılma yalnız CPU araştırmasında ölçülür.
+
 ### AI02-B · Sürümlü yerel sahne tanıları
 
 - [Geliştirme komutu](scripts/diagnostics/run.mjs) aynı TS dosyalarını tip denetimi ve paketleme için bellekte tutar. [Kaynak haritası](scripts/diagnostics/compile.mjs) adayın kendi paketine aittir. [Yetenek listesi](scripts/diagnostics/capabilities.mjs) aynı oyun tiplerinden çıkar. Oyunun kare paketi ve `dist/game.js` değişmez.

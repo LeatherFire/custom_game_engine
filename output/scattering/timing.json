@@ -1,0 +1,8 @@
+{
+  "before": "fb2ad4cf2ddfa9b988e6da3299d10213c6f510c1ba96bd00afa4e1b5e73fcc80",
+  "after": "ca9a12869a39b408d8a19727b9201f1c6c3ccc77a5ad2dfea8b2e6e87ba68268",
+  "config": {
+    "main": "Metal 1920×1080 · main · DDGI + SSGI · Local + SSR · dynamic sky · scene sun · wind on · LOD on · impostors on · occlusion on · volumetric fog · DoF off · transmission on · 180 frames · CPU + GPU (serialized)",
+    "atelier": "Metal 1920×1080 · atelier · DDGI + SSGI · Local + SSR · dynamic sky · scene sun · wind on · LOD on · impostors on · occlusion on · volumetric fog · DoF off · transmission on · 180 frames · CPU + GPU (serialized)"
+  }
+}

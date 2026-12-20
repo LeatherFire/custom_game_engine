@@ -51,10 +51,20 @@ function usedImages(doc) {
     const pbr = m.pbrMetallicRoughness
     const ext = m.extensions
     const coat = ext?.KHR_materials_clearcoat
+    const coated = coat?.clearcoatFactor > 0
+    const diffuse = ext?.KHR_materials_diffuse_transmission
+    const emits = (ext?.KHR_materials_emissive_strength?.emissiveStrength ?? 1) > 0 &&
+      m.emissiveFactor?.some(channel => channel > 0)
     const maps = [pbr?.baseColorTexture, pbr?.metallicRoughnessTexture, m.normalTexture,
-      m.occlusionTexture, m.emissiveTexture, ext?.KHR_materials_transmission?.transmissionTexture,
+      m.occlusionTexture, ext?.KHR_materials_transmission?.transmissionTexture,
       ext?.KHR_materials_volume?.thicknessTexture]
-    if (coat?.clearcoatFactor > 0) maps.push(coat.clearcoatTexture, coat.clearcoatRoughnessTexture)
+    // M06 ile vernik ve etkin emisyon aynı malzemede önceliklidir.
+    if (diffuse?.diffuseTransmissionFactor > 0 && !emits && !coated) {
+      maps.push(diffuse.diffuseTransmissionTexture, diffuse.diffuseTransmissionColorTexture)
+    } else {
+      maps.push(m.emissiveTexture)
+    }
+    if (coated) maps.push(coat.clearcoatTexture, coat.clearcoatRoughnessTexture)
     for (const map of maps) if (map) images.add(doc.images[doc.textures[map.index].source])
   }
   return images

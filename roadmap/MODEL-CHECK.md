@@ -16,7 +16,7 @@
 
 - [12 özgün model](../output/models/sources.md) ve 24 dosya denendi. Her iki hedefte 10 model çizildi. Mandalina ve yaprak uyarılı. Aynı malzemede çoklu UV ve zorunlu Draco tanılı hata. [İlk karelerde](../output/models/index.html) tilkinin ölçeği ve kehribarın iç görünürlüğü için ek inceleme gerekiyor.
 - [Dört kontrol](../scripts/models/fixtures.mjs) bozuk veri, eksik yan dosya ve desteklenmeyen zorunlu uzantı arasındaki ayrımı doğruladı. [Eğrelti otunda](../output/models/wind.md) hareket ve uzak ayrıntı dosya adına bağlı. Yeni ad otomatik bir tür kararı oluşturmuyor.
-- [M06](TECH-WATCH.md) iki gerçek malzemede karşılaşılan renkli ışık geçirgenliği önerisidir. Doğrudan malzeme desteği her yeni modelde ayrı bir kopya üretmeden özgün içeriği koruyabilir. [AI02-B](../output/diagnostics/README.md) dosya tanısını sahne ve kare kimliğine bağladı.
+- [M06](TECH-WATCH.md) iki gerçek malzemede karşılaşılan renkli ışık geçirgenliğini ele aldı. Doğrudan malzeme desteği her yeni modelde ayrı bir kopya üretmeden özgün içeriği koruyabilir. [AI02-B](../output/diagnostics/README.md) dosya tanısını sahne ve kare kimliğine bağladı.
 
 ## Q07 · C seçeneğini ne zaman açalım?
 
@@ -35,14 +35,14 @@ Kullanıcı C’ye ileride geçmek istiyor. Q07 öneri olarak bekliyor. Aynı de
 
 ## M06 · İnce malzemede renkli ışık
 
-**Karar bekliyor.** [Q03 deneyi](../output/models/README.md) sırasında mandalina ve saksı bitkisinde `KHR_materials_diffuse_transmission` uyarısı alındı. Amaç, ışığın yaprak veya kâğıt gibi ince bir yüzeyden geçerken dağılarak karşı tarafı nasıl aydınlattığını modellemek. [Khronos metni](https://github.com/KhronosGroup/glTF/blob/main/extensions/2.0/Khronos/KHR_materials_diffuse_transmission/README.md) inceleme sırasında sürüm adayıydı. Başlamadan önce durumunu yeniden doğrula.
+**C seçildi.** [Q03 deneyi](../output/models/README.md) sırasında mandalina ve saksı bitkisinde `KHR_materials_diffuse_transmission` uyarısı alındı. Amaç, ışığın yaprak veya kâğıt gibi ince bir yüzeyden geçerken dağılarak karşı tarafı nasıl aydınlattığını modellemek. [Khronos metni](https://github.com/KhronosGroup/glTF/blob/main/extensions/2.0/Khronos/KHR_materials_diffuse_transmission/README.md) inceleme sırasında sürüm adayıydı. 20 Aralık tarihli [kaynak ve lisans incelemesi](TECH-WATCH.md#m06--ışığı-dağıtarak-geçiren-malzemeler) ile durum yeniden kontrol edildi.
 
 | Seçenek | Kapsam | Sınır / maliyet |
 |---|---|---|
 | A · Yalnız sabit malzeme değerleri | Miktar ve rengi malzeme başına oku. Dokulu durumlarda uyarıyı koru. | Aynı yüzeyde değişen geçirgenliği gösteremez. |
-| **B · Özgün glTF değerleri ve dokular** | Mevcut Rust yükleyiciyi ve ortak WGSL malzemeyi genişlet. Geçiş miktarını, renk çarpanını ve iki haritayı oku. Ön ve arka yüze dağılacak ışığı paylaştır. | İlave örnekleme, doku kanalları ve malzeme belleği iki hedefte ölçülmeli. |
-| C · Kalınlığa bağlı saçılma araştırması | Kalın hacimler için ayrıca ışığın malzeme içindeki yayılımını değerlendir. | İnce yüzey sorusunu aşar. Yeni bir görüntü tekniği ve ayrı karar gerektirir. |
+| B · Özgün glTF değerleri ve dokular | Mevcut Rust yükleyiciyi ve ortak WGSL malzemeyi genişlet. Geçiş miktarını, renk çarpanını ve iki haritayı oku. Ön ve arka yüze dağılacak ışığı paylaştır. | İlave örnekleme, doku kanalları ve malzeme belleği iki hedefte ölçülmeli. |
+| **C · Kalınlığa bağlı saçılma araştırması** | Kalın hacimler için ayrıca ışığın malzeme içindeki yayılımını değerlendir. | İnce yüzey sorusunu aşar. Yeni bir görüntü tekniği ve ayrı karar gerektirir. |
 
-**Öneri B.** Gerçek varlıkların dokularını korur. Dönüştürme, TS API değişikliği, yeni ana kütüphane, gölge veya GI yöntemi öngörülmüyor. Birine ihtiyaç çıkarsa yeniden karar al. [Kaynak ve lisans kayıtlarını](../output/models/sources.md) koru. Khronos metni davranış referansıdır. Kod veya model kopyalanmadı.
+**Kararın uygulanması.** C için önce B’deki özgün parametreleri ortak ışık hesabına bağladık. Kalınlığa göre renk sönümünü ve daha ileri hacim saçılmasını ayrı ölçtük. [Metal ve WebGPU karşılaştırmasında](../output/scattering/README.md) aynı kamera ile önden ve arkadan ışık, sıfır kontrolü, iki harita, kalınlık rampası, mandalina ve saksı bitkisi var. Standart kullanımda glTF’nin verdiği kalınlık, sönüm mesafesi ve renk geçerli. Çakışan katmanlar artık açık bir tanı veriyor. Kaynak dosyalar, TS oyun API’si, ana kütüphaneler, GI ve gölge yöntemi korunuyor.
 
-Aynı kamera ve kalitede çıplak test levhasını ve iki özgün modeli önden ve arkadan aydınlat. Miktar sıfırken önceki sonucu koru. Ön yüzün yansıttığı enerjiyi arka yüze tekrar ekleme. Yapraklara özgü geçirgenlik yoluyla çifte katkıyı, camı, gölgeyi, açılış süresini ve belleği Metal ve WebGPU’da denetle. Eksik desteği gizlemek için uyarıyı kapatma. U05 gezintisi N03 onayını beklerken bu karar ayrıca görüşülebilir.
+**Araştırma sonucu.** Hızlı iki akı yaklaşımı %80 saçılma denemesinde dik ışın referansına göre dokuz örnekte de daha yüksek ileri ve geri akı verdi. Normal oyuncuya varsayımsal bir saçılma oranı eklemedik. Tam yüzey altı yayılımı için güvenilir malzeme katsayıları ve yanal yayılımı doğrulayacak bir kaynak gerektiğinde yöntemi yeniden görüş. Mevcut ince yüzeyler, cam davranışı ve sıfır katsayısı korunmalı. [Kaynak ve lisans kayıtları](../output/models/sources.md) karşılaştırma görüntüleri için de geçerli.

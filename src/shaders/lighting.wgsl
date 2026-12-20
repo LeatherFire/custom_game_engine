@@ -379,8 +379,28 @@ fn shallow_caustics(p:vec3f, sun_dir:vec3f)->f32 {
         *(1.-smoothstep(6.,20.,distance(p,frame.eye.xyz)));
     return 1.+strength*(1.22*folds-.42);
 }
-fn shade_surface(p:vec3f,base:vec4f,nr:vec4f,em:vec4f,coat:vec2f,pixel:vec2f,
+fn diffuse_light(p:vec3f,n:vec3f,ao:f32,metal:f32)->vec3f {
+    let diffuse_sky=environment(normalize(n+vec3f(.001,.43,0.)),.98);
+    let irradiance=mix(diffuse_sky,radiance(n,7.),.56);
+    let ambient_sky=mix(irradiance,vec3f(dot(irradiance,vec3f(.21,.72,.07))),.19)*.64;
+    var ambient_diffuse=ambient_sky*ao;
+    let influence=field_weight(p);
+    if influence>0. && metal<.995 {
+        let local=probe_light(p,n);
+        let sky_term=ambient_sky*ao*mix(1.,local.a,.82);
+        let indirect=local.rgb*mix(.55,1.,ao);
+        ambient_diffuse=mix(ambient_diffuse,sky_term+indirect,influence);
+    }
+    return ambient_diffuse;
+}
+
+fn shade_surface(p:vec3f,base:vec4f,nr:vec4f,packed_em:vec4f,packed_coat:vec2f,pixel:vec2f,
                  dielectric:f32, transmitted:vec4f)->SurfaceLight {
+    let layer=packed_em.a<0.;
+    let em=select(packed_em,vec4f(0.,0.,0.,packed_coat.y),layer);
+    let coat=select(packed_coat,vec2f(0.),layer);
+    let fraction=select(0.,packed_coat.x,layer);
+    let path=max(0.,-packed_em.a-.0009765625);
     let n=normalize(nr.xyz);
     let thin=coat.x==0. && coat.y==1.;
     let v=normalize(frame.eye.xyz-p);
@@ -390,7 +410,7 @@ fn shade_surface(p:vec3f,base:vec4f,nr:vec4f,em:vec4f,coat:vec2f,pixel:vec2f,
     let nv=max(.001,dot(n,v));
     let cosine=dot(n,l);
     let nl=max(0.,cosine);
-    let through=select(0.,saturate(-cosine),thin);
+    let through=select(0.,saturate(-cosine),thin || layer);
     let nh=max(0.,dot(n,h));
     let rough=nr.w;
     let a2=pow(max(.075,rough),4.);
@@ -399,7 +419,8 @@ fn shade_surface(p:vec3f,base:vec4f,nr:vec4f,em:vec4f,coat:vec2f,pixel:vec2f,
     let smith=.5/max(.0001,nl*sqrt(nv*nv*(1.-a2)+a2)+nv*sqrt(nl*nl*(1.-a2)+a2));
     let f0=mix(vec3f(select(dielectric,.021,thin)),base.rgb,base.a);
     let f=fresnel(f0,dot(v,h));
-    let diffuse=base.rgb*(1.-base.a)*(1.-transmitted.a);
+    let diffuse=base.rgb*(1.-base.a)*(1.-transmitted.a)*(1.-fraction);
+    let back=select(vec3f(0.),packed_em.rgb*(1.-base.a)*(1.-transmitted.a),layer);
     var leaf=vec3f(0.);
     var sheen=1.;
     if thin {
@@ -412,8 +433,12 @@ fn shade_surface(p:vec3f,base:vec4f,nr:vec4f,em:vec4f,coat:vec2f,pixel:vec2f,
     var direct_visibility=0.;
     // Front and back faces can share a single shadow filter on a leaf.
     if nl+through>0. {
-        direct_visibility=visibility(p,select(n,-n,through>0.),nl+through,pixel)*cloud_sun(p);
+        let point=select(p,p-n*path,through>0.);
+        direct_visibility=visibility(point,select(n,-n,through>0.),nl+through,pixel)*cloud_sun(p);
         direct=((1.-f)*diffuse/PI+distribution*smith*f*sheen)*sunlight()*nl*direct_visibility;
+        if layer && through>0. {
+            direct+=back*(1.-fresnel(f0,nv))*sunlight()*(through*direct_visibility/PI);
+        }
         if any(frame.lake_axes!=vec4f(0.)) {
             direct*=shallow_caustics(p,l);
         }
@@ -436,21 +461,14 @@ fn shade_surface(p:vec3f,base:vec4f,nr:vec4f,em:vec4f,coat:vec2f,pixel:vec2f,
     // Skip the sky and probe fetches without changing its specular response.
     var ambient_diffuse=vec3f(0.);
     if base.a<1. && transmitted.a<1. {
-        let diffuse_sky=environment(normalize(n+vec3f(.001,.43,0.)),.98);
-        let irradiance=mix(diffuse_sky,radiance(n,7.),.56);
-        let ambient_sky=mix(irradiance,vec3f(dot(irradiance,vec3f(.21,.72,.07))),.19)*.64;
-        ambient_diffuse=ambient_sky*ao;
-        let influence=field_weight(p);
-        if influence>0. && base.a<.995 {
-            let local=probe_light(p,n);
-            let sky_term=ambient_sky*ao*mix(1.,local.a,.82);
-            let indirect=local.rgb*mix(.55,1.,ao);
-            ambient_diffuse=mix(ambient_diffuse,sky_term+indirect,influence);
-        }
+        ambient_diffuse=diffuse_light(p,n,ao,base.a);
     }
     let reflected=ao*spec_env*grazing*(1.-rough*.65)*mix(.47,1.,sheen);
     let diffuse_back=leaf*(.16+.48*saturate(-n.y));
-    let indirect=(diffuse*(1.-grazing)+diffuse_back)*ambient_diffuse+reflected;
+    var indirect=(diffuse*(1.-grazing)+diffuse_back)*ambient_diffuse+reflected;
+    if layer && any(back>vec3f(0.)) {
+        indirect+=back*(1.-grazing)*diffuse_light(p-n*path,-n,ao,base.a);
+    }
     let occlusion=min(1.,em.a);
     var ambient=indirect*occlusion;
     let contact=select(mix(.52,1.,ao),1.,frame.ground.w< -9000.);
@@ -471,7 +489,7 @@ fn shade_surface(p:vec3f,base:vec4f,nr:vec4f,em:vec4f,coat:vec2f,pixel:vec2f,
         let coat_env=reflected_environment(p,reflection,rc)*occlusion*ao;
         ambient*=1.-f_coat;
         result=result*(1.-f_coat)+f_coat*coat_env+coat_sun*spec*masking*nl*direct_visibility*sunlight();
-    } else if through>0. {
+    } else if thin && through>0. {
         // Broad forward lobe on the sun's far side. The same shadow
         // and cloud samples gate the transmitted and reflected lobes.
         let forward=saturate(dot(-v,l));
@@ -482,7 +500,7 @@ fn shade_surface(p:vec3f,base:vec4f,nr:vec4f,em:vec4f,coat:vec2f,pixel:vec2f,
     let air=air_light(p,pixel,result,em.a-1.);
     let weights=vec3f(.2126,.7152,.0722);
     let share=dot(reflected,weights)/max(.00001,dot(indirect,weights));
-    return SurfaceLight(air.rgb,vec4f(ambient*air.a,share));
+    return SurfaceLight(air.rgb,vec4f(ambient*air.a,select(share,-1.-share,layer)));
 }
 
 fn shade(p:vec3f,base:vec4f,nr:vec4f,em:vec4f,coat:vec2f,pixel:vec2f)->SurfaceLight {
