@@ -178,6 +178,12 @@ Panel sağ kenarda 256 mantıksal birim kullanır. Fiziksel piksel genişliği p
 
 Boş karelerde mevcut çizim tamponları kullanılır. Girdi, egui yenileme isteği, görünüm veya ayar değişikliği ve FPS göstergesinin güncellenmesi paneli yeniden hazırlar. Panel gizliyken bu geçiş atlanır. [GPU sayaçları](src/editor/timing.rs) yalnız açıkça istenen çevrimdışı testte çalışır. [Ölçüm koşulları ve sonuçlar](output/editor.md) uygulama kare süresi ile panelin izole maliyetini ayrı tutar.
 
+## Oyun arayüzü hedefi
+
+[UI02-C](roadmap/UI.md#ui02--oyun-içi-menü-ve-göstergeler) ile esnek yerleşim, tema, listeler ve oyunda genişletilebilen bileşenler onaylandı. Seçilecek çözüm, TS ve Rust oyuncularında Metal ve WebGPU’yu hedefler. Masaüstü editörü ayrı kalır. Teknoloji ve oyun API’si henüz seçilmedi.
+
+Bugün [Mac oyuncusu](src/game_native.rs) Escape ile çıkar. TS’de [Mac](src/game_native.rs) ve [web](web/project/player.js) güncellemeden önce model seçebilir. Arayüz odağı bu işlemlerden önce ele alınmalı. [Rust güncellemesi](src/play.rs) ve [TS güncellemesi](ts/engine.ts) sıfır zaman adımında da oyun kodu çalıştırabilir. Duraklatma deneyi oyun saatine ek olarak güncelleme sayısını, kamera hareketini ve biriken girdiyi de kontrol etmeli.
+
 ## İlk kare ve model hazırlığı
 
 [İki yükleme testi](src/main.rs) aynı 1080p görüntüyü pencere açmadan üretir. `--bench-load` JavaScriptCore ve motor kurulumunu, ilk TypeScript paketinden GPU tamamlanmasına kadar geçen süreyi, 2–32. kareleri ve 33–92. kareleri ayırır. Kamera sabittir, bulutlar ve rüzgâr çalışır. Normal sürüşteki CPU ve GPU örtüşmesi nedeniyle süreler ekrandaki FPS ile doğrudan karşılaştırılamaz.

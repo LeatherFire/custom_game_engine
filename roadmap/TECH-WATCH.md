@@ -6,6 +6,22 @@
 
 ## Oyun geliştirme
 
+### UI02 · Oyuncu arayüzü
+
+[C kapsamı](UI.md#ui02--oyun-içi-menü-ve-göstergeler) onaylandı. Aşağıdakiler teknoloji seçimi öncesi inceleme. Motorun bağımlılıkları değişmedi.
+
+- **Yerleşim.** [Taffy 0.12.2](https://docs.rs/taffy/0.12.2/taffy/) esnek kutu ve ızgara düzeni hesaplar. [Kaynak ve MIT lisansı](https://github.com/DioxusLabs/taffy/blob/v0.12.2/Cargo.toml). T1’de yerleşim için Taffy, metin ölçümü ve denetimler için egui düşünülüyor. T2’de [egui’nin kendi düzeni](https://docs.rs/egui/0.32.3/egui/) kullanılır. Karşılaştırma için aynı ayar listesini dar ekranda tek, geniş ekranda iki sütuna geçir. Metin taşmasını, yeniden yerleşim süresini ve büyük listede işlenen satır sayısını ölç.
+- **Çizim.** [egui 0.32.3](https://github.com/emilk/egui/blob/0.32.3/Cargo.toml) ve [egui_wgpu_backend 0.35.0](https://github.com/hasenbanck/egui_wgpu_backend/blob/1e3a07f859d5a9be6fd758bf3cb77d12e5b8a102/Cargo.toml) MIT veya Apache 2.0. Bu ikili [Metal editöründe](../output/editor.md) wgpu 26 ile çalışıyor. Oyun için WebGPU, girdi ve renk uyumu ölçülmedi. Kendi çizicimizi yazarsak metin için [glyphon 0.9](https://docs.rs/crate/glyphon/0.9.0) wgpu 25, [0.10](https://docs.rs/crate/glyphon/0.10.0) wgpu 28 istiyor. Her iki sürümde [MIT, Apache 2.0 veya Zlib](https://docs.rs/crate/glyphon/0.9.0/source/Cargo.toml) seçilebiliyor. [0.10.0 arşivindeki](https://static.crates.io/crates/glyphon/glyphon-0.10.0.crate) bildirim de kontrol edildi. İki sürüm de mevcut aygıtla doğrudan eşleşmiyor.
+- **Yazı tipleri.** [epaint_default_fonts 0.32.3](https://github.com/emilk/egui/blob/0.32.3/crates/epaint_default_fonts/Cargo.toml) kod lisansına ek olarak OFL 1.1 ve Ubuntu Font Licence 1.0 bildiriyor. Yerel arşivde dört TTF dosyası toplam 1.407.752 bayt. `fc-query` ile Ubuntu Light ve Hack içinde ÇĞİÖŞÜçğıöşü gliflerini kontrol ettik. Paket boyutu farkı ve gerçek okunabilirlik açık. [Editör bildirimlerinden](../scripts/mac/Editor-Licenses.txt) dağıtılan yazı tiplerinin metinlerini ayır. [J01 lisans aracı](../scripts/projects/notices.mjs) bu birleşik lisansı henüz işlemiyor.
+- **Odak.** [Epic CommonUI](https://dev.epicgames.com/documentation/en-us/unreal-engine/overview-of-advanced-multiplatform-user-interfaces-with-common-ui-for-unreal-engine) katmanlara göre girdi yönlendirmeyi, [W3C diyalog örüntüsü](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/) açılışta, klavye gezinmesinde ve kapanışta odağı tarif ediyor. Bunları davranış deneyi olarak kullan. Tuşla gezinebilmek tek başına ekran okuyucu uyumunu kanıtlamaz.
+
+**Başlangıç ölçümü · a086c1c.** Her hedefte `cargo tree --offline --locked --target HEDEF --edges normal,no-proc-macro --prefix none --format '{p}'` komutunu varsayılan özelliklerle ve `--features editor` ile çalıştırdık. Luma hariç benzersiz paket ve sürüm çiftleri sayıldı. Her dört ağaçta yalnız wgpu 26.0.1 var. Önceki UI01 ölçümünde derleme bağımlılıkları da sayılıyordu.
+
+| Hedef | Varsayılan | editor açık | egui |
+|---|---:|---:|---|
+| aarch64-apple-darwin | 139 | 153 | Yalnız editörde |
+| wasm32-unknown-unknown | 103 | 103 | İkisinde de yok |
+
 ### J01 · İki dil için aynı proje araçları
 
 [cargo-generate 0.25.1](https://github.com/cargo-generate/cargo-generate/releases/tag/v0.25.1) Git şablonundan proje oluşturabiliyor. [MIT veya Apache 2.0](https://github.com/cargo-generate/cargo-generate/blob/v0.25.1/Cargo.toml). Rust şablon sayısı artarsa değerlendir. Bugün TS ve Rust için iki küçük yerel şablon, ortak varlık listesi ve AI02 bağlantısı yeterli. J05 paketleyicisini genişlettik. Yeni bağımlılık eklemedik. Deneyde Node 25.9.0, TypeScript 5.9.3, esbuild 0.28.2, Cargo 1.93.1 ve wasm-bindgen 0.2.114 kullanıldı.

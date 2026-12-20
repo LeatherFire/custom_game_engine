@@ -1,4 +1,8 @@
-# Luma için native masaüstü editörü
+# Luma arayüzleri
+
+[UI02 · Oyuncu arayüzü](#ui02--oyun-içi-menü-ve-göstergeler) · [UI01 · Native masaüstü editörü](#ui01--native-masaüstü-editörü)
+
+## UI01 · Native masaüstü editörü
 
 **14 Aralık 2026 · UI01 · egui onaylandı ve ilk Mac paneli teslim edildi**
 
@@ -43,7 +47,7 @@ Her sütunda Luma hariç benzersiz paket ve sürüm çiftleri sayıldı. `cargo 
 
 [Önceki ortak UI deneyi](ui-dependencies.tsv) geçmiş karşılaştırma verisidir. Oradaki web paket sayıları eski varsayıma aittir.
 
-## İlk sürüm ve sonrası
+## UI01 sırasındaki plan · 14 Aralık 2026
 
 1. **UI01** · [Sahne paneli](../src/editor/panel.rs) ve [ölçümleri](../output/editor.md) hazır. `npm run editor:app` komutu masaüstü paketini oluşturur.
 2. **W01 → W02** · Göl ve kıyı için yansıma, kırılma, sığlık ve dalga seçeneklerini birlikte seç. Ardından nehir, deniz ve okyanus aşamaları var.
@@ -51,16 +55,41 @@ Her sütunda Luma hariç benzersiz paket ve sürüm çiftleri sayıldı. `cargo 
 
 ## UI02 · Oyun içi menü ve göstergeler
 
-20 Aralık 2026 · Karar bekliyor · [J01-B](PROJECTS.md) · [Plan](../ROADMAP.md)
+20 Aralık 2026 · **C kapsamı onaylandı.** Yerleşim teknolojisi ve oyun API’si için karar bekleniyor. [J01-B](PROJECTS.md) · [Plan](../ROADMAP.md)
 
 U05 gezintisinde oyuncunun oyuna başlaması, duraklatması ve etkileşim ipucunu okuyabilmesi gerekecek. UI01 editör arayüzü masaüstünde kalır. Bu karar yalnız oyuncunun gördüğü arayüzle ilgilidir.
 
 | Seçim | İlk kapsam | Bedeli |
 |---|---|---|
 | A · Sabit göstergeler | Başlık, sayı, kısa görev metni ve nişangâh | Menü, klavye odağı ve düğmeler ayrıca gerekir. |
-| **B · Küçük ortak oyun arayüzü** | Aynı sahnede başlat, duraklat, devam et düğmeleri ile metin ve sayaç. TS ve Rust oyunları Metal ve WebGPU’da aynı davranışı alır. | Metin yerleşimi, giriş odağı ve oyun koduyla bağlantı çözülmeli. |
-| C · Genel arayüz sistemi | Esnek yerleşim, tema, liste, denetim takımı, genişletilebilir bileşenler | İlk gezinti öncesi kapsam ve doğrulama maliyeti büyür. |
+| B · Küçük ortak oyun arayüzü | Aynı sahnede başlat, duraklat, devam et düğmeleri ile metin ve sayaç. TS ve Rust oyunları Metal ve WebGPU’da aynı davranışı alır. | Metin yerleşimi, giriş odağı ve oyun koduyla bağlantı çözülmeli. |
+| **C · Genel arayüz sistemi** | Esnek yerleşim, tema, liste, denetim takımı, genişletilebilir bileşenler | İlk gezinti öncesi kapsam ve doğrulama maliyeti büyür. |
 
-**Öneri B.** İlk örnekte yalnız oynanabilir akışın gerektirdiği öğeleri dene. Bağımsız bir projede Türkçe metin, Retina ve tarayıcı ölçeği, yeniden boyutlandırma, klavye ve fare odağını karşılaştır. Menüdeki tıklama modele gitmemeli, duraklatırken basılan hareket tuşu oyuna sızmamalı. Kapatıldığında çizim kalitesini ve oyun paketinin editörden ayrılmasını koru. Okunabilirlik, erişilebilirlik, süre ve boyut sınırlarını kaydet.
+**Kullanıcı C’yi seçti.** Bir geliştirici oyun klasöründe bir ayar satırı tanımlayabilmeli, bunu kaydırılabilen farklı listelerde kullanabilmeli ve tüm menünün temasını tek yerden değiştirebilmeli. Aynı araçlarla başlatma, duraklatma, devam etme, açılır pencere, sayaç ve durum çubuğu oluşturulabilmeli. [J06](PROJECTS.md) masaüstü proje yöneticisi olarak ayrı kalıyor.
 
-Bu bir kapsam önerisidir. Oyun API’si, yazı tipi, lisans, çizim tekniği ve varsa ana kütüphane seçeneklerini koddan önce değerlendirip onay al. Yeni uygulama başlamadı.
+### Yerleşim ve çizim kararı
+
+| Seçim | Nasıl çalışır? | Bedeli |
+|---|---|---|
+| **T1 · Taffy ve egui** | Taffy 0.12.2 satır, sütun, sarma ve ızgaranın sınırlarını hesaplar. egui 0.32.3 ölçülen alanda metin ve denetimleri hazırlar. Mevcut egui_wgpu_backend 0.35.0 çizer. | Yeni bir yerleşim bağımlılığı gelir. Metnin ölçümü, satır kırılması ve kırpma iki aşamada uyuşmalı. |
+| T2 · Yalnız egui ve mevcut çizicisi | egui yerleşimini, ızgarasını ve kaydırma alanlarını kullan. Karmaşık düzen kurallarını Luma’da tamamla. | Daha az bağımlılık. İç içe göreli boyutlar, sarma ve farklı enlerde hizalama için daha çok özel kod. |
+
+**T1 önerisi.** Esnek ekranları oyuna özel koordinatlarla kurma ihtiyacını azaltır. Her iki seçenekte de mevcut wgpu 26 korunur. Tam çözünürlükteki son 3B renk üzerine, pozlama ve zamansal işlemlerden sonra çiz. Ortak oyun kodunda ayrı bir arayüz bağlamı kullan. UI01 panelini, önizlemelerini veya editör özelliğini oyuncuya ekleme. İlk Türkçe deney için Ubuntu Light ve sayısal alanlarda Hack öneriliyor. [Sürüm, lisans ve başlangıç ölçümleri](TECH-WATCH.md#ui02--oyuncu-arayüzü).
+
+### Oyun API’si kararı
+
+| Seçim | Oyun kodu | Bedeli |
+|---|---|---|
+| **P1 · Kalıcı bileşenler** | TS için `scene.ui`, Rust için `Commands::ui` ile sabit kimlikli bir ekran tanımla. Sayaç değişince yalnız değerini ilet. Düğme ve seçim eylemlerini kimlikleriyle topluca al. | Kimlik çakışması, silme, sıralama ve sıcak yenilemede odak kurallarını açıkça tanımlamak gerekir. |
+| P2 · Her karede tanımlama | O an görülen menüyü oyun işlevi her karede tekrar tarif eder. | Küçük ekranlar kısa yazılır. Büyük listelerde tekrar hazırlanan veri ve dil geçişi maliyeti ölçülmeli. |
+
+**P1 önerisi.** Ortak denetimleri birleştirerek oyun içinde yeni bileşenler üret. Oyun kodu egui veya Taffy türlerine bağlı kalmasın. [Tek TS paketinde](../src/game/wire.rs) yalnız değişiklikleri taşı. [Girdi](../src/input.rs) içinde arayüz eylemlerini oyun güncellemesinden önce işle. Duraklatılmış oyunda menü çalışmaya devam etsin. Bu adlar API taslağıdır. Uygulama için T ve P kararları bekleniyor.
+
+### Kabul deneyi
+
+1. [J01](../output/projects/README.md) ile motor dışında TS ve Rust oyunları oluştur. Aynı oyun bileşenini iki ekranda kullan. Tema, kaydırılabilir liste, düğme, seçim kutusu ve kaydırıcıyı değiştir. Başlık, sayaç ve durum çubuğunu oyun verisine bağla. Motorun örnek listesine dokunma.
+2. Metal ve WebGPU’da dar, geniş ve yeniden boyutlandırılan pencereleri, 1×, 1,5× ve 2× ölçeği karşılaştır. Türkçe metin, saydam kenarlar, kırpma ve tıklama alanlarını gerçek yüzeyde incele. Klavye ile gezinme ve görünür odak sınansın. Ekran okuyucu desteği ancak ayrıca doğrulanırsa raporlansın.
+3. Menü tıklamasının [nesne seçimine](../output/picking/README.md) gitmediğini göster. Açılır pencerede odağı içeride tut, kapanınca önceki öğeye döndür. Escape, sürükleme, tekerlek, basılı WASD ve pencere odağı kaybını [eski giriş deneyleriyle](../output/input/README.md) birlikte sına.
+4. Duraklatmada oyun güncellemesi, saat, fizik, animasyon ve kamera ilerlemesin. Sesin duraklatma ve sekme görünürlüğü kurallarını birlikte dene. Devam ederken basılı tuş veya birikmiş zaman sıçraması olmasın.
+5. [AI02](DIAGNOSTICS.md) TS tanısında görünür öğe kimliğini, rolünü, sınırlarını ve odağı doğru kareye bağla. Hatalı sıcak yenilemede son sağlam arayüz korunsun. Rust tanısının mevcut derleme sınırını ayrıca belirt.
+6. Aynı kamera ve kalitede arayüzsüz sürümü, gizli, sabit ve değişen ekranları karşılaştır. Görüntü, CPU/GPU süresi, kare başına iletilen baytlar ve dağıtım boyutunu hedef başına kaydet. [Paketleyicide](../scripts/projects/build.mjs) sadece onaylanan oyuncu bağımlılıklarını ve [lisanslarını](../scripts/projects/notices.mjs) taşı. Editör ve tanı özelliklerini dağıtımdan ayrı tut.

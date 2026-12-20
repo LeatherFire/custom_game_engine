@@ -14,9 +14,9 @@ Sayılar kayıtlı sonuçları gösterir. İş yükleri farklıdır. Kapsam büy
 
 ## Sıradaki iş
 
-Onay bekliyor · UI02 · Oyuncu için menü ve göstergeler. Öneri B, TS ve Rust oyunlarında başlatma, duraklatma, metin ve sayaç. Mac ve WebGPU’da ölçeği ve girdi odağını sına. Editörü oyuncudan ayrı tut. Kapsamı, API’yi ve ana kütüphaneyi koddan önce onaylat.
+Onay bekliyor · UI02 · Genel oyun arayüzü. C kapsamı onaylandı. Esnek yerleşim, temalar, listeler ve genişletilebilir bileşenler TS ve Rust oyunlarında Metal ve WebGPU ile çalışacak. Koddan önce teknoloji ve oyun API’si kararlarını al. Öneri T1 (Taffy ve egui) ile P1 (kalıcı bileşenler). Native editör ayrı kalır.
 
-[UI02 · Oyuncu için menü ve göstergeler](roadmap/UI.md)
+[UI02 · Genel oyun arayüzü](roadmap/UI.md)
 
 Dış kaynak bekleyen işler · J01 Bağımsız oyun projesi ve paket
 
@@ -46,7 +46,7 @@ Dış kaynak bekleyen işler · J01 Bağımsız oyun projesi ve paket
 
 ## Yeni sohbette devam
 
-> Luma projesinde devam edelim. AGENTS.md ve ROADMAP.md dosyalarını oku, git durumunu ve npm run roadmap:next çıktısını kontrol et. Eski bir devam metniyle güncel kayıt çelişirse güncel sırayı izle. Onay bekliyor · UI02 · Oyuncu için menü ve göstergeler. Öneri B, TS ve Rust oyunlarında başlatma, duraklatma, metin ve sayaç. Mac ve WebGPU’da ölçeği ve girdi odağını sına. Editörü oyuncudan ayrı tut. Kapsamı, API’yi ve ana kütüphaneyi koddan önce onaylat. Dış kaynak bekleyen işler J01 (Temiz Apple Silicon Mac’te iki uygulamanın açılışı, imza ve 24 kare kaydı). Kullanıcı D03 (Eşleşen UE5 referans karesi) ve D06 (M1 MacBook temel ölçümü) işlerini erteledi. Yeni kanıt veya yönlendirme gelene kadar bu işleri açık tut ve sıradaki işe devam et. İleride tekrar görüşülecek seçenekler W08 (Deniz C · Kıvrılıp devrilen dalgalar), W09 (Okyanus C · Yerel dalga etkileşimi), N03 (Animasyon C · Durum makinesi), U06 (Giriş A2 · Adlandırılmış eylemler), Q07 (Model dönüştürme C · Özgün dosyayı koruyan ayrı sürüm), AI03 (Ajan C · Salt okunur yerel MCP), U07 (Seçim B · GPU ile parça kimliği), U08 (Karakter B · Dinamik gövde), J06 (Proje C · Native proje yöneticisi). Bunları yeni onayla ele al. V2 için roadmap/V2.md ve roadmap/unreal/README.md dosyalarını oku. Öneriler uygulama onayı değildir. Kaliteyi koru. Kapsam, mimari, ana kütüphane, TS API, GI veya gölge tekniği değişirse önce seçenek sun ve onayımı bekle. Test sonuçlarını ve sıradaki adımı yol haritasına işle.
+> Luma projesinde devam edelim. AGENTS.md ve ROADMAP.md dosyalarını oku, git durumunu ve npm run roadmap:next çıktısını kontrol et. Eski bir devam metniyle güncel kayıt çelişirse güncel sırayı izle. Onay bekliyor · UI02 · Genel oyun arayüzü. C kapsamı onaylandı. Esnek yerleşim, temalar, listeler ve genişletilebilir bileşenler TS ve Rust oyunlarında Metal ve WebGPU ile çalışacak. Koddan önce teknoloji ve oyun API’si kararlarını al. Öneri T1 (Taffy ve egui) ile P1 (kalıcı bileşenler). Native editör ayrı kalır. Dış kaynak bekleyen işler J01 (Temiz Apple Silicon Mac’te iki uygulamanın açılışı, imza ve 24 kare kaydı). Kullanıcı D03 (Eşleşen UE5 referans karesi) ve D06 (M1 MacBook temel ölçümü) işlerini erteledi. Yeni kanıt veya yönlendirme gelene kadar bu işleri açık tut ve sıradaki işe devam et. İleride tekrar görüşülecek seçenekler W08 (Deniz C · Kıvrılıp devrilen dalgalar), W09 (Okyanus C · Yerel dalga etkileşimi), N03 (Animasyon C · Durum makinesi), U06 (Giriş A2 · Adlandırılmış eylemler), Q07 (Model dönüştürme C · Özgün dosyayı koruyan ayrı sürüm), AI03 (Ajan C · Salt okunur yerel MCP), U07 (Seçim B · GPU ile parça kimliği), U08 (Karakter B · Dinamik gövde), J06 (Proje C · Native proje yöneticisi). Bunları yeni onayla ele al. V2 için roadmap/V2.md ve roadmap/unreal/README.md dosyalarını oku. Öneriler uygulama onayı değildir. Kaliteyi koru. Kapsam, mimari, ana kütüphane, TS API, GI veya gölge tekniği değişirse önce seçenek sun ve onayımı bekle. Test sonuçlarını ve sıradaki adımı yol haritasına işle.
 
 Aynı proje klasörünü aç. Bu dosya [plan.mjs](roadmap/plan.mjs) üzerinden üretilir. Düzenlemelerden sonra `npm run roadmap` ve `npm run check` çalıştır.
 
@@ -169,7 +169,7 @@ MVP sonrası oklar görüşme sırasını gösterir. Teknik bağımlılıklar il
 ### Arayüz ve sahne araçları · 1/3
 
 - [x] **UI01 Native editörün ilk sahne paneli** · Ayrı Mac editöründe egui ile 14 önizleme, kamera sıfırlama, rüzgâr, sis, bulutlar ve canlı FPS. M3 Pro’da iki sahnede ayrı ölçülen ortalama panel maliyeti CPU 0,18–0,20 ms, GPU 0,035–0,037 ms. Oyun ve web bağımlılıkları ayrı. Ön koşullar P09. [editor.md](output/editor.md) · [editor.png](output/editor.png) · [editor-forest.png](output/editor-forest.png) · [editor-frames.tsv](output/editor-frames.tsv) · [UI.md](roadmap/UI.md) · [ui-native.tsv](roadmap/ui-native.tsv) · [panel.rs](src/editor/panel.rs) · [mod.rs](src/editor/mod.rs) · [tests.rs](src/editor/tests.rs) · [editor.rs](tests/editor.rs) · [package-macos.mjs](scripts/package-macos.mjs)
-- [ ] **UI02 Oyuncu için menü ve göstergeler** · Onay bekliyor · Öneri B, TS ve Rust oyunlarında başlatma, duraklatma, metin ve sayaç. Mac ve WebGPU’da ölçeği ve girdi odağını sına. Editörü oyuncudan ayrı tut. Kapsamı, API’yi ve ana kütüphaneyi koddan önce onaylat. [UI.md](roadmap/UI.md)
+- [ ] **UI02 Genel oyun arayüzü** · Onay bekliyor · C kapsamı onaylandı. Esnek yerleşim, temalar, listeler ve genişletilebilir bileşenler TS ve Rust oyunlarında Metal ve WebGPU ile çalışacak. Koddan önce teknoloji ve oyun API’si kararlarını al. Öneri T1 (Taffy ve egui) ile P1 (kalıcı bileşenler). Native editör ayrı kalır. [UI.md](roadmap/UI.md) · [TECH-WATCH.md](roadmap/TECH-WATCH.md)
 - [ ] **UI03 Native sahne editörü** · Öneri · Arazi ve nesne yerleştirme aşamasında masaüstü editöründe seçim, dönüşüm, geri alma ve kaydetmeyi tasarla. Yeniden açılışta kimlikleri koru, eski seçimi reddet. TypeScript dosyalarındaki kullanıcı değişikliklerini koru. Ön koşullar UI01.
 
 ### Özel su sistemi · 7/9

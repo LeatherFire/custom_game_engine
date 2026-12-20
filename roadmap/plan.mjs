@@ -90,7 +90,7 @@ export const groups = [
   ] },
   { id: 'UI', scope: 'future', parallel: true, title: 'Arayüz ve sahne araçları', items: [
     done('UI01', 'Native editörün ilk sahne paneli', 'Ayrı Mac editöründe egui ile 14 önizleme, kamera sıfırlama, rüzgâr, sis, bulutlar ve canlı FPS. M3 Pro’da iki sahnede ayrı ölçülen ortalama panel maliyeti CPU 0,18–0,20 ms, GPU 0,035–0,037 ms. Oyun ve web bağımlılıkları ayrı.', 'output/editor.md output/editor.png output/editor-forest.png output/editor-frames.tsv roadmap/UI.md roadmap/ui-native.tsv src/editor/panel.rs src/editor/mod.rs src/editor/tests.rs tests/editor.rs scripts/package-macos.mjs', ['P09']),
-    { ...next('UI02', 'Oyuncu için menü ve göstergeler', 'Öneri B, TS ve Rust oyunlarında başlatma, duraklatma, metin ve sayaç. Mac ve WebGPU’da ölçeği ve girdi odağını sına. Editörü oyuncudan ayrı tut. Kapsamı, API’yi ve ana kütüphaneyi koddan önce onaylat.', [], 'decision'), files: ['roadmap/UI.md'] },
+    { ...next('UI02', 'Genel oyun arayüzü', 'C kapsamı onaylandı. Esnek yerleşim, temalar, listeler ve genişletilebilir bileşenler TS ve Rust oyunlarında Metal ve WebGPU ile çalışacak. Koddan önce teknoloji ve oyun API’si kararlarını al. Öneri T1 (Taffy ve egui) ile P1 (kalıcı bileşenler). Native editör ayrı kalır.', [], 'decision'), files: ['roadmap/UI.md','roadmap/TECH-WATCH.md'] },
     idea('UI03', 'Native sahne editörü', 'Arazi ve nesne yerleştirme aşamasında masaüstü editöründe seçim, dönüşüm, geri alma ve kaydetmeyi tasarla. Yeniden açılışta kimlikleri koru, eski seçimi reddet. TypeScript dosyalarındaki kullanıcı değişikliklerini koru.', ['UI01']),
   ] },
   { id: 'WATER', scope: 'future', title: 'Özel su sistemi', items: [
