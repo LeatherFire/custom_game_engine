@@ -1,0 +1,5 @@
+distance	language	frames	prepare_us	apply_us	gpu_frames	gpu_skipped	gpu_span_ms	gpu_p95_ms
+0	rust	32	2.756531	3.838500	32	0	6.499602	5.799250
+0	ts	32	NA	NA	32	0	6.268867	7.146083
+100000	rust	32	2.927094	2.540469	32	0	5.980691	5.812125
+100000	ts	32	NA	NA	32	0	6.080654	5.389208

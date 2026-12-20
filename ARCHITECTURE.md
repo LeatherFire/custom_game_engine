@@ -497,11 +497,19 @@ Bu yol [ortak çizicide](src/renderer.rs) yerel yansıma gerektiğinde çalış�
 
 ### H12 · Boş yansıma alanlarını derinlikle eleme deneyi
 
-[Deney kodu ve sonuçları](output/reflection-coverage/README.md) ayrı tutuldu. Küp aydınlatmasındaki tam ekran üçgenin derinliği sıfır. Ters Z yüzeyinde sıfırdan büyük değerler dolu. Aynı derinlik dokusunu salt okunur bağlayıp `Less` ile sınamak, boş bölgelerde piksel programının başlamasını azaltabilir. Renk temizliği sürer, derinlik değişmez. GPU’nun testi ne kadar erken yapacağı ve türev komşularının maliyeti donanıma bağlı. Bu deney iki platformda tutarlı canlı kazanç getirmedi. Dağıtım H11 yolunu kullanır.
+[Deney kodu ve sonuçları](output/reflection-coverage/README.md) ayrı tutuldu. Küp aydınlatmasındaki tam ekran üçgenin derinliği sıfır. Ters Z yüzeyinde sıfırdan büyük değerler dolu. Aynı derinlik dokusunu salt okunur bağlayıp `Less` ile sınamak, boş bölgelerde piksel programının başlamasını azaltabilir. Renk temizliği sürer, derinlik değişmez. GPU’nun testi ne kadar erken yapacağı ve türev komşularının maliyeti donanıma bağlı. Bu deney iki platformda tutarlı canlı kazanç getirmedi. A dağıtıma alınmadı.
+
+### H12-B · Zeminin yansımaya katkısı
+
+[Ortak yüzey yansıması](src/shaders/lighting.wgsl) mevcut uzaklık, açı ve pürüzlülük ağırlığını zemin ışığından önce hesaplar. Tam sıfırsa bu işi, yalnız yakın gölge karışımı sıfırsa sadece 16 örneği atlayabilir. Geri kalan bölgede aynı örnekler ve geçiş eğrisi korunur. [Derleme seçimi](src/pipeline.rs) macOS için açık, WebGPU için kapalı. [Görüntü ve canlı sunum](output/reflection-contribution/README.md) ayrı sınandı.
+
+## Rust oyun sözleşmesi
+
+[Bağımsız proje](games/amber/Cargo.toml) motoru Cargo bağımlılığı olarak alır. [Player](src/play.rs) bir Game ve yeniden kullanılan tek bir [Commands](src/game.rs) tutar. İlk karede start ve update aynı tampona yazar. World başta boştur, sonraki karelerde son tamamlanan durumu okur. f64 dünya konumları ve toplu sorgular dil sınırından geçmez. TS’nin [paket okuyucusu](src/game/wire.rs) komutları tek tek aynı türe çözer. [Sahne](src/scene.rs) iki girişi aynı işlemlerle uygular. Rust bir kimliği ikinci kez yaratamaz. TS’nin yerinde yeniden oluşturma davranışı korunur. Hata durumunda o karedeki önceki geçerli komutlar geri alınmaz. Rust oyuncusu hatayı bildirip durur.
+
+[Mac](src/game_native.rs) winit, [web](web/rust/player.js) olaylar ve dosya yükleme üzerinden çalışır. WebAssembly oyunu motora bağlıdır. Kare başına yalnız bir sayısal girdi çağrısı yapılır. Rust oyunu bağlıyken TS kare paketi reddedilir. Oyun ve motorun kilit dosyaları ve derleme klasörleri ayrıdır. [Dağıtım](scripts/package-rust.mjs) açık varlık listesi kullanır. Geliştirme editörü oyun paketine girmez. [Deney ve sınırlar](output/rust-game/README.md).
 
 ## TypeScript sözleşmesi
-
-[Bağımsız Rust oyun paketi](roadmap/RUST-GAME.md) henüz öneri. Çekirdek Rust kütüphanesi olsa da oyuncuların mevcut oyun girişi TypeScript.
 
 İki platform da [scripts/bundle.mjs](scripts/bundle.mjs) ile oluşturulan aynı JS paketini kullanır. TypeScript tip kontrolü geçince dosya atomik olarak yenilenir. İki çalışma ortamı da aday modülü kayıtlı durumla başlatır ve ilk güncellemeyi çalıştırır. Adayın ilk paketi sahne sıfırlamasıyla başlamalıdır. [JavaScriptCore](src/script.rs) ve [web](ts/host.js) aynı [Rust okuyucusuyla](src/scene.rs) paketi geçici bir sahneye uygular. Yalnızca bu kontrol geçerse aday devreye girer. Böylece geçersiz bir ses komutundan önceki sıfırlama canlı sahneyi silmez. Bu doğrulama varlık indirmeyi veya GPU yüklemesini kapsamaz.
 

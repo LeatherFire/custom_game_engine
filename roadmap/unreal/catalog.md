@@ -1,16 +1,16 @@
-# Luma ve Unreal Engine 5.9 · 2026-12-16
+# Luma ve Unreal Engine 5.9 · 2026-12-20
 
 [Kısa değerlendirme ve öncelikler](README.md) · [Arama ve filtreler](../index.html#sample) · [Yol haritası](../../ROADMAP.md)
 
-58 başlık · 432 iş · 188 Epic kaynağı · 1998 dizin adresi · Luma 7a47eb8
+58 başlık · 432 iş · 188 Epic kaynağı · 1998 dizin adresi · Luma 2b41da8 + H12-B/J05-B
 
 | Alan | Başlık | Var | Kısmi | Eksik | Belirsiz | Toplam |
 |---|---:|---:|---:|---:|---:|---:|
 | Grafik ve film | 17 | 24 | 36 | 83 | 4 | 147 |
 | Dünya ve editör | 12 | 23 | 11 | 59 | 0 | 93 |
 | Oyun ve ses | 18 | 19 | 8 | 89 | 0 | 116 |
-| Üretim ve araçlar | 11 | 20 | 16 | 34 | 6 | 76 |
-| **Toplam** | 58 | 86 | 71 | 265 | 10 | 432 |
+| Üretim ve araçlar | 11 | 21 | 17 | 32 | 6 | 76 |
+| **Toplam** | 58 | 87 | 72 | 263 | 10 | 432 |
 
 Var, dar kapsamda çalışan bir örnek veya kod yolu anlamına gelir. Kısmi, işin bir bölümünü karşılar. Eksik, incelenen arayüzde veya hatta destek bulamadığımızı gösterir. Belirsiz için kanıt yetersiz. Luma bağlantısı mevcut kanıta veya eksikliği incelediğimiz yere gider. Epic bağlantısı karşılaştırılan konuyu açar. Kabul deneylerine Luma’ya özgü koşullar da ekledik. Tüm satırlar iki motorda çalıştırılmış testler değildir.
 
@@ -100,11 +100,11 @@ Lumen önce ekranı tarar, gerektiğinde sahne temsiline başvurur. Surface Cach
 | GI09 | Işık saçan küçük bir tabelayla çevreyi aydınlat | Belirsiz | Emissive malzemenin görünmesi tek başına kanıt sayılmaz. Tabela gizlenince duvarı ölç. | [Luma](../../src/mesh.rs) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/lumen-global-illumination-and-reflections-in-unreal-engine) |
 | GI10 | Yerdeki temas koyuluğunu nesne kaldırılınca azalt | Var | Zemine oturan ve yukarı alınan nesne karşılaştırıldı. | [Luma](../../output/contact-check.txt) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/post-process-effects-in-unreal-engine) |
 | GI11 | Sabit yapının dolaylı ışığını önceden dokuya işle | Eksik | Işık haritası UV’siyle oda üret. Çalışma anında dikiş ve bellek maliyetini denetle. | [Luma](../../ARCHITECTURE.md) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/gpu-lightmass-global-illumination-in-unreal-engine) |
-| GI12 | Farklı kare hedeflerine göre ışık bütçesini sınayıp raporla | Kısmi | Epic’in konsol hedefi 1080p iç çözünürlükte GI, yansıma ve hacimsel sis için 60 FPS’te 4 ms, 30 FPS’te 8 ms. Luma’nın Metal ölçümleri farklı kapsamda. | [Luma](../../output/live/README.md) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/lumen-performance-guide-for-unreal-engine) |
+| GI12 | Farklı kare hedeflerine göre ışık bütçesini sınayıp raporla | Kısmi | Epic’in konsol hedefi GI, yansıma ve hacimsel sis için 60 FPS’te 4 ms, 30 FPS’te 8 ms. H12-B, Luma’da örnek sayısını ve canlı kare sürelerini ölçtü. Aynı kapsamda GPU süresi açık. | [Luma](../../output/reflection-contribution/README.md) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/lumen-performance-guide-for-unreal-engine) |
 
 ### RFL · Yansıma görünürlüğü ve doğruluğu
 
-Ekran uzayında kadraj dışında bilgi yoktur. Düzlemsel yansıma ikinci kamera maliyeti getirir. Luma’da aynı nesnenin ekran, yerel küp ve gökyüzü arasında geçerken kaybolup kaybolmadığına bak. [Epic ↗](https://dev.epicgames.com/documentation/unreal-engine/reflections-environment-in-unreal-engine)
+Ekran, yerel küp ve gökyüzü arasında yansımanın sürekliliğini izle. H12-B macOS’ta yalnız katkısı tam sıfır olan zemin ışığı veya gölge örneklerini atlıyor. WebGPU’da H11’in 16 örneği korundu. Suyun ikinci kamerası ayrı ölçülmeli. [Epic ↗](https://dev.epicgames.com/documentation/unreal-engine/reflections-environment-in-unreal-engine)
 
 | Kod | İş | Luma | Sınır veya kabul deneyi | İncele |
 |---|---|---|---|---|
@@ -473,10 +473,10 @@ Unreal dönüşümü kök bileşende tutar. Luma’da bir nesneyi diğerine bağ
 |---|---|---|---|---|
 | ACT01 | Çalışan oyunda nesne oluşturup silmek | Var | Modeli sildikten sonra eski kimlikle oynatma kabul edilmiyor. | [Luma](../../ts/engine.test.mjs) · [Epic](https://dev.epicgames.com/documentation/en-us/unreal-engine/actors-in-unreal-engine) |
 | ACT02 | Aynı modelin iki örneğini bağımsız taşımak | Var | İki turna tek GLB kaynağını paylaşır ve ayrı yollar izler. | [Luma](../../game/flight.ts) · [Epic](https://dev.epicgames.com/documentation/en-us/unreal-engine/actors-in-unreal-engine) |
-| ACT03 | Nesneyi üç eksende serbestçe döndürmek | Kısmi | TS dönüşümünde yalnız dik eksen etrafında yaw var. | [Luma](../../ts/engine.ts) · [Epic](https://dev.epicgames.com/documentation/en-us/unreal-engine/actors-in-unreal-engine) |
+| ACT03 | Nesneyi üç eksende serbestçe döndürmek | Kısmi | TS ve Rust dönüşümleri yalnız dik eksen etrafında yaw sunuyor. | [Luma](../../src/game.rs) · [Epic](https://dev.epicgames.com/documentation/en-us/unreal-engine/actors-in-unreal-engine) |
 | ACT04 | Hareketli bir platforma yerel dönüşümle nesne bağlamak | Eksik | Üst nesneyi döndür, çocuğu ayır ve dünya pozunun korunmasını denetle. | [Luma](../../ts/engine.ts) · [Epic](https://dev.epicgames.com/documentation/en-us/unreal-engine/actors-in-unreal-engine) |
-| ACT05 | Aynı oyun davranışını farklı nesnelere bileşen olarak takmak | Kısmi | Rust tarafında hecs bileşenleri var. Oyun kodu kendi bileşen türünü kaydedemiyor. | [Luma](../../src/scene.rs) · [Epic](https://dev.epicgames.com/documentation/en-us/unreal-engine/actors-in-unreal-engine) |
-| ACT06 | Her karede geçen süreye göre oyun durumunu güncellemek | Var | Sahne güncellemesi dt ve zaman alır. Aynı karedeki dönüşümler toplu gider. | [Luma](../../ts/engine.test.mjs) · [Epic](https://dev.epicgames.com/documentation/en-us/unreal-engine/actors-in-unreal-engine) |
+| ACT05 | Aynı oyun davranışını farklı nesnelere bileşen olarak takmak | Kısmi | Rust oyunu kendi durumunu Game içinde tutup nesneleri kimlikle izleyebilir. Motorun hecs dünyasına özel bileşen türü kaydetme yolu yok. | [Luma](../../games/amber/src/lib.rs) · [Epic](https://dev.epicgames.com/documentation/en-us/unreal-engine/actors-in-unreal-engine) |
+| ACT06 | Her karede geçen süreye göre oyun durumunu güncellemek | Var | TS güncellemesi ve Rust Game::update süreyi alır. Rust, son tamamlanan kareyi World ile okur ve değişiklikleri Commands ile toplu iletir. | [Luma](../../src/play.rs) · [Epic](https://dev.epicgames.com/documentation/en-us/unreal-engine/actors-in-unreal-engine) |
 | ACT07 | Nesneleri farklı güncelleme aralıklarında çalıştırmak | Kısmi | Sahne zamanını oyun kodu bölebilir. Nesne başına zamanlayıcı yok. | [Luma](../../ts/engine.ts) · [Epic](https://dev.epicgames.com/documentation/en-us/unreal-engine/actors-in-unreal-engine) |
 
 ### RULE · Oyuncu, oturum ve kayıt · Gameplay Framework
@@ -711,33 +711,33 @@ MetaSounds işlem düğümleriyle ses üretir. Quartz müziğin zamanlamasını 
 
 ### BP · Oyun mantığı · Blueprint ve kod
 
-Blueprint görsel mantık ve tekrar kullanılabilir sınıflar sunar. Önce aynı davranışı ikinci oyunda yeniden kullanmayı ve hatayı bulmayı kolaylaştıralım. [Epic ↗](https://dev.epicgames.com/documentation/unreal-engine/overview-of-blueprints-visual-scripting-in-unreal-engine)
+Luma’da TypeScript ve Rust ayrı oyun girişleriyle aynı sahneyi ve çiziciyi kullanır. Blueprint benzeri bir araç planlanmıyor. Davranışı ikinci oyunda yeniden kullanma ve hata ayıklama ihtiyacı sürüyor. [Epic ↗](https://dev.epicgames.com/documentation/unreal-engine/overview-of-blueprints-visual-scripting-in-unreal-engine)
 
 | Kod | İş | Luma | Sınır veya kabul deneyi | İncele |
 |---|---|---|---|---|
-| BP01 | Motoru derlemeden temel bir sahne yaz | Var | Dört çağrılı TS örneği ortak paketle çalışır. | [Luma](../../game/main.ts) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/overview-of-blueprints-visual-scripting-in-unreal-engine) |
+| BP01 | Motoru derlemeden temel bir sahne yaz | Var | Dört çağrılı TS örneği sıcak yenilenir. J05-B ile eklenen Rust oyununda kod değişirse oyun yeniden derlenir. | [Luma](../../game/main.ts) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/overview-of-blueprints-visual-scripting-in-unreal-engine) |
 | BP02 | Zıplamayı yalnız zemindeyken tetikle | Var | Giriş örneğinde yükseklik koşulu havada yinelenen tıklamayı reddediyor. | [Luma](../../game/input.ts) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/overview-of-blueprints-visual-scripting-in-unreal-engine) |
 | BP03 | Aynı davranışı parametreli bir şablondan üret | Kısmi | TS işlevleri yeniden kullanılabilir. Editörden ayarlanabilen örnek ve kalıtım sözleşmesi yok. | [Luma](../../ts/entry.ts) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/overview-of-blueprints-visual-scripting-in-unreal-engine) |
 | BP04 | Kod yazmadan olay ve koşul düğümlerini bağla | Eksik | Panelde olay grafiği kurup çalıştırma yok. | [Luma](../../roadmap/UI.md) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/overview-of-blueprints-visual-scripting-in-unreal-engine) |
-| BP05 | Çalışan nesnenin alanlarını türleriyle keşfet | Kısmi | Statik TS tipleri var. Canlı alan ve yöntem şeması dışarı sunulmuyor. | [Luma](../../ts/engine.ts) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/reflection-system-in-unreal-engine) |
+| BP05 | Çalışan nesnenin alanlarını türleriyle keşfet | Kısmi | TS tipleri ve Rust’ta son tamamlanmış kareyi okuyan World sorguları var. Canlı alan ve yöntem şeması sunulmuyor. | [Luma](../../src/game.rs) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/reflection-system-in-unreal-engine) |
 | BP06 | Oyun mantığını kesme noktasında durdur ve değişkeni izle | Eksik | Yerel betik çalıştırıcısında ortak adımlama arayüzü yok. | [Luma](../../src/script.rs) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/blueprint-debugging-example-in-unreal-engine) |
 
 ### MOD · Projeler, modüller ve eklentiler
 
-Editör ve çalışma zamanı ayrı dağıtılabilir. Eklenti yükleme sözü vermeden önce bağımsız bir proje ve sürüm uyum testi gerekir. [Epic ↗](https://dev.epicgames.com/documentation/unreal-engine/plugins-in-unreal-engine)
+Kehribar kendi Cargo projesinde motoru bağımlılık olarak kullanır. Sıradaki sınav farklı bir projeyi motorun sahne listesine eklemeden paketlemek ve sürüm uyumunu denetlemek. [Epic ↗](https://dev.epicgames.com/documentation/unreal-engine/plugins-in-unreal-engine)
 
 | Kod | İş | Luma | Sınır veya kabul deneyi | İncele |
 |---|---|---|---|---|
-| MOD01 | Motor dosyasına dokunmadan ikinci oyun oluştur | Eksik | Derlenen katalog oyunları tek tek içe aktarıyor. J01 için iki dış proje dene. | [Luma](../../ts/entry.ts) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/unreal-engine-directory-structure) |
+| MOD01 | Motor dosyasına dokunmadan ikinci oyun oluştur | Kısmi | J05-B ile ilk bağımsız Rust oyunu Kehribar, Game ve Commands kullanıyor. İkinci bağımsız proje ve TS kataloğundan ayrı proje açma sınavı duruyor. | [Luma](../../games/amber/src/lib.rs) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/unreal-engine-directory-structure) |
 | MOD02 | Editörü oyuncu paketinin dışında tut | Var | Native editör ayrı derleme özelliği ve paket kullanıyor. | [Luma](../../output/editor.md) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/unreal-engine-modules) |
-| MOD03 | Derleme sırasında oyun modüllerinin bağımlılıklarını ayır | Kısmi | Cargo özellikleri var. Kullanıcı proje modülü için bağımsız bildirim henüz yok. | [Luma](../../Cargo.toml) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/unreal-engine-modules) |
+| MOD03 | Derleme sırasında oyun modüllerinin bağımlılıklarını ayır | Var | Kehribar kendi Cargo.toml ve Cargo.lock dosyalarını kullanıyor. WASM bağımlılıkları ve macOS test araçları ayrı tanımlı. | [Luma](../../games/amber/Cargo.toml) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/unreal-engine-modules) |
 | MOD04 | Bileşeni eklentiyle ekle ve sürüm uyumunu denetle | Eksik | Oyun için sürümlü eklenti tanımı ve açılışta uyum denetimi yok. | [Luma](../../ts/engine.ts) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/plugins-in-unreal-engine) |
 | MOD05 | Bir oyun özelliğini yükle, etkinleştir ve kaldır | Eksik | Sahne değiştirme bağımlılıklarıyla yüklenebilen bir oyun özelliği sunmuyor. | [Luma](../../src/scene.rs) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/API/Plugins/GameFeatures/UGameFeaturesSubsystem) |
 | MOD06 | Dış araçla native editöre komut ekle | Eksik | Editörün dışarı açılan komut veya panel kayıt API’si yok. | [Luma](../../roadmap/UI.md) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/plugins-in-unreal-engine) |
 
 ### LIVE · Sıcak yenileme · Live Coding
 
-Sıcak değişimde eski nesnelere ait referanslar sorun çıkarabilir. Luma’da TS değişip Rust sabit kalıyor. Başarı ve hata durumlarını ayrı sınayalım. [Epic ↗](https://dev.epicgames.com/documentation/unreal-engine/using-live-coding-to-recompile-unreal-engine-applications-at-runtime)
+Sıcak yenileme ve durum aktarımı TypeScript oyununa ait. Rust oyunu yeniden derlenip başlatılır. Her iki yolda da eski nesne kimliklerinin yeni oturuma taşınmadığını denetle. [Epic ↗](https://dev.epicgames.com/documentation/unreal-engine/using-live-coding-to-recompile-unreal-engine-applications-at-runtime)
 
 | Kod | İş | Luma | Sınır veya kabul deneyi | İncele |
 |---|---|---|---|---|
@@ -745,7 +745,7 @@ Sıcak değişimde eski nesnelere ait referanslar sorun çıkarabilir. Luma’da
 | LIVE02 | Çalışan oyunun kullanıcı durumunu yenilemede taşı | Var | Açıkça saklanan JSON alanları taşınır. Genel bellek görüntüsü alınmıyor. | [Luma](../../ts/engine.ts) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/using-live-coding-to-recompile-unreal-engine-applications-at-runtime) |
 | LIVE03 | Bozuk yeni betikte son çalışan oyunu koru | Var | Mac’te yeni komutlar doğrulanmadan eski bağlam değişmiyor. | [Luma](../../src/script.rs) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/using-live-coding-to-recompile-unreal-engine-applications-at-runtime) |
 | LIVE04 | Başarılı yenilemede eski seçimi yeni nesneye uygulama | Var | Otomobil örneğinde eski isabetin düşürülmesi test ediliyor. | [Luma](../../src/script.rs) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/using-live-coding-to-recompile-unreal-engine-applications-at-runtime) |
-| LIVE05 | Çalışırken yerel motor fonksiyonunu değiştir | Eksik | Rust değişikliği yeniden derleme gerektiriyor. | [Luma](../../scripts/dev.mjs) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/using-live-coding-to-recompile-unreal-engine-applications-at-runtime) |
+| LIVE05 | Çalışırken yerel motor fonksiyonunu değiştir | Eksik | J05-B bağımsız Rust oyun kodunu da motordaki değişiklikler gibi yeniden derlemeyi gerektiriyor. | [Luma](../../roadmap/RUST-GAME.md) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/using-live-coding-to-recompile-unreal-engine-applications-at-runtime) |
 | LIVE06 | Değişen durum şemasını eski projeye güvenli taşı | Eksik | Luma için ek test. Eski veriyi taşı, uyuşmazlıkta son sağlam duruma dön. | [Luma](../../ts/engine.ts) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/versioning-of-assets-and-packages-in-unreal-engine) |
 
 ### RDG · Çizim geçişleri · Render Dependency Graph
@@ -768,7 +768,7 @@ Bir zaman penceresi bekleme içerebilir. Oyun adımı, gönderim ve gerçek sunu
 
 | Kod | İş | Luma | Sınır veya kabul deneyi | İncele |
 |---|---|---|---|---|
-| TRACE01 | Canlı oyunda kare süresi dağılımını kaydet | Var | M3 Pro üçer turda ortalama ve kuyruktaki yavaş kareleri ayırıyor. | [Luma](../../output/live/README.md) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/unreal-insights-in-unreal-engine) |
+| TRACE01 | Canlı oyunda kare süresi dağılımını kaydet | Var | H12-B’de M3 Pro üzerinde sahne ve hedef başına iki çift tur kaydedildi. Çam Geçidi’nde iki hedefte de p95 yaklaşık 25 ms. 60 FPS hedefi açık. | [Luma](../../output/reflection-contribution/README.md) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/unreal-insights-in-unreal-engine) |
 | TRACE02 | Isınma ve ilk görünür kareyi ayır | Var | Açılış ve ölçüm aralıkları ayrı kaydedildi. | [Luma](../../output/live/README.md) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/unreal-insights-in-unreal-engine) |
 | TRACE03 | Anlık CPU ve GPU maliyetini çalışan oyunda göster | Kısmi | Panel ve profil dosyaları var. Tam zaman çizelgesi ayrı inceleniyor. | [Luma](../../output/editor.md) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/stat-commands-in-unreal-engine) |
 | TRACE04 | Bir takılmayı sunumdan oyun adımına geri izle | Kısmi | Metal’de 667 numaralı gönderim ayrıldı. Chrome için bire bir eşleme yok. | [Luma](../../output/reflection-cost/README.md) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/unreal-insights-in-unreal-engine) |
@@ -796,7 +796,7 @@ Geç hazır olan bir çizim hattı takılma yaratabilir. Hazır olana dek nesney
 | Kod | İş | Luma | Sınır veya kabul deneyi | İncele |
 |---|---|---|---|---|
 | COOK01 | Oyun ve varlıklarını yerel Mac uygulamasına paketle | Var | Geçici dizinde kurulum ve yerel ad hoc imza kontrolü var. | [Luma](../../scripts/package-macos.mjs) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/build-operations-cooking-packaging-deploying-and-running-projects-in-unreal-engine) |
-| COOK02 | Seçilen sahnelerin bağımlılığındaki varlıkları paketle | Eksik | Birkaç istisna dışında assets ağacı kopyalanıyor. | [Luma](../../scripts/package-macos.mjs) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/packaging-your-project) |
+| COOK02 | Seçilen sahnelerin bağımlılığındaki varlıkları paketle | Kısmi | Rust paketi Game.json içindeki varlık listesini ve bildirimleri taşır. Sahne bağımlılıkları otomatik çıkarılmıyor. TS örnek paketi varlık ağacının çoğunu taşıyor. | [Luma](../../scripts/package-rust.mjs) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/packaging-your-project) |
 | COOK03 | Hedefe göre içerik dönüştür ve tekrar üret | Kısmi | Vadi gibi örneklerin özel üreticileri var. Genel proje dönüştürücüsü yok. | [Luma](../../scripts/valley-land.mjs) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/build-operations-cooking-packaging-deploying-and-running-projects-in-unreal-engine) |
 | COOK04 | Türetilmiş içeriği değişiklik anahtarıyla ekipçe paylaş | Eksik | Sürüm ve girdilerle yönetilen ortak içerik önbelleği yok. | [Luma](../../scripts/bundle.mjs) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/using-derived-data-cache-in-unreal-engine) |
 | COOK05 | İlk kurulum ile sonradan gelecek içerikleri böl | Kısmi | Vadide ayrı bölge dosyaları var. Genel kurulum paketi bağımlılıkları eksik. | [Luma](../../output/streaming/README.md) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/preparing-assets-for-chunking-in-unreal-engine) |
@@ -811,7 +811,7 @@ Tekil testlerle paketlenmiş oyunun gerçekten başlamasını ayrı ölçelim. E
 
 | Kod | İş | Luma | Sınır veya kabul deneyi | İncele |
 |---|---|---|---|---|
-| QA01 | Oyun sözleşmesini görüntü açmadan sına | Var | TS çağrıları ve hatalı girdiler test ediliyor. | [Luma](../../ts/engine.test.mjs) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/automation-test-framework-in-unreal-engine) |
+| QA01 | Oyun sözleşmesini görüntü açmadan sına | Var | TS paketleri ile tipli Rust komutlarının sonuçları başlangıçta ve 100 km’de karşılaştırılıyor. Geçersiz komutların durumu bozmaması da sınanıyor. | [Luma](../../src/game/tests.rs) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/automation-test-framework-in-unreal-engine) |
 | QA02 | Aynı girdiyi iki hedefte tekrar oynat | Var | Belirlenmiş hareket örnekleri iki hedefte karşılaştırıldı. | [Luma](../../output/input/README.md) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/automation-test-framework-in-unreal-engine) |
 | QA03 | Ekran görüntüsü farkını toleransla denetle | Var | Sabit ve hareketli kareler için piksel farkları raporlanıyor. | [Luma](../../scripts/check-platform.mjs) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/screenshot-comparison-tool-in-unreal-engine) |
 | QA04 | Paketlenmiş uygulamayı açıp otomatik sonuç al | Kısmi | Mac ölçüm paketi hazırlanıyor. İki temiz kurulumda aynı oyunun kabul testi eksik. | [Luma](../../scripts/mac/pack-mac.mjs) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/gauntlet-automation-framework-overview-in-unreal-engine) |
@@ -825,9 +825,9 @@ Epic’in Mac özellik tablosu cihaz ve olgunluğa göre değişir. 5.9 web hede
 
 | Kod | İş | Luma | Sınır veya kabul deneyi | İncele |
 |---|---|---|---|---|
-| PORT01 | Apple Silicon üzerinde yerel uygulamayı Metal ile çalıştır | Var | M3 Pro’da pencereli ve canlı üçer tur var. | [Luma](../../output/reflection-cost/README.md) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/macos-development-requirements-for-unreal-engine) |
+| PORT01 | Apple Silicon üzerinde yerel uygulamayı Metal ile çalıştır | Var | M3 Pro’da Çam Geçidi, 1080p Quality. H12-B ile Metal 51,01 → 52,52 FPS. İki çift tur J05 öncesinde kaydedildi. | [Luma](../../output/reflection-contribution/README.md) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/macos-development-requirements-for-unreal-engine) |
 | PORT02 | M1’de açılış ve tam kalite kare bütçesini doğrula | Belirsiz | D06 için gerçek M1 MacBook kaydı ertelendi. | [Luma](../../ROADMAP.md) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/macos-development-requirements-for-unreal-engine) |
-| PORT03 | Tarayıcıda yerel olarak WebAssembly ve WebGPU ile çalıştır | Var | Tarayıcı hedefi kendi GPU’sunda çiziyor. Chrome kayıtları var. | [Luma](../../src/web.rs) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/packaging-your-project-for-webassembly) |
+| PORT03 | Tarayıcıda yerel olarak WebAssembly ve WebGPU ile çalıştır | Var | Chrome’da Çam Geçidi, 1080p Quality. H12-B deneyi 51,86 → 51,24 FPS verdi. WebGPU’da H11 korundu. Ölçüm J05 öncesine ait. | [Luma](../../output/reflection-contribution/README.md) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/packaging-your-project-for-webassembly) |
 | PORT04 | Aynı içeriğin iki platformdaki görüntüsünü karşılaştır | Var | İki hedefteki altı sahne için örnekler ve sapmalar yayımlandı. | [Luma](../../output/capabilities/README.md) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/packaging-your-project-for-webassembly) |
 | PORT05 | Desteklenmeyen GPU özelliğinde davranışı açıkça seç | Kısmi | Zaman sorgusu yoksa onsuz başlatılıyor. Görsel özellikler için kapsamlı yetenek tablosu eksik. | [Luma](../../src/lib.rs) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/setting-up-device-profiles-in-unreal-engine) |
 | PORT06 | Donanım sınıfına özgü kalite profili tanımla | Eksik | Projeye özgü genel profil ve geçiş doğrulaması yok. Quality korunmalı. | [Luma](../../ts/engine.ts) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/scalability-reference-for-unreal-engine) |

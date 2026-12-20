@@ -18,10 +18,10 @@ export default [
     rows: [
       ['01','Çalışan oyunda nesne oluşturup silmek','var','Modeli sildikten sonra eski kimlikle oynatma kabul edilmiyor.',tests],
       ['02','Aynı modelin iki örneğini bağımsız taşımak','var','İki turna tek GLB kaynağını paylaşır ve ayrı yollar izler.','game/flight.ts'],
-      ['03','Nesneyi üç eksende serbestçe döndürmek','kismi','TS dönüşümünde yalnız dik eksen etrafında yaw var.',api],
+      ['03','Nesneyi üç eksende serbestçe döndürmek','kismi','TS ve Rust dönüşümleri yalnız dik eksen etrafında yaw sunuyor.','src/game.rs'],
       ['04','Hareketli bir platforma yerel dönüşümle nesne bağlamak','eksik','Üst nesneyi döndür, çocuğu ayır ve dünya pozunun korunmasını denetle.',api],
-      ['05','Aynı oyun davranışını farklı nesnelere bileşen olarak takmak','kismi','Rust tarafında hecs bileşenleri var. Oyun kodu kendi bileşen türünü kaydedemiyor.','src/scene.rs'],
-      ['06','Her karede geçen süreye göre oyun durumunu güncellemek','var','Sahne güncellemesi dt ve zaman alır. Aynı karedeki dönüşümler toplu gider.',tests],
+      ['05','Aynı oyun davranışını farklı nesnelere bileşen olarak takmak','kismi','Rust oyunu kendi durumunu Game içinde tutup nesneleri kimlikle izleyebilir. Motorun hecs dünyasına özel bileşen türü kaydetme yolu yok.','games/amber/src/lib.rs'],
+      ['06','Her karede geçen süreye göre oyun durumunu güncellemek','var','TS güncellemesi ve Rust Game::update süreyi alır. Rust, son tamamlanan kareyi World ile okur ve değişiklikleri Commands ile toplu iletir.','src/play.rs'],
       ['07','Nesneleri farklı güncelleme aralıklarında çalıştırmak','kismi','Sahne zamanını oyun kodu bölebilir. Nesne başına zamanlayıcı yok.',api],
     ],
   },

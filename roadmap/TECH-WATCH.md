@@ -1,0 +1,49 @@
+# Luma için teknoloji takibi
+
+20 Aralık 2026 · [İş planı](../ROADMAP.md) · [Unreal karşılaştırması](unreal/README.md) · [Önceki kaynak incelemesi](REFERENCES.md)
+
+**Öncelik yeni oyun yapabilmek.** [J05](RUST-GAME.md) için mevcut Rust ve WebGPU sürümlerini koruduk. Şimdi dışarıdan gelen bir modelin neden açılmadığını hem geliştiricinin hem ajanın anlayabilmesi en yakın kazanım. Aşağıdaki altı aday kaynak incelemesine dayanıyor. Yeni bağımlılık eklenmedi, adayların Luma’daki etkisi henüz ölçülmedi.
+
+## Oyun geliştirme
+
+### J05 · Aynı Rust davranışını tarayıcıda sınamak
+
+[wasm-bindgen-test](https://wasm-bindgen.github.io/wasm-bindgen/wasm-bindgen-test/browsers.html) Rust testlerini gerçek tarayıcıda çalıştırabiliyor. Varsayılan ortam Node.js. Luma’nın [kilit dosyasındaki](../Cargo.lock) `wasm-bindgen 0.2.114` ile eşleşen test paketi [0.3.64, MIT veya Apache 2.0](https://github.com/wasm-bindgen/wasm-bindgen/blob/0.2.114/crates/test/Cargo.toml). Daha yeni [0.3.80](https://github.com/wasm-bindgen/wasm-bindgen/blob/0.2.130/crates/test/Cargo.toml) ise 0.2.130 istiyor.
+
+**Sonuç.** [Mevcut Chrome test yaklaşımını Kehribar’a uyarladık](../games/amber/verify/browser.mjs). [Metal ve WebGPU verisi](../output/rust-game/README.md) elde edildi. Bir sahne komutundaki farkı görüntüden ayırmak zorlaşırsa tarayıcıda yalnız oyun mantığını çalıştır. Aynı girdide Mac ve WASM için 100 km ötede konum, silinen kimlik ve hatalı komutun sahneye etkisini karşılaştır. Görüntü ve canlı sunum ayrıca ölçülsün.
+
+### Q03 · glTF hatasının kaynağını bulmak
+
+[Khronos glTF-Validator](https://github.com/KhronosGroup/glTF-Validator) glTF 2.0 yapısını ve kaynakları denetleyerek JSON raporu üretiyor. Apache 2.0. Modelin ve dokuların lisansları ayrıca incelenmeli.
+
+**Deney.** Q03’te 12 özgün dosyayı yüklemeden önce yerel komut satırı aracını çalıştır. Raporu [Luma yükleyicisinin](../src/mesh.rs) hatası ve iki platformun ilk görüntüsüyle eşleştir. Bozuk dosya, geçerli olup desteklenmeyen özellik ve yanlış çizilen malzeme ayrı sonuçlar olsun. Her uzantı denetlenmediği için temiz rapor tek başına kabul sayılmasın.
+
+### AI02 → AI03 · Ajan hatayı doğru sahnede mi görüyor?
+
+Önce [Cargo’nun JSON tanılarını](https://doc.rust-lang.org/cargo/reference/external-tools.html) kullan. Derleyicinin `compiler-message` kaydını dosya, satır ve denenen sürümle ilişkilendir. Canlı sorgular gerektiğinde [resmî Rust MCP SDK’sı rmcp 3.16.0](https://github.com/modelcontextprotocol/rust-sdk/blob/rmcp-v3.16.0/README.md) yerel standart girdi ve çıktı üzerinden iletişim sunuyor. [Lisans geçişi](https://github.com/modelcontextprotocol/rust-sdk/blob/rmcp-v3.16.0/LICENSE) nedeniyle MIT ve Apache 2.0 kapsamındaki katkıların bildirimlerini kontrol et.
+
+**Deney.** Başarılı derlemeden sonra hata üret. Ajan son geçerli kareyi yeni derlemenin sonucu sanmamalı. Bunu önce dosya raporuyla, sonra onay verilirse yalnız geliştirmede çalışan salt okunur bir süreçle sına. Yanlış başarı sayısını ve ilk doğru tanıya kadar geçen süreyi ölç. Oyuncu paketine sunucu ekleme.
+
+## Görüntü ve büyük dünyalar
+
+### Q04 ve Q06 · Bevy Solari ile ışık karşılaştırması
+
+[Bevy 0.20](https://bevy.org/news/bevy-0-20/) gerçek zamanlı yol izlemeyi Metal’e taşıdı. [Solari](https://github.com/bevyengine/bevy/blob/v0.20.0/crates/bevy_solari/Cargo.toml) MIT veya Apache 2.0. Bu sürümde macOS için yerleşik gürültü giderici yok. [M2 Max’te bildirilen örnekleyici sınırı](https://github.com/bevyengine/bevy/issues/26131) tek cihaz raporu. M1 ve WebGPU desteği ayrıca kanıt gerektiriyor.
+
+**Deney.** İç mekân testi hazır olunca aynı oda, kamera, güneş ve pozlamayla bağımsız bir Metal referansı al. Kapı açılınca gölgenin geciktiği kareleri, ıslak zeminde titreşimi ve gürültüyü [DDGI ve SSGI](../ARCHITECTURE.md#d-seçeneği--ddgi-ve-ssgi) ile kıyasla. Karşılaştırma mevcut GI kararını değiştirmez.
+
+### B04 · Uzak yerleşimler için meshoptimizer
+
+[meshoptimizer 1.3](https://github.com/zeux/meshoptimizer/releases/tag/v1.3) deneysel olarak yüzeyleri üç boyutlu bir ızgara üzerinden yeniden kurabiliyor. [MIT](https://github.com/zeux/meshoptimizer/blob/v1.3/LICENSE.md). Küçük açıklıklar kapanabilir, teller kaybolabilir ve malzeme ayrıntılarının yeni yüzeye aktarılması gerekir.
+
+**Deney.** İlk köyde uzak yapı grubunun tek bir temsilini çevrimdışı üret. [B01](../output/static-lod/README.md) taşlarda üçgenleri %3,12 azaltırken çizim çağrılarını artırmıştı. Bu kez ikisini, yükleme belleğini ve canlı p95’i birlikte takip et. Geçişte pencere, çatı silueti veya gölge değişirse mevcut ayrıntı düzeylerine dön.
+
+### J04 · wgpu sürüm geçişi
+
+[wgpu 31.0](https://github.com/gfx-rs/wgpu/releases/tag/v31.0.0) Metal’de piksel programından önce derinlik testi istemeyi destekliyor. [31.0.1](https://github.com/gfx-rs/wgpu/blob/v31.0.1/Cargo.toml) MIT veya Apache 2.0 lisanslı. Web hedefinde en az `wasm-bindgen 0.2.127` istiyor. Luma’da [wgpu 26 ve wasm-bindgen 0.2.114](../Cargo.toml) kullanılıyor. [Metal sunum ölçümü](../scripts/live/build-metal.mjs) doğrudan `wgpu-hal 26.0.6` sürümünü denetliyor.
+
+**Deney.** Sürüm yükseltmesi gündeme geldiğinde ayrı dalda önce editör, oyuncu, WASM, komut satırı aracı ve ölçüm kodunu birlikte doğrula. [Yeni WebGPU arka ucunda](https://docs.rs/wgpu/31.0.1/wgpu/struct.Queue.html#method.submit) başarılı gönderimde de `None` dönebilir. Bu değeri hata sayma. [H12-A](../output/reflection-coverage/README.md) ancak destek bildiren aygıtta ve aynı görüntüyle net kazanç bekleniyorsa yeniden incelensin.
+
+## Güncelleme sıklığı
+
+Her yeni özellik öncesinde ilgili satırın sürüm notunu, açık sorunlarını ve lisansını yeniden kontrol et. Yeni bulgu kararı değiştiriyorsa tarihi, ilgili iş kimliğini, deneyi ve kanıt bağlantısını güncelle. Her yeni depo için iş açma. Bu inceleme elle yenilenir. Uygulama sırası ve onaylar [tek iş listesinde](plan.mjs) kalır.

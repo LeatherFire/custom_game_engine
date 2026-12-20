@@ -21,3 +21,5 @@
 *.pem
 *.p12
 *.key
+/games/*/target/
+/games/*/dist/

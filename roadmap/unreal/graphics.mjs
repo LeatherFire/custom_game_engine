@@ -98,14 +98,14 @@ export default [
       ['09', 'Işık saçan küçük bir tabelayla çevreyi aydınlat', 'belirsiz', 'Emissive malzemenin görünmesi tek başına kanıt sayılmaz. Tabela gizlenince duvarı ölç.', 'src/mesh.rs', epic('lumen-global-illumination-and-reflections-in-unreal-engine')],
       ['10', 'Yerdeki temas koyuluğunu nesne kaldırılınca azalt', 'var', 'Zemine oturan ve yukarı alınan nesne karşılaştırıldı.', 'output/contact-check.txt', post],
       ['11', 'Sabit yapının dolaylı ışığını önceden dokuya işle', 'eksik', 'Işık haritası UV’siyle oda üret. Çalışma anında dikiş ve bellek maliyetini denetle.', arch, epic('gpu-lightmass-global-illumination-in-unreal-engine')],
-      ['12', 'Farklı kare hedeflerine göre ışık bütçesini sınayıp raporla', 'kismi', 'Epic’in konsol hedefi 1080p iç çözünürlükte GI, yansıma ve hacimsel sis için 60 FPS’te 4 ms, 30 FPS’te 8 ms. Luma’nın Metal ölçümleri farklı kapsamda.', 'output/live/README.md', epic('lumen-performance-guide-for-unreal-engine')],
+      ['12', 'Farklı kare hedeflerine göre ışık bütçesini sınayıp raporla', 'kismi', 'Epic’in konsol hedefi GI, yansıma ve hacimsel sis için 60 FPS’te 4 ms, 30 FPS’te 8 ms. H12-B, Luma’da örnek sayısını ve canlı kare sürelerini ölçtü. Aynı kapsamda GPU süresi açık.', 'output/reflection-contribution/README.md', epic('lumen-performance-guide-for-unreal-engine')],
     ],
   },
   {
     id: 'RFL',
     title: 'Yansıma görünürlüğü ve doğruluğu',
     source: epic('reflections-environment-in-unreal-engine'),
-    lesson: 'Ekran uzayında kadraj dışında bilgi yoktur. Düzlemsel yansıma ikinci kamera maliyeti getirir. Luma’da aynı nesnenin ekran, yerel küp ve gökyüzü arasında geçerken kaybolup kaybolmadığına bak.',
+    lesson: 'Ekran, yerel küp ve gökyüzü arasında yansımanın sürekliliğini izle. H12-B macOS’ta yalnız katkısı tam sıfır olan zemin ışığı veya gölge örneklerini atlıyor. WebGPU’da H11’in 16 örneği korundu. Suyun ikinci kamerası ayrı ölçülmeli.',
     rows: [
       ['01', 'Ekrandaki renkli nesneyi parlak zemine yansıt', 'kismi', 'SSR menzili ve ekran kapsamı sınırlı. Kenara yaklaşırken yansımanın sürekliliğini izle.', 'src/screen/indirect.wgsl'],
       ['02', 'Kadraj dışındaki nesneyi metal yüzeyde tut', 'var', 'Kırmızı ve mavi nesneler yerel küp deneyinde sınandı.', 'output/reflection-check.txt'],

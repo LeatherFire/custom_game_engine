@@ -7,6 +7,14 @@ mod clouds;
 mod environment;
 mod fog;
 mod follow;
+pub mod game;
+#[cfg(target_os = "macos")]
+mod game_native;
+#[cfg(target_os = "macos")]
+pub use game_native::{run, run_frames};
+#[doc(hidden)]
+#[cfg(target_os = "macos")]
+pub mod input;
 #[cfg(target_os = "macos")]
 pub mod load;
 mod lod;
@@ -17,6 +25,8 @@ mod picking;
 #[cfg(feature = "physics-check")]
 pub use physics::physics_trace;
 mod pipeline;
+mod play;
+pub use play::Player;
 mod probes;
 pub mod profile;
 mod reflections;
@@ -30,6 +40,8 @@ mod stream;
 mod vertices;
 #[cfg(target_arch = "wasm32")]
 mod web;
+#[cfg(target_arch = "wasm32")]
+pub use web::{WebEngine, create_game};
 mod wind;
 
 use renderer::Renderer;
@@ -603,6 +615,15 @@ impl Engine {
         dt: f32,
     ) -> Result<(), String> {
         self.game.apply(packet)?;
+        self.render_applied(output, input, dt)
+    }
+
+    fn render_applied(
+        &mut self,
+        output: &TextureView,
+        input: [f32; 4],
+        dt: f32,
+    ) -> Result<(), String> {
         let scene = if self.show_sample {
             &mut self.sample
         } else {

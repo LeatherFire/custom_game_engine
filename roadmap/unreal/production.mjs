@@ -5,6 +5,7 @@ const editor = 'roadmap/UI.md'
 const host = 'src/lib.rs'
 const run = 'output/live/README.md'
 const h11 = 'output/reflection-cost/README.md'
+const h12b = 'output/reflection-contribution/README.md'
 const project = 'scripts/package-macos.mjs'
 const player = 'src/script.rs'
 const render = 'src/renderer.rs'
@@ -20,24 +21,24 @@ export default [
   {
     id:'BP', title:'Oyun mantığı · Blueprint ve kod',
     source:doc('overview-of-blueprints-visual-scripting'),
-    lesson:'Blueprint görsel mantık ve tekrar kullanılabilir sınıflar sunar. Önce aynı davranışı ikinci oyunda yeniden kullanmayı ve hatayı bulmayı kolaylaştıralım.',
+    lesson:'Luma’da TypeScript ve Rust ayrı oyun girişleriyle aynı sahneyi ve çiziciyi kullanır. Blueprint benzeri bir araç planlanmıyor. Davranışı ikinci oyunda yeniden kullanma ve hata ayıklama ihtiyacı sürüyor.',
     rows:[
-      ['01','Motoru derlemeden temel bir sahne yaz','var','Dört çağrılı TS örneği ortak paketle çalışır.','game/main.ts'],
+      ['01','Motoru derlemeden temel bir sahne yaz','var','Dört çağrılı TS örneği sıcak yenilenir. J05-B ile eklenen Rust oyununda kod değişirse oyun yeniden derlenir.','game/main.ts'],
       ['02','Zıplamayı yalnız zemindeyken tetikle','var','Giriş örneğinde yükseklik koşulu havada yinelenen tıklamayı reddediyor.','game/input.ts'],
       ['03','Aynı davranışı parametreli bir şablondan üret','kismi','TS işlevleri yeniden kullanılabilir. Editörden ayarlanabilen örnek ve kalıtım sözleşmesi yok.','ts/entry.ts'],
       ['04','Kod yazmadan olay ve koşul düğümlerini bağla','eksik','Panelde olay grafiği kurup çalıştırma yok.',editor],
-      ['05','Çalışan nesnenin alanlarını türleriyle keşfet','kismi','Statik TS tipleri var. Canlı alan ve yöntem şeması dışarı sunulmuyor.',api,doc('reflection-system')],
+      ['05','Çalışan nesnenin alanlarını türleriyle keşfet','kismi','TS tipleri ve Rust’ta son tamamlanmış kareyi okuyan World sorguları var. Canlı alan ve yöntem şeması sunulmuyor.','src/game.rs',doc('reflection-system')],
       ['06','Oyun mantığını kesme noktasında durdur ve değişkeni izle','eksik','Yerel betik çalıştırıcısında ortak adımlama arayüzü yok.',player,doc('blueprint-debugging-example')],
     ],
   },
   {
     id:'MOD', title:'Projeler, modüller ve eklentiler',
     source:doc('plugins'),
-    lesson:'Editör ve çalışma zamanı ayrı dağıtılabilir. Eklenti yükleme sözü vermeden önce bağımsız bir proje ve sürüm uyum testi gerekir.',
+    lesson:'Kehribar kendi Cargo projesinde motoru bağımlılık olarak kullanır. Sıradaki sınav farklı bir projeyi motorun sahne listesine eklemeden paketlemek ve sürüm uyumunu denetlemek.',
     rows:[
-      ['01','Motor dosyasına dokunmadan ikinci oyun oluştur','eksik','Derlenen katalog oyunları tek tek içe aktarıyor. J01 için iki dış proje dene.','ts/entry.ts',epic('unreal-engine-directory-structure')],
+      ['01','Motor dosyasına dokunmadan ikinci oyun oluştur','kismi','J05-B ile ilk bağımsız Rust oyunu Kehribar, Game ve Commands kullanıyor. İkinci bağımsız proje ve TS kataloğundan ayrı proje açma sınavı duruyor.','games/amber/src/lib.rs',epic('unreal-engine-directory-structure')],
       ['02','Editörü oyuncu paketinin dışında tut','var','Native editör ayrı derleme özelliği ve paket kullanıyor.','output/editor.md',epic('unreal-engine-modules')],
-      ['03','Derleme sırasında oyun modüllerinin bağımlılıklarını ayır','kismi','Cargo özellikleri var. Kullanıcı proje modülü için bağımsız bildirim henüz yok.','Cargo.toml',epic('unreal-engine-modules')],
+      ['03','Derleme sırasında oyun modüllerinin bağımlılıklarını ayır','var','Kehribar kendi Cargo.toml ve Cargo.lock dosyalarını kullanıyor. WASM bağımlılıkları ve macOS test araçları ayrı tanımlı.','games/amber/Cargo.toml',epic('unreal-engine-modules')],
       ['04','Bileşeni eklentiyle ekle ve sürüm uyumunu denetle','eksik','Oyun için sürümlü eklenti tanımı ve açılışta uyum denetimi yok.',api],
       ['05','Bir oyun özelliğini yükle, etkinleştir ve kaldır','eksik','Sahne değiştirme bağımlılıklarıyla yüklenebilen bir oyun özelliği sunmuyor.','src/scene.rs',epic('API/Plugins/GameFeatures/UGameFeaturesSubsystem')],
       ['06','Dış araçla native editöre komut ekle','eksik','Editörün dışarı açılan komut veya panel kayıt API’si yok.',editor],
@@ -46,13 +47,13 @@ export default [
   {
     id:'LIVE', title:'Sıcak yenileme · Live Coding',
     source:epic('using-live-coding-to-recompile-unreal-engine-applications-at-runtime'),
-    lesson:'Sıcak değişimde eski nesnelere ait referanslar sorun çıkarabilir. Luma’da TS değişip Rust sabit kalıyor. Başarı ve hata durumlarını ayrı sınayalım.',
+    lesson:'Sıcak yenileme ve durum aktarımı TypeScript oyununa ait. Rust oyunu yeniden derlenip başlatılır. Her iki yolda da eski nesne kimliklerinin yeni oturuma taşınmadığını denetle.',
     rows:[
       ['01','Kaydettiğinde değişen oyun kodunu yeniden hazırla','var','Geliştirme sırasında oyun paketi izleniyor.',bundle],
       ['02','Çalışan oyunun kullanıcı durumunu yenilemede taşı','var','Açıkça saklanan JSON alanları taşınır. Genel bellek görüntüsü alınmıyor.',api],
       ['03','Bozuk yeni betikte son çalışan oyunu koru','var','Mac’te yeni komutlar doğrulanmadan eski bağlam değişmiyor.',player],
       ['04','Başarılı yenilemede eski seçimi yeni nesneye uygulama','var','Otomobil örneğinde eski isabetin düşürülmesi test ediliyor.',player],
-      ['05','Çalışırken yerel motor fonksiyonunu değiştir','eksik','Rust değişikliği yeniden derleme gerektiriyor.','scripts/dev.mjs'],
+      ['05','Çalışırken yerel motor fonksiyonunu değiştir','eksik','J05-B bağımsız Rust oyun kodunu da motordaki değişiklikler gibi yeniden derlemeyi gerektiriyor.','roadmap/RUST-GAME.md'],
       ['06','Değişen durum şemasını eski projeye güvenli taşı','eksik','Luma için ek test. Eski veriyi taşı, uyuşmazlıkta son sağlam duruma dön.',api,doc('versioning-of-assets-and-packages')],
     ],
   },
@@ -75,7 +76,7 @@ export default [
     source:insight,
     lesson:'Bir zaman penceresi bekleme içerebilir. Oyun adımı, gönderim ve gerçek sunum kayıtlarını ilişkilendirip ölçülemeyen aralıkları saklayalım.',
     rows:[
-      ['01','Canlı oyunda kare süresi dağılımını kaydet','var','M3 Pro üçer turda ortalama ve kuyruktaki yavaş kareleri ayırıyor.',run],
+      ['01','Canlı oyunda kare süresi dağılımını kaydet','var','H12-B’de M3 Pro üzerinde sahne ve hedef başına iki çift tur kaydedildi. Çam Geçidi’nde iki hedefte de p95 yaklaşık 25 ms. 60 FPS hedefi açık.',h12b],
       ['02','Isınma ve ilk görünür kareyi ayır','var','Açılış ve ölçüm aralıkları ayrı kaydedildi.',run],
       ['03','Anlık CPU ve GPU maliyetini çalışan oyunda göster','kismi','Panel ve profil dosyaları var. Tam zaman çizelgesi ayrı inceleniyor.','output/editor.md',doc('stat-commands')],
       ['04','Bir takılmayı sunumdan oyun adımına geri izle','kismi','Metal’de 667 numaralı gönderim ayrıldı. Chrome için bire bir eşleme yok.',h11],
@@ -103,7 +104,7 @@ export default [
     lesson:'İçerik hazırlama ile paketlemeyi ayırmak tekrar üretimi kolaylaştırır. Yeni içerik deposundan önce dosya bağımlılıklarını ve lisansları çıkaralım.',
     rows:[
       ['01','Oyun ve varlıklarını yerel Mac uygulamasına paketle','var','Geçici dizinde kurulum ve yerel ad hoc imza kontrolü var.',project],
-      ['02','Seçilen sahnelerin bağımlılığındaki varlıkları paketle','eksik','Birkaç istisna dışında assets ağacı kopyalanıyor.',project,epic('packaging-your-project')],
+      ['02','Seçilen sahnelerin bağımlılığındaki varlıkları paketle','kismi','Rust paketi Game.json içindeki varlık listesini ve bildirimleri taşır. Sahne bağımlılıkları otomatik çıkarılmıyor. TS örnek paketi varlık ağacının çoğunu taşıyor.','scripts/package-rust.mjs',epic('packaging-your-project')],
       ['03','Hedefe göre içerik dönüştür ve tekrar üret','kismi','Vadi gibi örneklerin özel üreticileri var. Genel proje dönüştürücüsü yok.','scripts/valley-land.mjs'],
       ['04','Türetilmiş içeriği değişiklik anahtarıyla ekipçe paylaş','eksik','Sürüm ve girdilerle yönetilen ortak içerik önbelleği yok.',bundle,doc('using-derived-data-cache')],
       ['05','İlk kurulum ile sonradan gelecek içerikleri böl','kismi','Vadide ayrı bölge dosyaları var. Genel kurulum paketi bağımlılıkları eksik.','output/streaming/README.md',epic('preparing-assets-for-chunking-in-unreal-engine')],
@@ -118,7 +119,7 @@ export default [
     source:doc('automation-test-framework'),
     lesson:'Tekil testlerle paketlenmiş oyunun gerçekten başlamasını ayrı ölçelim. Eşleşen ekran görüntüsünde bile hareket ve ses için ek kayıt gerekir.',
     rows:[
-      ['01','Oyun sözleşmesini görüntü açmadan sına','var','TS çağrıları ve hatalı girdiler test ediliyor.','ts/engine.test.mjs'],
+      ['01','Oyun sözleşmesini görüntü açmadan sına','var','TS paketleri ile tipli Rust komutlarının sonuçları başlangıçta ve 100 km’de karşılaştırılıyor. Geçersiz komutların durumu bozmaması da sınanıyor.','src/game/tests.rs'],
       ['02','Aynı girdiyi iki hedefte tekrar oynat','var','Belirlenmiş hareket örnekleri iki hedefte karşılaştırıldı.','output/input/README.md'],
       ['03','Ekran görüntüsü farkını toleransla denetle','var','Sabit ve hareketli kareler için piksel farkları raporlanıyor.','scripts/check-platform.mjs',doc('screenshot-comparison-tool')],
       ['04','Paketlenmiş uygulamayı açıp otomatik sonuç al','kismi','Mac ölçüm paketi hazırlanıyor. İki temiz kurulumda aynı oyunun kabul testi eksik.','scripts/mac/pack-mac.mjs',gauntlet],
@@ -132,9 +133,9 @@ export default [
     source:epic('macos-development-requirements-for-unreal-engine'),
     lesson:'Epic’in Mac özellik tablosu cihaz ve olgunluğa göre değişir. 5.9 web hedefi deneyseldir. Luma’nın her iddiasında cihaz, yol ve kalite ayarını belirtelim.',
     rows:[
-      ['01','Apple Silicon üzerinde yerel uygulamayı Metal ile çalıştır','var','M3 Pro’da pencereli ve canlı üçer tur var.',h11],
+      ['01','Apple Silicon üzerinde yerel uygulamayı Metal ile çalıştır','var','M3 Pro’da Çam Geçidi, 1080p Quality. H12-B ile Metal 51,01 → 52,52 FPS. İki çift tur J05 öncesinde kaydedildi.',h12b],
       ['02','M1’de açılış ve tam kalite kare bütçesini doğrula','belirsiz','D06 için gerçek M1 MacBook kaydı ertelendi.','ROADMAP.md'],
-      ['03','Tarayıcıda yerel olarak WebAssembly ve WebGPU ile çalıştır','var','Tarayıcı hedefi kendi GPU’sunda çiziyor. Chrome kayıtları var.','src/web.rs',web],
+      ['03','Tarayıcıda yerel olarak WebAssembly ve WebGPU ile çalıştır','var','Chrome’da Çam Geçidi, 1080p Quality. H12-B deneyi 51,86 → 51,24 FPS verdi. WebGPU’da H11 korundu. Ölçüm J05 öncesine ait.',h12b,web],
       ['04','Aynı içeriğin iki platformdaki görüntüsünü karşılaştır','var','İki hedefteki altı sahne için örnekler ve sapmalar yayımlandı.','output/capabilities/README.md',web],
       ['05','Desteklenmeyen GPU özelliğinde davranışı açıkça seç','kismi','Zaman sorgusu yoksa onsuz başlatılıyor. Görsel özellikler için kapsamlı yetenek tablosu eksik.',host,doc('setting-up-device-profiles')],
       ['06','Donanım sınıfına özgü kalite profili tanımla','eksik','Projeye özgü genel profil ve geçiş doğrulaması yok. Quality korunmalı.',api,epic('scalability-reference-for-unreal-engine')],

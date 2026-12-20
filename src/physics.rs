@@ -26,6 +26,7 @@ pub struct BodySpec {
 }
 
 impl BodySpec {
+    #[cfg(test)]
     pub fn decode(code: f32, shape: &Shape, size: Vec3) -> Result<Option<Self>, String> {
         let dynamic = match code {
             0. => return Ok(None),
@@ -36,7 +37,7 @@ impl BodySpec {
         Self::new(dynamic, shape, size).map(Some)
     }
 
-    fn new(dynamic: bool, shape: &Shape, size: Vec3) -> Result<Self, String> {
+    pub(crate) fn new(dynamic: bool, shape: &Shape, size: Vec3) -> Result<Self, String> {
         if !size.is_finite() || size.min_element() <= 0. {
             return Err("Expected a positive body size".into());
         }

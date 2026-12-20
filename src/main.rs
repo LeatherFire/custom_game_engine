@@ -2,8 +2,6 @@
 //! Browsers enter the library through wasm-bindgen instead.
 #[cfg(all(feature = "editor", target_os = "macos"))]
 mod editor;
-#[cfg(target_os = "macos")]
-mod input;
 #[cfg(all(luma_presented, target_os = "macos"))]
 mod live;
 #[cfg(not(target_os = "macos"))]
@@ -20,7 +18,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 mod native {
     #[cfg(feature = "editor")]
     use crate::editor::{self, Action, Editor};
-    use crate::input::Input;
+    use luma_engine::input::Input;
     use luma_engine::{Engine, script::Script};
     use std::{
         path::{Path, PathBuf},

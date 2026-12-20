@@ -1,0 +1,320 @@
+//! Rust oyunlarının tipli kare komutları ve önceki adımın salt okunur verileri.
+//! Konumlar metre, +Y yukarı, nesne açıları radyan. Renkler 8 bit sRGB.
+#[cfg(test)]
+mod tests;
+pub(crate) mod wire;
+
+use crate::{
+    Engine,
+    scene::{self, Scene, Shape},
+};
+
+pub use crate::play::{FrameInput, Game};
+
+/// Bir oyun oturumundaki nesne kimliği. Sahne veya oyun değişiminde saklamayın.
+#[derive(Debug, Copy, Clone, Eq, PartialEq, Hash, Ord, PartialOrd)]
+pub struct Id(pub(crate) u32);
+
+impl Id {
+    pub fn get(self) -> u32 {
+        self.0
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Body {
+    Fixed,
+    Dynamic,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Transform {
+    pub position: [f64; 3],
+    /// Kutu için tam boyutlar, küre için çap, model için ölçek.
+    pub size: [f32; 3],
+    pub yaw: f32,
+}
+
+impl Default for Transform {
+    fn default() -> Self {
+        Self {
+            position: [0.; 3],
+            size: [1.; 3],
+            yaw: 0.,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Material {
+    /// sRGB, her kanal 0 ile 1 arasında.
+    pub color: [f32; 3],
+    pub metallic: f32,
+    pub roughness: f32,
+}
+
+#[derive(Debug, Clone)]
+#[must_use]
+pub struct Object {
+    pub(crate) shape: Shape,
+    pub transform: Transform,
+    pub material: Material,
+    pub body: Option<Body>,
+}
+
+fn srgb(rgb: [u8; 3]) -> [f32; 3] {
+    rgb.map(|v| f32::from(v) / 255.)
+}
+
+impl Object {
+    fn new(shape: Shape, color: [u8; 3], metallic: f32, roughness: f32) -> Self {
+        Self {
+            shape,
+            transform: Transform::default(),
+            material: Material {
+                color: srgb(color),
+                metallic,
+                roughness,
+            },
+            body: None,
+        }
+    }
+
+    pub fn cube() -> Self {
+        Self::new(Shape::Box, [228, 214, 188], 0., 0.39)
+    }
+    pub fn sphere() -> Self {
+        Self::new(Shape::Sphere, [197, 120, 71], 0.83, 0.25)
+    }
+    pub fn ground() -> Self {
+        Self::new(Shape::Ground, [153, 145, 135], 0., 0.72).size([200.; 3])
+    }
+
+    /// Projenin `assets/` dizinindeki glTF veya GLB dosyası.
+    pub fn model(path: impl Into<String>) -> Self {
+        let path = path.into();
+        let shape = if path == "assets/sample.glb" {
+            Shape::Lantern
+        } else {
+            Shape::Model(path)
+        };
+        Self::new(shape, [255; 3], 1., 1.)
+    }
+
+    pub fn at(mut self, position: [f64; 3]) -> Self {
+        self.transform.position = position;
+        self
+    }
+    pub fn size(mut self, size: [f32; 3]) -> Self {
+        self.transform.size = size;
+        self
+    }
+    pub fn yaw(mut self, yaw: f32) -> Self {
+        self.transform.yaw = yaw;
+        self
+    }
+    pub fn color(mut self, rgb: [u8; 3]) -> Self {
+        self.material.color = srgb(rgb);
+        self
+    }
+    pub fn surface(mut self, metallic: f32, roughness: f32) -> Self {
+        self.material.metallic = metallic;
+        self.material.roughness = roughness;
+        self
+    }
+    pub fn body(mut self, body: Body) -> Self {
+        self.body = Some(body);
+        self
+    }
+}
+
+#[derive(Clone, Debug)]
+#[must_use]
+pub struct Animation {
+    pub clip: String,
+    pub start: f32,
+    pub speed: f32,
+    pub looping: bool,
+}
+
+impl Animation {
+    pub fn new(clip: impl Into<String>) -> Self {
+        Self {
+            clip: clip.into(),
+            start: 0.,
+            speed: 1.,
+            looping: true,
+        }
+    }
+}
+
+#[derive(Clone, Debug)]
+#[must_use]
+pub struct Sound {
+    pub(crate) path: String,
+    pub(crate) follow: Option<Id>,
+    pub(crate) looping: bool,
+    pub(crate) clip: Option<String>,
+}
+
+impl Sound {
+    /// Yalnız dosya adı verilirse `assets/audio/` kullanılır.
+    pub fn new(path: impl Into<String>) -> Self {
+        let path = path.into();
+        let path = if path.contains('/') {
+            path
+        } else {
+            format!("assets/audio/{path}")
+        };
+        Self {
+            path,
+            follow: None,
+            looping: false,
+            clip: None,
+        }
+    }
+    pub fn follow(mut self, target: Id) -> Self {
+        self.follow = Some(target);
+        self
+    }
+    pub fn looping(mut self, looping: bool) -> Self {
+        self.looping = looping;
+        self
+    }
+    pub fn clip(mut self, clip: impl Into<String>) -> Self {
+        self.clip = Some(clip.into());
+        self
+    }
+}
+
+// TS ayrıştırıcısı her komutu doğrudan bu türe açıp çalıştırır. Rust oyununda
+// dizi, metin kodlaması veya sayısal işlem kodları araya girmez.
+pub(crate) enum Command {
+    Reset,
+    Spawn(Id, Object),
+    Set(Id, Transform),
+    Remove(Id),
+    Sun([f32; 3], f32),
+    Camera([f64; 3], [f64; 3], f32),
+    Animate(Id, Animation),
+    Play(Id, String, f32),
+    Sound(Sound),
+    Paint(Id, u32, Option<[f32; 3]>),
+    ClaimMovement,
+    Character([f64; 3]),
+    Drive([f32; 2]),
+}
+
+/// Aynı oyun boyunca yeniden kullanılan tek komut tamponu. Kimlikler
+/// `spawn` anında ayrılır ve ilk komutla aynı karede kullanılabilir.
+#[derive(Default)]
+pub struct Commands {
+    pub(crate) pending: Vec<Command>,
+    last_id: u32,
+}
+
+impl Commands {
+    pub fn len(&self) -> usize {
+        self.pending.len()
+    }
+    pub fn is_empty(&self) -> bool {
+        self.pending.is_empty()
+    }
+    /// Canlı dünyayı değiştirmeden gönderilmemiş komutları bırakır.
+    pub fn clear(&mut self) {
+        self.pending.clear();
+    }
+    /// Sıraya bir sahne sıfırlama ekler. Eski nesne kimlikleri yeniden kullanılmaz.
+    pub fn reset(&mut self) {
+        self.pending.push(Command::Reset);
+    }
+    pub fn spawn(&mut self, object: Object) -> Id {
+        // Aşım, diğer komut hataları gibi uygulama sırasında bildirilir.
+        self.last_id = self.last_id.saturating_add(1);
+        let id = Id(self.last_id);
+        self.pending.push(Command::Spawn(id, object));
+        id
+    }
+    /// Boyutu ve yönü de içeren tam dönüşümü yazar.
+    pub fn set(&mut self, id: Id, transform: Transform) {
+        self.pending.push(Command::Set(id, transform));
+    }
+    pub fn remove(&mut self, id: Id) {
+        self.pending.push(Command::Remove(id));
+    }
+    pub fn sun(&mut self, direction: [f32; 3], intensity: f32) {
+        self.pending.push(Command::Sun(direction, intensity));
+    }
+    /// Dikey görüş açısı derece cinsindendir.
+    pub fn camera(&mut self, eye: [f64; 3], target: [f64; 3], fov: f32) {
+        self.pending.push(Command::Camera(eye, target, fov));
+    }
+    pub fn animate(&mut self, id: Id, animation: Animation) {
+        self.pending.push(Command::Animate(id, animation));
+    }
+    pub fn play(&mut self, id: Id, clip: impl Into<String>, fade: f32) {
+        self.pending.push(Command::Play(id, clip.into(), fade));
+    }
+    pub fn sound(&mut self, sound: Sound) {
+        self.pending.push(Command::Sound(sound));
+    }
+    pub fn paint(&mut self, id: Id, node: u32, color: Option<[u8; 3]>) {
+        self.pending.push(Command::Paint(id, node, color.map(srgb)));
+    }
+    pub fn claim_movement(&mut self) {
+        self.pending.push(Command::ClaimMovement);
+    }
+    /// Kinematik oyuncu ve takip kamerası. Sahnenin katı zeminini ayrıca tanımlayın.
+    pub fn character(&mut self, feet: [f64; 3]) {
+        self.pending.push(Command::Character(feet));
+    }
+    /// Sopa veya WASD girdisi. Uzunluk en fazla 1 olmalıdır.
+    pub fn drive(&mut self, movement: [f32; 2]) {
+        self.pending.push(Command::Drive(movement));
+    }
+}
+
+/// Önceki oyun adımı. Bu karede kuyruğa eklenen düzenlemeler henüz görünmez.
+#[derive(Clone, Copy)]
+pub struct World<'a>(pub(crate) &'a Scene);
+
+impl World<'_> {
+    pub fn len(&self) -> usize {
+        self.0.object_count()
+    }
+    pub fn is_empty(&self) -> bool {
+        self.len() == 0
+    }
+    pub fn position(&self, id: Id) -> Option<[f64; 3]> {
+        self.0.object(id.0).map(|object| object.position.to_array())
+    }
+    /// Kimlik sırası garanti edilmez. İç karakter modeli dışarı açılmaz.
+    pub fn for_each(&self, mut visit: impl FnMut(Id, [f64; 3])) {
+        for (_, object) in self.0.world.query::<&scene::Object>().iter() {
+            if object.id != u32::MAX {
+                visit(Id(object.id), object.position.to_array());
+            }
+        }
+    }
+    /// Bu sahne kurulduğundan beri verilen ses komutlarının toplamı.
+    /// Çıkış kilitliyken düşen tek seferlik efektleri de içerir.
+    pub fn sound_events(&self) -> u32 {
+        self.0.last_sound_id
+    }
+    /// Sahnedeki kaynak sayısı. Ses aygıtında çalan kanal sayısından bağımsızdır.
+    pub fn sound_count(&self) -> usize {
+        self.0.sounds.len()
+    }
+}
+
+impl Engine {
+    pub fn world(&self) -> World<'_> {
+        World(&self.game)
+    }
+
+    /// Komutları sırayla işler ve tampon kapasitesini korur. Bir hata olursa
+    /// önceki başarılı komutlar geçerlidir. Kalan komutlar atılır.
+    pub fn apply_commands(&mut self, commands: &mut Commands) -> Result<(), String> {
+        self.game.apply_commands(commands)
+    }
+}

@@ -1,5 +1,8 @@
 //! One packet per frame. IDs belong to the game, entity generations to Rust.
-use crate::physics::{BodySpec, Physics};
+use crate::{
+    game::{self, Body, Command, Commands, Transform},
+    physics::{BodySpec, Physics},
+};
 use glam::{DVec3, Mat4, Quat, Vec3};
 use hecs::{Entity, World};
 use std::collections::HashMap;
@@ -106,7 +109,7 @@ pub struct Scene {
     pub(crate) repainted: bool,
     pub(crate) sounds: Vec<Sound>,
     pub(crate) audio_generation: u64,
-    last_sound_id: u32,
+    pub(crate) last_sound_id: u32,
     pub(crate) physics: Option<Box<Physics>>,
     player: Option<Box<Player>>,
     pub(crate) hidden_avatar: Option<Entity>,
@@ -134,6 +137,14 @@ struct Player {
     movement: [f32; 2],
     elevation: f64,
     follow: crate::follow::Follow,
+}
+
+// The original TS stream permits replacing IDs and skipping transforms for
+// missing objects. Typed Rust buffers allocate their own unique IDs.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum CommandSource {
+    TypeScript,
+    Rust,
 }
 
 impl Default for Scene {
@@ -365,28 +376,22 @@ impl Scene {
         self.world.get::<&Object>(*self.ids.get(&id)?).ok()
     }
 
-    fn paint_node(&mut self, c: &[f32]) -> Result<(), String> {
-        // These IDs occupy single f32 slots, just like model creation.
-        let uint = |x: f32| (0.0..=16_777_215.).contains(&x) && x.fract() == 0.;
-        if c[0] != 13.
-            || !uint(c[1])
-            || c[1] == 0.
-            || !uint(c[2])
-            || !matches!(c[3], 0. | 1.)
-            || c[4..9].iter().chain(&c[12..]).any(|&x| x != 0.)
-            || c[9..12].iter().any(|&x| !(0.0..=c[3]).contains(&x))
-        {
+    pub(crate) fn object_count(&self) -> usize {
+        self.ids.len()
+    }
+
+    fn paint_node(&mut self, id: u32, node: u32, color: Option<[f32; 3]>) -> Result<(), String> {
+        if id == 0 || node > 0xff_ffff {
             return Err("Invalid part color command".into());
         }
-        let (id, node) = (c[1] as u32, c[2] as u32);
         if !matches!(
             self.object(id).ok_or("Missing paint target")?.shape,
             Shape::Model(_) | Shape::Lantern
         ) {
             return Err("Expected model for part color".into());
         }
-        if c[3] == 1. {
-            let color = Vec3::from_slice(&c[9..]).map(linear);
+        if let Some(rgb) = color {
+            let color = Vec3::from_array(rgb).map(linear);
             let old = self.paint.entry(id).or_default().insert(node, color);
             self.repainted |= old != Some(color);
         } else if let Some(colors) = self.paint.get_mut(&id) {
@@ -398,49 +403,24 @@ impl Scene {
         Ok(())
     }
 
-    fn add_sound<'a>(&mut self, c: &[f32], packet: &'a [f32]) -> Result<&'a [f32], String> {
-        // Counts are in UTF-8 bytes. The shared f32 packet can carry all
-        // integers in this range exactly. Sound commands have no residuals.
-        if c[0] != 11.
-            || !matches!(c[2], 0. | 1.)
-            || [c[1], c[3], c[15]]
-                .iter()
-                .any(|v| !(0.0..=16_777_215.).contains(v) || v.fract() != 0.)
-            || c[3] >= c[15]
-            || c[4..15].iter().any(|&v| v != 0.)
+    fn add_sound(&mut self, request: game::Sound) -> Result<(), String> {
+        let game::Sound {
+            path,
+            follow,
+            looping,
+            clip,
+        } = request;
+        if !valid_sound_path(&path) || path.len() + clip.as_ref().map_or(0, String::len) > 0xff_ffff
         {
-            return Err("Invalid sound command".into());
-        }
-        let (payload, rest) = packet
-            .split_at_checked(c[15] as usize)
-            .ok_or("Truncated sound command")?;
-        if payload
-            .iter()
-            .any(|v| !(0.0..=255.).contains(v) || v.fract() != 0.)
-        {
-            return Err("Invalid sound payload bytes".into());
-        }
-        let (path, clip) = payload.split_at(payload.len() - c[3] as usize);
-        let text = |bytes: &[f32]| {
-            String::from_utf8(bytes.iter().map(|&v| v as u8).collect())
-                .map_err(|_| "Invalid UTF-8 in sound command")
-        };
-        let path = text(path)?;
-        if !valid_sound_path(&path) {
             return Err("Expected a WAV file under assets/".into());
         }
-        let follow = match c[1] as u32 {
-            0 => None,
-            id => Some(*self.ids.get(&id).ok_or("Missing sound target")?),
-        };
-        let looping = c[2] == 1.;
-        let clip = if clip.is_empty() {
-            None
-        } else {
-            let clip = text(clip)?;
+        let follow = follow
+            .map(|id| self.ids.get(&id.0).copied().ok_or("Missing sound target"))
+            .transpose()?;
+        if let Some(name) = &clip {
             let entity = follow.ok_or("Clip sound requires a model")?;
             if looping
-                || clip.trim().is_empty()
+                || name.trim().is_empty()
                 || !matches!(
                     self.world.get::<&Object>(entity).unwrap().shape,
                     Shape::Model(_) | Shape::Lantern
@@ -448,8 +428,7 @@ impl Scene {
             {
                 return Err("Expected a non-looping clip sound on a model".into());
             }
-            Some(clip)
-        };
+        }
         self.last_sound_id = self
             .last_sound_id
             .checked_add(1)
@@ -464,7 +443,7 @@ impl Scene {
             queued_seconds: 0.,
             sample: None,
         });
-        Ok(rest)
+        Ok(())
     }
 
     fn set_camera(&mut self, camera: Camera) {
@@ -501,191 +480,24 @@ impl Scene {
     }
 
     pub fn apply(&mut self, mut packet: &[f32]) -> Result<(), String> {
+        // Stream commands out of the JS buffer without a second Vec.
+        let commands =
+            std::iter::from_fn(|| (!packet.is_empty()).then(|| game::wire::decode(&mut packet)));
+        self.apply_all(CommandSource::TypeScript, commands)
+    }
+
+    pub(crate) fn apply_commands(&mut self, commands: &mut Commands) -> Result<(), String> {
+        self.apply_all(CommandSource::Rust, commands.pending.drain(..).map(Ok))
+    }
+
+    fn apply_all(
+        &mut self,
+        source: CommandSource,
+        commands: impl Iterator<Item = Result<Command, String>>,
+    ) -> Result<(), String> {
         let mut pose = None;
-        while !packet.is_empty() {
-            let (c, rest) = packet.split_at_checked(16).ok_or("truncated TS command")?;
-            if !c.iter().all(|v| v.is_finite()) {
-                return Err("non-finite TS command".into());
-            }
-            packet = rest;
-            let tag = c[0] as u32;
-            let op = tag & !16;
-            let id = c[1] as u32;
-            let mut position = Vec3::from_slice(&c[2..]).as_dvec3();
-            let size = Vec3::from_slice(&c[5..]);
-            let mut target = size.as_dvec3();
-            if tag != op {
-                if !matches!(op, 1 | 2 | 3 | 5 | 6 | 7 | 14) {
-                    return Err("Invalid precision flag".into());
-                }
-                let (low, rest) = packet
-                    .split_at_checked(if op == 6 { 6 } else { 3 })
-                    .ok_or("Truncated position residual")?;
-                if !low.iter().all(|x| x.is_finite()) {
-                    return Err("Non-finite position residual".into());
-                }
-                packet = rest;
-                position += Vec3::from_slice(low).as_dvec3();
-                if op == 6 {
-                    target += Vec3::from_slice(&low[3..]).as_dvec3();
-                }
-            }
-            let pos = (position - self.origin).as_vec3();
-            let matrix =
-                Mat4::from_scale_rotation_translation(size, Quat::from_rotation_y(c[8]), pos);
-            match op {
-                0 => {
-                    // Only a new game packet resets audio. Camera cuts,
-                    // asset uploads and resizes can reset visual history.
-                    *self = Self {
-                        audio_generation: self.audio_generation.wrapping_add(1),
-                        ..Self::default()
-                    };
-                    pose = None;
-                }
-                1 | 2 | 3 | 5 => {
-                    let shape = match op {
-                        1 => Shape::Box,
-                        2 => Shape::Sphere,
-                        3 => Shape::Ground,
-                        _ => {
-                            let (path, rest) = packet
-                                .split_at_checked(c[15] as usize)
-                                .ok_or("bad model path")?;
-                            packet = rest;
-                            let name = String::from_utf8(path.iter().map(|x| *x as u8).collect())
-                                .map_err(|e| e.to_string())?;
-                            if name.is_empty() {
-                                Shape::Lantern
-                            } else {
-                                Shape::Model(name)
-                            }
-                        }
-                    };
-                    let body = BodySpec::decode(c[14], &shape, size)?;
-                    let entity = self.world.spawn((Object {
-                        id,
-                        shape,
-                        lod: 0,
-                        position,
-                        transform: matrix,
-                        previous: matrix,
-                        color: Vec3::from_slice(&c[9..]).map(linear),
-                        metallic: c[12],
-                        roughness: c[13],
-                    },));
-                    if let Some(old) = self.ids.insert(id, entity) {
-                        self.despawn(old);
-                    }
-                    if let Some(spec) = body {
-                        self.physics
-                            .get_or_insert_default()
-                            .insert(entity, spec, position, c[8]);
-                    }
-                    self.dirty = true;
-                    self.models_changed = true;
-                }
-                4 => {
-                    self.sun = Vec3::from_slice(&c[2..])
-                        .try_normalize()
-                        .unwrap_or(self.sun);
-                    self.power = c[14];
-                }
-                6 => pose = Some((position, target, c[14].clamp(5., 120.))),
-                7 => {
-                    if let Some(entity) = self.ids.get(&id) {
-                        let mut object = self.world.get::<&mut Object>(*entity).unwrap();
-                        if let Some(physics) = &mut self.physics {
-                            physics.reset_pose(*entity, &object.shape, position, size, c[8])?;
-                        }
-                        self.dirty |= object.transform != matrix;
-                        object.position = position;
-                        object.transform = matrix;
-                    }
-                }
-                8 => {
-                    if let Some(old) = self.ids.remove(&id) {
-                        self.despawn(old);
-                        self.dirty = true;
-                        self.models_changed = true;
-                    }
-                }
-                9 | 10 => {
-                    let entity = *self.ids.get(&id).ok_or("Missing animation target")?;
-                    if !matches!(
-                        self.world.get::<&Object>(entity).unwrap().shape,
-                        Shape::Model(_) | Shape::Lantern
-                    ) || (op == 9 && self.world.satisfies::<&Playback>(entity).unwrap())
-                    {
-                        return Err("Expected a model without an animation".into());
-                    }
-                    if c[2] < 0.
-                        || (op == 10 && c[3..15].iter().any(|&x| x != 0.))
-                        || c[3] < 0.
-                        || !matches!(c[4], 0. | 1.)
-                        || c[15] <= 0.
-                        || c[15].fract() != 0.
-                    {
-                        return Err("Invalid animation options".into());
-                    }
-                    let (bytes, rest) = packet
-                        .split_at_checked(c[15] as usize)
-                        .ok_or("Truncated animation name")?;
-                    if bytes
-                        .iter()
-                        .any(|&b| !((0.0..=255.0).contains(&b) && b.fract() == 0.))
-                    {
-                        return Err("Invalid animation name bytes".into());
-                    }
-                    let clip = String::from_utf8(bytes.iter().map(|&b| b as u8).collect())
-                        .map_err(|e| e.to_string())?;
-                    if clip.trim().is_empty() {
-                        return Err("Empty animation name".into());
-                    }
-                    packet = rest;
-                    if op == 9 {
-                        self.world
-                            .insert_one(entity, Playback::new(Some(clip), c[2], c[3], c[4] == 1.))
-                            .map_err(|e| e.to_string())?;
-                    } else {
-                        if !self.world.satisfies::<&Playback>(entity).unwrap() {
-                            self.world
-                                .insert_one(entity, Playback::new(None, 0., 1., true))
-                                .map_err(|e| e.to_string())?;
-                        }
-                        self.world
-                            .get::<&mut Playback>(entity)
-                            .unwrap()
-                            .request(clip, c[2]);
-                    }
-                }
-                11 => packet = self.add_sound(c, packet)?,
-                // The game takes WASD when it first reads input.move. Only
-                // a scene reset releases it, independent of camera history.
-                12 if c[0] == 12. && c[1..].iter().all(|&n| n == 0.) => {
-                    self.wants_movement = true;
-                }
-                13 => self.paint_node(c)?,
-                14 if matches!(c[0], 14. | 30.)
-                    && c[1] == 0.
-                    && c[5..].iter().all(|&n| n == 0.) =>
-                {
-                    self.spawn_player(position)?;
-                }
-                // An edge, including release. No resending a held stick and no
-                // per-frame transform for the player or the camera.
-                15 if c[0] == 15.
-                    && c[1] == 0.
-                    && c[4..].iter().all(|&n| n == 0.)
-                    && c[2] * c[2] + c[3] * c[3] <= 1. + f32::EPSILON =>
-                {
-                    self.player
-                        .as_mut()
-                        .ok_or("No controlled character")?
-                        .movement = [c[2], c[3]];
-                }
-                _ => return Err(format!("Unknown TS opcode {op}")),
-            }
+        for item in commands {
+            self.execute(source, item?, &mut pose)?;
         }
         if let Some((eye, focus, fov)) = pose {
             self.center_on(eye);
@@ -697,6 +509,211 @@ impl Scene {
         }
         Ok(())
     }
+    fn execute(
+        &mut self,
+        source: CommandSource,
+        command: Command,
+        pose: &mut Option<(DVec3, DVec3, f32)>,
+    ) -> Result<(), String> {
+        match command {
+            Command::Reset => {
+                // Only a new game resets audio. Camera cuts and resizes
+                // may reset visual history independently.
+                *self = Self {
+                    audio_generation: self.audio_generation.wrapping_add(1),
+                    ..Self::default()
+                };
+                *pose = None;
+            }
+            Command::Spawn(id, object) => {
+                let id = id.get();
+                if !(1..=0xff_ffff).contains(&id) {
+                    return Err("Invalid entity ID".into());
+                }
+                if source == CommandSource::Rust && self.ids.contains_key(&id) {
+                    return Err(format!(
+                        "Entity {id} already exists. Reuse the game's Commands buffer"
+                    ));
+                }
+                let game::Object {
+                    shape,
+                    transform,
+                    material,
+                    body,
+                } = object;
+                if let Shape::Model(path) = &shape
+                    && (!path.starts_with("assets/")
+                        || path.contains('\\')
+                        || path.split('/').any(|p| p == ".."))
+                {
+                    return Err("Model paths must start with assets/".into());
+                }
+                if material
+                    .color
+                    .into_iter()
+                    .chain([material.metallic, material.roughness])
+                    .any(|x| !(0.0..=1.).contains(&x))
+                {
+                    return Err("Color, metallic and roughness must be in [0, 1]".into());
+                }
+                let (position, size, matrix) = self.transform(transform)?;
+                let body = body
+                    .map(|b| BodySpec::new(b == Body::Dynamic, &shape, size))
+                    .transpose()?;
+                let entity = self.world.spawn((Object {
+                    id,
+                    shape,
+                    lod: 0,
+                    position,
+                    transform: matrix,
+                    previous: matrix,
+                    color: Vec3::from_array(material.color).map(linear),
+                    metallic: material.metallic,
+                    roughness: material.roughness,
+                },));
+                if let Some(old) = self.ids.insert(id, entity) {
+                    self.despawn(old);
+                }
+                if let Some(spec) = body {
+                    self.physics.get_or_insert_default().insert(
+                        entity,
+                        spec,
+                        position,
+                        transform.yaw,
+                    );
+                }
+                self.dirty = true;
+                self.models_changed = true;
+            }
+            Command::Sun(direction, power) => {
+                let direction = Vec3::from_array(direction)
+                    .try_normalize()
+                    .ok_or("Invalid sun direction")?;
+                if !power.is_finite() || power < 0. {
+                    return Err("Invalid sun power".into());
+                }
+                self.sun = direction;
+                self.power = power;
+            }
+            Command::Camera(eye, target, fov) => {
+                let eye = point(eye)?;
+                let target = point(target)?;
+                if eye == target || !(5.0..=120.).contains(&fov) {
+                    return Err("Invalid camera".into());
+                }
+                *pose = Some((eye, target, fov));
+            }
+            Command::Set(id, transform) => {
+                let Some(&entity) = self.ids.get(&id.get()) else {
+                    // An exception in JS can discard the packet that spawned the object.
+                    return match source {
+                        CommandSource::TypeScript => Ok(()),
+                        CommandSource::Rust => Err("Missing transform target".into()),
+                    };
+                };
+                let (position, size, matrix) = self.transform(transform)?;
+                let mut object = self.world.get::<&mut Object>(entity).unwrap();
+                if let Some(physics) = &mut self.physics {
+                    physics.reset_pose(entity, &object.shape, position, size, transform.yaw)?;
+                }
+                self.dirty |= object.transform != matrix;
+                object.position = position;
+                object.transform = matrix;
+            }
+            Command::Remove(id) => {
+                if let Some(old) = self.ids.remove(&id.get()) {
+                    self.despawn(old);
+                    self.dirty = true;
+                    self.models_changed = true;
+                }
+            }
+            Command::Animate(id, animation) => {
+                let game::Animation {
+                    clip,
+                    start,
+                    speed,
+                    looping,
+                } = animation;
+                let entity = self.animation_target(id, &clip)?;
+                if self.world.satisfies::<&Playback>(entity).unwrap()
+                    || !start.is_finite()
+                    || !speed.is_finite()
+                    || start < 0.
+                    || speed < 0.
+                {
+                    return Err("Invalid animation options or duplicate animation".into());
+                }
+                self.world
+                    .insert_one(entity, Playback::new(Some(clip), start, speed, looping))
+                    .map_err(|e| e.to_string())?;
+            }
+            Command::Play(id, clip, fade) => {
+                let entity = self.animation_target(id, &clip)?;
+                if !fade.is_finite() || fade < 0. {
+                    return Err("Invalid animation fade".into());
+                }
+                if !self.world.satisfies::<&Playback>(entity).unwrap() {
+                    self.world
+                        .insert_one(entity, Playback::new(None, 0., 1., true))
+                        .map_err(|e| e.to_string())?;
+                }
+                self.world
+                    .get::<&mut Playback>(entity)
+                    .unwrap()
+                    .request(clip, fade);
+            }
+            Command::Sound(sound) => self.add_sound(sound)?,
+            Command::ClaimMovement => self.wants_movement = true,
+            Command::Paint(id, node, color) => self.paint_node(id.get(), node, color)?,
+            Command::Character(feet) => self.spawn_player(point(feet)?)?,
+            Command::Drive([x, y]) => {
+                if !(x * x + y * y <= 1. + f32::EPSILON) {
+                    return Err("Invalid character input".into());
+                }
+                self.player
+                    .as_mut()
+                    .ok_or("No controlled character")?
+                    .movement = [x, y];
+            }
+        }
+        Ok(())
+    }
+
+    fn transform(&self, t: Transform) -> Result<(DVec3, Vec3, Mat4), String> {
+        let position = point(t.position)?;
+        let size = Vec3::from_array(t.size);
+        if !size.is_finite() || size.min_element() <= 0. || !t.yaw.is_finite() {
+            return Err("Expected positive size and finite rotation".into());
+        }
+        let matrix = Mat4::from_scale_rotation_translation(
+            size,
+            Quat::from_rotation_y(t.yaw),
+            (position - self.origin).as_vec3(),
+        );
+        Ok((position, size, matrix))
+    }
+
+    fn animation_target(&self, id: game::Id, clip: &str) -> Result<Entity, String> {
+        let entity = *self.ids.get(&id.get()).ok_or("Missing animation target")?;
+        if !matches!(
+            self.world.get::<&Object>(entity).unwrap().shape,
+            Shape::Model(_) | Shape::Lantern
+        ) {
+            return Err("Expected a model".into());
+        }
+        if clip.trim().is_empty() {
+            return Err("Empty animation name".into());
+        }
+        Ok(entity)
+    }
+}
+
+fn point(position: [f64; 3]) -> Result<DVec3, String> {
+    let p = DVec3::from_array(position);
+    if !p.as_vec3().is_finite() {
+        return Err("Invalid world coordinate".into());
+    }
+    Ok(p)
 }
 
 #[cfg(test)]
@@ -948,6 +965,8 @@ mod tests {
         let mut p = [0.; 48];
         p[16] = 1.;
         p[17] = 1.;
+        p[21..24].fill(1.);
+        p[37..40].fill(1.);
         p[32] = 7.;
         p[33] = 1.;
         p[34] = 5.;

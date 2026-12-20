@@ -1,0 +1,5 @@
+distance	language	frames	gpu_frames	gpu_skipped	gpu_span_ms	gpu_p95_ms
+0	rust	32	30	0	5.913532	5.439488
+0	ts	32	30	0	5.367398	5.636096
+100000	rust	32	30	0	6.090479	6.029312
+100000	ts	32	30	0	6.243396	6.094848

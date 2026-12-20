@@ -12,9 +12,21 @@ pub fn validate_reload(packet: &[f32]) -> Result<(), JsValue> {
 #[wasm_bindgen]
 pub struct WebEngine {
     engine: Engine,
+    player: Option<crate::Player>,
     canvas: HtmlCanvasElement,
     surface: Surface<'static>,
     pending: HashSet<String>,
+}
+
+/// Rust oyunu ve motor tek WASM modülünde kalır. Tarayıcı yalnız girdi,
+/// yüzey, ses ve dosya yaşam döngüsünü yönetir.
+pub async fn create_game(
+    canvas: HtmlCanvasElement,
+    game: impl crate::game::Game + 'static,
+) -> Result<WebEngine, JsValue> {
+    let mut host = create_engine(canvas).await?;
+    host.player = Some(crate::Player::new(game));
+    Ok(host)
 }
 #[wasm_bindgen]
 pub async fn create_engine(canvas: HtmlCanvasElement) -> Result<WebEngine, JsValue> {
@@ -29,6 +41,7 @@ pub async fn create_engine(canvas: HtmlCanvasElement) -> Result<WebEngine, JsVal
     let engine = Engine::new(&instance, Some(&surface), canvas.width(), canvas.height()).await?;
     Ok(WebEngine {
         engine,
+        player: None,
         canvas,
         surface,
         pending: HashSet::new(),
@@ -234,6 +247,57 @@ impl WebEngine {
         key: f32,
         dt: f32,
     ) -> Result<(), JsValue> {
+        if self.player.is_some() {
+            return Err("Rust oyununda TypeScript paketi kabul edilmiyor".into());
+        }
+        let frame = self.acquire()?;
+        self.engine.render(
+            &frame.texture.create_view(&Default::default()),
+            packet,
+            [x, y, z, key],
+            dt,
+        )?;
+        frame.present();
+        Ok(())
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    pub fn tick_rust(
+        &mut self,
+        dt: f32,
+        x: f32,
+        y: f32,
+        zoom: f32,
+        axis: f32,
+        keys: f32,
+        px: f32,
+        py: f32,
+        flags: f32,
+    ) -> Result<(), JsValue> {
+        let frame = self.acquire()?;
+        let player = self.player.as_mut().ok_or("Rust oyunu bağlı değil")?;
+        player.render(
+            &mut self.engine,
+            &frame.texture.create_view(&Default::default()),
+            [x, y, zoom, axis],
+            [keys, px, py, flags],
+            dt,
+        )?;
+        frame.present();
+        Ok(())
+    }
+
+    #[cfg(feature = "live-check")]
+    pub fn game_snapshot(&self) -> Vec<f64> {
+        let world = self.engine.world();
+        let mut result = vec![world.sound_events() as f64];
+        world.for_each(|id, p| result.extend([id.get() as f64, p[0], p[1], p[2]]));
+        result
+    }
+}
+
+impl WebEngine {
+    fn acquire(&mut self) -> Result<SurfaceTexture, JsValue> {
         let (w, h) = (self.canvas.width(), self.canvas.height());
         if self.engine.size != (w, h) {
             self.engine.configure(&self.surface, w, h);
@@ -248,13 +312,6 @@ impl WebEngine {
             }
             Err(e) => return Err(e.to_string().into()),
         };
-        self.engine.render(
-            &frame.texture.create_view(&Default::default()),
-            packet,
-            [x, y, z, key],
-            dt,
-        )?;
-        frame.present();
-        Ok(())
+        Ok(frame)
     }
 }

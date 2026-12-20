@@ -1,0 +1,246 @@
+//! Bağımsız Rust oyunları için macOS penceresi. Girdi ve çizim motorla ortaktır.
+use crate::{
+    Engine,
+    input::Input,
+    play::{Game, Player},
+};
+use std::{sync::Arc, time::Instant};
+use winit::{
+    application::ApplicationHandler,
+    dpi::PhysicalSize,
+    event::{MouseButton, MouseScrollDelta, WindowEvent},
+    event_loop::{ActiveEventLoop, EventLoop},
+    keyboard::{KeyCode, PhysicalKey},
+    window::{Window, WindowId},
+};
+
+/// Ana iş parçacığında bir kez çağrılır. Pencere kapanınca geri döner.
+pub fn run(title: &str, game: impl Game + 'static) -> Result<(), String> {
+    launch(title, game, None)
+}
+
+/// Etkileşimli Metal oyuncusunu sınırlı bir deneme için açar.
+/// Yalnız sunuma gönderilen kareler sayılır. Zaman adımı canlı kalır.
+pub fn run_frames(title: &str, game: impl Game + 'static, frames: u32) -> Result<(), String> {
+    if frames == 0 {
+        return Err("Kare sayısı en az bir olmalı".into());
+    }
+    launch(title, game, Some(frames))
+}
+
+fn launch(title: &str, game: impl Game + 'static, remaining: Option<u32>) -> Result<(), String> {
+    // Finder oyunun çalışma dizinini ayarlamaz. Cargo ile başlatılan
+    // oyunlarda ise projenin kendi çalışma dizinini koru.
+    let executable = std::env::current_exe().map_err(|e| e.to_string())?;
+    if let Some(dir) = executable.parent()
+        && dir.ends_with("Contents/MacOS")
+        && let Some(contents) = dir.parent()
+    {
+        std::env::set_current_dir(contents.join("Resources"))
+            .map_err(|e| format!("Oyun kaynak dizini açılamadı. {e}"))?;
+    }
+    let mut app = App {
+        title,
+        player: Player::new(game),
+        live: None,
+        remaining,
+        error: None,
+    };
+    EventLoop::new()
+        .and_then(|events| events.run_app(&mut app))
+        .map_err(|e| e.to_string())?;
+    if let Some(error) = app.error {
+        return Err(error);
+    }
+    if let Some(left) = app.remaining
+        && left > 0
+    {
+        return Err(format!("Deneme erken kapandı. Kalan kare sayısı {left}"));
+    }
+    Ok(())
+}
+
+struct App<'a> {
+    title: &'a str,
+    player: Player,
+    live: Option<Live>,
+    remaining: Option<u32>,
+    error: Option<String>,
+}
+
+impl ApplicationHandler for App<'_> {
+    fn resumed(&mut self, events: &ActiveEventLoop) {
+        if self.live.is_none() {
+            match Live::new(events, self.title) {
+                Ok(live) => self.live = Some(live),
+                Err(error) => {
+                    self.error = Some(error);
+                    events.exit();
+                }
+            }
+        }
+    }
+
+    fn window_event(&mut self, events: &ActiveEventLoop, _: WindowId, event: WindowEvent) {
+        if events.exiting() {
+            return;
+        }
+        let Some(live) = &mut self.live else { return };
+        match event {
+            WindowEvent::CloseRequested => events.exit(),
+            WindowEvent::Resized(size) => live.resize(size),
+            WindowEvent::Occluded(hidden) => {
+                live.hidden = hidden;
+                live.visibility_changed();
+            }
+            WindowEvent::Focused(false) => live.input = Input::default(),
+            WindowEvent::ModifiersChanged(mods) => live.input.modifiers = mods.state(),
+            WindowEvent::KeyboardInput {
+                event,
+                is_synthetic,
+                ..
+            } => {
+                let down = event.state.is_pressed();
+                if down && (event.repeat || is_synthetic) {
+                    return;
+                }
+                if let PhysicalKey::Code(code) = event.physical_key
+                    && !live.input.key(code, down, true)
+                    && code == KeyCode::Escape
+                {
+                    events.exit();
+                }
+            }
+            WindowEvent::MouseInput {
+                button: MouseButton::Left,
+                state,
+                ..
+            } => {
+                live.input.button(state.is_pressed());
+            }
+            WindowEvent::CursorLeft { .. } => live.input.leave(),
+            WindowEvent::CursorMoved { position, .. } => {
+                live.input.motion(position, live.window.scale_factor());
+            }
+            WindowEvent::MouseWheel { delta, .. } => {
+                live.input.zoom -= match delta {
+                    MouseScrollDelta::LineDelta(_, y) => y * 90.,
+                    MouseScrollDelta::PixelDelta(p) => p.y as f32,
+                };
+            }
+            WindowEvent::RedrawRequested if live.drawable && !live.hidden => {
+                match live.draw(&mut self.player) {
+                    Err(error) => {
+                        self.error = Some(error);
+                        events.exit();
+                        return;
+                    }
+                    Ok(true) => {
+                        if let Some(left) = &mut self.remaining {
+                            *left -= 1;
+                            if *left == 0 {
+                                events.exit();
+                                return;
+                            }
+                        }
+                    }
+                    Ok(false) => {}
+                }
+                live.window.request_redraw();
+            }
+            _ => {}
+        }
+    }
+}
+
+struct Live {
+    window: Arc<Window>,
+    surface: wgpu::Surface<'static>,
+    engine: Engine,
+    input: Input,
+    previous: Instant,
+    hidden: bool,
+    drawable: bool,
+}
+
+impl Live {
+    fn new(events: &ActiveEventLoop, title: &str) -> Result<Self, String> {
+        let attrs = Window::default_attributes()
+            .with_title(title)
+            .with_inner_size(PhysicalSize::new(1440, 900));
+        let window = Arc::new(events.create_window(attrs).map_err(|e| e.to_string())?);
+        let instance = wgpu::Instance::new(&wgpu::InstanceDescriptor {
+            backends: wgpu::Backends::METAL,
+            ..Default::default()
+        });
+        let surface = instance
+            .create_surface(window.clone())
+            .map_err(|e| e.to_string())?;
+        let size = window.inner_size();
+        let mut engine = pollster::block_on(Engine::new(
+            &instance,
+            Some(&surface),
+            size.width.max(1),
+            size.height.max(1),
+        ))?;
+        engine.enable_audio();
+        window.request_redraw();
+        Ok(Self {
+            window,
+            surface,
+            engine,
+            input: Input::default(),
+            previous: Instant::now(),
+            hidden: false,
+            drawable: size.width > 0 && size.height > 0,
+        })
+    }
+
+    fn visibility_changed(&mut self) {
+        let paused = self.hidden || !self.drawable;
+        self.engine.pause_audio(paused);
+        if paused {
+            self.input = Input::default();
+        } else {
+            self.previous = Instant::now();
+            self.window.request_redraw();
+        }
+    }
+
+    fn resize(&mut self, size: PhysicalSize<u32>) {
+        self.input.reset();
+        let was_drawable = self.drawable;
+        self.drawable = size.width > 0 && size.height > 0;
+        self.engine
+            .configure(&self.surface, size.width, size.height);
+        if self.drawable != was_drawable {
+            self.visibility_changed();
+        } else if self.drawable && !self.hidden {
+            self.window.request_redraw();
+        }
+    }
+
+    fn draw(&mut self, player: &mut Player) -> Result<bool, String> {
+        let frame = match self.surface.get_current_texture() {
+            Ok(frame) => frame,
+            Err(wgpu::SurfaceError::Outdated | wgpu::SurfaceError::Lost) => {
+                self.resize(self.window.inner_size());
+                return Ok(false);
+            }
+            Err(wgpu::SurfaceError::Timeout) => return Ok(false),
+            Err(error) => return Err(error.to_string()),
+        };
+        let now = Instant::now();
+        let dt = (now - self.previous).as_secs_f32().min(0.1);
+        self.previous = now;
+        let size = frame.texture.size();
+        let (camera, extra) = self
+            .input
+            .take(dt, PhysicalSize::new(size.width, size.height));
+        let view = frame.texture.create_view(&Default::default());
+        player.render(&mut self.engine, &view, camera, extra, dt)?;
+        self.window.pre_present_notify();
+        frame.present();
+        Ok(true)
+    }
+}

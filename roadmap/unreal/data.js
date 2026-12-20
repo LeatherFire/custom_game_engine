@@ -1,7 +1,7 @@
 // npm run roadmap
 globalThis.lumaUnreal = {
- "date": "2026-12-16",
- "revision": "7a47eb8",
+ "date": "2026-12-20",
+ "revision": "2b41da8 + H12-B/J05-B",
  "version": "5.9",
  "states": {
   "var": "Var",
@@ -410,8 +410,8 @@ globalThis.lumaUnreal = {
        "12",
        "Farklı kare hedeflerine göre ışık bütçesini sınayıp raporla",
        "kismi",
-       "Epic’in konsol hedefi 1080p iç çözünürlükte GI, yansıma ve hacimsel sis için 60 FPS’te 4 ms, 30 FPS’te 8 ms. Luma’nın Metal ölçümleri farklı kapsamda.",
-       "output/live/README.md",
+       "Epic’in konsol hedefi GI, yansıma ve hacimsel sis için 60 FPS’te 4 ms, 30 FPS’te 8 ms. H12-B, Luma’da örnek sayısını ve canlı kare sürelerini ölçtü. Aynı kapsamda GPU süresi açık.",
+       "output/reflection-contribution/README.md",
        "https://dev.epicgames.com/documentation/unreal-engine/lumen-performance-guide-for-unreal-engine"
       ]
      ]
@@ -420,7 +420,7 @@ globalThis.lumaUnreal = {
      "id": "RFL",
      "title": "Yansıma görünürlüğü ve doğruluğu",
      "source": "https://dev.epicgames.com/documentation/unreal-engine/reflections-environment-in-unreal-engine",
-     "lesson": "Ekran uzayında kadraj dışında bilgi yoktur. Düzlemsel yansıma ikinci kamera maliyeti getirir. Luma’da aynı nesnenin ekran, yerel küp ve gökyüzü arasında geçerken kaybolup kaybolmadığına bak.",
+     "lesson": "Ekran, yerel küp ve gökyüzü arasında yansımanın sürekliliğini izle. H12-B macOS’ta yalnız katkısı tam sıfır olan zemin ışığı veya gölge örneklerini atlıyor. WebGPU’da H11’in 16 örneği korundu. Suyun ikinci kamerası ayrı ölçülmeli.",
      "rows": [
       [
        "01",
@@ -2071,8 +2071,8 @@ globalThis.lumaUnreal = {
        "03",
        "Nesneyi üç eksende serbestçe döndürmek",
        "kismi",
-       "TS dönüşümünde yalnız dik eksen etrafında yaw var.",
-       "ts/engine.ts"
+       "TS ve Rust dönüşümleri yalnız dik eksen etrafında yaw sunuyor.",
+       "src/game.rs"
       ],
       [
        "04",
@@ -2085,15 +2085,15 @@ globalThis.lumaUnreal = {
        "05",
        "Aynı oyun davranışını farklı nesnelere bileşen olarak takmak",
        "kismi",
-       "Rust tarafında hecs bileşenleri var. Oyun kodu kendi bileşen türünü kaydedemiyor.",
-       "src/scene.rs"
+       "Rust oyunu kendi durumunu Game içinde tutup nesneleri kimlikle izleyebilir. Motorun hecs dünyasına özel bileşen türü kaydetme yolu yok.",
+       "games/amber/src/lib.rs"
       ],
       [
        "06",
        "Her karede geçen süreye göre oyun durumunu güncellemek",
        "var",
-       "Sahne güncellemesi dt ve zaman alır. Aynı karedeki dönüşümler toplu gider.",
-       "ts/engine.test.mjs"
+       "TS güncellemesi ve Rust Game::update süreyi alır. Rust, son tamamlanan kareyi World ile okur ve değişiklikleri Commands ile toplu iletir.",
+       "src/play.rs"
       ],
       [
        "07",
@@ -3059,13 +3059,13 @@ globalThis.lumaUnreal = {
      "id": "BP",
      "title": "Oyun mantığı · Blueprint ve kod",
      "source": "https://dev.epicgames.com/documentation/unreal-engine/overview-of-blueprints-visual-scripting-in-unreal-engine",
-     "lesson": "Blueprint görsel mantık ve tekrar kullanılabilir sınıflar sunar. Önce aynı davranışı ikinci oyunda yeniden kullanmayı ve hatayı bulmayı kolaylaştıralım.",
+     "lesson": "Luma’da TypeScript ve Rust ayrı oyun girişleriyle aynı sahneyi ve çiziciyi kullanır. Blueprint benzeri bir araç planlanmıyor. Davranışı ikinci oyunda yeniden kullanma ve hata ayıklama ihtiyacı sürüyor.",
      "rows": [
       [
        "01",
        "Motoru derlemeden temel bir sahne yaz",
        "var",
-       "Dört çağrılı TS örneği ortak paketle çalışır.",
+       "Dört çağrılı TS örneği sıcak yenilenir. J05-B ile eklenen Rust oyununda kod değişirse oyun yeniden derlenir.",
        "game/main.ts"
       ],
       [
@@ -3093,8 +3093,8 @@ globalThis.lumaUnreal = {
        "05",
        "Çalışan nesnenin alanlarını türleriyle keşfet",
        "kismi",
-       "Statik TS tipleri var. Canlı alan ve yöntem şeması dışarı sunulmuyor.",
-       "ts/engine.ts",
+       "TS tipleri ve Rust’ta son tamamlanmış kareyi okuyan World sorguları var. Canlı alan ve yöntem şeması sunulmuyor.",
+       "src/game.rs",
        "https://dev.epicgames.com/documentation/unreal-engine/reflection-system-in-unreal-engine"
       ],
       [
@@ -3111,14 +3111,14 @@ globalThis.lumaUnreal = {
      "id": "MOD",
      "title": "Projeler, modüller ve eklentiler",
      "source": "https://dev.epicgames.com/documentation/unreal-engine/plugins-in-unreal-engine",
-     "lesson": "Editör ve çalışma zamanı ayrı dağıtılabilir. Eklenti yükleme sözü vermeden önce bağımsız bir proje ve sürüm uyum testi gerekir.",
+     "lesson": "Kehribar kendi Cargo projesinde motoru bağımlılık olarak kullanır. Sıradaki sınav farklı bir projeyi motorun sahne listesine eklemeden paketlemek ve sürüm uyumunu denetlemek.",
      "rows": [
       [
        "01",
        "Motor dosyasına dokunmadan ikinci oyun oluştur",
-       "eksik",
-       "Derlenen katalog oyunları tek tek içe aktarıyor. J01 için iki dış proje dene.",
-       "ts/entry.ts",
+       "kismi",
+       "J05-B ile ilk bağımsız Rust oyunu Kehribar, Game ve Commands kullanıyor. İkinci bağımsız proje ve TS kataloğundan ayrı proje açma sınavı duruyor.",
+       "games/amber/src/lib.rs",
        "https://dev.epicgames.com/documentation/unreal-engine/unreal-engine-directory-structure"
       ],
       [
@@ -3132,9 +3132,9 @@ globalThis.lumaUnreal = {
       [
        "03",
        "Derleme sırasında oyun modüllerinin bağımlılıklarını ayır",
-       "kismi",
-       "Cargo özellikleri var. Kullanıcı proje modülü için bağımsız bildirim henüz yok.",
-       "Cargo.toml",
+       "var",
+       "Kehribar kendi Cargo.toml ve Cargo.lock dosyalarını kullanıyor. WASM bağımlılıkları ve macOS test araçları ayrı tanımlı.",
+       "games/amber/Cargo.toml",
        "https://dev.epicgames.com/documentation/unreal-engine/unreal-engine-modules"
       ],
       [
@@ -3165,7 +3165,7 @@ globalThis.lumaUnreal = {
      "id": "LIVE",
      "title": "Sıcak yenileme · Live Coding",
      "source": "https://dev.epicgames.com/documentation/unreal-engine/using-live-coding-to-recompile-unreal-engine-applications-at-runtime",
-     "lesson": "Sıcak değişimde eski nesnelere ait referanslar sorun çıkarabilir. Luma’da TS değişip Rust sabit kalıyor. Başarı ve hata durumlarını ayrı sınayalım.",
+     "lesson": "Sıcak yenileme ve durum aktarımı TypeScript oyununa ait. Rust oyunu yeniden derlenip başlatılır. Her iki yolda da eski nesne kimliklerinin yeni oturuma taşınmadığını denetle.",
      "rows": [
       [
        "01",
@@ -3199,8 +3199,8 @@ globalThis.lumaUnreal = {
        "05",
        "Çalışırken yerel motor fonksiyonunu değiştir",
        "eksik",
-       "Rust değişikliği yeniden derleme gerektiriyor.",
-       "scripts/dev.mjs"
+       "J05-B bağımsız Rust oyun kodunu da motordaki değişiklikler gibi yeniden derlemeyi gerektiriyor.",
+       "roadmap/RUST-GAME.md"
       ],
       [
        "06",
@@ -3280,8 +3280,8 @@ globalThis.lumaUnreal = {
        "01",
        "Canlı oyunda kare süresi dağılımını kaydet",
        "var",
-       "M3 Pro üçer turda ortalama ve kuyruktaki yavaş kareleri ayırıyor.",
-       "output/live/README.md"
+       "H12-B’de M3 Pro üzerinde sahne ve hedef başına iki çift tur kaydedildi. Çam Geçidi’nde iki hedefte de p95 yaklaşık 25 ms. 60 FPS hedefi açık.",
+       "output/reflection-contribution/README.md"
       ],
       [
        "02",
@@ -3397,9 +3397,9 @@ globalThis.lumaUnreal = {
       [
        "02",
        "Seçilen sahnelerin bağımlılığındaki varlıkları paketle",
-       "eksik",
-       "Birkaç istisna dışında assets ağacı kopyalanıyor.",
-       "scripts/package-macos.mjs",
+       "kismi",
+       "Rust paketi Game.json içindeki varlık listesini ve bildirimleri taşır. Sahne bağımlılıkları otomatik çıkarılmıyor. TS örnek paketi varlık ağacının çoğunu taşıyor.",
+       "scripts/package-rust.mjs",
        "https://dev.epicgames.com/documentation/unreal-engine/packaging-your-project"
       ],
       [
@@ -3468,8 +3468,8 @@ globalThis.lumaUnreal = {
        "01",
        "Oyun sözleşmesini görüntü açmadan sına",
        "var",
-       "TS çağrıları ve hatalı girdiler test ediliyor.",
-       "ts/engine.test.mjs"
+       "TS paketleri ile tipli Rust komutlarının sonuçları başlangıçta ve 100 km’de karşılaştırılıyor. Geçersiz komutların durumu bozmaması da sınanıyor.",
+       "src/game/tests.rs"
       ],
       [
        "02",
@@ -3530,8 +3530,8 @@ globalThis.lumaUnreal = {
        "01",
        "Apple Silicon üzerinde yerel uygulamayı Metal ile çalıştır",
        "var",
-       "M3 Pro’da pencereli ve canlı üçer tur var.",
-       "output/reflection-cost/README.md"
+       "M3 Pro’da Çam Geçidi, 1080p Quality. H12-B ile Metal 51,01 → 52,52 FPS. İki çift tur J05 öncesinde kaydedildi.",
+       "output/reflection-contribution/README.md"
       ],
       [
        "02",
@@ -3544,8 +3544,8 @@ globalThis.lumaUnreal = {
        "03",
        "Tarayıcıda yerel olarak WebAssembly ve WebGPU ile çalıştır",
        "var",
-       "Tarayıcı hedefi kendi GPU’sunda çiziyor. Chrome kayıtları var.",
-       "src/web.rs",
+       "Chrome’da Çam Geçidi, 1080p Quality. H12-B deneyi 51,86 → 51,24 FPS verdi. WebGPU’da H11 korundu. Ölçüm J05 öncesine ait.",
+       "output/reflection-contribution/README.md",
        "https://dev.epicgames.com/documentation/unreal-engine/packaging-your-project-for-webassembly"
       ],
       [
@@ -3714,9 +3714,9 @@ globalThis.lumaUnreal = {
   }
  ],
  "totals": [
-  86,
-  71,
-  265,
+  87,
+  72,
+  263,
   10
  ],
  "index": [
