@@ -183,6 +183,60 @@ mod tests {
         assert_eq!(Plant::named("assets/forest/fence.glb"), None);
     }
 
+    // Q03-B · Bugünkü ad bağımlılığını ölç. İçerik tabanlı seçim gelince
+    // iki yolun aynı tepkiyi üretmesini burada ve görüntü deneyinde doğrula.
+    #[test]
+    fn q03_fern_name_changes_wind_and_lod() {
+        use crate::{lod, mesh};
+        let path = "assets/nature/fern.glb";
+        let bytes = std::fs::read(Path::new(env!("CARGO_MANIFEST_DIR")).join(path)).unwrap();
+        let parts = mesh::load(&bytes, |_| None).unwrap();
+        assert_eq!(parts.len(), 1);
+        let part = &parts[0];
+        let m = &part.material;
+        assert!(part.skin.is_none() && m.double_sided && m.alpha_cutoff >= 0.);
+        assert!(m.coat[0] == 0. && m.transmission == 0. && m.metallic < 0.02);
+        let height = part
+            .vertices
+            .iter()
+            .map(|v| v.position[1])
+            .fold(0., f32::max);
+        assert!(height > 1e-5);
+
+        // Tek bir çözülmüş geometri. Yalnız sınıflandırıcıya verilen yol değişir.
+        let original = Plant::named(path);
+        let renamed = Plant::named("assets/nature/specimen.glb");
+        assert_eq!(original, Some(Plant::Frond));
+        assert_eq!(renamed, None);
+        let peak = |plant: Option<Plant>| {
+            (0..180)
+                .map(|i| {
+                    plant.map_or(0., |kind| {
+                        kind.bend(Mat4::IDENTITY, f64::from(i) / 60.).xy().length()
+                    })
+                })
+                .fold(0., f32::max)
+        };
+        assert!(peak(original) > 0. && peak(renamed) == 0.);
+
+        let mut indices = part.indices.clone();
+        let levels = lod::build(
+            &part.vertices,
+            &mut indices,
+            (original.unwrap(), height),
+            &lod::seams(&parts)[0],
+        );
+        let base = part.indices.len() / 3;
+        let counts = levels.map(|range| range.len() / 3);
+        assert!(counts.last().unwrap() < &base);
+        assert!(lod::rigid::extent(&parts).is_none());
+        println!(
+            "Q03 fern · height={height:.6} · peak={:.6}/{:.6} · triangles={base} → {counts:?}",
+            peak(original),
+            peak(renamed),
+        );
+    }
+
     #[test]
     fn tapered_bounds_cover_wind_and_triangles_between_bands() {
         use bytemuck::Zeroable;

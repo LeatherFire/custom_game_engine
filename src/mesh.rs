@@ -570,16 +570,16 @@ fn material(
 /// Group primitives sharing a material and a skin (or no skin).
 pub fn load(bytes: &[u8], external: impl Fn(&str) -> Option<Vec<u8>>) -> Result<Vec<Mesh>, String> {
     load_document(
-        gltf::Gltf::from_slice(bytes).map_err(|e| e.to_string())?,
+        &mut gltf::Gltf::from_slice(bytes).map_err(|e| e.to_string())?,
         external,
     )
 }
 
 pub fn load_document(
-    scene: gltf::Gltf,
+    scene: &mut gltf::Gltf,
     external: impl Fn(&str) -> Option<Vec<u8>>,
 ) -> Result<Vec<Mesh>, String> {
-    let gltf::Gltf { document, mut blob } = scene;
+    let gltf::Gltf { document, blob } = scene;
     let scene = document
         .default_scene()
         .or_else(|| document.scenes().next())
@@ -785,7 +785,7 @@ pub fn load_document(
             Some(match rigs.entry(skin.index()) {
                 Entry::Occupied(e) => e.into_mut(),
                 Entry::Vacant(e) => {
-                    e.insert(Arc::new(Rig::load(&document, &scene, skin, &buffers)?))
+                    e.insert(Arc::new(Rig::load(document, &scene, skin, &buffers)?))
                 }
             })
         } else {
@@ -806,7 +806,7 @@ pub fn load_document(
             let batch = match batches.entry((mat.index(), scale.to_bits(), skin_index)) {
                 Entry::Occupied(e) => e.into_mut(),
                 Entry::Vacant(e) => {
-                    let mut material = material(&document, mat, &buffers, &external)?;
+                    let mut material = material(document, mat, &buffers, &external)?;
                     material.thickness *= scale;
                     e.insert(Mesh {
                         material,

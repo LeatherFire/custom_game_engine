@@ -1,6 +1,6 @@
 # Q03 · Bir modeli ilk seferde açmak
 
-20 Aralık 2026 · Karar önerisi · [Plan](../ROADMAP.md) · [Teknoloji takibi](TECH-WATCH.md) · [Unreal incelemesi](unreal/README.md)
+20 Aralık 2026 · B onaylandı ve uygulandı · [Galeri](../output/models/index.html) · [Deney raporu](../output/models/README.md) · [Plan](../ROADMAP.md) · [Teknoloji takibi](TECH-WATCH.md) · [Unreal incelemesi](unreal/README.md)
 
 **Hedef** bir sanatçı veya ajan model getirdiğinde iki hedefte de aynı dosyanın ilk görüntüsünü ve varsa sorunun nedenini görebilmesi. Çizime devam ederken camı, dokuyu veya animasyonu haber vermeden kaybetmek başarısızlıktır.
 
@@ -10,7 +10,21 @@
 | **B · Sınav ve anlaşılır yükleme raporu** | Dosya, mümkünse düğüm veya malzeme, hata nedeni ve düzeltme adımı. Aynı kaydı ajan da okuyabilir. | İlk aşama yalnız tanı verir. Yeni dosya biçimlerinin veya sıkıştırmanın desteği ayrı değerlendirilir. |
 | C · Otomatik dönüştürme | Desteklenmeyen içerik için ikinci bir sürüm üretebilir. | Orijinal dosya, lisans, kalite, süre ve boyut denetimi gerekir. Yanlış dönüşüm hatayı gizleyebilir. |
 
-**Önerim B.** [Mevcut yükleyiciyi](../src/mesh.rs) genişletelim. [Khronos doğrulayıcısını](https://github.com/KhronosGroup/glTF-Validator) geliştirme sırasında ayrı bir araç olarak değerlendirelim. Böylece geçersiz veri ile Luma’nın henüz desteklemediği özellikler ayrılır. Oyuncuya yeni bağımlılık veya sunucu eklenmez. TS oyun arayüzü korunur. Yeni ana kütüphane, yükleme mimarisi veya oyun API’si gerekiyorsa önce ayrıca seçilir.
+**B seçildi.** [Mevcut yükleyici](../src/mesh.rs) ve [ortak inceleme](../src/model_check.rs) aynı sorun kodlarını Mac’te ve WASM’da üretiyor. Bağımsız bir içe aktarıcı yazmak yükleyici ile tanı arasında ikinci bir destek tablosu yaratacaktı. [Khronos doğrulayıcısı](https://github.com/KhronosGroup/glTF-Validator) geliştirmede ayrı çalışıyor. Bu araç geçersiz dosyayı belirlemeye yardımcı oluyor. Luma’nın çizebildiği özellikler ayrıca sınanıyor. TS oyun arayüzü, çizim ayarları ve oyuncu bağımlılıkları korundu.
+
+## Sonuç ve açıklar
+
+- [12 özgün model](../output/models/sources.md) ve 24 dosya denendi. Her iki hedefte 10 model çizildi. Mandalina ve yaprak uyarılı. Aynı malzemede çoklu UV ve zorunlu Draco tanılı hata. [İlk karelerde](../output/models/index.html) tilkinin ölçeği ve kehribarın iç görünürlüğü için ek inceleme gerekiyor.
+- [Dört kontrol](../scripts/models/fixtures.mjs) bozuk veri, eksik yan dosya ve desteklenmeyen zorunlu uzantı arasındaki ayrımı doğruladı. [Eğrelti otunda](../output/models/wind.md) hareket ve uzak ayrıntı dosya adına bağlı. Yeni ad otomatik bir tür kararı oluşturmuyor.
+- [M06](TECH-WATCH.md) iki gerçek malzemede karşılaşılan renkli ışık geçirgenliği önerisidir. Doğrudan malzeme desteği her yeni modelde ayrı bir kopya üretmeden özgün içeriği koruyabilir. [AI02](DIAGNOSTICS.md) ile dosya tanısını sahne ve kare kimliğine bağlamayı öneriyoruz.
+
+## Q07 · C seçeneğini ne zaman açalım?
+
+Kullanıcı C’ye ileride geçmek istiyor. Q07 öneri olarak bekliyor. Aynı destek sorunu bağımsız bir oyunda tekrarlandığında veya çoklu UV ya da Draco gerçek bir varlığı engellediğinde önce özgün biçimi doğrudan desteklemenin maliyetini karşılaştır. Birden fazla biçim ve hedef için dönüşüm yarar sağlıyorsa yöntemi ve ana kütüphaneyi kullanıcıyla seç.
+
+1. [Sürümlü sonuçta](../output/models/results.json) her satırın özgün dosya ve yan kaynak SHA-256 özetleri, yapılandırılmış sorun konumları ve boş bir çıktı alanı var. `sourceRecord.schema = 1`. Kaynak ve lisans satırla birlikte okunur. Değişen dosya veya belirsiz hak durumunda türev üretme.
+2. Yeni bir dosya kullan. Kaynak üzerine yazma. Türev kaydında çıktı özeti, kullanılan aracın sürümü, ayarlar, değişiklikler ve atıf bulunmalı. Kaynak, hedef, yöntem veya izinler değişirse eski çıktıyı kullanma. Tek işlemle özgün sürüme dönülebilmeli.
+3. Her iki platformda özgün ve türetilmiş sürümün yön, UV, alfa, animasyon, renk ve geometri farklarını karşılaştır. Dosya boyutu, hazırlık ve ilk görüntü süresi, GPU bellek yükü ile kayıpları göster. Eşlenmiş referans yoksa görsel eşdeğerlik iddiasında bulunma. Bitki türünü yalnız dosya adından tahmin edip kalıcı hâle getirme.
 
 ## Doğrulama
 

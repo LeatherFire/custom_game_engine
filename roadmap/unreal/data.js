@@ -1,7 +1,7 @@
 // npm run roadmap
 globalThis.lumaUnreal = {
  "date": "2026-12-20",
- "revision": "2b41da8 + H12-B/J05-B",
+ "revision": "ac249b2 + Q03-B",
  "version": "5.9",
  "states": {
   "var": "Var",
@@ -560,15 +560,15 @@ globalThis.lumaUnreal = {
        "02",
        "Dokulu glTF modeli malzemeleriyle aç",
        "var",
-       "Fener örneği sabit kare kanıtı. Tüm glTF uzantaları için uygunluk testi değil.",
-       "output/lantern.png"
+       "Q03-B’de avokado, koltuk ve taburenin dokuları iki hedefte göründü. Çoklu UV ve zorunlu Draco desteklenmiyor. Portakal ve bitki eksik ışık geçirgenliği uyarısıyla açıldı.",
+       "output/models/index.html"
       ],
       [
        "03",
        "Kabartmayı normal haritasından aydınlat",
-       "kismi",
-       "Geometri geçişi normal dokusu kullanıyor. Aynalanmış UV ve teğet dikişlerini sına.",
-       "src/shaders/geometry.wgsl"
+       "var",
+       "Normal Tangent Mirror Test’te geometri, normal ve aynalı U/V sütunları Metal ve WebGPU’da kabartmalı göründü. Kanıt ilk kareyle sınırlı. Hareketli dikiş denetimi açık.",
+       "output/models/index.html"
       ],
       [
        "04",
@@ -597,7 +597,7 @@ globalThis.lumaUnreal = {
        "07",
        "Cam kalınlığına göre arka planı renklendir ve kır",
        "var",
-       "Renkli cam testinde tek çıkış ve opak arka plan kullanıldı. İç içe cam kapsam dışında.",
+       "Renkli cam testinde tek çıkış ve opak arka plan kullanıldı. Q03-B’de kehribar içindeki sivrisinek zor seçiliyor. Kamera ve iç yüzey kırılması ayrı sınanmalı.",
        "output/glass-check.txt",
        "https://dev.epicgames.com/documentation/unreal-engine/shading-models-in-unreal-engine"
       ],
@@ -605,8 +605,8 @@ globalThis.lumaUnreal = {
        "08",
        "İnce yarı saydam yüzeyde beyaz parlama ve renkli geçirgenliği ayır",
        "kismi",
-       "Saydam yol var. Ön ve arka aydınlatmayı ince renkli levhada bağımsız doğrula.",
-       "src/shaders/transparent.wgsl",
+       "Saydam yol var. Q03-B’de yaprak ve portakal için KHR_materials_diffuse_transmission uyarısı geldi. Renkli ışık geçişini karşılıklı aydınlatmayla sınamak M06 önerisi.",
+       "output/models/README.md",
        "https://dev.epicgames.com/documentation/unreal-engine/shading-models-in-unreal-engine"
       ],
       [
@@ -1595,7 +1595,7 @@ globalThis.lumaUnreal = {
        "04",
        "Bitkileri ve gölgelerini aynı rüzgârla hareket ettirmek",
        "var",
-       "Çim, eğrelti ve çamda ölçüldü. Otomatik tanıma dosya adı ve yaprak malzemesiyle sınırlı.",
+       "Çim, eğrelti ve çamda ölçüldü. Q03-B’de aynı eğrelti otunun adı değişince rüzgâr ve bitki LOD’u kapandı. Tanı dosya adına bağımlılığı bildiriyor.",
        "output/wind-check.txt",
        "https://dev.epicgames.com/documentation/unreal-engine/world-position-offset-material-functions-in-unreal-engine"
       ],
@@ -1725,7 +1725,7 @@ globalThis.lumaUnreal = {
      "id": "IMPT",
      "title": "Model alma, dönüştürme ve yeniden alma",
      "source": "https://dev.epicgames.com/documentation/unreal-engine/importing-assets-using-interchange-in-unreal-engine",
-     "lesson": "Interchange, dosyanın okunmasıyla içeriğe uygulanacak kuralları ayırır. Datasmith yeniden alımında bazı kaynak değişiklikleri yerel düzenlemelerin üzerine yazılabilir. Luma önce hangi verinin kime ait olduğunu kaydetmeli.",
+     "lesson": "Interchange, dosyanın okunmasıyla içeriğe uygulanacak kuralları ayırır. Q03-B özgün dosya özetlerini, yan dosyaları ve yükleme tanılarını saklıyor. Q07 önerisinde her dönüşümün hangi kaynaktan üretildiği izlenebilmeli.",
      "rows": [
       [
        "01",
@@ -1738,9 +1738,9 @@ globalThis.lumaUnreal = {
       [
        "02",
        "Ayrı tampon ve dokular kullanan glTF dosyasını açmak",
-       "kismi",
-       "Yükleyici dış kaynak çözümleyicisi kabul ediyor. Göreli dizin yapısı korunmalı. İki hedefte eşlenmiş haricî dosya testi gerekiyor.",
-       "src/mesh.rs",
+       "var",
+       "Q03-B’de KayKit koltuğu ve Poly Haven taburesi Metal ve WebGPU’da açıldı. Taburede ikili tampon ile textures alt dizinindeki üç doku yüklendi. Eksik doku için yol ve düğüm raporlandı.",
+       "output/models/index.html",
        "https://dev.epicgames.com/documentation/unreal-engine/gltf-file-format-support-in-unreal-engine"
       ],
       [
@@ -1763,16 +1763,16 @@ globalThis.lumaUnreal = {
        "05",
        "Birden çok UV kümesindeki haritaları korumak",
        "eksik",
-       "Aynı malzemenin taban rengini ilk UV’den, AO dokusunu ikinciden okuyup karşılaştır. Şu anda tek UV kümesi var.",
-       "README.md",
+       "Multi UV Test’te taban rengi ve ışık yayan doku farklı UV kümeleri istiyor. İki hedefte de UNSUPPORTED_UV_SETS ile reddediliyor. Draco sıkıştırmalı Box için ayrı bir zorunlu uzantı hatası var.",
+       "output/models/results.json",
        "https://dev.epicgames.com/documentation/unreal-engine/interchange-import-reference-in-unreal-engine"
       ],
       [
        "06",
        "Dosya gruplarına kayıtlı içe alma kuralları uygulamak",
        "eksik",
-       "On dosya için aynı ölçek ve normal kurallarını uygula, hatalı modeli ayrı raporla.",
-       "src/mesh.rs"
+       "Q03-B’de 12 model için aynı yükleme deneyi ve dosya başına tanı var. Kayıtlı ölçek, normal veya dönüştürme kuralları uygulanmıyor. Q07 bir öneri.",
+       "output/models/README.md"
       ],
       [
        "07",
@@ -1848,8 +1848,8 @@ globalThis.lumaUnreal = {
        "04",
        "Referansları koruyarak bir varlığı yeniden adlandırmak",
        "eksik",
-       "Modelin adını değiştir, eski yolu kullanan sahnelerin bozulmadığını ve dış dokuların açıldığını doğrula.",
-       "src/assets.rs",
+       "Q03-B’de fern.glb → specimen.glb değişikliği tek başına rüzgârı kapattı. En uzak düzeyde 2.276 yerine 3.200 üçgen kaldı. Eski yolları kullanan sahneleri güncelleyen genel bir araç yok.",
+       "output/models/wind.md",
        "https://dev.epicgames.com/documentation/unreal-engine/working-with-assets-in-unreal-engine"
       ],
       [
@@ -3317,8 +3317,8 @@ globalThis.lumaUnreal = {
        "06",
        "Büyüyen belleği ayıran koda kadar izle",
        "kismi",
-       "RSS var. Ayırma çağrısı, ömür ve GPU kalemleri birlikte ölçülmüyor.",
-       "output/live/README.md",
+       "Q03-B her yüklenen modelin geometri ve doku baytlarını ayrı bildiriyor. Süreç belleği, ayırma çağrısı, kaynak ömrü ve sürücünün tepe tüketimi birlikte izlenmiyor.",
+       "output/models/results.json",
        "https://dev.epicgames.com/documentation/unreal-engine/memory-insights-in-unreal-engine"
       ],
       [
@@ -3385,7 +3385,7 @@ globalThis.lumaUnreal = {
      "id": "COOK",
      "title": "Varlık hazırlama, önbellek ve dağıtım",
      "source": "https://dev.epicgames.com/documentation/unreal-engine/build-operations-cooking-packaging-deploying-and-running-projects-in-unreal-engine",
-     "lesson": "İçerik hazırlama ile paketlemeyi ayırmak tekrar üretimi kolaylaştırır. Yeni içerik deposundan önce dosya bağımlılıklarını ve lisansları çıkaralım.",
+     "lesson": "Q03-B deneyindeki 12 model ve yan dosyaları için kaynak, lisans ve özetler kayıtlı. J01’de seçilen oyundan otomatik çıkarılan bağımlılıkları bu listeyle karşılaştır.",
      "rows": [
       [
        "01",
@@ -3406,8 +3406,8 @@ globalThis.lumaUnreal = {
        "03",
        "Hedefe göre içerik dönüştür ve tekrar üret",
        "kismi",
-       "Vadi gibi örneklerin özel üreticileri var. Genel proje dönüştürücüsü yok.",
-       "scripts/valley-land.mjs"
+       "Vadi gibi örneklerin özel üreticileri var. Q03-B özgün model ve yan dosyaları özetleriyle denetliyor. Q07’deki genel dönüştürme yolu henüz öneri.",
+       "output/models/sources.md"
       ],
       [
        "04",
@@ -3638,8 +3638,8 @@ globalThis.lumaUnreal = {
        "05",
        "Ajanla görüntü ve kare süresi iste",
        "kismi",
-       "Komut satırından ayrı yakalamalar var. Aynı revizyonu sağlayan canlı araç yok.",
-       "src/main.rs"
+       "Q03-B’de sabit ilk kareler, yükleme tanıları ve ölçümler dosyadan okunabiliyor. Aynı sahne sürümünden canlı görüntü ve kare süresi sunan bir araç yok.",
+       "output/models/README.md"
       ],
       [
        "06",
@@ -3714,8 +3714,8 @@ globalThis.lumaUnreal = {
   }
  ],
  "totals": [
-  87,
-  72,
+  89,
+  70,
   263,
   10
  ],

@@ -5,6 +5,9 @@ use crate::{
     scene::Shape,
 };
 use image::{Rgba, RgbaImage};
+mod document;
+#[cfg(not(target_arch = "wasm32"))]
+pub use document::check_model;
 use std::{
     collections::HashMap,
     path::{Component, Path},
@@ -16,6 +19,11 @@ use wgpu::{
 
 #[derive(Default)]
 pub struct Assets {
+    pub reports: HashMap<String, gltf::json::Value>,
+    #[cfg(target_arch = "wasm32")]
+    waiting: HashMap<String, document::Document>,
+    #[cfg(target_arch = "wasm32")]
+    pub missing: std::collections::HashSet<String>,
     pub full_valley: bool,
     pub valley_active: bool,
     valley_bytes: u32,
@@ -39,6 +47,7 @@ pub struct Geometry {
     pub lake_ranges: Option<Box<crate::renderer::lake_ranges::LakeRanges>>,
     pub terrain: Option<Box<crate::renderer::terrain_tiles::Tiles>>,
     pub double_sided: bool,
+    map_bytes: u64,
     pub vertex: crate::vertices::Streams,
     pub index: Buffer,
     pub index_format: IndexFormat,
@@ -81,6 +90,7 @@ impl Geometry {
             lake_ranges: None,
             terrain: None,
             double_sided: self.double_sided,
+            map_bytes: self.map_bytes,
             vertex: self.vertex.clone(),
             index: self.index.clone(),
             index_format: self.index_format,
@@ -109,13 +119,26 @@ impl Geometry {
     }
 }
 
+fn model_path(shape: &Shape) -> Option<&str> {
+    match shape {
+        Shape::Model(path) => Some(path),
+        Shape::Lantern => Some("assets/sample.glb"),
+        _ => None,
+    }
+}
+
 fn valid(name: &str) -> bool {
     let p = Path::new(name);
-    p.starts_with("assets")
+    !name.contains(['\\', '%', ':', '?', '#'])
+        && !name.chars().any(char::is_control)
+        && p.starts_with("assets")
         && p.components()
             .all(|c| matches!(c, Component::Normal(_) | Component::CurDir))
 }
 fn relative(model: &str, uri: &str) -> Option<String> {
+    if uri.is_empty() || uri.starts_with('/') {
+        return None;
+    }
     let path = Path::new(model).parent()?.join(uri.replace("%20", " "));
     let path = path.to_str()?;
     valid(path).then(|| path.to_owned())
@@ -134,10 +157,12 @@ impl Assets {
         let shape = Shape::Model(crate::stream::SOURCE.into());
         self.meshes.remove(&shape);
         self.failures.remove(&shape);
+        self.reports.remove(crate::stream::SOURCE);
         self.valley_active = false;
         self.valley_bytes = 0;
         #[cfg(target_arch = "wasm32")]
         {
+            self.waiting.remove(crate::stream::SOURCE);
             self.files.remove(crate::stream::BASE);
             self.files.remove(crate::stream::SOURCE);
         }
@@ -196,58 +221,16 @@ impl Assets {
         Ok(result)
     }
 
-    #[cfg(not(target_arch = "wasm32"))]
-    fn read(&mut self, name: &str) -> Result<Option<Vec<Mesh>>, String> {
-        let bytes = read_file(name).map_err(|e| format!("{name}: {e}"))?;
-        if name == crate::stream::SOURCE {
-            self.valley_bytes += bytes.len() as u32;
-        }
-        mesh::load(&bytes, |uri| read_file(&relative(name, uri)?).ok()).map(Some)
-    }
-
-    #[cfg(target_arch = "wasm32")]
-    fn read(&mut self, name: &str) -> Result<Option<Vec<Mesh>>, String> {
-        // Queue the document first, then all of its external files in parallel.
-        if !self.files.contains_key(name) {
-            if !self.requests.iter().any(|s| s == name) {
-                self.requests.push(name.to_owned());
-            }
-            return Ok(None);
-        }
-        let doc = &self.files[name];
-        if name == crate::stream::SOURCE {
-            self.valley_bytes += doc.len() as u32;
-        }
-        let scene = gltf::Gltf::from_slice(doc).map_err(|e| e.to_string())?;
-        let buffers = scene.buffers().filter_map(|b| match b.source() {
-            gltf::buffer::Source::Uri(s) => Some(s),
-            _ => None,
-        });
-        let images = scene.images().filter_map(|b| match b.source() {
-            gltf::image::Source::Uri { uri, .. } => Some(uri),
-            _ => None,
-        });
-        let mut pending = false;
-        for uri in buffers.chain(images).filter(|s| !s.starts_with("data:")) {
-            let file = relative(name, uri).ok_or("Invalid asset path")?;
-            if !self.files.contains_key(&file) {
-                pending = true;
-                if !self.requests.contains(&file) {
-                    self.requests.push(file);
-                }
-            }
-        }
-        if pending {
-            return Ok(None);
-        }
-        mesh::load_document(scene, |uri| self.files.get(&relative(name, uri)?).cloned()).map(Some)
-    }
-
     pub fn retry_failed(&mut self) {
         if !self.failures.is_empty() {
             self.failures.clear();
+            self.reports.retain(|_, r| r["status"] != "error");
             #[cfg(target_arch = "wasm32")]
-            self.files.clear();
+            {
+                self.files.clear();
+                self.missing.clear();
+                self.waiting.clear();
+            }
         }
     }
 
@@ -265,9 +248,29 @@ impl Assets {
             return Ok(false);
         }
         match self.ensure(shape, device, queue, pipeline) {
-            Err(error) if !strict => {
+            Err(error) => {
+                let mut message = format!("Cannot load {shape:?}: {error}");
+                if let Some(path) = model_path(shape) {
+                    if !self
+                        .reports
+                        .get(path)
+                        .is_some_and(|r| r["status"] == "error")
+                    {
+                        let mut report = crate::model_check::Report::new(path);
+                        report.error(
+                            "MODEL_PREPARE",
+                            "",
+                            &format!("Model çizime hazırlanamadı. {error}"),
+                            "Model yolunu, doku boyutlarını ve cihaz sınırlarını kontrol edin.",
+                        );
+                        message = report.summary();
+                        self.reports.insert(path.into(), report.json());
+                    }
+                }
+                if strict {
+                    return Err(message);
+                }
                 self.failures.insert(shape.clone());
-                let message = format!("Cannot load {shape:?}: {error}");
                 #[cfg(target_arch = "wasm32")]
                 web_sys::console::error_1(&message.into());
                 #[cfg(not(target_arch = "wasm32"))]
@@ -382,6 +385,44 @@ impl Assets {
         if let Some(first) = uploaded.first_mut() {
             first.rigid_extent = rigid.filter(|_| has_levels);
             first.impostor = tree;
+        }
+        if let Some(path) = model_path(shape)
+            && let Some(report) = self.reports.get_mut(path)
+        {
+            let gpu = &mut report["gpu"];
+            gpu["geometryBytes"] = uploaded
+                .iter()
+                .map(|m| m.vertex.storage.size() + m.index.size())
+                .sum::<u64>()
+                .into();
+            gpu["textureBytes"] = uploaded.iter().map(|m| m.map_bytes).sum::<u64>().into();
+            gpu["triangles"] = uploaded
+                .iter()
+                .map(|m| u64::from(m.count) / 3)
+                .sum::<u64>()
+                .into();
+            gpu["wind"] = plant
+                .map_or_else(|| "off".to_owned(), |(kind, _)| format!("{kind:?}"))
+                .into();
+            if report["status"] == "warning" {
+                let mut message = format!("Luma · {path}");
+                for issue in report["issues"].as_array().into_iter().flatten().take(8) {
+                    use std::fmt::Write;
+                    let field = |k: &str| issue[k].as_str().unwrap_or_default();
+                    let _ = write!(
+                        message,
+                        "\n[{}] {} {} {}",
+                        field("code"),
+                        field("pointer"),
+                        field("message"),
+                        field("advice")
+                    );
+                }
+                #[cfg(target_arch = "wasm32")]
+                web_sys::console::warn_1(&message.into());
+                #[cfg(not(target_arch = "wasm32"))]
+                eprintln!("{message}");
+            }
         }
         self.meshes.insert(shape.clone(), uploaded);
         Ok(true)
@@ -575,6 +616,7 @@ fn upload(
     } else {
         None
     };
+    let mut map_bytes = 0_u64;
     let mut leaf_mask = None;
     let mut map = |data: Option<RgbaImage>,
                    srgb: bool,
@@ -621,6 +663,8 @@ fn upload(
         });
         for mip_level in 0..levels {
             let (width, height) = img.dimensions();
+            // RGBA8 ve varsa gölge için ayrılan tek kanal. Tüm mip düzeyleri.
+            map_bytes += u64::from(width) * u64::from(height) * (4 + u64::from(alpha.is_some()));
             let next = (mip_level + 1 < levels).then(|| {
                 if srgb {
                     #[cfg(target_os = "macos")]
@@ -714,6 +758,7 @@ fn upload(
         ],
     );
     Ok(Geometry {
+        map_bytes,
         pick,
         skin,
         regions,
@@ -758,6 +803,29 @@ fn upload(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn model_resources_stay_below_the_model_folder() {
+        let model = "assets/room/lamp.gltf";
+        assert_eq!(
+            relative(model, "tex/base%20color.png").as_deref(),
+            Some("assets/room/tex/base color.png")
+        );
+        for uri in [
+            "",
+            "../other.bin",
+            "/tmp/a",
+            "https://example.org/file",
+            "//host/file",
+            r"..\a",
+            "%2E%2E/a",
+            "%252e%252e/a",
+            "a?x",
+            "a#b",
+        ] {
+            assert!(relative(model, uri).is_none(), "{uri}");
+        }
+    }
 
     #[test]
     fn leaf_shortcut_requires_an_unmodified_texture_mask() {

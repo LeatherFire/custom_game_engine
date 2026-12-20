@@ -118,7 +118,7 @@ async function main() {
       status.hidden = true
       for (let p; (p = engine.next_asset()); ) {
         const path = p
-        read(path).then(data => engine.provide_asset(path, data)).catch(fail)
+        read(path).then(data => engine.provide_asset(path, data), () => engine.asset_failed(path)).catch(fail)
       }
       for (let p; (p = engine.next_region()); ) region(p).catch(fail)
       for (let p; (p = engine.next_sound()); ) sound(p, engine.sound_generation()).catch(console.warn)

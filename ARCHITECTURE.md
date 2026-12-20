@@ -188,6 +188,14 @@ Boş karelerde mevcut çizim tamponları kullanılır. Girdi, egui yenileme iste
 - [Doğrusal dokular](src/mips.rs) için her iki boyut da çift ve en az dört ise üçgen filtre önce dikey, sonra yatay çalışır. İçeride ağırlıklar (1, 3, 3, 1)/8, kenarda kalan üç ağırlığın toplamı 1 olacak şekilde payda 7’dir. Ara tampon tek satırdır. 2048 × 2048 girdide ilk seviyenin RGBA32F ara alanı 32 MiB’den 32 KiB’ye iner. Bu hesap yalnızca filtredeki geçici satırı kapsar. Diğer boyutlar `image` 0.25.10 üçgen filtresini kullanır. [Doku deneyi](examples/texture_check.rs) gerçek bitki dokularının tüm seviyelerini bu referansla bayt bayt karşılaştırır. Alfa kapsamı için dört köşesi eşit olan hücrelerin bütün örnekleri tek seferde aynı kutuya sayılır.
 - Standart Rust araçlarını ve mevcut `image` bağımlılığını (MIT veya Apache-2.0) kullandık. Yeni bir çözücü veya sürekli çalışan iş havuzu gerekmedi. Özel işlem yalnızca aynı katsayıların her pikselde tekrarlandığı küçültme oranına uygulanır. Böylece GPU’da ek geçişe ihtiyaç kalmaz. [Ölçümlere](output/load-check.txt) göre ilk gösterim hâlâ kare bütçesini aşar. Akış ve arka planda yükleme ayrı çalışmalardır.
 
+### Q03-B · glTF tanıları
+
+[Ortak inceleme](src/model_check.rs) model bellekte bulunmadığında glTF JSON bölümünü okur. Tüm başvurularda yapısal kontrolleri korur. Çizim desteği için varsayılan veya ilk sahneden erişilen geometri ve malzemeleri seçer. [Belge yükleyicisi](src/assets/document.rs) gltf-rs doğrulamasından sonra tamponları ve ilgili görselleri çözer. Göreli alt klasörler ve boşluk için `%20` kullanılabilir. Üst dizinler ve ağ URI’leri reddedilir. WASM’da bekleyen belge, gelen dosya ve başarısız istek ayrılır. HTTP hatası boş doku olarak çözülmez. Etkileşimli oyuncu diğer nesneleri çizer, katı doğrulama hata döndürür.
+
+Rust’ta `check_model(path)` çevrimdışı rapor ve kadraj sınırlarını verir. `Engine::model_report` ile WASM’daki `model_report` gerektiğinde JSON döndürür. Çizim hazırlığı üçgen, köşe ve indis tamponları ile malzeme doku boyutlarını ekler. Oyun TS paketine kontrol alanı eklenmez. Rapor varlık yoluyla ilişkilidir. AI02’de canlı sahne sürümü ve kare ile eşleme ayrıca kararlaştırılacak.
+
+[Q03 ölçümünde](output/models/README.md) Khronos doğrulayıcısı yalnız test tarafında çalışır. Gelecekte Q07, sürümlü `sourceRecord` içindeki orijinal dosya ve yan kaynak özetleri ile tanıları okuyabilir. Mevcut oyuncu türetilmiş model üretmez.
+
 ## GPU zaman ölçümü
 
 [Sayaçlar](src/profile.rs) Metal ve WebGPU için aynı wgpu `TIMESTAMP_QUERY` özelliğini kullanır. Ayrı bir profil kütüphanesi veya Metal'e özel çizim yolu eklemedik. Geçiş sınırlarını zaten bildiğimiz için iki platformda aynı etiketleri ve örnekleri kullanabiliyoruz. Ek özellik istenemezse yeni bir adaptörle temel aygıt oluşturma yolu denenir. Ölçüm kapalıyken sorgu kümesi, zaman tamponu ve sonuç okuma işi yoktur.

@@ -443,9 +443,9 @@ async function start() {
       bytes = await readAsset(path)
     } catch (error) {
       console.error(error)
-      bytes = new Uint8Array()
+      engine.asset_failed(path)
     }
-    engine.provide_asset(path, bytes)
+    if (bytes) engine.provide_asset(path, bytes)
     loading--
     // Asset discovery may take several rounds (e.g. external glTF buffers).
     // Restart the capture clocks together, even if a rig arrived before the

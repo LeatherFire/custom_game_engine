@@ -2,7 +2,7 @@
 
 20 Aralık 2026 · [İş planı](../ROADMAP.md) · [Unreal karşılaştırması](unreal/README.md) · [Önceki kaynak incelemesi](REFERENCES.md)
 
-**Öncelik yeni oyun yapabilmek.** [J05](RUST-GAME.md) için mevcut Rust ve WebGPU sürümlerini koruduk. Şimdi dışarıdan gelen bir modelin neden açılmadığını hem geliştiricinin hem ajanın anlayabilmesi en yakın kazanım. Aşağıdaki altı aday kaynak incelemesine dayanıyor. Yeni bağımlılık eklenmedi, adayların Luma’daki etkisi henüz ölçülmedi.
+**Öncelik yeni oyun yapabilmek.** [J05](RUST-GAME.md) için Rust ve WebGPU sürümlerini koruduk. [Q03-B](MODEL-CHECK.md) sırasında yalnız geliştirme için ayrı bir Khronos doğrulayıcısı kullandık. Oyuncuya bağımlılık eklenmedi. Sonraki adım [AI02](DIAGNOSTICS.md) için hata ile ekrandaki sürümü eşleştirmek.
 
 ## Oyun geliştirme
 
@@ -16,7 +16,11 @@
 
 [Khronos glTF-Validator](https://github.com/KhronosGroup/glTF-Validator) glTF 2.0 yapısını ve kaynakları denetleyerek JSON raporu üretiyor. Apache 2.0. Modelin ve dokuların lisansları ayrıca incelenmeli.
 
-**Deney.** Q03’te 12 özgün dosyayı yüklemeden önce yerel komut satırı aracını çalıştır. Raporu [Luma yükleyicisinin](../src/mesh.rs) hatası ve iki platformun ilk görüntüsüyle eşleştir. Bozuk dosya, geçerli olup desteklenmeyen özellik ve yanlış çizilen malzeme ayrı sonuçlar olsun. Her uzantı denetlenmediği için temiz rapor tek başına kabul sayılmasın.
+[Geliştirme aracı](../scripts/models/validator/package-lock.json) 2.0.0-dev.3.10 sürümüne sabitlendi. [Sonuçlarda](../output/models/README.md) 12 özgün dosyanın hiçbirinde şema hatası yokken Luma iki modeli çizemedi. Eksik dosya, geçerli olup desteklenmeyen özellik ve görüntü incelemesi ayrı tutuldu.
+
+### M06 · Işığı dağıtarak geçiren malzemeler
+
+[Khronos uzantısının teknik metninde](https://github.com/KhronosGroup/glTF/blob/main/extensions/2.0/Khronos/KHR_materials_diffuse_transmission/README.md) sürüm adayı olarak tanımlanan özellik Q03’te iki dosyada kullanılıyor. Uygulama öncesinde sürümü yeniden kontrol et. Mandalina ve yaprağı önden ve arkadan aydınlat. Mevcut yaprak geçirgenliği ile aynı katkıyı iki kez sayma. Khronos metnini davranış için referans al, örnek kod aktarımı planlanmıyor.
 
 ### AI02 → AI03 · Ajan hatayı doğru sahnede mi görüyor?
 

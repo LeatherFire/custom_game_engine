@@ -201,6 +201,18 @@ impl WebEngine {
     pub fn provide_sound(&mut self, generation: u64, path: &str, bytes: &[u8]) {
         self.engine.audio.provide(generation, path, bytes);
     }
+    pub fn model_report(&self, path: &str) -> Option<String> {
+        self.engine.model_report(path)
+    }
+    /// HTTP hatası boş ama başarılı bir dosyadan farklıdır.
+    pub fn asset_failed(&mut self, path: String) {
+        if path == crate::stream::BASE {
+            self.provide_asset(path, Vec::new());
+        } else if self.pending.remove(&path) {
+            self.engine.assets.files.remove(&path);
+            self.engine.assets.missing.insert(path);
+        }
+    }
     pub fn next_asset(&mut self) -> String {
         while let Some(path) = self.engine.assets.requests.pop() {
             if self.pending.insert(path.clone()) {
@@ -218,6 +230,7 @@ impl WebEngine {
     }
     pub fn provide_asset(&mut self, path: String, bytes: Vec<u8>) {
         self.pending.remove(&path);
+        self.engine.assets.missing.remove(&path);
         // An earlier scene may still have a response in flight. Only retain
         // a nature model for a scene that still references it.
         if path == crate::stream::BASE && !self.engine.assets.valley_active {

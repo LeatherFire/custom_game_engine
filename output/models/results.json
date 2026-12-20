@@ -1,0 +1,4855 @@
+{
+  "schema": 1,
+  "builds": {
+    "model_check": "3d9fd1038d02ddc4880f2797493085728e053abaab8d5884e400becabdcce3c7",
+    "luma_bg.wasm": "e4794a23e3cf06a3c7916ea6edda022b6d517eefec131e3be4c5417b463b895e",
+    "luma.js": "66db6ee4b9a2b3716d647406c9a68a0cacbe3e4327fc72fe1eec8001fd324c6f"
+  },
+  "rows": [
+    {
+      "id": "orange",
+      "name": "Mandarin Orange",
+      "author": "zamdreamer © 2015, Eric Chadwick / Wayfair © 2023",
+      "source": "https://sketchfab.com/3d-models/orange-774bc66d11c24855bf722e35249fddf7",
+      "provider": "Sketchfab",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "path": "assets/q03/orange/MandarinOrange.gltf",
+      "kind": "model",
+      "sha256": "148a260776eb8258f1d90c1623bad1bdca17b1bec42da597536ef09e816c2091",
+      "validation": {
+        "errors": 0,
+        "warnings": 1,
+        "infos": 2,
+        "hints": 0,
+        "messages": [
+          {
+            "code": "UNSUPPORTED_EXTENSION",
+            "message": "Cannot validate an extension as it is not supported by the validator: 'KHR_materials_diffuse_transmission'.",
+            "severity": 2,
+            "pointer": "/extensionsUsed/0"
+          },
+          {
+            "code": "MESH_PRIMITIVE_GENERATED_TANGENT_SPACE",
+            "message": "Material requires a tangent space but the mesh primitive does not provide it. Runtime-generated tangent space may be non-portable across implementations.",
+            "severity": 1,
+            "pointer": "/meshes/0/primitives/0/material"
+          },
+          {
+            "code": "UNUSED_OBJECT",
+            "message": "This object may be unused.",
+            "severity": 2,
+            "pointer": "/textures/1"
+          }
+        ]
+      },
+      "packet": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        0,
+        1,
+        1,
+        1,
+        0,
+        1,
+        0,
+        0,
+        5,
+        1,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        0,
+        1,
+        1,
+        1,
+        1,
+        1,
+        0,
+        37,
+        97,
+        115,
+        115,
+        101,
+        116,
+        115,
+        47,
+        113,
+        48,
+        51,
+        47,
+        111,
+        114,
+        97,
+        110,
+        103,
+        101,
+        47,
+        77,
+        97,
+        110,
+        100,
+        97,
+        114,
+        105,
+        110,
+        79,
+        114,
+        97,
+        110,
+        103,
+        101,
+        46,
+        103,
+        108,
+        116,
+        102,
+        6,
+        0,
+        0.018239837139844894,
+        0.015109808184206486,
+        0.06882771849632263,
+        -0.0005579886492341757,
+        0.0006117704324424267,
+        0.0034563273657113314,
+        0,
+        1,
+        1,
+        1,
+        0,
+        1,
+        45,
+        0
+      ],
+      "metal": {
+        "ms": 163.816833,
+        "report": {
+          "features": {
+            "alphaModes": [
+              "OPAQUE"
+            ],
+            "animations": 0,
+            "compression": [],
+            "extensionsRequired": [],
+            "extensionsUsed": [
+              "KHR_materials_diffuse_transmission"
+            ],
+            "format": "glTF",
+            "images": 4,
+            "linearTextures": [
+              2,
+              3
+            ],
+            "materials": 1,
+            "meshes": 1,
+            "mirroredNodes": 0,
+            "nodes": 2,
+            "normalMaps": 1,
+            "normalPrimitives": 1,
+            "primitives": 1,
+            "scaledNodes": 0,
+            "skins": 0,
+            "srgbTextures": [
+              0
+            ],
+            "tangentPrimitives": 0,
+            "textures": 4,
+            "uvSets": [
+              0
+            ]
+          },
+          "gpu": {
+            "geometryBytes": 2290884,
+            "textureBytes": 29360132,
+            "triangles": 40836,
+            "wind": "off"
+          },
+          "issues": [
+            {
+              "advice": "Malzemenin arkasındaki ışığın yayılımını kaynakla karşılaştırın.",
+              "code": "UNSUPPORTED_OPTIONAL_EXTENSION",
+              "extension": "KHR_materials_diffuse_transmission",
+              "material": 0,
+              "materialName": "MandarinOrange",
+              "message": "KHR_materials_diffuse_transmission işlemi uygulanmıyor. Görünüm temel glTF verisine bağlı.",
+              "pointer": "/extensionsUsed/0",
+              "severity": "warning",
+              "usagePointer": "/materials/0/extensions/KHR_materials_diffuse_transmission"
+            },
+            {
+              "advice": "UV kenarlarını ve keskin piksel isteyen dokuları kontrol edin.",
+              "code": "SAMPLER_OVERRIDE",
+              "material": 0,
+              "materialName": "MandarinOrange",
+              "message": "Luma doku tekrarını ve trilineer filtreyi kullanıyor.",
+              "pointer": "/samplers/0",
+              "severity": "warning",
+              "texture": 0
+            },
+            {
+              "advice": "UV kenarlarını ve keskin piksel isteyen dokuları kontrol edin.",
+              "code": "SAMPLER_OVERRIDE",
+              "message": "Luma doku tekrarını ve trilineer filtreyi kullanıyor.",
+              "pointer": "/samplers/1",
+              "severity": "warning"
+            },
+            {
+              "advice": "UV kenarlarını ve keskin piksel isteyen dokuları kontrol edin.",
+              "code": "SAMPLER_OVERRIDE",
+              "material": 0,
+              "materialName": "MandarinOrange",
+              "message": "Luma doku tekrarını ve trilineer filtreyi kullanıyor.",
+              "pointer": "/samplers/2",
+              "severity": "warning",
+              "texture": 2
+            },
+            {
+              "advice": "UV kenarlarını ve keskin piksel isteyen dokuları kontrol edin.",
+              "code": "SAMPLER_OVERRIDE",
+              "material": 0,
+              "materialName": "MandarinOrange",
+              "message": "Luma doku tekrarını ve trilineer filtreyi kullanıyor.",
+              "pointer": "/samplers/3",
+              "severity": "warning",
+              "texture": 3
+            }
+          ],
+          "path": "assets/q03/orange/MandarinOrange.gltf",
+          "schema": 1,
+          "status": "warning"
+        }
+      },
+      "web": {
+        "report": {
+          "features": {
+            "alphaModes": [
+              "OPAQUE"
+            ],
+            "animations": 0,
+            "compression": [],
+            "extensionsRequired": [],
+            "extensionsUsed": [
+              "KHR_materials_diffuse_transmission"
+            ],
+            "format": "glTF",
+            "images": 4,
+            "linearTextures": [
+              2,
+              3
+            ],
+            "materials": 1,
+            "meshes": 1,
+            "mirroredNodes": 0,
+            "nodes": 2,
+            "normalMaps": 1,
+            "normalPrimitives": 1,
+            "primitives": 1,
+            "scaledNodes": 0,
+            "skins": 0,
+            "srgbTextures": [
+              0
+            ],
+            "tangentPrimitives": 0,
+            "textures": 4,
+            "uvSets": [
+              0
+            ]
+          },
+          "gpu": {
+            "geometryBytes": 2290884,
+            "textureBytes": 29360132,
+            "triangles": 40836,
+            "wind": "off"
+          },
+          "issues": [
+            {
+              "advice": "Malzemenin arkasındaki ışığın yayılımını kaynakla karşılaştırın.",
+              "code": "UNSUPPORTED_OPTIONAL_EXTENSION",
+              "extension": "KHR_materials_diffuse_transmission",
+              "material": 0,
+              "materialName": "MandarinOrange",
+              "message": "KHR_materials_diffuse_transmission işlemi uygulanmıyor. Görünüm temel glTF verisine bağlı.",
+              "pointer": "/extensionsUsed/0",
+              "severity": "warning",
+              "usagePointer": "/materials/0/extensions/KHR_materials_diffuse_transmission"
+            },
+            {
+              "advice": "UV kenarlarını ve keskin piksel isteyen dokuları kontrol edin.",
+              "code": "SAMPLER_OVERRIDE",
+              "material": 0,
+              "materialName": "MandarinOrange",
+              "message": "Luma doku tekrarını ve trilineer filtreyi kullanıyor.",
+              "pointer": "/samplers/0",
+              "severity": "warning",
+              "texture": 0
+            },
+            {
+              "advice": "UV kenarlarını ve keskin piksel isteyen dokuları kontrol edin.",
+              "code": "SAMPLER_OVERRIDE",
+              "message": "Luma doku tekrarını ve trilineer filtreyi kullanıyor.",
+              "pointer": "/samplers/1",
+              "severity": "warning"
+            },
+            {
+              "advice": "UV kenarlarını ve keskin piksel isteyen dokuları kontrol edin.",
+              "code": "SAMPLER_OVERRIDE",
+              "material": 0,
+              "materialName": "MandarinOrange",
+              "message": "Luma doku tekrarını ve trilineer filtreyi kullanıyor.",
+              "pointer": "/samplers/2",
+              "severity": "warning",
+              "texture": 2
+            },
+            {
+              "advice": "UV kenarlarını ve keskin piksel isteyen dokuları kontrol edin.",
+              "code": "SAMPLER_OVERRIDE",
+              "material": 0,
+              "materialName": "MandarinOrange",
+              "message": "Luma doku tekrarını ve trilineer filtreyi kullanıyor.",
+              "pointer": "/samplers/3",
+              "severity": "warning",
+              "texture": 3
+            }
+          ],
+          "path": "assets/q03/orange/MandarinOrange.gltf",
+          "schema": 1,
+          "status": "warning"
+        },
+        "ms": 338.6
+      },
+      "comparison": {
+        "mae": 0.014711168077256944,
+        "peak": 9,
+        "pixels": 16108
+      },
+      "capture": {
+        "orange-metal.png": "b8f5d22325332b3e63be593d367c0705c448acdc72ed3af1cbd766e115134638",
+        "orange-web.png": "016f69d0e7f8af48df49e7dce7d50c38963d67631aef69a4337efbfa39ee3bc1"
+      },
+      "outcome": "diagnosed",
+      "review": "Kabuk ve meyve çiziliyor. Meyvenin içinden geçen ışığı dağıtan uzantı eksik. Ana dokular kalıyor.",
+      "sourceRecord": {
+        "schema": 1,
+        "inputs": [
+          {
+            "path": "MandarinOrange.gltf",
+            "sha256": "148a260776eb8258f1d90c1623bad1bdca17b1bec42da597536ef09e816c2091"
+          },
+          {
+            "path": "MandarinOrange.bin",
+            "sha256": "15bc58559ab4b60e6e1a94449940911e1c5ebc4c021004b7f4fac54323063cfd"
+          },
+          {
+            "path": "MandarinOrange_Basecolor.jpg",
+            "sha256": "a652724500c853d1470cf2c37d97ea3741f2f1bd206322fe8e9a3b99f9cdaedd"
+          },
+          {
+            "path": "MandarinOrange_DiffuseTransmission.png",
+            "sha256": "6ccaa5a695cf3916d66f7a13565fd0b4a672b2d99f11327b9e36451f5ca49842"
+          },
+          {
+            "path": "MandarinOrange_Normal.png",
+            "sha256": "45fe254d98974f3dadc161100b9175c7f8f3377ab3881a5b9835503e1f0a1dd5"
+          },
+          {
+            "path": "MandarinOrange_OcclusionRough.jpg",
+            "sha256": "08a87a3a66198992988ea98adf69c0d6d787b0b863b5a0f56921178f03152c34"
+          }
+        ],
+        "issues": [
+          {
+            "code": "UNSUPPORTED_OPTIONAL_EXTENSION",
+            "pointer": "/extensionsUsed/0",
+            "extension": "KHR_materials_diffuse_transmission"
+          },
+          {
+            "code": "SAMPLER_OVERRIDE",
+            "pointer": "/samplers/0"
+          },
+          {
+            "code": "SAMPLER_OVERRIDE",
+            "pointer": "/samplers/1"
+          },
+          {
+            "code": "SAMPLER_OVERRIDE",
+            "pointer": "/samplers/2"
+          },
+          {
+            "code": "SAMPLER_OVERRIDE",
+            "pointer": "/samplers/3"
+          }
+        ],
+        "derivative": null
+      }
+    },
+    {
+      "id": "amber",
+      "name": "Mosquito in Amber",
+      "author": "Loïc Norgeot, Geoffrey Marchal, Sketchfab © 2018–2019",
+      "source": "https://sketchfab.com/3d-models/real-time-refraction-demo-mosquito-in-amber-37233d6ed84844fea1ebe88069ea58d1",
+      "provider": "Sketchfab",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "path": "assets/q03/amber/MosquitoInAmber.glb",
+      "kind": "model",
+      "sha256": "1c0b49000650e8a8c00d69bc8d64e46d33527871a47d74e4f2278887325cc35f",
+      "validation": {
+        "errors": 0,
+        "warnings": 0,
+        "infos": 3,
+        "hints": 0,
+        "messages": [
+          {
+            "code": "UNUSED_OBJECT",
+            "message": "This object may be unused.",
+            "severity": 2,
+            "pointer": "/meshes/1/primitives/0/attributes/TEXCOORD_0"
+          },
+          {
+            "code": "UNUSED_OBJECT",
+            "message": "This object may be unused.",
+            "severity": 2,
+            "pointer": "/meshes/1/primitives/0/attributes/TEXCOORD_1"
+          },
+          {
+            "code": "UNUSED_OBJECT",
+            "message": "This object may be unused.",
+            "severity": 2,
+            "pointer": "/meshes/1/primitives/0/attributes/TEXCOORD_2"
+          }
+        ]
+      },
+      "packet": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        0,
+        1,
+        1,
+        1,
+        0,
+        1,
+        0,
+        0,
+        5,
+        1,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        0,
+        1,
+        1,
+        1,
+        1,
+        1,
+        0,
+        36,
+        97,
+        115,
+        115,
+        101,
+        116,
+        115,
+        47,
+        113,
+        48,
+        51,
+        47,
+        97,
+        109,
+        98,
+        101,
+        114,
+        47,
+        77,
+        111,
+        115,
+        113,
+        117,
+        105,
+        116,
+        111,
+        73,
+        110,
+        65,
+        109,
+        98,
+        101,
+        114,
+        46,
+        103,
+        108,
+        98,
+        6,
+        0,
+        0.059077054262161255,
+        0.04761623591184616,
+        0.20172470808029175,
+        -0.0009804349392652512,
+        0.001296214759349823,
+        -0.0071314312517642975,
+        0,
+        1,
+        1,
+        1,
+        0,
+        1,
+        45,
+        0
+      ],
+      "metal": {
+        "ms": 494.200083,
+        "report": {
+          "features": {
+            "alphaModes": [
+              "OPAQUE"
+            ],
+            "animations": 0,
+            "compression": [],
+            "extensionsRequired": [],
+            "extensionsUsed": [
+              "KHR_materials_transmission",
+              "KHR_materials_ior",
+              "KHR_materials_volume"
+            ],
+            "format": "GLB",
+            "images": 5,
+            "linearTextures": [
+              1,
+              2,
+              4
+            ],
+            "materials": 3,
+            "meshes": 3,
+            "mirroredNodes": 0,
+            "nodes": 10,
+            "normalMaps": 2,
+            "normalPrimitives": 3,
+            "primitives": 3,
+            "scaledNodes": 1,
+            "skins": 0,
+            "srgbTextures": [
+              0,
+              3
+            ],
+            "tangentPrimitives": 2,
+            "textures": 5,
+            "uvSets": [
+              0,
+              1,
+              2
+            ]
+          },
+          "gpu": {
+            "geometryBytes": 1188404,
+            "textureBytes": 246065868,
+            "triangles": 14349,
+            "wind": "off"
+          },
+          "issues": [],
+          "path": "assets/q03/amber/MosquitoInAmber.glb",
+          "schema": 1,
+          "status": "ok"
+        }
+      },
+      "web": {
+        "report": {
+          "features": {
+            "alphaModes": [
+              "OPAQUE"
+            ],
+            "animations": 0,
+            "compression": [],
+            "extensionsRequired": [],
+            "extensionsUsed": [
+              "KHR_materials_transmission",
+              "KHR_materials_ior",
+              "KHR_materials_volume"
+            ],
+            "format": "GLB",
+            "images": 5,
+            "linearTextures": [
+              1,
+              2,
+              4
+            ],
+            "materials": 3,
+            "meshes": 3,
+            "mirroredNodes": 0,
+            "nodes": 10,
+            "normalMaps": 2,
+            "normalPrimitives": 3,
+            "primitives": 3,
+            "scaledNodes": 1,
+            "skins": 0,
+            "srgbTextures": [
+              0,
+              3
+            ],
+            "tangentPrimitives": 2,
+            "textures": 5,
+            "uvSets": [
+              0,
+              1,
+              2
+            ]
+          },
+          "gpu": {
+            "geometryBytes": 1188404,
+            "textureBytes": 246065868,
+            "triangles": 14349,
+            "wind": "off"
+          },
+          "issues": [],
+          "path": "assets/q03/amber/MosquitoInAmber.glb",
+          "schema": 1,
+          "status": "ok"
+        },
+        "ms": 1060.1
+      },
+      "comparison": {
+        "mae": 0.014194064670138888,
+        "peak": 1,
+        "pixels": 16432
+      },
+      "capture": {
+        "amber-metal.png": "6f60aa91a7b5c84ef51ad17147b289c0443885a13d381a43ebb1d37356d98c74",
+        "amber-web.png": "0df3db8f2e515aaf77e6f04110926c706e100af684eb23c2644e5d81539bba82"
+      },
+      "outcome": "silent",
+      "review": "Dış kabuk görünüyor. İlk bakışta sivrisineği ayırt etmek zor. Kamera açısı ile iç yüzey kırılmasını ayırmak için ek inceleme gerekiyor.",
+      "sourceRecord": {
+        "schema": 1,
+        "inputs": [
+          {
+            "path": "MosquitoInAmber.glb",
+            "sha256": "1c0b49000650e8a8c00d69bc8d64e46d33527871a47d74e4f2278887325cc35f"
+          }
+        ],
+        "issues": [],
+        "derivative": null
+      }
+    },
+    {
+      "id": "fox",
+      "name": "Fox",
+      "author": "PixelMannen (2014), tomkranis © 2014, @AsoboStudio ve @scurest © 2017",
+      "source": "https://sketchfab.com/models/371dea88d7e04a76af5763f2a36866bc",
+      "provider": "Sketchfab",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "path": "assets/q03/fox/Fox.glb",
+      "kind": "model",
+      "sha256": "d97044e701822bac5a62696459b27d7b375aada5de8574ed4362edbba94771f7",
+      "validation": {
+        "errors": 0,
+        "warnings": 0,
+        "infos": 0,
+        "hints": 0,
+        "messages": []
+      },
+      "packet": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        0,
+        1,
+        1,
+        1,
+        0,
+        1,
+        0,
+        0,
+        5,
+        1,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        0,
+        1,
+        1,
+        1,
+        1,
+        1,
+        0,
+        22,
+        97,
+        115,
+        115,
+        101,
+        116,
+        115,
+        47,
+        113,
+        48,
+        51,
+        47,
+        102,
+        111,
+        120,
+        47,
+        70,
+        111,
+        120,
+        46,
+        103,
+        108,
+        98,
+        22,
+        0,
+        61.46822738647461,
+        86.80078887939453,
+        203.02706909179688,
+        0,
+        39.392723083496094,
+        -10.735069274902344,
+        0,
+        1,
+        1,
+        1,
+        0,
+        1,
+        45,
+        0,
+        -0.0000016454579281344195,
+        0.0000027795204005087726,
+        -0.000006350739568006247,
+        0,
+        -0.000001259148120880127,
+        0
+      ],
+      "metal": {
+        "ms": 94.051542,
+        "report": {
+          "features": {
+            "alphaModes": [
+              "OPAQUE"
+            ],
+            "animations": 3,
+            "compression": [],
+            "extensionsRequired": [],
+            "extensionsUsed": [],
+            "format": "GLB",
+            "images": 1,
+            "linearTextures": [],
+            "materials": 1,
+            "meshes": 1,
+            "mirroredNodes": 0,
+            "nodes": 26,
+            "normalMaps": 0,
+            "normalPrimitives": 0,
+            "primitives": 1,
+            "scaledNodes": 0,
+            "skins": 1,
+            "srgbTextures": [
+              0
+            ],
+            "tangentPrimitives": 0,
+            "textures": 1,
+            "uvSets": [
+              0
+            ]
+          },
+          "gpu": {
+            "geometryBytes": 93312,
+            "textureBytes": 5592420,
+            "triangles": 576,
+            "wind": "off"
+          },
+          "issues": [],
+          "path": "assets/q03/fox/Fox.glb",
+          "schema": 1,
+          "status": "ok"
+        }
+      },
+      "web": {
+        "report": {
+          "features": {
+            "alphaModes": [
+              "OPAQUE"
+            ],
+            "animations": 3,
+            "compression": [],
+            "extensionsRequired": [],
+            "extensionsUsed": [],
+            "format": "GLB",
+            "images": 1,
+            "linearTextures": [],
+            "materials": 1,
+            "meshes": 1,
+            "mirroredNodes": 0,
+            "nodes": 26,
+            "normalMaps": 0,
+            "normalPrimitives": 0,
+            "primitives": 1,
+            "scaledNodes": 0,
+            "skins": 1,
+            "srgbTextures": [
+              0
+            ],
+            "tangentPrimitives": 0,
+            "textures": 1,
+            "uvSets": [
+              0
+            ]
+          },
+          "gpu": {
+            "geometryBytes": 93312,
+            "textureBytes": 5592420,
+            "triangles": 576,
+            "wind": "off"
+          },
+          "issues": [],
+          "path": "assets/q03/fox/Fox.glb",
+          "schema": 1,
+          "status": "ok"
+        },
+        "ms": 91.4
+      },
+      "comparison": {
+        "mae": 0.014178805881076388,
+        "peak": 1,
+        "pixels": 16605
+      },
+      "capture": {
+        "fox-metal.png": "5fe2dc9bcf547f397d4523e2dc635141481e617657a87a59ee1828420dcf2a56",
+        "fox-web.png": "4c486901bafd3d950e75cbe13415e9858f9d832b066dd47c0ea27d00edebb12d"
+      },
+      "outcome": "silent",
+      "review": "Özgün ölçekte uzunluk yaklaşık 155 metre. Kadrajı doldurmak için uzaktaki kamera atmosfer nedeniyle soluk bir görüntü veriyor. Ölçek değiştirilmedi. Klip oynatılmadı.",
+      "sourceRecord": {
+        "schema": 1,
+        "inputs": [
+          {
+            "path": "Fox.glb",
+            "sha256": "d97044e701822bac5a62696459b27d7b375aada5de8574ed4362edbba94771f7"
+          }
+        ],
+        "issues": [],
+        "derivative": null
+      }
+    },
+    {
+      "id": "plant",
+      "name": "Diffuse Transmission Plant",
+      "author": "Rico Cilliers (2021), Eric Chadwick / Darmstadt Graphics Group GmbH © 2024",
+      "source": "https://polyhaven.com/a/potted_plant_02",
+      "provider": "Poly Haven",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "path": "assets/q03/plant/DiffuseTransmissionPlant.glb",
+      "kind": "model",
+      "sha256": "1748be8847e24bdd5cb6c5ac2bfd0afe8f11efc4f85091148550555e47c7ee83",
+      "validation": {
+        "errors": 0,
+        "warnings": 9,
+        "infos": 6,
+        "hints": 0,
+        "messages": [
+          {
+            "code": "UNSUPPORTED_EXTENSION",
+            "message": "Cannot validate an extension as it is not supported by the validator: 'KHR_materials_diffuse_transmission'.",
+            "severity": 2,
+            "pointer": "/extensionsUsed/1"
+          },
+          {
+            "code": "MESH_PRIMITIVE_GENERATED_TANGENT_SPACE",
+            "message": "Material requires a tangent space but the mesh primitive does not provide it. Runtime-generated tangent space may be non-portable across implementations.",
+            "severity": 1,
+            "pointer": "/meshes/0/primitives/0/material"
+          },
+          {
+            "code": "MESH_PRIMITIVE_GENERATED_TANGENT_SPACE",
+            "message": "Material requires a tangent space but the mesh primitive does not provide it. Runtime-generated tangent space may be non-portable across implementations.",
+            "severity": 1,
+            "pointer": "/meshes/1/primitives/0/material"
+          },
+          {
+            "code": "MESH_PRIMITIVE_GENERATED_TANGENT_SPACE",
+            "message": "Material requires a tangent space but the mesh primitive does not provide it. Runtime-generated tangent space may be non-portable across implementations.",
+            "severity": 1,
+            "pointer": "/meshes/2/primitives/0/material"
+          },
+          {
+            "code": "MESH_PRIMITIVE_GENERATED_TANGENT_SPACE",
+            "message": "Material requires a tangent space but the mesh primitive does not provide it. Runtime-generated tangent space may be non-portable across implementations.",
+            "severity": 1,
+            "pointer": "/meshes/3/primitives/0/material"
+          },
+          {
+            "code": "MESH_PRIMITIVE_GENERATED_TANGENT_SPACE",
+            "message": "Material requires a tangent space but the mesh primitive does not provide it. Runtime-generated tangent space may be non-portable across implementations.",
+            "severity": 1,
+            "pointer": "/meshes/4/primitives/0/material"
+          },
+          {
+            "code": "MESH_PRIMITIVE_GENERATED_TANGENT_SPACE",
+            "message": "Material requires a tangent space but the mesh primitive does not provide it. Runtime-generated tangent space may be non-portable across implementations.",
+            "severity": 1,
+            "pointer": "/meshes/5/primitives/0/material"
+          },
+          {
+            "code": "MESH_PRIMITIVE_GENERATED_TANGENT_SPACE",
+            "message": "Material requires a tangent space but the mesh primitive does not provide it. Runtime-generated tangent space may be non-portable across implementations.",
+            "severity": 1,
+            "pointer": "/meshes/6/primitives/0/material"
+          },
+          {
+            "code": "MESH_PRIMITIVE_GENERATED_TANGENT_SPACE",
+            "message": "Material requires a tangent space but the mesh primitive does not provide it. Runtime-generated tangent space may be non-portable across implementations.",
+            "severity": 1,
+            "pointer": "/meshes/7/primitives/0/material"
+          },
+          {
+            "code": "MESH_PRIMITIVE_GENERATED_TANGENT_SPACE",
+            "message": "Material requires a tangent space but the mesh primitive does not provide it. Runtime-generated tangent space may be non-portable across implementations.",
+            "severity": 1,
+            "pointer": "/meshes/8/primitives/0/material"
+          },
+          {
+            "code": "NODE_EMPTY",
+            "message": "Empty node encountered.",
+            "severity": 2,
+            "pointer": "/nodes/4"
+          },
+          {
+            "code": "NODE_EMPTY",
+            "message": "Empty node encountered.",
+            "severity": 2,
+            "pointer": "/nodes/8"
+          },
+          {
+            "code": "NODE_EMPTY",
+            "message": "Empty node encountered.",
+            "severity": 2,
+            "pointer": "/nodes/13"
+          },
+          {
+            "code": "NODE_EMPTY",
+            "message": "Empty node encountered.",
+            "severity": 2,
+            "pointer": "/nodes/16"
+          },
+          {
+            "code": "UNUSED_OBJECT",
+            "message": "This object may be unused.",
+            "severity": 2,
+            "pointer": "/textures/5"
+          }
+        ]
+      },
+      "packet": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        0,
+        1,
+        1,
+        1,
+        0,
+        1,
+        0,
+        0,
+        5,
+        1,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        0,
+        1,
+        1,
+        1,
+        1,
+        1,
+        0,
+        45,
+        97,
+        115,
+        115,
+        101,
+        116,
+        115,
+        47,
+        113,
+        48,
+        51,
+        47,
+        112,
+        108,
+        97,
+        110,
+        116,
+        47,
+        68,
+        105,
+        102,
+        102,
+        117,
+        115,
+        101,
+        84,
+        114,
+        97,
+        110,
+        115,
+        109,
+        105,
+        115,
+        115,
+        105,
+        111,
+        110,
+        80,
+        108,
+        97,
+        110,
+        116,
+        46,
+        103,
+        108,
+        98,
+        6,
+        0,
+        0.43726056814193726,
+        0.793425440788269,
+        1.5892529487609863,
+        -0.04608151316642761,
+        0.42064234614372253,
+        -0.09161929786205292,
+        0,
+        1,
+        1,
+        1,
+        0,
+        1,
+        45,
+        0
+      ],
+      "metal": {
+        "ms": 171.878708,
+        "report": {
+          "features": {
+            "alphaModes": [
+              "BLEND",
+              "MASK",
+              "OPAQUE"
+            ],
+            "animations": 1,
+            "compression": [],
+            "extensionsRequired": [],
+            "extensionsUsed": [
+              "KHR_lights_punctual",
+              "KHR_materials_diffuse_transmission"
+            ],
+            "format": "GLB",
+            "images": 7,
+            "linearTextures": [
+              1,
+              3,
+              6
+            ],
+            "materials": 3,
+            "meshes": 9,
+            "mirroredNodes": 0,
+            "nodes": 17,
+            "normalMaps": 3,
+            "normalPrimitives": 9,
+            "primitives": 9,
+            "scaledNodes": 0,
+            "skins": 0,
+            "srgbTextures": [
+              0,
+              2,
+              4
+            ],
+            "tangentPrimitives": 0,
+            "textures": 7,
+            "uvSets": [
+              0
+            ]
+          },
+          "gpu": {
+            "geometryBytes": 3029644,
+            "textureBytes": 41943057,
+            "triangles": 68409,
+            "wind": "off"
+          },
+          "issues": [
+            {
+              "advice": "Dosyadaki yerel ışıkları Luma taşımıyor. Sahne aydınlatmasını kontrol edin.",
+              "code": "UNSUPPORTED_OPTIONAL_EXTENSION",
+              "extension": "KHR_lights_punctual",
+              "message": "KHR_lights_punctual işlemi uygulanmıyor. Görünüm temel glTF verisine bağlı.",
+              "node": 3,
+              "nodeName": "pointlight_firefly1",
+              "pointer": "/extensionsUsed/0",
+              "severity": "warning",
+              "usagePointer": "/nodes/3/extensions/KHR_lights_punctual"
+            },
+            {
+              "advice": "Malzemenin arkasındaki ışığın yayılımını kaynakla karşılaştırın.",
+              "code": "UNSUPPORTED_OPTIONAL_EXTENSION",
+              "extension": "KHR_materials_diffuse_transmission",
+              "material": 1,
+              "materialName": "leaves",
+              "message": "KHR_materials_diffuse_transmission işlemi uygulanmıyor. Görünüm temel glTF verisine bağlı.",
+              "pointer": "/extensionsUsed/1",
+              "severity": "warning",
+              "usagePointer": "/materials/1/extensions/KHR_materials_diffuse_transmission"
+            },
+            {
+              "advice": "UV kenarlarını ve keskin piksel isteyen dokuları kontrol edin.",
+              "code": "SAMPLER_OVERRIDE",
+              "material": 0,
+              "materialName": "base",
+              "message": "Luma doku tekrarını ve trilineer filtreyi kullanıyor.",
+              "pointer": "/samplers/0",
+              "severity": "warning",
+              "texture": 2
+            },
+            {
+              "advice": "Sabit pozu kontrol edin veya iskeletli klip kullanın.",
+              "code": "UNSKINNED_ANIMATION",
+              "message": "İskeletsiz düğüm animasyonu oynatılmıyor.",
+              "pointer": "/animations",
+              "severity": "warning"
+            }
+          ],
+          "path": "assets/q03/plant/DiffuseTransmissionPlant.glb",
+          "schema": 1,
+          "status": "warning"
+        }
+      },
+      "web": {
+        "report": {
+          "features": {
+            "alphaModes": [
+              "BLEND",
+              "MASK",
+              "OPAQUE"
+            ],
+            "animations": 1,
+            "compression": [],
+            "extensionsRequired": [],
+            "extensionsUsed": [
+              "KHR_lights_punctual",
+              "KHR_materials_diffuse_transmission"
+            ],
+            "format": "GLB",
+            "images": 7,
+            "linearTextures": [
+              1,
+              3,
+              6
+            ],
+            "materials": 3,
+            "meshes": 9,
+            "mirroredNodes": 0,
+            "nodes": 17,
+            "normalMaps": 3,
+            "normalPrimitives": 9,
+            "primitives": 9,
+            "scaledNodes": 0,
+            "skins": 0,
+            "srgbTextures": [
+              0,
+              2,
+              4
+            ],
+            "tangentPrimitives": 0,
+            "textures": 7,
+            "uvSets": [
+              0
+            ]
+          },
+          "gpu": {
+            "geometryBytes": 3029644,
+            "textureBytes": 41943057,
+            "triangles": 68409,
+            "wind": "off"
+          },
+          "issues": [
+            {
+              "advice": "Dosyadaki yerel ışıkları Luma taşımıyor. Sahne aydınlatmasını kontrol edin.",
+              "code": "UNSUPPORTED_OPTIONAL_EXTENSION",
+              "extension": "KHR_lights_punctual",
+              "message": "KHR_lights_punctual işlemi uygulanmıyor. Görünüm temel glTF verisine bağlı.",
+              "node": 3,
+              "nodeName": "pointlight_firefly1",
+              "pointer": "/extensionsUsed/0",
+              "severity": "warning",
+              "usagePointer": "/nodes/3/extensions/KHR_lights_punctual"
+            },
+            {
+              "advice": "Malzemenin arkasındaki ışığın yayılımını kaynakla karşılaştırın.",
+              "code": "UNSUPPORTED_OPTIONAL_EXTENSION",
+              "extension": "KHR_materials_diffuse_transmission",
+              "material": 1,
+              "materialName": "leaves",
+              "message": "KHR_materials_diffuse_transmission işlemi uygulanmıyor. Görünüm temel glTF verisine bağlı.",
+              "pointer": "/extensionsUsed/1",
+              "severity": "warning",
+              "usagePointer": "/materials/1/extensions/KHR_materials_diffuse_transmission"
+            },
+            {
+              "advice": "UV kenarlarını ve keskin piksel isteyen dokuları kontrol edin.",
+              "code": "SAMPLER_OVERRIDE",
+              "material": 0,
+              "materialName": "base",
+              "message": "Luma doku tekrarını ve trilineer filtreyi kullanıyor.",
+              "pointer": "/samplers/0",
+              "severity": "warning",
+              "texture": 2
+            },
+            {
+              "advice": "Sabit pozu kontrol edin veya iskeletli klip kullanın.",
+              "code": "UNSKINNED_ANIMATION",
+              "message": "İskeletsiz düğüm animasyonu oynatılmıyor.",
+              "pointer": "/animations",
+              "severity": "warning"
+            }
+          ],
+          "path": "assets/q03/plant/DiffuseTransmissionPlant.glb",
+          "schema": 1,
+          "status": "warning"
+        },
+        "ms": 314.6
+      },
+      "comparison": {
+        "mae": 0.015096876356336806,
+        "peak": 17,
+        "pixels": 16549
+      },
+      "capture": {
+        "plant-metal.png": "e6775f773f137cb3be736d38d0d67d4dc19214b67f45c0d01452f223b76d8791",
+        "plant-web.png": "915306229cb57f4eb150e91238fd2818d46dca7c95e9b69a8e673a9126445839"
+      },
+      "outcome": "diagnosed",
+      "review": "Yaprak damarları ve saksı görünüyor. Dosyanın noktasal ışıkları ve yapraktan geçen renkli ışık tam olarak uygulanmıyor.",
+      "sourceRecord": {
+        "schema": 1,
+        "inputs": [
+          {
+            "path": "DiffuseTransmissionPlant.glb",
+            "sha256": "1748be8847e24bdd5cb6c5ac2bfd0afe8f11efc4f85091148550555e47c7ee83"
+          }
+        ],
+        "issues": [
+          {
+            "code": "UNSUPPORTED_OPTIONAL_EXTENSION",
+            "pointer": "/extensionsUsed/0",
+            "extension": "KHR_lights_punctual"
+          },
+          {
+            "code": "UNSUPPORTED_OPTIONAL_EXTENSION",
+            "pointer": "/extensionsUsed/1",
+            "extension": "KHR_materials_diffuse_transmission"
+          },
+          {
+            "code": "SAMPLER_OVERRIDE",
+            "pointer": "/samplers/0"
+          },
+          {
+            "code": "UNSKINNED_ANIMATION",
+            "pointer": "/animations"
+          }
+        ],
+        "derivative": null
+      }
+    },
+    {
+      "id": "scale",
+      "name": "Negative Scale Test",
+      "author": "Ed Mackey / Analytical Graphics, Inc. © 2023",
+      "source": "https://github.com/KhronosGroup/glTF-Sample-Assets/blob/6927e3f720516e33929f0361d564a2c075f4b3d2/Models/NegativeScaleTest/README.md",
+      "provider": "Khronos",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "path": "assets/q03/scale/NegativeScaleTest.glb",
+      "kind": "model",
+      "sha256": "ea8c41fd0630f03adcf7a5c06bf86d7b850fa510b6f07cc51eb1fccc205a50f2",
+      "validation": {
+        "errors": 0,
+        "warnings": 0,
+        "infos": 0,
+        "hints": 0,
+        "messages": []
+      },
+      "packet": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        0,
+        1,
+        1,
+        1,
+        0,
+        1,
+        0,
+        0,
+        5,
+        1,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        0,
+        1,
+        1,
+        1,
+        1,
+        1,
+        0,
+        38,
+        97,
+        115,
+        115,
+        101,
+        116,
+        115,
+        47,
+        113,
+        48,
+        51,
+        47,
+        115,
+        99,
+        97,
+        108,
+        101,
+        47,
+        78,
+        101,
+        103,
+        97,
+        116,
+        105,
+        118,
+        101,
+        83,
+        99,
+        97,
+        108,
+        101,
+        84,
+        101,
+        115,
+        116,
+        46,
+        103,
+        108,
+        98,
+        6,
+        0,
+        4.104757785797119,
+        3.1658413410186768,
+        14.274721145629883,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        0,
+        1,
+        45,
+        0
+      ],
+      "metal": {
+        "ms": 45.440084,
+        "report": {
+          "features": {
+            "alphaModes": [
+              "OPAQUE"
+            ],
+            "animations": 0,
+            "compression": [],
+            "extensionsRequired": [],
+            "extensionsUsed": [],
+            "format": "GLB",
+            "images": 2,
+            "linearTextures": [],
+            "materials": 6,
+            "meshes": 8,
+            "mirroredNodes": 6,
+            "nodes": 14,
+            "normalMaps": 0,
+            "normalPrimitives": 8,
+            "primitives": 8,
+            "scaledNodes": 0,
+            "skins": 0,
+            "srgbTextures": [
+              0,
+              1
+            ],
+            "tangentPrimitives": 0,
+            "textures": 2,
+            "uvSets": [
+              0
+            ]
+          },
+          "gpu": {
+            "geometryBytes": 363052,
+            "textureBytes": 2796312,
+            "triangles": 7724,
+            "wind": "off"
+          },
+          "issues": [],
+          "path": "assets/q03/scale/NegativeScaleTest.glb",
+          "schema": 1,
+          "status": "ok"
+        }
+      },
+      "web": {
+        "report": {
+          "features": {
+            "alphaModes": [
+              "OPAQUE"
+            ],
+            "animations": 0,
+            "compression": [],
+            "extensionsRequired": [],
+            "extensionsUsed": [],
+            "format": "GLB",
+            "images": 2,
+            "linearTextures": [],
+            "materials": 6,
+            "meshes": 8,
+            "mirroredNodes": 6,
+            "nodes": 14,
+            "normalMaps": 0,
+            "normalPrimitives": 8,
+            "primitives": 8,
+            "scaledNodes": 0,
+            "skins": 0,
+            "srgbTextures": [
+              0,
+              1
+            ],
+            "tangentPrimitives": 0,
+            "textures": 2,
+            "uvSets": [
+              0
+            ]
+          },
+          "gpu": {
+            "geometryBytes": 363052,
+            "textureBytes": 2796312,
+            "triangles": 7724,
+            "wind": "off"
+          },
+          "issues": [],
+          "path": "assets/q03/scale/NegativeScaleTest.glb",
+          "schema": 1,
+          "status": "ok"
+        },
+        "ms": 58.7
+      },
+      "comparison": {
+        "mae": 0.015087551540798612,
+        "peak": 3,
+        "pixels": 17337
+      },
+      "capture": {
+        "scale-metal.png": "a6620706ee31d9e01e4a891c2b9bb6384593dc19ac3bd9763e85b3d597e90b38",
+        "scale-web.png": "22c4868989b4fb3482fab326c54750f5a4bf34603c9429057a7bcd718a011b3e"
+      },
+      "outcome": "clear",
+      "review": "Pozitif ve negatif ölçek sütunları aynı yüzleri, işaretleri ve malzeme sırasını gösteriyor.",
+      "sourceRecord": {
+        "schema": 1,
+        "inputs": [
+          {
+            "path": "NegativeScaleTest.glb",
+            "sha256": "ea8c41fd0630f03adcf7a5c06bf86d7b850fa510b6f07cc51eb1fccc205a50f2"
+          }
+        ],
+        "issues": [],
+        "derivative": null
+      }
+    },
+    {
+      "id": "normal",
+      "name": "Normal Tangent Mirror Test",
+      "author": "Ed Mackey / Analytical Graphics, Inc. © 2018",
+      "source": "https://github.com/KhronosGroup/glTF-Sample-Assets/blob/6927e3f720516e33929f0361d564a2c075f4b3d2/Models/NormalTangentMirrorTest/README.md",
+      "provider": "Khronos",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "path": "assets/q03/normal/NormalTangentMirrorTest.glb",
+      "kind": "model",
+      "sha256": "31ce5f3c873fc55531a17ccacf001e3d1d482a508695aa826fa79cc196e0ce78",
+      "validation": {
+        "errors": 0,
+        "warnings": 0,
+        "infos": 0,
+        "hints": 0,
+        "messages": []
+      },
+      "packet": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        0,
+        1,
+        1,
+        1,
+        0,
+        1,
+        0,
+        0,
+        5,
+        1,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        0,
+        1,
+        1,
+        1,
+        1,
+        1,
+        0,
+        45,
+        97,
+        115,
+        115,
+        101,
+        116,
+        115,
+        47,
+        113,
+        48,
+        51,
+        47,
+        110,
+        111,
+        114,
+        109,
+        97,
+        108,
+        47,
+        78,
+        111,
+        114,
+        109,
+        97,
+        108,
+        84,
+        97,
+        110,
+        103,
+        101,
+        110,
+        116,
+        77,
+        105,
+        114,
+        114,
+        111,
+        114,
+        84,
+        101,
+        115,
+        116,
+        46,
+        103,
+        108,
+        98,
+        6,
+        0,
+        1.0113893747329712,
+        0.7075647711753845,
+        3.5711421966552734,
+        -0.005371749401092529,
+        -0.07662379741668701,
+        0.035250067710876465,
+        0,
+        1,
+        1,
+        1,
+        0,
+        1,
+        45,
+        0
+      ],
+      "metal": {
+        "ms": 142.838666,
+        "report": {
+          "features": {
+            "alphaModes": [
+              "OPAQUE"
+            ],
+            "animations": 0,
+            "compression": [],
+            "extensionsRequired": [],
+            "extensionsUsed": [],
+            "format": "GLB",
+            "images": 3,
+            "linearTextures": [
+              0,
+              1
+            ],
+            "materials": 1,
+            "meshes": 1,
+            "mirroredNodes": 0,
+            "nodes": 1,
+            "normalMaps": 1,
+            "normalPrimitives": 1,
+            "primitives": 1,
+            "scaledNodes": 0,
+            "skins": 0,
+            "srgbTextures": [
+              2
+            ],
+            "tangentPrimitives": 1,
+            "textures": 3,
+            "uvSets": [
+              0
+            ]
+          },
+          "gpu": {
+            "geometryBytes": 261532,
+            "textureBytes": 67108868,
+            "triangles": 5240,
+            "wind": "off"
+          },
+          "issues": [],
+          "path": "assets/q03/normal/NormalTangentMirrorTest.glb",
+          "schema": 1,
+          "status": "ok"
+        }
+      },
+      "web": {
+        "report": {
+          "features": {
+            "alphaModes": [
+              "OPAQUE"
+            ],
+            "animations": 0,
+            "compression": [],
+            "extensionsRequired": [],
+            "extensionsUsed": [],
+            "format": "GLB",
+            "images": 3,
+            "linearTextures": [
+              0,
+              1
+            ],
+            "materials": 1,
+            "meshes": 1,
+            "mirroredNodes": 0,
+            "nodes": 1,
+            "normalMaps": 1,
+            "normalPrimitives": 1,
+            "primitives": 1,
+            "scaledNodes": 0,
+            "skins": 0,
+            "srgbTextures": [
+              2
+            ],
+            "tangentPrimitives": 1,
+            "textures": 3,
+            "uvSets": [
+              0
+            ]
+          },
+          "gpu": {
+            "geometryBytes": 261532,
+            "textureBytes": 67108868,
+            "triangles": 5240,
+            "wind": "off"
+          },
+          "issues": [],
+          "path": "assets/q03/normal/NormalTangentMirrorTest.glb",
+          "schema": 1,
+          "status": "ok"
+        },
+        "ms": 177.9
+      },
+      "comparison": {
+        "mae": 0.014880710177951388,
+        "peak": 3,
+        "pixels": 17142
+      },
+      "capture": {
+        "normal-metal.png": "484e30e494819569f3038e04c36cafed2ac8b9e62804a1f505f9ac9219641490",
+        "normal-web.png": "2270ecdd2f3071355eb8cb40c672679a1c7ee044de8956378e1c0c5552eef8d2"
+      },
+      "outcome": "clear",
+      "review": "Aynalı normal ve teğet sütunlarında kabartmalar ile metal yansımaları görünür. İlk karede ters yüzey gözlenmedi.",
+      "sourceRecord": {
+        "schema": 1,
+        "inputs": [
+          {
+            "path": "NormalTangentMirrorTest.glb",
+            "sha256": "31ce5f3c873fc55531a17ccacf001e3d1d482a508695aa826fa79cc196e0ce78"
+          }
+        ],
+        "issues": [],
+        "derivative": null
+      }
+    },
+    {
+      "id": "uv",
+      "name": "Multi UV Test",
+      "author": "Hilo 3D © 2017",
+      "source": "https://github.com/KhronosGroup/glTF-Sample-Assets/blob/6927e3f720516e33929f0361d564a2c075f4b3d2/Models/MultiUVTest/README.md",
+      "provider": "Khronos",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "path": "assets/q03/uv/MultiUVTest.glb",
+      "kind": "model",
+      "sha256": "f5352cced402b595ab7f1e4971852fbf33cef8d22351e45caafb072e31d5008a",
+      "validation": {
+        "errors": 0,
+        "warnings": 0,
+        "infos": 1,
+        "hints": 0,
+        "messages": [
+          {
+            "code": "UNUSED_MESH_TANGENT",
+            "message": "Tangents are not used because the material has no normal texture.",
+            "severity": 2,
+            "pointer": "/meshes/0/primitives/0/attributes/TANGENT"
+          }
+        ]
+      },
+      "packet": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        0,
+        1,
+        1,
+        1,
+        0,
+        1,
+        0,
+        0,
+        5,
+        1,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        0,
+        1,
+        1,
+        1,
+        1,
+        1,
+        0,
+        29,
+        97,
+        115,
+        115,
+        101,
+        116,
+        115,
+        47,
+        113,
+        48,
+        51,
+        47,
+        117,
+        118,
+        47,
+        77,
+        117,
+        108,
+        116,
+        105,
+        85,
+        86,
+        84,
+        101,
+        115,
+        116,
+        46,
+        103,
+        108,
+        98,
+        6,
+        0,
+        1.2544771432876587,
+        0.967529833316803,
+        4.362574577331543,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        0,
+        1,
+        45,
+        0
+      ],
+      "metal": {
+        "ms": 1.484,
+        "report": {
+          "features": {
+            "alphaModes": [
+              "OPAQUE"
+            ],
+            "animations": 0,
+            "compression": [],
+            "extensionsRequired": [],
+            "extensionsUsed": [],
+            "format": "GLB",
+            "images": 2,
+            "linearTextures": [],
+            "materials": 1,
+            "meshes": 1,
+            "mirroredNodes": 0,
+            "nodes": 3,
+            "normalMaps": 0,
+            "normalPrimitives": 1,
+            "primitives": 1,
+            "scaledNodes": 0,
+            "skins": 0,
+            "srgbTextures": [
+              0,
+              1
+            ],
+            "tangentPrimitives": 1,
+            "textures": 2,
+            "uvSets": [
+              0,
+              1
+            ]
+          },
+          "issues": [
+            {
+              "advice": "Doku koordinatlarını tek bir ortak UV kümesine aktarın.",
+              "code": "UNSUPPORTED_UV_SETS",
+              "material": 0,
+              "materialName": "Material",
+              "message": "Aynı malzeme birden fazla UV kümesi kullanıyor.",
+              "pointer": "/materials/0/emissiveTexture",
+              "severity": "error"
+            }
+          ],
+          "path": "assets/q03/uv/MultiUVTest.glb",
+          "schema": 1,
+          "status": "error"
+        }
+      },
+      "web": {
+        "report": {
+          "features": {
+            "alphaModes": [
+              "OPAQUE"
+            ],
+            "animations": 0,
+            "compression": [],
+            "extensionsRequired": [],
+            "extensionsUsed": [],
+            "format": "GLB",
+            "images": 2,
+            "linearTextures": [],
+            "materials": 1,
+            "meshes": 1,
+            "mirroredNodes": 0,
+            "nodes": 3,
+            "normalMaps": 0,
+            "normalPrimitives": 1,
+            "primitives": 1,
+            "scaledNodes": 0,
+            "skins": 0,
+            "srgbTextures": [
+              0,
+              1
+            ],
+            "tangentPrimitives": 1,
+            "textures": 2,
+            "uvSets": [
+              0,
+              1
+            ]
+          },
+          "issues": [
+            {
+              "advice": "Doku koordinatlarını tek bir ortak UV kümesine aktarın.",
+              "code": "UNSUPPORTED_UV_SETS",
+              "material": 0,
+              "materialName": "Material",
+              "message": "Aynı malzeme birden fazla UV kümesi kullanıyor.",
+              "pointer": "/materials/0/emissiveTexture",
+              "severity": "error"
+            }
+          ],
+          "path": "assets/q03/uv/MultiUVTest.glb",
+          "schema": 1,
+          "status": "error"
+        },
+        "ms": 56.3
+      },
+      "capture": {},
+      "outcome": "diagnosed",
+      "review": "Taban ve ışık yayan doku ayrı UV kümeleri istiyor. Yanlış koordinatla çizim yapılmadan model reddedildi.",
+      "sourceRecord": {
+        "schema": 1,
+        "inputs": [
+          {
+            "path": "MultiUVTest.glb",
+            "sha256": "f5352cced402b595ab7f1e4971852fbf33cef8d22351e45caafb072e31d5008a"
+          }
+        ],
+        "issues": [
+          {
+            "code": "UNSUPPORTED_UV_SETS",
+            "pointer": "/materials/0/emissiveTexture"
+          }
+        ],
+        "derivative": null
+      }
+    },
+    {
+      "id": "alpha",
+      "name": "Alpha Blend Mode Test",
+      "author": "Ed Mackey / Analytical Graphics, Inc. © 2018",
+      "source": "https://github.com/KhronosGroup/glTF-Sample-Assets/blob/6927e3f720516e33929f0361d564a2c075f4b3d2/Models/AlphaBlendModeTest/README.md",
+      "provider": "Khronos",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "path": "assets/q03/alpha/AlphaBlendModeTest.glb",
+      "kind": "model",
+      "sha256": "37c3577d143071b42dd46e9d942b157837eb25c6340112171d7faecaa987b14e",
+      "validation": {
+        "errors": 0,
+        "warnings": 0,
+        "infos": 8,
+        "hints": 0,
+        "messages": [
+          {
+            "code": "UNUSED_MESH_TANGENT",
+            "message": "Tangents are not used because the material has no normal texture.",
+            "severity": 2,
+            "pointer": "/meshes/0/primitives/0/attributes/TANGENT"
+          },
+          {
+            "code": "UNUSED_MESH_TANGENT",
+            "message": "Tangents are not used because the material has no normal texture.",
+            "severity": 2,
+            "pointer": "/meshes/1/primitives/0/attributes/TANGENT"
+          },
+          {
+            "code": "UNUSED_MESH_TANGENT",
+            "message": "Tangents are not used because the material has no normal texture.",
+            "severity": 2,
+            "pointer": "/meshes/3/primitives/0/attributes/TANGENT"
+          },
+          {
+            "code": "UNUSED_MESH_TANGENT",
+            "message": "Tangents are not used because the material has no normal texture.",
+            "severity": 2,
+            "pointer": "/meshes/4/primitives/0/attributes/TANGENT"
+          },
+          {
+            "code": "UNUSED_MESH_TANGENT",
+            "message": "Tangents are not used because the material has no normal texture.",
+            "severity": 2,
+            "pointer": "/meshes/5/primitives/0/attributes/TANGENT"
+          },
+          {
+            "code": "UNUSED_MESH_TANGENT",
+            "message": "Tangents are not used because the material has no normal texture.",
+            "severity": 2,
+            "pointer": "/meshes/6/primitives/0/attributes/TANGENT"
+          },
+          {
+            "code": "UNUSED_MESH_TANGENT",
+            "message": "Tangents are not used because the material has no normal texture.",
+            "severity": 2,
+            "pointer": "/meshes/7/primitives/0/attributes/TANGENT"
+          },
+          {
+            "code": "UNUSED_MESH_TANGENT",
+            "message": "Tangents are not used because the material has no normal texture.",
+            "severity": 2,
+            "pointer": "/meshes/8/primitives/0/attributes/TANGENT"
+          }
+        ]
+      },
+      "packet": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        0,
+        1,
+        1,
+        1,
+        0,
+        1,
+        0,
+        0,
+        5,
+        1,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        0,
+        1,
+        1,
+        1,
+        1,
+        1,
+        0,
+        39,
+        97,
+        115,
+        115,
+        101,
+        116,
+        115,
+        47,
+        113,
+        48,
+        51,
+        47,
+        97,
+        108,
+        112,
+        104,
+        97,
+        47,
+        65,
+        108,
+        112,
+        104,
+        97,
+        66,
+        108,
+        101,
+        110,
+        100,
+        77,
+        111,
+        100,
+        101,
+        84,
+        101,
+        115,
+        116,
+        46,
+        103,
+        108,
+        98,
+        6,
+        0,
+        2.5727956295013428,
+        3.0840647220611572,
+        8.847164154052734,
+        0,
+        1.099766731262207,
+        -0.09999999403953552,
+        0,
+        1,
+        1,
+        1,
+        0,
+        1,
+        45,
+        0
+      ],
+      "metal": {
+        "ms": 212.806667,
+        "report": {
+          "features": {
+            "alphaModes": [
+              "BLEND",
+              "MASK",
+              "OPAQUE"
+            ],
+            "animations": 0,
+            "compression": [],
+            "extensionsRequired": [],
+            "extensionsUsed": [],
+            "format": "GLB",
+            "images": 4,
+            "linearTextures": [
+              0,
+              1
+            ],
+            "materials": 6,
+            "meshes": 9,
+            "mirroredNodes": 0,
+            "nodes": 9,
+            "normalMaps": 1,
+            "normalPrimitives": 9,
+            "primitives": 9,
+            "scaledNodes": 0,
+            "skins": 0,
+            "srgbTextures": [
+              2,
+              3
+            ],
+            "tangentPrimitives": 9,
+            "textures": 4,
+            "uvSets": [
+              0
+            ]
+          },
+          "gpu": {
+            "geometryBytes": 7492,
+            "textureBytes": 99265271,
+            "triangles": 61,
+            "wind": "off"
+          },
+          "issues": [],
+          "path": "assets/q03/alpha/AlphaBlendModeTest.glb",
+          "schema": 1,
+          "status": "ok"
+        }
+      },
+      "web": {
+        "report": {
+          "features": {
+            "alphaModes": [
+              "BLEND",
+              "MASK",
+              "OPAQUE"
+            ],
+            "animations": 0,
+            "compression": [],
+            "extensionsRequired": [],
+            "extensionsUsed": [],
+            "format": "GLB",
+            "images": 4,
+            "linearTextures": [
+              0,
+              1
+            ],
+            "materials": 6,
+            "meshes": 9,
+            "mirroredNodes": 0,
+            "nodes": 9,
+            "normalMaps": 1,
+            "normalPrimitives": 9,
+            "primitives": 9,
+            "scaledNodes": 0,
+            "skins": 0,
+            "srgbTextures": [
+              2,
+              3
+            ],
+            "tangentPrimitives": 9,
+            "textures": 4,
+            "uvSets": [
+              0
+            ]
+          },
+          "gpu": {
+            "geometryBytes": 7492,
+            "textureBytes": 99265271,
+            "triangles": 61,
+            "wind": "off"
+          },
+          "issues": [],
+          "path": "assets/q03/alpha/AlphaBlendModeTest.glb",
+          "schema": 1,
+          "status": "ok"
+        },
+        "ms": 551
+      },
+      "comparison": {
+        "mae": 0.014194064670138888,
+        "peak": 1,
+        "pixels": 16308
+      },
+      "capture": {
+        "alpha-metal.png": "c6b1204fc441fa4b17e6a95c69b5201be546e5c9708993ee9751b30b14f5de25",
+        "alpha-web.png": "b10462a20e800e41130af2e0d174049f7d77c73f57f0f073ddeafcc4b76f121f"
+      },
+      "outcome": "clear",
+      "review": "Opak yüzey, yumuşak alfa ve üç farklı maske eşiği görünüyor. Arka plandaki çizgiler saydamlığa göre değişiyor.",
+      "sourceRecord": {
+        "schema": 1,
+        "inputs": [
+          {
+            "path": "AlphaBlendModeTest.glb",
+            "sha256": "37c3577d143071b42dd46e9d942b157837eb25c6340112171d7faecaa987b14e"
+          }
+        ],
+        "issues": [],
+        "derivative": null
+      }
+    },
+    {
+      "id": "draco",
+      "name": "Box · Draco",
+      "author": "Cesium © 2017",
+      "source": "https://github.com/KhronosGroup/glTF-Sample-Assets/blob/6927e3f720516e33929f0361d564a2c075f4b3d2/Models/Box/README.md",
+      "provider": "Khronos",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "path": "assets/q03/draco/Box.gltf",
+      "kind": "model",
+      "sha256": "3c46acecdfa90b012ec9052d8a1dfa61358e6d56a9e333504189cc78a2de4d1b",
+      "validation": {
+        "errors": 0,
+        "warnings": 0,
+        "infos": 2,
+        "hints": 0,
+        "messages": [
+          {
+            "code": "UNSUPPORTED_EXTENSION",
+            "message": "Cannot validate an extension as it is not supported by the validator: 'KHR_draco_mesh_compression'.",
+            "severity": 2,
+            "pointer": "/extensionsUsed/0"
+          },
+          {
+            "code": "UNUSED_OBJECT",
+            "message": "This object may be unused.",
+            "severity": 2,
+            "pointer": "/bufferViews/0"
+          }
+        ]
+      },
+      "packet": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        0,
+        1,
+        1,
+        1,
+        0,
+        1,
+        0,
+        0,
+        5,
+        1,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        0,
+        1,
+        1,
+        1,
+        1,
+        1,
+        0,
+        25,
+        97,
+        115,
+        115,
+        101,
+        116,
+        115,
+        47,
+        113,
+        48,
+        51,
+        47,
+        100,
+        114,
+        97,
+        99,
+        111,
+        47,
+        66,
+        111,
+        120,
+        46,
+        103,
+        108,
+        116,
+        102,
+        6,
+        0,
+        1.2544771432876587,
+        0.967529833316803,
+        4.362574577331543,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        0,
+        1,
+        45,
+        0
+      ],
+      "metal": {
+        "ms": 1.458167,
+        "report": {
+          "features": {
+            "alphaModes": [
+              "OPAQUE"
+            ],
+            "animations": 0,
+            "compression": [
+              "KHR_draco_mesh_compression"
+            ],
+            "extensionsRequired": [
+              "KHR_draco_mesh_compression"
+            ],
+            "extensionsUsed": [
+              "KHR_draco_mesh_compression"
+            ],
+            "format": "glTF",
+            "images": 0,
+            "linearTextures": [],
+            "materials": 1,
+            "meshes": 1,
+            "mirroredNodes": 0,
+            "nodes": 2,
+            "normalMaps": 0,
+            "normalPrimitives": 1,
+            "primitives": 1,
+            "scaledNodes": 0,
+            "skins": 0,
+            "srgbTextures": [],
+            "tangentPrimitives": 0,
+            "textures": 0,
+            "uvSets": []
+          },
+          "issues": [
+            {
+              "advice": "Sıkıştırılmamış üçgen verisi de içeren bir kopya oluşturun.",
+              "code": "UNSUPPORTED_REQUIRED_EXTENSION",
+              "extension": "KHR_draco_mesh_compression",
+              "message": "Yükleyici zorunlu KHR_draco_mesh_compression uzantısını kabul etmiyor.",
+              "pointer": "/extensionsRequired/0",
+              "severity": "error"
+            }
+          ],
+          "path": "assets/q03/draco/Box.gltf",
+          "schema": 1,
+          "status": "error"
+        }
+      },
+      "web": {
+        "report": {
+          "features": {
+            "alphaModes": [
+              "OPAQUE"
+            ],
+            "animations": 0,
+            "compression": [
+              "KHR_draco_mesh_compression"
+            ],
+            "extensionsRequired": [
+              "KHR_draco_mesh_compression"
+            ],
+            "extensionsUsed": [
+              "KHR_draco_mesh_compression"
+            ],
+            "format": "glTF",
+            "images": 0,
+            "linearTextures": [],
+            "materials": 1,
+            "meshes": 1,
+            "mirroredNodes": 0,
+            "nodes": 2,
+            "normalMaps": 0,
+            "normalPrimitives": 1,
+            "primitives": 1,
+            "scaledNodes": 0,
+            "skins": 0,
+            "srgbTextures": [],
+            "tangentPrimitives": 0,
+            "textures": 0,
+            "uvSets": []
+          },
+          "issues": [
+            {
+              "advice": "Sıkıştırılmamış üçgen verisi de içeren bir kopya oluşturun.",
+              "code": "UNSUPPORTED_REQUIRED_EXTENSION",
+              "extension": "KHR_draco_mesh_compression",
+              "message": "Yükleyici zorunlu KHR_draco_mesh_compression uzantısını kabul etmiyor.",
+              "pointer": "/extensionsRequired/0",
+              "severity": "error"
+            }
+          ],
+          "path": "assets/q03/draco/Box.gltf",
+          "schema": 1,
+          "status": "error"
+        },
+        "ms": 65.1
+      },
+      "capture": {},
+      "outcome": "diagnosed",
+      "review": "Geometri yalnız Draco sıkıştırmasıyla mevcut. Temel üçgen akışı veya bir çözücü gerekiyor.",
+      "sourceRecord": {
+        "schema": 1,
+        "inputs": [
+          {
+            "path": "Box.gltf",
+            "sha256": "3c46acecdfa90b012ec9052d8a1dfa61358e6d56a9e333504189cc78a2de4d1b"
+          },
+          {
+            "path": "Box.bin",
+            "sha256": "610dc6e08aba7c2720c8e4ec0578efd91cf2d88a5e638dab7811a22f0235bf2e"
+          }
+        ],
+        "issues": [
+          {
+            "code": "UNSUPPORTED_REQUIRED_EXTENSION",
+            "pointer": "/extensionsRequired/0",
+            "extension": "KHR_draco_mesh_compression"
+          }
+        ],
+        "derivative": null
+      }
+    },
+    {
+      "id": "avocado",
+      "name": "Avocado",
+      "author": "Microsoft (2017)",
+      "source": "https://github.com/KhronosGroup/glTF-Sample-Assets/blob/6927e3f720516e33929f0361d564a2c075f4b3d2/Models/Avocado/README.md",
+      "provider": "Khronos",
+      "license": "CC0 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "path": "assets/q03/avocado/Avocado.glb",
+      "kind": "model",
+      "sha256": "ccc9c3ce56423720b09399c2351537207cd5a65f859f9e6e2f30922762f3abd4",
+      "validation": {
+        "errors": 0,
+        "warnings": 0,
+        "infos": 0,
+        "hints": 5,
+        "messages": [
+          {
+            "code": "BUFFER_VIEW_TARGET_MISSING",
+            "message": "bufferView.target should be set for vertex or index data.",
+            "severity": 3,
+            "pointer": "/meshes/0/primitives/0/attributes/TEXCOORD_0"
+          },
+          {
+            "code": "BUFFER_VIEW_TARGET_MISSING",
+            "message": "bufferView.target should be set for vertex or index data.",
+            "severity": 3,
+            "pointer": "/meshes/0/primitives/0/attributes/NORMAL"
+          },
+          {
+            "code": "BUFFER_VIEW_TARGET_MISSING",
+            "message": "bufferView.target should be set for vertex or index data.",
+            "severity": 3,
+            "pointer": "/meshes/0/primitives/0/attributes/TANGENT"
+          },
+          {
+            "code": "BUFFER_VIEW_TARGET_MISSING",
+            "message": "bufferView.target should be set for vertex or index data.",
+            "severity": 3,
+            "pointer": "/meshes/0/primitives/0/attributes/POSITION"
+          },
+          {
+            "code": "BUFFER_VIEW_TARGET_MISSING",
+            "message": "bufferView.target should be set for vertex or index data.",
+            "severity": 3,
+            "pointer": "/meshes/0/primitives/0/indices"
+          }
+        ]
+      },
+      "packet": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        0,
+        1,
+        1,
+        1,
+        0,
+        1,
+        0,
+        0,
+        5,
+        1,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        0,
+        1,
+        1,
+        1,
+        1,
+        1,
+        0,
+        30,
+        97,
+        115,
+        115,
+        101,
+        116,
+        115,
+        47,
+        113,
+        48,
+        51,
+        47,
+        97,
+        118,
+        111,
+        99,
+        97,
+        100,
+        111,
+        47,
+        65,
+        118,
+        111,
+        99,
+        97,
+        100,
+        111,
+        46,
+        103,
+        108,
+        98,
+        6,
+        0,
+        0.031323615461587906,
+        0.05555885657668114,
+        0.10893112421035767,
+        0,
+        0.0314001627266407,
+        -4.656612873077393e-10,
+        0,
+        1,
+        1,
+        1,
+        0,
+        1,
+        45,
+        0
+      ],
+      "metal": {
+        "ms": 133.09725,
+        "report": {
+          "features": {
+            "alphaModes": [
+              "OPAQUE"
+            ],
+            "animations": 0,
+            "compression": [],
+            "extensionsRequired": [],
+            "extensionsUsed": [],
+            "format": "GLB",
+            "images": 3,
+            "linearTextures": [
+              1,
+              2
+            ],
+            "materials": 1,
+            "meshes": 1,
+            "mirroredNodes": 0,
+            "nodes": 1,
+            "normalMaps": 1,
+            "normalPrimitives": 1,
+            "primitives": 1,
+            "scaledNodes": 0,
+            "skins": 0,
+            "srgbTextures": [
+              0
+            ],
+            "tangentPrimitives": 1,
+            "textures": 3,
+            "uvSets": [
+              0
+            ]
+          },
+          "gpu": {
+            "geometryBytes": 25204,
+            "textureBytes": 67108868,
+            "triangles": 682,
+            "wind": "off"
+          },
+          "issues": [],
+          "path": "assets/q03/avocado/Avocado.glb",
+          "schema": 1,
+          "status": "ok"
+        }
+      },
+      "web": {
+        "report": {
+          "features": {
+            "alphaModes": [
+              "OPAQUE"
+            ],
+            "animations": 0,
+            "compression": [],
+            "extensionsRequired": [],
+            "extensionsUsed": [],
+            "format": "GLB",
+            "images": 3,
+            "linearTextures": [
+              1,
+              2
+            ],
+            "materials": 1,
+            "meshes": 1,
+            "mirroredNodes": 0,
+            "nodes": 1,
+            "normalMaps": 1,
+            "normalPrimitives": 1,
+            "primitives": 1,
+            "scaledNodes": 0,
+            "skins": 0,
+            "srgbTextures": [
+              0
+            ],
+            "tangentPrimitives": 1,
+            "textures": 3,
+            "uvSets": [
+              0
+            ]
+          },
+          "gpu": {
+            "geometryBytes": 25204,
+            "textureBytes": 67108868,
+            "triangles": 682,
+            "wind": "off"
+          },
+          "issues": [],
+          "path": "assets/q03/avocado/Avocado.glb",
+          "schema": 1,
+          "status": "ok"
+        },
+        "ms": 284.9
+      },
+      "comparison": {
+        "mae": 0.014422098795572916,
+        "peak": 7,
+        "pixels": 16604
+      },
+      "capture": {
+        "avocado-metal.png": "55b9800bee257b1cfad30dad047708cfc4201b72f9d9808fc563347dd4a7273e",
+        "avocado-web.png": "89bcc26db7b97e82ab047ebd978a5220e5d3b94e70de90fb004db285fbdbff98"
+      },
+      "outcome": "clear",
+      "review": "Çekirdek, iç yüzey ve kabuk birbirinden ayrılıyor. İlk karede belirgin doku veya yön kaybı gözlenmedi.",
+      "sourceRecord": {
+        "schema": 1,
+        "inputs": [
+          {
+            "path": "Avocado.glb",
+            "sha256": "ccc9c3ce56423720b09399c2351537207cd5a65f859f9e6e2f30922762f3abd4"
+          }
+        ],
+        "issues": [],
+        "derivative": null
+      }
+    },
+    {
+      "id": "chair",
+      "name": "Armchair",
+      "author": "Kay Lousberg (2023)",
+      "source": "https://kaylousberg.itch.io/furniture-bits",
+      "provider": "KayKit",
+      "license": "CC0 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "path": "assets/q03/chair/armchair.gltf",
+      "kind": "model",
+      "sha256": "5236bd9c4945fb60d5ac4d4b064c0c0c74bcded1c280b474d3899a1d84d68b25",
+      "validation": {
+        "errors": 0,
+        "warnings": 0,
+        "infos": 0,
+        "hints": 0,
+        "messages": []
+      },
+      "packet": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        0,
+        1,
+        1,
+        1,
+        0,
+        1,
+        0,
+        0,
+        5,
+        1,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        0,
+        1,
+        1,
+        1,
+        1,
+        1,
+        0,
+        30,
+        97,
+        115,
+        115,
+        101,
+        116,
+        115,
+        47,
+        113,
+        48,
+        51,
+        47,
+        99,
+        104,
+        97,
+        105,
+        114,
+        47,
+        97,
+        114,
+        109,
+        99,
+        104,
+        97,
+        105,
+        114,
+        46,
+        103,
+        108,
+        116,
+        102,
+        6,
+        0,
+        0.8747987747192383,
+        1.2867283821105957,
+        3.0922036170959473,
+        0,
+        0.6120298504829407,
+        0.050000011920928955,
+        0,
+        1,
+        1,
+        1,
+        0,
+        1,
+        45,
+        0
+      ],
+      "metal": {
+        "ms": 75.858458,
+        "report": {
+          "features": {
+            "alphaModes": [
+              "OPAQUE"
+            ],
+            "animations": 0,
+            "compression": [],
+            "extensionsRequired": [],
+            "extensionsUsed": [],
+            "format": "glTF",
+            "images": 1,
+            "linearTextures": [],
+            "materials": 1,
+            "meshes": 1,
+            "mirroredNodes": 0,
+            "nodes": 1,
+            "normalMaps": 0,
+            "normalPrimitives": 1,
+            "primitives": 1,
+            "scaledNodes": 0,
+            "skins": 0,
+            "srgbTextures": [
+              0
+            ],
+            "tangentPrimitives": 0,
+            "textures": 1,
+            "uvSets": [
+              0
+            ]
+          },
+          "gpu": {
+            "geometryBytes": 26152,
+            "textureBytes": 5592420,
+            "triangles": 528,
+            "wind": "off"
+          },
+          "issues": [],
+          "path": "assets/q03/chair/armchair.gltf",
+          "schema": 1,
+          "status": "ok"
+        }
+      },
+      "web": {
+        "report": {
+          "features": {
+            "alphaModes": [
+              "OPAQUE"
+            ],
+            "animations": 0,
+            "compression": [],
+            "extensionsRequired": [],
+            "extensionsUsed": [],
+            "format": "glTF",
+            "images": 1,
+            "linearTextures": [],
+            "materials": 1,
+            "meshes": 1,
+            "mirroredNodes": 0,
+            "nodes": 1,
+            "normalMaps": 0,
+            "normalPrimitives": 1,
+            "primitives": 1,
+            "scaledNodes": 0,
+            "skins": 0,
+            "srgbTextures": [
+              0
+            ],
+            "tangentPrimitives": 0,
+            "textures": 1,
+            "uvSets": [
+              0
+            ]
+          },
+          "gpu": {
+            "geometryBytes": 26152,
+            "textureBytes": 5592420,
+            "triangles": 528,
+            "wind": "off"
+          },
+          "issues": [],
+          "path": "assets/q03/chair/armchair.gltf",
+          "schema": 1,
+          "status": "ok"
+        },
+        "ms": 61.8
+      },
+      "comparison": {
+        "mae": 0.014101664225260416,
+        "peak": 2,
+        "pixels": 16372
+      },
+      "capture": {
+        "chair-metal.png": "3f692e60448bef9316a4fba0b04557e08faa774e929bae78b26011caf616154a",
+        "chair-web.png": "25ae997e3ac9c80f560edeea23158e0b4c47130a01bfddadf74349fd2511cbaa"
+      },
+      "outcome": "clear",
+      "review": "Dış tampon ve renk dokusu geldi. Mavi koltukta sırt, minder ve kolçaklar açıkça ayrılıyor.",
+      "sourceRecord": {
+        "schema": 1,
+        "inputs": [
+          {
+            "path": "armchair.gltf",
+            "sha256": "5236bd9c4945fb60d5ac4d4b064c0c0c74bcded1c280b474d3899a1d84d68b25"
+          },
+          {
+            "path": "armchair.bin",
+            "sha256": "7e8762add696dc52fe545c3f25d6d25331e70f2fafbdf9ea79de75a75effec2b"
+          },
+          {
+            "path": "furniturebits_texture.png",
+            "sha256": "de62db37a80d1801c3d9eb674890ae04b04469e0c149481a51fa250562c628dc"
+          }
+        ],
+        "issues": [],
+        "derivative": null
+      }
+    },
+    {
+      "id": "stool",
+      "name": "Wooden Stool 01",
+      "author": "Kuutti Siitonen",
+      "source": "https://polyhaven.com/a/wooden_stool_01",
+      "provider": "Poly Haven",
+      "license": "CC0 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "path": "assets/q03/stool/wooden_stool_01_1k.gltf",
+      "kind": "model",
+      "sha256": "f28566454af27175839c10645a37a2a16b373e4be8aecddd0d8a3d704cfc0330",
+      "validation": {
+        "errors": 0,
+        "warnings": 1,
+        "infos": 0,
+        "hints": 4,
+        "messages": [
+          {
+            "code": "BUFFER_VIEW_TARGET_MISSING",
+            "message": "bufferView.target should be set for vertex or index data.",
+            "severity": 3,
+            "pointer": "/meshes/0/primitives/0/attributes/POSITION"
+          },
+          {
+            "code": "BUFFER_VIEW_TARGET_MISSING",
+            "message": "bufferView.target should be set for vertex or index data.",
+            "severity": 3,
+            "pointer": "/meshes/0/primitives/0/attributes/NORMAL"
+          },
+          {
+            "code": "BUFFER_VIEW_TARGET_MISSING",
+            "message": "bufferView.target should be set for vertex or index data.",
+            "severity": 3,
+            "pointer": "/meshes/0/primitives/0/attributes/TEXCOORD_0"
+          },
+          {
+            "code": "BUFFER_VIEW_TARGET_MISSING",
+            "message": "bufferView.target should be set for vertex or index data.",
+            "severity": 3,
+            "pointer": "/meshes/0/primitives/0/indices"
+          },
+          {
+            "code": "MESH_PRIMITIVE_GENERATED_TANGENT_SPACE",
+            "message": "Material requires a tangent space but the mesh primitive does not provide it. Runtime-generated tangent space may be non-portable across implementations.",
+            "severity": 1,
+            "pointer": "/meshes/0/primitives/0/material"
+          }
+        ]
+      },
+      "packet": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        0,
+        1,
+        1,
+        1,
+        0,
+        1,
+        0,
+        0,
+        5,
+        1,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        0,
+        1,
+        1,
+        1,
+        1,
+        1,
+        0,
+        40,
+        97,
+        115,
+        115,
+        101,
+        116,
+        115,
+        47,
+        113,
+        48,
+        51,
+        47,
+        115,
+        116,
+        111,
+        111,
+        108,
+        47,
+        119,
+        111,
+        111,
+        100,
+        101,
+        110,
+        95,
+        115,
+        116,
+        111,
+        111,
+        108,
+        95,
+        48,
+        49,
+        95,
+        49,
+        107,
+        46,
+        103,
+        108,
+        116,
+        102,
+        6,
+        0,
+        0.2746327817440033,
+        0.4305267930030823,
+        0.9550639986991882,
+        0,
+        0.21871313452720642,
+        0,
+        0,
+        1,
+        1,
+        1,
+        0,
+        1,
+        45,
+        0
+      ],
+      "metal": {
+        "ms": 94.442875,
+        "report": {
+          "features": {
+            "alphaModes": [
+              "OPAQUE"
+            ],
+            "animations": 0,
+            "compression": [],
+            "extensionsRequired": [],
+            "extensionsUsed": [],
+            "format": "glTF",
+            "images": 3,
+            "linearTextures": [
+              0,
+              2
+            ],
+            "materials": 1,
+            "meshes": 1,
+            "mirroredNodes": 0,
+            "nodes": 1,
+            "normalMaps": 1,
+            "normalPrimitives": 1,
+            "primitives": 1,
+            "scaledNodes": 0,
+            "skins": 0,
+            "srgbTextures": [
+              1
+            ],
+            "tangentPrimitives": 0,
+            "textures": 3,
+            "uvSets": [
+              0
+            ]
+          },
+          "gpu": {
+            "geometryBytes": 633772,
+            "textureBytes": 16777220,
+            "triangles": 10946,
+            "wind": "off"
+          },
+          "issues": [],
+          "path": "assets/q03/stool/wooden_stool_01_1k.gltf",
+          "schema": 1,
+          "status": "ok"
+        }
+      },
+      "web": {
+        "report": {
+          "features": {
+            "alphaModes": [
+              "OPAQUE"
+            ],
+            "animations": 0,
+            "compression": [],
+            "extensionsRequired": [],
+            "extensionsUsed": [],
+            "format": "glTF",
+            "images": 3,
+            "linearTextures": [
+              0,
+              2
+            ],
+            "materials": 1,
+            "meshes": 1,
+            "mirroredNodes": 0,
+            "nodes": 1,
+            "normalMaps": 1,
+            "normalPrimitives": 1,
+            "primitives": 1,
+            "scaledNodes": 0,
+            "skins": 0,
+            "srgbTextures": [
+              1
+            ],
+            "tangentPrimitives": 0,
+            "textures": 3,
+            "uvSets": [
+              0
+            ]
+          },
+          "gpu": {
+            "geometryBytes": 633772,
+            "textureBytes": 16777220,
+            "triangles": 10946,
+            "wind": "off"
+          },
+          "issues": [],
+          "path": "assets/q03/stool/wooden_stool_01_1k.gltf",
+          "schema": 1,
+          "status": "ok"
+        },
+        "ms": 131
+      },
+      "comparison": {
+        "mae": 0.015165540907118056,
+        "peak": 1,
+        "pixels": 17054
+      },
+      "capture": {
+        "stool-metal.png": "75b7fddd0f28b18bf41f60ab3205a2199d3b43dd2f107ca878d36b2026cf858c",
+        "stool-web.png": "9c486a38d5fda53004ac56ef7de0377c162c4eadeb04f6f79b6d327a9fce639a"
+      },
+      "outcome": "clear",
+      "review": "Alt klasördeki bağımsız dokularla ahşap damarları ve ayak bağlantıları görünüyor.",
+      "sourceRecord": {
+        "schema": 1,
+        "inputs": [
+          {
+            "path": "wooden_stool_01_1k.gltf",
+            "sha256": "f28566454af27175839c10645a37a2a16b373e4be8aecddd0d8a3d704cfc0330"
+          },
+          {
+            "path": "textures/wooden_stool_01_diff_1k.jpg",
+            "sha256": "cb5c7ec2e27f5ad2ced7791da5e2cc9f1d03ab2c6ffbb63df8256dc271869206"
+          },
+          {
+            "path": "textures/wooden_stool_01_rough_1k.jpg",
+            "sha256": "23b43e05961731de864e4902a14c614b33d804fd91821c284fa90a8d2ca23fe1"
+          },
+          {
+            "path": "wooden_stool_01.bin",
+            "sha256": "a9b21b8c75719057db549dfee5b8c1cc76edc2727367790fb9fc49963e34ae7a"
+          },
+          {
+            "path": "textures/wooden_stool_01_nor_gl_1k.jpg",
+            "sha256": "10b587d76b74e752f15d03d2c4725cddb439b174dcddae2444e1534de61d77dc"
+          }
+        ],
+        "issues": [],
+        "derivative": null
+      }
+    },
+    {
+      "id": "missing",
+      "name": "Eksik doku",
+      "path": "assets/q03/missing.gltf",
+      "expected": "RESOURCE_MISSING",
+      "kind": "fixture",
+      "author": "Luma",
+      "license": "Yerel test",
+      "sha256": "2916ae042dfe0e3e798befae3368dcd5265c3a6ba79af5cb1001779b7f447da6",
+      "validation": {
+        "errors": 1,
+        "warnings": 0,
+        "infos": 0,
+        "hints": 0,
+        "messages": [
+          {
+            "code": "IO_ERROR",
+            "message": "Node Exception: Error: Yan dosya okunamadı · missing.png",
+            "severity": 0,
+            "pointer": "/images/0/uri"
+          }
+        ]
+      },
+      "packet": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        0,
+        1,
+        1,
+        1,
+        0,
+        1,
+        0,
+        0,
+        5,
+        1,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        0,
+        1,
+        1,
+        1,
+        1,
+        1,
+        0,
+        23,
+        97,
+        115,
+        115,
+        101,
+        116,
+        115,
+        47,
+        113,
+        48,
+        51,
+        47,
+        109,
+        105,
+        115,
+        115,
+        105,
+        110,
+        103,
+        46,
+        103,
+        108,
+        116,
+        102,
+        6,
+        0,
+        1.2544771432876587,
+        0.967529833316803,
+        4.362574577331543,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        0,
+        1,
+        45,
+        0
+      ],
+      "metal": {
+        "ms": 1.525834,
+        "report": {
+          "features": {
+            "alphaModes": [
+              "OPAQUE"
+            ],
+            "animations": 0,
+            "compression": [],
+            "extensionsRequired": [],
+            "extensionsUsed": [],
+            "format": "glTF",
+            "images": 1,
+            "linearTextures": [],
+            "materials": 1,
+            "meshes": 1,
+            "mirroredNodes": 0,
+            "nodes": 1,
+            "normalMaps": 0,
+            "normalPrimitives": 0,
+            "primitives": 1,
+            "scaledNodes": 0,
+            "skins": 0,
+            "srgbTextures": [
+              0
+            ],
+            "tangentPrimitives": 0,
+            "textures": 1,
+            "uvSets": [
+              0
+            ]
+          },
+          "issues": [
+            {
+              "advice": "URI, büyük/küçük harf ve paket içeriğini kontrol edin. Doku veya tamponu modelin yanına ekleyin.",
+              "code": "RESOURCE_MISSING",
+              "image": 0,
+              "material": 0,
+              "materialName": "Yüzey",
+              "message": "Yan dosyaya erişilemedi · assets/q03/missing.png",
+              "node": 0,
+              "nodeName": "Pano",
+              "pointer": "/images/0/uri",
+              "severity": "error",
+              "texture": 0,
+              "usagePointer": "/materials/0/pbrMetallicRoughness/baseColorTexture"
+            }
+          ],
+          "path": "assets/q03/missing.gltf",
+          "schema": 1,
+          "status": "error"
+        }
+      },
+      "web": {
+        "report": {
+          "features": {
+            "alphaModes": [
+              "OPAQUE"
+            ],
+            "animations": 0,
+            "compression": [],
+            "extensionsRequired": [],
+            "extensionsUsed": [],
+            "format": "glTF",
+            "images": 1,
+            "linearTextures": [],
+            "materials": 1,
+            "meshes": 1,
+            "mirroredNodes": 0,
+            "nodes": 1,
+            "normalMaps": 0,
+            "normalPrimitives": 0,
+            "primitives": 1,
+            "scaledNodes": 0,
+            "skins": 0,
+            "srgbTextures": [
+              0
+            ],
+            "tangentPrimitives": 0,
+            "textures": 1,
+            "uvSets": [
+              0
+            ]
+          },
+          "issues": [
+            {
+              "advice": "URI, büyük/küçük harf ve paket içeriğini kontrol edin. Doku veya tamponu modelin yanına ekleyin.",
+              "code": "RESOURCE_MISSING",
+              "image": 0,
+              "material": 0,
+              "materialName": "Yüzey",
+              "message": "Yan dosyaya erişilemedi · assets/q03/missing.png",
+              "node": 0,
+              "nodeName": "Pano",
+              "pointer": "/images/0/uri",
+              "severity": "error",
+              "texture": 0,
+              "usagePointer": "/materials/0/pbrMetallicRoughness/baseColorTexture"
+            }
+          ],
+          "path": "assets/q03/missing.gltf",
+          "schema": 1,
+          "status": "error"
+        },
+        "ms": 47.5
+      },
+      "capture": {},
+      "outcome": "diagnosed",
+      "review": "Yan doku yok. Dosya yoluna, malzemeye ve ilgili düğüme bakın.",
+      "sourceRecord": {
+        "schema": 1,
+        "inputs": [
+          {
+            "path": "missing.gltf",
+            "sha256": "2916ae042dfe0e3e798befae3368dcd5265c3a6ba79af5cb1001779b7f447da6"
+          }
+        ],
+        "issues": [
+          {
+            "code": "RESOURCE_MISSING",
+            "pointer": "/images/0/uri"
+          }
+        ],
+        "derivative": null
+      }
+    },
+    {
+      "id": "index",
+      "name": "Geçersiz malzeme indisi",
+      "path": "assets/q03/index.gltf",
+      "expected": "INVALID_INDEX",
+      "kind": "fixture",
+      "author": "Luma",
+      "license": "Yerel test",
+      "sha256": "45cb76943e00a32c5d2c81ac169aa78ba306b0b483962920b348f95c62f9cde8",
+      "validation": {
+        "errors": 1,
+        "warnings": 0,
+        "infos": 2,
+        "hints": 0,
+        "messages": [
+          {
+            "code": "UNRESOLVED_REFERENCE",
+            "message": "Unresolved reference: 42.",
+            "severity": 0,
+            "pointer": "/meshes/0/primitives/0/material"
+          },
+          {
+            "code": "UNUSED_OBJECT",
+            "message": "This object may be unused.",
+            "severity": 2,
+            "pointer": "/meshes/0/primitives/0/attributes/TEXCOORD_0"
+          },
+          {
+            "code": "UNUSED_OBJECT",
+            "message": "This object may be unused.",
+            "severity": 2,
+            "pointer": "/materials/0"
+          }
+        ]
+      },
+      "packet": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        0,
+        1,
+        1,
+        1,
+        0,
+        1,
+        0,
+        0,
+        5,
+        1,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        0,
+        1,
+        1,
+        1,
+        1,
+        1,
+        0,
+        21,
+        97,
+        115,
+        115,
+        101,
+        116,
+        115,
+        47,
+        113,
+        48,
+        51,
+        47,
+        105,
+        110,
+        100,
+        101,
+        120,
+        46,
+        103,
+        108,
+        116,
+        102,
+        6,
+        0,
+        1.2544771432876587,
+        0.967529833316803,
+        4.362574577331543,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        0,
+        1,
+        45,
+        0
+      ],
+      "metal": {
+        "ms": 1.406041,
+        "report": {
+          "features": {
+            "alphaModes": [
+              "OPAQUE"
+            ],
+            "animations": 0,
+            "compression": [],
+            "extensionsRequired": [],
+            "extensionsUsed": [],
+            "format": "glTF",
+            "images": 1,
+            "linearTextures": [],
+            "materials": 1,
+            "meshes": 1,
+            "mirroredNodes": 0,
+            "nodes": 1,
+            "normalMaps": 0,
+            "normalPrimitives": 0,
+            "primitives": 1,
+            "scaledNodes": 0,
+            "skins": 0,
+            "srgbTextures": [
+              0
+            ],
+            "tangentPrimitives": 0,
+            "textures": 1,
+            "uvSets": [
+              0
+            ]
+          },
+          "issues": [
+            {
+              "advice": "Başvuruyu sıfırdan başlayan geçerli bir dizinle düzeltin.",
+              "code": "INVALID_INDEX",
+              "message": "materials listesinde bu kayıt yok. Kayıt sayısı 1.",
+              "node": 0,
+              "nodeName": "Pano",
+              "pointer": "/meshes/0/primitives/0/material",
+              "severity": "error"
+            }
+          ],
+          "path": "assets/q03/index.gltf",
+          "schema": 1,
+          "status": "error"
+        }
+      },
+      "web": {
+        "report": {
+          "features": {
+            "alphaModes": [
+              "OPAQUE"
+            ],
+            "animations": 0,
+            "compression": [],
+            "extensionsRequired": [],
+            "extensionsUsed": [],
+            "format": "glTF",
+            "images": 1,
+            "linearTextures": [],
+            "materials": 1,
+            "meshes": 1,
+            "mirroredNodes": 0,
+            "nodes": 1,
+            "normalMaps": 0,
+            "normalPrimitives": 0,
+            "primitives": 1,
+            "scaledNodes": 0,
+            "skins": 0,
+            "srgbTextures": [
+              0
+            ],
+            "tangentPrimitives": 0,
+            "textures": 1,
+            "uvSets": [
+              0
+            ]
+          },
+          "issues": [
+            {
+              "advice": "Başvuruyu sıfırdan başlayan geçerli bir dizinle düzeltin.",
+              "code": "INVALID_INDEX",
+              "message": "materials listesinde bu kayıt yok. Kayıt sayısı 1.",
+              "node": 0,
+              "nodeName": "Pano",
+              "pointer": "/meshes/0/primitives/0/material",
+              "severity": "error"
+            }
+          ],
+          "path": "assets/q03/index.gltf",
+          "schema": 1,
+          "status": "error"
+        },
+        "ms": 74.8
+      },
+      "capture": {},
+      "outcome": "diagnosed",
+      "review": "Pano, 42 numaralı malzemeye başvuruyor. Dosyada yalnız 0 numaralı malzeme var.",
+      "sourceRecord": {
+        "schema": 1,
+        "inputs": [
+          {
+            "path": "index.gltf",
+            "sha256": "45cb76943e00a32c5d2c81ac169aa78ba306b0b483962920b348f95c62f9cde8"
+          }
+        ],
+        "issues": [
+          {
+            "code": "INVALID_INDEX",
+            "pointer": "/meshes/0/primitives/0/material"
+          }
+        ],
+        "derivative": null
+      }
+    },
+    {
+      "id": "required",
+      "name": "Zorunlu uzantı",
+      "path": "assets/q03/required.gltf",
+      "expected": "UNSUPPORTED_REQUIRED_EXTENSION",
+      "kind": "fixture",
+      "author": "Luma",
+      "license": "Yerel test",
+      "sha256": "6b18f88594c018c313aed8be447bcffdefd0de92f18a46b7240b49c2cc319d87",
+      "validation": {
+        "errors": 0,
+        "warnings": 0,
+        "infos": 0,
+        "hints": 0,
+        "messages": []
+      },
+      "packet": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        0,
+        1,
+        1,
+        1,
+        0,
+        1,
+        0,
+        0,
+        5,
+        1,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        0,
+        1,
+        1,
+        1,
+        1,
+        1,
+        0,
+        24,
+        97,
+        115,
+        115,
+        101,
+        116,
+        115,
+        47,
+        113,
+        48,
+        51,
+        47,
+        114,
+        101,
+        113,
+        117,
+        105,
+        114,
+        101,
+        100,
+        46,
+        103,
+        108,
+        116,
+        102,
+        6,
+        0,
+        1.2544771432876587,
+        0.967529833316803,
+        4.362574577331543,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        0,
+        1,
+        45,
+        0
+      ],
+      "metal": {
+        "ms": 1.4465000000000001,
+        "report": {
+          "features": {
+            "alphaModes": [
+              "OPAQUE"
+            ],
+            "animations": 0,
+            "compression": [],
+            "extensionsRequired": [
+              "KHR_materials_unlit"
+            ],
+            "extensionsUsed": [
+              "KHR_materials_unlit"
+            ],
+            "format": "glTF",
+            "images": 1,
+            "linearTextures": [],
+            "materials": 1,
+            "meshes": 1,
+            "mirroredNodes": 0,
+            "nodes": 1,
+            "normalMaps": 0,
+            "normalPrimitives": 0,
+            "primitives": 1,
+            "scaledNodes": 0,
+            "skins": 0,
+            "srgbTextures": [
+              0
+            ],
+            "tangentPrimitives": 0,
+            "textures": 1,
+            "uvSets": [
+              0
+            ]
+          },
+          "issues": [
+            {
+              "advice": "Işık almayan yüzeyler yerine aydınlatılan temel PBR yüzeyleri görüntülenebilir.",
+              "code": "UNSUPPORTED_REQUIRED_EXTENSION",
+              "extension": "KHR_materials_unlit",
+              "material": 0,
+              "materialName": "Yüzey",
+              "message": "Yükleyici zorunlu KHR_materials_unlit uzantısını kabul etmiyor.",
+              "pointer": "/extensionsRequired/0",
+              "severity": "error",
+              "usagePointer": "/materials/0/extensions/KHR_materials_unlit"
+            }
+          ],
+          "path": "assets/q03/required.gltf",
+          "schema": 1,
+          "status": "error"
+        }
+      },
+      "web": {
+        "report": {
+          "features": {
+            "alphaModes": [
+              "OPAQUE"
+            ],
+            "animations": 0,
+            "compression": [],
+            "extensionsRequired": [
+              "KHR_materials_unlit"
+            ],
+            "extensionsUsed": [
+              "KHR_materials_unlit"
+            ],
+            "format": "glTF",
+            "images": 1,
+            "linearTextures": [],
+            "materials": 1,
+            "meshes": 1,
+            "mirroredNodes": 0,
+            "nodes": 1,
+            "normalMaps": 0,
+            "normalPrimitives": 0,
+            "primitives": 1,
+            "scaledNodes": 0,
+            "skins": 0,
+            "srgbTextures": [
+              0
+            ],
+            "tangentPrimitives": 0,
+            "textures": 1,
+            "uvSets": [
+              0
+            ]
+          },
+          "issues": [
+            {
+              "advice": "Işık almayan yüzeyler yerine aydınlatılan temel PBR yüzeyleri görüntülenebilir.",
+              "code": "UNSUPPORTED_REQUIRED_EXTENSION",
+              "extension": "KHR_materials_unlit",
+              "material": 0,
+              "materialName": "Yüzey",
+              "message": "Yükleyici zorunlu KHR_materials_unlit uzantısını kabul etmiyor.",
+              "pointer": "/extensionsRequired/0",
+              "severity": "error",
+              "usagePointer": "/materials/0/extensions/KHR_materials_unlit"
+            }
+          ],
+          "path": "assets/q03/required.gltf",
+          "schema": 1,
+          "status": "error"
+        },
+        "ms": 53.3
+      },
+      "capture": {},
+      "outcome": "diagnosed",
+      "review": "Belge geçerli ancak aydınlatmasız malzeme uzantısı zorunlu.",
+      "sourceRecord": {
+        "schema": 1,
+        "inputs": [
+          {
+            "path": "required.gltf",
+            "sha256": "6b18f88594c018c313aed8be447bcffdefd0de92f18a46b7240b49c2cc319d87"
+          }
+        ],
+        "issues": [
+          {
+            "code": "UNSUPPORTED_REQUIRED_EXTENSION",
+            "pointer": "/extensionsRequired/0",
+            "extension": "KHR_materials_unlit"
+          }
+        ],
+        "derivative": null
+      }
+    },
+    {
+      "id": "corrupt",
+      "name": "Hasarlı PNG",
+      "path": "assets/q03/corrupt.gltf",
+      "expected": "TEXTURE_DECODE",
+      "kind": "fixture",
+      "author": "Luma",
+      "license": "Yerel test",
+      "sha256": "43faa1992d9c26a752aae684fb1854f270c55d418e080dcc3fea5c7098a7f585",
+      "validation": {
+        "errors": 1,
+        "warnings": 0,
+        "infos": 0,
+        "hints": 0,
+        "messages": [
+          {
+            "code": "INVALID_URI",
+            "message": "Invalid URI 'data:image/png;base64,AAECAw=='. Parser output:\nThe declared mediatype does not match the embedded content.",
+            "severity": 0,
+            "pointer": "/images/0/uri"
+          }
+        ]
+      },
+      "packet": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        0,
+        1,
+        1,
+        1,
+        0,
+        1,
+        0,
+        0,
+        5,
+        1,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        0,
+        1,
+        1,
+        1,
+        1,
+        1,
+        0,
+        23,
+        97,
+        115,
+        115,
+        101,
+        116,
+        115,
+        47,
+        113,
+        48,
+        51,
+        47,
+        99,
+        111,
+        114,
+        114,
+        117,
+        112,
+        116,
+        46,
+        103,
+        108,
+        116,
+        102,
+        6,
+        0,
+        1.2544771432876587,
+        0.967529833316803,
+        4.362574577331543,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        0,
+        1,
+        45,
+        0
+      ],
+      "metal": {
+        "ms": 1.523333,
+        "report": {
+          "features": {
+            "alphaModes": [
+              "OPAQUE"
+            ],
+            "animations": 0,
+            "compression": [],
+            "extensionsRequired": [],
+            "extensionsUsed": [],
+            "format": "glTF",
+            "images": 1,
+            "linearTextures": [],
+            "materials": 1,
+            "meshes": 1,
+            "mirroredNodes": 0,
+            "nodes": 1,
+            "normalMaps": 0,
+            "normalPrimitives": 0,
+            "primitives": 1,
+            "scaledNodes": 0,
+            "skins": 0,
+            "srgbTextures": [
+              0
+            ],
+            "tangentPrimitives": 0,
+            "textures": 1,
+            "uvSets": [
+              0
+            ]
+          },
+          "issues": [
+            {
+              "advice": "Dokunun gerçekten PNG veya JPEG olduğunu ve eksiksiz aktarıldığını kontrol edin.",
+              "code": "TEXTURE_DECODE",
+              "image": 0,
+              "material": 0,
+              "materialName": "Yüzey",
+              "message": "Model çözülemedi. glTF texture 0: The image format could not be determined",
+              "node": 0,
+              "nodeName": "Pano",
+              "pointer": "/textures/0",
+              "severity": "error",
+              "texture": 0,
+              "usagePointer": "/materials/0/pbrMetallicRoughness/baseColorTexture"
+            }
+          ],
+          "path": "assets/q03/corrupt.gltf",
+          "schema": 1,
+          "status": "error"
+        }
+      },
+      "web": {
+        "report": {
+          "features": {
+            "alphaModes": [
+              "OPAQUE"
+            ],
+            "animations": 0,
+            "compression": [],
+            "extensionsRequired": [],
+            "extensionsUsed": [],
+            "format": "glTF",
+            "images": 1,
+            "linearTextures": [],
+            "materials": 1,
+            "meshes": 1,
+            "mirroredNodes": 0,
+            "nodes": 1,
+            "normalMaps": 0,
+            "normalPrimitives": 0,
+            "primitives": 1,
+            "scaledNodes": 0,
+            "skins": 0,
+            "srgbTextures": [
+              0
+            ],
+            "tangentPrimitives": 0,
+            "textures": 1,
+            "uvSets": [
+              0
+            ]
+          },
+          "issues": [
+            {
+              "advice": "Dokunun gerçekten PNG veya JPEG olduğunu ve eksiksiz aktarıldığını kontrol edin.",
+              "code": "TEXTURE_DECODE",
+              "image": 0,
+              "material": 0,
+              "materialName": "Yüzey",
+              "message": "Model çözülemedi. glTF texture 0: The image format could not be determined",
+              "node": 0,
+              "nodeName": "Pano",
+              "pointer": "/textures/0",
+              "severity": "error",
+              "texture": 0,
+              "usagePointer": "/materials/0/pbrMetallicRoughness/baseColorTexture"
+            }
+          ],
+          "path": "assets/q03/corrupt.gltf",
+          "schema": 1,
+          "status": "error"
+        },
+        "ms": 68.4
+      },
+      "capture": {},
+      "outcome": "diagnosed",
+      "review": "PNG olarak bildirilen baytlar çözülemiyor.",
+      "sourceRecord": {
+        "schema": 1,
+        "inputs": [
+          {
+            "path": "corrupt.gltf",
+            "sha256": "43faa1992d9c26a752aae684fb1854f270c55d418e080dcc3fea5c7098a7f585"
+          }
+        ],
+        "issues": [
+          {
+            "code": "TEXTURE_DECODE",
+            "pointer": "/textures/0"
+          }
+        ],
+        "derivative": null
+      }
+    },
+    {
+      "id": "fern",
+      "name": "Eğrelti otu · fern.glb",
+      "path": "assets/q03/fern.glb",
+      "kind": "wind",
+      "author": "Rob Tuytel ve Rico Cilliers · Poly Haven",
+      "license": "CC0 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "source": "https://polyhaven.com/a/fern_02",
+      "sha256": "407ce3bc7cb8f195c613fd888852bbb8b60702686ae0c5843b606f5fb7d7bdb5",
+      "validation": {
+        "errors": 0,
+        "warnings": 4,
+        "infos": 3,
+        "hints": 16,
+        "messages": [
+          {
+            "code": "BUFFER_VIEW_TARGET_MISSING",
+            "message": "bufferView.target should be set for vertex or index data.",
+            "severity": 3,
+            "pointer": "/meshes/0/primitives/0/attributes/POSITION"
+          },
+          {
+            "code": "BUFFER_VIEW_TARGET_MISSING",
+            "message": "bufferView.target should be set for vertex or index data.",
+            "severity": 3,
+            "pointer": "/meshes/0/primitives/0/attributes/NORMAL"
+          },
+          {
+            "code": "BUFFER_VIEW_TARGET_MISSING",
+            "message": "bufferView.target should be set for vertex or index data.",
+            "severity": 3,
+            "pointer": "/meshes/0/primitives/0/attributes/TEXCOORD_0"
+          },
+          {
+            "code": "BUFFER_VIEW_TARGET_MISSING",
+            "message": "bufferView.target should be set for vertex or index data.",
+            "severity": 3,
+            "pointer": "/meshes/0/primitives/0/indices"
+          },
+          {
+            "code": "MESH_PRIMITIVE_GENERATED_TANGENT_SPACE",
+            "message": "Material requires a tangent space but the mesh primitive does not provide it. Runtime-generated tangent space may be non-portable across implementations.",
+            "severity": 1,
+            "pointer": "/meshes/0/primitives/0/material"
+          },
+          {
+            "code": "BUFFER_VIEW_TARGET_MISSING",
+            "message": "bufferView.target should be set for vertex or index data.",
+            "severity": 3,
+            "pointer": "/meshes/1/primitives/0/attributes/POSITION"
+          },
+          {
+            "code": "BUFFER_VIEW_TARGET_MISSING",
+            "message": "bufferView.target should be set for vertex or index data.",
+            "severity": 3,
+            "pointer": "/meshes/1/primitives/0/attributes/NORMAL"
+          },
+          {
+            "code": "BUFFER_VIEW_TARGET_MISSING",
+            "message": "bufferView.target should be set for vertex or index data.",
+            "severity": 3,
+            "pointer": "/meshes/1/primitives/0/attributes/TEXCOORD_0"
+          },
+          {
+            "code": "BUFFER_VIEW_TARGET_MISSING",
+            "message": "bufferView.target should be set for vertex or index data.",
+            "severity": 3,
+            "pointer": "/meshes/1/primitives/0/indices"
+          },
+          {
+            "code": "MESH_PRIMITIVE_GENERATED_TANGENT_SPACE",
+            "message": "Material requires a tangent space but the mesh primitive does not provide it. Runtime-generated tangent space may be non-portable across implementations.",
+            "severity": 1,
+            "pointer": "/meshes/1/primitives/0/material"
+          },
+          {
+            "code": "BUFFER_VIEW_TARGET_MISSING",
+            "message": "bufferView.target should be set for vertex or index data.",
+            "severity": 3,
+            "pointer": "/meshes/2/primitives/0/attributes/POSITION"
+          },
+          {
+            "code": "BUFFER_VIEW_TARGET_MISSING",
+            "message": "bufferView.target should be set for vertex or index data.",
+            "severity": 3,
+            "pointer": "/meshes/2/primitives/0/attributes/NORMAL"
+          },
+          {
+            "code": "BUFFER_VIEW_TARGET_MISSING",
+            "message": "bufferView.target should be set for vertex or index data.",
+            "severity": 3,
+            "pointer": "/meshes/2/primitives/0/attributes/TEXCOORD_0"
+          },
+          {
+            "code": "BUFFER_VIEW_TARGET_MISSING",
+            "message": "bufferView.target should be set for vertex or index data.",
+            "severity": 3,
+            "pointer": "/meshes/2/primitives/0/indices"
+          },
+          {
+            "code": "MESH_PRIMITIVE_GENERATED_TANGENT_SPACE",
+            "message": "Material requires a tangent space but the mesh primitive does not provide it. Runtime-generated tangent space may be non-portable across implementations.",
+            "severity": 1,
+            "pointer": "/meshes/2/primitives/0/material"
+          },
+          {
+            "code": "BUFFER_VIEW_TARGET_MISSING",
+            "message": "bufferView.target should be set for vertex or index data.",
+            "severity": 3,
+            "pointer": "/meshes/3/primitives/0/attributes/POSITION"
+          },
+          {
+            "code": "BUFFER_VIEW_TARGET_MISSING",
+            "message": "bufferView.target should be set for vertex or index data.",
+            "severity": 3,
+            "pointer": "/meshes/3/primitives/0/attributes/NORMAL"
+          },
+          {
+            "code": "BUFFER_VIEW_TARGET_MISSING",
+            "message": "bufferView.target should be set for vertex or index data.",
+            "severity": 3,
+            "pointer": "/meshes/3/primitives/0/attributes/TEXCOORD_0"
+          },
+          {
+            "code": "BUFFER_VIEW_TARGET_MISSING",
+            "message": "bufferView.target should be set for vertex or index data.",
+            "severity": 3,
+            "pointer": "/meshes/3/primitives/0/indices"
+          },
+          {
+            "code": "MESH_PRIMITIVE_GENERATED_TANGENT_SPACE",
+            "message": "Material requires a tangent space but the mesh primitive does not provide it. Runtime-generated tangent space may be non-portable across implementations.",
+            "severity": 1,
+            "pointer": "/meshes/3/primitives/0/material"
+          },
+          {
+            "code": "UNUSED_OBJECT",
+            "message": "This object may be unused.",
+            "severity": 2,
+            "pointer": "/meshes/1"
+          },
+          {
+            "code": "UNUSED_OBJECT",
+            "message": "This object may be unused.",
+            "severity": 2,
+            "pointer": "/meshes/2"
+          },
+          {
+            "code": "UNUSED_OBJECT",
+            "message": "This object may be unused.",
+            "severity": 2,
+            "pointer": "/samplers/0"
+          }
+        ]
+      },
+      "packet": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        0,
+        1,
+        1,
+        1,
+        0,
+        1,
+        0,
+        0,
+        5,
+        1,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        0,
+        1,
+        1,
+        1,
+        1,
+        1,
+        0,
+        19,
+        97,
+        115,
+        115,
+        101,
+        116,
+        115,
+        47,
+        113,
+        48,
+        51,
+        47,
+        102,
+        101,
+        114,
+        110,
+        46,
+        103,
+        108,
+        98,
+        6,
+        0,
+        0.4099165201187134,
+        0.525148868560791,
+        1.5661935806274414,
+        -0.033268868923187256,
+        0.18333707749843597,
+        0.024970397353172302,
+        0,
+        1,
+        1,
+        1,
+        0,
+        1,
+        45,
+        0
+      ],
+      "metal": {
+        "ms": 100.85879200000001,
+        "report": {
+          "features": {
+            "alphaModes": [
+              "MASK"
+            ],
+            "animations": 0,
+            "compression": [],
+            "extensionsRequired": [],
+            "extensionsUsed": [],
+            "format": "GLB",
+            "images": 3,
+            "linearTextures": [
+              0,
+              2
+            ],
+            "materials": 1,
+            "meshes": 4,
+            "mirroredNodes": 0,
+            "nodes": 2,
+            "normalMaps": 1,
+            "normalPrimitives": 4,
+            "primitives": 4,
+            "scaledNodes": 1,
+            "skins": 0,
+            "srgbTextures": [
+              1
+            ],
+            "tangentPrimitives": 0,
+            "textures": 3,
+            "uvSets": [
+              0
+            ]
+          },
+          "gpu": {
+            "geometryBytes": 201052,
+            "textureBytes": 18175321,
+            "triangles": 3200,
+            "wind": "Frond"
+          },
+          "issues": [
+            {
+              "advice": "Bir bitkiyi yeniden adlandırırken iki sürümün hareketini karşılaştırın. Maskeli bir yüzey tek başına bitki kanıtı değildir.",
+              "code": "WIND_NAME_DEPENDENT",
+              "message": "Çift yüzlü, maskeli yüzeyler var. Rüzgâr ve bitki ayrıntısı dosya adına bağlı olabilir.",
+              "pointer": "",
+              "severity": "warning"
+            }
+          ],
+          "path": "assets/q03/fern.glb",
+          "schema": 1,
+          "status": "warning"
+        }
+      },
+      "web": {
+        "report": {
+          "features": {
+            "alphaModes": [
+              "MASK"
+            ],
+            "animations": 0,
+            "compression": [],
+            "extensionsRequired": [],
+            "extensionsUsed": [],
+            "format": "GLB",
+            "images": 3,
+            "linearTextures": [
+              0,
+              2
+            ],
+            "materials": 1,
+            "meshes": 4,
+            "mirroredNodes": 0,
+            "nodes": 2,
+            "normalMaps": 1,
+            "normalPrimitives": 4,
+            "primitives": 4,
+            "scaledNodes": 1,
+            "skins": 0,
+            "srgbTextures": [
+              1
+            ],
+            "tangentPrimitives": 0,
+            "textures": 3,
+            "uvSets": [
+              0
+            ]
+          },
+          "gpu": {
+            "geometryBytes": 201052,
+            "textureBytes": 18175321,
+            "triangles": 3200,
+            "wind": "Frond"
+          },
+          "issues": [
+            {
+              "advice": "Bir bitkiyi yeniden adlandırırken iki sürümün hareketini karşılaştırın. Maskeli bir yüzey tek başına bitki kanıtı değildir.",
+              "code": "WIND_NAME_DEPENDENT",
+              "message": "Çift yüzlü, maskeli yüzeyler var. Rüzgâr ve bitki ayrıntısı dosya adına bağlı olabilir.",
+              "pointer": "",
+              "severity": "warning"
+            }
+          ],
+          "path": "assets/q03/fern.glb",
+          "schema": 1,
+          "status": "warning"
+        },
+        "ms": 135.9
+      },
+      "comparison": {
+        "mae": 0.5236290825737847,
+        "peak": 209,
+        "pixels": 120698
+      },
+      "capture": {
+        "fern-metal.png": "49cc27a830c35aba4d06ed609e1d8f91ffd06be58db8f2c8f2f7f768009cd95d",
+        "fern-metal-31.png": "d6b3b0ad45736418479603a523a7f7fc5830903ed11a3fd8f60457ee51468204",
+        "fern-web.png": "6ab1ef2e5f5264a5013128f9cb467c65091e413f37e3527f4f0237b65186ece7",
+        "fern-web-31.png": "0c823fe5964d1cc0a51618dcb2c86b203ae98636b7cab5e369f724d9daa11240"
+      },
+      "outcome": "diagnosed",
+      "review": "Özgün ad Frond hareketini açıyor. İlk ve 32. kareyi rüzgâr raporunda karşılaştırabilirsiniz.",
+      "sourceRecord": {
+        "schema": 1,
+        "inputs": [
+          {
+            "path": "fern.glb",
+            "sha256": "407ce3bc7cb8f195c613fd888852bbb8b60702686ae0c5843b606f5fb7d7bdb5"
+          }
+        ],
+        "issues": [
+          {
+            "code": "WIND_NAME_DEPENDENT",
+            "pointer": ""
+          }
+        ],
+        "derivative": null
+      }
+    },
+    {
+      "id": "specimen",
+      "name": "Eğrelti otu · specimen.glb",
+      "path": "assets/q03/specimen.glb",
+      "kind": "wind",
+      "author": "Rob Tuytel ve Rico Cilliers · Poly Haven",
+      "license": "CC0 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "source": "https://polyhaven.com/a/fern_02",
+      "sha256": "407ce3bc7cb8f195c613fd888852bbb8b60702686ae0c5843b606f5fb7d7bdb5",
+      "validation": {
+        "errors": 0,
+        "warnings": 4,
+        "infos": 3,
+        "hints": 16,
+        "messages": [
+          {
+            "code": "BUFFER_VIEW_TARGET_MISSING",
+            "message": "bufferView.target should be set for vertex or index data.",
+            "severity": 3,
+            "pointer": "/meshes/0/primitives/0/attributes/POSITION"
+          },
+          {
+            "code": "BUFFER_VIEW_TARGET_MISSING",
+            "message": "bufferView.target should be set for vertex or index data.",
+            "severity": 3,
+            "pointer": "/meshes/0/primitives/0/attributes/NORMAL"
+          },
+          {
+            "code": "BUFFER_VIEW_TARGET_MISSING",
+            "message": "bufferView.target should be set for vertex or index data.",
+            "severity": 3,
+            "pointer": "/meshes/0/primitives/0/attributes/TEXCOORD_0"
+          },
+          {
+            "code": "BUFFER_VIEW_TARGET_MISSING",
+            "message": "bufferView.target should be set for vertex or index data.",
+            "severity": 3,
+            "pointer": "/meshes/0/primitives/0/indices"
+          },
+          {
+            "code": "MESH_PRIMITIVE_GENERATED_TANGENT_SPACE",
+            "message": "Material requires a tangent space but the mesh primitive does not provide it. Runtime-generated tangent space may be non-portable across implementations.",
+            "severity": 1,
+            "pointer": "/meshes/0/primitives/0/material"
+          },
+          {
+            "code": "BUFFER_VIEW_TARGET_MISSING",
+            "message": "bufferView.target should be set for vertex or index data.",
+            "severity": 3,
+            "pointer": "/meshes/1/primitives/0/attributes/POSITION"
+          },
+          {
+            "code": "BUFFER_VIEW_TARGET_MISSING",
+            "message": "bufferView.target should be set for vertex or index data.",
+            "severity": 3,
+            "pointer": "/meshes/1/primitives/0/attributes/NORMAL"
+          },
+          {
+            "code": "BUFFER_VIEW_TARGET_MISSING",
+            "message": "bufferView.target should be set for vertex or index data.",
+            "severity": 3,
+            "pointer": "/meshes/1/primitives/0/attributes/TEXCOORD_0"
+          },
+          {
+            "code": "BUFFER_VIEW_TARGET_MISSING",
+            "message": "bufferView.target should be set for vertex or index data.",
+            "severity": 3,
+            "pointer": "/meshes/1/primitives/0/indices"
+          },
+          {
+            "code": "MESH_PRIMITIVE_GENERATED_TANGENT_SPACE",
+            "message": "Material requires a tangent space but the mesh primitive does not provide it. Runtime-generated tangent space may be non-portable across implementations.",
+            "severity": 1,
+            "pointer": "/meshes/1/primitives/0/material"
+          },
+          {
+            "code": "BUFFER_VIEW_TARGET_MISSING",
+            "message": "bufferView.target should be set for vertex or index data.",
+            "severity": 3,
+            "pointer": "/meshes/2/primitives/0/attributes/POSITION"
+          },
+          {
+            "code": "BUFFER_VIEW_TARGET_MISSING",
+            "message": "bufferView.target should be set for vertex or index data.",
+            "severity": 3,
+            "pointer": "/meshes/2/primitives/0/attributes/NORMAL"
+          },
+          {
+            "code": "BUFFER_VIEW_TARGET_MISSING",
+            "message": "bufferView.target should be set for vertex or index data.",
+            "severity": 3,
+            "pointer": "/meshes/2/primitives/0/attributes/TEXCOORD_0"
+          },
+          {
+            "code": "BUFFER_VIEW_TARGET_MISSING",
+            "message": "bufferView.target should be set for vertex or index data.",
+            "severity": 3,
+            "pointer": "/meshes/2/primitives/0/indices"
+          },
+          {
+            "code": "MESH_PRIMITIVE_GENERATED_TANGENT_SPACE",
+            "message": "Material requires a tangent space but the mesh primitive does not provide it. Runtime-generated tangent space may be non-portable across implementations.",
+            "severity": 1,
+            "pointer": "/meshes/2/primitives/0/material"
+          },
+          {
+            "code": "BUFFER_VIEW_TARGET_MISSING",
+            "message": "bufferView.target should be set for vertex or index data.",
+            "severity": 3,
+            "pointer": "/meshes/3/primitives/0/attributes/POSITION"
+          },
+          {
+            "code": "BUFFER_VIEW_TARGET_MISSING",
+            "message": "bufferView.target should be set for vertex or index data.",
+            "severity": 3,
+            "pointer": "/meshes/3/primitives/0/attributes/NORMAL"
+          },
+          {
+            "code": "BUFFER_VIEW_TARGET_MISSING",
+            "message": "bufferView.target should be set for vertex or index data.",
+            "severity": 3,
+            "pointer": "/meshes/3/primitives/0/attributes/TEXCOORD_0"
+          },
+          {
+            "code": "BUFFER_VIEW_TARGET_MISSING",
+            "message": "bufferView.target should be set for vertex or index data.",
+            "severity": 3,
+            "pointer": "/meshes/3/primitives/0/indices"
+          },
+          {
+            "code": "MESH_PRIMITIVE_GENERATED_TANGENT_SPACE",
+            "message": "Material requires a tangent space but the mesh primitive does not provide it. Runtime-generated tangent space may be non-portable across implementations.",
+            "severity": 1,
+            "pointer": "/meshes/3/primitives/0/material"
+          },
+          {
+            "code": "UNUSED_OBJECT",
+            "message": "This object may be unused.",
+            "severity": 2,
+            "pointer": "/meshes/1"
+          },
+          {
+            "code": "UNUSED_OBJECT",
+            "message": "This object may be unused.",
+            "severity": 2,
+            "pointer": "/meshes/2"
+          },
+          {
+            "code": "UNUSED_OBJECT",
+            "message": "This object may be unused.",
+            "severity": 2,
+            "pointer": "/samplers/0"
+          }
+        ]
+      },
+      "packet": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        0,
+        1,
+        1,
+        1,
+        0,
+        1,
+        0,
+        0,
+        5,
+        1,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        0,
+        1,
+        1,
+        1,
+        1,
+        1,
+        0,
+        23,
+        97,
+        115,
+        115,
+        101,
+        116,
+        115,
+        47,
+        113,
+        48,
+        51,
+        47,
+        115,
+        112,
+        101,
+        99,
+        105,
+        109,
+        101,
+        110,
+        46,
+        103,
+        108,
+        98,
+        6,
+        0,
+        0.4099165201187134,
+        0.525148868560791,
+        1.5661935806274414,
+        -0.033268868923187256,
+        0.18333707749843597,
+        0.024970397353172302,
+        0,
+        1,
+        1,
+        1,
+        0,
+        1,
+        45,
+        0
+      ],
+      "metal": {
+        "ms": 48.575,
+        "report": {
+          "features": {
+            "alphaModes": [
+              "MASK"
+            ],
+            "animations": 0,
+            "compression": [],
+            "extensionsRequired": [],
+            "extensionsUsed": [],
+            "format": "GLB",
+            "images": 3,
+            "linearTextures": [
+              0,
+              2
+            ],
+            "materials": 1,
+            "meshes": 4,
+            "mirroredNodes": 0,
+            "nodes": 2,
+            "normalMaps": 1,
+            "normalPrimitives": 4,
+            "primitives": 4,
+            "scaledNodes": 1,
+            "skins": 0,
+            "srgbTextures": [
+              1
+            ],
+            "tangentPrimitives": 0,
+            "textures": 3,
+            "uvSets": [
+              0
+            ]
+          },
+          "gpu": {
+            "geometryBytes": 134900,
+            "textureBytes": 18175321,
+            "triangles": 3200,
+            "wind": "off"
+          },
+          "issues": [
+            {
+              "advice": "Bir bitkiyi yeniden adlandırırken iki sürümün hareketini karşılaştırın. Maskeli bir yüzey tek başına bitki kanıtı değildir.",
+              "code": "WIND_NAME_DEPENDENT",
+              "message": "Çift yüzlü, maskeli yüzeyler var. Rüzgâr ve bitki ayrıntısı dosya adına bağlı olabilir.",
+              "pointer": "",
+              "severity": "warning"
+            }
+          ],
+          "path": "assets/q03/specimen.glb",
+          "schema": 1,
+          "status": "warning"
+        }
+      },
+      "web": {
+        "report": {
+          "features": {
+            "alphaModes": [
+              "MASK"
+            ],
+            "animations": 0,
+            "compression": [],
+            "extensionsRequired": [],
+            "extensionsUsed": [],
+            "format": "GLB",
+            "images": 3,
+            "linearTextures": [
+              0,
+              2
+            ],
+            "materials": 1,
+            "meshes": 4,
+            "mirroredNodes": 0,
+            "nodes": 2,
+            "normalMaps": 1,
+            "normalPrimitives": 4,
+            "primitives": 4,
+            "scaledNodes": 1,
+            "skins": 0,
+            "srgbTextures": [
+              1
+            ],
+            "tangentPrimitives": 0,
+            "textures": 3,
+            "uvSets": [
+              0
+            ]
+          },
+          "gpu": {
+            "geometryBytes": 134900,
+            "textureBytes": 18175321,
+            "triangles": 3200,
+            "wind": "off"
+          },
+          "issues": [
+            {
+              "advice": "Bir bitkiyi yeniden adlandırırken iki sürümün hareketini karşılaştırın. Maskeli bir yüzey tek başına bitki kanıtı değildir.",
+              "code": "WIND_NAME_DEPENDENT",
+              "message": "Çift yüzlü, maskeli yüzeyler var. Rüzgâr ve bitki ayrıntısı dosya adına bağlı olabilir.",
+              "pointer": "",
+              "severity": "warning"
+            }
+          ],
+          "path": "assets/q03/specimen.glb",
+          "schema": 1,
+          "status": "warning"
+        },
+        "ms": 82.2
+      },
+      "comparison": {
+        "mae": 0.013251410590277778,
+        "peak": 4,
+        "pixels": 15216
+      },
+      "capture": {
+        "specimen-metal.png": "02d0f7c670e8e4f21310a97e1acd7c0574e8f57df2356cbb1e84c0abe5ff9f7a",
+        "specimen-metal-31.png": "cb200375220044638e2b037722b840afec4e8c12fb1f4984a550bc7796b3ffe5",
+        "specimen-web.png": "a5337405e56a8cf751a1ca8d0492e94f151b266f7a487ef60e998f0bf52bca8a",
+        "specimen-web-31.png": "0762fc6d41e35e4fba36b7562980c7a591edb3389f7e42d7f67505e6ab4e4822"
+      },
+      "outcome": "diagnosed",
+      "review": "Aynı içerik farklı bir adla sabit kaldı. Luma hareketi otomatik açmadı.",
+      "sourceRecord": {
+        "schema": 1,
+        "inputs": [
+          {
+            "path": "specimen.glb",
+            "sha256": "407ce3bc7cb8f195c613fd888852bbb8b60702686ae0c5843b606f5fb7d7bdb5"
+          }
+        ],
+        "issues": [
+          {
+            "code": "WIND_NAME_DEPENDENT",
+            "pointer": ""
+          }
+        ],
+        "derivative": null
+      }
+    }
+  ],
+  "wind": {
+    "metal": [
+      {
+        "mae": 4.023245069715712,
+        "peak": 209,
+        "pixels": 392300
+      },
+      {
+        "mae": 5.35176255967882,
+        "peak": 207,
+        "pixels": 392745
+      }
+    ],
+    "web": [
+      {
+        "mae": 4.235945807562934,
+        "peak": 209,
+        "pixels": 392339
+      },
+      {
+        "mae": 5.220235188802083,
+        "peak": 207,
+        "pixels": 392720
+      }
+    ]
+  }
+}

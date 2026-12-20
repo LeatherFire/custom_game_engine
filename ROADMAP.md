@@ -4,9 +4,9 @@
 
 Küp, küre, zemin ve güneş ilk karede sinematik görünsün. Kaliteli bir glTF modeli ek ayar istemesin. Aynı sade TypeScript kodunu önce Mac’te, sonra tarayıcıda çalıştır. Kendi simülasyonunu yazmak isteyenlere Rust seçeneği sun. İnsanlar ve ajanlar değişiklikleri kolayca yapıp doğrulayabilsin.
 
-**2/4 başarı ölçütü doğrulandı. 82/117 iş tamamlandı.** 2026-12-20
+**2/4 başarı ölçütü doğrulandı. 83/119 iş tamamlandı.** 2026-12-20
 
-MVP **30/34** · Destekleyici işler **20/20** · MVP sonrası **21/27** · V2 araştırma ve geliştirme **11/36**
+MVP **30/34** · Destekleyici işler **20/20** · MVP sonrası **21/27** · V2 araştırma ve geliştirme **12/38**
 
 Sayılar kayıtlı sonuçları gösterir. İş yükleri farklıdır. Kapsam büyüdükçe toplam değişir. Bir test koşusu ayrı bir iş sayılmaz.
 
@@ -14,9 +14,9 @@ Sayılar kayıtlı sonuçları gösterir. İş yükleri farklıdır. Kapsam büy
 
 ## Sıradaki iş
 
-Onay bekliyor · Q03 · Dış modelleri açma ve anlaşılır hata tanıları. Öneri B, 12 özgün dosyayı sınarken yükleme ve malzeme sorunlarını dosya ve düğümle birlikte göster. Sketchfab dahil farklı kaynaklardan dağıtım koşulları denetlenmiş 12 yeni glTF/GLB dosyasını iki hedefte tek çağrıyla aç. Üretici, kaynak, lisans, dosya özeti ve değişiklikleri sakla. Şeffaflık, UV, normal, ölçek ve sıkıştırmayı sınıflandır. Bir bitkiyi içerik aynı kalacak şekilde yeniden adlandırıp rüzgâr davranışını karşılaştır. Dosya başına doğru görünüm, açık hata veya sessiz bozulma ile elle gereken adımları kaydet.
+Onay bekliyor · AI02 · Sürümlü tanılar ve sahne envanteri. Öneri B, Q03 tanılarını son deneme ve çalışan sahne sürümü ile ilişkilendiren yerel JSON. Tiplerden üretilen yetenek listesi, dosya ve satır bilgili hata, canlı nesne, varlık ve kare kimliği birlikte okunabilsin. Yükleme, betik ve sıcak yenileme hatalarını iki platformda sına. MCP ayrı karar.
 
-[Q03 · Dış modelleri açma ve anlaşılır hata tanıları](roadmap/MODEL-CHECK.md)
+[AI02 · Sürümlü tanılar ve sahne envanteri](roadmap/DIAGNOSTICS.md)
 
 **Sonraya bırakılan doğrulamalar**
 
@@ -29,6 +29,7 @@ Onay bekliyor · Q03 · Dış modelleri açma ve anlaşılır hata tanıları. �
 - [W09 · Okyanus C · Yerel dalga etkileşimi](roadmap/OCEAN.md)
 - [N03 · Animasyon C · Durum makinesi](roadmap/ANIMATION.md)
 - [U06 · Giriş A2 · Adlandırılmış eylemler](roadmap/PARITY.md)
+- [Q07 · Model dönüştürme C · Özgün dosyayı koruyan ayrı sürüm](roadmap/MODEL-CHECK.md)
 - [U07 · Seçim B · GPU ile parça kimliği](roadmap/PARITY.md)
 - [U08 · Karakter B · Dinamik gövde](roadmap/PHYSICS.md)
 
@@ -41,7 +42,7 @@ Onay bekliyor · Q03 · Dış modelleri açma ve anlaşılır hata tanıları. �
 
 ## Yeni sohbette devam
 
-> Luma projesinde devam edelim. AGENTS.md ve ROADMAP.md dosyalarını oku, git durumunu ve npm run roadmap:next çıktısını kontrol et. Eski bir devam metniyle güncel kayıt çelişirse güncel sırayı izle. Onay bekliyor · Q03 · Dış modelleri açma ve anlaşılır hata tanıları. Öneri B, 12 özgün dosyayı sınarken yükleme ve malzeme sorunlarını dosya ve düğümle birlikte göster. Sketchfab dahil farklı kaynaklardan dağıtım koşulları denetlenmiş 12 yeni glTF/GLB dosyasını iki hedefte tek çağrıyla aç. Üretici, kaynak, lisans, dosya özeti ve değişiklikleri sakla. Şeffaflık, UV, normal, ölçek ve sıkıştırmayı sınıflandır. Bir bitkiyi içerik aynı kalacak şekilde yeniden adlandırıp rüzgâr davranışını karşılaştır. Dosya başına doğru görünüm, açık hata veya sessiz bozulma ile elle gereken adımları kaydet. Kullanıcı D03 (Eşleşen UE5 referans karesi) ve D06 (M1 MacBook temel ölçümü) işlerini erteledi. Yeni kanıt veya yönlendirme gelene kadar bu işleri açık tut ve sıradaki işe devam et. İleride tekrar görüşülecek seçenekler W08 (Deniz C · Kıvrılıp devrilen dalgalar), W09 (Okyanus C · Yerel dalga etkileşimi), N03 (Animasyon C · Durum makinesi), U06 (Giriş A2 · Adlandırılmış eylemler), U07 (Seçim B · GPU ile parça kimliği), U08 (Karakter B · Dinamik gövde). Bunları yeni onayla ele al. V2 için roadmap/V2.md ve roadmap/unreal/README.md dosyalarını oku. Öneriler uygulama onayı değildir. Kaliteyi koru. Kapsam, mimari, ana kütüphane, TS API, GI veya gölge tekniği değişirse önce seçenek sun ve onayımı bekle. Test sonuçlarını ve sıradaki adımı yol haritasına işle.
+> Luma projesinde devam edelim. AGENTS.md ve ROADMAP.md dosyalarını oku, git durumunu ve npm run roadmap:next çıktısını kontrol et. Eski bir devam metniyle güncel kayıt çelişirse güncel sırayı izle. Onay bekliyor · AI02 · Sürümlü tanılar ve sahne envanteri. Öneri B, Q03 tanılarını son deneme ve çalışan sahne sürümü ile ilişkilendiren yerel JSON. Tiplerden üretilen yetenek listesi, dosya ve satır bilgili hata, canlı nesne, varlık ve kare kimliği birlikte okunabilsin. Yükleme, betik ve sıcak yenileme hatalarını iki platformda sına. MCP ayrı karar. Kullanıcı D03 (Eşleşen UE5 referans karesi) ve D06 (M1 MacBook temel ölçümü) işlerini erteledi. Yeni kanıt veya yönlendirme gelene kadar bu işleri açık tut ve sıradaki işe devam et. İleride tekrar görüşülecek seçenekler W08 (Deniz C · Kıvrılıp devrilen dalgalar), W09 (Okyanus C · Yerel dalga etkileşimi), N03 (Animasyon C · Durum makinesi), U06 (Giriş A2 · Adlandırılmış eylemler), Q07 (Model dönüştürme C · Özgün dosyayı koruyan ayrı sürüm), U07 (Seçim B · GPU ile parça kimliği), U08 (Karakter B · Dinamik gövde). Bunları yeni onayla ele al. V2 için roadmap/V2.md ve roadmap/unreal/README.md dosyalarını oku. Öneriler uygulama onayı değildir. Kaliteyi koru. Kapsam, mimari, ana kütüphane, TS API, GI veya gölge tekniği değişirse önce seçenek sun ve onayımı bekle. Test sonuçlarını ve sıradaki adımı yol haritasına işle.
 
 Aynı proje klasörünü aç. Bu dosya [plan.mjs](roadmap/plan.mjs) üzerinden üretilir. Düzenlemelerden sonra `npm run roadmap` ve `npm run check` çalıştır.
 
@@ -68,8 +69,8 @@ flowchart LR
   PHYS --> ANIM["Animasyon · 2/3"]
   ANIM --> SOUND["Ses · 2/2"]
   SOUND --> PARITY["Uzun vadeli Three.js kapsamı · 2/3"]
-  Luma --> v2["V2 araştırma ve geliştirme · 11/36"]
-  v2 --> VQUALITY["İlk kare ve hareket kalitesi · 1/7"]
+  Luma --> v2["V2 araştırma ve geliştirme · 12/38"]
+  v2 --> VQUALITY["İlk kare ve hareket kalitesi · 2/9"]
   v2 --> VBUDGET["Sabit kalitede kare bütçesi · 7/13"]
   v2 --> VAGENT["İnsanlar ve yapay zekâ ajanları · 0/5"]
   v2 --> VPRODUCT["Oyun ve proje üretimi · 3/11"]
@@ -214,12 +215,14 @@ MVP sonrası oklar görüşme sırasını gösterir. Teknik bağımlılıklar il
 
 ## V2 araştırma ve geliştirme
 
-### İlk kare ve hareket kalitesi · 1/7
+### İlk kare ve hareket kalitesi · 2/9
 
 - [x] **UE01 Unreal karşılaştırması ve Luma eksikleri** · UE 5.9 için dört alanda kullanıcı işleri, Epic kaynakları, Luma kanıtları ve açık kabul deneyleri arama ve süzme ile incelenebiliyor. UE6 hedefleri, belge dizini ve ilk 30 iş ayrı tutuldu. İnceleme tek bir teslimattır. Ön koşullar U01, H11. [README.md](roadmap/unreal/README.md) · [catalog.md](roadmap/unreal/catalog.md) · [index.html](roadmap/index.html) · [graphics.mjs](roadmap/unreal/graphics.mjs) · [world.mjs](roadmap/unreal/world.mjs) · [game.mjs](roadmap/unreal/game.mjs) · [production.mjs](roadmap/unreal/production.mjs) · [epic.txt](roadmap/unreal/epic.txt) · [view.js](roadmap/unreal/view.js) · [unreal.mjs](scripts/unreal.mjs) · [unreal-index.mjs](scripts/unreal-index.mjs)
 - [ ] **Q01 İlk görünen kareden oturmuş görüntüye** · Öneri · Küp, fener, otomobil, göl ve iç mekânda ilk görünen kareyi ve 2, 8, 32, 120. kareleri Mac ve web’de al. Aynı sabit pozda pozlama, yansıma ve kenar hatalarını ayır. Boş ve eksik kareleri say. Ön koşullar P03, U01.
 - [ ] **Q02 Hareket ve ses kabulü** · Öneri · Yavaş dönüş, hızlı kaydırma, ani kesme ve duruş içeren kayıtta iz, titreme ve ayrıntı kaybını birlikte ölç. Kanat olaylarıyla ses farkını kaydet. Dosya ve canlı çıktı sonuçlarını ayır. Ön koşullar Q01, S02.
-- [ ] **Q03 Dış modelleri açma ve anlaşılır hata tanıları** · Onay bekliyor · Öneri B, 12 özgün dosyayı sınarken yükleme ve malzeme sorunlarını dosya ve düğümle birlikte göster. Sketchfab dahil farklı kaynaklardan dağıtım koşulları denetlenmiş 12 yeni glTF/GLB dosyasını iki hedefte tek çağrıyla aç. Üretici, kaynak, lisans, dosya özeti ve değişiklikleri sakla. Şeffaflık, UV, normal, ölçek ve sıkıştırmayı sınıflandır. Bir bitkiyi içerik aynı kalacak şekilde yeniden adlandırıp rüzgâr davranışını karşılaştır. Dosya başına doğru görünüm, açık hata veya sessiz bozulma ile elle gereken adımları kaydet. Ön koşullar M03, M04. [MODEL-CHECK.md](roadmap/MODEL-CHECK.md) · [TECH-WATCH.md](roadmap/TECH-WATCH.md)
+- [x] **Q03 Dış modelleri açma ve anlaşılır hata tanıları** · B uygulandı. Sketchfab kökenli içerikler dahil 12 özgün model ve 24 dosya doğrulandı. Metal ve WebGPU’da 10 model çizildi. İlk görüntüde 6 sorunsuz gözlem, 4 tanılı eksik ve 2 uyarısız görsel risk var. Dört olumsuz kontrol ve aynı bitkinin iki adı ayrıca sınandı. Otomatik dönüştürme kapalı. Ön koşullar M03, M04. [MODEL-CHECK.md](roadmap/MODEL-CHECK.md) · [README.md](output/models/README.md) · [index.html](output/models/index.html) · [results.json](output/models/results.json) · [sources.md](output/models/sources.md) · [wind.md](output/models/wind.md) · [model_check.rs](src/model_check.rs) · [document.rs](src/assets/document.rs) · [model_check.rs](examples/model_check.rs) · [corpus.mjs](scripts/models/corpus.mjs) · [run.mjs](scripts/models/run.mjs) · [report.mjs](scripts/models/report.mjs)
+- [ ] **Q07 Model dönüştürme C · Özgün dosyayı koruyan ayrı sürüm** · Öneri · Q03’ün kaynak özetlerini, lisansı ve tanılarını doğrula. Desteklenmeyen içerik için yalnız izinli bir kopya üret. Kalite, boyut, süre ve geri dönüşü iki hedefte ölç. Yeni kütüphane ve dönüşüm yöntemi için onay al. Ön koşullar Q03. [MODEL-CHECK.md](roadmap/MODEL-CHECK.md)
+- [ ] **M06 Renkli ışığın ince malzemeden geçişi** · Öneri · Q03’te mandalina ve saksı bitkisinde görülen KHR_materials_diffuse_transmission eksiğini ele al. Önden ve arkadan aydınlatmada enerji, renk, gölge, mevcut yapraklar ve camı iki hedefte karşılaştır. Tekniği uygulamadan önce seç. Ön koşullar Q03, M04.
 - [ ] **Q04 İç mekân ışığı ve yansıma sınırları** · Öneri · İnce bölme, odadan dışarı geçiş ve iki hareketli parlak nesnede ışık sızıntısı, yansıma konum hatası ve toparlanma süresini ölç. GI ve gölge tekniği değişecekse seçenekleri sun. Ön koşullar L03, L06, Q02.
 - [ ] **Q06 İlk görünür karede kayıp nesne ve eski yüzey denetimi** · Öneri · Ani dönüş, duvar açılması, aynı karede iki değişiklik ve vadi sayfası geldiğinde ana kamera, güneş ve altı yansıma yüzünü elemeyi kapatan güncel referansla karşılaştır. Kapı eşiğini iki yönde çok yakın kamera konumlarıyla, değişen ıslak kıyıyı sabit kamerayla da sına. H12 otomobil turundaki duvar geçişinde gerçek örtülmeyi kayıp nesne hatasından ayır. Geciken ilk kareyi ve gereksiz çizimi ayrı say. Ön koşullar UE01, H11.
 - [ ] **Q05 Eş koşullarda görsel tercih** · Öneri · D03 gelince ayarsız deneyle aynı içerik ve ışık deneyini ayır. Sabit kare ile hareketi kör ve rastgele sırada değerlendir. Görsel ödünleri, katılımcı sayısını, beraberlikleri ve kare sürelerini yayımla. Ön koşullar D03, Q02, Q03.
@@ -243,7 +246,7 @@ MVP sonrası oklar görüşme sırasını gösterir. Teknik bağımlılıklar il
 ### İnsanlar ve yapay zekâ ajanları · 0/5
 
 - [ ] **AI01 Yardımsız görev karşılaştırması** · Öneri · Yeni görevlerde Luma ve Three.js için ilk çalışan kare, süre, düzeltme ve yan etkiyi ölç. İnsanları ve ajanları ayrı raporla. Desteksiz görevi başardık sayma. Aynı görevleri uygun UE5 aracı olduğunda tekrarla. Ön koşullar U01, U02.
-- [ ] **AI02 Sürümlü tanılar ve sahne envanteri** · Öneri · Tiplerden üretilen yetenek listesi, dosya ve satır bilgili hata, canlı nesne, varlık ve kare kimliği aynı revizyonu göstermeli. Yükleme, betik ve sıcak yenileme hatalarını iki platformda sına. Ön koşullar T02, S02.
+- [ ] **AI02 Sürümlü tanılar ve sahne envanteri** · Onay bekliyor · Öneri B, Q03 tanılarını son deneme ve çalışan sahne sürümü ile ilişkilendiren yerel JSON. Tiplerden üretilen yetenek listesi, dosya ve satır bilgili hata, canlı nesne, varlık ve kare kimliği birlikte okunabilsin. Yükleme, betik ve sıcak yenileme hatalarını iki platformda sına. MCP ayrı karar. Ön koşullar T02, S02, Q03. [DIAGNOSTICS.md](roadmap/DIAGNOSTICS.md) · [README.md](output/models/README.md)
 - [ ] **AI03 Salt okunur yerel MCP** · Öneri · Mimari ve ana kütüphane onayından sonra geliştirme ortamında sahneyi, eksik varlıkları, son hatayı, görüntüyü ve kare süresini aynı revizyondan sun. Eski veriyi işaretle. Oyuncu paketine sunucu ekleme. Ön koşullar AI02, P02.
 - [ ] **AI04 Geri alınabilen ajan düzenlemesi** · Öneri · Editörle ortak kimlikler kullan. Önizleme, onaylı değişiklik ve geri alma sırasında kullanıcı düzenini koru. Eski revizyonu reddet, yinelenen isteği bir kez uygula. Başarısız denemede sahne ve dosya aynı kalmalı. Ön koşullar AI03, UI03.
 - [ ] **AI05 Ajanın sonucu kendisinin doğrulaması** · Öneri · Yeni oturumda hata bulma, değişiklik, görüntü ve süre kıyası, gerekirse geri alma döngüsünü MCP açık ve kapalı sına. Kullanıcı müdahalesi, maliyet ve yanlış başarı bildirimlerini say. Ön koşullar AI01, AI04, Q02, H01.

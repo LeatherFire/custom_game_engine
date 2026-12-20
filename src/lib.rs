@@ -1,5 +1,8 @@
 //! Luma — one raster renderer for Metal and WebGPU.
 mod assets;
+mod model_check;
+#[cfg(not(target_arch = "wasm32"))]
+pub use assets::check_model;
 mod audio;
 #[cfg(feature = "audio-check")]
 pub use audio::sound_trace;
@@ -63,6 +66,12 @@ pub struct Engine {
     probe_gi: bool,
 }
 impl Engine {
+    /// Yükleyici ilk girişimi tamamlayınca sürümlü raporu döndürür.
+    /// İşlem devam ediyorsa veya dosya hiç istenmediyse None.
+    pub fn model_report(&self, path: &str) -> Option<String> {
+        self.assets.reports.get(path).map(ToString::to_string)
+    }
+
     pub async fn new(
         instance: &Instance,
         surface: Option<&Surface<'_>>,
