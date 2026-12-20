@@ -55,16 +55,17 @@ npm run editor:app
 open "output/Luma Editor.app"
 ```
 
-![Luma Editor’da sahne ağacı, 3B görünüm ve içerik](output/workspace/tr.png)
+![Luma Editor’da sahne ağacı, 3B görünüm ve içerik](output/editing/move.png)
 
 - **Dil ve düzen** · Üstten **TR** veya **EN** seçin. Sekme başlığını sol, sağ ya da alt kenara sürükleyin. Mavi hedefte bırakın. Panel sınırını sürükleyerek boyutlandırın. Son düzen ve dil bir sonraki açılışta geri gelir. **Pencere → Düzeni sıfırla** dili korur.
 - **Sahne ve içerik** · Üstte sahne adına tıklayın. 22 TS sahnesi ve Fener arasında seçim yapın. **⌘F** etkin içerik klasöründe arar. Modeller ve sesler için dosya yolunu ve boyutunu inceleyin.
 - **İnceleme** · Sahne ağacından nesne, kamera, güneş veya ses seçin. **Ayrıntılar** canlı değerleri gösterir. **Dünya** görüntü ayarlarını, **Çıktı günlüğü** olayları ve hataları, **Performans** ise kare sürelerini gösterir.
-- **Önizleme** · Üst çubuktan duraklatın, sürdürün veya yeniden başlatın. Görünümde sürükleyerek kamerayı döndürün, tekerlekle yaklaşın. **K** ilk kadraja döner. **U** panelleri kapatıp açar.
+- **Düzenleme** · 3B görünümden bir kutu, küre veya statik model seçin. Eksenlerle taşıyın, döndürün ve ölçekleyin ya da **Ayrıntılar** panelinden değer girin. macOS menü çubuğunda **Düzen → Zemine Oturt** ile yüksekliği ayarlayın. **⌘Z** geri alır, **⇧⌘Z** yineler, **⌘S** kaydeder.
+- **Önizleme** · Editör düzenleme modunda açılır. **⌘↩** ile oynatın veya kaydedilmiş başlangıç düzenine dönün. Üst çubuktan duraklatın, sürdürün veya yeniden başlatın. Görünümde sürükleyerek kamerayı döndürün, tekerlekle yaklaşın. **K** ilk kadraja döner. **U** panelleri kapatıp açar.
 
-[UI04 sonuçları ve ekran görüntüleri](output/workspace/README.md) · [Kullanım ve UI03 seçenekleri](roadmap/UI.md) · [İngilizce görünüm](output/workspace/en.png)
+[UI03 deneyleri](output/editing/README.md) · [Düzenleme ve kayıt](roadmap/UI.md#ui03--native-sahne-editörü) · [İngilizce görünüm](output/editing/rotate.png) · [UI04 panel yerleşimi](output/workspace/README.md)
 
-Nesne dönüşümlerini değiştirme, geri alma ve sahneyi kaydetme UI03’te ele alınacak. Bağımsız proje açma ve oluşturma için [J01 komutları](roadmap/PROJECTS.md) kullanılabilir. Native proje yöneticisi J06 için yeni karar gerekir. Paket yerel imzalıdır. Apple noter onayı yoktur.
+Editör, hazır sahnelerin dönüşümlerini geliştirmede `.luma/edits/`, uygulamada `~/Library/Application Support/Luma/Editor/Samples/` altında saklar. Kayıtlar yalnız editör ve önizlemede kullanılır. Oyun kodu ve dağıtım paketi değişmez. Bağımsız proje açma ve oluşturma için [J01 komutları](roadmap/PROJECTS.md) kullanılabilir. Native proje yöneticisi J06 için yeni karar gerekir. Paket yerel imzalıdır. Apple noter onayı yoktur.
 
 ## Mac uygulamasını oluşturma
 

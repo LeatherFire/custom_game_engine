@@ -1,14 +1,19 @@
 //! Optional native editor. The host owns input and scene state. Only the last
 //! color attachment is shared with the panel, never the renderer's histories.
 mod content;
+mod controller;
 mod dock;
+mod edit;
+mod gizmo;
 mod icons;
 mod inspect;
+mod mac_menu;
 mod panel;
 #[cfg(test)]
 mod tests;
 mod theme;
 mod timing;
+mod tools;
 
 pub use self::dock::Layout;
 use egui_wgpu_backend::{RenderPass, ScreenDescriptor};
@@ -36,12 +41,16 @@ pub struct Editor {
     pressed_in_panel: bool,
     command: bool,
     saved: Layout,
+    menu: mac_menu::Menu,
+    directory: std::path::PathBuf,
+    pub quit: bool,
 }
 
 impl Editor {
     pub fn new(window: &Window, engine: &Engine, scene: u8, layout: Layout) -> Result<Self> {
         let mut gui = Gui::new(engine)?;
         gui.panel.layout = layout.clone();
+        gui.panel.tools.editing = true;
         let events = egui_winit::State::new(
             gui.ctx.clone(),
             egui::ViewportId::ROOT,
@@ -52,6 +61,9 @@ impl Editor {
         );
         Ok(Self {
             visible: true,
+            menu: mac_menu::Menu::new(),
+            directory: edit::directory(),
+            quit: false,
             command: false,
             saved: layout,
             scene,
@@ -95,10 +107,15 @@ impl Editor {
             self.scene = slot;
         }
         self.gui.panel.dismiss();
+        self.gui.panel.tools.doc = Default::default();
+        self.gui.panel.tools.gizmo.cancel();
+        self.gui.drawn = None;
     }
 
     pub fn toggle(&mut self, window: &Window) {
         self.visible = !self.visible;
+        self.gui.panel.tools.gizmo.cancel();
+        self.gui.panel.tools.cancel = self.gui.panel.tools.doc.pending();
         self.gui.panel.dismiss();
         self.gui.panel.rates = Default::default();
         self.gui.drawn = None;
@@ -133,6 +150,8 @@ impl Editor {
             WindowEvent::ModifiersChanged(m) => self.command = m.state().super_key(),
             WindowEvent::Focused(false) => {
                 self.command = false;
+                self.gui.panel.tools.cancel = self.gui.panel.tools.doc.pending();
+                self.gui.panel.tools.gizmo.cancel();
                 self.gui.panel.dismiss();
                 self.pressed_in_panel = false;
                 self.pointer = None;
@@ -159,6 +178,10 @@ impl Editor {
         let [x, y, w, h] = self.viewport(window);
         let over = self.gui.panel.modal()
             || self.pointer.is_some_and(|p| {
+                let pos = p.to_logical::<f32>(window.scale_factor());
+                if self.gui.panel.tools.gizmo.hit(egui::pos2(pos.x, pos.y)) {
+                    return true;
+                }
                 let size = window.inner_size();
                 let scale = window.scale_factor();
                 // The splitter has a three-point hit target inside the view.
@@ -194,6 +217,13 @@ impl Editor {
             WindowEvent::CursorMoved { .. } => self.pressed_in_panel || (over && !pressed_in_game),
             WindowEvent::KeyboardInput { event, .. } if event.state.is_pressed() => {
                 let key = event.physical_key;
+                if self.gui.panel.tools.confirm.is_some() {
+                    if key == PhysicalKey::Code(KeyCode::Escape) {
+                        self.gui.panel.tools.confirm = None;
+                    }
+                    self.gui.drawn = None;
+                    return true;
+                }
                 if self.command && key == PhysicalKey::Code(KeyCode::KeyF) {
                     self.gui.panel.search();
                     self.gui.drawn = None;
@@ -202,9 +232,13 @@ impl Editor {
                 if key == PhysicalKey::Code(KeyCode::Escape)
                     && (self.gui.panel.modal()
                         || self.gui.panel.drag.active()
+                        || self.gui.panel.tools.gizmo.active()
+                        || self.gui.panel.tools.doc.pending()
                         || self.gui.ctx.wants_keyboard_input())
                 {
                     self.gui.panel.dismiss();
+                    self.gui.panel.tools.gizmo.cancel();
+                    self.gui.panel.tools.cancel = true;
                     self.gui.ctx.memory_mut(|m| m.stop_text_input());
                     self.gui.drawn = None;
                     return true;
@@ -220,12 +254,12 @@ impl Editor {
     pub fn draw(
         &mut self,
         window: &Window,
-        engine: &Engine,
+        engine: &mut Engine,
         view: &wgpu::TextureView,
         elapsed: Duration,
     ) -> Result<Option<Action>> {
         if !self.visible {
-            return Ok(None);
+            return Ok(self.after_paint(engine));
         }
         self.gui.panel.rates.tick(elapsed.as_secs_f32());
         let input = self.events.take_egui_input(window);
@@ -240,8 +274,23 @@ impl Editor {
             }
             self.gui.drawn = None;
         }
-        Ok(action)
+        Ok(self.after_paint(engine).or(action))
     }
+}
+
+fn flags(engine: &Engine) -> [bool; 10] {
+    [
+        engine.wind(),
+        engine.volumetric_fog(),
+        engine.dynamic_sky(),
+        engine.depth_of_field(),
+        engine.transmission(),
+        engine.local_reflections(),
+        engine.probe_gi(),
+        engine.vegetation_lod(),
+        engine.occlusion(),
+        engine.tree_impostors(),
+    ]
 }
 
 struct Gui {
@@ -291,18 +340,7 @@ impl Gui {
             movement: engine.wants_movement(),
             paused: self.paused,
             revision: engine.editor_scene_key(),
-            flags: [
-                engine.wind(),
-                engine.volumetric_fog(),
-                engine.dynamic_sky(),
-                engine.depth_of_field(),
-                engine.transmission(),
-                engine.local_reflections(),
-                engine.probe_gi(),
-                engine.vegetation_lod(),
-                engine.occlusion(),
-                engine.tree_impostors(),
-            ],
+            flags: flags(engine),
             size: {
                 let [_, _, w, h] =
                     self.panel
@@ -323,6 +361,9 @@ impl Gui {
 
         if self.drawn != Some(key) || !input.events.is_empty() || self.ctx.has_requested_repaint() {
             self.panel.inspector.sync(engine);
+            self.panel
+                .tools
+                .refresh(engine, self.panel.inspector.selected_key());
             let output = self
                 .ctx
                 .run(input, |ctx| action = self.panel.show(ctx, state));

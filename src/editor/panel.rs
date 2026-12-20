@@ -19,6 +19,13 @@ pub enum Action {
     Hide,
     Pause,
     Restart,
+    Save,
+    Undo,
+    Redo,
+    Ground,
+    Revert,
+    Play,
+    Quit,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -35,7 +42,7 @@ pub enum OptionKey {
     Impostors,
 }
 impl OptionKey {
-    const ALL: [Self; 10] = [
+    pub(super) const ALL: [Self; 10] = [
         Self::Wind,
         Self::Fog,
         Self::Clouds,
@@ -47,7 +54,7 @@ impl OptionKey {
         Self::Occlusion,
         Self::Impostors,
     ];
-    fn label(self, l: Lang) -> (&'static str, &'static str) {
+    pub(super) fn label(self, l: Lang) -> (&'static str, &'static str) {
         use OptionKey::*;
         match self {
             Wind => (l.t("Rüzgâr", "Wind"), "W"),
@@ -122,8 +129,6 @@ fn hit(ui: &mut Ui, rect: Rect, key: impl std::hash::Hash, label: &str) -> Respo
 
 #[derive(Copy, Clone, PartialEq)]
 enum Menu {
-    Scene,
-    View,
     Window,
     Help,
 }
@@ -136,6 +141,7 @@ enum Entry {
 }
 
 pub(super) struct Panel {
+    pub tools: super::tools::Tools,
     pub layout: Layout,
     pub rates: Rates,
     pub inspector: Inspector,
@@ -150,6 +156,7 @@ impl Panel {
     pub fn new(ctx: &Context) -> Result<Self, String> {
         setup(ctx);
         Ok(Self {
+            tools: Default::default(),
             layout: Layout::default(),
             rates: Rates::default(),
             inspector: Inspector::default(),
@@ -162,7 +169,7 @@ impl Panel {
         })
     }
     pub fn modal(&self) -> bool {
-        self.menu.is_some()
+        self.menu.is_some() || self.tools.confirm.is_some()
     }
     pub fn dismiss(&mut self) {
         self.menu = None;
@@ -197,11 +204,14 @@ impl Panel {
         }
         self.last = Some(s);
     }
-    fn tab(&mut self, t: Tab) {
+    pub fn tab(&mut self, t: Tab) {
         self.menu = None;
         self.layout.open(t);
     }
-    fn open_scenes(&mut self) {
+    pub fn help(&mut self) {
+        self.menu = Some((Menu::Help, pos2(110., 34.)));
+    }
+    pub fn open_scenes(&mut self) {
         self.tab(Tab::Content);
         self.content.focus_scenes();
     }
@@ -220,6 +230,10 @@ impl Panel {
             .show(ctx, |ui| {
                 self.top(ui, s, &mut action);
                 self.status(ui, s);
+                if !self.modal() && !self.drag.active() {
+                    self.tools.overlay(ui, g.view);
+                }
+                let tools = &mut self.tools;
                 let rates = &self.rates;
                 let log = &mut self.log;
                 let inspector = &mut self.inspector;
@@ -227,7 +241,13 @@ impl Panel {
                 self.layout
                     .panels(ui, g, &mut self.drag, |tab, ui| match tab {
                         Tab::Tree => inspector.tree(ui, lang),
-                        Tab::Details => inspector.details(ui, lang),
+                        Tab::Details => {
+                            if let Some(change) = inspector.details(ui, lang, tools.selected)
+                                && let Some((key, _)) = tools.selected
+                            {
+                                tools.delta = Some((key, change));
+                            }
+                        }
                         Tab::World => world(ui, lang, s, &mut action),
                         Tab::Content => {
                             if let Some(slot) = content.show(ui, lang, s.scene, s.movement) {
@@ -238,6 +258,10 @@ impl Panel {
                         Tab::Stats => metrics(ui, lang, s, rates, inspector.count()),
                     });
             });
+        if self.tools.confirm.is_some() {
+            self.tools.confirm_dialog(ctx, lang);
+            return None;
+        }
         if let Some((menu, at)) = self.menu {
             let already_open = self.menu == previous_menu;
             let response = egui::Area::new(egui::Id::new("editor_menu"))
@@ -246,7 +270,7 @@ impl Panel {
                 .show(ctx, |ui| {
                     egui::Frame::popup(ui.style())
                         .inner_margin(7)
-                        .show(ui, |ui| self.popup_items(ui, s, menu, &mut action))
+                        .show(ui, |ui| self.popup_items(ui, menu))
                         .inner
                 });
             // The release which opened or switched a menu is outside the popup.
@@ -268,48 +292,7 @@ impl Panel {
         p.rect_filled(rect(0., TOP - 1., w, 1.), 0, LINE);
         icons::logo(&p, pos2(23., 17.));
         p.text(pos2(46., 17.), Align2::LEFT_CENTER, "Luma", bold(16.), TEXT);
-        let mut x = 108.;
-        for (menu, label) in [
-            (Menu::Scene, l.t("Sahne", "Scene")),
-            (Menu::View, l.t("Görünüm", "View")),
-            (Menu::Window, l.t("Pencere", "Window")),
-            (Menu::Help, l.t("Yardım", "Help")),
-        ] {
-            let width = p
-                .layout_no_wrap(label.into(), FontId::proportional(12.5), TEXT)
-                .size()
-                .x
-                + 22.;
-            let b = rect(x, 4., width, 26.);
-            let open = self.menu.is_some_and(|(m, _)| m == menu);
-            let r = hit(ui, b, ("menu", x as i32), label);
-            if open || r.hovered() {
-                p.rect_filled(b, 4, HOVER);
-            }
-            p.text(
-                b.center(),
-                Align2::CENTER_CENTER,
-                label,
-                FontId::proportional(12.5),
-                TEXT,
-            );
-            if r.clicked() {
-                self.menu = (!open).then_some((menu, b.left_bottom()));
-            }
-            x += width;
-        }
-        if w > 830. {
-            p.text(
-                pos2(w - 119., 17.),
-                Align2::RIGHT_CENTER,
-                l.t(
-                    "Luma Editor    /    Örnekler",
-                    "Luma Editor    /    Samples",
-                ),
-                FontId::proportional(12.),
-                MUTED,
-            );
-        }
+        self.tools.toolbar(ui, l, w, out);
         for (i, lang) in [Lang::Tr, Lang::En].into_iter().enumerate() {
             let b = rect(w - 89. + i as f32 * 38., 6., 38., 22.);
             let label = lang.t("TR", "EN");
@@ -420,66 +403,99 @@ impl Panel {
             }
         }
         let center = w / 2.;
-        let pause = rect(center - 69., 41., 101., 30.);
-        let label = if s.paused {
-            l.t("Devam et", "Resume")
+        let editing = self.tools.editing;
+        let play = rect(center - 69., 41., 101., 30.);
+        let label = if editing {
+            l.t("Oynat", "Play")
         } else {
-            l.t("Duraklat", "Pause")
+            l.t("Durdur", "Stop")
         };
-        let r = hit(ui, pause, "pause", label);
+        let r = hit(ui, play, "play", label);
+        let color = if editing {
+            GREEN
+        } else {
+            Color::from_rgb(255, 142, 135)
+        };
         p.rect_filled(
-            pause,
+            play,
             5,
             if r.hovered() {
-                Color::from_rgb(42, 90, 68)
-            } else {
+                HOVER
+            } else if editing {
                 Color::from_rgb(31, 67, 55)
+            } else {
+                Color::from_rgb(74, 43, 47)
             },
         );
-        let c = pause.left_center() + vec2(16., 0.);
-        if s.paused {
+        let c = play.left_center() + vec2(18., 0.);
+        if editing {
             p.add(egui::Shape::convex_polygon(
                 vec![c + vec2(-4., -6.), c + vec2(6., 0.), c + vec2(-4., 6.)],
-                GREEN,
+                color,
                 Stroke::NONE,
             ));
         } else {
-            for dx in [-3., 3.] {
-                p.rect_filled(
-                    Rect::from_center_size(c + vec2(dx, 0.), vec2(3., 12.)),
-                    1,
-                    GREEN,
-                );
-            }
+            p.rect_filled(Rect::from_center_size(c, vec2(10., 10.)), 2, color);
         }
         p.text(
-            pause.center() + vec2(9., 0.),
+            play.center() + vec2(9., 0.),
             Align2::CENTER_CENTER,
             label,
             bold(12.5),
-            GREEN,
+            color,
         );
-        if r.clicked() {
-            *out = Some(Action::Pause);
+        if r.on_hover_text(format!("{label} · ⌘↩")).clicked() {
+            *out = Some(Action::Play);
         }
-        let b = rect(center + 36., 41., 32., 30.);
-        let r = hit(ui, b, "restart", l.t("Yeniden başlat", "Restart"));
-        p.rect_filled(b, 5, if r.hovered() { HOVER } else { FIELD });
-        let c = b.center();
-        p.add(egui::Shape::line(
-            (0..23)
-                .map(|i| c + Vec2::angled(-2.34 + i as f32 * 0.246) * 6.5)
-                .collect(),
-            Stroke::new(1.6, TEXT),
-        ));
-        p.add(egui::Shape::line(
-            vec![c + vec2(-6., -9.), c + vec2(-6., -3.), c + vec2(0., -3.)],
-            Stroke::new(1.4, TEXT),
-        ));
-        if r.on_hover_text(l.t("Sahneyi yeniden başlat", "Restart scene"))
-            .clicked()
-        {
-            *out = Some(Action::Restart);
+        if !editing {
+            let b = rect(center + 36., 41., 32., 30.);
+            let tip = if s.paused {
+                l.t("Devam et", "Resume")
+            } else {
+                l.t("Duraklat", "Pause")
+            };
+            let r = hit(ui, b, "pause", tip);
+            p.rect_filled(b, 5, if r.hovered() { HOVER } else { FIELD });
+            let c = b.center();
+            if s.paused {
+                p.add(egui::Shape::convex_polygon(
+                    vec![c + vec2(-4., -6.), c + vec2(6., 0.), c + vec2(-4., 6.)],
+                    GREEN,
+                    Stroke::NONE,
+                ));
+            } else {
+                for dx in [-3., 3.] {
+                    p.rect_filled(
+                        Rect::from_center_size(c + vec2(dx, 0.), vec2(3., 12.)),
+                        1,
+                        TEXT,
+                    );
+                }
+            }
+            if r.on_hover_text(tip).clicked() {
+                *out = Some(Action::Pause);
+            }
+        }
+        if editing || w > 820. {
+            let b = rect(center + if editing { 36. } else { 72. }, 41., 32., 30.);
+            let r = hit(ui, b, "restart", l.t("Yeniden başlat", "Restart"));
+            p.rect_filled(b, 5, if r.hovered() { HOVER } else { FIELD });
+            let c = b.center();
+            p.add(egui::Shape::line(
+                (0..23)
+                    .map(|i| c + Vec2::angled(-2.34 + i as f32 * 0.246) * 6.5)
+                    .collect(),
+                Stroke::new(1.6, TEXT),
+            ));
+            p.add(egui::Shape::line(
+                vec![c + vec2(-6., -9.), c + vec2(-6., -3.), c + vec2(0., -3.)],
+                Stroke::new(1.4, TEXT),
+            ));
+            if r.on_hover_text(l.t("Sahneyi yeniden başlat", "Restart scene"))
+                .clicked()
+            {
+                *out = Some(Action::Restart);
+            }
         }
         if w > 760. {
             let b = rect(w - 238., 42., 111., 28.);
@@ -550,11 +566,23 @@ impl Panel {
             x += width;
         }
         if w > 850. {
-            p.circle_filled(pos2(x + 12., y), 3., if s.paused { WARM } else { GREEN });
+            p.circle_filled(
+                pos2(x + 12., y),
+                3.,
+                if self.tools.editing {
+                    BLUE
+                } else if s.paused {
+                    WARM
+                } else {
+                    GREEN
+                },
+            );
             p.text(
                 pos2(x + 23., y),
                 Align2::LEFT_CENTER,
-                if s.paused {
+                if self.tools.editing {
+                    l.t("Sahne düzenleme", "Scene editing")
+                } else if s.paused {
                     l.t("Duraklatıldı", "Paused")
                 } else {
                     l.t("Canlı önizleme", "Live preview")
@@ -591,7 +619,7 @@ impl Panel {
             self.tab(Tab::Stats);
         }
     }
-    fn popup_items(&mut self, ui: &mut Ui, s: State, kind: Menu, out: &mut Option<Action>) -> bool {
+    fn popup_items(&mut self, ui: &mut Ui, kind: Menu) -> bool {
         let l = self.layout.lang;
         let mut close = false;
         ui.set_width(226.);
@@ -615,50 +643,6 @@ impl Panel {
             r.clicked()
         };
         match kind {
-            Menu::Scene => {
-                if item(l.t("Sahne aç", "Open scene"), "", true) {
-                    self.open_scenes()
-                }
-                if item(l.t("Yeniden başlat", "Restart"), "", true) {
-                    *out = Some(Action::Restart)
-                }
-                if item(l.t("Kamerayı sıfırla", "Reset camera"), "K", true) {
-                    *out = Some(Action::Reset)
-                }
-                item(l.t("Sahneyi kaydet", "Save scene"), "UI03", false);
-                item(l.t("Proje yöneticisi", "Project manager"), "J06", false);
-                ui.separator();
-                ui.label(
-                    egui::RichText::new(l.t(
-                        "Gri araçlar henüz hazır değil.",
-                        "Dimmed tools are still in development.",
-                    ))
-                    .size(11.)
-                    .color(MUTED),
-                );
-            }
-            Menu::View => {
-                if item(l.t("Odak görünümü", "Focus view"), "U", true) {
-                    *out = Some(Action::Hide)
-                }
-                if item(l.t("Kamerayı sıfırla", "Reset camera"), "K", true) {
-                    *out = Some(Action::Reset)
-                }
-                for key in OptionKey::ALL {
-                    let (name, k) = key.label(l);
-                    if item(
-                        &format!("{}  {name}", if s.flags[key as usize] { "✓" } else { "  " }),
-                        if key == OptionKey::Wind && s.movement {
-                            "⇧W"
-                        } else {
-                            k
-                        },
-                        true,
-                    ) {
-                        *out = Some(Action::Toggle(key))
-                    }
-                }
-            }
             Menu::Window => {
                 for t in Tab::ALL {
                     if item(
@@ -678,6 +662,14 @@ impl Panel {
                 ui.label(format!("{}    ·    Metal", env!("CARGO_PKG_VERSION")));
                 ui.separator();
                 for (tr, en) in [
+                    (
+                        "3B görünümde nesne seç. Taşı, Döndür veya Ölçek ile ekseni sürükle. Sayıya tıklayıp değer gir.",
+                        "Pick an object in the view. Drag a Move, Rotate or Scale handle, or click a value to type.",
+                    ),
+                    (
+                        "⌘S ile kaydet. ⌘Z geri alır, ⇧⌘Z yineler. Oynat ve Durdur için ⌘↩.",
+                        "⌘S saves. ⌘Z undoes, ⇧⌘Z redoes. ⌘↩ starts or stops playback.",
+                    ),
                     (
                         "Sekmeyi başka bir panelin veya görünümün kenarına bırak. Sınırdan boyutlandır.",
                         "Drag tabs onto another panel or viewport edge. Drag dividers to resize.",
@@ -831,6 +823,12 @@ fn journal(
                         content::name(*i, l)
                     ),
                     Entry::Change(a) => match a {
+                        Action::Save => l.t("Sahne kaydedildi", "Scene saved"),
+                        Action::Undo => l.t("Geri alındı", "Undone"),
+                        Action::Redo => l.t("Yinelendi", "Redone"),
+                        Action::Ground => l.t("Zemine oturtuldu", "Snapped to ground"),
+                        Action::Revert => l.t("Dönüşüm sıfırlandı", "Transform reset"),
+                        Action::Play => l.t("Oynatma değişti", "Playback changed"),
                         Action::Reset => l.t("Kamera sıfırlandı", "Camera reset"),
                         Action::Pause => l.t("Oynatma durumu değişti", "Playback changed"),
                         Action::Toggle(k) => k.label(l).0,

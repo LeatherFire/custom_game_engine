@@ -1,8 +1,8 @@
-//! Native editörün son çizilen sahneye salt okunur bakışı.
+//! Native editörün sahne görünümü ve doğrulanan nesne dönüşümleri.
 //! Oyunun kimliği sahneye aittir. Aynı kimliğin yeniden kullanımını hecs nesli ayırır.
 use crate::{
     Engine,
-    assets::Assets,
+    assets::{Assets, Geometry},
     scene::{Object, Playback, Scene, Shape},
 };
 use glam::{EulerRot, Mat4};
@@ -29,8 +29,24 @@ pub struct Instance {
     pub roughness: f32,
     pub lod: usize,
     pub dynamic: bool,
+    pub fixed: bool,
     pub animated: bool,
     pub loaded: bool,
+    rigid_model: bool,
+}
+
+// Su ve arazi etiketleri tek bir parçada, iskelet de sadece bazı
+// parçalarda bulunabilir. Kararı modelin tamamına göre ver.
+fn rigid_model(meshes: &[Geometry]) -> bool {
+    !meshes.is_empty()
+        && meshes.iter().all(|part| {
+            part.skin.is_none()
+                && part.lake.is_none()
+                && part.river.is_none()
+                && part.sea.is_none()
+                && part.terrain.is_none()
+                && part.regions.is_none()
+        })
 }
 
 impl Instance {
@@ -42,7 +58,14 @@ impl Instance {
     pub fn rotation_and_scale(&self) -> ([f32; 3], [f32; 3]) {
         let (scale, rotation, _) = self.transform.to_scale_rotation_translation();
         let (y, x, z) = rotation.to_euler(EulerRot::YXZ);
-        ([x, y, z].map(f32::to_degrees), scale.to_array())
+        // Rapier küresinin çapı tektir. İlk Y dönüşündeki yuvarlamadan
+        // gelen X/Z farkları geri almada elipsoit olarak yorumlanmamalı.
+        let size = if self.fixed && self.kind == Kind::Sphere {
+            [scale.y; 3]
+        } else {
+            scale.to_array()
+        };
+        ([x, y, z].map(f32::to_degrees), size)
     }
 
     fn new(scene: &Scene, entity: Entity, obj: &Object) -> Self {
@@ -69,8 +92,13 @@ impl Instance {
             roughness: obj.roughness,
             lod: obj.lod,
             dynamic: scene.physics.as_ref().is_some_and(|p| p.is_dynamic(entity)),
+            fixed: scene
+                .physics
+                .as_ref()
+                .is_some_and(|p| p.editor_fixed(entity)),
             animated: false,
             loaded: false,
+            rigid_model: false,
         }
     }
 }
@@ -96,7 +124,24 @@ pub struct Snapshot {
 }
 
 impl Engine {
-    fn editor_source(&self) -> &Scene {
+    /// Sahne açılırken, ilk görüntü ve kayıtlı dönüşümlerden önce çağrılır.
+    pub fn editor_reset_sample(&mut self) {
+        let generation = self.sample.audio_generation.wrapping_add(1);
+        self.sample = Scene::sample();
+        self.sample.audio_generation = generation;
+    }
+
+    pub fn editor_prepare(&mut self) -> Result<(), String> {
+        let scene = if self.show_sample {
+            &mut self.sample
+        } else {
+            &mut self.game
+        };
+        self.renderer
+            .editor_prepare(&self.device, &self.queue, scene, &mut self.assets)
+    }
+
+    pub(crate) fn editor_source(&self) -> &Scene {
         if self.show_sample {
             &self.sample
         } else {
@@ -155,7 +200,9 @@ impl Snapshot {
                     .world
                     .satisfies::<&Playback>(item.entity)
                     .unwrap_or(false);
-                item.loaded = assets.meshes.contains_key(&obj.shape);
+                let meshes = assets.meshes.get(&obj.shape);
+                item.loaded = meshes.is_some_and(|parts| !parts.is_empty());
+                item.rigid_model = meshes.is_some_and(|parts| rigid_model(parts));
             }
         }
         self.sounds.clear();
@@ -174,10 +221,181 @@ impl Snapshot {
     }
 }
 
+// CommonCrypto is part of macOS. Hash the actual bundle accepted by JSC,
+// including hot reloads, independently of modification times.
+pub fn revision(bytes: &[u8]) -> String {
+    unsafe extern "C" {
+        fn CC_SHA256(input: *const u8, len: u32, output: *mut u8) -> *mut u8;
+    }
+    let mut digest = [0u8; 32];
+    let len = u32::try_from(bytes.len()).expect("editor revision input exceeds 4 GiB");
+    // SAFETY: both slices live for the call, with len input and 32 output bytes.
+    unsafe {
+        CC_SHA256(bytes.as_ptr(), len, digest.as_mut_ptr());
+    }
+    digest.iter().map(|v| format!("{v:02x}")).collect()
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, serde::Serialize, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Pose {
+    pub position: [f64; 3],
+    pub rotation: [f32; 3],
+    pub scale: [f32; 3],
+}
+impl Instance {
+    pub fn pose(&self) -> Pose {
+        let (rotation, scale) = self.rotation_and_scale();
+        Pose {
+            position: self.position,
+            rotation,
+            scale,
+        }
+    }
+    pub fn editable(&self) -> bool {
+        !self.dynamic
+            && !self.animated
+            && match self.kind {
+                Kind::Box | Kind::Sphere => true,
+                Kind::Model => self.loaded && self.rigid_model,
+                Kind::Ground | Kind::Character => false,
+            }
+    }
+    pub fn accepts(&self, pose: Pose) -> bool {
+        self.editable()
+            && pose.valid()
+            && (!self.fixed
+                || self.kind != Kind::Sphere
+                || (pose.scale[0] == pose.scale[1] && pose.scale[1] == pose.scale[2]))
+    }
+    pub fn fingerprint(&self) -> String {
+        revision(
+            format!(
+                "{:?}|{:?}|{:?}|{:?}|{}|{}|{}",
+                self.kind,
+                self.path,
+                self.pose(),
+                self.color,
+                self.metallic,
+                self.roughness,
+                self.fixed
+            )
+            .as_bytes(),
+        )
+    }
+}
+impl Pose {
+    pub fn valid(self) -> bool {
+        self.position
+            .into_iter()
+            .all(|v| v.is_finite() && v.abs() <= 1e10)
+            && self
+                .rotation
+                .into_iter()
+                .all(|v| v.is_finite() && v.abs() <= 1e6)
+            && self.scale.into_iter().all(|v| (0.00001..=1e6).contains(&v))
+    }
+}
+
+impl Engine {
+    // Apply the delta before the *first* physics and rendering step. Never
+    // draw an unedited frame or apply an old edit to a new entity generation.
+    pub fn editor_render(
+        &mut self,
+        output: &wgpu::TextureView,
+        packet: &[f32],
+        input: [f32; 4],
+        dt: f32,
+        bind: impl FnOnce(&mut Self),
+    ) -> Result<(), String> {
+        self.game.apply(packet)?;
+        bind(self);
+        self.render_applied(output, input, dt)
+    }
+    pub fn editor_transform(
+        &mut self,
+        generation: (bool, u64),
+        key: u64,
+        id: u32,
+        pose: Pose,
+    ) -> Result<(), String> {
+        let scene = if self.show_sample {
+            &mut self.sample
+        } else {
+            &mut self.game
+        };
+        if generation != (self.show_sample, scene.audio_generation) || !pose.valid() {
+            return Err("Invalid revision or transform".into());
+        }
+        apply_pose(scene, &self.assets, key, id, pose)
+    }
+}
+fn apply_pose(
+    scene: &mut Scene,
+    assets: &Assets,
+    key: u64,
+    id: u32,
+    pose: Pose,
+) -> Result<(), String> {
+    let entity = Entity::from_bits(key).ok_or("Stale entity")?;
+    if scene.controlled_avatar() == Some(entity)
+        || scene.world.satisfies::<&Playback>(entity).unwrap_or(false)
+        || scene.physics.as_ref().is_some_and(|p| p.is_dynamic(entity))
+    {
+        return Err("Object controlled by simulation".into());
+    }
+    let mut o = scene
+        .world
+        .get::<&mut Object>(entity)
+        .map_err(|_| "Stale entity")?;
+    if o.id != id || matches!(o.shape, Shape::Ground) {
+        return Err("Invalid object".into());
+    }
+    if matches!(o.shape, Shape::Model(_) | Shape::Lantern)
+        && !assets
+            .meshes
+            .get(&o.shape)
+            .is_some_and(|parts| rigid_model(parts))
+    {
+        return Err("Model is unavailable or requires a specialized transform".into());
+    }
+    let pos = glam::DVec3::from_array(pose.position);
+    let size = glam::Vec3::from_array(pose.scale);
+    let [x, y, z] = pose.rotation.map(f32::to_radians);
+    let rotation = glam::Quat::from_euler(EulerRot::YXZ, y, x, z).normalize();
+    if let Some(physics) = &mut scene.physics {
+        physics.edit_fixed(entity, &o.shape, pos, size, rotation)?;
+    }
+    o.position = pos;
+    o.transform =
+        Mat4::from_scale_rotation_translation(size, rotation, (pos - scene.origin).as_vec3());
+    scene.dirty = true;
+    scene.models_changed = true;
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::game::{Commands, Object as GameObject, Sound as GameSound, Transform};
+
+    #[test]
+    fn unloaded_models_reject_edits_in_snapshot_and_scene() {
+        let mut scene = Scene::default();
+        let assets = Assets::default();
+        let mut commands = Commands::default();
+        commands.spawn(GameObject::model("assets/missing.glb"));
+        scene.apply_commands(&mut commands).unwrap();
+        let mut snapshot = Snapshot::default();
+        snapshot.read(&scene, false, &assets);
+        let model = &snapshot.objects[0];
+        assert!(!model.loaded && !model.editable());
+        let mut pose = model.pose();
+        pose.position[1] = 10.;
+        assert!(apply_pose(&mut scene, &assets, model.key(), model.id, pose).is_err());
+        snapshot.read(&scene, false, &assets);
+        assert_eq!(snapshot.objects[0].position[1], 0.);
+    }
 
     #[test]
     fn inspection_tracks_absolute_coordinates_and_scene_identity() {

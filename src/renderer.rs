@@ -737,6 +737,33 @@ impl Renderer {
         }
     }
 
+    // The editor needs the actual model components before restoring saved
+    // transforms. Keep the normal render path's cache invalidation intact.
+    #[cfg(all(target_os = "macos", feature = "editor"))]
+    pub(crate) fn editor_prepare(
+        &self,
+        device: &Device,
+        queue: &Queue,
+        scene: &mut Scene,
+        assets: &mut Assets,
+    ) -> Result<(), String> {
+        if scene.reset {
+            assets.retry_failed();
+        }
+        for (_, object) in scene.world.query::<&Object>().iter() {
+            if matches!(object.shape, Shape::Model(_) | Shape::Lantern) {
+                scene.reset |= assets.prepare(
+                    &object.shape,
+                    device,
+                    queue,
+                    &self.pipes,
+                    self.strict_assets,
+                )?;
+            }
+        }
+        Ok(())
+    }
+
     pub fn render(
         &mut self,
         device: &Device,

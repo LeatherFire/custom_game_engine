@@ -300,6 +300,25 @@ mod native {
             }
         }
 
+        #[cfg(feature = "editor")]
+        fn about_to_wait(&mut self, events: &ActiveEventLoop) {
+            if let Some(live) = self.state.as_mut() {
+                let before = live.editor.viewport(&live.window);
+                if let Some(action) = live.editor.native_action(&live.window, &live.engine) {
+                    live.action(action);
+                }
+                let next = live.editor.viewport(&live.window);
+                if before != next {
+                    live.input.reset();
+                    live.input.leave();
+                    live.engine.set_editor_viewport(next);
+                }
+                if live.editor.quit {
+                    events.exit();
+                }
+            }
+        }
+
         fn window_event(&mut self, events: &ActiveEventLoop, _: WindowId, event: WindowEvent) {
             let Some(live) = self.state.as_mut() else {
                 return;
@@ -321,7 +340,14 @@ mod native {
                 return;
             }
             match event {
-                WindowEvent::CloseRequested => events.exit(),
+                WindowEvent::CloseRequested => {
+                    #[cfg(feature = "editor")]
+                    {
+                        live.action(Action::Quit);
+                    }
+                    #[cfg(not(feature = "editor"))]
+                    events.exit()
+                }
                 WindowEvent::Resized(size) => live.resize(size),
                 WindowEvent::Occluded(hidden) => {
                     live.hidden = hidden;
@@ -329,7 +355,7 @@ mod native {
                         live.input = Input::default();
                     }
                     #[cfg(feature = "editor")]
-                    let muted = hidden || live.editor.paused();
+                    let muted = hidden || live.editor.paused() || live.editor.editing();
                     #[cfg(not(feature = "editor"))]
                     let muted = hidden;
                     live.engine.pause_audio(muted);
@@ -356,6 +382,9 @@ mod native {
                             return;
                         }
                         match code {
+                            #[cfg(feature = "editor")]
+                            KeyCode::Escape if !live.editor.editing() => live.action(Action::Play),
+                            #[cfg(not(feature = "editor"))]
                             KeyCode::Escape => events.exit(),
                             #[cfg(feature = "editor")]
                             KeyCode::KeyU => live.action(Action::Hide),
@@ -416,15 +445,25 @@ mod native {
                                 live.engine.set_probe_gi(!live.engine.probe_gi());
                                 live.update_title(None);
                             }
+                            #[cfg(feature = "editor")]
+                            KeyCode::KeyM => {
+                                live.action(Action::Select(if live.engine.showing_model() {
+                                    live.script.slot() as usize
+                                } else {
+                                    SCENES.len()
+                                }))
+                            }
+                            #[cfg(not(feature = "editor"))]
                             KeyCode::KeyM => {
                                 live.input.reset();
                                 live.engine.toggle_model();
                                 live.update_title(None);
-                                #[cfg(feature = "editor")]
-                                live.editor.selected(None);
                             }
                             key if KEYS.contains(&key) => {
                                 if let Some(slot) = KEYS.iter().position(|&k| k == key) {
+                                    #[cfg(feature = "editor")]
+                                    live.action(Action::Select(slot));
+                                    #[cfg(not(feature = "editor"))]
                                     live.select_scene(slot as u8);
                                 }
                             }
@@ -485,6 +524,8 @@ mod native {
         trace_scene: u8,
         #[cfg(feature = "editor")]
         editor: Editor,
+        #[cfg(feature = "editor")]
+        first_packet: Option<Vec<f32>>,
         window: Arc<Window>,
         surface: wgpu::Surface<'static>,
         engine: Engine,
@@ -507,6 +548,8 @@ mod native {
     impl Live {
         fn new(events: &ActiveEventLoop, options: &Options) -> Result<Self> {
             let script = Script::with_scene(options.scene)?;
+            #[cfg(feature = "editor")]
+            let first_packet = Some(script.editor_first_packet()?);
             #[cfg(not(feature = "editor"))]
             let attrs = Window::default_attributes()
                 .with_title(TITLE)
@@ -550,13 +593,16 @@ mod native {
             }
             let start = Instant::now();
             window.request_redraw();
-            let live = Self {
+            #[allow(unused_mut)]
+            let mut live = Self {
                 #[cfg(luma_presented)]
                 trace: crate::live::Run::new(options.boot, options.profile)?,
                 #[cfg(luma_presented)]
                 trace_scene: options.scene,
                 #[cfg(feature = "editor")]
                 editor: Editor::new(&window, &engine, options.scene, layout)?,
+                #[cfg(feature = "editor")]
+                first_packet,
                 window,
                 surface,
                 engine,
@@ -573,13 +619,22 @@ mod native {
                 script_error: None,
                 profile_detail: options.profile_detail,
             };
+            #[cfg(feature = "editor")]
+            live.engine.pause_audio(true);
             live.update_title(None);
             Ok(live)
         }
 
-        fn select_scene(&mut self, slot: u8) {
-            match Script::with_scene(slot) {
+        fn select_scene(&mut self, slot: u8) -> bool {
+            let candidate = Script::with_scene(slot);
+            #[cfg(feature = "editor")]
+            let candidate = candidate.and_then(|script| {
+                self.first_packet = Some(script.editor_first_packet()?);
+                Ok(script)
+            });
+            match candidate {
                 Ok(script) => {
+                    self.script_error = None;
                     self.script = script;
                     self.engine.set_model(false);
                     self.input.reset();
@@ -591,23 +646,54 @@ mod native {
                     {
                         self.editor.selected(Some(slot));
                     }
+                    true
                 }
                 Err(message) => {
                     eprintln!("Kept previous scene: {message}");
                     #[cfg(feature = "editor")]
                     self.editor.error(message);
+                    false
                 }
             }
         }
 
         #[cfg(feature = "editor")]
         fn action(&mut self, action: Action) {
+            let before = self.editor.viewport(&self.window);
+            if self.editor.guard(&self.window, action) {
+                if before != self.editor.viewport(&self.window) {
+                    self.resize(self.window.inner_size());
+                }
+                self.window.request_redraw();
+                return;
+            }
             match action {
+                Action::Quit => self.editor.quit = true,
+                Action::Save | Action::Undo | Action::Redo | Action::Ground | Action::Revert => {
+                    self.editor.edit_action(&mut self.engine, action)
+                }
+                Action::Play => {
+                    if self.engine.showing_model() {
+                        self.engine.editor_reset_sample();
+                        self.editor.selected(None);
+                    } else if !self.select_scene(self.script.slot()) {
+                        return;
+                    }
+                    self.editor.play();
+                    self.engine
+                        .pause_audio(self.hidden || self.editor.editing());
+                    self.editor.record(action);
+                    self.input.reset();
+                }
                 Action::Select(idx) if idx == SCENES.len() => {
                     self.input.reset();
                     self.engine.set_model(true);
+                    self.engine.editor_reset_sample();
+                    self.editor.selected(None);
                 }
-                Action::Select(idx) => self.select_scene(idx as u8),
+                Action::Select(idx) => {
+                    self.select_scene(idx as u8);
+                }
                 Action::Toggle(k) => {
                     let e = &mut self.engine;
                     match k {
@@ -636,7 +722,8 @@ mod native {
                 Action::Restart => {
                     self.editor.record(action);
                     if self.engine.showing_model() {
-                        self.engine.reset_camera();
+                        self.engine.editor_reset_sample();
+                        self.editor.selected(None);
                     } else {
                         self.select_scene(self.script.slot());
                     }
@@ -810,7 +897,7 @@ mod native {
             #[cfg(not(feature = "editor"))]
             let (width, height) = (size.width, size.height);
             #[cfg(feature = "editor")]
-            let dt = if self.editor.paused() {
+            let dt = if self.editor.paused() || self.editor.editing() {
                 self.start = (self.start + elapsed).min(now);
                 0.
             } else {
@@ -835,6 +922,17 @@ mod native {
             };
             let mut camera = input;
             let mut game = input;
+            #[cfg(feature = "editor")]
+            if self.editor.editing() {
+                if extra[3] as u8 & 1 != 0
+                    && (self.scene_presented || self.engine.showing_model())
+                    && self.editor.visible
+                {
+                    self.editor.pick(&self.engine, extra[1], extra[2]);
+                }
+                game = [0.; 4];
+                extra = [0., -1., -1., 0.];
+            }
             // A foreground lantern takes all viewer input. Otherwise arrows
             // control the lead bird without moving the tracking camera.
             if self.engine.showing_model() {
@@ -852,11 +950,27 @@ mod native {
                 None
             };
             #[cfg(feature = "editor")]
-            let freeze =
-                self.editor.paused() && (self.scene_presented || self.engine.showing_model());
+            let freeze = (self.editor.paused() || self.editor.editing())
+                && (self.scene_presented || self.engine.showing_model());
             #[cfg(not(feature = "editor"))]
             let freeze = false;
-            let packet = if freeze {
+            #[cfg(feature = "editor")]
+            let first = self.first_packet.take();
+            #[cfg(not(feature = "editor"))]
+            let first: Option<Vec<f32>> = None;
+            let packet = if let Some(packet) = first {
+                packet
+            } else if freeze {
+                #[cfg(feature = "editor")]
+                if self.editor.editing() && !self.editor.dirty() && !self.engine.showing_model() {
+                    self.script.editor_refresh().unwrap_or_else(|e| {
+                        self.editor.error(e);
+                        Vec::new()
+                    })
+                } else {
+                    Vec::new()
+                }
+                #[cfg(not(feature = "editor"))]
                 Vec::new()
             } else {
                 match self.script.frame_with_hit(
@@ -885,6 +999,12 @@ mod native {
             #[cfg(luma_presented)]
             let scripted = crate::live::now();
             let view = frame.texture.create_view(&Default::default());
+            #[cfg(feature = "editor")]
+            self.engine
+                .editor_render(&view, &packet, camera, dt, |engine| {
+                    self.editor.bind(engine, &self.script.editor_revision)
+                })?;
+            #[cfg(not(feature = "editor"))]
             self.engine.render(&view, &packet, camera, dt)?;
             self.scene_presented = self.script_error.is_none() && !self.engine.showing_model();
             if self.scene_presented && self.movement != self.engine.wants_movement() {
@@ -895,7 +1015,7 @@ mod native {
             #[cfg(feature = "editor")]
             let action = self
                 .editor
-                .draw(&self.window, &self.engine, &view, elapsed)?;
+                .draw(&self.window, &mut self.engine, &view, elapsed)?;
             #[cfg(luma_presented)]
             let rendered = crate::live::now();
             self.window.pre_present_notify();

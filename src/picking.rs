@@ -1,5 +1,9 @@
 //! Click-time tests against the original rigid triangles. Geometry and names
 //! belong to the asset cache. Instances contribute only a transform and ID.
+#[cfg(all(target_os = "macos", feature = "editor"))]
+#[path = "editor_pick.rs"]
+mod editor_pick;
+
 use crate::{
     assets::Assets,
     mesh::Mesh,

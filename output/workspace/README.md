@@ -2,6 +2,8 @@
 
 20 Aralık 2026 · Apple M3 Pro · macOS · Metal · Quality · [Kullanım](../../README.md#luma-editor) · [Teknik karar](../../roadmap/UI.md) · [Mimari](../../ARCHITECTURE.md#native-sahne-paneli)
 
+Bu kayıt UI04 sürümüne aittir. [UI03-B’de](../editing/README.md) ana menüler macOS’a taşındı ve nesne düzenleme eklendi.
+
 ![Küp ve küre, Türkçe çalışma alanı](tr.png)
 
 ## Çalışan araçlar
@@ -65,4 +67,4 @@ npm run check
 
 ## Sınırlar
 
-Bu pencere örnek sahneleri çalıştırıyor. Sekmeler tek macOS penceresi içinde taşınabiliyor. Bağımsız kayan pencereler yok. Dosya listesi açılışta taranır. Oyun içeriği, hata iletileri ve dosya adları otomatik çevrilmez. **Ayrıntılar** salt okunur. [UI03](../../roadmap/UI.md#ui03--native-sahne-editörü) 3B seçim, dönüşüm, geri alma ve kalıcı sahne kaydı için karar bekliyor. [J06](../../roadmap/PROJECTS.md) gelecekteki bağımsız proje yöneticisi. Mevcut paket yerel imzalı, Apple noter onayı ve ayrı temiz Mac doğrulaması yok.
+Bu pencere örnek sahneleri çalıştırıyor. Sekmeler tek macOS penceresi içinde taşınabiliyor. Bağımsız kayan pencereler yok. Dosya listesi açılışta taranır. Oyun içeriği, hata iletileri ve dosya adları otomatik çevrilmez. UI04’te **Ayrıntılar** salt okunurdu. [UI03-B](../editing/README.md) daha sonra 3B seçim, dönüşüm, geri alma ve kalıcı değişiklik kaydı ekledi. [J06](../../roadmap/PROJECTS.md) gelecekteki bağımsız proje yöneticisi. Mevcut paket yerel imzalı, Apple noter onayı ve ayrı temiz Mac doğrulaması yok.

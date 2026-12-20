@@ -1,7 +1,7 @@
 // npm run roadmap
 globalThis.lumaUnreal = {
  "date": "2026-12-20",
- "revision": "6175ebd + UI04",
+ "revision": "7ae03d7 + UI03-B",
  "version": "5.9",
  "states": {
   "var": "Var",
@@ -1874,7 +1874,7 @@ globalThis.lumaUnreal = {
      "id": "LEDIT",
      "title": "Yerel sahne editörü ve modelleme",
      "source": "https://dev.epicgames.com/documentation/unreal-engine/level-editor-in-unreal-engine",
-     "lesson": "Epic seviye görünümünü, nesne ağacını ve özellik panelini aynı seçime bağlar. Luma’da ilk kalıcı düzenleme için kararlı nesne kimliği, geri alma ve yeniden açma birlikte sınanmalı.",
+     "lesson": "Epic seviye görünümünü, nesne ağacını ve özellik panelini aynı seçime bağlar. Luma’da aynı seçim ve ayrı değişiklik kaydı hazır örneklerde çalışıyor. Sıfırdan seviye oluşturma ve bağımsız proje açma açık.",
      "rows": [
       [
        "01",
@@ -1893,33 +1893,33 @@ globalThis.lumaUnreal = {
       [
        "03",
        "Yeni bir seviyeyi oluşturup kaydetmek ve yeniden açmak",
-       "eksik",
-       "Sıfırdan yerleştirilen iki nesneyi uygulamayı kapatıp açtıktan sonra aynı kimlikle bul.",
-       "src/editor/panel.rs",
+       "kismi",
+       "Hazır sahnenin değişen dönüşümleri kaydedilip yeniden açılıyor. Yeni bir seviye oluşturma açık.",
+       "output/editing/README.md",
        "https://dev.epicgames.com/documentation/unreal-engine/working-with-levels-in-unreal-engine"
       ],
       [
        "04",
        "Ağaçta ve 3B görünümde aynı nesneyi seçmek",
-       "kismi",
-       "UI04’te ağaç seçimi ayrıntıları güncelliyor. 3B görünümle aynı seçim ve kalıcı kimlik UI03’te açık.",
-       "output/workspace/README.md",
+       "var",
+       "Ağaç ve 3B görünüm aynı kimliği seçer. İki kutu, iki otomobil ve Fener’in farklı parçaları sınandı.",
+       "output/editing/README.md",
        "https://dev.epicgames.com/documentation/unreal-engine/unreal-editor-interface"
       ],
       [
        "05",
        "Seçilen nesnenin özelliklerini sayısal düzenlemek",
-       "eksik",
-       "Aynı adı taşıyan iki nesneden birinin konumunu değiştir, diğerini sabit tut.",
-       "src/editor/panel.rs",
+       "var",
+       "Ayrıntılar konum, derece ve ölçek alanlarını düzenliyor. Aynı adlı iki kutu ayrı kaldı. Malzeme salt okunur.",
+       "output/editing/README.md",
        "https://dev.epicgames.com/documentation/unreal-engine/level-editor-details-panel-in-unreal-engine"
       ],
       [
        "06",
        "Nesneyi sahne içinde taşıma, döndürme ve ölçek araçlarıyla düzenlemek",
-       "eksik",
-       "Eksen tutamacıyla yerel ve dünya uzayında sürükle, sonuçları sayısal panelle karşılaştır.",
-       "src/editor/panel.rs",
+       "var",
+       "Taşıma ve döndürme dünya veya yerel eksenleri, ölçek yerel eksenleri kullanır. Statik nesnelerle sınırlı.",
+       "output/editing/README.md",
        "https://dev.epicgames.com/documentation/unreal-engine/unreal-editor-interface"
       ],
       [
@@ -1933,17 +1933,17 @@ globalThis.lumaUnreal = {
       [
        "08",
        "Düzenlemeleri işlem bazında geri almak ve yinelemek",
-       "eksik",
-       "Uzun bir sürüklemeyi tek işlemde geri al, yeniden uygula ve son dönüşümü doğrula.",
-       "roadmap/UI.md",
+       "var",
+       "On iki güncelleme tek adımda geri alınıp yinelendi. Geçmiş düzenleme oturumu boyunca tutulur.",
+       "output/editing/README.md",
        "https://dev.epicgames.com/documentation/unreal-engine/multi-user-editing-overview-for-unreal-engine"
       ],
       [
        "09",
        "Sahneyi oynatıp durdurunca düzenleme durumuna dönmek",
-       "kismi",
-       "UI04’te duraklatma ve yeniden başlatma var. Düzenleme kopyasına dönme açık.",
-       "output/workspace/README.md",
+       "var",
+       "İlk TS sahnesinde kaydedilen konum sekiz oynatma adımında ve durdurma sonrası yeniden kurulumda korundu.",
+       "output/editing/README.md",
        "https://dev.epicgames.com/documentation/unreal-engine/unreal-editor-interface"
       ],
       [
@@ -3714,9 +3714,9 @@ globalThis.lumaUnreal = {
   }
  ],
  "totals": [
-  95,
-  70,
-  257,
+  100,
+  69,
+  253,
   10
  ],
  "index": [

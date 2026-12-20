@@ -112,15 +112,24 @@ impl Physics {
     }
 
     pub fn insert(&mut self, entity: Entity, spec: BodySpec, position: DVec3, yaw: f32) {
-        let local = self.authored_position(position);
         let body = if spec.dynamic {
             RigidBodyBuilder::dynamic()
         } else {
             RigidBodyBuilder::fixed()
         };
-        let body = body
-            .translation(Vector::from_array(local.to_array()))
-            .rotation(Vector::Y * f64::from(yaw));
+        let body = body.rotation(Vector::Y * f64::from(yaw));
+        self.insert_body(entity, spec, position, body);
+    }
+
+    fn insert_body(
+        &mut self,
+        entity: Entity,
+        spec: BodySpec,
+        position: DVec3,
+        body: RigidBodyBuilder,
+    ) {
+        let local = self.authored_position(position);
+        let body = body.translation(Vector::from_array(local.to_array()));
         let collider = spec.collider.friction(0.6).density(1.).restitution(0.);
         let handle = self.world.insert(body, collider).0;
         self.settled = false;
@@ -147,6 +156,34 @@ impl Physics {
         self.bindings
             .get(&entity)
             .is_some_and(|b| self.world.bodies[b.handle].is_dynamic())
+    }
+
+    #[cfg(all(target_os = "macos", feature = "editor"))]
+    pub(crate) fn editor_fixed(&self, entity: Entity) -> bool {
+        self.bindings.contains_key(&entity) && !self.is_dynamic(entity)
+    }
+
+    #[cfg(all(target_os = "macos", feature = "editor"))]
+    pub(crate) fn edit_fixed(
+        &mut self,
+        entity: Entity,
+        shape: &Shape,
+        position: DVec3,
+        size: Vec3,
+        rotation: glam::Quat,
+    ) -> Result<(), String> {
+        if self.editor_fixed(entity) {
+            let spec = BodySpec::new(false, shape, size)?;
+            // Düzenleme sırasında simülasyon bekler. İlk zemin ve kamera
+            // sorgusu için çarpışma şeklini doğru dönüşle oluştur.
+            let rotation = rapier3d_f64::prelude::Rotation::from_array(
+                rotation.as_dquat().normalize().to_array(),
+            );
+            let body = RigidBodyBuilder::fixed().pose(Pose::from_rotation(rotation));
+            self.remove(entity);
+            self.insert_body(entity, spec, position, body);
+        }
+        Ok(())
     }
 
     pub fn is_empty(&self) -> bool {

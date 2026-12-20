@@ -40,6 +40,9 @@ pub struct Assets {
 
 pub struct Geometry {
     pub(crate) pick: Option<Box<crate::picking::Surface>>,
+    // Sadece oyunun boyanabilir üçgen önbelleğinde bulunmayan sabit yüzeyler.
+    #[cfg(all(target_os = "macos", feature = "editor"))]
+    pub(crate) editor_pick: Option<Box<crate::picking::Surface>>,
     pub skin: Option<Box<crate::renderer::poses::Source>>,
     pub regions: Option<Box<crate::stream::Regions>>,
     pub lake: Option<Box<glam::Mat4>>,
@@ -83,6 +86,8 @@ impl Geometry {
     pub fn instance_part(&self) -> Self {
         Self {
             pick: None,
+            #[cfg(all(target_os = "macos", feature = "editor"))]
+            editor_pick: None,
             skin: None,
             regions: None,
             lake: None,
@@ -559,6 +564,11 @@ fn upload(
                 .then(|| Box::new(crate::picking::Surface::new(&mut mesh, compact, count)));
             (None, vertex, index, index_format, pick)
         };
+    #[cfg(all(target_os = "macos", feature = "editor"))]
+    let editor_pick = (pick.is_none() && skin.is_none()).then(|| {
+        let compact = compact_indices(&mesh.indices[..count as usize]);
+        crate::picking::Surface::editor_only(&mut mesh, compact, count)
+    });
     let thin_foliage = thin_foliage(&mesh.material);
     let texture_only = texture_only_leaf(&mesh);
     // Per-instance paint replaces the original linear RGB factor, including
@@ -762,6 +772,8 @@ fn upload(
     Ok(Geometry {
         map_bytes,
         pick,
+        #[cfg(all(target_os = "macos", feature = "editor"))]
+        editor_pick,
         skin,
         regions,
         lake: mesh.lake,

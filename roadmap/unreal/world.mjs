@@ -2,6 +2,7 @@
 const epic = slug => 'https://dev.epicgames.com/documentation/unreal-engine/' + slug
 const doc = topic => epic(topic + '-in-unreal-engine')
 const panel = 'src/editor/panel.rs'
+const editing = 'output/editing/README.md'
 const editor = 'roadmap/UI.md'
 const api = 'ts/engine.ts'
 const loader = 'src/mesh.rs'
@@ -160,17 +161,17 @@ export default [
   {
     id: 'LEDIT', title: 'Yerel sahne editörü ve modelleme',
     source: doc('level-editor'),
-    lesson: 'Epic seviye görünümünü, nesne ağacını ve özellik panelini aynı seçime bağlar. Luma’da ilk kalıcı düzenleme için kararlı nesne kimliği, geri alma ve yeniden açma birlikte sınanmalı.',
+    lesson: 'Epic seviye görünümünü, nesne ağacını ve özellik panelini aynı seçime bağlar. Luma’da aynı seçim ve ayrı değişiklik kaydı hazır örneklerde çalışıyor. Sıfırdan seviye oluşturma ve bağımsız proje açma açık.',
     rows: [
       ['01', 'Masaüstü panelinden hazır sahneler arasında geçmek', 'var', 'UI04’te 22 TS sahnesi ve Fener var. İki dilde arama, sekme taşıma ve yeniden açma sınandı.', 'output/workspace/README.md'],
       ['02', 'Sahneyi izlerken rüzgârı, bulutları ve sisi değiştirmek', 'var', 'Yerel panelde üç anahtar ve kamerayı sıfırlama sınandı. Değişiklikleri projeye yazma ayrı bir iş.', 'src/editor/tests.rs'],
-      ['03', 'Yeni bir seviyeyi oluşturup kaydetmek ve yeniden açmak', 'eksik', 'Sıfırdan yerleştirilen iki nesneyi uygulamayı kapatıp açtıktan sonra aynı kimlikle bul.', panel, doc('working-with-levels')],
-      ['04', 'Ağaçta ve 3B görünümde aynı nesneyi seçmek', 'kismi', 'UI04’te ağaç seçimi ayrıntıları güncelliyor. 3B görünümle aynı seçim ve kalıcı kimlik UI03’te açık.', 'output/workspace/README.md', epic('unreal-editor-interface')],
-      ['05', 'Seçilen nesnenin özelliklerini sayısal düzenlemek', 'eksik', 'Aynı adı taşıyan iki nesneden birinin konumunu değiştir, diğerini sabit tut.', panel, doc('level-editor-details-panel')],
-      ['06', 'Nesneyi sahne içinde taşıma, döndürme ve ölçek araçlarıyla düzenlemek', 'eksik', 'Eksen tutamacıyla yerel ve dünya uzayında sürükle, sonuçları sayısal panelle karşılaştır.', panel, epic('unreal-editor-interface')],
+      ['03', 'Yeni bir seviyeyi oluşturup kaydetmek ve yeniden açmak', 'kismi', 'Hazır sahnenin değişen dönüşümleri kaydedilip yeniden açılıyor. Yeni bir seviye oluşturma açık.', editing, doc('working-with-levels')],
+      ['04', 'Ağaçta ve 3B görünümde aynı nesneyi seçmek', 'var', 'Ağaç ve 3B görünüm aynı kimliği seçer. İki kutu, iki otomobil ve Fener’in farklı parçaları sınandı.', editing, epic('unreal-editor-interface')],
+      ['05', 'Seçilen nesnenin özelliklerini sayısal düzenlemek', 'var', 'Ayrıntılar konum, derece ve ölçek alanlarını düzenliyor. Aynı adlı iki kutu ayrı kaldı. Malzeme salt okunur.', editing, doc('level-editor-details-panel')],
+      ['06', 'Nesneyi sahne içinde taşıma, döndürme ve ölçek araçlarıyla düzenlemek', 'var', 'Taşıma ve döndürme dünya veya yerel eksenleri, ölçek yerel eksenleri kullanır. Statik nesnelerle sınırlı.', editing, epic('unreal-editor-interface')],
       ['07', 'Yapı parçalarını ızgaraya ve köşelere hizalamak', 'eksik', 'Duvarları önce ızgara adımlarına, ardından ortak köşeye oturt. Aradaki boşluğu ölç.', panel, doc('actor-snapping')],
-      ['08', 'Düzenlemeleri işlem bazında geri almak ve yinelemek', 'eksik', 'Uzun bir sürüklemeyi tek işlemde geri al, yeniden uygula ve son dönüşümü doğrula.', editor, multiUser],
-      ['09', 'Sahneyi oynatıp durdurunca düzenleme durumuna dönmek', 'kismi', 'UI04’te duraklatma ve yeniden başlatma var. Düzenleme kopyasına dönme açık.', 'output/workspace/README.md', epic('unreal-editor-interface')],
+      ['08', 'Düzenlemeleri işlem bazında geri almak ve yinelemek', 'var', 'On iki güncelleme tek adımda geri alınıp yinelendi. Geçmiş düzenleme oturumu boyunca tutulur.', editing, multiUser],
+      ['09', 'Sahneyi oynatıp durdurunca düzenleme durumuna dönmek', 'var', 'İlk TS sahnesinde kaydedilen konum sekiz oynatma adımında ve durdurma sonrası yeniden kurulumda korundu.', editing, epic('unreal-editor-interface')],
       ['10', 'Editörde bir geometriden diğerini çıkarıp kapı açmak', 'eksik', 'İki kutuyla açıklık kes, çıkan geometrinin yüz yönlerini ve açık kenarlarını denetle.', panel, doc('modeling-tools')],
       ['11', 'Modelin UV adalarını editörde açıp paketlemek', 'eksik', 'Bir modelin dikişlerini seçip UV’leri yeniden yerleştir, denetim dokusuyla taşmayı kontrol et.', panel, doc('modeling-tools')],
       ['12', 'Bir modeli basitleştirip yeni varlık olarak saklamak', 'kismi', 'Çalışma anında bazı statik modeller sadeleşiyor. Seçili modeli düzenleyip ayrı bir varlığa kaydetme yok.', 'output/static-lod/README.md', doc('modeling-tools')],

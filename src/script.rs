@@ -16,6 +16,8 @@ pub struct Script {
     modified: SystemTime,
     last_check: Instant,
     watch: bool,
+    #[cfg(feature = "editor")]
+    pub editor_revision: String,
 }
 
 impl Script {
@@ -43,6 +45,8 @@ impl Script {
             modified,
             last_check: Instant::now(),
             watch: true,
+            #[cfg(feature = "editor")]
+            editor_revision: crate::editor_scene::revision(source.as_bytes()),
         })
     }
 
@@ -113,10 +117,39 @@ impl Script {
         )
     }
 
+    #[cfg(feature = "editor")]
+    pub fn editor_first_packet(&self) -> Result<Vec<f32>, String> {
+        self.current
+            .first_packet([0., 0., 0., 0., 0., 0., 0., -1., -1., 0.])
+    }
+
+    // While editing, keep the VM frozen. Only evaluate a replacement bundle
+    // when the disk version changes and the document can be safely rebound.
+    #[cfg(feature = "editor")]
+    pub fn editor_refresh(&mut self) -> Result<Vec<f32>, String> {
+        if self.last_check.elapsed() >= Duration::from_millis(200) {
+            self.last_check = Instant::now();
+            let path = Path::new(BUNDLE);
+            let stamp = modified(path)?;
+            if stamp != self.modified {
+                self.modified = stamp;
+                let source = fs::read_to_string(path).map_err(|e| e.to_string())?;
+                if crate::editor_scene::revision(source.as_bytes()) != self.editor_revision {
+                    return self.reload(&source, [0., 0., 0., 0., 0., 0., 0., -1., -1., 0.]);
+                }
+            }
+        }
+        Ok(Vec::new())
+    }
+
     fn reload<const N: usize>(&mut self, source: &str, args: [f32; N]) -> Result<Vec<f32>, String> {
         // Give the candidate its own VM, including its own mutable state.
         let candidate = Vm::start(source, &self.current.save()?, self.slot)?;
         let commands = candidate.first_packet(args)?;
+        #[cfg(feature = "editor")]
+        {
+            self.editor_revision = crate::editor_scene::revision(source.as_bytes());
+        }
         self.current = candidate;
         Ok(commands)
     }
@@ -405,6 +438,8 @@ mod tests {
             Number(JSON.parse(args[11] || '[]')[0]?.id === 'ölçü🎮')
         ])"#;
         let mut script = Script {
+            #[cfg(feature = "editor")]
+            editor_revision: String::new(),
             current: Vm::start(source, "{}", 0).unwrap(),
             slot: 0,
             modified: SystemTime::now(),
@@ -440,6 +475,8 @@ mod tests {
             modified: SystemTime::now(),
             last_check: Instant::now(),
             watch: true,
+            #[cfg(feature = "editor")]
+            editor_revision: crate::editor_scene::revision(source.as_bytes()),
         };
         let mut tick = |flags, hit| {
             script.last_check = Instant::now();
@@ -642,6 +679,26 @@ mod tests {
         assert!(scene.physics.is_none());
     }
 
+    #[cfg(feature = "editor")]
+    #[test]
+    fn editor_rejects_bad_first_ticks_before_replacing_the_scene() {
+        for body in [
+            "throw Error('bad first frame')",
+            "return new Float32Array()",
+        ] {
+            let source = format!("() => () => {{ {body} }}");
+            let candidate = Script {
+                current: Vm::start(&source, "{}", 0).unwrap(),
+                slot: 0,
+                modified: SystemTime::now(),
+                last_check: Instant::now(),
+                watch: false,
+                editor_revision: crate::editor_scene::revision(source.as_bytes()),
+            };
+            assert!(candidate.editor_first_packet().is_err());
+        }
+    }
+
     #[test]
     fn reload_preserves_state_and_rejects_broken_updates() {
         let source = r#"(s, slot) => {
@@ -659,6 +716,8 @@ mod tests {
             modified: SystemTime::now(),
             last_check: Instant::now(),
             watch: true,
+            #[cfg(feature = "editor")]
+            editor_revision: crate::editor_scene::revision(source.as_bytes()),
         };
         let args = [0.5; 6];
         script.current.frame(args).unwrap();

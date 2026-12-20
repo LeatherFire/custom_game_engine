@@ -1,4 +1,5 @@
-//! Editörde sahne ağacı ve salt okunur özellikler. Oyun komutu üretmez.
+//! Sahne ağacı ve özellikler. Sahneye doğrudan yazmadan düzenleme isteği üretir.
+use super::edit::{Change, Pose};
 use super::theme::{BG, BLUE, FIELD, HOVER, LINE, Lang, MUTED, TEXT, bold};
 use egui::{
     Align2, Color32 as Color, FontId, Painter, Pos2, Rect, Response, ScrollArea, Sense, Shape,
@@ -36,6 +37,7 @@ pub(super) struct Inspector {
     selected: Target,
     filter: String,
     folded: bool,
+    reveal: bool,
     closed: u8,
 }
 
@@ -326,6 +328,20 @@ impl Inspector {
         }
     }
 
+    pub(super) fn selected_key(&self) -> Option<u64> {
+        match self.selected {
+            Target::Object(key) => Some(key),
+            _ => None,
+        }
+    }
+
+    pub(super) fn select(&mut self, key: Option<u64>) {
+        self.selected = key.map_or(Target::World, Target::Object);
+        self.filter.clear();
+        self.folded = false;
+        self.reveal = true;
+    }
+
     pub(super) fn count(&self) -> usize {
         self.scene.objects.len()
     }
@@ -343,6 +359,7 @@ impl Inspector {
         search(ui, &mut self.filter, lang);
         let filter = lowercase(self.filter.trim());
         let open = !self.folded || !filter.is_empty();
+        let reveal = std::mem::take(&mut self.reveal);
         let rows: Vec<_> = self
             .entries()
             .filter(|e| {
@@ -352,96 +369,102 @@ impl Inspector {
         let empty = rows.len() == 1 && !filter.is_empty();
         let mut selection = self.selected;
         let mut toggle = false;
-        ScrollArea::vertical()
+        let mut tree = ScrollArea::vertical()
             .id_salt(("tree", self.epoch))
-            .auto_shrink([false, false])
-            .show_rows(ui, ROW, rows.len() + usize::from(empty), |ui, range| {
-                for i in range {
-                    let r = row(ui, ROW);
-                    let Some(&entry) = rows.get(i) else {
-                        caption(
-                            ui,
-                            r.shrink2(vec2(10., 0.)),
-                            lang.t("Eşleşme yok", "No results"),
-                            FontId::proportional(12.),
-                            MUTED,
-                        );
-                        break;
-                    };
-                    let root = matches!(entry, Entry::World);
-                    let key = entry.target();
-                    let current = self.selected == key;
-                    let name = entry.name(lang);
-                    let tag = entry.tag(&self.scene, lang);
-                    let indent = if root { 24. } else { 39. };
-                    let mut hit = r;
-                    if root {
-                        hit.min.x += 22.;
-                    }
-                    let res = click(ui, hit, (self.epoch, key), name);
-                    let p = ui.painter();
-                    if current || res.hovered() || root {
-                        let fill = if current {
-                            ACTIVE
-                        } else if res.hovered() {
-                            HOVER
-                        } else {
-                            FIELD
-                        };
-                        p.rect_filled(r, 0, fill);
-                    }
-                    if res.has_focus() {
-                        p.rect_stroke(r, 0, Stroke::new(1., BLUE), StrokeKind::Inside);
-                    }
-                    if current {
-                        p.rect_filled(Rect::from_min_size(r.min, vec2(2., ROW)), 0, BLUE);
-                    }
-                    let left = r.left_center();
-                    if root {
-                        let area = Rect::from_min_size(r.min, vec2(22., ROW));
-                        if filter.is_empty() {
-                            toggle = click(ui, area, "expand", lang.t("Sahne ağacı", "Scene tree"))
-                                .clicked()
-                                || res.double_clicked();
-                        }
-                        arrow(p, area.center(), open);
-                    } else {
-                        let x = left.x + 17.;
-                        let y = left.y;
-                        let end = if i + 1 == rows.len() { y } else { r.bottom() };
-                        p.line_segment([pos2(x, r.top()), pos2(x, end)], Stroke::new(1., LINE));
-                        p.line_segment([pos2(x, y), pos2(x + 9., y)], Stroke::new(1., LINE));
-                    }
-                    entry.icon(p, left + vec2(indent + 6., 0.));
-                    let edge = p.text(
-                        r.right_center() - vec2(12., 0.),
-                        Align2::RIGHT_CENTER,
-                        tag,
-                        FontId::monospace(10.8),
-                        if current { TEXT } else { MUTED },
-                    );
-                    let mut text = r;
-                    text.min.x += indent + 21.;
-                    text.max.x = edge.left() - 6.;
+            .auto_shrink([false, false]);
+        // Sanallaştırılmış listede seçilen satır henüz oluşturulmamış olabilir.
+        // Yalnız görünüm seçimi değiştiğinde kaydır, sonraki elle gezinmeyi koru.
+        if reveal && let Some(index) = rows.iter().position(|e| e.target() == selection) {
+            let offset = ((index as f32 + 0.5) * ROW - ui.available_height() * 0.5).max(0.);
+            tree = tree.vertical_scroll_offset(offset);
+        }
+        tree.show_rows(ui, ROW, rows.len() + usize::from(empty), |ui, range| {
+            for i in range {
+                let r = row(ui, ROW);
+                let Some(&entry) = rows.get(i) else {
                     caption(
                         ui,
-                        text,
-                        name,
-                        if root || current {
-                            bold(12.5)
-                        } else {
-                            FontId::proportional(12.5)
-                        },
-                        TEXT,
+                        r.shrink2(vec2(10., 0.)),
+                        lang.t("Eşleşme yok", "No results"),
+                        FontId::proportional(12.),
+                        MUTED,
                     );
-                    if res.clicked() {
-                        selection = key;
-                    }
-                    if let Some(path) = entry.path() {
-                        res.on_hover_text(path);
-                    }
+                    break;
+                };
+                let root = matches!(entry, Entry::World);
+                let key = entry.target();
+                let current = self.selected == key;
+                let name = entry.name(lang);
+                let tag = entry.tag(&self.scene, lang);
+                let indent = if root { 24. } else { 39. };
+                let mut hit = r;
+                if root {
+                    hit.min.x += 22.;
                 }
-            });
+                let res = click(ui, hit, (self.epoch, key), name);
+                let p = ui.painter();
+                if current || res.hovered() || root {
+                    let fill = if current {
+                        ACTIVE
+                    } else if res.hovered() {
+                        HOVER
+                    } else {
+                        FIELD
+                    };
+                    p.rect_filled(r, 0, fill);
+                }
+                if res.has_focus() {
+                    p.rect_stroke(r, 0, Stroke::new(1., BLUE), StrokeKind::Inside);
+                }
+                if current {
+                    p.rect_filled(Rect::from_min_size(r.min, vec2(2., ROW)), 0, BLUE);
+                }
+                let left = r.left_center();
+                if root {
+                    let area = Rect::from_min_size(r.min, vec2(22., ROW));
+                    if filter.is_empty() {
+                        toggle = click(ui, area, "expand", lang.t("Sahne ağacı", "Scene tree"))
+                            .clicked()
+                            || res.double_clicked();
+                    }
+                    arrow(p, area.center(), open);
+                } else {
+                    let x = left.x + 17.;
+                    let y = left.y;
+                    let end = if i + 1 == rows.len() { y } else { r.bottom() };
+                    p.line_segment([pos2(x, r.top()), pos2(x, end)], Stroke::new(1., LINE));
+                    p.line_segment([pos2(x, y), pos2(x + 9., y)], Stroke::new(1., LINE));
+                }
+                entry.icon(p, left + vec2(indent + 6., 0.));
+                let edge = p.text(
+                    r.right_center() - vec2(12., 0.),
+                    Align2::RIGHT_CENTER,
+                    tag,
+                    FontId::monospace(10.8),
+                    if current { TEXT } else { MUTED },
+                );
+                let mut text = r;
+                text.min.x += indent + 21.;
+                text.max.x = edge.left() - 6.;
+                caption(
+                    ui,
+                    text,
+                    name,
+                    if root || current {
+                        bold(12.5)
+                    } else {
+                        FontId::proportional(12.5)
+                    },
+                    TEXT,
+                );
+                if res.clicked() {
+                    selection = key;
+                }
+                if let Some(path) = entry.path() {
+                    res.on_hover_text(path);
+                }
+            }
+        });
         drop(rows);
         if toggle {
             self.folded = !self.folded;
@@ -452,7 +475,14 @@ impl Inspector {
         }
     }
 
-    pub(super) fn details(&mut self, ui: &mut Ui, lang: Lang) {
+    pub(super) fn details(
+        &mut self,
+        ui: &mut Ui,
+        lang: Lang,
+        editable: Option<(u64, Pose)>,
+    ) -> Option<Change> {
+        let mut change = None;
+        let editable = editable.filter(|(key, _)| Some(*key) == self.selected_key());
         let mut closed = self.closed;
         let sel = self
             .entries()
@@ -469,26 +499,43 @@ impl Inspector {
         caption(ui, name, sel.name(lang), bold(14.), TEXT);
         let at = title.right_center() - vec2(18., 0.);
         let p = ui.painter();
-        p.rect_stroke(
-            Rect::from_center_size(at + vec2(0., 2.), vec2(10., 8.)),
-            2,
-            Stroke::new(1.3, MUTED),
-            StrokeKind::Middle,
-        );
-        p.line(
-            vec![
-                at + vec2(-3., -2.),
-                at + vec2(-3., -5.),
-                at + vec2(-1.4, -6.5),
-                at + vec2(1.4, -6.5),
-                at + vec2(3., -5.),
-                at + vec2(3., -2.),
-            ],
-            Stroke::new(1.3, MUTED),
-        );
-        ui.interact(title, ui.id().with("read-only"), Sense::hover())
-            .on_hover_text(lang.t("Salt okunur · Canlı sahne", "Read only · Live scene"));
-
+        if editable.is_some() {
+            // Kalem, yalnız düzenlenebilir nesnelerde kilidin yerini alır.
+            p.line_segment(
+                [at + vec2(-4., 4.), at + vec2(5., -5.)],
+                Stroke::new(3.5, BLUE),
+            );
+            p.line_segment(
+                [at + vec2(3., -5.), at + vec2(5., -3.)],
+                Stroke::new(1., BG),
+            );
+            p.circle_filled(at + vec2(-6., 6.), 1., BLUE);
+            ui.interact(title, ui.id().with("editable"), Sense::hover())
+                .on_hover_text(lang.t(
+                    "Dönüşümü düzenlemek için sayıya tıkla veya sürükle",
+                    "Click or drag a number to edit the transform",
+                ));
+        } else {
+            p.rect_stroke(
+                Rect::from_center_size(at + vec2(0., 2.), vec2(10., 8.)),
+                2,
+                Stroke::new(1.3, MUTED),
+                StrokeKind::Middle,
+            );
+            p.line(
+                vec![
+                    at + vec2(-3., -2.),
+                    at + vec2(-3., -5.),
+                    at + vec2(-1.4, -6.5),
+                    at + vec2(1.4, -6.5),
+                    at + vec2(3., -5.),
+                    at + vec2(3., -2.),
+                ],
+                Stroke::new(1.3, MUTED),
+            );
+            ui.interact(title, ui.id().with("read-only"), Sense::hover())
+                .on_hover_text(lang.t("Salt okunur · Canlı sahne", "Read only · Live scene"));
+        }
         ScrollArea::vertical()
             .id_salt(("details", self.epoch, self.selected))
             .auto_shrink([false, false])
@@ -560,10 +607,20 @@ impl Inspector {
                 }
                 Entry::Object(o) => {
                     if section(ui, lang.t("Dönüşüm", "Transform"), 4, &mut closed) {
-                        let (rotation, scale) = o.rotation_and_scale();
-                        axes(ui, lang.t("Konum", "Position"), o.position);
-                        axes(ui, lang.t("Dönüş °", "Rotation °"), rotation.map(f64::from));
-                        axes(ui, lang.t("Ölçek", "Scale"), scale.map(f64::from));
+                        if let Some((key, pose)) = editable {
+                            change = transform(
+                                ui,
+                                lang,
+                                (self.epoch, key),
+                                pose,
+                                o.fixed && o.kind == Kind::Sphere,
+                            );
+                        } else {
+                            let (rotation, scale) = o.rotation_and_scale();
+                            axes(ui, lang.t("Konum", "Position"), o.position);
+                            axes(ui, lang.t("Dönüş °", "Rotation °"), rotation.map(f64::from));
+                            axes(ui, lang.t("Ölçek", "Scale"), scale.map(f64::from));
+                        }
                         ui.add_space(4.);
                     }
                     let material = if o.path.is_some() {
@@ -629,6 +686,7 @@ impl Inspector {
                 }
             });
         self.closed = closed;
+        change
     }
 }
 
@@ -685,36 +743,144 @@ fn value(ui: &mut Ui, label: &str, text: &str) {
         .on_hover_text(text);
 }
 
+fn axis_field(ui: &Ui, field: Rect, axis: usize) -> Option<Rect> {
+    let width = (field.width() - 6.) / 3.;
+    if width < 19. {
+        return None;
+    }
+    let cell = Rect::from_min_size(
+        field.min + vec2(axis as f32 * (width + 3.), 0.),
+        vec2(width, field.height()),
+    );
+    ui.painter().rect_filled(cell, 3, FIELD);
+    ui.painter().text(
+        cell.left_center() + vec2(5., 0.),
+        Align2::LEFT_CENTER,
+        ["X", "Y", "Z"][axis],
+        bold(10.5),
+        AXES[axis],
+    );
+    Some(Rect::from_min_max(
+        cell.min + vec2(16., 0.),
+        cell.max - vec2(2., 0.),
+    ))
+}
+
 fn axes(ui: &mut Ui, label: &str, components: [f64; 3]) {
     let field = property(ui, label);
-    let width = (field.width() - 6.) / 3.;
-    if width < 8. {
-        return;
-    }
     for (i, v) in components.into_iter().enumerate() {
-        let axis = ["X", "Y", "Z"][i];
-        let cell = Rect::from_min_size(
-            field.min + vec2(i as f32 * (width + 3.), 0.),
-            vec2(width, field.height()),
-        );
-        let p = ui.painter();
-        p.rect_filled(cell, 3, FIELD);
-        p.text(
-            cell.left_center() + vec2(5., 0.),
-            Align2::LEFT_CENTER,
-            axis,
-            bold(10.5),
-            AXES[i],
-        );
-        let mut r = cell;
-        r.min.x += 17.;
-        r.max.x -= 2.;
+        let Some(r) = axis_field(ui, field, i) else {
+            return;
+        };
         let normalized = if v.abs() < 0.005 { 0. } else { v };
-        let s = format!("{normalized:.2}");
-        caption(ui, r, &s, FontId::proportional(11.5), TEXT);
-        ui.interact(cell, ui.id().with((label, i)), Sense::hover())
-            .on_hover_text(format!("{axis}   {v:.6}"));
+        caption(
+            ui,
+            r,
+            &format!("{normalized:.2}"),
+            FontId::proportional(11.5),
+            TEXT,
+        );
+        ui.interact(r, ui.id().with((label, i)), Sense::hover())
+            .on_hover_text(format!("{}   {v:.6}", ["X", "Y", "Z"][i]));
     }
+}
+
+fn transform(
+    ui: &mut Ui,
+    lang: Lang,
+    identity: (u64, u64),
+    mut pose: Pose,
+    uniform: bool,
+) -> Option<Change> {
+    let fields = [
+        (lang.t("Konum", "Position"), pose.position, 0.01),
+        (
+            lang.t("Dönüş °", "Rotation °"),
+            pose.rotation.map(f64::from),
+            0.5,
+        ),
+        (lang.t("Ölçek", "Scale"), pose.scale.map(f64::from), 0.01),
+    ];
+    let mut finished = None;
+    for (part, (label, values, speed)) in fields.into_iter().enumerate() {
+        let field = property(ui, label);
+        for (axis, mut number) in values.into_iter().enumerate() {
+            let Some(rect) = axis_field(ui, field, axis) else {
+                continue;
+            };
+            // Aynı konumda çizilen başka nesnenin veya önceki sahnenin yarım
+            // kalmış düzenlemesi bu nesnenin sayı alanını devralmasın.
+            let mut child = ui.new_child(
+                UiBuilder::new()
+                    .id_salt((identity, part, axis))
+                    .max_rect(rect),
+            );
+            child.set_clip_rect(ui.clip_rect().intersect(rect));
+            let style = child.style_mut();
+            style.spacing.interact_size = rect.size();
+            style.spacing.button_padding = vec2(1., 2.);
+            style.drag_value_text_style = egui::TextStyle::Body;
+            style
+                .text_styles
+                .insert(egui::TextStyle::Body, FontId::proportional(11.5));
+            style.visuals.widgets.inactive.weak_bg_fill = FIELD;
+            style.explanation_tooltips = false;
+            let id = child.next_auto_id();
+            let editing = child.memory(|m| m.has_focus(id));
+            let response = child.add(
+                egui::DragValue::new(&mut number)
+                    .speed(speed)
+                    .update_while_editing(false)
+                    .custom_parser(|text| {
+                        text.trim()
+                            .replace(',', ".")
+                            .replace('−', "-")
+                            .parse::<f64>()
+                            .ok()
+                            .filter(|v| v.is_finite())
+                    })
+                    .custom_formatter(move |v, _| {
+                        if editing {
+                            v.to_string()
+                        } else if v.abs() < 0.005 {
+                            "0.00".into()
+                        } else {
+                            format!("{v:.2}")
+                        }
+                    }),
+            );
+            if response.hovered() || response.has_focus() || response.dragged() {
+                ui.painter()
+                    .rect_stroke(rect, 3, Stroke::new(1., AXES[axis]), StrokeKind::Inside);
+            }
+            if response.drag_stopped() {
+                finished = Some(true);
+            }
+            if number != values[axis] {
+                let mut next = pose;
+                match part {
+                    0 => next.position[axis] = number,
+                    1 => next.rotation[axis] = number as f32,
+                    _ if uniform => next.scale = [number as f32; 3],
+                    _ => next.scale[axis] = number as f32,
+                }
+                if next.valid() {
+                    pose = next;
+                    finished = Some(!response.dragged());
+                }
+            }
+            response.on_hover_text(format!(
+                "{label} {}    {:.6}\n{}",
+                ["X", "Y", "Z"][axis],
+                values[axis],
+                lang.t(
+                    "Tıkla veya sürükle · Shift ile hassas ayar",
+                    "Click or drag · Shift for precision"
+                )
+            ));
+        }
+    }
+    finished.map(|finished| Change { pose, finished })
 }
 
 #[cfg(test)]
@@ -741,6 +907,90 @@ mod tests {
     }
 
     #[test]
+    fn numeric_edits_commit_once_and_stay_with_their_object() {
+        let context = egui::Context::default();
+        super::super::theme::setup(&context);
+        let mut pose = Pose {
+            position: [0.; 3],
+            rotation: [0.; 3],
+            scale: [1.; 3],
+        };
+        let mut frame = |key: u64, events| {
+            let input = RawInput {
+                events,
+                screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(320., 180.))),
+                ..Default::default()
+            };
+            let mut output = None;
+            let _ = context.run(input, |ctx| {
+                egui::CentralPanel::default()
+                    .frame(egui::Frame::NONE)
+                    .show(ctx, |ui| {
+                        ui.spacing_mut().item_spacing.y = 0.;
+                        output = transform(ui, Lang::Tr, (1, key), pose, true);
+                    });
+            });
+            if let Some(change) = output {
+                pose = change.pose;
+            }
+            output
+        };
+        let press = |pos, pressed| {
+            vec![
+                Event::PointerMoved(pos),
+                Event::PointerButton {
+                    pos,
+                    pressed,
+                    button: PointerButton::Primary,
+                    modifiers: Modifiers::NONE,
+                },
+            ]
+        };
+        let enter = || Event::Key {
+            key: egui::Key::Enter,
+            physical_key: None,
+            pressed: true,
+            repeat: false,
+            modifiers: Modifiers::NONE,
+        };
+        let x = pos2(141., 13.);
+        frame(1, vec![]);
+        for (y, text, valid) in [
+            (13., "3,125", true),
+            (65., "-1", false),
+            (65., "2.5", true),
+            (65., "NaN", false),
+        ] {
+            let pos = pos2(141., y);
+            frame(1, press(pos, true));
+            frame(1, press(pos, false));
+            frame(1, vec![]);
+            assert!(frame(1, vec![Event::Text(text.into())]).is_none());
+            let change = frame(1, vec![enter()]);
+            assert_eq!(change.is_some(), valid, "{text}");
+            if let Some(c) = change {
+                assert!(c.finished);
+                assert_eq!(c.pose.position[0], 3.125);
+                if y > 40. {
+                    assert_eq!(c.pose.scale, [2.5; 3]);
+                }
+            }
+            assert!(frame(1, vec![]).is_none());
+        }
+        frame(1, press(x, true));
+        let end = x + vec2(30., 0.);
+        let change = frame(1, vec![Event::PointerMoved(end)]).unwrap();
+        assert!(!change.finished && change.pose.position[0] > 3.125);
+        assert!(frame(1, press(end, false)).unwrap().finished);
+        assert!(frame(1, vec![]).is_none());
+        frame(1, press(x, true));
+        frame(1, press(x, false));
+        frame(1, vec![]);
+        frame(1, vec![Event::Text("9".into())]);
+        assert!(frame(2, vec![enter()]).is_none());
+    }
+
+    #[test]
     fn tree_selects_camera_and_keeps_it_when_section_closes() {
         let context = egui::Context::default();
         super::super::theme::setup(&context);
@@ -764,7 +1014,7 @@ mod tests {
                             UiBuilder::new()
                                 .max_rect(Rect::from_min_max(pos2(240., 0.), pos2(480., 200.))),
                         );
-                        inspector.details(&mut details, Lang::En);
+                        inspector.details(&mut details, Lang::En, None);
                     });
             });
         };

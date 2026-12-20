@@ -23,3 +23,5 @@
 *.key
 /games/*/target/
 /games/*/dist/
+/.luma/edits/.lock
+/.luma/edits/*.tmp

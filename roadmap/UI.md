@@ -1,17 +1,17 @@
 # Luma arayüzleri
 
-[UI04 · Native editör çalışma alanı](#ui04--native-editör-çalışma-alanı) · [UI02 · Oyuncu arayüzü](#ui02--oyun-içi-menü-ve-göstergeler) · [UI01 · Native masaüstü editörü](#ui01--native-masaüstü-editörü)
+[UI03 · Sahne düzenleme](#ui03--native-sahne-editörü) · [UI04 · Native editör çalışma alanı](#ui04--native-editör-çalışma-alanı) · [UI02 · Oyuncu arayüzü](#ui02--oyun-içi-menü-ve-göstergeler) · [UI01 · Native masaüstü editörü](#ui01--native-masaüstü-editörü)
 
 ## UI04 · Native editör çalışma alanı
 
 20 Aralık 2026 · [Çalışma alanı ve deneyler](../output/workspace/README.md) · [Teknoloji ve lisanslar](TECH-WATCH.md#ui04--native-editör-çalışma-alanı) · [İş ağacı](index.html#UI04)
 
-`npm run editor` ile geliştirme sürümünü aç. `npm run editor:app` ayrı macOS uygulamasını hazırlar. Üst şeritteki **TR** ve **EN** seçenekleri [arayüz dilini](../src/editor/theme.rs) değiştirir. [Ana menüler](../src/editor/panel.rs) **Sahne / Scene**, **Görünüm / View**, **Pencere / Window** ve **Yardım / Help**. Kamera başlangıcına dönmek için **K**, yalnız 3B görünüme geçip geri dönmek için **U** kullan.
+`npm run editor` ile geliştirme sürümünü aç. `npm run editor:app` ayrı macOS uygulamasını hazırlar. Üst şeritteki **TR** ve **EN** seçenekleri [arayüz dilini](../src/editor/theme.rs) değiştirir. [macOS menü çubuğu](../src/editor/mac_menu.rs) **Sahne / Scene**, **Düzen / Edit**, **Görünüm / View**, **Pencere / Window** ve **Yardım / Help** komutlarını içerir. Kamera başlangıcına dönmek için **K**, yalnız 3B görünüme geçip geri dönmek için **U** kullan.
 
 | Sekme | Kullanım |
 |---|---|
 | Sahne ağacı / Outliner | [Canlı sahnede](../src/editor_scene.rs) kamerayı, güneşi, nesneleri ve sesleri ara. Bir satırı seç. |
-| Ayrıntılar / Details | [Seçilen öğenin](../src/editor/inspect.rs) konumunu, malzemesini veya türüne özgü diğer bilgileri salt okunur olarak incele. |
+| Ayrıntılar / Details | [Seçilen nesnenin](../src/editor/inspect.rs) konumunu, dönüşünü ve ölçeğini düzenle. Kilitli öğeleri ve malzemeyi incele. |
 | Dünya / World | Rüzgâr, sis, gökyüzü, yansıma ve diğer görüntü seçeneklerini değiştir. |
 | İçerik / Content | [Sahneler / Scenes](../src/editor/content.rs) bölümündeki bir önizlemeyi tıklayarak sahneyi aç. **Modeller / Models** ve **Sesler / Audio** bölümlerinde GLB ve WAV dosyalarını ara. Izgara ve liste arasında geçiş yap. Dosya seçimi yol ve boyut bilgisini gösterir. |
 | Çıktı günlüğü / Output log | Sahne geçişlerini, ayar değişikliklerini ve hataları izle. |
@@ -27,7 +27,7 @@
 
 ## UI03 · Native sahne editörü
 
-**Karar bekliyor.** UI04’te bir satırı seçmek sahneyi değiştirmez. Sıradaki karar, 3B görünümde seçilip taşınan bir nesnenin yeniden açıldığında nerede duracağını ve oyun koduyla nasıl uzlaşacağını belirleyecek.
+**20 Aralık 2026 · Kullanıcı B’yi seçti.** [Metal deneyleri ve görüntüler](../output/editing/README.md) · [Teknoloji ve lisanslar](TECH-WATCH.md#ui03--native-sahne-editörü) · [Kayıt örneği](../output/editing/twins.json)
 
 | Seçenek | İş akışı | Sınır |
 |---|---|---|
@@ -35,7 +35,20 @@
 | **B · Ayrı değişiklik dosyası** | A’ya kalıcı nesne kimliği ve projede ayrı kayıt ekle. TS veya Rust kaynaklarını değiştirmeden aynı düzeni yükle. Ajan ve editör ileride aynı değişiklikleri okuyabilir. | Oyun kodu değişirse kimliği ve kaynak sürümünü yeniden doğrula. Çelişkiyi kullanıcıya göster. Dinamik nesnelerin hangi anda düzenlenebileceğini belirle. |
 | C · Tam sahne belgesi | Nesneler, bileşenler ve bağlantılar için ortak belgeyi ana kaynak yap. Oyun kodu bu belgeyi yüklesin. | Mevcut kodla oluşturulan sahnelerin geçişi, sürümleme ve iki dilin API tasarımı daha geniş bir karar gerektirir. |
 
-**Öneri B.** İlk deneyde aynı adlı iki sabit nesneden birini 3B görünümde seç. Ağaçta ve ayrıntılarda aynı kimliği göster. Tek sürüklemeyi tek işlem olarak geri alıp yinele. Kaydet, kapat ve yeniden aç. Sonra kaynak sahnedeki nesneyi değiştir. Geçersiz kaydın başka nesneye uygulanmadığını ve kullanıcının dosyalarının korunduğunu denetle. Araziye yerleştirmede zemin temasını da ölç. Karar verilene kadar UI04’ün salt okunur sınırını koru.
+### Sahneyi düzenle
+
+1. **⌘O** ile hazır sahneleri aç. Düzenleme modunda oyun saati başlangıçta bekler. Kamera için görünümde boş bir yerden sürükle, tekerlekle yaklaş. Nesneyi doğrudan 3B görünümde veya ağaçta seç. Ayrıntılar bölümündeki numara aynı ada sahip nesneleri ayırır.
+2. **Taşı**, **Döndür** veya **Ölçek** seç. Eksenleri veya dönüş halkalarını sürükle. Taşıma ve döndürme için **Dünya / Yerel** arasında geçiş yap. Ölçek nesnenin kendi eksenlerini kullanır. Ortadaki kare üç ekseni birlikte değiştirir. Sayı alanına tıkla veya değeri sürükle. Dönüşler derece cinsindendir.
+3. **Düzen → Zemine Oturt** merkez altındaki ilk uygun yüzeye göre yüksekliği ayarlar. Eğimde tek nokta örneklenir. **Nesneyi Sıfırla** kaynak dönüşümüne döner. **Esc** süren sürüklemeyi iptal eder. **⌘Z** ve **⇧⌘Z** tamamlanan işlemi geri alır ve yineler. Metin düzenlerken bu kısayollar metne aittir.
+4. **⌘S** ile kaydet. **⌘↩** ile oynat veya durdur. Durdurma kaydedilmiş başlangıç düzenini yeniden yükler. Oyunun sonraki güncellemeleri kendi nesnelerini hareket ettirebilir. Düzenleme geçmişi o oturuma aittir. Sahne değiştirme, yeniden başlatma, oynatma ve kapatma sırasında bekleyen değişiklik için kaydetme, vazgeçme ve iptal seçenekleri çıkar.
+
+### Kaynak ve kayıt
+
+Geliştirmede `.luma/edits/<sahne>.json`, paketli örneklerde `~/Library/Application Support/Luma/Editor/Samples/<sahne>.json` kullanılır. `LUMA_EDITOR_EDITS` ile dizin seçilebilir. Panel yerleşimi ayrı kalır. [Sürüm 1](../src/editor/edit.rs) yalnız değişen nesneleri saklar. Bir numara yalnız aynı sahne, aynı derlenmiş oyun ve eşleşen başlangıç özellikleri içinde geçerlidir. Her açılışta bütün kayıt doğrulanır. Geçersiz veya çakışan dosyayı editörün üzerine yazmasına izin verilmez. Çıktı günlüğündeki dosyayı yedekle ve kaynak sürümünü kontrol et. Başka bir örneği değiştirmek bile ortak `dist/game.js` özetini değiştirebilir. Otomatik taşıma yoktur.
+
+Kutu, küre ve desteklenen statik modeller düzenlenir. Sabit fizik küresi her yönde aynı ölçekte kalır. Hareketli fizik gövdeleri, karakter, iskeletli animasyon, zemin, arazi ve su kilitlidir. Seçim özgün üçgenleri kullanır. Alfa kesimi, bitkide rüzgâr ve animasyonun son pozuyla bire bir isabet garantisi yoktur.
+
+Bu sürüm editördeki hazır sahneleri ve önizlemeyi kapsar. Oyun kodunu veya dağıtılan oyuncuyu değiştirmez. Bağımsız projeleri açma [J06](PROJECTS.md#j06--c-seçeneği-native-proje-yöneticisi), ajanla yazma [AI04](index.html#AI04) için ayrı karar gerekir.
 
 ## UI01 · Native masaüstü editörü
 

@@ -6,6 +6,15 @@
 
 ## Oyun geliştirme
 
+### UI03 · Native sahne editörü
+
+20 Aralık 2026 · [B kararı](UI.md#ui03--native-sahne-editörü) · [Deney kaydı](../output/editing/README.md)
+
+- **macOS menü çubuğu.** [Apple’ın arayüz kılavuzu](https://developer.apple.com/design/human-interface-guidelines/the-menu-bar) uygulama, dosya, düzenleme, görünüm, pencere ve yardım menülerinin sırasını tarif eder. Luma’da dosya işlemleri Sahne menüsündedir. [winit 0.30.13](https://github.com/rust-windowing/winit/blob/v0.30.13/src/platform_impl/macos/menu.rs) uygulama menüsünü kurar. [Editör](../src/editor/mac_menu.rs) aynı [AppKit ana menüsüne](https://developer.apple.com/documentation/appkit/nsapplication/mainmenu) beş menü ekler. Pencere içindeki araçlar ve menüler aynı [komutları](../src/editor/controller.rs) kullanır. Metin odağında ⌘Z ve ⇧⌘Z metne ayrılır.
+- **Sürüm ve lisans.** [Cargo.lock](../Cargo.lock) içindeki [objc2 0.5.3](https://github.com/madsmtm/objc2/blob/5237cbf081d04ef75a1f6a207b4018e7c1ae7438/LICENSE.txt), [objc2-app-kit ve objc2-foundation 0.2.2](https://github.com/madsmtm/objc2/blob/e282618be4c3a3b9542957e0c8540e9588472ce8/LICENSE.txt) zaten winit üzerinden kullanılıyordu. macOS editörü bu üç MIT paketine doğrudan bağlanır. [Bildirimler](../scripts/mac/Editor-Licenses.txt) editör paketine girer. Yeni paket veya sürüm eklenmedi.
+- **Dönüşüm araçları.** [Epic’in nesne dönüştürme kılavuzu](https://dev.epicgames.com/documentation/en-us/unreal-engine/transforming-actors-in-unreal-engine) tutamaç ve sayısal alanlarla düzenlemeyi birlikte gösterir. Luma’nın [tutamaçları](../src/editor/gizmo.rs) mevcut [egui 0.32.3](https://github.com/emilk/egui/blob/0.32.3/Cargo.toml) ve [glam 0.30.10](https://github.com/bitshifter/glam-rs/blob/0.30.10/Cargo.toml) ile çalışır. İkisi de MIT veya Apache 2.0 sunar. Taşıma ve döndürmede dünya veya nesne eksenleri seçilebilir. Dönmüş bir nesnede kayma oluşmaması için ölçek nesne eksenlerini kullanır. [Deneyde](../src/editor/gizmo_tests.rs) panel taşınınca tutamacın tıklama konumunu, [işlem geçmişinde](../src/editor/edit.rs) ise tek sürüklemenin tek adımda geri alınmasını denetle.
+- **Alternatif.** [transform-gizmo 0.11.0](https://github.com/urholaukkarinen/transform-gizmo/releases/tag/0.11.0) hazır taşıma, döndürme ve ölçekleme araçları sunar. [MIT veya Apache 2.0 lisanslı sürüm](https://github.com/urholaukkarinen/transform-gizmo/blob/0.11.0/Cargo.toml) Rust 1.96 ister. [egui bağlantısı](https://docs.rs/crate/transform-gizmo-egui/0.11.0) egui 0.36 ister. Yerel araçlar Rust 1.93.1 ve egui 0.32.3. [Eski 0.7.0 bağlantısı](https://docs.rs/crate/transform-gizmo-egui/0.7.0) egui 0.32 ile uyumlu olsa da sürükleme, sahne kimliği ve geri alma yine Luma’ya bağlanmalı. UI03’te mevcut araçları genişlettik. Çoklu seçim gerekirse iki çözümü aynı kamera, uzak koordinatlar ve geri alma deneyiyle tekrar karşılaştır.
+
 ### UI04 · Native editör çalışma alanı
 
 20 Aralık 2026 · [Yerleşim ve kullanım](UI.md#ui04--native-editör-çalışma-alanı) · [Deney kaydı](../output/workspace/README.md)

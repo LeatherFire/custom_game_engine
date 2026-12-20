@@ -43,7 +43,7 @@ diagnostics = []
 physics-check = []
 audio-check = []
 live-check = []
-editor = ["dep:egui-winit"]
+editor = ["dep:egui-winit", "dep:objc2", "dep:objc2-app-kit", "dep:objc2-foundation"]
 
 [[example]]
 name = "ui_check"
@@ -63,6 +63,10 @@ required-features = ["physics-check"]
 
 [target.'cfg(target_os = "macos")'.dependencies]
 egui-winit = { version = "=0.32.3", default-features = false, optional = true }
+# winit 0.30.13 ile aynı AppKit bağları. Yalnız native editörün sistem menüsü.
+objc2 = { version = "=0.5.3", optional = true }
+objc2-app-kit = { version = "=0.2.2", optional = true, features = ["NSApplication", "NSMenu", "NSMenuItem", "NSEvent", "NSResponder"] }
+objc2-foundation = { version = "=0.2.2", optional = true, features = ["NSObject", "NSString"] }
 
 [lints.rust]
 unexpected_cfgs = { level = "warn", check-cfg = ["cfg(luma_presented)"] }
