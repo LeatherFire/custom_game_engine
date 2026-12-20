@@ -1,0 +1,226 @@
+{
+  "schema": 1,
+  "kind": "scene-diagnostic",
+  "session": "7a32f148-1d3b-40c6-bc20-5bb809cd93ea",
+  "platform": "metal",
+  "scene": "game/room.ts",
+  "attempt": {
+    "id": 2,
+    "files": [
+      {
+        "file": "game/room.ts",
+        "sha256": "7a1cc3fa6717e5be96728bfc6fcc12e8c6f8a3b19b565091b3c70cd7b5e651ca"
+      },
+      {
+        "file": "ts/engine.ts",
+        "sha256": "e3840f575a646b785bd8301a453da2e411974ad89e52af3d66aa15342f665195"
+      }
+    ],
+    "sourceSha256": "0d6edc6a6c0e6a95e2c21ddd6838cc8531b8c813537727f735dd8bb903af9103",
+    "bundleSha256": "b6d9ad7037fc35ee706d84fd126b9e495b2aedf9a2e8493eac949e34e50c9db9",
+    "issues": [
+      {
+        "advice": "URI, büyük/küçük harf ve paket içeriğini kontrol edin. Doku veya tamponu modelin yanına ekleyin.",
+        "code": "RESOURCE_MISSING",
+        "image": 0,
+        "material": 0,
+        "materialName": "LanternPost_Mat",
+        "message": "Yan dosyaya erişilemedi · assets/paint.png",
+        "node": 0,
+        "nodeName": "LanternPole_Body",
+        "pointer": "/images/0/uri",
+        "severity": "error",
+        "texture": 0,
+        "usagePointer": "/materials/0/pbrMetallicRoughness/baseColorTexture",
+        "path": "assets/lamp.gltf",
+        "objectIds": [
+          2,
+          3
+        ]
+      }
+    ],
+    "status": "partial",
+    "api": {
+      "file": "api-e3840f575a646b785bd8301a453da2e411974ad89e52af3d66aa15342f665195.json",
+      "sourceSha256": "e3840f575a646b785bd8301a453da2e411974ad89e52af3d66aa15342f665195"
+    },
+    "frameId": "7a32f148-1d3b-40c6-bc20-5bb809cd93ea/metal/2/8"
+  },
+  "stale": false,
+  "displayed": {
+    "id": "7a32f148-1d3b-40c6-bc20-5bb809cd93ea/metal/2/8",
+    "attempt": 2,
+    "revision": "2213e7950da69239a9b0b6c686b8b6f2f321b7e53bf8456d108b3b58f9753f28",
+    "sourceSha256": "0d6edc6a6c0e6a95e2c21ddd6838cc8531b8c813537727f735dd8bb903af9103",
+    "bundleSha256": "b6d9ad7037fc35ee706d84fd126b9e495b2aedf9a2e8493eac949e34e50c9db9",
+    "api": {
+      "file": "api-e3840f575a646b785bd8301a453da2e411974ad89e52af3d66aa15342f665195.json",
+      "sourceSha256": "e3840f575a646b785bd8301a453da2e411974ad89e52af3d66aa15342f665195"
+    },
+    "steps": 8,
+    "loadingRounds": 0,
+    "png": "frame-2.png",
+    "sha256": "8ba021006613896c1b4e468e7f54fc03342cf7fe4b5c7bbc73bd0040fa6c229c",
+    "inventory": {
+      "camera": {
+        "fov": 31,
+        "position": [
+          1.2999999523162842,
+          1.7400000095367432,
+          5.699999809265137
+        ],
+        "target": [
+          0.07999999821186066,
+          1.0499999523162842,
+          0
+        ]
+      },
+      "models": [
+        {
+          "inputs": [
+            {
+              "path": "assets/lamp.gltf",
+              "status": "ok",
+              "sha256": "206c15633b6e5e2c51f9290a4cd4fe4838f693d6778cfbc0acdd692eeb2a337d"
+            },
+            {
+              "path": "assets/lamp.bin",
+              "status": "ok",
+              "sha256": "c25999c9cf211977ccb418554edb6ece1a94634c4f1d01ce930b03f5f6419979"
+            },
+            {
+              "path": "assets/paint.png",
+              "status": "missing",
+              "sha256": null
+            }
+          ],
+          "loaded": false,
+          "objectIds": [
+            2,
+            3
+          ],
+          "path": "assets/lamp.gltf",
+          "report": {
+            "features": {
+              "alphaModes": [
+                "OPAQUE"
+              ],
+              "animations": 0,
+              "compression": [],
+              "extensionsRequired": [],
+              "extensionsUsed": [],
+              "format": "glTF",
+              "images": 4,
+              "linearTextures": [
+                1,
+                2
+              ],
+              "materials": 1,
+              "meshes": 3,
+              "mirroredNodes": 0,
+              "nodes": 4,
+              "normalMaps": 1,
+              "normalPrimitives": 3,
+              "primitives": 3,
+              "scaledNodes": 0,
+              "skins": 0,
+              "srgbTextures": [
+                0,
+                3
+              ],
+              "tangentPrimitives": 3,
+              "textures": 4,
+              "uvSets": [
+                0
+              ]
+            },
+            "issues": [
+              {
+                "advice": "URI, büyük/küçük harf ve paket içeriğini kontrol edin. Doku veya tamponu modelin yanına ekleyin.",
+                "code": "RESOURCE_MISSING",
+                "image": 0,
+                "material": 0,
+                "materialName": "LanternPost_Mat",
+                "message": "Yan dosyaya erişilemedi · assets/paint.png",
+                "node": 0,
+                "nodeName": "LanternPole_Body",
+                "pointer": "/images/0/uri",
+                "severity": "error",
+                "texture": 0,
+                "usagePointer": "/materials/0/pbrMetallicRoughness/baseColorTexture"
+              }
+            ],
+            "path": "assets/lamp.gltf",
+            "schema": 1,
+            "status": "error"
+          }
+        }
+      ],
+      "objects": [
+        {
+          "id": 1,
+          "kind": "ground",
+          "position": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "id": 2,
+          "kind": "model",
+          "path": "assets/lamp.gltf",
+          "position": [
+            -1,
+            0,
+            0
+          ]
+        },
+        {
+          "id": 3,
+          "kind": "model",
+          "path": "assets/lamp.gltf",
+          "position": [
+            0.8399999737739563,
+            0,
+            -0.46000000834465027
+          ]
+        },
+        {
+          "id": 4,
+          "kind": "sphere",
+          "position": [
+            0.3,
+            0.5020820223675109,
+            0.64
+          ]
+        }
+      ],
+      "schema": 1,
+      "sounds": [],
+      "sun": {
+        "direction": [
+          -0.49738985300064087,
+          0.5862094759941101,
+          0.6395012140274048
+        ],
+        "intensity": 1
+      }
+    }
+  },
+  "lastGood": {
+    "id": "7a32f148-1d3b-40c6-bc20-5bb809cd93ea/metal/1/8",
+    "revision": "5f4617038421ad5c671854d44e162d8eec15e5c753250875716313c575bad34e",
+    "png": "frame-1.png",
+    "sha256": "c55dbed4559ac1ffbf2e460fdf2635339540025afc52a8e318740973ba5f4c6b",
+    "report": "attempt-1.json"
+  },
+  "timings": {
+    "compileMs": 144.815,
+    "requestMs": 210.557,
+    "renderMs": 204.216583,
+    "inventoryMs": 0.026667,
+    "pngMs": 5.267833,
+    "hashMs": 7.982
+  }
+}

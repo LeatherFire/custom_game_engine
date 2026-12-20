@@ -93,10 +93,7 @@ impl Script {
     fn reload<const N: usize>(&mut self, source: &str, args: [f32; N]) -> Result<Vec<f32>, String> {
         // Give the candidate its own VM, including its own mutable state.
         let candidate = Vm::start(source, &self.current.save()?, self.slot)?;
-        let commands = candidate.frame(args)?;
-        // A typed array may still contain a reset followed by a broken sound
-        // binding. Check the whole first packet before replacing the live VM.
-        crate::scene::Scene::validate_reload(&commands)?;
+        let commands = candidate.first_packet(args)?;
         self.current = candidate;
         Ok(commands)
     }
@@ -190,7 +187,14 @@ impl Vm {
             };
             let code = JSStringCreateWithUTF8CString(source.as_ptr());
             let mut exception = null_mut();
-            let factory = JSEvaluateScript(ctx, code, null_mut(), null_mut(), 1, &mut exception);
+            // JSC'nin yığın izinde kaynak satırını vermesi için tanı paketini adlandır.
+            #[cfg(feature = "diagnostics")]
+            let url = JSStringCreateWithUTF8CString(c"luma-game.js".as_ptr());
+            #[cfg(not(feature = "diagnostics"))]
+            let url = null_mut();
+            let factory = JSEvaluateScript(ctx, code, null_mut(), url, 1, &mut exception);
+            #[cfg(feature = "diagnostics")]
+            JSStringRelease(url);
             JSStringRelease(code);
             let init = vm.check_function(factory, exception)?;
             // Stack-local references are rooted by JSC. Only the long-lived
@@ -261,6 +265,13 @@ impl Vm {
         self.stringify(self.call(self.tick, &[])?)
     }
 
+    // The complete first packet must be valid before replacing the live VM.
+    fn first_packet<const N: usize>(&self, args: [f32; N]) -> Result<Vec<f32>, String> {
+        let commands = self.frame(args)?;
+        crate::scene::Scene::validate_reload(&commands)?;
+        Ok(commands)
+    }
+
     fn frame<const N: usize>(&self, values: [f32; N]) -> Result<Vec<f32>, String> {
         self.frame_with_hit(values, None)
     }
@@ -303,6 +314,44 @@ impl Vm {
             }
             Ok(std::slice::from_raw_parts(data, len).to_vec())
         }
+    }
+}
+
+/// Geliştirme oturumu yalnız istek geldiğinde ilerler. Aday VM ve ilk
+/// paket normal sıcak yenilemeyle aynı denetimlerden geçer. Başarısız
+/// adayın durumunu sonraki denemeye taşımak için bir neden yok.
+#[cfg(feature = "diagnostics")]
+#[derive(Default)]
+pub struct DiagnosticSession(Option<Vm>);
+
+#[cfg(feature = "diagnostics")]
+impl DiagnosticSession {
+    pub fn attempt(
+        &mut self,
+        source: &str,
+        slot: u8,
+        steps: u32,
+        mut draw: impl FnMut(&[f32]) -> Result<(), String>,
+    ) -> Result<(), String> {
+        let state = self
+            .0
+            .as_ref()
+            .map(Vm::save)
+            .transpose()?
+            .unwrap_or_else(|| "{}".to_string());
+        let candidate = Vm::start(source, &state, slot)?;
+        let dt = 1. / 60.;
+        for i in 0..steps {
+            let args = [dt, i as f32 * dt, 0., 0., 0., 0., 0., -1., -1., 0.];
+            let packet = if i == 0 {
+                candidate.first_packet(args)?
+            } else {
+                candidate.frame(args)?
+            };
+            draw(&packet)?;
+        }
+        self.0 = Some(candidate);
+        Ok(())
     }
 }
 

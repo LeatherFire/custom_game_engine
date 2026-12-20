@@ -19,6 +19,8 @@ use wgpu::{
 
 #[derive(Default)]
 pub struct Assets {
+    #[cfg(feature = "diagnostics")]
+    pub model_inputs: HashMap<String, Vec<String>>,
     pub reports: HashMap<String, gltf::json::Value>,
     #[cfg(target_arch = "wasm32")]
     waiting: HashMap<String, document::Document>,

@@ -2,15 +2,15 @@
 
 [Kısa değerlendirme ve öncelikler](README.md) · [Arama ve filtreler](../index.html#sample) · [Yol haritası](../../ROADMAP.md)
 
-58 başlık · 432 iş · 188 Epic kaynağı · 1998 dizin adresi · Luma ac249b2 + Q03-B
+58 başlık · 432 iş · 188 Epic kaynağı · 1998 dizin adresi · Luma b82fc4b + AI02-B
 
 | Alan | Başlık | Var | Kısmi | Eksik | Belirsiz | Toplam |
 |---|---:|---:|---:|---:|---:|---:|
 | Grafik ve film | 17 | 25 | 35 | 83 | 4 | 147 |
 | Dünya ve editör | 12 | 24 | 10 | 59 | 0 | 93 |
 | Oyun ve ses | 18 | 19 | 8 | 89 | 0 | 116 |
-| Üretim ve araçlar | 11 | 21 | 17 | 32 | 6 | 76 |
-| **Toplam** | 58 | 89 | 70 | 263 | 10 | 432 |
+| Üretim ve araçlar | 11 | 21 | 18 | 31 | 6 | 76 |
+| **Toplam** | 58 | 89 | 71 | 262 | 10 | 432 |
 
 Var, dar kapsamda çalışan bir örnek veya kod yolu anlamına gelir. Kısmi, işin bir bölümünü karşılar. Eksik, incelenen arayüzde veya hatta destek bulamadığımızı gösterir. Belirsiz için kanıt yetersiz. Luma bağlantısı mevcut kanıta veya eksikliği incelediğimiz yere gider. Epic bağlantısı karşılaştırılan konuyu açar. Kabul deneylerine Luma’ya özgü koşullar da ekledik. Tüm satırlar iki motorda çalıştırılmış testler değildir.
 
@@ -844,8 +844,8 @@ Epic 5.9 deneysel MCP araçları sunuyor. Luma’da önce salt okunur, aynı rev
 | MCP01 | Desteklenen oyun tarifini kodla üret ve doğrula | Kısmi | Üç ajan beşer örnekte beklenen paketi üretti. Serbest görev ve ilk görüntüye kadar süre açık. | [Luma](../../output/v2/README.md) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/run-external-ai-agents-in-the-unreal-assistant-panel-in-unreal-engine) |
 | MCP02 | Editörde dış ajanla çalışma oturumu aç | Eksik | Panelde istemci veya konuşma oturumu yok. | [Luma](../../roadmap/UI.md) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/run-external-ai-agents-in-the-unreal-assistant-panel-in-unreal-engine) |
 | MCP03 | Yerel MCP istemcisinden sunulan araçları keşfet | Eksik | AI03 öneri. Geliştirme ve oyuncu paketini ayır. | [Luma](../../roadmap/V2.md) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/unreal-mcp-in-unreal-editor) |
-| MCP04 | Canlı sahnenin nesnelerini ajanla sorgula | Eksik | AI02 ile revizyonlu envanter gerekli. Paket içi kimlikler tek başına yetmiyor. | [Luma](../../src/scene.rs) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/unreal-mcp-in-unreal-editor) |
-| MCP05 | Ajanla görüntü ve kare süresi iste | Kısmi | Q03-B’de sabit ilk kareler, yükleme tanıları ve ölçümler dosyadan okunabiliyor. Aynı sahne sürümünden canlı görüntü ve kare süresi sunan bir araç yok. | [Luma](../../output/models/README.md) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/unreal-mcp-in-unreal-editor) |
+| MCP04 | Canlı sahnenin nesnelerini ajanla sorgula | Kısmi | AI02-B ayrı geliştirme oturumunda aynı kareye ait canlı nesne kimliklerini, model bağlarını ve konumları JSON ile sunuyor. Açık editöre bağlanan MCP aracı yok. | [Luma](../../output/diagnostics/README.md) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/unreal-mcp-in-unreal-editor) |
+| MCP05 | Ajanla görüntü ve kare süresi iste | Kısmi | AI02-B tek istekte aynı sürümün PNG ve envanterini yazıyor. İstek maliyeti ölçüldü. Canlı sunum aralığını aynı kareyle veren MCP aracı eksik. | [Luma](../../output/diagnostics/index.html) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/unreal-mcp-in-unreal-editor) |
 | MCP06 | Oyun girdisini ajan aracından gönderip sonucu izle | Kısmi | Önceden belirlenmiş test tekrarları var. Etkileşimli ajan aracı eksik. | [Luma](../../scripts/replay-picking.mjs) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/unreal-mcp-in-unreal-editor) |
 | MCP07 | Özel bir araç grubunu editöre kaydet | Eksik | Yerel araca tür, yetki ve sonuç tanımı verme yolu yok. | [Luma](../../roadmap/UI.md) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/unreal-mcp-in-unreal-editor) |
 | MCP08 | Editörden bir varlık grubunu betikle değiştir | Eksik | Dışarıdan editör oturumuna bağlanan toplu düzenleme aracı yok. | [Luma](../../roadmap/UI.md) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/scripting-the-unreal-editor-using-python) |

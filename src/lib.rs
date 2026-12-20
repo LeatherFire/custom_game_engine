@@ -7,6 +7,8 @@ mod audio;
 #[cfg(feature = "audio-check")]
 pub use audio::sound_trace;
 mod clouds;
+#[cfg(feature = "diagnostics")]
+mod diagnostics;
 mod environment;
 mod fog;
 mod follow;

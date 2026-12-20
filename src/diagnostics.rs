@@ -1,0 +1,154 @@
+//! AI02-B · Yalnız istek üzerine, son çizilen sahnenin canlı nesnelerini okur.
+//! Bir nesnenin kayıtta bulunması ekranda göründüğü anlamına gelmez.
+use crate::{
+    Engine,
+    assets::Assets,
+    scene::{Object, Scene, Shape},
+};
+use gltf::json::Value;
+use std::collections::BTreeMap;
+
+impl Engine {
+    /// Yeni denemeden önce çağrılır. Aynı yoldaki değişen veya artık bulunmayan
+    /// doku önceki GPU verisiyle örtülmesin. Oyun paketinin ayarlarını koru.
+    pub fn diagnostic_begin(&mut self) {
+        let full_valley = self.assets.full_valley;
+        let skip_static_lod = self.assets.skip_static_lod;
+        self.assets = Assets::default();
+        self.assets.full_valley = full_valley;
+        self.assets.skip_static_lod = skip_static_lod;
+        // Penceresiz Metal de bir model hatasında kalan sahneyi çizebilmeli.
+        self.renderer.strict_assets = false;
+        for scene in [&mut self.game, &mut self.sample] {
+            scene.reset = true;
+            scene.dirty = true;
+        }
+    }
+
+    pub fn diagnostic_inventory(&self) -> String {
+        let scene = if self.show_sample {
+            &self.sample
+        } else {
+            &self.game
+        };
+        inventory(scene, &self.assets).to_string()
+    }
+}
+
+fn inventory(scene: &Scene, assets: &Assets) -> Value {
+    let mut data = Value::Null;
+    data["schema"] = 1.into();
+    // Kamera hücreye göre saklanır. Raporda tüm konumlar dünya metreleridir.
+    let world = |p: glam::Vec3| Value::from((scene.origin + p.as_dvec3()).to_array());
+    data["camera"]["position"] = world(scene.camera.eye);
+    data["camera"]["target"] = world(scene.camera.focus);
+    data["camera"]["fov"] = scene.camera.fov.into();
+    data["sun"]["direction"] = scene.sun.to_array().into();
+    data["sun"]["intensity"] = scene.power.into();
+
+    let mut query = scene.world.query::<&Object>();
+    let mut live: Vec<_> = query.iter().collect();
+    live.sort_unstable_by_key(|(_, o)| o.id);
+    let mut models = BTreeMap::new();
+    let mut objects = Vec::with_capacity(live.len());
+    for (entity, o) in live {
+        let mut row = Value::Null;
+        row["id"] = o.id.into();
+        row["position"] = o.position.to_array().into();
+        if scene.controlled_avatar() == Some(entity) {
+            row["internal"] = true.into();
+        }
+        let kind = match &o.shape {
+            Shape::Box => "box",
+            Shape::Sphere => "sphere",
+            Shape::Ground => "ground",
+            Shape::Model(_) | Shape::Lantern => {
+                let path = match &o.shape {
+                    Shape::Model(path) => path.as_str(),
+                    _ => "assets/sample.glb",
+                };
+                row["path"] = path.into();
+                let (_, ids) = models
+                    .entry(path)
+                    .or_insert_with(|| (assets.meshes.contains_key(&o.shape), Vec::new()));
+                ids.push(o.id);
+                "model"
+            }
+        };
+        row["kind"] = kind.into();
+        objects.push(row);
+    }
+    data["objects"] = objects.into();
+    data["models"] = models
+        .into_iter()
+        .map(|(path, (loaded, ids))| {
+            let mut row = Value::Null;
+            row["path"] = path.into();
+            row["objectIds"] = ids.into();
+            row["loaded"] = loaded.into();
+            row["inputs"] = assets.model_inputs.get(path).cloned().into();
+            row["report"] = assets.reports.get(path).cloned().unwrap_or(Value::Null);
+            row
+        })
+        .collect();
+    data["sounds"] = scene
+        .sounds
+        .iter()
+        .map(|sound| {
+            let mut row = Value::Null;
+            row["id"] = sound.id.into();
+            row["path"] = sound.path.as_str().into();
+            row["follow"] = sound
+                .follow
+                .and_then(|e| scene.world.get::<&Object>(e).ok().map(|object| object.id))
+                .into();
+            row["clip"] = sound.clip.as_deref().into();
+            row["loop"] = sound.looping.into();
+            row
+        })
+        .collect();
+    data
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::game::{Commands, Object, Sound};
+
+    #[test]
+    fn live_inventory_groups_shared_models_and_drops_stale_reports() {
+        let mut scene = Scene::default();
+        let mut assets = Assets::default();
+        let path = "assets/bird.glb";
+        let mut report = Value::Null;
+        report["status"] = "error".into();
+        assets.reports.insert(path.into(), report.clone());
+        assets
+            .model_inputs
+            .insert(path.into(), vec![path.into(), "assets/wing.png".into()]);
+        let mut commands = Commands::default();
+        let a = commands.spawn(Object::model(path));
+        let b = commands.spawn(Object::model(path).at([100_000.125, 2., 4.]));
+        commands.sound(Sound::new("wings.wav").follow(b));
+        commands.camera([100_000., 3., 8.], [100_000., 2., 0.], 40.);
+        scene.apply_commands(&mut commands).unwrap();
+        let data = inventory(&scene, &assets);
+        assert_eq!(data["camera"]["position"][0], 100_000.);
+        assert_eq!(data["objects"][1]["position"][0], 100_000.125);
+        assert_eq!(
+            data["models"][0]["objectIds"],
+            Value::from([a.get(), b.get()])
+        );
+        assert_eq!(data["models"][0]["report"], report);
+        assert_eq!(data["models"][0]["inputs"][1], "assets/wing.png");
+        assert_eq!(data["sounds"][0]["follow"], b.get());
+        commands.remove(a);
+        commands.remove(b);
+        commands.spawn(Object::sphere());
+        scene.apply_commands(&mut commands).unwrap();
+        let data = inventory(&scene, &assets);
+        assert_eq!(data["objects"][0]["kind"], "sphere");
+        assert!(data["models"].as_array().unwrap().is_empty());
+        assert!(data["sounds"].as_array().unwrap().is_empty());
+    }
+}

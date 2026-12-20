@@ -192,9 +192,16 @@ Boş karelerde mevcut çizim tamponları kullanılır. Girdi, egui yenileme iste
 
 [Ortak inceleme](src/model_check.rs) model bellekte bulunmadığında glTF JSON bölümünü okur. Tüm başvurularda yapısal kontrolleri korur. Çizim desteği için varsayılan veya ilk sahneden erişilen geometri ve malzemeleri seçer. [Belge yükleyicisi](src/assets/document.rs) gltf-rs doğrulamasından sonra tamponları ve ilgili görselleri çözer. Göreli alt klasörler ve boşluk için `%20` kullanılabilir. Üst dizinler ve ağ URI’leri reddedilir. WASM’da bekleyen belge, gelen dosya ve başarısız istek ayrılır. HTTP hatası boş doku olarak çözülmez. Etkileşimli oyuncu diğer nesneleri çizer, katı doğrulama hata döndürür.
 
-Rust’ta `check_model(path)` çevrimdışı rapor ve kadraj sınırlarını verir. `Engine::model_report` ile WASM’daki `model_report` gerektiğinde JSON döndürür. Çizim hazırlığı üçgen, köşe ve indis tamponları ile malzeme doku boyutlarını ekler. Oyun TS paketine kontrol alanı eklenmez. Rapor varlık yoluyla ilişkilidir. AI02’de canlı sahne sürümü ve kare ile eşleme ayrıca kararlaştırılacak.
+Rust’ta `check_model(path)` çevrimdışı rapor ve kadraj sınırlarını verir. `Engine::model_report` ile WASM’daki `model_report` gerektiğinde JSON döndürür. Çizim hazırlığı üçgen, köşe ve indis tamponları ile malzeme doku boyutlarını ekler. Oyun TS paketine kontrol alanı eklenmez. Rapor varlık yoluyla ilişkilidir. [AI02-B](output/diagnostics/README.md) geliştirme oturumunda bu raporu sahne ve kare kimliğiyle birlikte verir.
 
 [Q03 ölçümünde](output/models/README.md) Khronos doğrulayıcısı yalnız test tarafında çalışır. Gelecekte Q07, sürümlü `sourceRecord` içindeki orijinal dosya ve yan kaynak özetleri ile tanıları okuyabilir. Mevcut oyuncu türetilmiş model üretmez.
+
+### AI02-B · Sürümlü yerel sahne tanıları
+
+- [Geliştirme komutu](scripts/diagnostics/run.mjs) aynı TS dosyalarını tip denetimi ve paketleme için bellekte tutar. [Kaynak haritası](scripts/diagnostics/compile.mjs) adayın kendi paketine aittir. [Yetenek listesi](scripts/diagnostics/capabilities.mjs) aynı oyun tiplerinden çıkar. Oyunun kare paketi ve `dist/game.js` değişmez.
+- Ayrı bir sunucu veya ikinci sahne modeli yazmak yerine JavaScriptCore, wgpu ve WASM içindeki [canlı nesneleri](src/diagnostics.rs) okuyoruz. [Metal](examples/diagnose.rs) ve [Chrome](scripts/diagnostics/hosts.mjs) oturum başına tek bir aygıt kullanır. İlk komut paketi normal sıcak yenilemeyle aynı doğrulamadan geçer. Aday istenen adımları tamamlayınca yeni VM durumu korunur. Ekran görüntüsü yalnız son adımda alınır. Tarayıcı dosya isteklerini çizimden önce tamamlar. Yükleme turları oyun zamanını, fiziği ve TAA geçmişini ilerletmez.
+- [Oturum kaydı](scripts/diagnostics/session.mjs) her hedefte önce PNG ve kalıcı deneme kaydını yazar, sonra `latest.json` dosyasını atomik değiştirir. İçerik anahtarında giriş dosyası, kaynak ve paket özetleri, kullanılan model ve yan kaynakların durumu vardır. Hareket, VM durumu ve kamera için kare kimliğini ve PNG özetini kullan. Derleme hatası ve çalışma zamanı hatası görüntü kimliği almaz. Önceki görüntünün envanteri son denemenin etkin hatalarından ayrı kalır.
+- [Cargo denetimi](scripts/diagnostics/cargo.mjs) oyunu çalıştırmaz. Kaynak özeti yerel manifest, kilit, varsa build.rs ve src altındaki Rust dosyalarıyla sınırlıdır. Tam bağımlılık kapanışını veya bağlama sonucunu temsil etmez. Geliştirme özelliği `diagnostics` varsayılan derlemenin dışında. [AI03](roadmap/DIAGNOSTICS.md) için salt okunur erişim yeni bir karar gerektirir.
 
 ## GPU zaman ölçümü
 

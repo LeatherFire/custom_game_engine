@@ -16,7 +16,7 @@
 
 - [12 özgün model](../output/models/sources.md) ve 24 dosya denendi. Her iki hedefte 10 model çizildi. Mandalina ve yaprak uyarılı. Aynı malzemede çoklu UV ve zorunlu Draco tanılı hata. [İlk karelerde](../output/models/index.html) tilkinin ölçeği ve kehribarın iç görünürlüğü için ek inceleme gerekiyor.
 - [Dört kontrol](../scripts/models/fixtures.mjs) bozuk veri, eksik yan dosya ve desteklenmeyen zorunlu uzantı arasındaki ayrımı doğruladı. [Eğrelti otunda](../output/models/wind.md) hareket ve uzak ayrıntı dosya adına bağlı. Yeni ad otomatik bir tür kararı oluşturmuyor.
-- [M06](TECH-WATCH.md) iki gerçek malzemede karşılaşılan renkli ışık geçirgenliği önerisidir. Doğrudan malzeme desteği her yeni modelde ayrı bir kopya üretmeden özgün içeriği koruyabilir. [AI02](DIAGNOSTICS.md) ile dosya tanısını sahne ve kare kimliğine bağlamayı öneriyoruz.
+- [M06](TECH-WATCH.md) iki gerçek malzemede karşılaşılan renkli ışık geçirgenliği önerisidir. Doğrudan malzeme desteği her yeni modelde ayrı bir kopya üretmeden özgün içeriği koruyabilir. [AI02-B](../output/diagnostics/README.md) dosya tanısını sahne ve kare kimliğine bağladı.
 
 ## Q07 · C seçeneğini ne zaman açalım?
 

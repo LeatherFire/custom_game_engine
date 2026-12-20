@@ -1,7 +1,7 @@
 // npm run roadmap
 globalThis.lumaUnreal = {
  "date": "2026-12-20",
- "revision": "ac249b2 + Q03-B",
+ "revision": "b82fc4b + AI02-B",
  "version": "5.9",
  "states": {
   "var": "Var",
@@ -3630,16 +3630,16 @@ globalThis.lumaUnreal = {
       [
        "04",
        "Canlı sahnenin nesnelerini ajanla sorgula",
-       "eksik",
-       "AI02 ile revizyonlu envanter gerekli. Paket içi kimlikler tek başına yetmiyor.",
-       "src/scene.rs"
+       "kismi",
+       "AI02-B ayrı geliştirme oturumunda aynı kareye ait canlı nesne kimliklerini, model bağlarını ve konumları JSON ile sunuyor. Açık editöre bağlanan MCP aracı yok.",
+       "output/diagnostics/README.md"
       ],
       [
        "05",
        "Ajanla görüntü ve kare süresi iste",
        "kismi",
-       "Q03-B’de sabit ilk kareler, yükleme tanıları ve ölçümler dosyadan okunabiliyor. Aynı sahne sürümünden canlı görüntü ve kare süresi sunan bir araç yok.",
-       "output/models/README.md"
+       "AI02-B tek istekte aynı sürümün PNG ve envanterini yazıyor. İstek maliyeti ölçüldü. Canlı sunum aralığını aynı kareyle veren MCP aracı eksik.",
+       "output/diagnostics/index.html"
       ],
       [
        "06",
@@ -3715,8 +3715,8 @@ globalThis.lumaUnreal = {
  ],
  "totals": [
   89,
-  70,
-  263,
+  71,
+  262,
   10
  ],
  "index": [

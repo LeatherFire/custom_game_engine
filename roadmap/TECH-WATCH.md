@@ -2,7 +2,7 @@
 
 20 Aralık 2026 · [İş planı](../ROADMAP.md) · [Unreal karşılaştırması](unreal/README.md) · [Önceki kaynak incelemesi](REFERENCES.md)
 
-**Öncelik yeni oyun yapabilmek.** [J05](RUST-GAME.md) için Rust ve WebGPU sürümlerini koruduk. [Q03-B](MODEL-CHECK.md) sırasında yalnız geliştirme için ayrı bir Khronos doğrulayıcısı kullandık. Oyuncuya bağımlılık eklenmedi. Sonraki adım [AI02](DIAGNOSTICS.md) için hata ile ekrandaki sürümü eşleştirmek.
+**Öncelik yeni oyun yapabilmek.** [J05](RUST-GAME.md) için Rust ve WebGPU sürümlerini koruduk. [Q03-B](MODEL-CHECK.md) sırasında yalnız geliştirme için ayrı bir Khronos doğrulayıcısı kullandık. Oyuncuya bağımlılık eklenmedi. [AI02-B](DIAGNOSTICS.md) için mevcut TypeScript ve Node araçlarını kullandık.
 
 ## Oyun geliştirme
 
@@ -24,9 +24,9 @@
 
 ### AI02 → AI03 · Ajan hatayı doğru sahnede mi görüyor?
 
-Önce [Cargo’nun JSON tanılarını](https://doc.rust-lang.org/cargo/reference/external-tools.html) kullan. Derleyicinin `compiler-message` kaydını dosya, satır ve denenen sürümle ilişkilendir. Canlı sorgular gerektiğinde [resmî Rust MCP SDK’sı rmcp 3.16.0](https://github.com/modelcontextprotocol/rust-sdk/blob/rmcp-v3.16.0/README.md) yerel standart girdi ve çıktı üzerinden iletişim sunuyor. [Lisans geçişi](https://github.com/modelcontextprotocol/rust-sdk/blob/rmcp-v3.16.0/LICENSE) nedeniyle MIT ve Apache 2.0 kapsamındaki katkıların bildirimlerini kontrol et.
+[Cargo JSON](https://doc.rust-lang.org/cargo/reference/external-tools.html) içindeki `compiler-message` kaydını dosya, satır ve denenen kaynak özetiyle ilişkilendirdik. TypeScript 5.9.3 ve esbuild 0.28.2 projede zaten vardı. [Node SourceMap](https://nodejs.org/api/module.html#sourcemapfindentrylineoffset-columnoffset) ile JSC ve Chrome hataları oyun dosyasına eşlendi. Canlı sorgular gerektiğinde [resmî Rust MCP SDK’sı rmcp 3.16.0](https://github.com/modelcontextprotocol/rust-sdk/blob/rmcp-v3.16.0/README.md) yerel standart girdi ve çıktı üzerinden iletişim sunuyor. [Lisans geçişi](https://github.com/modelcontextprotocol/rust-sdk/blob/rmcp-v3.16.0/LICENSE) nedeniyle MIT ve Apache 2.0 kapsamındaki katkıların bildirimlerini kontrol et.
 
-**Deney.** Başarılı derlemeden sonra hata üret. Ajan son geçerli kareyi yeni derlemenin sonucu sanmamalı. Bunu önce dosya raporuyla, sonra onay verilirse yalnız geliştirmede çalışan salt okunur bir süreçle sına. Yanlış başarı sayısını ve ilk doğru tanıya kadar geçen süreyi ölç. Oyuncu paketine sunucu ekleme.
+[AI02-B deneyi](../output/diagnostics/README.md) iki hedefte başarılı yükleme, eksik doku, hatalı derleme, çalışma zamanı hatası ve düzeltmeyi ayırdı. AI03 için [MCP kaynakları](https://modelcontextprotocol.io/specification/latest/server/resources) üzerinden sürümlü ve salt okunur görünüm değerlendirilebilir. Önce şema ile erişim sınırlarını netleştir. Yeni sunucu veya SDK eklenmedi.
 
 ## Görüntü ve büyük dünyalar
 

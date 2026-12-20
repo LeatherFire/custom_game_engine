@@ -1,6 +1,6 @@
 # Luma, Unreal ile karşılaştırıldığında nerede?
 
-20 Aralık 2026 · Luma `ac249b2` üzerine Q03-B · [Karşılaştırmada ara](../index.html#sample) · [Bütün satırları oku](catalog.md) · [İş planı](../../ROADMAP.md)
+20 Aralık 2026 · Luma `b82fc4b` üzerine AI02-B · [Karşılaştırmada ara](../index.html#sample) · [Bütün satırları oku](catalog.md) · [İş planı](../../ROADMAP.md)
 
 **İki platformda çalışan, belirli sahnelerde güçlü bir 3B motor çekirdeğimiz var. Bağımsız oyun üretiminde henüz erken aşamadayız.** En değerli sonraki kanıt, başka birinin getirdiği varlıkları ve oyun kodunu motor kaynaklarına dokunmadan açıp düzenleyebilmesi ve iki hedefe paketleyebilmesi.
 
@@ -12,7 +12,8 @@
 | Kullanımı kolay mı? | [İlk sahne](../../game/main.ts) dört çağrı. [Karakter](../../output/character/README.md) tek çağrı. [Üç ajan](../../output/v2/README.md#ajan-pilotu) beş destekli tarifte doğru paket oluşturdu. İlk görüntüye kadar geçen süre, serbest görevler ve insan karşılaştırması açık. |
 | Rust ile oyun yazabilir miyim? | [Kehribar](../../games/amber/src/lib.rs) bağımsız bir Rust projesi. TypeScript sıcak yenileniyor. Rust kodu değişince oyunu yeniden derleyip başlatmak gerekiyor. İki dil aynı çiziciyi kullanıyor. |
 | Dış modeller nasıl görünüyor? | [12 yeni modelin Metal ve WebGPU ilk karelerinde](../../output/models/index.html) 6 model beklendiği gibi göründü. 2 model eksik özellik uyarısıyla açıldı. Çoklu UV ve zorunlu Draco kullanan 2 dosya tanı ile reddedildi. 2 modelde uyarısız görsel risk var. Tilki soluk, kehribarın içindeki sivrisinek zor seçiliyor. [Ek hata ve ad değiştirme deneyleri](../../output/models/results.json) bu sayıya dahil değil. |
-| Kaç özellik? | [58 başlık ve 432 iş](catalog.md) içinde **89 var, 70 kısmi, 263 eksik, 10 belirsiz**. Bir menü düğmesiyle bir dünya sistemi aynı emek değildir. Unreal’ın toplam iş sayısı bilinmiyor. Bir yüzde çıkarmak yanıltır. |
+| Ajan ekranda ne olduğunu anlayabiliyor mu? | [AI02-B](../../output/diagnostics/index.html) yerel tanı oturumundaki sahne, nesne, kaynak, hata ve görüntüyü eşliyor. Çalışan editöre uzaktan sorgu AI03 kararı. |
+| Kaç özellik? | [58 başlık ve 432 iş](catalog.md) içinde **89 var, 71 kısmi, 262 eksik, 10 belirsiz**. Bir menü düğmesiyle bir dünya sistemi aynı emek değildir. Unreal’ın toplam iş sayısı bilinmiyor. Bir yüzde çıkarmak yanıltır. |
 
 ## Hangi Unreal?
 
@@ -58,7 +59,7 @@ Bunlar belirli kayıtlardaki kusurlar ve tasarım ödünleri. Sürüm notunda d�
 
 20 Aralık güncellemesi · [H12-B](../../output/reflection-contribution/README.md) sonrasında [J05-B](../RUST-GAME.md) Rust oyun yolunu açtı. Blueprint benzeri bir görsel programlama aracı planlanmıyor. BP04 karşılaştırma amacıyla kalıyor. Bağımlılık ve kabul koşullarının tek kaydı [plan.mjs](../plan.mjs). Aşağıdaki sıra bir öneridir.
 
-1. **AI02 → J01.** Q03-B’deki dosya ve düğüm tanılarını kullanarak iki hedefte aynı hata, varlık, sahne ve kare kimliğini oku. Ardından Kehribar’dan farklı bir oyun klasörünün yalnız gereken dosyalarını paketle. M06 ile malzeme desteğini genişletmek ve Q07 ile C seçeneğindeki dönüşümleri uygulamak ayrı öneriler.
+1. **[J01](../PROJECTS.md).** [AI02-B](../../output/diagnostics/README.md) ile aynı sahnenin iki platformda hata ve kare kimliğini denedik. Sırada Kehribar’dan farklı bir oyunun kaynaklarını, varlıklarını ve gereken lisanslarını bağımsız klasörde çalıştırmak var. M06 malzeme ve Q07 dönüştürme önerileri korunuyor.
 2. **Q06 ve doğruluk.** İlk görünür karede eksik nesneyi, eski yüzeyi ve gerçek örtülmeyi ayır. Yansıma kodu tekrar değiştiğinde Çam Geçidi ve otomobilde canlı süreleri güncelle. Yeni bir gölge veya GI yöntemi gerekirse ayrıca karar al.
 3. **Q01 → Q02 → Q04.** Açılış, hareket ve iç mekânı kabul testine dönüştür. H13 ve J04 ile ilk kullanım takılmasını ve cihaz farklarını ayır. Eşlenmiş referans geldiğinde D03–04 ve Q05’i, gerçek M1 geldiğinde D06–07’yi aç.
 4. **UI03 ve AI03 → AI04.** Önce salt okunur sahne envanteri, sonra native editörde bir nesneyi taşımak, kaydetmek, yeniden açmak ve geri almak. Ajan aynı işlemi aynı kimlikle uygulasın. Eşzamanlı kullanıcı düzenlemesini ezmesin. AI01 ve AI05 ile desteklenmeyen iş, süre ve yanlış başarıyı say.

@@ -1,19 +1,27 @@
 # AI02 · Hata hangi sürüme ait?
 
-20 Aralık 2026 · Karar bekliyor · [Yol haritası](../ROADMAP.md) · [Model raporları](../output/models/README.md)
+20 Aralık 2026 · B onaylandı ve uygulandı · [Deney](../output/diagnostics/index.html) · [Komutlar ve ölçümler](../output/diagnostics/README.md) · [Yol haritası](../ROADMAP.md)
 
-Bir doku eksikken oyun kalan nesneleri çizebilir. TypeScript değişikliği hatalıysa ekranda önceki sürüm kalabilir. İnsan ve ajan hangi dosya ile hangi görüntünün birbirine ait olduğunu anlayabilmeli.
+Bir doku eksikken oyun kalan nesneleri çizebilir. Hatalı bir güncellemeden sonra ekrandaki görüntü daha önceki bir denemeden gelebilir. İnsan ve ajan hangi dosya ile hangi görüntünün birbirine ait olduğunu anlayabilmeli.
 
 | Seçim | Kazanım | Sınır |
 |---|---|---|
-| A · Günlük | Dosya, satır ve hata kodları terminalden izlenir. | Ekrandaki sahnenin hangi sürüm olduğu belirsiz kalabilir. |
-| **B · Yerel durum raporu** | Son deneme, son çalışan sürüm, canlı nesneler, model raporu ve kare kimliği birlikte okunur. Hatalı güncellemede eski görüntü açıkça işaretlenir. | İstendiğinde kaydedilen JSON ve görüntü. Canlı uzaktan sorgu yok. |
-| C · Canlı sorgu | Ajan bir araçla gerekli parçayı isteyebilir. | AI03 için erişim sınırları, mimari ve kütüphane kararı gerekir. |
+| A · Günlük | Dosya, satır ve hata kodları terminalden izlenir. | Ekrandaki sürüm belirsiz kalabilir. |
+| **B · Yerel durum raporu** | Son deneme, görüntü, son eksiksiz kare, canlı nesneler ve model raporu birlikte okunur. | Ayrı geliştirme oturumu. Oyuncunun o anki penceresine bağlanmaz. |
+| C · Canlı sorgu | Ajan bir araçla ihtiyacı olan veriyi isteyebilir. | AI03 için erişim sınırları, mimari ve kütüphane kararı gerekir. |
 
-**Önerim B.** [Q03-B](MODEL-CHECK.md) çıktısını aynı kod ve işaretçilerle kullan. Yeni bir hata biçimi veya sürekli açık bir hizmet gerekmiyor. Oyuncuya ve oyun API’sine geliştirme araçları ekleme.
+## B ile neyi doğruladık?
 
-## Önerilen kabul
+- [Tip kataloğu](../output/diagnostics/capabilities.json) doğrudan oyun arayüzünden çıkar. [Derleme](../scripts/diagnostics/compile.mjs) kullanılan TS kaynaklarını bellekte tutar. Hata satırı adayın kendi kaynak haritasından gelir. JavaScriptCore ve Chrome aynı senaryoda TypeScript hatasını 9. satıra, çalışan betiğin hatasını 5. satıra bağladı.
+- [Beş deneme](../output/diagnostics/README.md) iki hedefte de aynı sırayı izledi. İki fenerin tek dokusu silinince sahne kısmen çizildi. Sonraki hatalar yeni görüntü üretemedi. Son geçerli görüntü ve son eksiksiz görüntü ayrı kaldı. Düzeltmeyle önceki hatalar etkin tanılardan çıktı.
+- [Q03-B](MODEL-CHECK.md) tanıları korunuyor. Sahnenin nesne kimlikleri model ve yan dosya özetleriyle ilişkilendiriliyor. Envanter sahneye ait nesneleri gösterir. Bir nesnenin ekranda kaç piksel kapladığını ölçmez.
+- [Cargo denetimi](../scripts/diagnostics/cargo.mjs) ayrı bir derleme raporu verir. Denetlenen Rust kodu için görüntü üretmez. [J01](PROJECTS.md) ile başka bir projede de bu akışı sınayacağız.
 
-- TypeScript tiplerinden yetenekleri çıkar. Dosya ve satır biliniyorsa aktar. Rust derleme hatası için Cargo’nun [JSON çıktısını](https://doc.rust-lang.org/cargo/reference/external-tools.html) değerlendir. Derlenemeyen oyuna çalışmış gibi kare numarası verme.
-- Aynı sahnede sırasıyla başarılı yükleme, kayıp doku, hatalı TS güncellemesi ve düzeltme yap. Metal ve WebGPU’da, dosya özeti ve model kimliğiyle doğru tanıya git. Eski görüntü ile yeni hatayı ayır. İyileşince eski hata etkin görünmesin.
-- Son başarılı kare ile hata arasındaki ilişkiyi ve rapor istemenin maliyetini ölç. Her kareye zorunlu GPU okuması koyma. J01 bu akışı ikinci bağımsız projede sınasın.
+## AI03 · C seçeneğine nasıl genişleyeceğiz?
+
+Kullanıcı ileride C’yi istiyor. AI03 önceki kalıcı kimliğini ve AI02 ile P02 bağımlılıklarını koruyor. J01’de ikinci bir proje aynı raporu kullanabildiğinde veya açık editöre doğrudan sorgu gerektiğinde mimariyi, erişim sınırlarını ve ana kütüphaneyi yeniden karara sun.
+
+1. [Kaynak olarak sunulabilecek](https://modelcontextprotocol.io/specification/latest/server/resources) kayıtlar için şema sürümünü, oturumu, platformu, deneme numarasını ve kare kimliğini birlikte kullan. Kimlikler farklıysa envanter ve görüntüyü birleştirme. `revision` içerik anahtarıdır. Hareketli veya farklı durumdaki kareleri ayırmak için `id` gerekir.
+2. Önce salt okunur durum, tip ve görüntü erişimini düşün. Bir istekte seçilen kareyi sonraki sorgularda sabitle. Eski ve bulunamayan kareyi açıkça işaretle. Ajanın bildirdiği rastgele bir dosya yolunu okuma. Proje kapsamını ve çıktı sınırlarını doğrula.
+3. Canlı oyuncunun sunum aralığını istek süresinden ayır. Yalnız talep edilen görüntü için GPU okuması yap. Geliştirme bileşenlerini dağıtım dışında tut. Hatalı yeniden yükleme, iki oturumun eşzamanlı değişmesi ve eski kareyle yanıt verme denemelerini kapsa.
+4. MCP sunucusu, SDK, yazma ve düzenleme yetkisi bu aşamada eklenmedi. Geri alınabilen düzenleme AI04’te kalır.

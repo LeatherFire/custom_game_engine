@@ -220,26 +220,61 @@ impl Assets {
         Document::parse(path, bytes.as_slice()).map(Some)
     }
 
+    #[cfg(target_arch = "wasm32")]
+    fn queue_images_and_buffers(&mut self, doc: &Document) -> bool {
+        let mut pending = false;
+        for file in &doc.sidecars {
+            if !self.files.contains_key(&file.path) && !self.missing.contains(&file.path) {
+                pending = true;
+                if !self.requests.contains(&file.path) {
+                    self.requests.push(file.path.clone());
+                }
+            }
+        }
+        pending
+    }
+
+    // Bir HTTP turu için oyun saatini veya kamera geçmişini ilerletme.
+    // Sonuç ve hata tanısı çizim anında olağan yükleyiciden gelecek.
+    #[cfg(all(feature = "diagnostics", target_arch = "wasm32"))]
+    pub(crate) fn diagnostic_queue(&mut self, shape: &crate::scene::Shape) {
+        let Some(path) = super::model_path(shape) else {
+            return;
+        };
+        if self.meshes.contains_key(shape) || self.failures.contains(shape) {
+            return;
+        }
+        if path == crate::stream::SOURCE && !self.full_valley {
+            self.valley_active = true;
+            let base = crate::stream::BASE;
+            if !self.files.contains_key(base) && !self.requests.iter().any(|p| p == base) {
+                self.requests.push(base.into());
+            }
+        }
+        if let Ok(Some(doc)) = self.document(path) {
+            self.queue_images_and_buffers(&doc);
+            self.waiting.insert(path.into(), doc);
+        }
+    }
+
     fn decode(&mut self, path: &str) -> Result<Option<(Vec<Mesh>, Report)>, Report> {
         let Some(doc) = self.document(path)? else {
             return Ok(None);
         };
         #[cfg(target_arch = "wasm32")]
         {
-            let mut pending = false;
-            for file in &doc.sidecars {
-                if !self.files.contains_key(&file.path) && !self.missing.contains(&file.path) {
-                    pending = true;
-                    if !self.requests.contains(&file.path) {
-                        self.requests.push(file.path.clone());
-                    }
-                }
-            }
-            if pending {
+            if self.queue_images_and_buffers(&doc) {
                 self.waiting.insert(path.into(), doc);
                 return Ok(None);
             }
         }
+        #[cfg(feature = "diagnostics")]
+        self.model_inputs.insert(
+            path.into(),
+            std::iter::once(path.to_string())
+                .chain(doc.sidecars.iter().map(|f| f.path.clone()))
+                .collect(),
+        );
         doc.resolve(path, |file| {
             #[cfg(target_arch = "wasm32")]
             {

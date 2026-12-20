@@ -1,0 +1,197 @@
+{
+  "schema": 1,
+  "kind": "scene-diagnostic",
+  "session": "7a32f148-1d3b-40c6-bc20-5bb809cd93ea",
+  "platform": "web",
+  "scene": "game/room.ts",
+  "attempt": {
+    "id": 1,
+    "files": [
+      {
+        "file": "game/room.ts",
+        "sha256": "7a1cc3fa6717e5be96728bfc6fcc12e8c6f8a3b19b565091b3c70cd7b5e651ca"
+      },
+      {
+        "file": "ts/engine.ts",
+        "sha256": "e3840f575a646b785bd8301a453da2e411974ad89e52af3d66aa15342f665195"
+      }
+    ],
+    "sourceSha256": "0d6edc6a6c0e6a95e2c21ddd6838cc8531b8c813537727f735dd8bb903af9103",
+    "bundleSha256": "b6d9ad7037fc35ee706d84fd126b9e495b2aedf9a2e8493eac949e34e50c9db9",
+    "issues": [],
+    "status": "ok",
+    "api": {
+      "file": "api-e3840f575a646b785bd8301a453da2e411974ad89e52af3d66aa15342f665195.json",
+      "sourceSha256": "e3840f575a646b785bd8301a453da2e411974ad89e52af3d66aa15342f665195"
+    },
+    "frameId": "7a32f148-1d3b-40c6-bc20-5bb809cd93ea/web/1/8"
+  },
+  "stale": false,
+  "displayed": {
+    "id": "7a32f148-1d3b-40c6-bc20-5bb809cd93ea/web/1/8",
+    "attempt": 1,
+    "revision": "5f4617038421ad5c671854d44e162d8eec15e5c753250875716313c575bad34e",
+    "sourceSha256": "0d6edc6a6c0e6a95e2c21ddd6838cc8531b8c813537727f735dd8bb903af9103",
+    "bundleSha256": "b6d9ad7037fc35ee706d84fd126b9e495b2aedf9a2e8493eac949e34e50c9db9",
+    "api": {
+      "file": "api-e3840f575a646b785bd8301a453da2e411974ad89e52af3d66aa15342f665195.json",
+      "sourceSha256": "e3840f575a646b785bd8301a453da2e411974ad89e52af3d66aa15342f665195"
+    },
+    "steps": 8,
+    "loadingRounds": 2,
+    "png": "frame-1.png",
+    "sha256": "4ee71979095dbca14aa383f35d38bf1d473819a771726b9ed482f88dd3e21525",
+    "inventory": {
+      "camera": {
+        "fov": 31,
+        "position": [
+          1.2999999523162842,
+          1.7400000095367432,
+          5.699999809265137
+        ],
+        "target": [
+          0.07999999821186066,
+          1.0499999523162842,
+          0
+        ]
+      },
+      "models": [
+        {
+          "inputs": [
+            {
+              "path": "assets/lamp.gltf",
+              "status": "ok",
+              "sha256": "206c15633b6e5e2c51f9290a4cd4fe4838f693d6778cfbc0acdd692eeb2a337d"
+            },
+            {
+              "path": "assets/lamp.bin",
+              "status": "ok",
+              "sha256": "c25999c9cf211977ccb418554edb6ece1a94634c4f1d01ce930b03f5f6419979"
+            },
+            {
+              "path": "assets/paint.png",
+              "status": "ok",
+              "sha256": "a2d6aa660f0b9ce46b3863e955248454e73be96063218b799af9f750e0f7be71"
+            }
+          ],
+          "loaded": true,
+          "objectIds": [
+            2,
+            3
+          ],
+          "path": "assets/lamp.gltf",
+          "report": {
+            "features": {
+              "alphaModes": [
+                "OPAQUE"
+              ],
+              "animations": 0,
+              "compression": [],
+              "extensionsRequired": [],
+              "extensionsUsed": [],
+              "format": "glTF",
+              "images": 4,
+              "linearTextures": [
+                1,
+                2
+              ],
+              "materials": 1,
+              "meshes": 3,
+              "mirroredNodes": 0,
+              "nodes": 4,
+              "normalMaps": 1,
+              "normalPrimitives": 3,
+              "primitives": 3,
+              "scaledNodes": 0,
+              "skins": 0,
+              "srgbTextures": [
+                0,
+                3
+              ],
+              "tangentPrimitives": 3,
+              "textures": 4,
+              "uvSets": [
+                0
+              ]
+            },
+            "gpu": {
+              "geometryBytes": 247904,
+              "textureBytes": 89478484,
+              "triangles": 5394,
+              "wind": "off"
+            },
+            "issues": [],
+            "path": "assets/lamp.gltf",
+            "schema": 1,
+            "status": "ok"
+          }
+        }
+      ],
+      "objects": [
+        {
+          "id": 1,
+          "kind": "ground",
+          "position": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "id": 2,
+          "kind": "model",
+          "path": "assets/lamp.gltf",
+          "position": [
+            -1,
+            0,
+            0
+          ]
+        },
+        {
+          "id": 3,
+          "kind": "model",
+          "path": "assets/lamp.gltf",
+          "position": [
+            0.8399999737739563,
+            0,
+            -0.46000000834465027
+          ]
+        },
+        {
+          "id": 4,
+          "kind": "sphere",
+          "position": [
+            0.07,
+            0.5020820223675109,
+            0.64
+          ]
+        }
+      ],
+      "schema": 1,
+      "sounds": [],
+      "sun": {
+        "direction": [
+          -0.49738985300064087,
+          0.5862094759941101,
+          0.6395012140274048
+        ],
+        "intensity": 1
+      }
+    }
+  },
+  "lastGood": {
+    "id": "7a32f148-1d3b-40c6-bc20-5bb809cd93ea/web/1/8",
+    "revision": "5f4617038421ad5c671854d44e162d8eec15e5c753250875716313c575bad34e",
+    "png": "frame-1.png",
+    "sha256": "4ee71979095dbca14aa383f35d38bf1d473819a771726b9ed482f88dd3e21525",
+    "report": "attempt-1.json"
+  },
+  "timings": {
+    "compileMs": 332.392,
+    "requestMs": 2430.78,
+    "renderMs": 540.1000000238419,
+    "inventoryMs": 1.2000000476837158,
+    "pngMs": 88,
+    "hashMs": 8.971
+  }
+}

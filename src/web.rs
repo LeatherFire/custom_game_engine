@@ -204,6 +204,27 @@ impl WebEngine {
     pub fn model_report(&self, path: &str) -> Option<String> {
         self.engine.model_report(path)
     }
+    #[cfg(feature = "diagnostics")]
+    pub fn diagnostic_begin(&mut self) {
+        self.pending.clear();
+        self.engine.diagnostic_begin();
+    }
+    /// Apply a game packet once. Empty packets discover the next round of
+    /// external files without advancing physics, animation or TAA.
+    #[cfg(feature = "diagnostics")]
+    pub fn diagnostic_stage(&mut self, packet: &[f32]) -> Result<(), JsValue> {
+        if !packet.is_empty() {
+            self.engine.game.apply(packet)?;
+        }
+        for (_, object) in self.engine.game.world.query_mut::<&crate::scene::Object>() {
+            self.engine.assets.diagnostic_queue(&object.shape);
+        }
+        Ok(())
+    }
+    #[cfg(feature = "diagnostics")]
+    pub fn diagnostic_inventory(&self) -> String {
+        self.engine.diagnostic_inventory()
+    }
     /// HTTP hatası boş ama başarılı bir dosyadan farklıdır.
     pub fn asset_failed(&mut self, path: String) {
         if path == crate::stream::BASE {

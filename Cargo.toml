@@ -33,10 +33,15 @@ console_error_panic_hook = "0.1"
 naga = { version = "26", features = ["wgsl-in"] }
 
 [features]
+diagnostics = []
 physics-check = []
 audio-check = []
 live-check = []
 editor = ["dep:egui", "dep:egui-winit", "dep:egui_wgpu_backend"]
+
+[[example]]
+name = "diagnose"
+required-features = ["diagnostics"]
 
 [[example]]
 name = "sound_check"

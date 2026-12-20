@@ -4,9 +4,9 @@
 
 Küp, küre, zemin ve güneş ilk karede sinematik görünsün. Kaliteli bir glTF modeli ek ayar istemesin. Aynı sade TypeScript kodunu önce Mac’te, sonra tarayıcıda çalıştır. Kendi simülasyonunu yazmak isteyenlere Rust seçeneği sun. İnsanlar ve ajanlar değişiklikleri kolayca yapıp doğrulayabilsin.
 
-**2/4 başarı ölçütü doğrulandı. 83/119 iş tamamlandı.** 2026-12-20
+**2/4 başarı ölçütü doğrulandı. 84/119 iş tamamlandı.** 2026-12-20
 
-MVP **30/34** · Destekleyici işler **20/20** · MVP sonrası **21/27** · V2 araştırma ve geliştirme **12/38**
+MVP **30/34** · Destekleyici işler **20/20** · MVP sonrası **21/27** · V2 araştırma ve geliştirme **13/38**
 
 Sayılar kayıtlı sonuçları gösterir. İş yükleri farklıdır. Kapsam büyüdükçe toplam değişir. Bir test koşusu ayrı bir iş sayılmaz.
 
@@ -14,9 +14,9 @@ Sayılar kayıtlı sonuçları gösterir. İş yükleri farklıdır. Kapsam büy
 
 ## Sıradaki iş
 
-Onay bekliyor · AI02 · Sürümlü tanılar ve sahne envanteri. Öneri B, Q03 tanılarını son deneme ve çalışan sahne sürümü ile ilişkilendiren yerel JSON. Tiplerden üretilen yetenek listesi, dosya ve satır bilgili hata, canlı nesne, varlık ve kare kimliği birlikte okunabilsin. Yükleme, betik ve sıcak yenileme hatalarını iki platformda sına. MCP ayrı karar.
+Onay bekliyor · J01 · Bağımsız oyun projesi ve paket. Öneri B, ortak proje araçları. TS veya Rust projesini motorun sahne listelerine dokunmadan ayrı klasörde oluştur. AI02 tanılarını ve gereken varlıklarla lisansları paketlemeyi ikinci bir oyunla sına. Temiz Mac ve tarayıcı kurulumunu ayrı doğrula.
 
-[AI02 · Sürümlü tanılar ve sahne envanteri](roadmap/DIAGNOSTICS.md)
+[J01 · Bağımsız oyun projesi ve paket](roadmap/PROJECTS.md)
 
 **Sonraya bırakılan doğrulamalar**
 
@@ -30,6 +30,7 @@ Onay bekliyor · AI02 · Sürümlü tanılar ve sahne envanteri. Öneri B, Q03 t
 - [N03 · Animasyon C · Durum makinesi](roadmap/ANIMATION.md)
 - [U06 · Giriş A2 · Adlandırılmış eylemler](roadmap/PARITY.md)
 - [Q07 · Model dönüştürme C · Özgün dosyayı koruyan ayrı sürüm](roadmap/MODEL-CHECK.md)
+- [AI03 · Ajan C · Salt okunur yerel MCP](roadmap/DIAGNOSTICS.md)
 - [U07 · Seçim B · GPU ile parça kimliği](roadmap/PARITY.md)
 - [U08 · Karakter B · Dinamik gövde](roadmap/PHYSICS.md)
 
@@ -42,7 +43,7 @@ Onay bekliyor · AI02 · Sürümlü tanılar ve sahne envanteri. Öneri B, Q03 t
 
 ## Yeni sohbette devam
 
-> Luma projesinde devam edelim. AGENTS.md ve ROADMAP.md dosyalarını oku, git durumunu ve npm run roadmap:next çıktısını kontrol et. Eski bir devam metniyle güncel kayıt çelişirse güncel sırayı izle. Onay bekliyor · AI02 · Sürümlü tanılar ve sahne envanteri. Öneri B, Q03 tanılarını son deneme ve çalışan sahne sürümü ile ilişkilendiren yerel JSON. Tiplerden üretilen yetenek listesi, dosya ve satır bilgili hata, canlı nesne, varlık ve kare kimliği birlikte okunabilsin. Yükleme, betik ve sıcak yenileme hatalarını iki platformda sına. MCP ayrı karar. Kullanıcı D03 (Eşleşen UE5 referans karesi) ve D06 (M1 MacBook temel ölçümü) işlerini erteledi. Yeni kanıt veya yönlendirme gelene kadar bu işleri açık tut ve sıradaki işe devam et. İleride tekrar görüşülecek seçenekler W08 (Deniz C · Kıvrılıp devrilen dalgalar), W09 (Okyanus C · Yerel dalga etkileşimi), N03 (Animasyon C · Durum makinesi), U06 (Giriş A2 · Adlandırılmış eylemler), Q07 (Model dönüştürme C · Özgün dosyayı koruyan ayrı sürüm), U07 (Seçim B · GPU ile parça kimliği), U08 (Karakter B · Dinamik gövde). Bunları yeni onayla ele al. V2 için roadmap/V2.md ve roadmap/unreal/README.md dosyalarını oku. Öneriler uygulama onayı değildir. Kaliteyi koru. Kapsam, mimari, ana kütüphane, TS API, GI veya gölge tekniği değişirse önce seçenek sun ve onayımı bekle. Test sonuçlarını ve sıradaki adımı yol haritasına işle.
+> Luma projesinde devam edelim. AGENTS.md ve ROADMAP.md dosyalarını oku, git durumunu ve npm run roadmap:next çıktısını kontrol et. Eski bir devam metniyle güncel kayıt çelişirse güncel sırayı izle. Onay bekliyor · J01 · Bağımsız oyun projesi ve paket. Öneri B, ortak proje araçları. TS veya Rust projesini motorun sahne listelerine dokunmadan ayrı klasörde oluştur. AI02 tanılarını ve gereken varlıklarla lisansları paketlemeyi ikinci bir oyunla sına. Temiz Mac ve tarayıcı kurulumunu ayrı doğrula. Kullanıcı D03 (Eşleşen UE5 referans karesi) ve D06 (M1 MacBook temel ölçümü) işlerini erteledi. Yeni kanıt veya yönlendirme gelene kadar bu işleri açık tut ve sıradaki işe devam et. İleride tekrar görüşülecek seçenekler W08 (Deniz C · Kıvrılıp devrilen dalgalar), W09 (Okyanus C · Yerel dalga etkileşimi), N03 (Animasyon C · Durum makinesi), U06 (Giriş A2 · Adlandırılmış eylemler), Q07 (Model dönüştürme C · Özgün dosyayı koruyan ayrı sürüm), AI03 (Ajan C · Salt okunur yerel MCP), U07 (Seçim B · GPU ile parça kimliği), U08 (Karakter B · Dinamik gövde). Bunları yeni onayla ele al. V2 için roadmap/V2.md ve roadmap/unreal/README.md dosyalarını oku. Öneriler uygulama onayı değildir. Kaliteyi koru. Kapsam, mimari, ana kütüphane, TS API, GI veya gölge tekniği değişirse önce seçenek sun ve onayımı bekle. Test sonuçlarını ve sıradaki adımı yol haritasına işle.
 
 Aynı proje klasörünü aç. Bu dosya [plan.mjs](roadmap/plan.mjs) üzerinden üretilir. Düzenlemelerden sonra `npm run roadmap` ve `npm run check` çalıştır.
 
@@ -69,10 +70,10 @@ flowchart LR
   PHYS --> ANIM["Animasyon · 2/3"]
   ANIM --> SOUND["Ses · 2/2"]
   SOUND --> PARITY["Uzun vadeli Three.js kapsamı · 2/3"]
-  Luma --> v2["V2 araştırma ve geliştirme · 12/38"]
+  Luma --> v2["V2 araştırma ve geliştirme · 13/38"]
   v2 --> VQUALITY["İlk kare ve hareket kalitesi · 2/9"]
   v2 --> VBUDGET["Sabit kalitede kare bütçesi · 7/13"]
-  v2 --> VAGENT["İnsanlar ve yapay zekâ ajanları · 0/5"]
+  v2 --> VAGENT["İnsanlar ve yapay zekâ ajanları · 1/5"]
   v2 --> VPRODUCT["Oyun ve proje üretimi · 3/11"]
 ```
 
@@ -243,11 +244,11 @@ MVP sonrası oklar görüşme sırasını gösterir. Teknik bağımlılıklar il
 - [ ] **H04 Model yükleme ve bellek sınırı** · Öneri · Soğuk ve sıcak açılışta dosya, çözme, GPU yükü ve bekleme zamanını ayır. Vadide iki yönde 10 tur sonrası bellek büyümesi, iptal edilen istekler ve en uzun durmayı kaydet. Ön koşullar H01, B02, P07.
 - [ ] **H05 Eşit görüntü maliyeti** · Öneri · Aynı cihaz, çözünürlük, malzeme, kamera, yük ve güç altında karşılıklı kalite ve maliyet eğrileri çıkar. Yeniden ölçekleme, ışın izleme ve kare üretimini kaydet. Eşleşmeyen koşullarda üstünlük ilan etme. Ön koşullar Q05, H01.
 
-### İnsanlar ve yapay zekâ ajanları · 0/5
+### İnsanlar ve yapay zekâ ajanları · 1/5
 
 - [ ] **AI01 Yardımsız görev karşılaştırması** · Öneri · Yeni görevlerde Luma ve Three.js için ilk çalışan kare, süre, düzeltme ve yan etkiyi ölç. İnsanları ve ajanları ayrı raporla. Desteksiz görevi başardık sayma. Aynı görevleri uygun UE5 aracı olduğunda tekrarla. Ön koşullar U01, U02.
-- [ ] **AI02 Sürümlü tanılar ve sahne envanteri** · Onay bekliyor · Öneri B, Q03 tanılarını son deneme ve çalışan sahne sürümü ile ilişkilendiren yerel JSON. Tiplerden üretilen yetenek listesi, dosya ve satır bilgili hata, canlı nesne, varlık ve kare kimliği birlikte okunabilsin. Yükleme, betik ve sıcak yenileme hatalarını iki platformda sına. MCP ayrı karar. Ön koşullar T02, S02, Q03. [DIAGNOSTICS.md](roadmap/DIAGNOSTICS.md) · [README.md](output/models/README.md)
-- [ ] **AI03 Salt okunur yerel MCP** · Öneri · Mimari ve ana kütüphane onayından sonra geliştirme ortamında sahneyi, eksik varlıkları, son hatayı, görüntüyü ve kare süresini aynı revizyondan sun. Eski veriyi işaretle. Oyuncu paketine sunucu ekleme. Ön koşullar AI02, P02.
+- [x] **AI02 Sürümlü tanılar ve sahne envanteri** · B uygulandı. Ayrı geliştirme oturumunda son deneme, görünen kare ve son eksiksiz kare ayrılıyor. İki hedefte nesne kimlikleri, model ve doku özetleri, hatalı TS ve çalışma zamanı değişikliği ile düzeltme sınandı. Tip kataloğu ve kare üretmeyen Cargo denetimi var. Canlı MCP açık kaldı. Ön koşullar T02, S02, Q03. [DIAGNOSTICS.md](roadmap/DIAGNOSTICS.md) · [README.md](output/diagnostics/README.md) · [index.html](output/diagnostics/index.html) · [capabilities.json](output/diagnostics/capabilities.json) · [attempt-4.json](output/diagnostics/metal/attempt-4.json) · [attempt-4.json](output/diagnostics/web/attempt-4.json) · [diagnostics.rs](src/diagnostics.rs) · [diagnose.rs](examples/diagnose.rs) · [session.mjs](scripts/diagnostics/session.mjs) · [cargo.mjs](scripts/diagnostics/cargo.mjs) · [report.mjs](scripts/diagnostics/report.mjs)
+- [ ] **AI03 Ajan C · Salt okunur yerel MCP** · Öneri · AI02 raporunu koruyarak geliştirme oturumunun sahnesini, eksik varlıkları, son hatayı, görüntüyü ve ölçülmüş kare süresini aynı revizyondan sun. Eski veriyi işaretle. Oyuncuya sunucu ekleme. Mimari, izinler ve ana kütüphane için yeniden onay al. Ön koşullar AI02, P02. [DIAGNOSTICS.md](roadmap/DIAGNOSTICS.md)
 - [ ] **AI04 Geri alınabilen ajan düzenlemesi** · Öneri · Editörle ortak kimlikler kullan. Önizleme, onaylı değişiklik ve geri alma sırasında kullanıcı düzenini koru. Eski revizyonu reddet, yinelenen isteği bir kez uygula. Başarısız denemede sahne ve dosya aynı kalmalı. Ön koşullar AI03, UI03.
 - [ ] **AI05 Ajanın sonucu kendisinin doğrulaması** · Öneri · Yeni oturumda hata bulma, değişiklik, görüntü ve süre kıyası, gerekirse geri alma döngüsünü MCP açık ve kapalı sına. Kullanıcı müdahalesi, maliyet ve yanlış başarı bildirimlerini say. Ön koşullar AI01, AI04, Q02, H01.
 
@@ -258,7 +259,7 @@ MVP sonrası oklar görüşme sırasını gösterir. Teknik bağımlılıklar il
 - [x] **U04 C · Çarpışmalı karakter ve takip** · Kinematik A ve TS A1 onaylandı. scene.character() ile WASD, yürüme, ayak uyarlaması ve yumuşak takip hazır. Çam Geçidi merkezde ve 100 km’de 30/60/120 Hz ile sınandı. Metal ve WebGPU’da yürüyüş, kamera ve boş sahnede 31 kare çifti karşılaştırıldı. M3 Pro yürüyüş kaydı 1080p’de Metal 39,4, Chrome 38,0 FPS. Ön koşullar U03, R02, B03. [PARITY.md](roadmap/PARITY.md) · [PHYSICS.md](roadmap/PHYSICS.md) · [README.md](output/character/README.md) · [walk.mp4](output/character/walk.mp4) · [orbit.mp4](output/character/orbit.mp4) · [editor.png](output/character/editor.png) · [metal.png](output/character/metal.png) · [web.png](output/character/web.png) · [empty.png](output/character/empty.png) · [motion.tsv](output/character/motion.tsv) · [orbit.tsv](output/character/orbit.tsv) · [empty.tsv](output/character/empty.tsv) · [input.json](output/character/input.json) · [timings.tsv](output/character/timings.tsv) · [checks.txt](output/character/checks.txt) · [walker.md](assets/animation/walker.md) · [walker.mjs](scripts/walker.mjs) · [character.rs](src/physics/character.rs) · [follow.rs](src/follow.rs) · [footing.rs](src/skin/footing.rs) · [playback.rs](src/skin/playback.rs) · [scene.rs](src/scene.rs) · [engine.ts](ts/engine.ts) · [engine.test.mjs](ts/engine.test.mjs) · [walk.ts](game/walk.ts) · [walk-motion.mjs](scripts/walk-motion.mjs)
 - [ ] **U08 Karakter B · Dinamik gövde** · Öneri · Aynı giriş ve CharacterPose verileriyle kuvvet, itme ve hareketli platformları karşılaştır. Duvar, eğim ve basamak testlerini merkezde ve 100 km’de tekrarla. Kinematik davranışı ve kamera uyumunu koru. Uygulama için yeniden onay al. Ön koşullar U04. [PHYSICS.md](roadmap/PHYSICS.md)
 - [ ] **U05 Oynanabilir orman gezintisi** · Öneri · Tek projede açılış menüsü, yürüme, göl kıyısında nesne seçimi, animasyon, adım sesi ve kayıttan dönüşü birleştir. Aynı TS oyununu Mac ve tarayıcıda 10 dakika kesintisiz dene. Ön koşullar U04, UI02, N03, S01.
-- [ ] **J01 Bağımsız oyun projesi ve paket** · Öneri · Yeni projeyi motor kaynaklarındaki sahne listelerini değiştirmeden yarat. Yalnız gerekli varlık ve lisansları paketle. Temiz bir Mac ve tarayıcıda kur, çalıştır ve eksik dosya hatasını denetle. Ön koşullar C04, AI02.
+- [ ] **J01 Bağımsız oyun projesi ve paket** · Onay bekliyor · Öneri B, ortak proje araçları. TS veya Rust projesini motorun sahne listelerine dokunmadan ayrı klasörde oluştur. AI02 tanılarını ve gereken varlıklarla lisansları paketlemeyi ikinci bir oyunla sına. Temiz Mac ve tarayıcı kurulumunu ayrı doğrula. Ön koşullar C04, AI02. [PROJECTS.md](roadmap/PROJECTS.md) · [RUST-GAME.md](roadmap/RUST-GAME.md)
 - [x] **J05 Bağımsız Rust oyun projesi** · B uygulandı. Kehribar kendi Cargo projesinden Mac ve web için paketleniyor. Ortak sahne işlemleri, toplu sorgular ve özel oyun döngüsü hazır. TS karşılığıyla iki hedefte 0 ve 100 km’de 256 adım ve 24 görüntü çifti kontrol edildi. Rust değişince yeniden derlenir. Genel proje oluşturma J01’de. Ön koşullar C02, C03, C04, T04, U02, S01. [RUST-GAME.md](roadmap/RUST-GAME.md) · [README.md](games/amber/README.md) · [Cargo.toml](games/amber/Cargo.toml) · [lib.rs](games/amber/src/lib.rs) · [reference.ts](games/amber/verify/reference.ts) · [game.rs](src/game.rs) · [wire.rs](src/game/wire.rs) · [tests.rs](src/game/tests.rs) · [play.rs](src/play.rs) · [game_native.rs](src/game_native.rs) · [web.rs](src/web.rs) · [player.js](web/rust/player.js) · [package-rust.mjs](scripts/package-rust.mjs) · [README.md](output/rust-game/README.md) · [pixels.tsv](output/rust-game/pixels.tsv) · [web-play.png](output/rust-game/web-play.png) · [report.mjs](games/amber/verify/report.mjs)
 - [ ] **J02 Özel davranış ve görsel genişletme** · Öneri · Çekirdeği çatallamadan bir yerel ışık, bir özel malzeme ve bir parçacık efekti kullanan dış örnek oluştur. Kararlı sınırları, desteklenmeyen cihazları ve performans etkisini tanımla. Mimari ve TS kararı önce gelir. Ön koşullar J01, Q04.
 - [ ] **J04 Mac ve web için özellik ve uyum tablosu** · Öneri · Bağımsız bir oyunda iki hedefin desteklediği özellik, iç çözünürlük ve kullanılan gerçek yolu dışa aktar. Zaman sorgusu bulunmayan aygıtı ve desteklenmeyen model uzantısını dene. Sessiz kalite kaybı ve yanıltıcı başarı bildirimlerini sıfırla. M1 kaydı bekleyebilir. Ön koşullar J01, Q03.
