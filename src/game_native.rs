@@ -1,8 +1,9 @@
-//! Bağımsız Rust oyunları için macOS penceresi. Girdi ve çizim motorla ortaktır.
+//! Bağımsız oyunlar için macOS penceresi. Girdi ve çizim motorla ortaktır.
 use crate::{
     Engine,
     input::Input,
     play::{Game, Player},
+    script::Script,
 };
 use std::{sync::Arc, time::Instant};
 use winit::{
@@ -28,7 +29,7 @@ pub fn run_frames(title: &str, game: impl Game + 'static, frames: u32) -> Result
     launch(title, game, Some(frames))
 }
 
-fn launch(title: &str, game: impl Game + 'static, remaining: Option<u32>) -> Result<(), String> {
+fn resources() -> Result<bool, String> {
     // Finder oyunun çalışma dizinini ayarlamaz. Cargo ile başlatılan
     // oyunlarda ise projenin kendi çalışma dizinini koru.
     let executable = std::env::current_exe().map_err(|e| e.to_string())?;
@@ -38,10 +39,73 @@ fn launch(title: &str, game: impl Game + 'static, remaining: Option<u32>) -> Res
     {
         std::env::set_current_dir(contents.join("Resources"))
             .map_err(|e| format!("Oyun kaynak dizini açılamadı. {e}"))?;
+        return Ok(true);
     }
+    Ok(false)
+}
+
+fn launch(title: &str, game: impl Game + 'static, remaining: Option<u32>) -> Result<(), String> {
+    resources()?;
+    let mut player = Player::new(game);
+    window(title, remaining, &mut |engine, view, camera, extra, dt| {
+        player.render(engine, view, camera, extra, dt)
+    })
+}
+
+/// Tek TS girişini aynı pencere, ses ve girdi yolunda çalıştır.
+#[doc(hidden)]
+pub fn run_typescript(smoke: bool) -> Result<(), String> {
+    let packaged = resources()?;
+    let title = std::fs::read_to_string("title.txt").map_err(|e| e.to_string())?;
+    let mut script = if packaged {
+        Script::packaged()?
+    } else {
+        Script::new()?
+    };
+    let mut time = 0.;
+    let mut last_error = None;
+    window(
+        &title,
+        smoke.then_some(24),
+        &mut |engine, view, camera, extra, dt| {
+            let hit = if extra[3] as u8 & 1 != 0 && last_error.is_none() {
+                engine.pick(extra[1], extra[2])
+            } else {
+                None
+            };
+            let result = script.frame_with_hit(dt, time, camera, extra, hit.as_deref());
+            time += dt;
+            let packet = match result {
+                Ok(packet) => {
+                    last_error = None;
+                    packet
+                }
+                // Geliştirmede son sahneyi çizerek düzeltme için VM'yi canlı tut.
+                Err(error) if !packaged && !smoke => {
+                    if last_error.as_ref() != Some(&error) {
+                        eprintln!("Oyun hatası · {error}");
+                        last_error = Some(error);
+                    }
+                    Vec::new()
+                }
+                Err(error) => return Err(error),
+            };
+            engine.render(view, &packet, camera, dt)
+        },
+    )
+}
+
+type Draw<'a> =
+    dyn FnMut(&mut Engine, &wgpu::TextureView, [f32; 4], [f32; 4], f32) -> Result<(), String> + 'a;
+
+fn window<'a>(
+    title: &'a str,
+    remaining: Option<u32>,
+    player: &'a mut Draw<'a>,
+) -> Result<(), String> {
     let mut app = App {
         title,
-        player: Player::new(game),
+        player,
         live: None,
         remaining,
         error: None,
@@ -57,12 +121,15 @@ fn launch(title: &str, game: impl Game + 'static, remaining: Option<u32>) -> Res
     {
         return Err(format!("Deneme erken kapandı. Kalan kare sayısı {left}"));
     }
+    if let Some(frames) = remaining {
+        eprintln!("Luma | Smoke | {frames}");
+    }
     Ok(())
 }
 
 struct App<'a> {
     title: &'a str,
-    player: Player,
+    player: &'a mut Draw<'a>,
     live: Option<Live>,
     remaining: Option<u32>,
     error: Option<String>,
@@ -129,7 +196,7 @@ impl ApplicationHandler for App<'_> {
                 };
             }
             WindowEvent::RedrawRequested if live.drawable && !live.hidden => {
-                match live.draw(&mut self.player) {
+                match live.draw(self.player) {
                     Err(error) => {
                         self.error = Some(error);
                         events.exit();
@@ -220,7 +287,7 @@ impl Live {
         }
     }
 
-    fn draw(&mut self, player: &mut Player) -> Result<bool, String> {
+    fn draw(&mut self, player: &mut Draw<'_>) -> Result<bool, String> {
         let frame = match self.surface.get_current_texture() {
             Ok(frame) => frame,
             Err(wgpu::SurfaceError::Outdated | wgpu::SurfaceError::Lost) => {
@@ -238,7 +305,7 @@ impl Live {
             .input
             .take(dt, PhysicalSize::new(size.width, size.height));
         let view = frame.texture.create_view(&Default::default());
-        player.render(&mut self.engine, &view, camera, extra, dt)?;
+        player(&mut self.engine, &view, camera, extra, dt)?;
         self.window.pre_present_notify();
         frame.present();
         Ok(true)

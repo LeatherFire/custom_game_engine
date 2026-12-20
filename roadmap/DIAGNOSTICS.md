@@ -15,11 +15,11 @@ Bir doku eksikken oyun kalan nesneleri çizebilir. Hatalı bir güncellemeden so
 - [Tip kataloğu](../output/diagnostics/capabilities.json) doğrudan oyun arayüzünden çıkar. [Derleme](../scripts/diagnostics/compile.mjs) kullanılan TS kaynaklarını bellekte tutar. Hata satırı adayın kendi kaynak haritasından gelir. JavaScriptCore ve Chrome aynı senaryoda TypeScript hatasını 9. satıra, çalışan betiğin hatasını 5. satıra bağladı.
 - [Beş deneme](../output/diagnostics/README.md) iki hedefte de aynı sırayı izledi. İki fenerin tek dokusu silinince sahne kısmen çizildi. Sonraki hatalar yeni görüntü üretemedi. Son geçerli görüntü ve son eksiksiz görüntü ayrı kaldı. Düzeltmeyle önceki hatalar etkin tanılardan çıktı.
 - [Q03-B](MODEL-CHECK.md) tanıları korunuyor. Sahnenin nesne kimlikleri model ve yan dosya özetleriyle ilişkilendiriliyor. Envanter sahneye ait nesneleri gösterir. Bir nesnenin ekranda kaç piksel kapladığını ölçmez.
-- [Cargo denetimi](../scripts/diagnostics/cargo.mjs) ayrı bir derleme raporu verir. Denetlenen Rust kodu için görüntü üretmez. [J01](PROJECTS.md) ile başka bir projede de bu akışı sınayacağız.
+- [Cargo denetimi](../scripts/diagnostics/cargo.mjs) ayrı bir derleme raporu verir. Denetlenen Rust kodu için görüntü üretmez. [J01-B](../output/projects/README.md) ile Gümüş Ada’da aynı Rust hatası iki hedefte aynı satır ve sütuna bağlandı. TS için Işık İskelesi’nde eksik doku hem kısmi görüntüde hem paketleme denetiminde bulundu. [Komut ve JSON alanları](PROJECTS.md#tanıyı-oku).
 
 ## AI03 · C seçeneğine nasıl genişleyeceğiz?
 
-Kullanıcı ileride C’yi istiyor. AI03 önceki kalıcı kimliğini ve AI02 ile P02 bağımlılıklarını koruyor. J01’de ikinci bir proje aynı raporu kullanabildiğinde veya açık editöre doğrudan sorgu gerektiğinde mimariyi, erişim sınırlarını ve ana kütüphaneyi yeniden karara sun.
+Kullanıcı ileride C’yi istiyor. AI03 önceki kalıcı kimliğini ve AI02 ile P02 bağımlılıklarını koruyor. J01-B’de ikinci proje aynı raporu kullandı. Açık editöre doğrudan sorgu gerektiğinde mimariyi, erişim sınırlarını ve ana kütüphaneyi yeniden karara sun.
 
 1. [Kaynak olarak sunulabilecek](https://modelcontextprotocol.io/specification/latest/server/resources) kayıtlar için şema sürümünü, oturumu, platformu, deneme numarasını ve kare kimliğini birlikte kullan. Kimlikler farklıysa envanter ve görüntüyü birleştirme. `revision` içerik anahtarıdır. Hareketli veya farklı durumdaki kareleri ayırmak için `id` gerekir.
 2. Önce salt okunur durum, tip ve görüntü erişimini düşün. Bir istekte seçilen kareyi sonraki sorgularda sabitle. Eski ve bulunamayan kareyi açıkça işaretle. Ajanın bildirdiği rastgele bir dosya yolunu okuma. Proje kapsamını ve çıktı sınırlarını doğrula.

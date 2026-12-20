@@ -48,3 +48,19 @@ Her sütunda Luma hariç benzersiz paket ve sürüm çiftleri sayıldı. `cargo 
 1. **UI01** · [Sahne paneli](../src/editor/panel.rs) ve [ölçümleri](../output/editor.md) hazır. `npm run editor:app` komutu masaüstü paketini oluşturur.
 2. **W01 → W02** · Göl ve kıyı için yansıma, kırılma, sığlık ve dalga seçeneklerini birlikte seç. Ardından nehir, deniz ve okyanus aşamaları var.
 3. **UI02 ve UI03** · Oyun içi menüler ilk oynanabilir örnekten önce ele alınacak. Native editörde nesne seçme, taşıma, geri alma ve kaydetme arazi aşamasında planlanacak.
+
+## UI02 · Oyun içi menü ve göstergeler
+
+20 Aralık 2026 · Karar bekliyor · [J01-B](PROJECTS.md) · [Plan](../ROADMAP.md)
+
+U05 gezintisinde oyuncunun oyuna başlaması, duraklatması ve etkileşim ipucunu okuyabilmesi gerekecek. UI01 editör arayüzü masaüstünde kalır. Bu karar yalnız oyuncunun gördüğü arayüzle ilgilidir.
+
+| Seçim | İlk kapsam | Bedeli |
+|---|---|---|
+| A · Sabit göstergeler | Başlık, sayı, kısa görev metni ve nişangâh | Menü, klavye odağı ve düğmeler ayrıca gerekir. |
+| **B · Küçük ortak oyun arayüzü** | Aynı sahnede başlat, duraklat, devam et düğmeleri ile metin ve sayaç. TS ve Rust oyunları Metal ve WebGPU’da aynı davranışı alır. | Metin yerleşimi, giriş odağı ve oyun koduyla bağlantı çözülmeli. |
+| C · Genel arayüz sistemi | Esnek yerleşim, tema, liste, denetim takımı, genişletilebilir bileşenler | İlk gezinti öncesi kapsam ve doğrulama maliyeti büyür. |
+
+**Öneri B.** İlk örnekte yalnız oynanabilir akışın gerektirdiği öğeleri dene. Bağımsız bir projede Türkçe metin, Retina ve tarayıcı ölçeği, yeniden boyutlandırma, klavye ve fare odağını karşılaştır. Menüdeki tıklama modele gitmemeli, duraklatırken basılan hareket tuşu oyuna sızmamalı. Kapatıldığında çizim kalitesini ve oyun paketinin editörden ayrılmasını koru. Okunabilirlik, erişilebilirlik, süre ve boyut sınırlarını kaydet.
+
+Bu bir kapsam önerisidir. Oyun API’si, yazı tipi, lisans, çizim tekniği ve varsa ana kütüphane seçeneklerini koddan önce değerlendirip onay al. Yeni uygulama başlamadı.

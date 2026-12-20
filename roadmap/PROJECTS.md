@@ -1,20 +1,83 @@
 # J01 · Motor klasörüne dokunmadan yeni oyun
 
-20 Aralık 2026 · Karar bekliyor · [J05 ve Kehribar](RUST-GAME.md) · [AI02 sahne raporu](DIAGNOSTICS.md) · [Plan](../ROADMAP.md)
-
-**Hedef** başka birinin boş bir klasörden başlayarak kendi sahnesini Mac ve tarayıcıda açabilmesi. Örnek oyunların kaynaklarını değiştirmesine gerek kalmamalı.
+20 Aralık 2026 · **B onaylandı ve uygulandı.** [Deney ve açık temiz Mac kabulü](../output/projects/README.md) · [J05 ve Kehribar](RUST-GAME.md) · [AI02](DIAGNOSTICS.md) · [Plan](../ROADMAP.md)
 
 | Seçim | İlk teslimat | Sınır |
 |---|---|---|
-| A · TypeScript başlangıç projesi | Ayrı klasör, ilk sahne ve sıcak yenileme | Dağıtım ve Rust paketleri ayrı işlemler olarak kalır. |
-| **B · Ortak proje araçları** | TypeScript veya Rust seçerek proje oluşturma, çalıştırma, tanı alma ve iki hedef için paketleme | İlk sürüm komut satırından çalışır. |
-| C · Native proje yöneticisi | Editörden proje oluşturma, açma ve paketleme | Proje biçimi ve araçlar oturduktan sonra arayüz için ayrı karar gerekir. |
+| A · TypeScript başlangıç projesi | Ayrı klasör, ilk sahne ve sıcak yenileme | Dağıtım ve Rust ayrı kalır. |
+| **B · Ortak proje araçları** | TypeScript veya Rust ile oluşturma, çalıştırma, tanı ve paketleme | Komut satırından çalışır. |
+| C · Native proje yöneticisi | Editörden proje oluşturma, açma ve paketleme | J06 için ayrıca onay gerekir. |
 
-**Önerim B.** [Rust paketleyicisini](../scripts/package-rust.mjs) ve mevcut TypeScript derlemesini genişletelim. İki dilin de kullandığı varlık listesi ve lisans denetimi ortak olsun. Tek bir programlama dili veya oyun döngüsü dayatmayalım. Kullanıcı seçiminden önce proje biçimini, yeni bir ana kütüphaneyi veya oyun API’sini değiştirmeyelim.
+## İlk oyun
 
-## Önerilen kabul
+Geliştirme makinesinde [motoru kur](../README.md#geliştirme). Node 25, `npm ci`, Rust 1.93.1, Mac için Apple Silicon ve Xcode komut satırı araçları kullanıldı. Web için `rustup target add wasm32-unknown-unknown` ve `cargo install wasm-bindgen-cli --version 0.2.114 --locked` gerekir. Motorun `.tools/wasm-bindgen` kopyası varsa önceliklidir. AI02 tarayıcı deneyi WebGPU destekli Chrome ve Playwright CLI kullanır. Tanılar Cargo önbelleğini çevrimdışı okuduğundan yeni kurulumda önce ilgili hedefi derle. Yalnız güvendiğin projelerde çalış. Cargo derleme betikleri ve oyun kodu çalışabilir.
 
-- Kehribar’dan bağımsız ikinci bir oyunu ayrı klasörde oluştur. Motorun örnek sahne listesini değiştirmeden çalıştır. Bir modeli veya dokuyu kaldırıp [AI02](../output/diagnostics/README.md) ile eksik kaynağı doğru projede göster.
-- TypeScript sıcak yenilemesini ve Rust derleme tanılarını koru. Proje adı ve dizininde boşluk ve Türkçe karakter dene. Mevcut projenin üzerine yazma.
-- Yalnız seçilen varlıkları, yan dosyaları ve gerekli lisansları içeren Mac uygulaması ile web klasörü üret. Editor, MCP, tanı derlemesi ve başka oyunlara ait içerik çıktıya girmesin.
-- Üretilen oyunu kaynak klasörü olmadan aç. Temiz Mac kurulumu ve tarayıcı deneyi için ayrı kanıt kaydet. Geliştirme makinesindeki çalıştırmayı temiz cihaz doğrulaması olarak sayma.
+Motor dizininden yeni veya boş bir klasör seç. İkinci kez aynı adı kullanmak kaynakları değiştirmez.
+
+```sh
+npm run luma -- create "../Işık İskelesi" --lang ts
+npm run luma -- create "../Gümüş Ada" --lang rust
+cd "../Işık İskelesi"
+node luma.mjs run
+```
+
+WASD ile bakır küreyi mavi kareye götür. Üstündeki küp yükselir. Esc ile Mac penceresini kapat. Sonraki komutlar her iki oyun klasöründe de çalışır.
+
+```sh
+node luma.mjs run --platform web
+node luma.mjs diagnose --platform both
+node luma.mjs package
+```
+
+- Web için yazılan yerel adresi aç. Sunucuyu Ctrl+C ile kapat. `--port 5173` sabit bağlantı noktası seçer. Geliştirme sunucusu yalnız o çalıştırma için seçilen dosyaları sunar.
+- Motor dizininden de örneğin `npm run --silent luma -- diagnose "../Gümüş Ada" --platform both` çalışır. Oluşturmada `--name "Oyun Adı"` ile başlık ve klasör adını ayırabilirsin. Yolları kabukta tırnak içine al.
+- TS giriş dosyası [src/main.ts](../scripts/projects/templates/main.ts). `import type { Scene } from 'luma'` ile mevcut [oyun API’sini](../ts/engine.ts) kullan. Başarılı değişiklik `scene.state` değerini taşır. Tip hatasında yeni paket yayımlanmaz. İlk güncellemesi reddedilen aday eski oyunu korur. Varlık ve manifest değişikliklerinde oyuncuyu yeniden başlat.
+- Rust oyununu [src/lib.rs](../scripts/projects/templates/lib.rs) içinde değiştir. [src/main.rs](../scripts/projects/templates/main.rs) Mac penceresini açar. Oyunu durdurup yeniden çalıştır. Standart Cargo projesinin kendi kilidi ve `target/` dizini vardır. İlk başlık Rust pencere koduna yazılır. Sonradan ad değiştirirsen bu başlığı da güncelle.
+- Her oyun geliştirme sırasında yerel motora göreli yolla bağlıdır. Motorla oyunun göreli konumu değişirse proje içindeki `luma.mjs` ile TS için `tsconfig.json` veya Rust için `Cargo.toml` yolunu güncelle. Üretilen dağıtımlarda bu klasörler gerekmez.
+
+## Tanıyı oku
+
+`diagnose` hedef başına JSON satırı verir. `projectId`, `platform` ve proje köküne göreli `file` ile o denemenin kaydına git. Başarı 0, komut veya hazırlama hatası 1, hatalı ya da kısmi tanı 2. `run` ve `diagnose` varsayılan olarak Metal kullanır. Tanıda `--platform web` veya `both` seçilebilir.
+
+- TS için `node luma.mjs diagnose --platform both --steps 8 --watch` ayrı bir geliştirme oturumudur. [AI02](../output/diagnostics/README.md) son denemeyi, gösterilen kareyi ve son eksiksiz kareyi ayırır. Diskte bulunup dağıtımda eksik kalacak gözlenmiş model veya ses için `ASSET_UNLISTED` bildirir.
+- Rust için `cargo check` derleme hatalarını kaynak satırına bağlar. Web kütüphanesi ayrıca denetlenir. `frame: null` beklenir. Oyun içi Rust envanteri, kare yakalama ve sıcak yenileme bu sürümde yok.
+- `run --smoke` Mac şablonunu 24 kare sonra kapatır. Kendi Rust girişini yazarken bu davranışı korumak istiyorsan [şablondaki](../scripts/projects/templates/main.rs) `run_frames` yolunu sakla.
+
+## Varlıklar ve dağıtım
+
+`Game.json` şema 1 içinde `id` proje kimliğidir. Başlık değişse de kimliği koru. Her oyun tek dil kullanır. Örnek bir bildirim aşağıda.
+
+```json
+{
+  "schema": 1,
+  "id": "fener-adasi",
+  "title": "Fener Adası",
+  "language": "ts",
+  "assets": [
+    {"path": "assets/liman/fener.gltf", "license": "licenses/fener.md"},
+    {"path": "assets/audio/zil.wav", "license": "licenses/zil.md"}
+  ]
+}
+```
+
+1. Model veya WAV dosyasını oyunun `assets/` dizinine koy. TS için örneğin `scene.model('assets/liman/fener.gltf')` veya Rust için `Object::model("assets/liman/fener.gltf")` kullan. [Kaynak seçimi](../scripts/projects/resources.mjs) glTF ve GLB dosyalarında harici tamponları, kullanılan görselleri ve ortak yan dosyaları bulur. Yerel alt dizin ve boşluk için `%20` desteklenir. Ağ adresi, üst dizin ve sembolik bağlantı reddedilir.
+2. Her üst düzey varlığın ve yan dosyalarının hak sahibini, kaynağını, sürümünü, değişikliklerini, atıf ve yeniden dağıtım koşullarını doğrula. Lisans bildirimini `licenses/` altına koy. Bir bildirim birden fazla dosyayı kapsayabilir. Oyun bildirimi `NOTICE.md` içindedir. Araç dosyanın okunabilir ve dolu olduğunu denetler. İçeriğin izin verdiği kullanıma geliştirici karar verir.
+3. Ana listeyi geliştirici seçer. Araç bütün oyun dallarını çalıştırıp gerekli varlıkları tahmin etmez. `scene.model()` için `assets/sample.glb`, `scene.character()` için `assets/animation/walker.glb` gerekiyorsa kaynağı ve lisansı projeye ayrıca ekle. Vadiye özgü akış dosyaları gibi çalışma anında seçilen kaynakları açıkça listele. Örnek içerik otomatik eklenmez.
+4. `node luma.mjs package` iki hedefi birlikte hazırlar. Yalnız bir hedef için `--platform metal` veya `--platform web` kullan. Yerel imzalı `dist/Oyun Adı.app` ve statik `dist/web/` çıkar. Tarayıcıda HTTPS veya localhost üzerinden sun. WASM için `application/wasm`, TS modülü için `blob:` yüklemeye izin veren bir içerik güvenlik politikası gerekir. Dosyayı çift tıklamak yeterli olmaz.
+5. Hazırlık başarısız olursa önceki paket korunur. İçeriği değiştirilen veya başka kimliğe ait bir çıktı otomatik silinmez. `dist/` içindeki gizli özet kayıtlarını sakla. Dağıtıma yalnız uygulamayı veya web klasörünü al. Editör, MCP, AI02 derlemesi ve kaynak klasörü dağıtıma girmez.
+
+Paketleyici iki hedefin Cargo bildirimlerini ayrı üretir. Motor ve oyun dışındaki yerel veya Git bağımlılıklarında, belirsiz paket kimliğinde ve tanımadığı lisans düzeninde durur. Böyle bir bağımlılığı dağıtmadan önce kaynak ve lisans incelemesini yapıp [bildirim aracını](../scripts/projects/notices.mjs) güncelle.
+
+[Kehribar’ın önceki biçimi](../games/amber/Game.json) tek `NOTICE.md` ve düz varlık listesiyle çalışmaya devam eder. [Teknoloji notu](TECH-WATCH.md) ve [mimari](../ARCHITECTURE.md) lisans, derleme ve sürüm sınırlarını açıklar.
+
+## B için kabul
+
+- [Doğrulandı](../output/projects/README.md) · Motorun sahne listesini değiştirmeden Kehribar dışında iki proje oluşturuldu. Eksik doku AI02 ile doğru projede bulundu. Türkçe ve boşluklu adlar, üzerine yazma koruması, TS sıcak yenilemesi ve Rust derleme tanısı sınandı.
+- [Doğrulandı](../output/projects/packages.json) · Seçilen varlıklar, yan dosyalar ve lisanslarla hazırlanan dört çıktı oyun kaynakları olmadan açıldı. Tarayıcıda giriş denendi. Editör, MCP, tanı derlemesi ve başka oyunların içeriği çıkmadı.
+- [Açık](../output/projects/README.md#tekrarlama-ve-temiz-cihaz) · İki uygulamanın temiz Mac kurulumu ve ilk açılışı için ayrı kanıt gerekiyor. Geliştirme makinesindeki çalıştırma bu ölçütü karşılamıyor.
+
+## J06 · C seçeneği, native proje yöneticisi
+
+Kullanıcı C’yi ileriye bıraktı. J01’in temiz Mac kanıtı geldikten ve bağımsız projeleri açıp değiştirmek için masaüstü akışı gerektiğinde yeniden değerlendir. Hedef macOS üzerinde proje oluşturma, son projeleri açma, dil seçimi, tanılar ve paketlemeyi tek native pencereden yönetmek.
+
+Aynı `Game.json` kimliğini ve şemasını, [proje okuma ve oluşturma](../scripts/projects/project.mjs), [derleme](../scripts/projects/build.mjs), [paket koruması](../scripts/projects/publish.mjs) ve AI02 kayıtlarını kullan. Aynı girdiler için komut satırı ile aynı dosyaları üret. Özel motor yolu, sürüm uyuşmazlığı, güvenilmeyen proje, eşzamanlı düzenleme ve iptal durumlarında kaynakları koru. Kullanıcı onayından önce yönetici, yeni ana kütüphane veya editör API’si ekleme. WebGPU oyunları ve oyuncu paketleri yönetici bileşeni taşımayacak.

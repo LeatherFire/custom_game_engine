@@ -51,4 +51,4 @@ node games/amber/verify/browser.mjs "$d"
 node games/amber/verify/report.mjs "$d"
 ```
 
-Kayıtları yeniden çizmeden kontrol etmek için `node games/amber/verify/report.mjs` yeterli. [AI02 ile sürüm eşlemesi](../../roadmap/plan.mjs) ve temiz bir Mac’te ikinci bağımsız proje kurulumu J01 için açık.
+Kayıtları yeniden çizmeden kontrol etmek için `node games/amber/verify/report.mjs` yeterli. [J01-B deneyi](../projects/README.md) bağımsız projelerde AI02, dağıtım ve kaynak olmadan açılışı kapsıyor. Temiz Mac kabulü açık.

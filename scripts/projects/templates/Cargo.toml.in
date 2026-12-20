@@ -1,0 +1,19 @@
+[package]
+name = "__PACKAGE__"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[workspace]
+
+[lib]
+name = "island"
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+luma-engine = { path = __ENGINE__ }
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+wasm-bindgen = "=0.2.114"
+wasm-bindgen-futures = "0.4"
+web-sys = { version = "0.3", features = ["HtmlCanvasElement"] }

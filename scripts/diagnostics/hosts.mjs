@@ -3,7 +3,7 @@ import {spawn,execFile,execFileSync} from 'node:child_process'
 import {createInterface} from 'node:readline'
 import {once} from 'node:events'
 import {createServer} from 'node:http'
-import {readFileSync,realpathSync} from 'node:fs'
+import {existsSync,readFileSync,realpathSync} from 'node:fs'
 import {join,resolve,sep} from 'node:path'
 import {randomUUID} from 'node:crypto'
 import {promisify} from 'node:util'
@@ -11,7 +11,8 @@ import {promisify} from 'node:util'
 const wasmDir=resolve('.tools/ai02/web')
 const binary=resolve('target/release/examples/diagnose')
 export function prepare(platforms) {
-  const run=(cmd,...args)=>execFileSync(cmd,args,{stdio:['ignore',2,2]})
+  const run=(cmd,...args)=>execFileSync(cmd,args,{stdio:['ignore',2,2],
+    env:{...process.env,CARGO_TARGET_DIR:resolve('target')}})
   const args=['build','--release','--locked','--offline','--features','diagnostics']
   if(platforms.includes('metal')) {
     if(process.platform!=='darwin') throw Error('Metal için macOS gerekir.')
@@ -19,7 +20,7 @@ export function prepare(platforms) {
   }
   if(platforms.includes('web')) {
     run('cargo',...args,'--lib','--target','wasm32-unknown-unknown')
-    run('.tools/wasm-bindgen','--target','web','--out-dir',wasmDir,'--out-name','luma',
+    run(existsSync('.tools/wasm-bindgen')?'.tools/wasm-bindgen':'wasm-bindgen','--target','web','--out-dir',wasmDir,'--out-name','luma',
       'target/wasm32-unknown-unknown/release/luma_engine.wasm')
   }
 }

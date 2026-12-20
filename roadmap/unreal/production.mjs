@@ -7,6 +7,7 @@ const run = 'output/live/README.md'
 const h11 = 'output/reflection-cost/README.md'
 const h12b = 'output/reflection-contribution/README.md'
 const project = 'scripts/package-macos.mjs'
+const projects = 'output/projects/README.md'
 const player = 'src/script.rs'
 const render = 'src/renderer.rs'
 const plan = 'roadmap/V2.md'
@@ -34,10 +35,10 @@ export default [
   {
     id:'MOD', title:'Projeler, modüller ve eklentiler',
     source:doc('plugins'),
-    lesson:'Kehribar kendi Cargo projesinde motoru bağımlılık olarak kullanır. Sıradaki sınav farklı bir projeyi motorun sahne listesine eklemeden paketlemek ve sürüm uyumunu denetlemek.',
+    lesson:'J01-B ile motor dışında TS ve Rust projeleri oluşturuldu. Aynı proje şeması ve farklı dil girişleri çalışıyor. Motor sürümleri arasında taşıma ve eklenti uyumu açık.',
     rows:[
-      ['01','Motor dosyasına dokunmadan ikinci oyun oluştur','kismi','J05-B ile ilk bağımsız Rust oyunu Kehribar, Game ve Commands kullanıyor. İkinci bağımsız proje ve TS kataloğundan ayrı proje açma sınavı duruyor.','games/amber/src/lib.rs',epic('unreal-engine-directory-structure')],
-      ['02','Editörü oyuncu paketinin dışında tut','var','Native editör ayrı derleme özelliği ve paket kullanıyor.','output/editor.md',epic('unreal-engine-modules')],
+      ['01','Motor dosyasına dokunmadan ikinci oyun oluştur','var','Işık İskelesi ve Gümüş Ada, Kehribar’dan ayrı klasörlerde oluşturuldu. Örnek sahne listesi değişmeden iki hedefte çalıştı.',projects,epic('unreal-engine-directory-structure')],
+      ['02','Editörü oyuncu paketinin dışında tut','var','J01-B derlenmiş motor özelliklerini ve imzalı paketlerin dosya listesini denetler. Editör ve geliştirme aracı taşınmadı.',projects,epic('unreal-engine-modules')],
       ['03','Derleme sırasında oyun modüllerinin bağımlılıklarını ayır','var','Kehribar kendi Cargo.toml ve Cargo.lock dosyalarını kullanıyor. WASM bağımlılıkları ve macOS test araçları ayrı tanımlı.','games/amber/Cargo.toml',epic('unreal-engine-modules')],
       ['04','Bileşeni eklentiyle ekle ve sürüm uyumunu denetle','eksik','Oyun için sürümlü eklenti tanımı ve açılışta uyum denetimi yok.',api],
       ['05','Bir oyun özelliğini yükle, etkinleştir ve kaldır','eksik','Sahne değiştirme bağımlılıklarıyla yüklenebilen bir oyun özelliği sunmuyor.','src/scene.rs',epic('API/Plugins/GameFeatures/UGameFeaturesSubsystem')],
@@ -101,17 +102,17 @@ export default [
   {
     id:'COOK', title:'Varlık hazırlama, önbellek ve dağıtım',
     source:doc('build-operations-cooking-packaging-deploying-and-running-projects'),
-    lesson:'Q03-B deneyindeki 12 model ve yan dosyaları için kaynak, lisans ve özetler kayıtlı. J01’de seçilen oyundan otomatik çıkarılan bağımlılıkları bu listeyle karşılaştır.',
+    lesson:'İki dilin paketleyicisi açık varlık listesi, glTF yan dosyaları ve lisans bildirimlerini birleştirir. Tüm oyun durumlarının kullandığı ana varlıkları otomatik bulma ve temiz cihaz deneyi açık.',
     rows:[
-      ['01','Oyun ve varlıklarını yerel Mac uygulamasına paketle','var','Geçici dizinde kurulum ve yerel ad hoc imza kontrolü var.',project],
-      ['02','Seçilen sahnelerin bağımlılığındaki varlıkları paketle','kismi','Rust paketi Game.json içindeki varlık listesini ve bildirimleri taşır. Sahne bağımlılıkları otomatik çıkarılmıyor. TS örnek paketi varlık ağacının çoğunu taşıyor.','scripts/package-rust.mjs',epic('packaging-your-project')],
+      ['01','Oyun ve varlıklarını yerel Mac uygulamasına paketle','var','İki bağımsız uygulama kaynak klasörleri silindikten sonra yerel imzayla açıldı. Her biri 24 Metal karesi gönderdi.',projects],
+      ['02','Seçilen sahnelerin bağımlılığındaki varlıkları paketle','kismi','J01-B Game.json listesinden kullanılan glTF tamponlarını ve dokuları buluyor. TS tanısı gözlenen eksik seçimi bildirir. Oyun dalları için ana varlıklar elle seçilir.','scripts/projects/resources.mjs',epic('packaging-your-project')],
       ['03','Hedefe göre içerik dönüştür ve tekrar üret','kismi','Vadi gibi örneklerin özel üreticileri var. Q03-B özgün model ve yan dosyaları özetleriyle denetliyor. Q07’deki genel dönüştürme yolu henüz öneri.','output/models/sources.md'],
       ['04','Türetilmiş içeriği değişiklik anahtarıyla ekipçe paylaş','eksik','Sürüm ve girdilerle yönetilen ortak içerik önbelleği yok.',bundle,doc('using-derived-data-cache')],
       ['05','İlk kurulum ile sonradan gelecek içerikleri böl','kismi','Vadide ayrı bölge dosyaları var. Genel kurulum paketi bağımlılıkları eksik.','output/streaming/README.md',epic('preparing-assets-for-chunking-in-unreal-engine')],
       ['06','Yalnız değişen parçalarla güncelleme yayımla','eksik','Taban sürümden fark paketi ve geri dönüş sınanmadı.',project,doc('how-to-create-a-patch')],
-      ['07','Derlemeyi komutla tekrarla ve hedeflere ayır','var','Oyun, editör, tarayıcı ve test betikleri ayrı çalıştırılabiliyor.',commands,epic('unreal-automation-tool-overview-for-unreal-engine')],
+      ['07','Derlemeyi komutla tekrarla ve hedeflere ayır','var','Tek komutla iki dil için ayrı ayrı Metal, WebGPU veya iki hedef seçilebilir. Kehribar’ın önceki komutu da korunuyor.','scripts/luma.mjs',epic('unreal-automation-tool-overview-for-unreal-engine')],
       ['08','İşleri bağımlılıklarına göre dağıtılmış derleme makinelerine gönder','eksik','Yeniden başlatılabilir uzak iş grafiği yok.',commands,epic('buildgraph-for-unreal-engine')],
-      ['09','Hazırlanan paketi temiz cihazda yayın koşullarıyla doğrula','belirsiz','Yerel imza kontrolü dış dağıtım ve temiz kurulum kanıtı sağlamıyor.',project],
+      ['09','Hazırlanan paketi temiz cihazda yayın koşullarıyla doğrula','belirsiz','M3 Pro’da boş çalışma dizini ve ayrı HOME ile denendi. Temiz cihaz, Developer ID ve dış dağıtım doğrulanmadı.',projects],
     ],
   },
   {

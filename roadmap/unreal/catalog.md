@@ -2,15 +2,15 @@
 
 [Kısa değerlendirme ve öncelikler](README.md) · [Arama ve filtreler](../index.html#sample) · [Yol haritası](../../ROADMAP.md)
 
-58 başlık · 432 iş · 188 Epic kaynağı · 1998 dizin adresi · Luma b82fc4b + AI02-B
+58 başlık · 432 iş · 188 Epic kaynağı · 1998 dizin adresi · Luma dfe9b35 + J01-B
 
 | Alan | Başlık | Var | Kısmi | Eksik | Belirsiz | Toplam |
 |---|---:|---:|---:|---:|---:|---:|
 | Grafik ve film | 17 | 25 | 35 | 83 | 4 | 147 |
 | Dünya ve editör | 12 | 24 | 10 | 59 | 0 | 93 |
 | Oyun ve ses | 18 | 19 | 8 | 89 | 0 | 116 |
-| Üretim ve araçlar | 11 | 21 | 18 | 31 | 6 | 76 |
-| **Toplam** | 58 | 89 | 71 | 262 | 10 | 432 |
+| Üretim ve araçlar | 11 | 22 | 17 | 31 | 6 | 76 |
+| **Toplam** | 58 | 90 | 70 | 262 | 10 | 432 |
 
 Var, dar kapsamda çalışan bir örnek veya kod yolu anlamına gelir. Kısmi, işin bir bölümünü karşılar. Eksik, incelenen arayüzde veya hatta destek bulamadığımızı gösterir. Belirsiz için kanıt yetersiz. Luma bağlantısı mevcut kanıta veya eksikliği incelediğimiz yere gider. Epic bağlantısı karşılaştırılan konuyu açar. Kabul deneylerine Luma’ya özgü koşullar da ekledik. Tüm satırlar iki motorda çalıştırılmış testler değildir.
 
@@ -724,12 +724,12 @@ Luma’da TypeScript ve Rust ayrı oyun girişleriyle aynı sahneyi ve çiziciyi
 
 ### MOD · Projeler, modüller ve eklentiler
 
-Kehribar kendi Cargo projesinde motoru bağımlılık olarak kullanır. Sıradaki sınav farklı bir projeyi motorun sahne listesine eklemeden paketlemek ve sürüm uyumunu denetlemek. [Epic ↗](https://dev.epicgames.com/documentation/unreal-engine/plugins-in-unreal-engine)
+J01-B ile motor dışında TS ve Rust projeleri oluşturuldu. Aynı proje şeması ve farklı dil girişleri çalışıyor. Motor sürümleri arasında taşıma ve eklenti uyumu açık. [Epic ↗](https://dev.epicgames.com/documentation/unreal-engine/plugins-in-unreal-engine)
 
 | Kod | İş | Luma | Sınır veya kabul deneyi | İncele |
 |---|---|---|---|---|
-| MOD01 | Motor dosyasına dokunmadan ikinci oyun oluştur | Kısmi | J05-B ile ilk bağımsız Rust oyunu Kehribar, Game ve Commands kullanıyor. İkinci bağımsız proje ve TS kataloğundan ayrı proje açma sınavı duruyor. | [Luma](../../games/amber/src/lib.rs) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/unreal-engine-directory-structure) |
-| MOD02 | Editörü oyuncu paketinin dışında tut | Var | Native editör ayrı derleme özelliği ve paket kullanıyor. | [Luma](../../output/editor.md) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/unreal-engine-modules) |
+| MOD01 | Motor dosyasına dokunmadan ikinci oyun oluştur | Var | Işık İskelesi ve Gümüş Ada, Kehribar’dan ayrı klasörlerde oluşturuldu. Örnek sahne listesi değişmeden iki hedefte çalıştı. | [Luma](../../output/projects/README.md) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/unreal-engine-directory-structure) |
+| MOD02 | Editörü oyuncu paketinin dışında tut | Var | J01-B derlenmiş motor özelliklerini ve imzalı paketlerin dosya listesini denetler. Editör ve geliştirme aracı taşınmadı. | [Luma](../../output/projects/README.md) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/unreal-engine-modules) |
 | MOD03 | Derleme sırasında oyun modüllerinin bağımlılıklarını ayır | Var | Kehribar kendi Cargo.toml ve Cargo.lock dosyalarını kullanıyor. WASM bağımlılıkları ve macOS test araçları ayrı tanımlı. | [Luma](../../games/amber/Cargo.toml) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/unreal-engine-modules) |
 | MOD04 | Bileşeni eklentiyle ekle ve sürüm uyumunu denetle | Eksik | Oyun için sürümlü eklenti tanımı ve açılışta uyum denetimi yok. | [Luma](../../ts/engine.ts) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/plugins-in-unreal-engine) |
 | MOD05 | Bir oyun özelliğini yükle, etkinleştir ve kaldır | Eksik | Sahne değiştirme bağımlılıklarıyla yüklenebilen bir oyun özelliği sunmuyor. | [Luma](../../src/scene.rs) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/API/Plugins/GameFeatures/UGameFeaturesSubsystem) |
@@ -791,19 +791,19 @@ Geç hazır olan bir çizim hattı takılma yaratabilir. Hazır olana dek nesney
 
 ### COOK · Varlık hazırlama, önbellek ve dağıtım
 
-Q03-B deneyindeki 12 model ve yan dosyaları için kaynak, lisans ve özetler kayıtlı. J01’de seçilen oyundan otomatik çıkarılan bağımlılıkları bu listeyle karşılaştır. [Epic ↗](https://dev.epicgames.com/documentation/unreal-engine/build-operations-cooking-packaging-deploying-and-running-projects-in-unreal-engine)
+İki dilin paketleyicisi açık varlık listesi, glTF yan dosyaları ve lisans bildirimlerini birleştirir. Tüm oyun durumlarının kullandığı ana varlıkları otomatik bulma ve temiz cihaz deneyi açık. [Epic ↗](https://dev.epicgames.com/documentation/unreal-engine/build-operations-cooking-packaging-deploying-and-running-projects-in-unreal-engine)
 
 | Kod | İş | Luma | Sınır veya kabul deneyi | İncele |
 |---|---|---|---|---|
-| COOK01 | Oyun ve varlıklarını yerel Mac uygulamasına paketle | Var | Geçici dizinde kurulum ve yerel ad hoc imza kontrolü var. | [Luma](../../scripts/package-macos.mjs) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/build-operations-cooking-packaging-deploying-and-running-projects-in-unreal-engine) |
-| COOK02 | Seçilen sahnelerin bağımlılığındaki varlıkları paketle | Kısmi | Rust paketi Game.json içindeki varlık listesini ve bildirimleri taşır. Sahne bağımlılıkları otomatik çıkarılmıyor. TS örnek paketi varlık ağacının çoğunu taşıyor. | [Luma](../../scripts/package-rust.mjs) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/packaging-your-project) |
+| COOK01 | Oyun ve varlıklarını yerel Mac uygulamasına paketle | Var | İki bağımsız uygulama kaynak klasörleri silindikten sonra yerel imzayla açıldı. Her biri 24 Metal karesi gönderdi. | [Luma](../../output/projects/README.md) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/build-operations-cooking-packaging-deploying-and-running-projects-in-unreal-engine) |
+| COOK02 | Seçilen sahnelerin bağımlılığındaki varlıkları paketle | Kısmi | J01-B Game.json listesinden kullanılan glTF tamponlarını ve dokuları buluyor. TS tanısı gözlenen eksik seçimi bildirir. Oyun dalları için ana varlıklar elle seçilir. | [Luma](../../scripts/projects/resources.mjs) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/packaging-your-project) |
 | COOK03 | Hedefe göre içerik dönüştür ve tekrar üret | Kısmi | Vadi gibi örneklerin özel üreticileri var. Q03-B özgün model ve yan dosyaları özetleriyle denetliyor. Q07’deki genel dönüştürme yolu henüz öneri. | [Luma](../../output/models/sources.md) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/build-operations-cooking-packaging-deploying-and-running-projects-in-unreal-engine) |
 | COOK04 | Türetilmiş içeriği değişiklik anahtarıyla ekipçe paylaş | Eksik | Sürüm ve girdilerle yönetilen ortak içerik önbelleği yok. | [Luma](../../scripts/bundle.mjs) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/using-derived-data-cache-in-unreal-engine) |
 | COOK05 | İlk kurulum ile sonradan gelecek içerikleri böl | Kısmi | Vadide ayrı bölge dosyaları var. Genel kurulum paketi bağımlılıkları eksik. | [Luma](../../output/streaming/README.md) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/preparing-assets-for-chunking-in-unreal-engine) |
 | COOK06 | Yalnız değişen parçalarla güncelleme yayımla | Eksik | Taban sürümden fark paketi ve geri dönüş sınanmadı. | [Luma](../../scripts/package-macos.mjs) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/how-to-create-a-patch-in-unreal-engine) |
-| COOK07 | Derlemeyi komutla tekrarla ve hedeflere ayır | Var | Oyun, editör, tarayıcı ve test betikleri ayrı çalıştırılabiliyor. | [Luma](../../package.json) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/unreal-automation-tool-overview-for-unreal-engine) |
+| COOK07 | Derlemeyi komutla tekrarla ve hedeflere ayır | Var | Tek komutla iki dil için ayrı ayrı Metal, WebGPU veya iki hedef seçilebilir. Kehribar’ın önceki komutu da korunuyor. | [Luma](../../scripts/luma.mjs) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/unreal-automation-tool-overview-for-unreal-engine) |
 | COOK08 | İşleri bağımlılıklarına göre dağıtılmış derleme makinelerine gönder | Eksik | Yeniden başlatılabilir uzak iş grafiği yok. | [Luma](../../package.json) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/buildgraph-for-unreal-engine) |
-| COOK09 | Hazırlanan paketi temiz cihazda yayın koşullarıyla doğrula | Belirsiz | Yerel imza kontrolü dış dağıtım ve temiz kurulum kanıtı sağlamıyor. | [Luma](../../scripts/package-macos.mjs) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/build-operations-cooking-packaging-deploying-and-running-projects-in-unreal-engine) |
+| COOK09 | Hazırlanan paketi temiz cihazda yayın koşullarıyla doğrula | Belirsiz | M3 Pro’da boş çalışma dizini ve ayrı HOME ile denendi. Temiz cihaz, Developer ID ve dış dağıtım doğrulanmadı. | [Luma](../../output/projects/README.md) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/build-operations-cooking-packaging-deploying-and-running-projects-in-unreal-engine) |
 
 ### QA · Otomatik doğrulama ve hata raporu
 

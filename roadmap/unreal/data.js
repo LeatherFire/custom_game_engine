@@ -1,7 +1,7 @@
 // npm run roadmap
 globalThis.lumaUnreal = {
  "date": "2026-12-20",
- "revision": "b82fc4b + AI02-B",
+ "revision": "dfe9b35 + J01-B",
  "version": "5.9",
  "states": {
   "var": "Var",
@@ -3111,22 +3111,22 @@ globalThis.lumaUnreal = {
      "id": "MOD",
      "title": "Projeler, modüller ve eklentiler",
      "source": "https://dev.epicgames.com/documentation/unreal-engine/plugins-in-unreal-engine",
-     "lesson": "Kehribar kendi Cargo projesinde motoru bağımlılık olarak kullanır. Sıradaki sınav farklı bir projeyi motorun sahne listesine eklemeden paketlemek ve sürüm uyumunu denetlemek.",
+     "lesson": "J01-B ile motor dışında TS ve Rust projeleri oluşturuldu. Aynı proje şeması ve farklı dil girişleri çalışıyor. Motor sürümleri arasında taşıma ve eklenti uyumu açık.",
      "rows": [
       [
        "01",
        "Motor dosyasına dokunmadan ikinci oyun oluştur",
-       "kismi",
-       "J05-B ile ilk bağımsız Rust oyunu Kehribar, Game ve Commands kullanıyor. İkinci bağımsız proje ve TS kataloğundan ayrı proje açma sınavı duruyor.",
-       "games/amber/src/lib.rs",
+       "var",
+       "Işık İskelesi ve Gümüş Ada, Kehribar’dan ayrı klasörlerde oluşturuldu. Örnek sahne listesi değişmeden iki hedefte çalıştı.",
+       "output/projects/README.md",
        "https://dev.epicgames.com/documentation/unreal-engine/unreal-engine-directory-structure"
       ],
       [
        "02",
        "Editörü oyuncu paketinin dışında tut",
        "var",
-       "Native editör ayrı derleme özelliği ve paket kullanıyor.",
-       "output/editor.md",
+       "J01-B derlenmiş motor özelliklerini ve imzalı paketlerin dosya listesini denetler. Editör ve geliştirme aracı taşınmadı.",
+       "output/projects/README.md",
        "https://dev.epicgames.com/documentation/unreal-engine/unreal-engine-modules"
       ],
       [
@@ -3385,21 +3385,21 @@ globalThis.lumaUnreal = {
      "id": "COOK",
      "title": "Varlık hazırlama, önbellek ve dağıtım",
      "source": "https://dev.epicgames.com/documentation/unreal-engine/build-operations-cooking-packaging-deploying-and-running-projects-in-unreal-engine",
-     "lesson": "Q03-B deneyindeki 12 model ve yan dosyaları için kaynak, lisans ve özetler kayıtlı. J01’de seçilen oyundan otomatik çıkarılan bağımlılıkları bu listeyle karşılaştır.",
+     "lesson": "İki dilin paketleyicisi açık varlık listesi, glTF yan dosyaları ve lisans bildirimlerini birleştirir. Tüm oyun durumlarının kullandığı ana varlıkları otomatik bulma ve temiz cihaz deneyi açık.",
      "rows": [
       [
        "01",
        "Oyun ve varlıklarını yerel Mac uygulamasına paketle",
        "var",
-       "Geçici dizinde kurulum ve yerel ad hoc imza kontrolü var.",
-       "scripts/package-macos.mjs"
+       "İki bağımsız uygulama kaynak klasörleri silindikten sonra yerel imzayla açıldı. Her biri 24 Metal karesi gönderdi.",
+       "output/projects/README.md"
       ],
       [
        "02",
        "Seçilen sahnelerin bağımlılığındaki varlıkları paketle",
        "kismi",
-       "Rust paketi Game.json içindeki varlık listesini ve bildirimleri taşır. Sahne bağımlılıkları otomatik çıkarılmıyor. TS örnek paketi varlık ağacının çoğunu taşıyor.",
-       "scripts/package-rust.mjs",
+       "J01-B Game.json listesinden kullanılan glTF tamponlarını ve dokuları buluyor. TS tanısı gözlenen eksik seçimi bildirir. Oyun dalları için ana varlıklar elle seçilir.",
+       "scripts/projects/resources.mjs",
        "https://dev.epicgames.com/documentation/unreal-engine/packaging-your-project"
       ],
       [
@@ -3437,8 +3437,8 @@ globalThis.lumaUnreal = {
        "07",
        "Derlemeyi komutla tekrarla ve hedeflere ayır",
        "var",
-       "Oyun, editör, tarayıcı ve test betikleri ayrı çalıştırılabiliyor.",
-       "package.json",
+       "Tek komutla iki dil için ayrı ayrı Metal, WebGPU veya iki hedef seçilebilir. Kehribar’ın önceki komutu da korunuyor.",
+       "scripts/luma.mjs",
        "https://dev.epicgames.com/documentation/unreal-engine/unreal-automation-tool-overview-for-unreal-engine"
       ],
       [
@@ -3453,8 +3453,8 @@ globalThis.lumaUnreal = {
        "09",
        "Hazırlanan paketi temiz cihazda yayın koşullarıyla doğrula",
        "belirsiz",
-       "Yerel imza kontrolü dış dağıtım ve temiz kurulum kanıtı sağlamıyor.",
-       "scripts/package-macos.mjs"
+       "M3 Pro’da boş çalışma dizini ve ayrı HOME ile denendi. Temiz cihaz, Developer ID ve dış dağıtım doğrulanmadı.",
+       "output/projects/README.md"
       ]
      ]
     },
@@ -3714,8 +3714,8 @@ globalThis.lumaUnreal = {
   }
  ],
  "totals": [
-  89,
-  71,
+  90,
+  70,
   262,
   10
  ],

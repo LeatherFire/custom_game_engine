@@ -1,0 +1,315 @@
+{
+  "schema": 1,
+  "language": "TypeScript",
+  "file": "ts/engine.ts",
+  "sha256": "e3840f575a646b785bd8301a453da2e411974ad89e52af3d66aa15342f665195",
+  "types": {
+    "Vec3": {
+      "kind": "type",
+      "line": 2,
+      "jsDoc": "Meters, +Y up, radians for object rotations. Colors are sRGB #rrggbb.",
+      "signature": "readonly [ number, number, number ]"
+    },
+    "Transform": {
+      "kind": "interface",
+      "line": 3,
+      "extends": [],
+      "members": {
+        "position": {
+          "kind": "property",
+          "line": 4,
+          "signature": "position?: Vec3"
+        },
+        "size": {
+          "kind": "property",
+          "line": 6,
+          "jsDoc": "Full extents (diameter for spheres), or a multiplier for imported models.",
+          "signature": "size?: number | Vec3"
+        },
+        "yaw": {
+          "kind": "property",
+          "line": 7,
+          "signature": "yaw?: number"
+        }
+      }
+    },
+    "Surface": {
+      "kind": "interface",
+      "line": 9,
+      "extends": [
+        "Transform"
+      ],
+      "members": {
+        "color": {
+          "kind": "property",
+          "line": 10,
+          "signature": "color?: `#${string}`"
+        },
+        "metallic": {
+          "kind": "property",
+          "line": 11,
+          "signature": "metallic?: number"
+        },
+        "roughness": {
+          "kind": "property",
+          "line": 12,
+          "signature": "roughness?: number"
+        },
+        "body": {
+          "kind": "property",
+          "line": 14,
+          "jsDoc": "Omit for visuals only. Fixed bodies collide. Dynamic bodies also fall and rotate.",
+          "signature": "body?: 'fixed' | 'dynamic'"
+        }
+      }
+    },
+    "ModelAnimation": {
+      "kind": "interface",
+      "line": 16,
+      "extends": [],
+      "members": {
+        "clip": {
+          "kind": "property",
+          "line": 18,
+          "jsDoc": "Exact glTF clip name.",
+          "signature": "clip: string"
+        },
+        "loop": {
+          "kind": "property",
+          "line": 20,
+          "jsDoc": "Repeat the clip. Defaults to true.",
+          "signature": "loop?: boolean"
+        },
+        "speed": {
+          "kind": "property",
+          "line": 22,
+          "jsDoc": "Playback multiplier. Defaults to 1. Zero holds the starting pose.",
+          "signature": "speed?: number"
+        },
+        "start": {
+          "kind": "property",
+          "line": 24,
+          "jsDoc": "Initial offset into the clip, in seconds. Defaults to 0.",
+          "signature": "start?: number"
+        }
+      }
+    },
+    "Entity": {
+      "kind": "interface",
+      "line": 26,
+      "extends": [],
+      "members": {
+        "id": {
+          "kind": "property",
+          "line": 27,
+          "signature": "readonly id: number"
+        },
+        "set": {
+          "kind": "method",
+          "line": 29,
+          "jsDoc": "Dynamic bodies restart at the last authored transform with these edits and zero velocity.",
+          "signature": "set(transform: Transform): void"
+        },
+        "remove": {
+          "kind": "method",
+          "line": 30,
+          "signature": "remove(): void"
+        }
+      }
+    },
+    "Model": {
+      "kind": "interface",
+      "line": 32,
+      "extends": [
+        "Entity"
+      ],
+      "members": {
+        "play": {
+          "kind": "method",
+          "line": 35,
+          "jsDoc": "Crossfade to a named clip in seconds (default 0.35). Zero cuts immediately.\nRequesting the current target again leaves its clock and transition alone.",
+          "signature": "play(clip: string, options?: { fade?: number; }): void"
+        }
+      }
+    },
+    "PickHit": {
+      "kind": "interface",
+      "line": 37,
+      "extends": [],
+      "members": {
+        "model": {
+          "kind": "property",
+          "line": 38,
+          "signature": "readonly model: Model"
+        },
+        "part": {
+          "kind": "property",
+          "line": 40,
+          "jsDoc": "Display name. Different nodes can have the same name.",
+          "signature": "readonly part: string"
+        },
+        "node": {
+          "kind": "property",
+          "line": 42,
+          "jsDoc": "glTF node index within this model, including zero.",
+          "signature": "readonly node: number"
+        },
+        "setColor": {
+          "kind": "method",
+          "line": 44,
+          "jsDoc": "Override the part's sRGB color. Pass null to restore the imported material.",
+          "signature": "setColor(color: `#${string}` | null): void"
+        }
+      }
+    },
+    "SoundOptions": {
+      "kind": "type",
+      "line": 46,
+      "signature": "{ follow?: Entity; loop?: boolean; clip?: never; } | { follow: Model; clip: string; loop?: never; }"
+    },
+    "Input": {
+      "kind": "interface",
+      "line": 52,
+      "jsDoc": "Read within onUpdate. Values are refreshed in place for each frame.",
+      "extends": [],
+      "members": {
+        "orbitX": {
+          "kind": "property",
+          "line": 53,
+          "signature": "readonly orbitX: number"
+        },
+        "orbitY": {
+          "kind": "property",
+          "line": 54,
+          "signature": "readonly orbitY: number"
+        },
+        "zoom": {
+          "kind": "property",
+          "line": 55,
+          "signature": "readonly zoom: number"
+        },
+        "axis": {
+          "kind": "property",
+          "line": 57,
+          "jsDoc": "Legacy left/right arrow delta, already scaled by dt.",
+          "signature": "readonly axis: number"
+        },
+        "move": {
+          "kind": "property",
+          "line": 60,
+          "jsDoc": "Unit direction, D = +X, W = -Y (forward along world -Z). Multiply by speed and dt.\nRead from the first update to claim WASD. Shift+W/A/D keeps the viewer shortcuts.",
+          "signature": "readonly move: { readonly x: number; readonly y: number; }"
+        },
+        "pointer": {
+          "kind": "property",
+          "line": 63,
+          "jsDoc": "Viewport coordinates, (0,0) top left, (1,1) bottom right. Both -1 when unavailable.\nOn a click frame this is the release position, even if the pointer has moved on.",
+          "signature": "readonly pointer: { readonly x: number; readonly y: number; }"
+        },
+        "clicked": {
+          "kind": "property",
+          "line": 65,
+          "jsDoc": "One frame for a primary click. Multiple releases in that frame share the last point.",
+          "signature": "readonly clicked: boolean"
+        },
+        "dragging": {
+          "kind": "property",
+          "line": 67,
+          "jsDoc": "A primary press has crossed the drag threshold and is still held.",
+          "signature": "readonly dragging: boolean"
+        }
+      }
+    },
+    "Frame": {
+      "kind": "interface",
+      "line": 69,
+      "extends": [],
+      "members": {
+        "time": {
+          "kind": "property",
+          "line": 71,
+          "jsDoc": "Elapsed seconds.",
+          "signature": "time: number"
+        },
+        "dt": {
+          "kind": "property",
+          "line": 73,
+          "jsDoc": "Seconds since the last update.",
+          "signature": "dt: number"
+        },
+        "input": {
+          "kind": "property",
+          "line": 74,
+          "signature": "readonly input: Input"
+        }
+      }
+    },
+    "Scene": {
+      "kind": "interface",
+      "line": 76,
+      "extends": [],
+      "members": {
+        "box": {
+          "kind": "method",
+          "line": 77,
+          "signature": "box(options?: Surface): Entity"
+        },
+        "sphere": {
+          "kind": "method",
+          "line": 79,
+          "jsDoc": "A sphere with a body requires the same diameter on all three axes.",
+          "signature": "sphere(options?: Surface): Entity"
+        },
+        "ground": {
+          "kind": "method",
+          "line": 80,
+          "signature": "ground(options?: Surface & { body?: 'fixed'; }): Entity"
+        },
+        "character": {
+          "kind": "method",
+          "line": 85,
+          "jsDoc": "Add one walker during setup. Position is the feet, in world meters.\nWASD follows the view. Drag to orbit and scroll to change the distance.\nAn empty scene gets a floor. Use body: 'fixed' for authored floors and obstacles.\nThe character owns the camera.",
+          "signature": "character(options?: { position?: Vec3; }): void"
+        },
+        "model": {
+          "kind": "method",
+          "line": 86,
+          "signature": "model(path?: string, options?: Transform & { body?: never; animation?: ModelAnimation; }): Model"
+        },
+        "pick": {
+          "kind": "method",
+          "line": 88,
+          "jsDoc": "During onUpdate, the static model part clicked in the last rendered view, or null.",
+          "signature": "pick(): PickHit | null"
+        },
+        "sound": {
+          "kind": "method",
+          "line": 90,
+          "jsDoc": "WAV asset path. A bare filename resolves under assets/audio/.",
+          "signature": "sound(path: string, options?: SoundOptions): void"
+        },
+        "sun": {
+          "kind": "method",
+          "line": 91,
+          "signature": "sun(options?: { direction?: Vec3; intensity?: number; }): void"
+        },
+        "camera": {
+          "kind": "method",
+          "line": 92,
+          "signature": "camera(options: { position: Vec3; target?: Vec3; fov?: number; }): void"
+        },
+        "onUpdate": {
+          "kind": "method",
+          "line": 93,
+          "signature": "onUpdate(update: (frame: Frame) => void): void"
+        },
+        "state": {
+          "kind": "property",
+          "line": 95,
+          "jsDoc": "Only JSON data in state survives a successful hot reload.",
+          "signature": "readonly state: Record<string, number | string | boolean | null>"
+        }
+      }
+    }
+  }
+}

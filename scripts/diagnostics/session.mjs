@@ -1,7 +1,9 @@
 import {randomUUID} from 'node:crypto'
-import {existsSync,mkdirSync,readFileSync,realpathSync,readdirSync,renameSync,statSync,writeFileSync} from 'node:fs'
+import {existsSync,lstatSync,mkdirSync,readFileSync,realpathSync,readdirSync,renameSync,statSync,writeFileSync} from 'node:fs'
 import {join,resolve} from 'node:path'
 import {compile,local,scriptIssue,sha} from './compile.mjs'
+import {resources} from '../projects/resources.mjs'
+import {readProject} from '../projects/project.mjs'
 import * as hosts from './hosts.mjs'
 
 const json=x=>JSON.stringify(x,null,2)+'\n'
@@ -17,6 +19,7 @@ export function assetReader(root) {
   const base=join(root,'assets')
   const initial=new Map(), cache=new Map()
   if(existsSync(base)) {
+    if(!lstatSync(base).isDirectory()) throw Error('Normal bir varlık dizini gerekli.')
     for(const f of readdirSync(base,{recursive:true,withFileTypes:true})) {
       if(f.isSymbolicLink()) throw Error('Tanı dizininde sembolik bağlantı kullanmayın · '+f.name)
       const name=join(f.parentPath,f.name)
@@ -52,7 +55,24 @@ export function transition(previous,attempt,frame) {
   return {attempt:{...attempt,frameId:frame?.id??null},stale:!!displayed && !fresh,displayed,lastGood}
 }
 
-export function session({root,entry,dir,platforms,steps=8}) {
+// AI02 varlığı diskte görebilir. Aynı oyunun dağıtımında da yer alıp almayacağını bildir.
+export function packageIssues(root,project,inventory) {
+  try {
+    const {game} = readProject(root)
+    if (game.id !== project.id || game.title !== project.title || game.language !== 'ts') {
+      return [{severity:'error',code:'PROJECT_CHANGED',path:'Game.json',message:'Proje değişti. Tanıyı yeniden başlatın.'}]
+    }
+    const selected = resources(root,game)
+    const paths = [...inventory.models.flatMap(m => m.inputs),...inventory.sounds].map(f => f.path)
+    return [...new Set(paths)].filter(path => !selected.has(path)).map(path => ({
+      severity:'error',code:'ASSET_UNLISTED',path,message:'Bu kaynak Game.json ile seçilen pakette yok.',
+    }))
+  } catch (e) {
+    return [{severity:'error',code:e.code ?? 'MANIFEST',path:e.path ?? 'Game.json',message:e.message}]
+  }
+}
+
+export function session({root,entry,dir,platforms,steps=8,project}) {
   root=realpathSync(root)
   const sessionId=randomUUID()
   const states=new Map()
@@ -60,7 +80,7 @@ export function session({root,entry,dir,platforms,steps=8}) {
   async function run() {
     const id=++index
     const started=clock()
-    const compiled=await compile(root,entry)
+    const compiled=await compile(root,entry,{project:!!project})
     const compileMs=ms(started)
     const {files,sourceSha256,bundleSha256,catalog,source}=compiled
     const records={}
@@ -103,6 +123,14 @@ export function session({root,entry,dir,platforms,steps=8}) {
                 message:'İstek sırasında dosya değişti. Özeti kullanmadan yeniden deneyin.'})
             }
           }
+          if(project) {
+            for(const issue of packageIssues(root,project,inventory)) {
+              const previous=attempt.issues.find(i=>i.code===issue.code &&
+                (i.path===issue.path || i.message?.endsWith(' · '+issue.path)))
+              if(previous) previous.resource=issue.path
+              else attempt.issues.push(issue)
+            }
+          }
           const png='frame-'+id+'.png'
           renameSync(temp,join(folder,png))
           const sha256=sha(readFileSync(join(folder,png)))
@@ -113,7 +141,8 @@ export function session({root,entry,dir,platforms,steps=8}) {
           attempt.status=attempt.issues.some(i=>i.severity==='error')?'partial':attempt.issues.length?'warning':'ok'
         }
       }
-      const record={schema:1,kind:'scene-diagnostic',session:sessionId,platform,scene:entry,
+      const record={schema:1,kind:'scene-diagnostic',project:project?.title,projectId:project?.id,
+        session:sessionId,platform,scene:entry,
         ...transition(state.record,attempt,frame),timings}
       const data=json(record)
       writeFileSync(join(folder,'attempt-'+id+'.json'),data,{flag:'wx'})

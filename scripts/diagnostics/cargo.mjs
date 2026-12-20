@@ -37,19 +37,21 @@ function issue(root, severity, code, message, span) {
   return row
 }
 
-export function checkCargo(manifest='games/amber/Cargo.toml') {
-  const report = {schema:1, kind:'cargo-check', status:'error', manifest:null, sourceSha256:null, frame:null, issues:[]}
+export function checkCargo(manifest='games/amber/Cargo.toml',platform='metal') {
+  const report = {schema:1, kind:'cargo-check', platform, status:'error', manifest:null, sourceSha256:null, frame:null, issues:[]}
   const fail = (code,message) => {
     report.issues.push({severity:'error',code,message})
     return report
   }
   if (basename(manifest)!=='Cargo.toml') return fail('CARGO_MANIFEST','Cargo.toml yolunu verin.')
+  if (!['metal','web'].includes(platform)) return fail('CARGO_PLATFORM','Hedef metal veya web olmalı.')
   try {
     const root = realpathSync(dirname(manifest))
     report.manifest = localPath(process.cwd(),join(root,'Cargo.toml')) || 'Cargo.toml'
     if (!existsSync(join(root,'Cargo.toml'))) return fail('CARGO_MANIFEST','Cargo.toml bulunamadı.')
     report.sourceSha256 = sourceHash(root)
-    const run = spawnSync('cargo',['check','--manifest-path','Cargo.toml','--offline','--locked','--message-format=json'],{
+    const target = platform==='web' ? ['--target','wasm32-unknown-unknown','--lib'] : []
+    const run = spawnSync('cargo',['check','--manifest-path','Cargo.toml','--offline','--locked','--message-format=json',...target],{
       cwd:root, encoding:'utf8', maxBuffer:32*1024*1024, env:{...process.env,CARGO_TARGET_DIR:join(root,'target')},
     })
     if (run.error) return fail('CARGO_EXEC','Cargo çalıştırılamadı veya çıktı sınırı aşıldı.')

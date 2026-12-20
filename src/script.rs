@@ -15,11 +15,18 @@ pub struct Script {
     slot: u8,
     modified: SystemTime,
     last_check: Instant,
+    watch: bool,
 }
 
 impl Script {
     pub fn new() -> Result<Self, String> {
         Self::with_scene(0)
+    }
+
+    pub(crate) fn packaged() -> Result<Self, String> {
+        let mut script = Self::new()?;
+        script.watch = false;
+        Ok(script)
     }
 
     pub fn slot(&self) -> u8 {
@@ -35,6 +42,7 @@ impl Script {
             slot,
             modified,
             last_check: Instant::now(),
+            watch: true,
         })
     }
 
@@ -65,7 +73,7 @@ impl Script {
         let [x, y, z, w] = input;
         let [keys, px, py, buttons] = extra;
         let args = [dt, time, x, y, z, w, keys, px, py, buttons];
-        if self.last_check.elapsed() >= Duration::from_millis(150) {
+        if self.watch && self.last_check.elapsed() >= Duration::from_millis(150) {
             self.last_check = Instant::now();
             let path = Path::new(BUNDLE);
             if let Ok(stamp) = modified(path)
@@ -369,6 +377,7 @@ mod tests {
             slot: 1,
             modified: SystemTime::now(),
             last_check: Instant::now(),
+            watch: true,
         };
         let mut tick = |flags, hit| {
             script.last_check = Instant::now();
@@ -587,6 +596,7 @@ mod tests {
             slot: 2,
             modified: SystemTime::now(),
             last_check: Instant::now(),
+            watch: true,
         };
         let args = [0.5; 6];
         script.current.frame(args).unwrap();

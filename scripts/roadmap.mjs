@@ -72,8 +72,10 @@ const guidance = current ? (current.status === 'decision' ? 'Onay bekliyor · ' 
     blocked.map(t => t.id + ' (' + (t.input || t.title) + ')').join(' ve ') +
     ' için yeni kanıt olup olmadığına bak. Eksik ölçütleri açık tut. Sonraki aşamayı önce kullanıcıyla tartış.'
     : 'Sonraki aşamanın seçeneklerini kullanıcıyla değerlendir.'
+const external = current && blocked.length ? ' Dış kaynak bekleyen işler ' +
+  blocked.map(t => t.id + ' (' + (t.input || t.title) + ')').join(', ') + '.' : ''
 const prompt = 'Luma projesinde devam edelim. AGENTS.md ve ROADMAP.md dosyalarını oku, git durumunu ve npm run roadmap:next çıktısını kontrol et. ' +
-  'Eski bir devam metniyle güncel kayıt çelişirse güncel sırayı izle. ' + (current && current.status !== 'decision' ? 'Bu kayıt hazırlanırken sıradaki iş ' : '') + guidance + later + reminder + ' V2 için roadmap/V2.md ve roadmap/unreal/README.md dosyalarını oku. Öneriler uygulama onayı değildir. Kaliteyi koru. Kapsam, mimari, ana kütüphane, TS API, GI veya gölge tekniği değişirse önce seçenek sun ve onayımı bekle. Test sonuçlarını ve sıradaki adımı yol haritasına işle.'
+  'Eski bir devam metniyle güncel kayıt çelişirse güncel sırayı izle. ' + (current && current.status !== 'decision' ? 'Bu kayıt hazırlanırken sıradaki iş ' : '') + guidance + external + later + reminder + ' V2 için roadmap/V2.md ve roadmap/unreal/README.md dosyalarını oku. Öneriler uygulama onayı değildir. Kaliteyi koru. Kapsam, mimari, ana kütüphane, TS API, GI veya gölge tekniği değişirse önce seçenek sun ve onayımı bekle. Test sonuçlarını ve sıradaki adımı yol haritasına işle.'
 const summary = verified + '/' + goals.length + ' başarı ölçütü doğrulandı. ' + completed + '/' + tasks.length + ' iş tamamlandı.'
 if (process.argv.includes('--next')) {
   const plan = resolve(root,'ROADMAP.md')

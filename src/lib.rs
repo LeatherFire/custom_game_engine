@@ -16,7 +16,7 @@ pub mod game;
 #[cfg(target_os = "macos")]
 mod game_native;
 #[cfg(target_os = "macos")]
-pub use game_native::{run, run_frames};
+pub use game_native::{run, run_frames, run_typescript};
 #[doc(hidden)]
 #[cfg(target_os = "macos")]
 pub mod input;

@@ -4,9 +4,23 @@ Luma bir çalışma adı. Rust ve wgpu ile yazılan motor, aynı TypeScript oyun
 
 [V2 değerlendirmesi](roadmap/V2.md) · [Canlı oynanış süreleri](output/live/index.html) · [Unreal karşılaştırması](roadmap/index.html#sample) · [Durum ve öncelikler](roadmap/unreal/README.md) · [V2 başlangıç ölçümleri](output/v2/README.md) · [Yol haritası](ROADMAP.md) · [Etkileşimli iş ağacı](roadmap/index.html) · [Mac uygulamasını oluşturma](#mac-uygulamasını-oluşturma) · [Karşılaştırma galerisi](output/compare.html) · [Ölçümler](#performans-ve-platform-karşılaştırması)
 
+## Kendi oyununu oluştur
+
+[Geliştirme araçlarını kurduktan](#geliştirme) sonra motor dizininde başla. `--lang rust` aynı başlangıç oyununu Rust ile oluşturur.
+
+```sh
+npm run luma -- create "../Işık İskelesi" --lang ts
+cd "../Işık İskelesi"
+node luma.mjs run
+```
+
+WASD ile küreyi mavi kareye götür. Esc ile çık. `node luma.mjs run --platform web` yerel tarayıcı adresini verir. `node luma.mjs diagnose --platform both` proje tanılarını, `node luma.mjs package` Mac uygulamasını ve web klasörünü üretir. TS’de `src/main.ts`, Rust’ta `src/lib.rs` dosyasını değiştir. Örnek sahne listesi aynı kalır.
+
+[Proje biçimi, lisanslar ve komutlar](roadmap/PROJECTS.md) · [İki oyun ve dört dağıtımın deneyi](output/projects/README.md) · [Temiz Mac için açık kabul](output/projects/README.md#tekrarlama-ve-temiz-cihaz)
+
 ## Kaldığımız yerden devam
 
-**[Sahne ve hata raporu](output/diagnostics/index.html)** · `npm run diagnose -- game/main.ts` bir Metal karesi ve sahne envanteri üretir. `--platform both --watch` ile değişiklikleri Metal ve Chrome’da izle. [Kullanım ve sınırlar](output/diagnostics/README.md) · [TypeScript yetenekleri](output/diagnostics/capabilities.json) · [Sıradaki proje kararı](roadmap/PROJECTS.md)
+**[Sahne ve hata raporu](output/diagnostics/index.html)** · `npm run diagnose -- game/main.ts` bir Metal karesi ve sahne envanteri üretir. `--platform both --watch` ile değişiklikleri Metal ve Chrome’da izle. [Kullanım ve sınırlar](output/diagnostics/README.md) · [TypeScript yetenekleri](output/diagnostics/capabilities.json) · [Bağımsız proje tanıları](roadmap/PROJECTS.md#tanıyı-oku)
 
 **[Dış modelleri karşılaştır](output/models/index.html)** · [12 modelin sonuçları](output/models/README.md) · [Kaynak ve lisanslar](output/models/sources.md). Kendi modelini doku ve tamponlarıyla `assets/` altına koy. `npm run --silent model:check -- assets/sample.glb` komutunda yolunu kullan. JSON raporunda sorunlu alan ve düzeltme önerisi yer alır.
 

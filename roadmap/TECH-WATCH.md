@@ -6,6 +6,14 @@
 
 ## Oyun geliştirme
 
+### J01 · İki dil için aynı proje araçları
+
+[cargo-generate 0.25.1](https://github.com/cargo-generate/cargo-generate/releases/tag/v0.25.1) Git şablonundan proje oluşturabiliyor. [MIT veya Apache 2.0](https://github.com/cargo-generate/cargo-generate/blob/v0.25.1/Cargo.toml). Rust şablon sayısı artarsa değerlendir. Bugün TS ve Rust için iki küçük yerel şablon, ortak varlık listesi ve AI02 bağlantısı yeterli. J05 paketleyicisini genişlettik. Yeni bağımlılık eklemedik. Deneyde Node 25.9.0, TypeScript 5.9.3, esbuild 0.28.2, Cargo 1.93.1 ve wasm-bindgen 0.2.114 kullanıldı.
+
+[Cargo derleme iletilerinden](https://doc.rust-lang.org/cargo/reference/external-tools.html) gerçek çıktı yolunu ve özellikleri oku. [metadata biçim 1](https://doc.rust-lang.org/cargo/commands/cargo-metadata.html) ile [hedefe göre bağımlılık ağacını](https://doc.rust-lang.org/cargo/commands/cargo-tree.html) birleştir. [Bildirim aracı](../scripts/projects/notices.mjs) bu örneklerde Metal için 139, WebAssembly için 103 normal Cargo bağımlılığı buldu. Bu sayılar nihai ikilide kalan kod miktarını göstermez. Arşivinde tam metin bulunmayan kaynaklarda sabit revizyon kullanıldı. Örneğin [wgpu 26.0.1 için MIT](https://github.com/gfx-rs/wgpu/blob/0c978d0d46c7eaf68f6d1ecf2ea1bd03a96b7c47/LICENSE.MIT). [Poly Haven gökyüzü](https://polyhaven.com/license) ve [Microsoft feneri](https://github.com/KhronosGroup/glTF-Sample-Assets/blob/e124e8d8d7330a5372bc2b4d00d39a4a9d7997ea/Models/Lantern/README.md#legal) CC0.
+
+[Dört paket](../output/projects/README.md) oyun kaynakları silindikten sonra açıldı. Her web dağıtımı yalnız beklenen dosyaları istedi. [Apple’ın dağıtım testi yazısı](https://developer.apple.com/forums/thread/130560) aynı makinedeki önceki açılışların etkisini anlatıyor. Boş çalışma diziniyle yapılan deneye ek olarak temiz bir Mac’te ilk açılışı kaydet.
+
 ### J05 · Aynı Rust davranışını tarayıcıda sınamak
 
 [wasm-bindgen-test](https://wasm-bindgen.github.io/wasm-bindgen/wasm-bindgen-test/browsers.html) Rust testlerini gerçek tarayıcıda çalıştırabiliyor. Varsayılan ortam Node.js. Luma’nın [kilit dosyasındaki](../Cargo.lock) `wasm-bindgen 0.2.114` ile eşleşen test paketi [0.3.64, MIT veya Apache 2.0](https://github.com/wasm-bindgen/wasm-bindgen/blob/0.2.114/crates/test/Cargo.toml). Daha yeni [0.3.80](https://github.com/wasm-bindgen/wasm-bindgen/blob/0.2.130/crates/test/Cargo.toml) ise 0.2.130 istiyor.

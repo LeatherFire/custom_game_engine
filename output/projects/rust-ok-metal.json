@@ -1,0 +1,12 @@
+{
+  "schema": 1,
+  "kind": "cargo-check",
+  "platform": "metal",
+  "status": "ok",
+  "manifest": "Cargo.toml",
+  "sourceSha256": "a1a6a1ce81def967dbf3c65f9bc67007e03ae631bc4308a30641e3b781980697",
+  "frame": null,
+  "issues": [],
+  "project": "Gümüş Ada",
+  "projectId": "game-d34e2266-4c28-4e5b-9254-7733b24c66ae"
+}
