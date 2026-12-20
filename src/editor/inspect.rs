@@ -1,0 +1,788 @@
+//! Editörde sahne ağacı ve salt okunur özellikler. Oyun komutu üretmez.
+use super::theme::{BG, BLUE, FIELD, HOVER, LINE, Lang, MUTED, TEXT, bold};
+use egui::{
+    Align2, Color32 as Color, FontId, Painter, Pos2, Rect, Response, ScrollArea, Sense, Shape,
+    Stroke, StrokeKind, TextEdit, Ui, UiBuilder, pos2,
+    text::{LayoutJob, TextWrapping},
+    vec2,
+};
+use luma_engine::{
+    Engine,
+    editor_scene::{Instance, Kind, Snapshot, Sound},
+};
+
+const ROW: f32 = 24.;
+const ACTIVE: Color = Color::from_rgb(34, 86, 156);
+const AXES: [Color; 3] = [
+    Color::from_rgb(248, 114, 116),
+    Color::from_rgb(128, 208, 131),
+    Color::from_rgb(112, 173, 255),
+];
+
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Default)]
+enum Target {
+    #[default]
+    World,
+    Camera,
+    Sun,
+    Object(u64),
+    Sound(u32),
+}
+
+#[derive(Default)]
+pub(super) struct Inspector {
+    scene: Snapshot,
+    epoch: u64,
+    selected: Target,
+    filter: String,
+    folded: bool,
+    closed: u8,
+}
+
+#[derive(Clone, Copy)]
+enum Entry<'a> {
+    World,
+    Camera,
+    Sun,
+    Object(&'a Instance),
+    Sound(&'a Sound),
+}
+
+fn stem(path: &str) -> &str {
+    let file = path.rsplit('/').next().unwrap_or(path);
+    file.rsplit_once('.').map_or(file, |(name, _)| name)
+}
+
+fn lowercase(name: &str) -> String {
+    // Türkçe "İ" küçük harfe çevrildiğinde iki karaktere ayrılmasın.
+    name.replace('İ', "i").to_lowercase()
+}
+
+impl<'a> Entry<'a> {
+    fn target(self) -> Target {
+        match self {
+            Self::World => Target::World,
+            Self::Camera => Target::Camera,
+            Self::Sun => Target::Sun,
+            Self::Object(o) => Target::Object(o.key()),
+            Self::Sound(s) => Target::Sound(s.id),
+        }
+    }
+
+    fn name(self, lang: Lang) -> &'a str {
+        match self {
+            Self::World => lang.t("Dünya", "World"),
+            Self::Camera => lang.t("Kamera", "Camera"),
+            Self::Sun => lang.t("Güneş", "Sun"),
+            Self::Sound(s) => stem(&s.path),
+            Self::Object(o) => match o.kind {
+                Kind::Ground => lang.t("Zemin", "Ground"),
+                Kind::Sphere => lang.t("Küre", "Sphere"),
+                Kind::Box => {
+                    let (_, [x, y, z]) = o.rotation_and_scale();
+                    if (x - y).abs() + (x - z).abs() < x * 0.0001 {
+                        lang.t("Küp", "Cube")
+                    } else {
+                        lang.t("Kutu", "Box")
+                    }
+                }
+                Kind::Character => lang.t("Karakter", "Character"),
+                Kind::Model => o.path.as_deref().map(stem).unwrap_or("glTF"),
+            },
+        }
+    }
+
+    fn path(self) -> Option<&'a str> {
+        match self {
+            Self::Object(o) => o.path.as_deref(),
+            Self::Sound(s) => Some(&s.path),
+            _ => None,
+        }
+    }
+
+    fn tag(self, scene: &Snapshot, lang: Lang) -> String {
+        match self {
+            Self::World => String::new(),
+            Self::Camera => format!("{:.0}°", scene.fov),
+            Self::Sun => format!("{:.2}×", scene.intensity),
+            Self::Sound(s) => format!("{} {}", lang.t("Ses", "Sound"), s.id),
+            Self::Object(o) if o.kind == Kind::Character => lang.t("Dahili", "Internal").into(),
+            Self::Object(o) => format!("#{:02}", o.id),
+        }
+    }
+
+    fn matches(self, filter: &str, scene: &Snapshot, lang: Lang) -> bool {
+        filter.is_empty()
+            || lowercase(self.name(lang)).contains(filter)
+            || self.path().is_some_and(|s| lowercase(s).contains(filter))
+            || lowercase(&self.tag(scene, lang)).contains(filter)
+    }
+
+    fn icon(self, p: &Painter, at: Pos2) {
+        let cyan = Color::from_rgb(99, 211, 221);
+        let gold = Color::from_rgb(252, 197, 89);
+        let blue = Color::from_rgb(120, 183, 255);
+        let lilac = Color::from_rgb(198, 161, 255);
+        let mint = Color::from_rgb(106, 209, 163);
+        let line = |pts: &[(f32, f32)], color| {
+            p.line(
+                pts.iter().map(|&(x, y)| at + vec2(x, y)).collect(),
+                Stroke::new(1.3, color),
+            );
+        };
+        match self {
+            Self::World => {
+                p.circle_stroke(at, 7., Stroke::new(1.3, blue));
+                p.add(Shape::ellipse_stroke(
+                    at,
+                    vec2(3.1, 7.),
+                    Stroke::new(1., blue),
+                ));
+                line(&[(-7., 0.), (7., 0.)], blue);
+            }
+            Self::Camera => {
+                p.rect_stroke(
+                    Rect::from_center_size(at - vec2(2., 0.), vec2(10., 9.)),
+                    2,
+                    Stroke::new(1.4, cyan),
+                    StrokeKind::Middle,
+                );
+                line(&[(3., -1.6), (7., -4.), (7., 4.), (3., 1.6)], cyan);
+            }
+            Self::Sun => {
+                p.circle_filled(at, 3.8, gold);
+                for i in 0..8 {
+                    let dir = egui::Vec2::angled(i as f32 * std::f32::consts::FRAC_PI_4);
+                    p.line_segment([at + dir * 5.7, at + dir * 7.4], Stroke::new(1.4, gold));
+                }
+            }
+            Self::Sound(_) => {
+                line(
+                    &[
+                        (-6., -2.),
+                        (-3., -2.),
+                        (0., -5.),
+                        (0., 5.),
+                        (-3., 2.),
+                        (-6., 2.),
+                        (-6., -2.),
+                    ],
+                    lilac,
+                );
+                line(&[(3., -2.), (4., 0.), (3., 2.)], lilac);
+                line(&[(5., -4.), (6.5, 0.), (5., 4.)], lilac);
+            }
+            Self::Object(o) => match o.kind {
+                Kind::Ground => {
+                    line(&[(0., -4.), (7., 0.), (0., 4.), (-7., 0.), (0., -4.)], mint);
+                    line(&[(-7., 3.), (0., 7.), (7., 3.)], mint);
+                }
+                Kind::Sphere => {
+                    p.circle_stroke(at, 6.5, Stroke::new(1.4, lilac));
+                    p.add(Shape::ellipse_stroke(
+                        at,
+                        vec2(6.5, 2.6),
+                        Stroke::new(1., lilac),
+                    ));
+                    p.add(Shape::ellipse_stroke(
+                        at,
+                        vec2(2.6, 6.5),
+                        Stroke::new(1., lilac),
+                    ));
+                }
+                Kind::Character => {
+                    p.circle_filled(at - vec2(0., 5.), 2.2, mint);
+                    line(&[(-5., -1.), (5., -1.)], mint);
+                    line(&[(0., -1.), (0., 3.)], mint);
+                    line(&[(-3., 7.), (0., 3.), (3., 7.)], mint);
+                }
+                Kind::Model | Kind::Box => {
+                    let c = if o.kind == Kind::Model { mint } else { blue };
+                    line(
+                        &[
+                            (0., -7.),
+                            (6., -3.5),
+                            (6., 3.5),
+                            (0., 7.),
+                            (-6., 3.5),
+                            (-6., -3.5),
+                            (0., -7.),
+                        ],
+                        c,
+                    );
+                    line(&[(-6., -3.5), (0., 0.), (6., -3.5)], c);
+                    line(&[(0., 0.), (0., 7.)], c);
+                }
+            },
+        }
+    }
+}
+
+fn row(ui: &mut Ui, h: f32) -> Rect {
+    ui.allocate_exact_size(vec2(ui.available_width().max(1.), h), Sense::hover())
+        .0
+}
+
+fn caption(ui: &Ui, rect: Rect, label: &str, font: FontId, color: Color) {
+    if rect.width() <= 1. {
+        return;
+    }
+    let mut job = LayoutJob::simple_singleline(label.into(), font, color);
+    job.wrap = TextWrapping::truncate_at_width(rect.width());
+    let galley = ui.painter().layout_job(job);
+    ui.painter().galley(
+        rect.left_center() - vec2(0., galley.size().y / 2.),
+        galley,
+        color,
+    );
+}
+
+fn arrow(p: &Painter, at: Pos2, open: bool) {
+    let points = if open {
+        [vec2(-3.5, -1.5), vec2(0., 2.), vec2(3.5, -1.5)]
+    } else {
+        [vec2(-1.5, -3.5), vec2(2., 0.), vec2(-1.5, 3.5)]
+    };
+    p.line(points.map(|d| at + d).to_vec(), Stroke::new(1.5, TEXT));
+}
+
+fn click(ui: &Ui, rect: Rect, key: impl std::hash::Hash, name: &str) -> Response {
+    let r = ui
+        .interact(rect, ui.id().with(key), Sense::click())
+        .on_hover_cursor(egui::CursorIcon::PointingHand);
+    r.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Button, true, name));
+    if r.gained_focus() {
+        r.scroll_to_me(None);
+    }
+    r
+}
+
+fn search(ui: &mut Ui, query: &mut String, lang: Lang) {
+    let r = row(ui, 36.).shrink2(vec2(8., 5.));
+    let p = ui.painter();
+    p.rect_filled(r, 4, FIELD);
+    let at = r.left_center() + vec2(12., -1.);
+    let pen = Stroke::new(1.3, MUTED);
+    p.circle_stroke(at, 4.3, pen);
+    p.line_segment([at + vec2(3., 3.), at + vec2(6., 6.)], pen);
+    let input = Rect::from_min_max(r.min + vec2(25., 3.), r.max - vec2(24., 1.));
+    if input.width() < 10. {
+        return;
+    }
+    let mut child = ui.new_child(UiBuilder::new().max_rect(input));
+    let edit = child.add(
+        TextEdit::singleline(query)
+            .id_salt("object-query")
+            .font(FontId::proportional(13.))
+            .text_color(TEXT)
+            .frame(false)
+            .hint_text(lang.t("Sahnede ara", "Search scene"))
+            .desired_width(input.width()),
+    );
+    ui.painter().rect_stroke(
+        r,
+        4,
+        Stroke::new(1., if edit.has_focus() { BLUE } else { LINE }),
+        StrokeKind::Inside,
+    );
+    if !query.is_empty() {
+        let clear = click(
+            ui,
+            Rect::from_center_size(r.right_center() - vec2(12., 0.), vec2(20., 22.)),
+            "clear-search",
+            lang.t("Aramayı temizle", "Clear search"),
+        );
+        let at = clear.rect.center();
+        for k in [-1., 1.] {
+            let d = vec2(3.2, 3.2 * k);
+            ui.painter().line_segment(
+                [at - d, at + d],
+                Stroke::new(1.4, if clear.hovered() { TEXT } else { MUTED }),
+            );
+        }
+        if clear.clicked() {
+            query.clear();
+            edit.request_focus();
+        }
+    }
+}
+
+impl Inspector {
+    pub(super) fn sync(&mut self, engine: &Engine) {
+        if self.scene.sync(engine) {
+            // Kimlikleri tekrar kullanan yeni bir sahnede önceki kaydırma ve
+            // sürmekte olan tıklamalar başka bir nesneye taşınmasın.
+            self.epoch = self.epoch.wrapping_add(1);
+            self.filter.clear();
+            self.folded = false;
+            let list = &self.scene.objects;
+            self.selected = list
+                .iter()
+                .find(|o| o.kind != Kind::Ground)
+                .or_else(|| list.first())
+                .map_or(Target::World, |o| Target::Object(o.key()));
+        } else if !self.entries().any(|e| e.target() == self.selected) {
+            self.selected = Target::World;
+        }
+    }
+
+    pub(super) fn count(&self) -> usize {
+        self.scene.objects.len()
+    }
+
+    fn entries(&self) -> impl Iterator<Item = Entry<'_>> {
+        [Entry::World, Entry::Camera, Entry::Sun]
+            .into_iter()
+            .chain(self.scene.objects.iter().map(Entry::Object))
+            .chain(self.scene.sounds.iter().map(Entry::Sound))
+    }
+
+    pub(super) fn tree(&mut self, ui: &mut Ui, lang: Lang) {
+        ui.spacing_mut().item_spacing.y = 0.;
+        ui.set_clip_rect(ui.max_rect().intersect(ui.clip_rect()));
+        search(ui, &mut self.filter, lang);
+        let filter = lowercase(self.filter.trim());
+        let open = !self.folded || !filter.is_empty();
+        let rows: Vec<_> = self
+            .entries()
+            .filter(|e| {
+                matches!(e, Entry::World) || (open && e.matches(&filter, &self.scene, lang))
+            })
+            .collect();
+        let empty = rows.len() == 1 && !filter.is_empty();
+        let mut selection = self.selected;
+        let mut toggle = false;
+        ScrollArea::vertical()
+            .id_salt(("tree", self.epoch))
+            .auto_shrink([false, false])
+            .show_rows(ui, ROW, rows.len() + usize::from(empty), |ui, range| {
+                for i in range {
+                    let r = row(ui, ROW);
+                    let Some(&entry) = rows.get(i) else {
+                        caption(
+                            ui,
+                            r.shrink2(vec2(10., 0.)),
+                            lang.t("Eşleşme yok", "No results"),
+                            FontId::proportional(12.),
+                            MUTED,
+                        );
+                        break;
+                    };
+                    let root = matches!(entry, Entry::World);
+                    let key = entry.target();
+                    let current = self.selected == key;
+                    let name = entry.name(lang);
+                    let tag = entry.tag(&self.scene, lang);
+                    let indent = if root { 24. } else { 39. };
+                    let mut hit = r;
+                    if root {
+                        hit.min.x += 22.;
+                    }
+                    let res = click(ui, hit, (self.epoch, key), name);
+                    let p = ui.painter();
+                    if current || res.hovered() || root {
+                        let fill = if current {
+                            ACTIVE
+                        } else if res.hovered() {
+                            HOVER
+                        } else {
+                            FIELD
+                        };
+                        p.rect_filled(r, 0, fill);
+                    }
+                    if res.has_focus() {
+                        p.rect_stroke(r, 0, Stroke::new(1., BLUE), StrokeKind::Inside);
+                    }
+                    if current {
+                        p.rect_filled(Rect::from_min_size(r.min, vec2(2., ROW)), 0, BLUE);
+                    }
+                    let left = r.left_center();
+                    if root {
+                        let area = Rect::from_min_size(r.min, vec2(22., ROW));
+                        if filter.is_empty() {
+                            toggle = click(ui, area, "expand", lang.t("Sahne ağacı", "Scene tree"))
+                                .clicked()
+                                || res.double_clicked();
+                        }
+                        arrow(p, area.center(), open);
+                    } else {
+                        let x = left.x + 17.;
+                        let y = left.y;
+                        let end = if i + 1 == rows.len() { y } else { r.bottom() };
+                        p.line_segment([pos2(x, r.top()), pos2(x, end)], Stroke::new(1., LINE));
+                        p.line_segment([pos2(x, y), pos2(x + 9., y)], Stroke::new(1., LINE));
+                    }
+                    entry.icon(p, left + vec2(indent + 6., 0.));
+                    let edge = p.text(
+                        r.right_center() - vec2(12., 0.),
+                        Align2::RIGHT_CENTER,
+                        tag,
+                        FontId::monospace(10.8),
+                        if current { TEXT } else { MUTED },
+                    );
+                    let mut text = r;
+                    text.min.x += indent + 21.;
+                    text.max.x = edge.left() - 6.;
+                    caption(
+                        ui,
+                        text,
+                        name,
+                        if root || current {
+                            bold(12.5)
+                        } else {
+                            FontId::proportional(12.5)
+                        },
+                        TEXT,
+                    );
+                    if res.clicked() {
+                        selection = key;
+                    }
+                    if let Some(path) = entry.path() {
+                        res.on_hover_text(path);
+                    }
+                }
+            });
+        drop(rows);
+        if toggle {
+            self.folded = !self.folded;
+        }
+        if selection != self.selected || toggle {
+            self.selected = selection;
+            ui.ctx().request_repaint();
+        }
+    }
+
+    pub(super) fn details(&mut self, ui: &mut Ui, lang: Lang) {
+        let mut closed = self.closed;
+        let sel = self
+            .entries()
+            .find(|e| e.target() == self.selected)
+            .unwrap_or(Entry::World);
+        let scene = &self.scene;
+        ui.spacing_mut().item_spacing.y = 0.;
+        ui.set_clip_rect(ui.max_rect().intersect(ui.clip_rect()));
+        let title = row(ui, 36.);
+        sel.icon(ui.painter(), title.left_center() + vec2(17., 0.));
+        let mut name = title;
+        name.min.x += 34.;
+        name.max.x -= 35.;
+        caption(ui, name, sel.name(lang), bold(14.), TEXT);
+        let at = title.right_center() - vec2(18., 0.);
+        let p = ui.painter();
+        p.rect_stroke(
+            Rect::from_center_size(at + vec2(0., 2.), vec2(10., 8.)),
+            2,
+            Stroke::new(1.3, MUTED),
+            StrokeKind::Middle,
+        );
+        p.line(
+            vec![
+                at + vec2(-3., -2.),
+                at + vec2(-3., -5.),
+                at + vec2(-1.4, -6.5),
+                at + vec2(1.4, -6.5),
+                at + vec2(3., -5.),
+                at + vec2(3., -2.),
+            ],
+            Stroke::new(1.3, MUTED),
+        );
+        ui.interact(title, ui.id().with("read-only"), Sense::hover())
+            .on_hover_text(lang.t("Salt okunur · Canlı sahne", "Read only · Live scene"));
+
+        ScrollArea::vertical()
+            .id_salt(("details", self.epoch, self.selected))
+            .auto_shrink([false, false])
+            .show(ui, |ui| match sel {
+                Entry::World => {
+                    if section(ui, lang.t("Sahne", "Scene"), 0, &mut closed) {
+                        value(
+                            ui,
+                            lang.t("Nesneler", "Objects"),
+                            &scene.objects.len().to_string(),
+                        );
+                        value(
+                            ui,
+                            lang.t("Modeller", "Models"),
+                            &scene
+                                .objects
+                                .iter()
+                                .filter(|o| o.path.is_some())
+                                .count()
+                                .to_string(),
+                        );
+                        value(
+                            ui,
+                            lang.t("Sesler", "Sounds"),
+                            &scene.sounds.len().to_string(),
+                        );
+                    }
+                }
+                Entry::Camera => {
+                    if section(ui, lang.t("Kamera", "Camera"), 1, &mut closed) {
+                        axes(ui, lang.t("Konum", "Position"), scene.eye);
+                        axes(ui, lang.t("Hedef", "Target"), scene.target);
+                        value(
+                            ui,
+                            lang.t("Görüş açısı", "Field of view"),
+                            &format!("{:.1}°", scene.fov),
+                        );
+                    }
+                }
+                Entry::Sun => {
+                    if section(ui, lang.t("Işık", "Light"), 2, &mut closed) {
+                        axes(ui, lang.t("Yön", "Direction"), scene.sun.map(f64::from));
+                        value(
+                            ui,
+                            lang.t("Şiddet", "Intensity"),
+                            &format!("{:.2}", scene.intensity),
+                        );
+                    }
+                }
+                Entry::Sound(s) => {
+                    if section(ui, lang.t("Ses", "Audio"), 3, &mut closed) {
+                        value(ui, lang.t("Dosya", "File"), &s.path);
+                        if let Some(id) = s.follow {
+                            value(ui, lang.t("Takip", "Follow"), &format!("#{id:02}"));
+                        }
+                        if let Some(c) = &s.clip {
+                            value(ui, lang.t("Klip", "Clip"), c);
+                        }
+                        value(
+                            ui,
+                            lang.t("Döngü", "Loop"),
+                            if s.looping {
+                                lang.t("Açık", "On")
+                            } else {
+                                lang.t("Kapalı", "Off")
+                            },
+                        );
+                    }
+                }
+                Entry::Object(o) => {
+                    if section(ui, lang.t("Dönüşüm", "Transform"), 4, &mut closed) {
+                        let (rotation, scale) = o.rotation_and_scale();
+                        axes(ui, lang.t("Konum", "Position"), o.position);
+                        axes(ui, lang.t("Dönüş °", "Rotation °"), rotation.map(f64::from));
+                        axes(ui, lang.t("Ölçek", "Scale"), scale.map(f64::from));
+                        ui.add_space(4.);
+                    }
+                    let material = if o.path.is_some() {
+                        lang.t("Malzeme çarpanları", "Material factors")
+                    } else {
+                        lang.t("Malzeme", "Material")
+                    };
+                    if section(ui, material, 5, &mut closed) {
+                        let [r, g, b] = o.color.map(egui::ecolor::gamma_u8_from_linear_f32);
+                        let rect = property(ui, lang.t("Renk", "Color"));
+                        let swatch = Rect::from_min_size(rect.min, vec2(28., rect.height()));
+                        ui.painter()
+                            .rect_filled(swatch, 3, Color::from_rgb(r, g, b));
+                        let mut code = rect;
+                        code.min.x += 36.;
+                        caption(
+                            ui,
+                            code,
+                            &format!("#{r:02X}{g:02X}{b:02X}"),
+                            FontId::monospace(11.),
+                            TEXT,
+                        );
+                        value(
+                            ui,
+                            lang.t("Metalik", "Metallic"),
+                            &format!("{:.2}", o.metallic),
+                        );
+                        value(
+                            ui,
+                            lang.t("Pürüzlülük", "Roughness"),
+                            &format!("{:.2}", o.roughness),
+                        );
+                        ui.add_space(4.);
+                    }
+                    if section(ui, lang.t("Nesne", "Object"), 6, &mut closed) {
+                        value(ui, lang.t("Kimlik", "ID"), &sel.tag(scene, lang));
+                        if let Some(path) = &o.path {
+                            value(ui, lang.t("Dosya", "File"), path);
+                            value(
+                                ui,
+                                lang.t("Kaynak", "Asset"),
+                                if o.loaded {
+                                    lang.t("Yüklendi", "Loaded")
+                                } else {
+                                    lang.t("Yüklenmedi", "Not loaded")
+                                },
+                            );
+                            if o.loaded {
+                                value(ui, "LOD", &o.lod.to_string());
+                            }
+                        }
+                        if o.dynamic {
+                            value(ui, lang.t("Fizik", "Physics"), lang.t("Dinamik", "Dynamic"));
+                        }
+                        if o.animated {
+                            value(
+                                ui,
+                                lang.t("Animasyon", "Animation"),
+                                lang.t("Bağlı", "Bound"),
+                            );
+                        }
+                    }
+                }
+            });
+        self.closed = closed;
+    }
+}
+
+fn section(ui: &mut Ui, label: &str, index: u8, closed: &mut u8) -> bool {
+    let r = row(ui, 26.);
+    let res = click(ui, r, ("section", index), label);
+    if res.clicked() {
+        *closed ^= 1 << index;
+    }
+    let open = *closed & (1 << index) == 0;
+    let p = ui.painter();
+    p.rect_filled(r, 0, if res.hovered() { HOVER } else { BG });
+    p.line_segment([r.left_top(), r.right_top()], Stroke::new(1., LINE));
+    if res.has_focus() {
+        p.rect_stroke(r, 0, Stroke::new(1., BLUE), StrokeKind::Inside);
+    }
+    arrow(p, r.left_center() + vec2(13., 0.), open);
+    let mut title = r;
+    title.min.x += 26.;
+    caption(ui, title, label, bold(12.), TEXT);
+    if open {
+        ui.add_space(3.);
+    }
+    open
+}
+
+fn property(ui: &mut Ui, label: &str) -> Rect {
+    let r = row(ui, 26.).shrink2(vec2(10., 2.));
+    let x = r.left() + (r.width() * 0.32).clamp(60., 106.);
+    caption(
+        ui,
+        Rect::from_min_max(r.min, pos2(x - 4., r.bottom())),
+        label,
+        FontId::proportional(12.),
+        MUTED,
+    );
+    Rect::from_min_max(pos2(x, r.top()), r.max)
+}
+
+fn value(ui: &mut Ui, label: &str, text: &str) {
+    let field = property(ui, label);
+    if field.width() < 10. {
+        return;
+    }
+    ui.painter().rect_filled(field, 3, FIELD);
+    caption(
+        ui,
+        field.shrink2(vec2(7., 0.)),
+        text,
+        FontId::proportional(12.),
+        TEXT,
+    );
+    ui.interact(field, ui.id().with(("detail", label)), Sense::hover())
+        .on_hover_text(text);
+}
+
+fn axes(ui: &mut Ui, label: &str, components: [f64; 3]) {
+    let field = property(ui, label);
+    let width = (field.width() - 6.) / 3.;
+    if width < 8. {
+        return;
+    }
+    for (i, v) in components.into_iter().enumerate() {
+        let axis = ["X", "Y", "Z"][i];
+        let cell = Rect::from_min_size(
+            field.min + vec2(i as f32 * (width + 3.), 0.),
+            vec2(width, field.height()),
+        );
+        let p = ui.painter();
+        p.rect_filled(cell, 3, FIELD);
+        p.text(
+            cell.left_center() + vec2(5., 0.),
+            Align2::LEFT_CENTER,
+            axis,
+            bold(10.5),
+            AXES[i],
+        );
+        let mut r = cell;
+        r.min.x += 17.;
+        r.max.x -= 2.;
+        let normalized = if v.abs() < 0.005 { 0. } else { v };
+        let s = format!("{normalized:.2}");
+        caption(ui, r, &s, FontId::proportional(11.5), TEXT);
+        ui.interact(cell, ui.id().with((label, i)), Sense::hover())
+            .on_hover_text(format!("{axis}   {v:.6}"));
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use egui::{Event, Modifiers, PointerButton, RawInput};
+
+    #[test]
+    fn localized_filter_uses_actual_asset_paths() {
+        let scene = Snapshot::default();
+        let sound = Sound {
+            id: 2,
+            path: "assets/audio/wings.wav".into(),
+            follow: None,
+            clip: None,
+            looping: true,
+        };
+        assert_eq!(Entry::Sound(&sound).name(Lang::Tr), "wings");
+        assert!(Entry::Sound(&sound).matches("audio/wing", &scene, Lang::En));
+        assert!(Entry::Sun.matches(&lowercase("GÜNEŞ"), &scene, Lang::Tr));
+        assert!(Entry::Camera.matches("cam", &scene, Lang::En));
+        assert!(!Entry::Camera.matches("cam", &scene, Lang::Tr));
+        assert_eq!(lowercase("İskele"), "iskele");
+    }
+
+    #[test]
+    fn tree_selects_camera_and_keeps_it_when_section_closes() {
+        let context = egui::Context::default();
+        super::super::theme::setup(&context);
+        let mut inspector = Inspector::default();
+        let frame = |inspector: &mut Inspector, events| {
+            let input = RawInput {
+                events,
+                screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(480., 200.))),
+                ..Default::default()
+            };
+            let _ = context.run(input, |ctx| {
+                egui::CentralPanel::default()
+                    .frame(egui::Frame::NONE)
+                    .show(ctx, |ui| {
+                        let mut tree = ui.new_child(
+                            UiBuilder::new()
+                                .max_rect(Rect::from_min_max(Pos2::ZERO, pos2(240., 200.))),
+                        );
+                        inspector.tree(&mut tree, Lang::Tr);
+                        let mut details = ui.new_child(
+                            UiBuilder::new()
+                                .max_rect(Rect::from_min_max(pos2(240., 0.), pos2(480., 200.))),
+                        );
+                        inspector.details(&mut details, Lang::En);
+                    });
+            });
+        };
+        frame(&mut inspector, vec![]);
+        let click = |inspector: &mut Inspector, pos| {
+            let button = |pressed| Event::PointerButton {
+                pos,
+                button: PointerButton::Primary,
+                pressed,
+                modifiers: Modifiers::NONE,
+            };
+            frame(inspector, vec![Event::PointerMoved(pos), button(true)]);
+            frame(inspector, vec![button(false)]);
+        };
+        click(&mut inspector, pos2(80., 72.));
+        assert!(inspector.selected == Target::Camera);
+        click(&mut inspector, pos2(280., 49.));
+        assert!(inspector.selected == Target::Camera);
+        assert_eq!(inspector.closed, 2);
+    }
+}

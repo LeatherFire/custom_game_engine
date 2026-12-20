@@ -25,11 +25,11 @@ fn panel_keeps_the_scene_at_native_resolution() {
     let scene = capture(false);
     let editor = capture(true);
     assert_eq!(scene.dimensions(), (1920, 1080));
-    assert_eq!(editor.dimensions(), (2432, 1080));
+    assert_eq!(editor.dimensions(), (2560, 1708));
     let mut error = 0u64;
     let mut max = 0;
     for (x, y, pixel) in scene.enumerate_pixels() {
-        let actual = editor.get_pixel(x, y);
+        let actual = editor.get_pixel(x, y + 156);
         for (a, b) in pixel.0.into_iter().zip(actual.0) {
             let delta = a.abs_diff(b);
             error += u64::from(delta);
@@ -39,9 +39,25 @@ fn panel_keeps_the_scene_at_native_resolution() {
     let mean = error as f64 / scene.as_raw().len() as f64;
     println!("Scene 1920×1080, panel off/on, mean RGBA delta {mean:.6}, peak {max}");
     assert!(mean < 0.005 && max <= 3);
-    // Sample the sidebar's two corners, out of reach of text and thumbnails.
-    for (x, y) in [(1922, 2), (2430, 1078)] {
-        let color = editor.get_pixel(x, y);
-        assert!(color[0] < 50 && color[2] > 20 && color[3] == 255);
+    // Üç panelin de çizildiğini doğrula. Belirli bir simgenin, önizlemenin
+    // veya FPS metninin konumuna bağlı kalmadan koyu, opak zemini ara.
+    for (left, top, right, bottom) in [
+        (0, 0, 2560, 156),
+        (1920, 156, 2560, 1236),
+        (0, 1236, 1920, 1708),
+    ] {
+        let mut dark = 0;
+        let mut samples = 0;
+        for y in (top..bottom).step_by(8) {
+            for x in (left..right).step_by(8) {
+                let color = editor.get_pixel(x, y);
+                dark += usize::from(color[0] < 50 && color[2] > 20 && color[3] == 255);
+                samples += 1;
+            }
+        }
+        assert!(
+            3 * dark > samples,
+            "Panel ({left}, {top}) · {dark}/{samples}"
+        );
     }
 }

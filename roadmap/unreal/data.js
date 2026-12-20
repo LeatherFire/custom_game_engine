@@ -1,7 +1,7 @@
 // npm run roadmap
 globalThis.lumaUnreal = {
  "date": "2026-12-20",
- "revision": "fc68b3a + UI02-C",
+ "revision": "6175ebd + UI04",
  "version": "5.9",
  "states": {
   "var": "Var",
@@ -1825,9 +1825,9 @@ globalThis.lumaUnreal = {
       [
        "01",
        "İçeriği ada ve türe göre aramak",
-       "eksik",
-       "Yalnız çam modellerini filtrele. Paneldeki sabit sahne listesi proje dosyalarını taramıyor.",
-       "src/editor/panel.rs"
+       "var",
+       "UI04’te yerel assets dizinindeki GLB modelleri ve WAV sesleri türe ve yola göre aranıyor. Sahneler iki dilde bulunuyor. Bağımsız proje açılışı J06’da bekliyor.",
+       "output/workspace/README.md"
       ],
       [
        "02",
@@ -1880,8 +1880,8 @@ globalThis.lumaUnreal = {
        "01",
        "Masaüstü panelinden hazır sahneler arasında geçmek",
        "var",
-       "Mac uygulamasında fareyle ormana geçildi. Oyuncu paketinde editör bulunmuyor.",
-       "output/editor.md"
+       "UI04’te 22 TS sahnesi ve Fener var. İki dilde arama, sekme taşıma ve yeniden açma sınandı.",
+       "output/workspace/README.md"
       ],
       [
        "02",
@@ -1902,8 +1902,8 @@ globalThis.lumaUnreal = {
        "04",
        "Ağaçta ve 3B görünümde aynı nesneyi seçmek",
        "kismi",
-       "Otomobil üzerinde parça seçimi oyun kodunda çalışıyor. Editörde nesne ağacıyla ortak seçim yok.",
-       "output/picking/README.md",
+       "UI04’te ağaç seçimi ayrıntıları güncelliyor. 3B görünümle aynı seçim ve kalıcı kimlik UI03’te açık.",
+       "output/workspace/README.md",
        "https://dev.epicgames.com/documentation/unreal-engine/unreal-editor-interface"
       ],
       [
@@ -1942,8 +1942,8 @@ globalThis.lumaUnreal = {
        "09",
        "Sahneyi oynatıp durdurunca düzenleme durumuna dönmek",
        "kismi",
-       "Örnekler panelde çalışıyor. Oyun değişikliklerini ayıran düzenleme kopyası ve durdurma akışı yok.",
-       "output/editor.md",
+       "UI04’te duraklatma ve yeniden başlatma var. Düzenleme kopyasına dönme açık.",
+       "output/workspace/README.md",
        "https://dev.epicgames.com/documentation/unreal-engine/unreal-editor-interface"
       ],
       [
@@ -3714,9 +3714,9 @@ globalThis.lumaUnreal = {
   }
  ],
  "totals": [
-  94,
+  95,
   70,
-  258,
+  257,
   10
  ],
  "index": [

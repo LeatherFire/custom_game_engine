@@ -4,7 +4,7 @@
 
 ## Bileşenler
 
-**Editör kararı** · Sahne paneli yalnızca native masaüstü editöründe çalışır. İlk hedef macOS. Oyunlar ortak TypeScript ve Rust çekirdeğiyle Mac ve web’de çalışmaya devam edecek. Oyuncuya sunulan menü ve göstergeler bağımsız tasarlanacak. [UI01 kararı](roadmap/UI.md) egui ve wgpu 26 uyumlu çiziciyi kapsıyor.
+**Editör kararı** · Sahne paneli yalnızca native masaüstü editöründe çalışır. İlk hedef macOS. Oyunlar ortak TypeScript ve Rust çekirdeğiyle Mac ve web’de çalışmaya devam edecek. Oyuncuya sunulan menü ve göstergeler UI02-C kapsamında ayrı çalışır. [UI01 kararı](roadmap/UI.md) egui ve wgpu 26 uyumlu çiziciyi kapsıyor.
 
 - [src/lib.rs](src/lib.rs) ortak Engine giriş noktasıdır. Rust sahne ve GPU kaynaklarına sahiptir. Bevy bağımlılığı yoktur. Kendi çizim hattımız ileri aşamalarda geçişleri ve kaynak biçimlerini bağımsız değiştirebilmek için seçildi.
 - [src/main.rs](src/main.rs) winit, Metal, giriş, pencere ve çevrimdışı PNG kaydını yönetir. JavaScriptCore sistem kütüphanesine dar bir C arayüzüyle bağlanılır. [src/script.rs](src/script.rs) dışına JS işaretçisi çıkarılmaz.
@@ -172,11 +172,13 @@ Modelin içindeki çok büyük yerel köşeler, sınırsız coğrafi mesafeler, 
 
 ## Native sahne paneli
 
-[Editör](src/editor/mod.rs) yalnız macOS ve `editor` özelliği birlikte seçildiğinde derlenir. [Mac paketleyicisi](scripts/package-macos.mjs) uygulama adı, paket kimliği ve [lisans bildirimlerini](scripts/mac/Editor-Licenses.txt) oyuncudan ayırır. [Panel](src/editor/panel.rs) kendi önizleme JPEG’lerini içerir. Bunlar örnek sahnelerin sabit görüntüleridir. Kısayollar ve düğmeler aynı motor durumunu okur. Girdi panelde başlarsa kameraya gitmez. Kamera komutu sahnedeki son yazılmış pozu geri çağırır ve gerekiyorsa geçmişi sıfırlar. Script, oyun nesneleri ve hava saati korunur.
+[UI04 çalışma alanı](roadmap/UI.md) yalnız macOS ve `editor` özelliği birlikte seçildiğinde derlenir. [Mac paketleyicisi](scripts/package-macos.mjs) uygulama adı, paket kimliği ve [lisans bildirimlerini](scripts/mac/Editor-Licenses.txt) oyuncudan ayırır. Mevcut egui ve wgpu kullanılır. [İçerik tarayıcısı](src/editor/content.rs) sabit JPEG önizlemelerle 22 örneği ve Fener’i gösterir. Model ve ses listesini açılışta yerel varlıklardan okur. [Sahne ağacı](src/editor/inspect.rs) ve ayrıntı paneli aynı [salt okunur görünümü](src/editor_scene.rs) kullanır. Seçim, sahne nesli ve hecs varlık kimliği ile sınırlıdır. Kalıcı oyun kimliği UI03 kararını bekler.
 
-Panel sağ kenarda 256 mantıksal birim kullanır. Fiziksel piksel genişliği pencereden ayrılır. Motor tüm 3B geçişleri kalan alana uygun gerçek boyutta hesaplar. [Son renk geçişi](src/screen.rs) bu alanın dışına yazmaz. egui aynı yüzeye ikinci geçişte çizilir. Arayüz, TAA, pozlama, yansımalar ve bloom’a girmez. Ara renk kopyası gerekmez. Pencere boyutu veya panel görünürlüğü değişince görüntü kaynakları yeniden oluşturulur. Bu sırada tekil duraklama olabilir.
+[Yerleşim](src/editor/dock.rs) solda bir, sağda iki, altta bir sekme grubu ve ortada tek bir canlı sahne alanı hesaplar. TR/EN tercihi ve panel düzeni `~/Library/Application Support/Luma/Editor/layout-v1.json` içinde tutulur. Yüklerken boyutları, sekme tekilliğini ve etkin üyeleri doğrula. Kayıt yazılırken geçici dosyayı aynı dizinde yeniden adlandır. Bozuk kayıtta varsayılan düzeni kullan.
 
-Boş karelerde mevcut çizim tamponları kullanılır. Girdi, egui yenileme isteği, görünüm veya ayar değişikliği ve FPS göstergesinin güncellenmesi paneli yeniden hazırlar. Panel gizliyken bu geçiş atlanır. [GPU sayaçları](src/editor/timing.rs) yalnız açıkça istenen çevrimdışı testte çalışır. [Ölçüm koşulları ve sonuçlar](output/editor.md) uygulama kare süresi ile panelin izole maliyetini ayrı tutar.
+[Native pencere](src/main.rs) sahnenin fiziksel piksel cinsinden konumunu hem işaretçi koordinatları hem de [son renk geçişi](src/screen.rs) için kullanır. Tüm 3B geçişler bu alanın gerçek boyutundadır. egui ikinci geçişte aynı yüzeye çizilir. TAA, pozlama, yansımalar ve bloom arayüzden etkilenmez. Ara renk kopyası gerekmez. Ayırıcı bırakıldığında boyut değişirse görüntü kaynakları yeniden oluşturulur. Bu sırada tekil duraklama olabilir. Konum değişikliği tek başına aynı kaynakları kullanır.
+
+[Editör](src/editor/mod.rs) panelde başlayan sürüklemeyi kameraya iletmez. Girdi, egui yenileme isteği, sahne değişikliği ve süre güncellemeleri çizim tamponlarını yeniler. U ile gizlenince panel geçişi atlanır. Duraklatma sırasında mevcut sahnenin oyun güncellemesi bekler, ses durur ve kamera incelenebilir. Oyun içindeki UI02-C molası ayrı çalışır. [GPU sayaçları](src/editor/timing.rs) yalnız açıkça istenen çevrimdışı testte çalışır. [UI04 deneyi](output/workspace/README.md) ve [UI01 ilk ölçümü](output/editor.md) farklı toplam yüzey boyutları kullanır.
 
 ## UI02-C · Oyun arayüzü
 

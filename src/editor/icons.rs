@@ -134,3 +134,66 @@ pub fn draw(p: &Painter, at: Pos2, icon: Icon, color: Color) {
         }
     }
 }
+
+pub(super) fn tab(p: &Painter, at: Pos2, tab: super::dock::Tab, c: Color) {
+    use super::dock::Tab::*;
+    let pen = Stroke::new(1.3, c);
+    let line = |x: f32, y: f32, u: f32, v: f32| {
+        p.line_segment([at + vec2(x, y), at + vec2(u, v)], pen);
+    };
+    let square = |x: f32, y: f32| {
+        p.rect_filled(
+            Rect::from_center_size(at + vec2(x, y), vec2(3.5, 3.5)),
+            1,
+            c,
+        );
+    };
+    match tab {
+        Tree => {
+            square(-4., -5.);
+            line(-4., -3., -4., 5.);
+            for y in [0., 5.] {
+                line(-4., y, 1., y);
+                square(3., y)
+            }
+        }
+        Details => {
+            for y in [-5., 0., 5.] {
+                square(-5., y);
+                line(-1., y, 6., y);
+            }
+        }
+        World => {
+            p.circle_stroke(at, 6.5, pen);
+            line(-6., 0., 6., 0.);
+            p.add(Shape::ellipse_stroke(at, vec2(3., 6.5), pen));
+        }
+        Content => {
+            p.add(Shape::closed_line(
+                [
+                    (-7., -5.),
+                    (-2., -5.),
+                    (0., -3.),
+                    (7., -3.),
+                    (7., 5.),
+                    (-7., 5.),
+                ]
+                .map(|(x, y)| at + vec2(x, y))
+                .to_vec(),
+                pen,
+            ));
+            line(-7., -1., 7., -1.);
+        }
+        Log => {
+            line(-6., -4., -2., 0.);
+            line(-2., 0., -6., 4.);
+            line(0., 4., 6., 4.);
+        }
+        Stats => {
+            for (x, y) in [(-5., 1.), (0., -5.), (5., -2.)] {
+                line(x, y, x, 5.)
+            }
+            line(-7., 6., 7., 6.);
+        }
+    }
+}

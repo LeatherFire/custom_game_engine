@@ -4,9 +4,9 @@
 
 Küp, küre, zemin ve güneş ilk karede sinematik görünsün. Kaliteli bir glTF modeli ek ayar istemesin. Aynı sade TypeScript kodunu önce Mac’te, sonra tarayıcıda çalıştır. Kendi simülasyonunu yazmak isteyenlere Rust seçeneği sun. İnsanlar ve ajanlar değişiklikleri kolayca yapıp doğrulayabilsin.
 
-**2/4 başarı ölçütü doğrulandı. 85/120 iş tamamlandı.** 2026-12-20
+**2/4 başarı ölçütü doğrulandı. 86/121 iş tamamlandı.** 2026-12-20
 
-MVP **30/34** · Destekleyici işler **20/20** · MVP sonrası **22/27** · V2 araştırma ve geliştirme **13/39**
+MVP **30/34** · Destekleyici işler **20/20** · MVP sonrası **23/28** · V2 araştırma ve geliştirme **13/39**
 
 Sayılar kayıtlı sonuçları gösterir. İş yükleri farklıdır. Kapsam büyüdükçe toplam değişir. Bir test koşusu ayrı bir iş sayılmaz.
 
@@ -14,7 +14,9 @@ Sayılar kayıtlı sonuçları gösterir. İş yükleri farklıdır. Kapsam büy
 
 ## Sıradaki iş
 
-Onay bekliyor · M06 · Renkli ışığın ince malzemeden geçişi. Q03’teki mandalina ve saksı bitkisi için seçenekleri görüş. Öneri B, glTF değerleri ve dokularıyla ortak malzeme desteği. Karardan sonra enerji, renk, gölge, yapraklar ve camı iki hedefte karşılaştır. U05 için N03 onayı ayrıca gerekir.
+Onay bekliyor · UI03 · Native sahne editörü. UI04 çalışma alanında 3B seçim, dönüşüm, geri alma ve kaydetme için seçenekleri görüş. Öneri B, kalıcı kimlikler ve ayrı bir değişiklik dosyası. Yeniden açılışta kimlikleri doğrula, eski seçimi reddet ve kullanıcının TypeScript değişikliklerini koru. M06 ayrı bir karar olarak bekliyor.
+
+[UI03 · Native sahne editörü](roadmap/UI.md)
 
 [M06 · Renkli ışığın ince malzemeden geçişi](roadmap/MODEL-CHECK.md)
 
@@ -46,7 +48,7 @@ Dış kaynak bekleyen işler · J01 Bağımsız oyun projesi ve paket
 
 ## Yeni sohbette devam
 
-> Luma projesinde devam edelim. AGENTS.md ve ROADMAP.md dosyalarını oku, git durumunu ve npm run roadmap:next çıktısını kontrol et. Eski bir devam metniyle güncel kayıt çelişirse güncel sırayı izle. Onay bekliyor · M06 · Renkli ışığın ince malzemeden geçişi. Q03’teki mandalina ve saksı bitkisi için seçenekleri görüş. Öneri B, glTF değerleri ve dokularıyla ortak malzeme desteği. Karardan sonra enerji, renk, gölge, yapraklar ve camı iki hedefte karşılaştır. U05 için N03 onayı ayrıca gerekir. Dış kaynak bekleyen işler J01 (Temiz Apple Silicon Mac’te iki uygulamanın açılışı, imza ve 24 kare kaydı). Kullanıcı D03 (Eşleşen UE5 referans karesi) ve D06 (M1 MacBook temel ölçümü) işlerini erteledi. Yeni kanıt veya yönlendirme gelene kadar bu işleri açık tut ve sıradaki işe devam et. İleride tekrar görüşülecek seçenekler W08 (Deniz C · Kıvrılıp devrilen dalgalar), W09 (Okyanus C · Yerel dalga etkileşimi), N03 (Animasyon C · Durum makinesi), U06 (Giriş A2 · Adlandırılmış eylemler), Q07 (Model dönüştürme C · Özgün dosyayı koruyan ayrı sürüm), AI03 (Ajan C · Salt okunur yerel MCP), U07 (Seçim B · GPU ile parça kimliği), U08 (Karakter B · Dinamik gövde), J06 (Proje C · Native proje yöneticisi). Bunları yeni onayla ele al. V2 için roadmap/V2.md ve roadmap/unreal/README.md dosyalarını oku. Öneriler uygulama onayı değildir. Kaliteyi koru. Kapsam, mimari, ana kütüphane, TS API, GI veya gölge tekniği değişirse önce seçenek sun ve onayımı bekle. Test sonuçlarını ve sıradaki adımı yol haritasına işle.
+> Luma projesinde devam edelim. AGENTS.md ve ROADMAP.md dosyalarını oku, git durumunu ve npm run roadmap:next çıktısını kontrol et. Eski bir devam metniyle güncel kayıt çelişirse güncel sırayı izle. Onay bekliyor · UI03 · Native sahne editörü. UI04 çalışma alanında 3B seçim, dönüşüm, geri alma ve kaydetme için seçenekleri görüş. Öneri B, kalıcı kimlikler ve ayrı bir değişiklik dosyası. Yeniden açılışta kimlikleri doğrula, eski seçimi reddet ve kullanıcının TypeScript değişikliklerini koru. M06 ayrı bir karar olarak bekliyor. Dış kaynak bekleyen işler J01 (Temiz Apple Silicon Mac’te iki uygulamanın açılışı, imza ve 24 kare kaydı). Kullanıcı D03 (Eşleşen UE5 referans karesi) ve D06 (M1 MacBook temel ölçümü) işlerini erteledi. Yeni kanıt veya yönlendirme gelene kadar bu işleri açık tut ve sıradaki işe devam et. İleride tekrar görüşülecek seçenekler W08 (Deniz C · Kıvrılıp devrilen dalgalar), W09 (Okyanus C · Yerel dalga etkileşimi), N03 (Animasyon C · Durum makinesi), U06 (Giriş A2 · Adlandırılmış eylemler), Q07 (Model dönüştürme C · Özgün dosyayı koruyan ayrı sürüm), AI03 (Ajan C · Salt okunur yerel MCP), U07 (Seçim B · GPU ile parça kimliği), U08 (Karakter B · Dinamik gövde), J06 (Proje C · Native proje yöneticisi). Bunları yeni onayla ele al. V2 için roadmap/V2.md ve roadmap/unreal/README.md dosyalarını oku. Öneriler uygulama onayı değildir. Kaliteyi koru. Kapsam, mimari, ana kütüphane, TS API, GI veya gölge tekniği değişirse önce seçenek sun ve onayımı bekle. Test sonuçlarını ve sıradaki adımı yol haritasına işle.
 
 Aynı proje klasörünü aç. Bu dosya [plan.mjs](roadmap/plan.mjs) üzerinden üretilir. Düzenlemelerden sonra `npm run roadmap` ve `npm run check` çalıştır.
 
@@ -64,8 +66,8 @@ flowchart LR
   Luma --> support["Destekleyici işler · 20/20"]
   support --> FOREST["Bitkiler ve uzak sahne · 9/9"]
   support --> PERF["Hız ve kalite kontrolleri · 11/11"]
-  Luma --> future["MVP sonrası · 22/27"]
-  future --> UI["Arayüz ve sahne araçları · 2/3"]
+  Luma --> future["MVP sonrası · 23/28"]
+  future --> UI["Arayüz ve sahne araçları · 3/4"]
   future --> WATER["Özel su sistemi · 7/9"]
   WATER --> LAND["Prosedürel arazi · 2/2"]
   LAND --> WORLD["Büyük sahne ve açık dünya · 3/3"]
@@ -166,11 +168,12 @@ MVP sonrası oklar görüşme sırasını gösterir. Teknik bağımlılıklar il
 
 ## MVP sonrası
 
-### Arayüz ve sahne araçları · 2/3
+### Arayüz ve sahne araçları · 3/4
 
 - [x] **UI01 Native editörün ilk sahne paneli** · Ayrı Mac editöründe egui ile 14 önizleme, kamera sıfırlama, rüzgâr, sis, bulutlar ve canlı FPS. M3 Pro’da iki sahnede ayrı ölçülen ortalama panel maliyeti CPU 0,18–0,20 ms, GPU 0,035–0,037 ms. Oyun ve web bağımlılıkları ayrı. Ön koşullar P09. [editor.md](output/editor.md) · [editor.png](output/editor.png) · [editor-forest.png](output/editor-forest.png) · [editor-frames.tsv](output/editor-frames.tsv) · [UI.md](roadmap/UI.md) · [ui-native.tsv](roadmap/ui-native.tsv) · [panel.rs](src/editor/panel.rs) · [mod.rs](src/editor/mod.rs) · [tests.rs](src/editor/tests.rs) · [editor.rs](tests/editor.rs) · [package-macos.mjs](scripts/package-macos.mjs)
 - [x] **UI02 Genel oyun arayüzü** · C, T1 ve P1 uygulandı. Bağımsız Fener Rotası projelerinde TS ve Rust menüleri Metal ve WebGPU’da aynı bileşenlerle çalışıyor. Tema, yerleşim, kaydırma, sayaç, odak, mola ve TS tanısı doğrulandı. [UI.md](roadmap/UI.md) · [README.md](output/ui/README.md) · [ui.rs](src/ui.rs) · [engine.ts](ts/engine.ts) · [verify.mjs](scripts/ui/verify.mjs) · [mac.tsv](output/ui/mac.tsv) · [ts-web.json](output/ui/ts-web.json) · [rust-web.json](output/ui/rust-web.json) · [cost.tsv](output/ui/cost.tsv) · [web-cost.tsv](output/ui/web-cost.tsv)
-- [ ] **UI03 Native sahne editörü** · Öneri · Arazi ve nesne yerleştirme aşamasında masaüstü editöründe seçim, dönüşüm, geri alma ve kaydetmeyi tasarla. Yeniden açılışta kimlikleri koru, eski seçimi reddet. TypeScript dosyalarındaki kullanıcı değişikliklerini koru. Ön koşullar UI01.
+- [x] **UI04 İki dilli native editör çalışma alanı** · Metal görünümünü çevreleyen Türkçe ve İngilizce altı sekme taşınabiliyor. Yerleşim ve dil yeniden açılınca korunuyor. Sahne ağacında seçilen öğe ayrıntılara bağlı. 1920×1080 sahne alanı panel açıkken de korundu. Ön koşullar UI01. [UI.md](roadmap/UI.md) · [README.md](output/workspace/README.md) · [tr.png](output/workspace/tr.png) · [en.png](output/workspace/en.png) · [restored.png](output/workspace/restored.png) · [compact.png](output/workspace/compact.png) · [frames.tsv](output/workspace/frames.tsv) · [dock.rs](src/editor/dock.rs) · [content.rs](src/editor/content.rs) · [inspect.rs](src/editor/inspect.rs) · [editor_scene.rs](src/editor_scene.rs) · [tests.rs](src/editor/tests.rs) · [editor.rs](tests/editor.rs)
+- [ ] **UI03 Native sahne editörü** · Onay bekliyor · UI04 çalışma alanında 3B seçim, dönüşüm, geri alma ve kaydetme için seçenekleri görüş. Öneri B, kalıcı kimlikler ve ayrı bir değişiklik dosyası. Yeniden açılışta kimlikleri doğrula, eski seçimi reddet ve kullanıcının TypeScript değişikliklerini koru. M06 ayrı bir karar olarak bekliyor. Ön koşullar UI04. [UI.md](roadmap/UI.md) · [README.md](output/workspace/README.md)
 
 ### Özel su sistemi · 7/9
 

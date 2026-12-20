@@ -91,7 +91,8 @@ export const groups = [
   { id: 'UI', scope: 'future', parallel: true, title: 'Arayüz ve sahne araçları', items: [
     done('UI01', 'Native editörün ilk sahne paneli', 'Ayrı Mac editöründe egui ile 14 önizleme, kamera sıfırlama, rüzgâr, sis, bulutlar ve canlı FPS. M3 Pro’da iki sahnede ayrı ölçülen ortalama panel maliyeti CPU 0,18–0,20 ms, GPU 0,035–0,037 ms. Oyun ve web bağımlılıkları ayrı.', 'output/editor.md output/editor.png output/editor-forest.png output/editor-frames.tsv roadmap/UI.md roadmap/ui-native.tsv src/editor/panel.rs src/editor/mod.rs src/editor/tests.rs tests/editor.rs scripts/package-macos.mjs', ['P09']),
     done('UI02', 'Genel oyun arayüzü', 'C, T1 ve P1 uygulandı. Bağımsız Fener Rotası projelerinde TS ve Rust menüleri Metal ve WebGPU’da aynı bileşenlerle çalışıyor. Tema, yerleşim, kaydırma, sayaç, odak, mola ve TS tanısı doğrulandı.', 'roadmap/UI.md output/ui/README.md src/ui.rs ts/engine.ts scripts/ui/verify.mjs output/ui/mac.tsv output/ui/ts-web.json output/ui/rust-web.json output/ui/cost.tsv output/ui/web-cost.tsv'),
-    idea('UI03', 'Native sahne editörü', 'Arazi ve nesne yerleştirme aşamasında masaüstü editöründe seçim, dönüşüm, geri alma ve kaydetmeyi tasarla. Yeniden açılışta kimlikleri koru, eski seçimi reddet. TypeScript dosyalarındaki kullanıcı değişikliklerini koru.', ['UI01']),
+    done('UI04', 'İki dilli native editör çalışma alanı', 'Metal görünümünü çevreleyen Türkçe ve İngilizce altı sekme taşınabiliyor. Yerleşim ve dil yeniden açılınca korunuyor. Sahne ağacında seçilen öğe ayrıntılara bağlı. 1920×1080 sahne alanı panel açıkken de korundu.', 'roadmap/UI.md output/workspace/README.md output/workspace/tr.png output/workspace/en.png output/workspace/restored.png output/workspace/compact.png output/workspace/frames.tsv src/editor/dock.rs src/editor/content.rs src/editor/inspect.rs src/editor_scene.rs src/editor/tests.rs tests/editor.rs', ['UI01']),
+    { ...next('UI03', 'Native sahne editörü', 'UI04 çalışma alanında 3B seçim, dönüşüm, geri alma ve kaydetme için seçenekleri görüş. Öneri B, kalıcı kimlikler ve ayrı bir değişiklik dosyası. Yeniden açılışta kimlikleri doğrula, eski seçimi reddet ve kullanıcının TypeScript değişikliklerini koru. M06 ayrı bir karar olarak bekliyor.', ['UI04'], 'decision'), files: ['roadmap/UI.md','output/workspace/README.md'] },
   ] },
   { id: 'WATER', scope: 'future', title: 'Özel su sistemi', items: [
     done('W01', 'Göl ve kıyı için tasarım kararı', 'C onaylandı. Tek seviyeli gölde tam çözünürlüklü aynalanmış kamera, gerçek tabana göre sığlık ve rüzgârlı yüzey. Diğer su türlerinin kararları ayrı.', 'roadmap/WATER.md', ['UI01']),
@@ -189,4 +190,4 @@ export const goals = [
   { title: 'Bir glTF modeli aynı kalite hattında', needs: ['M01','M02','M03'], note: 'Değiştirilmemiş fener örneği. Statik glTF alt kümesi sınandı.' },
   { title: 'M1 MacBook’ta 1080p ve 60 FPS', needs: ['D06','D07'], note: 'M3 Pro ölçümü ayrı tutulur. Yoğun ormanda M1 için 60 FPS sözü vermek erken.' },
 ]
-export const priority = ['J01','UI02','U05','M06']
+export const priority = ['J01','UI04','UI03','M06','U05']

@@ -1,5 +1,7 @@
 //! Luma — one raster renderer for Metal and WebGPU.
 mod assets;
+#[cfg(all(target_os = "macos", feature = "editor"))]
+pub mod editor_scene;
 mod model_check;
 #[cfg(not(target_arch = "wasm32"))]
 pub use assets::check_model;
@@ -165,13 +167,23 @@ impl Engine {
         surface: &Surface<'_>,
         width: u32,
         height: u32,
-        view_width: u32,
+        viewport: [u32; 4],
     ) {
         if width == 0 || height == 0 {
             return;
         }
         self.configure_surface(surface, width, height);
-        self.resize(view_width.clamp(1, width), height);
+        let [x, y, w, h] = viewport;
+        let (x, y) = (x.min(width - 1), y.min(height - 1));
+        self.set_editor_viewport([x, y, w.clamp(1, width - x), h.clamp(1, height - y)]);
+    }
+
+    /// Fiziksel piksel cinsinden [x, y, en, boy]. Panel hareketi pencere
+    /// yüzeyini, yalnız konum değişikliği de 3B kaynaklarını yeniden kurmaz.
+    #[cfg(all(target_os = "macos", feature = "editor"))]
+    pub fn set_editor_viewport(&mut self, [x, y, width, height]: [u32; 4]) {
+        self.resize(width.max(1), height.max(1));
+        self.renderer.editor_origin = [x, y];
     }
 
     fn configure_surface(&self, surface: &Surface<'_>, width: u32, height: u32) {

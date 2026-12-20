@@ -161,6 +161,8 @@ pub struct Renderer {
     view_limited: [bool; 3],
     background: BindGroup,
     screen: Screen,
+    #[cfg(all(target_os = "macos", feature = "editor"))]
+    pub(crate) editor_origin: [u32; 2],
     prev: Camera,
     prev_origin: DVec3,
     last_sun: Vec4,
@@ -521,6 +523,8 @@ impl Renderer {
         environment: &crate::environment::Environment,
         previous: Option<&mut Self>,
     ) -> Self {
+        #[cfg(all(target_os = "macos", feature = "editor"))]
+        let editor_origin = previous.as_ref().map_or([0, 0], |r| r.editor_origin);
         // The shore is world-space state, independent of the drawable size.
         let sea = previous.and_then(|r| r.sea.take());
         let pipes = Pipelines::new(device);
@@ -710,6 +714,8 @@ impl Renderer {
             view_limited: [false; 3],
             background,
             screen: Screen::new(device, width, height, format),
+            #[cfg(all(target_os = "macos", feature = "editor"))]
+            editor_origin,
             prev: Camera::default(),
             prev_origin: DVec3::ZERO,
             last_sun: Vec4::ZERO,
@@ -2324,6 +2330,8 @@ impl Renderer {
             &self.depth,
             &self.velocity,
             output,
+            #[cfg(all(target_os = "macos", feature = "editor"))]
+            self.editor_origin,
             clip,
             previous_clip * Mat4::from_translation(previous.eye - camera.eye) * frame.inverse,
             camera_cut(previous, camera),

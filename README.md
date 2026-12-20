@@ -38,7 +38,7 @@ Tab ve Enter ile menüde gezin. WASD ile küreyi sür, üç altın küpü topla.
 
 **[Kehribar · Rust ile ilk bağımsız oyun](games/amber/README.md)** · Mac’te `cd games/amber && cargo run --release --locked` ile aç. WASD ile beş taşı topla. Depo kökünde `npm run game:package` Mac uygulamasını ve web dağıtımını hazırlar. [İki dilin kontrolü](output/rust-game/README.md) · [Sahne tanıları](roadmap/DIAGNOSTICS.md) · [Teknoloji takibi](roadmap/TECH-WATCH.md)
 
-[Native sahne paneli](#luma-editor), [Orman Gölü](#orman-gölü), [Orman Nehri](#orman-nehri), [Ege Koyu](#ege-koyu) ve [Açık Okyanus](#açık-okyanus) hazır. [Dört su sahnesini karşılaştır](output/water/index.html) veya [ölçümleri incele](output/water/README.md). [Dağ Vadisi](#dağ-vadisi) ve [kıyı yerleşimi](output/contact/README.md) hazır. [Sabit model LOD’u](output/static-lod/README.md) ilk iki modelde ölçüldü. [Bölgesel yükleme](output/streaming/README.md) vadide çalışıyor. [100 km’de kamera hareketi](output/distance/README.md) ölçüldü. [Rapier ve Jolt ölçümleri](output/physics/index.html) hazır. [Fizik Atölyesi](#fizik-atölyesi) ile sert temaslı Rapier 3D kullanılabilir. [Turna Göleti](#turna-göleti) glTF iskelet animasyonunu, klip geçişlerini ve [konuma bağlı sesi](output/sound/README.md) gösteriyor. [Sahne değişimi ve sesin devamı](output/sound/lifecycle/README.md) iki platformda sınandı. [Luma ve Three.js karşılaştırmasında](output/capabilities/index.html) üç kullanım örneği ve [58 özelliğin kanıtları](output/capabilities/README.md) var. [Giriş Deneyi](#giriş-deneyi) ile fare ve klavye ortak TypeScript üzerinden çalışıyor. [Otomobilde parça seçimi ve boya](#otomobilde-parça-seçimi-ve-boya) hazır. [Çam Geçidi](#çam-geçidi) ile yürüyüşü ve takip kamerasını deneyebilirsiniz. [U04](roadmap/PARITY.md) ile tek çağrıda karakter ve takip kamerası kullanılabilir. Tarayıcı oyun hedefi olarak kalacak. UE5 ve M1 doğrulamalarını daha sonra ele alacağız.
+[İki dilli native editör](#luma-editor), [Orman Gölü](#orman-gölü), [Orman Nehri](#orman-nehri), [Ege Koyu](#ege-koyu) ve [Açık Okyanus](#açık-okyanus) hazır. [Dört su sahnesini karşılaştır](output/water/index.html) veya [ölçümleri incele](output/water/README.md). [Dağ Vadisi](#dağ-vadisi) ve [kıyı yerleşimi](output/contact/README.md) hazır. [Sabit model LOD’u](output/static-lod/README.md) ilk iki modelde ölçüldü. [Bölgesel yükleme](output/streaming/README.md) vadide çalışıyor. [100 km’de kamera hareketi](output/distance/README.md) ölçüldü. [Rapier ve Jolt ölçümleri](output/physics/index.html) hazır. [Fizik Atölyesi](#fizik-atölyesi) ile sert temaslı Rapier 3D kullanılabilir. [Turna Göleti](#turna-göleti) glTF iskelet animasyonunu, klip geçişlerini ve [konuma bağlı sesi](output/sound/README.md) gösteriyor. [Sahne değişimi ve sesin devamı](output/sound/lifecycle/README.md) iki platformda sınandı. [Luma ve Three.js karşılaştırmasında](output/capabilities/index.html) üç kullanım örneği ve [58 özelliğin kanıtları](output/capabilities/README.md) var. [Giriş Deneyi](#giriş-deneyi) ile fare ve klavye ortak TypeScript üzerinden çalışıyor. [Otomobilde parça seçimi ve boya](#otomobilde-parça-seçimi-ve-boya) hazır. [Çam Geçidi](#çam-geçidi) ile yürüyüşü ve takip kamerasını deneyebilirsiniz. [U04](roadmap/PARITY.md) ile tek çağrıda karakter ve takip kamerası kullanılabilir. Tarayıcı oyun hedefi olarak kalacak. UE5 ve M1 doğrulamalarını daha sonra ele alacağız.
 
 [İş ağacını](roadmap/index.html) yerel klasörde tarayıcıyla açın. Her işin kabul koşuluna, ön koşullarına ve varsa kanıtlarına gidebilirsiniz. **Yeni sohbette devam** düğmesi, o anki sıraya göre bir metin hazırlar. Aynı klasörde `npm run roadmap:next` de çalışır. GitHub üzerinden [yazılı planı](ROADMAP.md) okuyabilirsiniz.
 
@@ -55,14 +55,16 @@ npm run editor:app
 open "output/Luma Editor.app"
 ```
 
-![Luma Editor ile orman sahnesi](output/editor-forest.png)
+![Luma Editor’da sahne ağacı, 3B görünüm ve içerik](output/workspace/tr.png)
 
-- **Sahne** · Önizlemeye tıklayıp 22 görünüm arasından seçin. Ok düğmeleri sırayla ilerler. Listede Esc geri döner. Tuşla gezinmek için Tab ve Enter kullanın.
-- **Kamera** · Sürükleyin, sağ ve sol oklarla dönün, tekerlekle yaklaşın. **K** başlangıç kadrajına döner. Oyunun saati ilerlemeye devam eder.
-- **Atmosfer** · **W** rüzgârı, **F** hacimsel ve basit sis arasında geçişi, **C** dinamik bulutları ve sabit panoramayı kontrol eder.
-- **Panel** · Sağ üstteki simge veya **U** paneli gizler. Geri açmak için **U** kullanın. Alt satırda FPS, kare süresi ve 3B alanın gerçek piksel boyutu görünür.
+- **Dil ve düzen** · Üstten **TR** veya **EN** seçin. Sekme başlığını sol, sağ ya da alt kenara sürükleyin. Mavi hedefte bırakın. Panel sınırını sürükleyerek boyutlandırın. Son düzen ve dil bir sonraki açılışta geri gelir. **Pencere → Düzeni sıfırla** dili korur.
+- **Sahne ve içerik** · Üstte sahne adına tıklayın. 22 TS sahnesi ve Fener arasında seçim yapın. **⌘F** etkin içerik klasöründe arar. Modeller ve sesler için dosya yolunu ve boyutunu inceleyin.
+- **İnceleme** · Sahne ağacından nesne, kamera, güneş veya ses seçin. **Ayrıntılar** canlı değerleri gösterir. **Dünya** görüntü ayarlarını, **Çıktı günlüğü** olayları ve hataları, **Performans** ise kare sürelerini gösterir.
+- **Önizleme** · Üst çubuktan duraklatın, sürdürün veya yeniden başlatın. Görünümde sürükleyerek kamerayı döndürün, tekerlekle yaklaşın. **K** ilk kadraja döner. **U** panelleri kapatıp açar.
 
-Bu sürüm sahne inceleme ve kontrol aracıdır. Nesne yerleştirme, geri alma ve dosyaya kaydetme UI03’te ele alınacak. Paket yerel imzalıdır. Apple noter onayı yoktur. [Küp ve küre](output/editor.png) · [Hız ve görüntü testleri](output/editor.md) · [Teknik karar](roadmap/UI.md)
+[UI04 sonuçları ve ekran görüntüleri](output/workspace/README.md) · [Kullanım ve UI03 seçenekleri](roadmap/UI.md) · [İngilizce görünüm](output/workspace/en.png)
+
+Nesne dönüşümlerini değiştirme, geri alma ve sahneyi kaydetme UI03’te ele alınacak. Bağımsız proje açma ve oluşturma için [J01 komutları](roadmap/PROJECTS.md) kullanılabilir. Native proje yöneticisi J06 için yeni karar gerekir. Paket yerel imzalıdır. Apple noter onayı yoktur.
 
 ## Mac uygulamasını oluşturma
 

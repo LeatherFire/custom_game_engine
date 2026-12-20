@@ -48,8 +48,8 @@ fn display(pixel: Pixel) -> @location(0) vec4f {
     let glow = textureSampleLevel(bloom_near, bilinear, pixel.uv, 0).rgb * 0.4
         + textureSampleLevel(bloom_mid, bilinear, pixel.uv, 0).rgb * 0.35
         + textureSampleLevel(bloom_far, bilinear, pixel.uv, 0).rgb * 0.25;
-    let at=vec2i(pixel.coord.xy);
     let size=vec2i(textureDimensions(image));
+    let at=source_pixel(pixel,size);
     let center=textureLoad(image,at,0).rgb;
     let blur=.25*(textureLoad(image,max(at-vec2i(1,0),vec2i(0)),0).rgb
         +textureLoad(image,max(at-vec2i(0,1),vec2i(0)),0).rgb

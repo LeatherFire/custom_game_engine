@@ -1,6 +1,41 @@
 # Luma arayüzleri
 
-[UI02 · Oyuncu arayüzü](#ui02--oyun-içi-menü-ve-göstergeler) · [UI01 · Native masaüstü editörü](#ui01--native-masaüstü-editörü)
+[UI04 · Native editör çalışma alanı](#ui04--native-editör-çalışma-alanı) · [UI02 · Oyuncu arayüzü](#ui02--oyun-içi-menü-ve-göstergeler) · [UI01 · Native masaüstü editörü](#ui01--native-masaüstü-editörü)
+
+## UI04 · Native editör çalışma alanı
+
+20 Aralık 2026 · [Çalışma alanı ve deneyler](../output/workspace/README.md) · [Teknoloji ve lisanslar](TECH-WATCH.md#ui04--native-editör-çalışma-alanı) · [İş ağacı](index.html#UI04)
+
+`npm run editor` ile geliştirme sürümünü aç. `npm run editor:app` ayrı macOS uygulamasını hazırlar. Üst şeritteki **TR** ve **EN** seçenekleri [arayüz dilini](../src/editor/theme.rs) değiştirir. [Ana menüler](../src/editor/panel.rs) **Sahne / Scene**, **Görünüm / View**, **Pencere / Window** ve **Yardım / Help**. Kamera başlangıcına dönmek için **K**, yalnız 3B görünüme geçip geri dönmek için **U** kullan.
+
+| Sekme | Kullanım |
+|---|---|
+| Sahne ağacı / Outliner | [Canlı sahnede](../src/editor_scene.rs) kamerayı, güneşi, nesneleri ve sesleri ara. Bir satırı seç. |
+| Ayrıntılar / Details | [Seçilen öğenin](../src/editor/inspect.rs) konumunu, malzemesini veya türüne özgü diğer bilgileri salt okunur olarak incele. |
+| Dünya / World | Rüzgâr, sis, gökyüzü, yansıma ve diğer görüntü seçeneklerini değiştir. |
+| İçerik / Content | [Sahneler / Scenes](../src/editor/content.rs) bölümündeki bir önizlemeyi tıklayarak sahneyi aç. **Modeller / Models** ve **Sesler / Audio** bölümlerinde GLB ve WAV dosyalarını ara. Izgara ve liste arasında geçiş yap. Dosya seçimi yol ve boyut bilgisini gösterir. |
+| Çıktı günlüğü / Output log | Sahne geçişlerini, ayar değişikliklerini ve hataları izle. |
+| Performans / Performance | Canlı önizlemenin kare hızını ve sahne bilgilerini incele. |
+
+**İçerikte ara.** **⌘F** içerik tarayıcısının arama alanını odaklar. Sahne ararken Türkçe veya İngilizce ad kullanabilirsin. Örneğin `cam gecidi` ve `Pine Pass` aynı sahneyi bulur.
+
+**Düzeni değiştir.** Sekme başlığını 3B alanın sol, sağ veya alt kenarına ya da mevcut bir sekme grubuna sürükle. Mavi alan bırakma hedefini gösterir. Sağ taraf iki gruba bölünebilir. Ayırıcıyı sürükleyip bırakarak boyutu değiştir. Kapattığın sekmeyi **Pencere / Window** menüsünden geri aç.
+
+**Düzeni sakla.** [Yerleşim kaydı](../src/editor/dock.rs) dili, sekme gruplarını, etkin sekmeleri ve ayırıcı konumlarını `~/Library/Application Support/Luma/Editor/layout-v1.json` içinde tutar. Kayıt eksik veya geçersizse editör varsayılan düzenle açılır. **Pencere → Düzeni sıfırla / Window → Reset layout** dil tercihini korur.
+
+**Kapsam.** UI04, UI01’in egui tabanlı native panelini genişletir. [UI02](#ui02--oyun-içi-menü-ve-göstergeler) oyunların kendi arayüzüdür. Nesne dönüşümlerini düzenleme, geri alma ve sahneyi kalıcı kimliklerle kaydetme [UI03](index.html#UI03) kapsamındadır. [J06](PROJECTS.md#j06--c-seçeneği-native-proje-yöneticisi) bağımsız projeleri oluşturup açacak native proje yöneticisidir. Bu iki karar ayrı tutulur.
+
+## UI03 · Native sahne editörü
+
+**Karar bekliyor.** UI04’te bir satırı seçmek sahneyi değiştirmez. Sıradaki karar, 3B görünümde seçilip taşınan bir nesnenin yeniden açıldığında nerede duracağını ve oyun koduyla nasıl uzlaşacağını belirleyecek.
+
+| Seçenek | İş akışı | Sınır |
+|---|---|---|
+| A · Oturum içinde düzenleme | Nesneyi görünümde seç, tutamaçla veya sayı girerek değiştir, geri al ve yinele. | Kapatınca düzenlemeler kaybolur. UI03’ün kalıcı kayıt hedefi açık kalır. |
+| **B · Ayrı değişiklik dosyası** | A’ya kalıcı nesne kimliği ve projede ayrı kayıt ekle. TS veya Rust kaynaklarını değiştirmeden aynı düzeni yükle. Ajan ve editör ileride aynı değişiklikleri okuyabilir. | Oyun kodu değişirse kimliği ve kaynak sürümünü yeniden doğrula. Çelişkiyi kullanıcıya göster. Dinamik nesnelerin hangi anda düzenlenebileceğini belirle. |
+| C · Tam sahne belgesi | Nesneler, bileşenler ve bağlantılar için ortak belgeyi ana kaynak yap. Oyun kodu bu belgeyi yüklesin. | Mevcut kodla oluşturulan sahnelerin geçişi, sürümleme ve iki dilin API tasarımı daha geniş bir karar gerektirir. |
+
+**Öneri B.** İlk deneyde aynı adlı iki sabit nesneden birini 3B görünümde seç. Ağaçta ve ayrıntılarda aynı kimliği göster. Tek sürüklemeyi tek işlem olarak geri alıp yinele. Kaydet, kapat ve yeniden aç. Sonra kaynak sahnedeki nesneyi değiştir. Geçersiz kaydın başka nesneye uygulanmadığını ve kullanıcının dosyalarının korunduğunu denetle. Araziye yerleştirmede zemin temasını da ölç. Karar verilene kadar UI04’ün salt okunur sınırını koru.
 
 ## UI01 · Native masaüstü editörü
 

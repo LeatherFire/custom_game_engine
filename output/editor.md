@@ -1,5 +1,7 @@
 # Luma Editor · İlk sahne paneli
 
+Güncel editör için [UI04 çalışma alanına](workspace/README.md) bakın.
+
 14 Aralık 2026 · UI01 · Apple M3 Pro · Metal · Quality
 
 [Editörü açma ve tuşlar](../README.md#luma-editor) · [Orman](editor-forest.png) · [Kare süreleri](editor-frames.tsv) · [Kütüphane seçimi](../roadmap/UI.md)

@@ -1,15 +1,20 @@
 //! Optional native editor. The host owns input and scene state. Only the last
 //! color attachment is shared with the panel, never the renderer's histories.
+mod content;
+mod dock;
 mod icons;
+mod inspect;
 mod panel;
 #[cfg(test)]
 mod tests;
+mod theme;
 mod timing;
 
+pub use self::dock::Layout;
 use egui_wgpu_backend::{RenderPass, ScreenDescriptor};
 use luma_engine::Engine;
-pub use panel::Action;
-use panel::{Panel, State, WIDTH};
+pub use panel::{Action, OptionKey};
+use panel::{Panel, State};
 use std::{
     error::Error,
     time::{Duration, Instant},
@@ -22,16 +27,6 @@ use winit::{
 
 type Result<T> = std::result::Result<T, Box<dyn Error>>;
 
-pub fn viewport_width(width: u32, scale: f64, visible: bool) -> u32 {
-    if visible {
-        width
-            .saturating_sub((WIDTH as f64 * scale).round() as u32)
-            .max(1)
-    } else {
-        width.max(1)
-    }
-}
-
 pub struct Editor {
     pub visible: bool,
     scene: u8,
@@ -39,11 +34,14 @@ pub struct Editor {
     events: egui_winit::State,
     pointer: Option<winit::dpi::PhysicalPosition<f64>>,
     pressed_in_panel: bool,
+    command: bool,
+    saved: Layout,
 }
 
 impl Editor {
-    pub fn new(window: &Window, engine: &Engine, scene: u8) -> Result<Self> {
-        let gui = Gui::new(engine)?;
+    pub fn new(window: &Window, engine: &Engine, scene: u8, layout: Layout) -> Result<Self> {
+        let mut gui = Gui::new(engine)?;
+        gui.panel.layout = layout.clone();
         let events = egui_winit::State::new(
             gui.ctx.clone(),
             egui::ViewportId::ROOT,
@@ -54,6 +52,8 @@ impl Editor {
         );
         Ok(Self {
             visible: true,
+            command: false,
+            saved: layout,
             scene,
             gui,
             events,
@@ -62,16 +62,44 @@ impl Editor {
         })
     }
 
+    pub fn viewport(&self, window: &Window) -> [u32; 4] {
+        let s = window.inner_size();
+        if self.visible {
+            self.gui
+                .panel
+                .layout
+                .physical(s.width, s.height, window.scale_factor())
+        } else {
+            [0, 0, s.width.max(1), s.height.max(1)]
+        }
+    }
+    pub fn lang(&self) -> bool {
+        self.gui.panel.layout.lang == theme::Lang::En
+    }
+    pub fn paused(&self) -> bool {
+        self.gui.paused
+    }
+    pub fn set_paused(&mut self, paused: bool) {
+        self.gui.paused = paused;
+    }
+    pub fn error(&mut self, msg: String) {
+        self.gui.panel.error(msg);
+        self.gui.drawn = None;
+    }
+    pub fn record(&mut self, action: Action) {
+        self.gui.panel.record(action);
+        self.gui.drawn = None;
+    }
     pub fn selected(&mut self, slot: Option<u8>) {
         if let Some(slot) = slot {
             self.scene = slot;
         }
-        self.gui.panel.gallery = false;
+        self.gui.panel.dismiss();
     }
 
     pub fn toggle(&mut self, window: &Window) {
         self.visible = !self.visible;
-        self.gui.panel.gallery = false;
+        self.gui.panel.dismiss();
         self.gui.panel.rates = Default::default();
         self.gui.drawn = None;
         self.pressed_in_panel = false;
@@ -102,7 +130,10 @@ impl Editor {
         match event {
             WindowEvent::CursorMoved { position, .. } => self.pointer = Some(*position),
             WindowEvent::CursorLeft { .. } => self.pointer = None,
+            WindowEvent::ModifiersChanged(m) => self.command = m.state().super_key(),
             WindowEvent::Focused(false) => {
+                self.command = false;
+                self.gui.panel.dismiss();
                 self.pressed_in_panel = false;
                 self.pointer = None;
             }
@@ -125,8 +156,25 @@ impl Editor {
             return false;
         }
         let _ = self.events.on_window_event(window, event);
-        let width = viewport_width(window.inner_size().width, window.scale_factor(), true);
-        let over = self.pointer.is_some_and(|p| p.x >= f64::from(width));
+        let [x, y, w, h] = self.viewport(window);
+        let over = self.gui.panel.modal()
+            || self.pointer.is_some_and(|p| {
+                let size = window.inner_size();
+                let scale = window.scale_factor();
+                // The splitter has a three-point hit target inside the view.
+                let grip = 3. * scale;
+                let bottom = (y + h) as f64;
+                p.x < x as f64 + if x > 0 { grip } else { 0. }
+                    || p.x >= (x + w) as f64 - if x + w < size.width { grip } else { 0. }
+                    || p.y < y as f64
+                    || p.y
+                        >= bottom
+                            - if bottom + dock::STATUS as f64 * scale + 1. < size.height as f64 {
+                                grip
+                            } else {
+                                0.
+                            }
+            });
         match event {
             // Lock a drag to the side on which it began, even if the pointer
             // crosses the seam before the next redraw.
@@ -144,25 +192,27 @@ impl Editor {
             }
             WindowEvent::MouseWheel { .. } => over || self.pressed_in_panel,
             WindowEvent::CursorMoved { .. } => self.pressed_in_panel || (over && !pressed_in_game),
-            WindowEvent::KeyboardInput { event, .. } => match event.physical_key {
-                PhysicalKey::Code(KeyCode::Escape) if self.gui.panel.gallery => {
-                    if event.state.is_pressed() {
-                        self.gui.panel.gallery = false;
-                    }
-                    true
+            WindowEvent::KeyboardInput { event, .. } if event.state.is_pressed() => {
+                let key = event.physical_key;
+                if self.command && key == PhysicalKey::Code(KeyCode::KeyF) {
+                    self.gui.panel.search();
+                    self.gui.drawn = None;
+                    return true;
                 }
-                PhysicalKey::Code(
-                    KeyCode::ArrowLeft
-                    | KeyCode::ArrowRight
-                    | KeyCode::KeyW
-                    | KeyCode::KeyA
-                    | KeyCode::KeyS
-                    | KeyCode::KeyD,
-                ) if event.state.is_pressed() => {
-                    self.pressed_in_panel || self.gui.ctx.wants_keyboard_input()
+                if key == PhysicalKey::Code(KeyCode::Escape)
+                    && (self.gui.panel.modal()
+                        || self.gui.panel.drag.active()
+                        || self.gui.ctx.wants_keyboard_input())
+                {
+                    self.gui.panel.dismiss();
+                    self.gui.ctx.memory_mut(|m| m.stop_text_input());
+                    self.gui.drawn = None;
+                    return true;
                 }
-                _ => false,
-            },
+                self.pressed_in_panel
+                    || self.gui.panel.modal()
+                    || self.gui.ctx.wants_keyboard_input()
+            }
             _ => false,
         }
     }
@@ -183,11 +233,19 @@ impl Editor {
         if let Some(platform) = platform {
             self.events.handle_platform_output(window, platform);
         }
+        if self.saved != self.gui.panel.layout {
+            self.saved = self.gui.panel.layout.clone();
+            if let Err(error) = self.saved.save() {
+                self.error(format!("layout-v1.json · {error}"));
+            }
+            self.gui.drawn = None;
+        }
         Ok(action)
     }
 }
 
 struct Gui {
+    paused: bool,
     ctx: egui::Context,
     panel: Panel,
     renderer: RenderPass,
@@ -203,6 +261,7 @@ impl Gui {
         let ctx = egui::Context::default();
         Ok(Self {
             panel: Panel::new(&ctx)?,
+            paused: false,
             ctx,
             drawn: None,
 
@@ -225,18 +284,32 @@ impl Gui {
         let scale = input.viewport().native_pixels_per_point.unwrap_or(1.);
         let state = State {
             scene: if engine.showing_model() {
-                panel::SCENES.len() - 1
+                content::SCENES.len() - 1
             } else {
                 slot.into()
             },
             movement: engine.wants_movement(),
-            wind: engine.wind(),
-            fog: engine.volumetric_fog(),
-            clouds: engine.dynamic_sky(),
-            size: [
-                viewport_width(size.width, f64::from(scale), true),
-                size.height,
+            paused: self.paused,
+            revision: engine.editor_scene_key(),
+            flags: [
+                engine.wind(),
+                engine.volumetric_fog(),
+                engine.dynamic_sky(),
+                engine.depth_of_field(),
+                engine.transmission(),
+                engine.local_reflections(),
+                engine.probe_gi(),
+                engine.vegetation_lod(),
+                engine.occlusion(),
+                engine.tree_impostors(),
             ],
+            size: {
+                let [_, _, w, h] =
+                    self.panel
+                        .layout
+                        .physical(size.width, size.height, scale.into());
+                [w, h]
+            },
         };
         let mut action = None;
         let mut platform = None;
@@ -246,9 +319,10 @@ impl Gui {
             physical_height: size.height,
             scale_factor: scale,
         };
-        let key = (state, self.panel.rates.revision, self.panel.gallery);
+        let key = (state, self.panel.rates.revision, self.panel.modal());
 
         if self.drawn != Some(key) || !input.events.is_empty() || self.ctx.has_requested_repaint() {
+            self.panel.inspector.sync(engine);
             let output = self
                 .ctx
                 .run(input, |ctx| action = self.panel.show(ctx, state));
@@ -288,7 +362,9 @@ impl Gui {
 }
 
 // Explicit --panel diagnostic. Ordinary captures and measurements never render UI.
-pub const EXTRA_WIDTH: u32 = WIDTH as u32 * 2;
+pub const EXTRA_WIDTH: u32 = dock::SIDE as u32 * 2;
+pub const EXTRA_HEIGHT: u32 = (dock::TOP + dock::STATUS + dock::TRAY) as u32 * 2;
+pub const VIEW_Y: u32 = dock::TOP as u32 * 2;
 pub struct Preview {
     gui: Gui,
     slot: u8,
@@ -298,7 +374,13 @@ pub struct Preview {
 impl Preview {
     pub fn new(engine: &Engine, slot: u8, profile: bool) -> Result<Self> {
         Ok(Self {
-            gui: Gui::new(engine)?,
+            gui: {
+                let mut gui = Gui::new(engine)?;
+                if std::env::var("LUMA_EDITOR_LANG").as_deref() == Ok("en") {
+                    gui.panel.layout.lang = theme::Lang::En;
+                }
+                gui
+            },
             slot,
             last: Instant::now(),
             timing: profile.then(|| timing::Timing::new(&engine.device)),

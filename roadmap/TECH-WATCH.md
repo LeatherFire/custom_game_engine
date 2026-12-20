@@ -6,6 +6,14 @@
 
 ## Oyun geliştirme
 
+### UI04 · Native editör çalışma alanı
+
+20 Aralık 2026 · [Yerleşim ve kullanım](UI.md#ui04--native-editör-çalışma-alanı) · [Deney kaydı](../output/workspace/README.md)
+
+- **İş akışı.** [Epic’in Unreal Editor kılavuzu](https://dev.epicgames.com/documentation/en-us/unreal-engine/unreal-editor-interface) sahne ağacı, seçime bağlı ayrıntılar ve içerik tarayıcısının birlikte kullanımını gösterir. [Godot’un editör kılavuzu](https://docs.godotengine.org/en/stable/tutorials/editor/customizing_editor.html) panel taşıma, boyutlandırma ve düzeni geri yüklemeyi anlatır. Luma bu etkileşimleri tek bir Metal penceresinde sunar. İki projeden kod, simge veya görsel aktarılmadı.
+- **Mevcut çözüm.** [egui 0.32.3](https://github.com/emilk/egui/blob/0.32.3/Cargo.toml) ve [egui-winit 0.32.3](https://docs.rs/crate/egui-winit/0.32.3/source/Cargo.toml) aynı sürümü kullanır. [egui_wgpu_backend 0.35.0](https://github.com/hasenbanck/egui_wgpu_backend/blob/1e3a07f859d5a9be6fd758bf3cb77d12e5b8a102/Cargo.toml) egui 0.32 ve wgpu 26 ile uyumludur. Üç paket de MIT veya Apache 2.0 seçeneği sunar. [Luma’nın sürümleri](../Cargo.lock) winit 0.30.13 ve wgpu 26.0.1. UI04 ek bağımlılık getirmez. Oyuncu ve web hedefleri editörün panel ve pencere kodunu almaz.
+- **Alternatif.** [egui_dock 0.17.0](https://docs.rs/egui_dock/0.17.0/egui_dock/) egui `^0.32` ister. [MIT lisanslıdır](https://github.com/Adanos020/egui_dock/blob/master/LICENSE). `DockState` içinde bölünebilen bir ağaç ve birden fazla yüzey yönetebilir. UI04’te dört sekme grubu ve ortada tek 3B alan yeterli. [Luma’nın yerleşimi](../src/editor/dock.rs) bu alanın sınırını hem çizime hem girdiye verir. Ayırıcı sürüklenirken yalnız kılavuz çizgisi hareket eder. Yeni boyut bırakıldığında uygulanır. Böylece her işaretçi hareketinde görüntü kaynaklarını yeniden kurmak gerekmez. Serbestçe iç içe bölmeler veya yüzen paneller gerekirse ek bakımı ve sürüm uyumunu yeniden karşılaştır. Ayrı işletim sistemi pencerelerinin olay ve yüzey yönetimi ayrıca ele alınmalı.
+
 ### UI02 · Oyuncu arayüzü
 
 [C kapsamı](UI.md#ui02--oyun-içi-menü-ve-göstergeler) ve T1 ile P1 onaylandı. [Fener Rotası](../output/ui/README.md) bu seçimin iki hedefteki ölçümlerini içerir.

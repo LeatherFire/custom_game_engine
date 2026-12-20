@@ -1,8 +1,8 @@
 # Luma, Unreal ile karşılaştırıldığında nerede?
 
-20 Aralık 2026 · Luma `dfe9b35` üzerine J01-B · [Karşılaştırmada ara](../index.html#sample) · [Bütün satırları oku](catalog.md) · [İş planı](../../ROADMAP.md)
+20 Aralık 2026 · Luma `6175ebd` üzerine UI04 · [Karşılaştırmada ara](../index.html#sample) · [Bütün satırları oku](catalog.md) · [İş planı](../../ROADMAP.md)
 
-**İki platformda çalışan, belirli sahnelerde güçlü bir 3B motor çekirdeğimiz var. Bağımsız oyun üretiminde henüz erken aşamadayız.** [J01-B](../../output/projects/README.md) ile TS ve Rust oyunları için motor dışında proje oluşturma ve iki hedefe dağıtım çalışıyor. Temiz Mac kurulumu, bağımsız bir geliştiricinin ilk denemesi ve oynanabilir bir menü hâlâ açık.
+**İki platformda çalışan, belirli sahnelerde güçlü bir 3B motor çekirdeğimiz var. Bağımsız oyun üretiminde henüz erken aşamadayız.** [J01-B](../../output/projects/README.md) ile TS ve Rust oyunları için motor dışında proje oluşturma ve iki hedefe dağıtım çalışıyor. [UI02-C](../../output/ui/README.md) ile oynanabilir menü, [UI04](../../output/workspace/README.md) ile iki dilli native çalışma alanı hazır. Temiz Mac kurulumu ve bağımsız bir geliştiricinin ilk denemesi açık.
 
 | Soru | Kanıt ve karar |
 |---|---|
@@ -13,7 +13,7 @@
 | Rust ile oyun yazabilir miyim? | [Kehribar](../../games/amber/src/lib.rs) bağımsız bir Rust projesi. TypeScript sıcak yenileniyor. Rust kodu değişince oyunu yeniden derleyip başlatmak gerekiyor. İki dil aynı çiziciyi kullanıyor. |
 | Dış modeller nasıl görünüyor? | [12 yeni modelin Metal ve WebGPU ilk karelerinde](../../output/models/index.html) 6 model beklendiği gibi göründü. 2 model eksik özellik uyarısıyla açıldı. Çoklu UV ve zorunlu Draco kullanan 2 dosya tanı ile reddedildi. 2 modelde uyarısız görsel risk var. Tilki soluk, kehribarın içindeki sivrisinek zor seçiliyor. [Ek hata ve ad değiştirme deneyleri](../../output/models/results.json) bu sayıya dahil değil. |
 | Ajan ekranda ne olduğunu anlayabiliyor mu? | [AI02-B](../../output/diagnostics/index.html) yerel tanı oturumundaki sahne, nesne, kaynak, hata ve görüntüyü eşliyor. Çalışan editöre uzaktan sorgu AI03 kararı. |
-| Kaç özellik? | [58 başlık ve 432 iş](catalog.md) içinde **94 var, 70 kısmi, 258 eksik, 10 belirsiz**. Bir menü düğmesiyle bir dünya sistemi aynı emek değildir. Unreal’ın toplam iş sayısı bilinmiyor. Bir yüzde çıkarmak yanıltır. |
+| Kaç özellik? | [58 başlık ve 432 iş](catalog.md) içinde **95 var, 70 kısmi, 257 eksik, 10 belirsiz**. Bir menü düğmesiyle bir dünya sistemi aynı emek değildir. Unreal’ın toplam iş sayısı bilinmiyor. Bir yüzde çıkarmak yanıltır. |
 
 ## Hangi Unreal?
 
@@ -52,12 +52,14 @@ Bunlar belirli kayıtlardaki kusurlar ve tasarım ödünleri. Sürüm notunda d�
 - **Bağımsız oyun.** J05-B’de [Kehribar](../../games/amber/Cargo.toml) motoru bağımlılık olarak alıyor. Rust [Game ve Commands](../../src/play.rs) ile oyunun durumunu yönetiyor ve son tamamlanan kareyi okuyor. TS ve Rust ayrı girişlerden [ortak çiziciye](../../src/lib.rs) ulaşıyor. MOD03’te derleme bağımlılıkları ayrıldı. MOD01’de [iki yeni proje](../../output/projects/README.md) doğrulandı. COOK02’de [yan dosyalar](../../scripts/projects/resources.mjs) otomatik bulunuyor. Ana varlıklar elle seçiliyor. COOK09 için temiz Mac gerekiyor.
 - **Dış modeller.** [Kaynak kaydında](../../output/models/sources.md) Sketchfab kökenli modellerin Khronos kopyaları ile KayKit ve Poly Haven dosyaları ayrı gösteriliyor. IMPT02 için koltuk ve taburede ayrı tampon ve dokuların yüklenmesi, MAT03 için aynalı normal haritası deneyi iki hedefte doğrulandı. Hareketli dikişler ve Unreal ile eşlenmiş görüntü karşılaştırması açık.
 - **Örneğe bağlı kalanlar.** [TS sahne listesi](../../ts/entry.ts), [native sahne eşlemesi](../../src/main.rs), [TS paketi için varlık ağacı](../../scripts/package-macos.mjs), [bitki dosya adları](../../src/wind.rs) ve [vadi yolu](../../src/stream.rs) örneklere özgü. J01-B ilk üç yolu bağımsız oyunlarda kullanmıyor. Bitki ve vadi kısıtları sürüyor. [Eğrelti otu deneyinde](../../output/models/wind.md) yalnız dosya adı değişince rüzgâr kapandı ve dört ek ayrıntı düzeyi kayboldu. En uzak düzeyde üçgen sayısı 2.276’dan 3.200’e çıktı. [Göl ve nehir](../index.html#sample?q=WTR05) ayrı örneklerde çalışıyor.
-- **Oyun üretimi.** [TS dönüşümü](../../ts/engine.ts) dik eksen dönüşüyle sınırlı. Karakter tek, takip kamerası ona ait. Kalıcı üst-alt ilişkileri, yeniden eşlenebilir giriş, oyuncu arayüzü, kayıt, navigasyon, ağ ve özel davranışlar eksik veya sınırlı. [Native panel](../../output/editor.md) seçim ve ayar için başlangıç. Sahne yazma, proje açma ve geri alma açık.
+- **Oyun üretimi.** [TS dönüşümü](../../ts/engine.ts) dik eksen dönüşüyle sınırlı. Karakter tek, takip kamerası ona ait. Kalıcı üst-alt ilişkileri, yeniden eşlenebilir giriş, oyuncu arayüzü, kayıt, navigasyon, ağ ve özel davranışlar eksik veya sınırlı. [Native editör](../../output/workspace/README.md) seçim, ayarlar ve yerel içerik araması sunuyor. Sahne yazma, proje açma ve geri alma açık.
 - **Üretim derinliği.** [Malzeme, Niagara ve Sequencer](catalog.md#grafik-ve-film), [PCG, içerik tarayıcısı ve ekip düzenleme](catalog.md#dünya-ve-editör), [yetenekler, animasyon, fizik ve ses](catalog.md#oyun-ve-ses), [paketleme, profil, QA, yerelleştirme ve MCP](catalog.md#üretim-ve-araçlar) ayrı değerlendirildi. Örneğin bir turnada yumuşak geçiş, başka iskelete otomatik aktarımı doğrulamaz. Bir çalışan ses kaynağı da düğüm tabanlı ses üretimini sağlamaz.
 
 ## Öncelik önerisi
 
 20 Aralık güncellemesi · [H12-B](../../output/reflection-contribution/README.md) sonrasında [J05-B](../RUST-GAME.md) Rust oyun yolunu açtı. Blueprint benzeri bir görsel programlama aracı planlanmıyor. BP04 karşılaştırma amacıyla kalıyor. Bağımlılık ve kabul koşullarının tek kaydı [plan.mjs](../plan.mjs). Aşağıdaki sıra bir öneridir.
+
+[UI04](../../output/workspace/README.md) ile LIB01, LEDIT01, LEDIT04 ve LEDIT09 kanıtları yenilendi. TR/EN panel düzeni yüklenebiliyor. Ağaçtan seçilen nesnenin ayrıntıları görülebiliyor. 3B görünümle ortak seçim, nesne düzenleme ve kalıcı kayıt için [UI03 kararı](../UI.md#ui03--native-sahne-editörü) bekleniyor. Bu sonuçlar UE5 görsel eşleşmesini ölçmez.
 
 1. **[UI02-C](../UI.md#ui02--oyun-içi-menü-ve-göstergeler).** [Fener Rotası](../../output/ui/README.md) MENU01–04 için menüyü, göstergeleri, molayı, ölçeği ve odağı gösterir. Kumanda ipuçları, 3B paneller ve arayüz animasyonu açık. J01 için [temiz Mac deneyi](../../output/projects/README.md) geldiğinde kabulü yeniden değerlendir. [J06](../PROJECTS.md) ilerideki native yönetici seçeneği. M06 ve Q07 korunuyor.
 2. **Q06 ve doğruluk.** İlk görünür karede eksik nesneyi, eski yüzeyi ve gerçek örtülmeyi ayır. Yansıma kodu tekrar değiştiğinde Çam Geçidi ve otomobilde canlı süreleri güncelle. Yeni bir gölge veya GI yöntemi gerekirse ayrıca karar al.

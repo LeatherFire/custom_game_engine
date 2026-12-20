@@ -1,71 +1,76 @@
-use super::icons::{self, Icon};
+//! The host owns the simulation. The workspace only sends explicit commands.
+use super::{
+    content::{self, Content, SCENES},
+    dock::{Drag, Layout, STATUS, TOP, Tab},
+    icons::{self, Icon},
+    inspect::Inspector,
+    theme::*,
+};
 use egui::{
-    Align2, Color32 as Color, Context, FontFamily, FontId, Pos2, Rect, Response, Sense, Stroke,
-    StrokeKind, Ui, Vec2, pos2, vec2,
+    Align2, Color32 as Color, Context, FontId, Pos2, Rect, Response, Sense, Stroke, StrokeKind, Ui,
+    Vec2, pos2, vec2,
 };
 
-pub const WIDTH: f32 = 256.;
-const PAD: f32 = 17.;
-const BG: Color = Color::from_rgb(25, 27, 32);
-const LINE: Color = Color::from_rgb(52, 55, 64);
-const FIELD: Color = Color::from_rgb(39, 42, 50);
-const HOVER: Color = Color::from_rgb(49, 53, 64);
-const TEXT: Color = Color::from_rgb(239, 241, 247);
-const MUTED: Color = Color::from_rgb(166, 174, 191);
-const BLUE: Color = Color::from_rgb(131, 169, 255);
-const MINT: Color = Color::from_rgb(104, 215, 181);
-
-macro_rules! scenes {
-    ($(($name:literal, $key:literal, $file:literal)),* $(,)?) => {
-        pub const SCENES: [(&str,&str,&[u8]); crate::native::SCENES.len()+1] = [
-            $(($name, $key, include_bytes!(concat!("previews/", $file, ".jpg")))),*
-        ];
-    };
-}
-scenes![
-    ("Küp ve küre", "1", "metal"),
-    ("Otomobil", "2", "car"),
-    ("Avlu", "3", "architecture"),
-    ("Orman", "4", "nature"),
-    ("Işık odası · Kırmızı", "5", "studio"),
-    ("Işık odası · Mavi", "6", "studio-blue"),
-    ("Krom", "7", "chrome"),
-    ("Teras · Gündüz", "8", "sky"),
-    ("Teras · Gün batımı", "9", "sunset"),
-    ("Işık galerisi", "0", "hall"),
-    ("Cam atölyesi", "T", "atelier"),
-    ("Atölye · Yakın plan", "Y", "atelier-detail"),
-    ("Çam sırtı", "P", "ridge"),
-    ("Orman Gölü", "J", "lake"),
-    ("Orman Nehri", "N", "river"),
-    ("Ege Koyu", "D", "sea"),
-    ("Açık Okyanus", "A", "ocean"),
-    ("Dağ Vadisi", "Z", "valley"),
-    ("Fizik Atölyesi", "X", "physics"),
-    ("Turna Göleti", "E", "flight"),
-    ("Giriş Deneyi", "Q", "input"),
-    ("Çam Geçidi", "Boşluk", "walk"),
-    ("Fener", "M", "lantern"),
-];
-
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Action {
     Select(usize),
     Reset,
+    Toggle(OptionKey),
+    Hide,
+    Pause,
+    Restart,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum OptionKey {
     Wind,
     Fog,
     Clouds,
-    Hide,
+    Focus,
+    Transmission,
+    Reflections,
+    Gi,
+    Lod,
+    Occlusion,
+    Impostors,
 }
-
-#[derive(Clone, Copy, PartialEq)]
-pub struct State {
+impl OptionKey {
+    const ALL: [Self; 10] = [
+        Self::Wind,
+        Self::Fog,
+        Self::Clouds,
+        Self::Focus,
+        Self::Transmission,
+        Self::Reflections,
+        Self::Gi,
+        Self::Lod,
+        Self::Occlusion,
+        Self::Impostors,
+    ];
+    fn label(self, l: Lang) -> (&'static str, &'static str) {
+        use OptionKey::*;
+        match self {
+            Wind => (l.t("Rüzgâr", "Wind"), "W"),
+            Fog => (l.t("Hacimsel sis", "Volumetric fog"), "F"),
+            Clouds => (l.t("Dinamik gökyüzü", "Dynamic sky"), "C"),
+            Focus => (l.t("Alan derinliği", "Depth of field"), "B"),
+            Transmission => (l.t("Işık geçirgenliği", "Transmission"), "V"),
+            Reflections => (l.t("Yerel yansımalar", "Local reflections"), "R"),
+            Gi => (l.t("Dolaylı ışık · DDGI", "Indirect light · DDGI"), "G"),
+            Lod => (l.t("Ayrıntı seviyeleri", "Level of detail"), "L"),
+            Occlusion => (l.t("Örtülme elemesi", "Occlusion culling"), "O"),
+            Impostors => (l.t("Uzak ağaçlar", "Tree impostors"), "I"),
+        }
+    }
+}
+#[derive(Clone, Copy, PartialEq, Default)]
+pub(super) struct State {
     pub scene: usize,
     pub movement: bool,
-    pub wind: bool,
-    pub fog: bool,
-    pub clouds: bool,
+    pub paused: bool,
+    pub flags: [bool; 10],
     pub size: [u32; 2],
+    pub revision: (bool, u64, u32),
 }
 
 // Keep recent frame times even when the GPU reuses the previous draw list.
@@ -96,43 +101,6 @@ impl Rates {
     }
 }
 
-pub struct Panel {
-    pub gallery: bool,
-    previews: Vec<egui::TextureHandle>,
-    pub rates: Rates,
-}
-
-fn bold(size: f32) -> FontId {
-    FontId::new(size, FontFamily::Name("Semibold".into()))
-}
-
-fn setup(ctx: &Context) {
-    let mut fonts = egui::FontDefinitions::default();
-    // Use the local macOS faces if available. The app also runs with egui's bundled fonts.
-    let family = FontFamily::Proportional;
-    let strong = FontFamily::Name("Semibold".into());
-    fonts
-        .families
-        .insert(strong.clone(), fonts.families[&family].clone());
-    if let Ok(bytes) = std::fs::read("/System/Library/Fonts/HelveticaNeue.ttc") {
-        for (name, key, index) in [("Helvetica", family, 0), ("Helvetica Bold", strong, 1)] {
-            let mut font = egui::FontData::from_owned(bytes.clone());
-            font.index = index;
-            fonts.font_data.insert(name.into(), font.into());
-            fonts.families.get_mut(&key).unwrap().insert(0, name.into());
-        }
-    }
-    ctx.set_fonts(fonts);
-    ctx.options_mut(|o| o.zoom_with_keyboard = false);
-    ctx.set_visuals(egui::Visuals::dark());
-    ctx.style_mut(|style| {
-        style.animation_time = 0.11;
-        style.spacing.item_spacing = Vec2::ZERO;
-        style.spacing.scroll = egui::style::ScrollStyle::thin();
-        style.visuals.widgets.hovered.bg_stroke = Stroke::new(1., BLUE);
-    });
-}
-
 fn hit(ui: &mut Ui, rect: Rect, key: impl std::hash::Hash, label: &str) -> Response {
     let response = ui
         .interact(rect, ui.id().with(key), Sense::click())
@@ -152,396 +120,795 @@ fn hit(ui: &mut Ui, rect: Rect, key: impl std::hash::Hash, label: &str) -> Respo
     response
 }
 
-fn row(ui: &mut Ui, height: f32) -> Rect {
-    ui.allocate_exact_size(vec2(ui.available_width(), height), Sense::hover())
-        .0
+#[derive(Copy, Clone, PartialEq)]
+enum Menu {
+    Scene,
+    View,
+    Window,
+    Help,
+}
+#[derive(Clone)]
+enum Entry {
+    Scene(usize),
+    Change(Action),
+    Error(String),
+    Ready,
 }
 
-fn separator(ui: &mut Ui) {
-    let r = row(ui, 1.);
-    ui.painter().rect_filled(r, 0, LINE);
+pub(super) struct Panel {
+    pub layout: Layout,
+    pub rates: Rates,
+    pub inspector: Inspector,
+    pub drag: Drag,
+    content: Content,
+    menu: Option<(Menu, Pos2)>,
+    log: std::collections::VecDeque<(std::time::Duration, Entry)>,
+    start: std::time::Instant,
+    last: Option<State>,
+}
+impl Panel {
+    pub fn new(ctx: &Context) -> Result<Self, String> {
+        setup(ctx);
+        Ok(Self {
+            layout: Layout::default(),
+            rates: Rates::default(),
+            inspector: Inspector::default(),
+            content: Content::new(ctx)?,
+            drag: Drag::default(),
+            menu: None,
+            log: [(std::time::Duration::ZERO, Entry::Ready)].into(),
+            start: std::time::Instant::now(),
+            last: None,
+        })
+    }
+    pub fn modal(&self) -> bool {
+        self.menu.is_some()
+    }
+    pub fn dismiss(&mut self) {
+        self.menu = None;
+        self.drag.cancel();
+    }
+    pub fn error(&mut self, message: String) {
+        self.push(Entry::Error(message));
+        self.layout.open(Tab::Log);
+    }
+    fn push(&mut self, e: Entry) {
+        if self.log.len() >= 200 {
+            self.log.pop_front();
+        }
+        self.log.push_back((self.start.elapsed(), e))
+    }
+    pub fn record(&mut self, a: Action) {
+        self.push(Entry::Change(a))
+    }
+    fn notify(&mut self, s: State) {
+        if self
+            .last
+            .is_none_or(|p| p.scene != s.scene || p.revision.1 != s.revision.1)
+        {
+            self.push(Entry::Scene(s.scene));
+        }
+        if let Some(prev) = self.last {
+            for key in OptionKey::ALL {
+                if prev.flags[key as usize] != s.flags[key as usize] {
+                    self.record(Action::Toggle(key));
+                }
+            }
+        }
+        self.last = Some(s);
+    }
+    fn tab(&mut self, t: Tab) {
+        self.menu = None;
+        self.layout.open(t);
+    }
+    fn open_scenes(&mut self) {
+        self.tab(Tab::Content);
+        self.content.focus_scenes();
+    }
+    pub fn search(&mut self) {
+        self.tab(Tab::Content);
+        self.content.focus_search();
+    }
+    pub fn show(&mut self, ctx: &Context, s: State) -> Option<Action> {
+        self.notify(s);
+        let g = self.layout.geometry(ctx.screen_rect());
+        let mut action = None;
+        let lang = self.layout.lang;
+        let previous_menu = self.menu;
+        egui::CentralPanel::default()
+            .frame(egui::Frame::NONE)
+            .show(ctx, |ui| {
+                self.top(ui, s, &mut action);
+                self.status(ui, s);
+                let rates = &self.rates;
+                let log = &mut self.log;
+                let inspector = &mut self.inspector;
+                let content = &mut self.content;
+                self.layout
+                    .panels(ui, g, &mut self.drag, |tab, ui| match tab {
+                        Tab::Tree => inspector.tree(ui, lang),
+                        Tab::Details => inspector.details(ui, lang),
+                        Tab::World => world(ui, lang, s, &mut action),
+                        Tab::Content => {
+                            if let Some(slot) = content.show(ui, lang, s.scene, s.movement) {
+                                action = Some(Action::Select(slot))
+                            }
+                        }
+                        Tab::Log => journal(ui, lang, log),
+                        Tab::Stats => metrics(ui, lang, s, rates, inspector.count()),
+                    });
+            });
+        if let Some((menu, at)) = self.menu {
+            let already_open = self.menu == previous_menu;
+            let response = egui::Area::new(egui::Id::new("editor_menu"))
+                .order(egui::Order::Foreground)
+                .fixed_pos(at)
+                .show(ctx, |ui| {
+                    egui::Frame::popup(ui.style())
+                        .inner_margin(7)
+                        .show(ui, |ui| self.popup_items(ui, s, menu, &mut action))
+                        .inner
+                });
+            // The release which opened or switched a menu is outside the popup.
+            if response.inner
+                || (already_open && response.response.clicked_elsewhere())
+                || ctx.input(|i| i.key_pressed(egui::Key::Escape))
+            {
+                self.menu = None;
+            }
+        }
+        action
+    }
+    fn top(&mut self, ui: &mut Ui, s: State, out: &mut Option<Action>) {
+        let w = ui.max_rect().width();
+        let l = self.layout.lang;
+        let p = ui.painter().clone();
+        p.rect_filled(rect(0., 0., w, 34.), 0, BG);
+        p.rect_filled(rect(0., 34., w, TOP - 34.), 0, PANEL);
+        p.rect_filled(rect(0., TOP - 1., w, 1.), 0, LINE);
+        icons::logo(&p, pos2(23., 17.));
+        p.text(pos2(46., 17.), Align2::LEFT_CENTER, "Luma", bold(16.), TEXT);
+        let mut x = 108.;
+        for (menu, label) in [
+            (Menu::Scene, l.t("Sahne", "Scene")),
+            (Menu::View, l.t("Görünüm", "View")),
+            (Menu::Window, l.t("Pencere", "Window")),
+            (Menu::Help, l.t("Yardım", "Help")),
+        ] {
+            let width = p
+                .layout_no_wrap(label.into(), FontId::proportional(12.5), TEXT)
+                .size()
+                .x
+                + 22.;
+            let b = rect(x, 4., width, 26.);
+            let open = self.menu.is_some_and(|(m, _)| m == menu);
+            let r = hit(ui, b, ("menu", x as i32), label);
+            if open || r.hovered() {
+                p.rect_filled(b, 4, HOVER);
+            }
+            p.text(
+                b.center(),
+                Align2::CENTER_CENTER,
+                label,
+                FontId::proportional(12.5),
+                TEXT,
+            );
+            if r.clicked() {
+                self.menu = (!open).then_some((menu, b.left_bottom()));
+            }
+            x += width;
+        }
+        if w > 830. {
+            p.text(
+                pos2(w - 119., 17.),
+                Align2::RIGHT_CENTER,
+                l.t(
+                    "Luma Editor    /    Örnekler",
+                    "Luma Editor    /    Samples",
+                ),
+                FontId::proportional(12.),
+                MUTED,
+            );
+        }
+        for (i, lang) in [Lang::Tr, Lang::En].into_iter().enumerate() {
+            let b = rect(w - 89. + i as f32 * 38., 6., 38., 22.);
+            let label = lang.t("TR", "EN");
+            let r = hit(ui, b, label, label);
+            p.rect_filled(
+                b,
+                4,
+                if l == lang {
+                    Color::from_rgb(42, 72, 106)
+                } else if r.hovered() {
+                    HOVER
+                } else {
+                    FIELD
+                },
+            );
+            p.text(
+                b.center(),
+                Align2::CENTER_CENTER,
+                label,
+                bold(11.),
+                if l == lang { BLUE } else { MUTED },
+            );
+            if r.clicked() {
+                self.layout.lang = lang;
+                self.menu = None;
+            }
+        }
+
+        let y = 56.;
+        let count = SCENES.len();
+        let name = content::name(s.scene, l);
+        let width = if w > 880. { 194. } else { 156. };
+        let b = rect(12., 41., width, 30.);
+        let r = hit(ui, b, "scene-list", name);
+        p.rect_filled(b, 5, if r.hovered() { HOVER } else { FIELD });
+        icons::tab(&p, b.left_center() + vec2(16., 0.), Tab::Content, BLUE);
+        p.with_clip_rect(b.shrink2(vec2(28., 0.))).text(
+            b.left_center() + vec2(30., 0.),
+            Align2::LEFT_CENTER,
+            name,
+            bold(12.5),
+            TEXT,
+        );
+        icons::draw(&p, b.right_center() - vec2(14., 0.), Icon::Down, MUTED);
+        if r.on_hover_text(l.t("Sahnelerde ara", "Search scenes"))
+            .clicked()
+        {
+            self.open_scenes();
+        }
+        for (index, icon, tip, slot) in [
+            (
+                0,
+                Icon::Back,
+                l.t("Önceki sahne", "Previous scene"),
+                (s.scene + count - 1) % count,
+            ),
+            (
+                1,
+                Icon::Next,
+                l.t("Sonraki sahne", "Next scene"),
+                (s.scene + 1) % count,
+            ),
+        ] {
+            if icon_button(
+                ui,
+                pos2(width + 30. + 28. * index as f32, y),
+                icon,
+                tip,
+                false,
+            ) {
+                *out = Some(Action::Select(slot));
+            }
+        }
+        if w > 820. {
+            let x = width + 101.;
+            p.line_segment(
+                [pos2(x - 22., 46.), pos2(x - 22., 66.)],
+                Stroke::new(1., LINE),
+            );
+            if icon_button(
+                ui,
+                pos2(x, y),
+                Icon::Camera,
+                l.t("Kamerayı sıfırla · K", "Reset camera · K"),
+                false,
+            ) {
+                *out = Some(Action::Reset);
+            }
+            if w > 1020. {
+                for (i, (icon, key)) in [
+                    (Icon::Wind, OptionKey::Wind),
+                    (Icon::Fog, OptionKey::Fog),
+                    (Icon::Cloud, OptionKey::Clouds),
+                ]
+                .into_iter()
+                .enumerate()
+                {
+                    if icon_button(
+                        ui,
+                        pos2(x + 32. + 31. * i as f32, y),
+                        icon,
+                        key.label(l).0,
+                        s.flags[key as usize],
+                    ) {
+                        *out = Some(Action::Toggle(key));
+                    }
+                }
+            }
+        }
+        let center = w / 2.;
+        let pause = rect(center - 69., 41., 101., 30.);
+        let label = if s.paused {
+            l.t("Devam et", "Resume")
+        } else {
+            l.t("Duraklat", "Pause")
+        };
+        let r = hit(ui, pause, "pause", label);
+        p.rect_filled(
+            pause,
+            5,
+            if r.hovered() {
+                Color::from_rgb(42, 90, 68)
+            } else {
+                Color::from_rgb(31, 67, 55)
+            },
+        );
+        let c = pause.left_center() + vec2(16., 0.);
+        if s.paused {
+            p.add(egui::Shape::convex_polygon(
+                vec![c + vec2(-4., -6.), c + vec2(6., 0.), c + vec2(-4., 6.)],
+                GREEN,
+                Stroke::NONE,
+            ));
+        } else {
+            for dx in [-3., 3.] {
+                p.rect_filled(
+                    Rect::from_center_size(c + vec2(dx, 0.), vec2(3., 12.)),
+                    1,
+                    GREEN,
+                );
+            }
+        }
+        p.text(
+            pause.center() + vec2(9., 0.),
+            Align2::CENTER_CENTER,
+            label,
+            bold(12.5),
+            GREEN,
+        );
+        if r.clicked() {
+            *out = Some(Action::Pause);
+        }
+        let b = rect(center + 36., 41., 32., 30.);
+        let r = hit(ui, b, "restart", l.t("Yeniden başlat", "Restart"));
+        p.rect_filled(b, 5, if r.hovered() { HOVER } else { FIELD });
+        let c = b.center();
+        p.add(egui::Shape::line(
+            (0..23)
+                .map(|i| c + Vec2::angled(-2.34 + i as f32 * 0.246) * 6.5)
+                .collect(),
+            Stroke::new(1.6, TEXT),
+        ));
+        p.add(egui::Shape::line(
+            vec![c + vec2(-6., -9.), c + vec2(-6., -3.), c + vec2(0., -3.)],
+            Stroke::new(1.4, TEXT),
+        ));
+        if r.on_hover_text(l.t("Sahneyi yeniden başlat", "Restart scene"))
+            .clicked()
+        {
+            *out = Some(Action::Restart);
+        }
+        if w > 760. {
+            let b = rect(w - 238., 42., 111., 28.);
+            let tip = l.t("Dünya ayarları", "World settings");
+            let r = hit(ui, b, "world", tip);
+            if r.hovered() {
+                p.rect_filled(b, 4, HOVER);
+            }
+            icons::tab(&p, b.left_center() + vec2(14., 0.), Tab::World, BLUE);
+            p.text(
+                b.left_center() + vec2(29., 0.),
+                Align2::LEFT_CENTER,
+                l.t("Dünya", "World"),
+                bold(12.),
+                TEXT,
+            );
+            if r.on_hover_text(tip).clicked() {
+                self.tab(Tab::World);
+            }
+        }
+        let b = rect(w - 134., 42., 83., 28.);
+        let label = l.t("Paneller", "Panels");
+        let r = hit(ui, b, "panels", label);
+        p.rect_filled(b, 4, if r.hovered() { HOVER } else { FIELD });
+        p.text(
+            b.left_center() + vec2(10., 0.),
+            Align2::LEFT_CENTER,
+            label,
+            bold(12.),
+            TEXT,
+        );
+        icons::draw(&p, b.right_center() - vec2(13., 0.), Icon::Down, MUTED);
+        if r.clicked() {
+            self.menu = Some((Menu::Window, pos2(w - 255., 72.)));
+        }
+        if icon_button(
+            ui,
+            pos2(w - 25., y),
+            Icon::Hide,
+            l.t("Odak görünümü · U", "Focus view · U"),
+            false,
+        ) {
+            *out = Some(Action::Hide);
+        }
+    }
+
+    fn status(&mut self, ui: &mut Ui, s: State) {
+        let w = ui.max_rect().width();
+        let y = ui.max_rect().bottom() - STATUS * 0.5;
+        let l = self.layout.lang;
+        let p = ui.painter().clone();
+        p.rect_filled(rect(0., y - STATUS / 2., w, STATUS), 0, BG);
+        let mut x = 10.;
+        for (t, width) in [(Tab::Content, 94.), (Tab::Log, 130.)] {
+            let b = rect(x, y - 10., width, 20.);
+            let label = t.name(l);
+            let r = hit(ui, b, ("foot", t), label);
+            let c = if r.hovered() || self.layout.current(t) {
+                BLUE
+            } else {
+                MUTED
+            };
+            icons::tab(&p, pos2(x + 12., y), t, c);
+            p.text(pos2(x + 26., y), Align2::LEFT_CENTER, label, bold(11.5), c);
+            if r.clicked() {
+                self.tab(t);
+            }
+            x += width;
+        }
+        if w > 850. {
+            p.circle_filled(pos2(x + 12., y), 3., if s.paused { WARM } else { GREEN });
+            p.text(
+                pos2(x + 23., y),
+                Align2::LEFT_CENTER,
+                if s.paused {
+                    l.t("Duraklatıldı", "Paused")
+                } else {
+                    l.t("Canlı önizleme", "Live preview")
+                },
+                FontId::proportional(11.5),
+                MUTED,
+            );
+        }
+        let rate = self
+            .rates
+            .average()
+            .map_or_else(|| "— FPS".into(), |fps| format!("{fps:.1} FPS"));
+        let status = format!(
+            "Metal    /    Quality      ·      {} × {}     ",
+            s.size[0], s.size[1]
+        );
+        p.text(
+            pos2(w - 110., y),
+            Align2::RIGHT_CENTER,
+            status,
+            FontId::proportional(11.5),
+            MUTED,
+        );
+        let r = hit(ui, rect(w - 110., y - 11., 102., 22.), "stats", "FPS");
+        icons::tab(&p, pos2(w - 98., y), Tab::Stats, GREEN);
+        p.text(
+            pos2(w - 14., y),
+            Align2::RIGHT_CENTER,
+            rate,
+            FontId::monospace(11.5),
+            GREEN,
+        );
+        if r.on_hover_text(Tab::Stats.name(l)).clicked() {
+            self.tab(Tab::Stats);
+        }
+    }
+    fn popup_items(&mut self, ui: &mut Ui, s: State, kind: Menu, out: &mut Option<Action>) -> bool {
+        let l = self.layout.lang;
+        let mut close = false;
+        ui.set_width(226.);
+        let mut item = |text: &str, shortcut: &str, enabled: bool| {
+            let r = ui.add_enabled(
+                enabled,
+                egui::Button::new(text)
+                    .min_size(vec2(226., 24.))
+                    .frame(false),
+            );
+            if !shortcut.is_empty() {
+                ui.painter().text(
+                    r.rect.right_center() - vec2(9., 0.),
+                    Align2::RIGHT_CENTER,
+                    shortcut,
+                    FontId::monospace(11.),
+                    MUTED,
+                );
+            }
+            close |= r.clicked();
+            r.clicked()
+        };
+        match kind {
+            Menu::Scene => {
+                if item(l.t("Sahne aç", "Open scene"), "", true) {
+                    self.open_scenes()
+                }
+                if item(l.t("Yeniden başlat", "Restart"), "", true) {
+                    *out = Some(Action::Restart)
+                }
+                if item(l.t("Kamerayı sıfırla", "Reset camera"), "K", true) {
+                    *out = Some(Action::Reset)
+                }
+                item(l.t("Sahneyi kaydet", "Save scene"), "UI03", false);
+                item(l.t("Proje yöneticisi", "Project manager"), "J06", false);
+                ui.separator();
+                ui.label(
+                    egui::RichText::new(l.t(
+                        "Gri araçlar henüz hazır değil.",
+                        "Dimmed tools are still in development.",
+                    ))
+                    .size(11.)
+                    .color(MUTED),
+                );
+            }
+            Menu::View => {
+                if item(l.t("Odak görünümü", "Focus view"), "U", true) {
+                    *out = Some(Action::Hide)
+                }
+                if item(l.t("Kamerayı sıfırla", "Reset camera"), "K", true) {
+                    *out = Some(Action::Reset)
+                }
+                for key in OptionKey::ALL {
+                    let (name, k) = key.label(l);
+                    if item(
+                        &format!("{}  {name}", if s.flags[key as usize] { "✓" } else { "  " }),
+                        if key == OptionKey::Wind && s.movement {
+                            "⇧W"
+                        } else {
+                            k
+                        },
+                        true,
+                    ) {
+                        *out = Some(Action::Toggle(key))
+                    }
+                }
+            }
+            Menu::Window => {
+                for t in Tab::ALL {
+                    if item(
+                        t.name(l),
+                        if self.layout.current(t) { "✓" } else { "" },
+                        true,
+                    ) {
+                        self.tab(t);
+                    }
+                }
+                if item(l.t("Düzeni sıfırla", "Reset layout"), "", true) {
+                    self.layout.reset();
+                }
+            }
+            Menu::Help => {
+                ui.label(egui::RichText::new("Luma Editor").strong().color(BLUE));
+                ui.label(format!("{}    ·    Metal", env!("CARGO_PKG_VERSION")));
+                ui.separator();
+                for (tr, en) in [
+                    (
+                        "Sekmeyi başka bir panelin veya görünümün kenarına bırak. Sınırdan boyutlandır.",
+                        "Drag tabs onto another panel or viewport edge. Drag dividers to resize.",
+                    ),
+                    (
+                        "Kamera için sürükle ve tekerlekle yaklaş. K ile sıfırla. U ile panelleri gizle veya geri getir.",
+                        "Drag to orbit and scroll to zoom. K resets the camera. U hides or restores panels.",
+                    ),
+                    (
+                        "İçerikte aramak için ⌘F. Dili TR veya EN ile değiştir. Pencere menüsünden düzeni sıfırla.",
+                        "Use ⌘F to search content. TR and EN switch languages. Reset the layout under Window.",
+                    ),
+                ] {
+                    ui.add_space(5.);
+                    ui.label(l.t(tr, en));
+                }
+            }
+        }
+        close
+    }
 }
 
-fn label(ui: &Ui, at: Pos2, title: &str) {
-    ui.painter()
-        .text(at, Align2::LEFT_CENTER, title, bold(11.5), MUTED);
+fn rect(x: f32, y: f32, w: f32, h: f32) -> Rect {
+    Rect::from_min_size(pos2(x, y), vec2(w, h))
 }
 
-fn keycap(ui: &Ui, at: Pos2, text: &str) {
-    let p = ui.painter();
-    let width = if text.starts_with('⇧') { 26. } else { 19. };
-    let rect = Rect::from_center_size(at, vec2(width, 17.));
-    p.rect_stroke(
-        rect,
-        4,
-        Stroke::new(1., Color::from_rgb(73, 77, 90)),
-        StrokeKind::Inside,
-    );
-    p.text(
-        at,
-        Align2::CENTER_CENTER,
-        text,
-        FontId::monospace(10.5),
-        MUTED,
-    );
-}
-
-fn icon_button(ui: &mut Ui, at: Pos2, icon: Icon, tip: &str) -> bool {
-    let rect = Rect::from_center_size(at, vec2(26., 26.));
-    let r = hit(ui, rect, tip, tip);
-    if r.hovered() {
-        ui.painter().rect_filled(rect, 5, HOVER);
+fn icon_button(ui: &mut Ui, at: Pos2, icon: Icon, tip: &str, active: bool) -> bool {
+    let r = hit(ui, Rect::from_center_size(at, vec2(27., 28.)), tip, tip);
+    if r.hovered() || active {
+        ui.painter().rect_filled(
+            r.rect,
+            4,
+            if r.hovered() {
+                HOVER
+            } else {
+                Color::from_rgb(38, 52, 70)
+            },
+        );
     }
     icons::draw(
         ui.painter(),
         at,
         icon,
-        if r.hovered() { TEXT } else { MUTED },
+        if active {
+            BLUE
+        } else if r.hovered() {
+            TEXT
+        } else {
+            MUTED
+        },
     );
     r.on_hover_text(tip).clicked()
 }
 
-fn toggle(ui: &mut Ui, icon: Icon, title: &str, key: &str, on: bool) -> bool {
-    let r = row(ui, 36.);
-    let res = hit(ui, r.shrink2(vec2(7., 2.)), key, title);
-    let p = ui.painter();
-    if res.hovered() {
-        p.rect_filled(res.rect, 6, FIELD);
-    }
-    let y = r.center().y;
-    icons::draw(
-        p,
-        pos2(r.left() + PAD + 9., y),
-        icon,
-        if on { BLUE } else { MUTED },
-    );
-    p.text(
-        pos2(r.left() + PAD + 29., y),
-        Align2::LEFT_CENTER,
-        title,
-        FontId::proportional(14.5),
-        TEXT,
-    );
-    let x = r.right() - PAD - 15.;
-    keycap(ui, pos2(x - 37., y), key);
-    let t = ui.ctx().animate_bool(res.id.with("on"), on);
-    let track = Color::from_rgb(68, 73, 84).lerp_to_gamma(Color::from_rgb(90, 135, 250), t);
-    p.rect_filled(Rect::from_center_size(pos2(x, y), vec2(30., 18.)), 9, track);
-    p.circle_filled(pos2(x - 6. + t * 12., y), 6.5, Color::WHITE);
-    res.clicked()
-}
-
-impl Panel {
-    pub fn new(ctx: &Context) -> Result<Self, String> {
-        setup(ctx);
-        let mut previews = Vec::with_capacity(SCENES.len());
-        for (name, _, bytes) in SCENES {
-            let image = image::load_from_memory(bytes)
-                .map_err(|e| e.to_string())?
-                .into_rgb8();
-            let pixels = egui::ColorImage::from_rgb(
-                [image.width() as usize, image.height() as usize],
-                &image,
-            );
-            previews.push(ctx.load_texture(name, pixels, egui::TextureOptions::LINEAR));
-        }
-        Ok(Self {
-            gallery: false,
-            previews,
-            rates: Rates::default(),
-        })
-    }
-
-    fn preview(&self, ui: &Ui, rect: Rect, index: usize, corner: egui::CornerRadius) {
-        let image = &self.previews[index];
-        let ratio = (rect.height() / rect.width()) * (image.size_vec2().x / image.size_vec2().y);
-        let uv = Rect::from_center_size(pos2(0.5, 0.5), vec2((1. / ratio).min(1.), ratio.min(1.)));
-        egui::Image::new(image)
-            .uv(uv)
-            .corner_radius(corner)
-            .paint_at(ui, rect);
-    }
-
-    pub fn show(&mut self, ctx: &Context, state: State) -> Option<Action> {
-        let mut action = None;
-        egui::SidePanel::right("Luma inspector")
-            .exact_width(WIDTH)
-            .resizable(false)
-            .frame(egui::Frame::NONE.fill(BG))
-            .show_separator_line(false)
-            .show(ctx, |ui| {
-                let header = row(ui, 56.);
+fn world(ui: &mut Ui, l: Lang, s: State, action: &mut Option<Action>) {
+    egui::ScrollArea::vertical()
+        .auto_shrink([false, false])
+        .show(ui, |ui| {
+            for key in OptionKey::ALL {
+                if let Some(title) = match key {
+                    OptionKey::Wind => Some(l.t("ATMOSFER", "ATMOSPHERE")),
+                    OptionKey::Focus => Some(l.t("GÖRÜNTÜ", "RENDERING")),
+                    OptionKey::Lod => Some(l.t("GEOMETRİ", "GEOMETRY")),
+                    _ => None,
+                } {
+                    let (r, _) =
+                        ui.allocate_exact_size(vec2(ui.available_width(), 26.), Sense::hover());
+                    ui.painter().rect_filled(r, 2, FIELD);
+                    ui.painter().text(
+                        r.left_center() + vec2(10., 0.),
+                        Align2::LEFT_CENTER,
+                        title,
+                        bold(10.5),
+                        MUTED,
+                    );
+                }
+                let (title, keycap) = key.label(l);
+                let (r, res) =
+                    ui.allocate_exact_size(vec2(ui.available_width(), 27.), Sense::click());
                 let p = ui.painter();
-                let origin = header.left_center();
-                icons::logo(p, origin + vec2(PAD + 12., 0.));
-                let title = p.text(
-                    origin + vec2(51., 0.),
+                if res.hovered() {
+                    p.rect_filled(r, 3, HOVER);
+                }
+                let mut label = r.shrink2(vec2(8., 0.));
+                label.max.x -= 65.;
+                p.with_clip_rect(label).text(
+                    label.left_center(),
                     Align2::LEFT_CENTER,
-                    "Luma",
-                    bold(20.),
+                    title,
+                    FontId::proportional(12.5),
                     TEXT,
                 );
+                let cap = if key == OptionKey::Wind && s.movement {
+                    "⇧W"
+                } else {
+                    keycap
+                };
                 p.text(
-                    title.right_center() + vec2(6., 0.),
-                    Align2::LEFT_CENTER,
-                    "Editor",
-                    FontId::proportional(16.),
+                    r.right_center() - vec2(48., 0.),
+                    Align2::RIGHT_CENTER,
+                    cap,
+                    FontId::monospace(11.),
                     MUTED,
                 );
-                if icon_button(
-                    ui,
-                    header.right_center() - vec2(PAD + 8., 0.),
-                    Icon::Hide,
-                    "Paneli gizle  ·  U",
-                ) {
-                    action = Some(Action::Hide);
-                }
-                separator(ui);
-                if self.gallery {
-                    self.scene_list(ui, state, &mut action);
-                } else {
-                    self.controls(ui, state, &mut action);
-                }
-            });
-        action
-    }
-
-    fn scene_list(&mut self, ui: &mut Ui, state: State, action: &mut Option<Action>) {
-        let back = row(ui, 44.).shrink2(vec2(8., 4.));
-        let resp = hit(ui, back, "back", "Sahneye dön");
-        if resp.hovered() {
-            ui.painter().rect_filled(back, 6, FIELD);
-        }
-        icons::draw(
-            ui.painter(),
-            back.left_center() + vec2(15., 0.),
-            Icon::Back,
-            BLUE,
-        );
-        ui.painter().text(
-            back.left_center() + vec2(32., 0.),
-            Align2::LEFT_CENTER,
-            "Sahneler",
-            bold(15.),
-            TEXT,
-        );
-        if resp.clicked() {
-            self.gallery = false;
-        }
-        egui::ScrollArea::vertical()
-            .id_salt("gallery")
-            .show(ui, |ui| {
-                for (idx, (name, key, _)) in SCENES.iter().enumerate() {
-                    let rect = row(ui, 43.).shrink2(vec2(9., 1.));
-                    let response = hit(ui, rect, idx, name);
-                    let active = state.scene == idx;
-                    if active || response.hovered() {
-                        ui.painter().rect_filled(
-                            rect,
-                            6,
-                            if active {
-                                Color::from_rgb(42, 57, 84)
-                            } else {
-                                HOVER
-                            },
-                        );
-                    }
-                    self.preview(
-                        ui,
-                        Rect::from_center_size(rect.left_center() + vec2(30., 0.), vec2(46., 28.)),
-                        idx,
-                        4.into(),
-                    );
-                    ui.painter().text(
-                        rect.left_center() + vec2(63., 0.),
-                        Align2::LEFT_CENTER,
-                        *name,
-                        FontId::proportional(13.5),
-                        if active { BLUE } else { TEXT },
-                    );
-                    let hint = match (state.movement, *key) {
-                        (true, "D") => "⇧D",
-                        (true, "A") => "⇧A",
-                        _ => *key,
-                    };
-                    keycap(ui, rect.right_center() - vec2(19., 0.), hint);
-                    if response.clicked() {
-                        self.gallery = false;
-                        *action = Some(Action::Select(idx));
-                    }
-                }
-            });
-    }
-
-    fn controls(&mut self, ui: &mut Ui, state: State, action: &mut Option<Action>) {
-        // Keep the meter visible while the controls scroll in short windows.
-        let height = (ui.available_height() - 89.).max(1.);
-        egui::ScrollArea::vertical()
-            .max_height(height)
-            .auto_shrink([false, false])
-            .id_salt("controls")
-            .show(ui, |ui| {
-                let heading = row(ui, 44.);
-                label(ui, heading.left_center() + vec2(PAD, 0.), "SAHNE");
-                let next = heading.right_center() - vec2(PAD + 7., 0.);
-                if icon_button(ui, next - vec2(31., 0.), Icon::Back, "Önceki sahne") {
-                    *action = Some(Action::Select(
-                        (state.scene + SCENES.len() - 1) % SCENES.len(),
-                    ));
-                }
-                if icon_button(ui, next, Icon::Next, "Sonraki sahne") {
-                    *action = Some(Action::Select((state.scene + 1) % SCENES.len()));
-                }
-                let bounds = row(ui, (height - 268.).clamp(78., 148.)).shrink2(vec2(PAD, 0.));
-                let select = hit(ui, bounds, "scene", "Sahne seç");
-                let p = ui.painter();
-                p.rect_filled(bounds, 8, if select.hovered() { HOVER } else { FIELD });
-                let mut picture = bounds;
-                picture.max.y -= 36.;
-                self.preview(
-                    ui,
-                    picture,
-                    state.scene,
-                    egui::CornerRadius {
-                        nw: 8,
-                        ne: 8,
-                        sw: 0,
-                        se: 0,
+                let on = s.flags[key as usize];
+                let c = r.right_center() - vec2(23., 0.);
+                p.rect_filled(
+                    Rect::from_center_size(c, vec2(27., 15.)),
+                    8,
+                    if on {
+                        Color::from_rgb(48, 126, 214)
+                    } else {
+                        LINE
                     },
                 );
-                let center = picture.left_bottom() + vec2(12., 18.);
-                p.text(
-                    center,
-                    Align2::LEFT_CENTER,
-                    SCENES[state.scene].0,
-                    bold(14.),
-                    TEXT,
+                p.circle_filled(c + vec2(if on { 6. } else { -6. }, 0.), 5.5, Color::WHITE);
+                if res
+                    .on_hover_cursor(egui::CursorIcon::PointingHand)
+                    .on_hover_text(title)
+                    .clicked()
+                {
+                    *action = Some(Action::Toggle(key));
+                }
+            }
+        });
+}
+fn journal(
+    ui: &mut Ui,
+    l: Lang,
+    log: &mut std::collections::VecDeque<(std::time::Duration, Entry)>,
+) {
+    ui.horizontal(|ui| {
+        ui.label(egui::RichText::new(l.t("Editör olayları", "Editor events")).color(MUTED));
+        if ui.button(l.t("Temizle", "Clear")).clicked() {
+            log.clear();
+        }
+    });
+    ui.separator();
+    egui::ScrollArea::vertical()
+        .stick_to_bottom(true)
+        .show(ui, |ui| {
+            for (time, e) in log.iter() {
+                let label = match e {
+                    Entry::Ready => l
+                        .t("Metal görünümü hazır", "Metal viewport ready")
+                        .to_owned(),
+                    Entry::Error(s) => s.to_owned(),
+                    Entry::Scene(i) => format!(
+                        "{} · {}",
+                        l.t("Sahne açıldı", "Opened scene"),
+                        content::name(*i, l)
+                    ),
+                    Entry::Change(a) => match a {
+                        Action::Reset => l.t("Kamera sıfırlandı", "Camera reset"),
+                        Action::Pause => l.t("Oynatma durumu değişti", "Playback changed"),
+                        Action::Toggle(k) => k.label(l).0,
+                        Action::Restart => l.t("Sahne yeniden başlatıldı", "Scene restarted"),
+                        _ => continue,
+                    }
+                    .to_owned(),
+                };
+                ui.horizontal_top(|ui| {
+                    ui.label(
+                        egui::RichText::new(format!(
+                            "{:02}:{:02}",
+                            time.as_secs() / 60,
+                            time.as_secs() % 60
+                        ))
+                        .monospace()
+                        .color(MUTED),
+                    );
+                    let c = if matches!(e, Entry::Error(_)) {
+                        WARM
+                    } else {
+                        TEXT
+                    };
+                    ui.add(egui::Label::new(egui::RichText::new(label).color(c)).wrap());
+                });
+            }
+        });
+}
+fn metrics(ui: &mut Ui, l: Lang, s: State, rates: &Rates, count: usize) {
+    egui::ScrollArea::vertical().show(ui, |ui| {
+        ui.horizontal_wrapped(|ui| {
+            ui.label(
+                egui::RichText::new(format!(
+                    "Metal     {} × {}     ·     {count} {}",
+                    s.size[0],
+                    s.size[1],
+                    l.t("nesne", "objects")
+                ))
+                .strong(),
+            );
+            if let Some(f) = rates.average() {
+                ui.label(
+                    egui::RichText::new(format!("     {f:.1} FPS    {:.2} ms", 1000. / f))
+                        .color(GREEN),
                 );
-                icons::draw(
-                    p,
-                    picture.right_bottom() + vec2(-17., 18.),
-                    Icon::Down,
-                    MUTED,
-                );
-                p.rect_stroke(
-                    bounds,
-                    8,
-                    Stroke::new(1., if select.hovered() { BLUE } else { LINE }),
-                    StrokeKind::Inside,
-                );
-                if select.clicked() {
-                    self.gallery = true;
-                }
-                ui.add_space(10.);
-                let reset = row(ui, 34.).shrink2(vec2(PAD, 0.));
-                let resp = hit(ui, reset, "reset", "Kamerayı sıfırla");
-                let p = ui.painter();
-                p.rect_filled(reset, 6, if resp.hovered() { HOVER } else { FIELD });
-                icons::draw(p, reset.left_center() + vec2(18., 0.), Icon::Camera, MUTED);
-                p.text(
-                    reset.left_center() + vec2(36., 0.),
-                    Align2::LEFT_CENTER,
-                    "Kamerayı sıfırla",
-                    FontId::proportional(14.),
-                    TEXT,
-                );
-                keycap(ui, reset.right_center() - vec2(18., 0.), "K");
-                if resp.clicked() {
-                    *action = Some(Action::Reset);
-                }
-                ui.add_space(18.);
-                separator(ui);
-                ui.add_space(18.);
-                let heading = row(ui, 14.);
-                label(ui, heading.left_center() + vec2(PAD, 0.), "ATMOSFER");
-                ui.add_space(7.);
-                let wind_key = if state.movement { "⇧W" } else { "W" };
-                if toggle(ui, Icon::Wind, "Rüzgâr", wind_key, state.wind) {
-                    *action = Some(Action::Wind);
-                }
-                if toggle(ui, Icon::Fog, "Hacimsel sis", "F", state.fog) {
-                    *action = Some(Action::Fog);
-                }
-                if toggle(ui, Icon::Cloud, "Bulutlar", "C", state.clouds) {
-                    *action = Some(Action::Clouds);
-                }
-                ui.add_space(12.);
-            });
-        self.footer(ui, state);
-    }
-
-    fn footer(&self, ui: &mut Ui, state: State) {
-        separator(ui);
-        let r = row(ui, 54.).shrink2(vec2(PAD, 0.));
+            }
+        });
+        let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), 78.), Sense::hover());
         let p = ui.painter();
-        let fps = self.rates.average();
-        let text = fps.map_or_else(|| "–".into(), |f| format!("{f:.0}"));
-        let value = p.text(
-            r.left_center() + vec2(0., -3.),
-            Align2::LEFT_CENTER,
-            text,
-            bold(24.),
-            TEXT,
-        );
-        p.text(
-            value.right_center() + vec2(5., 3.),
-            Align2::LEFT_CENTER,
-            "FPS",
-            bold(11.),
-            MUTED,
-        );
-        let right = r.right() - 2.;
-        let y = r.center().y - 1.;
-        for dy in [-12., 0., 12.] {
-            p.line_segment(
-                [pos2(right - 125., y + dy), pos2(right, y + dy)],
-                Stroke::new(0.75, LINE),
+        p.rect_filled(r, 3, FIELD);
+        for i in 1..4 {
+            p.hline(
+                r.x_range(),
+                r.top() + r.height() * i as f32 / 4.,
+                Stroke::new(0.5, LINE),
             );
         }
-        let rates: Vec<_> = self.rates.frames.iter().map(|s| s.recip()).collect();
-        let max = rates.iter().copied().fold(30.0, f32::max);
-        let min = rates.iter().copied().fold(max, f32::min).min(max * 0.80);
-        let points: Vec<_> = rates
+        let max = rates.frames.iter().copied().fold(0.0333, f32::max);
+        let values = rates
+            .frames
             .iter()
-            .rev()
             .enumerate()
-            .map(|(i, f)| {
+            .map(|(i, t)| {
                 pos2(
-                    right - i as f32 * 4.,
-                    y + 9. - 18. * (f - min) / (max - min),
+                    r.left() + r.width() * i as f32 / 31.,
+                    r.bottom() - r.height() * t / max,
                 )
             })
-            .collect();
-        if let Some(&at) = points.first() {
-            p.circle_filled(at, 2.4, MINT);
-            p.add(egui::Shape::line(points, Stroke::new(1.4, MINT)));
+            .collect::<Vec<_>>();
+        if values.len() > 1 {
+            p.add(egui::Shape::line(values, Stroke::new(1.6, BLUE)));
         }
-        let row = row(ui, 34.).shrink2(vec2(PAD, 0.));
-        let p = ui.painter();
-        let [w, h] = state.size;
-        p.circle_filled(row.left_center() + vec2(3., 0.), 3., MINT);
-        p.text(
-            row.left_center() + vec2(13., 0.),
-            Align2::LEFT_CENTER,
-            "Metal",
-            FontId::proportional(13.),
-            MUTED,
+        ui.label(
+            egui::RichText::new(l.t(
+                "Son 32 kare · Pencere sunumu ve editör dahil",
+                "Last 32 frames · Includes presentation and editor",
+            ))
+            .color(MUTED),
         );
-        if let Some(rate) = fps {
-            p.text(
-                row.left_center() + vec2(57., 0.),
-                Align2::LEFT_CENTER,
-                format!("{:.1} ms", 1000. / rate),
-                FontId::monospace(11.5),
-                MUTED,
-            );
-        }
-        p.text(
-            row.right_center(),
-            Align2::RIGHT_CENTER,
-            format!("{w} × {h}"),
-            FontId::monospace(12.),
-            MUTED,
-        );
-    }
+    });
 }

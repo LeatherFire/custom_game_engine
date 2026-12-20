@@ -2,15 +2,15 @@
 
 [Kısa değerlendirme ve öncelikler](README.md) · [Arama ve filtreler](../index.html#sample) · [Yol haritası](../../ROADMAP.md)
 
-58 başlık · 432 iş · 188 Epic kaynağı · 1998 dizin adresi · Luma fc68b3a + UI02-C
+58 başlık · 432 iş · 188 Epic kaynağı · 1998 dizin adresi · Luma 6175ebd + UI04
 
 | Alan | Başlık | Var | Kısmi | Eksik | Belirsiz | Toplam |
 |---|---:|---:|---:|---:|---:|---:|
 | Grafik ve film | 17 | 25 | 35 | 83 | 4 | 147 |
-| Dünya ve editör | 12 | 24 | 10 | 59 | 0 | 93 |
+| Dünya ve editör | 12 | 25 | 10 | 58 | 0 | 93 |
 | Oyun ve ses | 18 | 23 | 8 | 85 | 0 | 116 |
 | Üretim ve araçlar | 11 | 22 | 17 | 31 | 6 | 76 |
-| **Toplam** | 58 | 94 | 70 | 258 | 10 | 432 |
+| **Toplam** | 58 | 95 | 70 | 257 | 10 | 432 |
 
 Var, dar kapsamda çalışan bir örnek veya kod yolu anlamına gelir. Kısmi, işin bir bölümünü karşılar. Eksik, incelenen arayüzde veya hatta destek bulamadığımızı gösterir. Belirsiz için kanıt yetersiz. Luma bağlantısı mevcut kanıta veya eksikliği incelediğimiz yere gider. Epic bağlantısı karşılaştırılan konuyu açar. Kabul deneylerine Luma’ya özgü koşullar da ekledik. Tüm satırlar iki motorda çalıştırılmış testler değildir.
 
@@ -422,7 +422,7 @@ Epic arama ve koleksiyonları dosya yerleşiminden ayırır. Luma, örnek sahne 
 
 | Kod | İş | Luma | Sınır veya kabul deneyi | İncele |
 |---|---|---|---|---|
-| LIB01 | İçeriği ada ve türe göre aramak | Eksik | Yalnız çam modellerini filtrele. Paneldeki sabit sahne listesi proje dosyalarını taramıyor. | [Luma](../../src/editor/panel.rs) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/content-browser-in-unreal-engine) |
+| LIB01 | İçeriği ada ve türe göre aramak | Var | UI04’te yerel assets dizinindeki GLB modelleri ve WAV sesleri türe ve yola göre aranıyor. Sahneler iki dilde bulunuyor. Bağımsız proje açılışı J06’da bekliyor. | [Luma](../../output/workspace/README.md) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/content-browser-in-unreal-engine) |
 | LIB02 | Dosya taşımadan paylaşılabilir bir koleksiyon oluşturmak | Eksik | Farklı dizinlerdeki malzeme ve modelleri tek koleksiyona ekle, ikinci çalışma kopyasından aç. | [Luma](../../src/editor/panel.rs) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/content-browser-in-unreal-engine) |
 | LIB03 | Bir dokunun bağlı olduğu modelleri geriye doğru bulmak | Eksik | Ortak dokudan onu kullanan iki modele ve sahnelere kadar bağımlılık zincirini göster. | [Luma](../../roadmap/UI.md) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/reference-viewer-in-unreal-engine) |
 | LIB04 | Referansları koruyarak bir varlığı yeniden adlandırmak | Eksik | Q03-B’de fern.glb → specimen.glb değişikliği tek başına rüzgârı kapattı. En uzak düzeyde 2.276 yerine 3.200 üçgen kaldı. Eski yolları kullanan sahneleri güncelleyen genel bir araç yok. | [Luma](../../output/models/wind.md) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/working-with-assets-in-unreal-engine) |
@@ -435,15 +435,15 @@ Epic seviye görünümünü, nesne ağacını ve özellik panelini aynı seçime
 
 | Kod | İş | Luma | Sınır veya kabul deneyi | İncele |
 |---|---|---|---|---|
-| LEDIT01 | Masaüstü panelinden hazır sahneler arasında geçmek | Var | Mac uygulamasında fareyle ormana geçildi. Oyuncu paketinde editör bulunmuyor. | [Luma](../../output/editor.md) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/level-editor-in-unreal-engine) |
+| LEDIT01 | Masaüstü panelinden hazır sahneler arasında geçmek | Var | UI04’te 22 TS sahnesi ve Fener var. İki dilde arama, sekme taşıma ve yeniden açma sınandı. | [Luma](../../output/workspace/README.md) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/level-editor-in-unreal-engine) |
 | LEDIT02 | Sahneyi izlerken rüzgârı, bulutları ve sisi değiştirmek | Var | Yerel panelde üç anahtar ve kamerayı sıfırlama sınandı. Değişiklikleri projeye yazma ayrı bir iş. | [Luma](../../src/editor/tests.rs) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/level-editor-in-unreal-engine) |
 | LEDIT03 | Yeni bir seviyeyi oluşturup kaydetmek ve yeniden açmak | Eksik | Sıfırdan yerleştirilen iki nesneyi uygulamayı kapatıp açtıktan sonra aynı kimlikle bul. | [Luma](../../src/editor/panel.rs) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/working-with-levels-in-unreal-engine) |
-| LEDIT04 | Ağaçta ve 3B görünümde aynı nesneyi seçmek | Kısmi | Otomobil üzerinde parça seçimi oyun kodunda çalışıyor. Editörde nesne ağacıyla ortak seçim yok. | [Luma](../../output/picking/README.md) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/unreal-editor-interface) |
+| LEDIT04 | Ağaçta ve 3B görünümde aynı nesneyi seçmek | Kısmi | UI04’te ağaç seçimi ayrıntıları güncelliyor. 3B görünümle aynı seçim ve kalıcı kimlik UI03’te açık. | [Luma](../../output/workspace/README.md) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/unreal-editor-interface) |
 | LEDIT05 | Seçilen nesnenin özelliklerini sayısal düzenlemek | Eksik | Aynı adı taşıyan iki nesneden birinin konumunu değiştir, diğerini sabit tut. | [Luma](../../src/editor/panel.rs) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/level-editor-details-panel-in-unreal-engine) |
 | LEDIT06 | Nesneyi sahne içinde taşıma, döndürme ve ölçek araçlarıyla düzenlemek | Eksik | Eksen tutamacıyla yerel ve dünya uzayında sürükle, sonuçları sayısal panelle karşılaştır. | [Luma](../../src/editor/panel.rs) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/unreal-editor-interface) |
 | LEDIT07 | Yapı parçalarını ızgaraya ve köşelere hizalamak | Eksik | Duvarları önce ızgara adımlarına, ardından ortak köşeye oturt. Aradaki boşluğu ölç. | [Luma](../../src/editor/panel.rs) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/actor-snapping-in-unreal-engine) |
 | LEDIT08 | Düzenlemeleri işlem bazında geri almak ve yinelemek | Eksik | Uzun bir sürüklemeyi tek işlemde geri al, yeniden uygula ve son dönüşümü doğrula. | [Luma](../../roadmap/UI.md) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/multi-user-editing-overview-for-unreal-engine) |
-| LEDIT09 | Sahneyi oynatıp durdurunca düzenleme durumuna dönmek | Kısmi | Örnekler panelde çalışıyor. Oyun değişikliklerini ayıran düzenleme kopyası ve durdurma akışı yok. | [Luma](../../output/editor.md) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/unreal-editor-interface) |
+| LEDIT09 | Sahneyi oynatıp durdurunca düzenleme durumuna dönmek | Kısmi | UI04’te duraklatma ve yeniden başlatma var. Düzenleme kopyasına dönme açık. | [Luma](../../output/workspace/README.md) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/unreal-editor-interface) |
 | LEDIT10 | Editörde bir geometriden diğerini çıkarıp kapı açmak | Eksik | İki kutuyla açıklık kes, çıkan geometrinin yüz yönlerini ve açık kenarlarını denetle. | [Luma](../../src/editor/panel.rs) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/modeling-tools-in-unreal-engine) |
 | LEDIT11 | Modelin UV adalarını editörde açıp paketlemek | Eksik | Bir modelin dikişlerini seçip UV’leri yeniden yerleştir, denetim dokusuyla taşmayı kontrol et. | [Luma](../../src/editor/panel.rs) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/modeling-tools-in-unreal-engine) |
 | LEDIT12 | Bir modeli basitleştirip yeni varlık olarak saklamak | Kısmi | Çalışma anında bazı statik modeller sadeleşiyor. Seçili modeli düzenleyip ayrı bir varlığa kaydetme yok. | [Luma](../../output/static-lod/README.md) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/modeling-tools-in-unreal-engine) |

@@ -21,7 +21,23 @@ const TEMPORAL: &str = shader!("temporal");
 const FOCUS: &str = shader!("focus");
 const METER: &str = shader!("meter");
 const BLOOM: &str = shader!("bloom");
-const DISPLAY: &str = shader!("display");
+// Metal penceresinin sol üst köşesi 3B görüntünün başlangıcı olmayabilir.
+// UV, set_viewport alanına göre yereldir. Tamsayı boyutlu 1:1 alanda piksel
+// merkezleri i + 0,5 değerine düşer. Oyuncu doğrudan ekran koordinatını okur.
+macro_rules! display {
+    ($pixel:literal) => {
+        concat!(
+            shader!("display"),
+            "\nfn source_pixel(pixel: Pixel, size: vec2i) -> vec2i { return vec2i(",
+            $pixel,
+            "); }\n"
+        )
+    };
+}
+#[cfg(all(target_os = "macos", feature = "editor"))]
+const DISPLAY: &str = display!("pixel.uv * vec2f(size)");
+#[cfg(not(all(target_os = "macos", feature = "editor")))]
+const DISPLAY: &str = display!("pixel.coord.xy");
 
 #[repr(C)]
 #[derive(Clone, Copy, bytemuck::Pod, bytemuck::Zeroable)]
@@ -303,6 +319,7 @@ impl Screen {
         depth: &TextureView,
         velocity: &TextureView,
         output: &TextureView,
+        #[cfg(all(target_os = "macos", feature = "editor"))] editor_origin: [u32; 2],
         view_proj: Mat4,
         sky_to_previous: Mat4,
         camera_cut: bool,
@@ -471,13 +488,18 @@ impl Screen {
             &display.display,
             output,
         );
-        // The editor surface extends to the right of the native-resolution scene.
-        // Limit only the final pass. All histories and pixel coordinates stay 1:1.
+        // Yalnız son geçişi kaydır. Geçmişler ve tüm 3B geçişler yerel kalır.
         #[cfg(all(target_os = "macos", feature = "editor"))]
         {
             let extent = hdr.texture().size();
-            if extent != output.texture().size() {
-                pass.set_viewport(0., 0., extent.width as f32, extent.height as f32, 0., 1.);
+            let surface = output.texture().size();
+            if extent != surface {
+                let (w, h) = (extent.width, extent.height);
+                let [x, y] = editor_origin;
+                let x = x.min(surface.width.saturating_sub(w));
+                let y = y.min(surface.height.saturating_sub(h));
+                pass.set_viewport(x as f32, y as f32, w as f32, h as f32, 0., 1.);
+                pass.set_scissor_rect(x, y, w, h);
             }
         }
         pass.draw(0..3, 0..1);
