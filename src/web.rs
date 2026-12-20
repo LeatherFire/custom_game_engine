@@ -61,6 +61,31 @@ impl WebEngine {
     pub fn wants_movement(&self) -> bool {
         self.engine.wants_movement()
     }
+    pub fn ui_active(&self) -> bool {
+        self.engine.ui_active()
+    }
+    pub fn ui_modal(&self) -> bool {
+        self.engine.ui_modal()
+    }
+    pub fn ui_paused(&self) -> bool {
+        self.engine.ui_paused()
+    }
+    pub fn ui_scale(&mut self, scale: f32) {
+        self.engine.ui_scale(scale);
+    }
+    pub fn ui_pointer(&mut self, event: &str, x: f32, y: f32, delta: f32) -> bool {
+        self.engine.ui_pointer(event, x, y, delta)
+    }
+    pub fn ui_key(&mut self, code: &str, shift: bool) -> bool {
+        self.engine.ui_key(code, shift)
+    }
+    // Rust oyununda eylemler Player tarafından doğrudan alınır.
+    pub fn ui_events(&mut self) -> Option<String> {
+        if self.player.is_some() {
+            return None;
+        }
+        self.engine.ui_events()
+    }
     pub fn pick(&self, x: f32, y: f32) -> Option<String> {
         self.engine.pick(x, y)
     }

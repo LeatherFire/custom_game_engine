@@ -1,0 +1,38 @@
+{
+  "chrome": "Chrome/159.0.0.0",
+  "format": "bgra8unorm",
+  "size": [
+    960,
+    600
+  ],
+  "scale": 1,
+  "errors": [],
+  "keys": [
+    "Tab",
+    "Enter",
+    "Space",
+    "Tab",
+    "ArrowRight",
+    "Escape",
+    "KeyW",
+    "Escape",
+    "Escape"
+  ],
+  "paused": [
+    true,
+    false,
+    true,
+    false,
+    true
+  ],
+  "passThrough": 0,
+  "nonzeroPausedDt": 0,
+  "tsEmptyPackets": 115,
+  "images": {
+    "menu": "e097f46c2fa2916f3062a086d8efcc4727a5720ed80468135c613c25739fb92e",
+    "options": "0222435c4a091b745a7727f2ccae0b8ed5f6adce6b95209c40d1b175f20479fc",
+    "list": "a065fd9160b3c44bb017d93956ccfaa6b12e9470b66e57823b35c54a9c7a9f45",
+    "play": "7815c2f9c4d37a5a2b98f11be192299c7def989928907804d66196998421ced0",
+    "narrow": "3a38e39200b7861dbd06a4c7d2efa1108247018f6bb4b8492cece080dc008308"
+  }
+}

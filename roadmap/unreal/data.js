@@ -1,7 +1,7 @@
 // npm run roadmap
 globalThis.lumaUnreal = {
  "date": "2026-12-20",
- "revision": "dfe9b35 + J01-B",
+ "revision": "fc68b3a + UI02-C",
  "version": "5.9",
  "states": {
   "var": "Var",
@@ -2367,36 +2367,36 @@ globalThis.lumaUnreal = {
      "id": "MENU",
      "title": "Oyun içi arayüz · UMG ve CommonUI",
      "source": "https://dev.epicgames.com/documentation/en-us/unreal-engine/umg-ui-designer-quick-start-guide-in-unreal-engine",
-     "lesson": "CommonUI açık katmana göre girdi yönlendirir. Luma’da oyuncu menüsünün denemesi Mac ve web’i kapsamalı. Yerel editörün egui paneli ayrı kalır.",
+     "lesson": "CommonUI açık katmana göre girdi yönlendirir. Fener Rotası’nda iki dil ve iki hedef aynı odak sırasını kullanıyor. Yerel editörün egui paneli ayrı kalır.",
      "rows": [
       [
        "01",
        "Oyun sahnesinin üstünde canlı durum göstergesi çizmek",
-       "eksik",
-       "Oyuncu paketinde dayanıklılık çubuğu ve sayaç birlikte güncellensin.",
-       "roadmap/UI.md"
+       "var",
+       "Fener Rotası toplanan küp sayısını ve ilerleme çubuğunu birlikte güncelliyor.",
+       "output/ui/README.md"
       ],
       [
        "02",
        "Başlangıç menüsünden oyuna girmek ve duraklatmak",
-       "eksik",
-       "İki platformda da duraklatma menüsü açıkken oyun zamanının durduğunu doğrula.",
-       "roadmap/UI.md"
+       "var",
+       "Başla, duraklat ve devam et iki dilde ve iki hedefte sınandı. Molada oyun saati ilerlemiyor.",
+       "output/ui/README.md"
       ],
       [
        "03",
        "Farklı pencere oranlarında arayüzü kenarlara sabitlemek",
-       "eksik",
-       "Geniş ve dar ekranda öğeler çakışmadan aynı köşede kalmalı.",
-       "ts/engine.ts",
+       "var",
+       "Geniş ekranda ve 320 piksel eninde menü sağ alt köşeyi koruyor. Metal’de 1,5× ve 2× ölçek denendi.",
+       "output/ui/README.md",
        "https://dev.epicgames.com/documentation/en-us/unreal-engine/umg-anchors-in-unreal-engine-ui"
       ],
       [
        "04",
        "Üst üste menülerde odağı doğru katmana yönlendirmek",
-       "eksik",
-       "Açılır pencere alttaki düğmeleri engellesin, kapanışta eski odağı geri versin.",
-       "ts/engine.ts",
+       "var",
+       "Ayarlar arkadaki Başla düğmesine tıklamayı engelliyor. Kapanınca odak Ayarlar düğmesine dönüyor.",
+       "output/ui/README.md",
        "https://dev.epicgames.com/documentation/en-us/unreal-engine/overview-of-advanced-multiplatform-user-interfaces-with-common-ui-for-unreal-engine"
       ],
       [
@@ -3714,9 +3714,9 @@ globalThis.lumaUnreal = {
   }
  ],
  "totals": [
-  90,
+  94,
   70,
-  262,
+  258,
   10
  ],
  "index": [

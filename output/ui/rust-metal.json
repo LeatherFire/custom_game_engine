@@ -1,0 +1,529 @@
+{
+  "finalFocus": "pause",
+  "frozenSteps": 24,
+  "language": "rust",
+  "scale": [
+    1,
+    1.5,
+    2
+  ],
+  "screens": {
+    "menu": {
+      "focus": "play",
+      "items": [
+        {
+          "bounds": [
+            592,
+            374,
+            352,
+            210
+          ],
+          "enabled": true,
+          "id": "menu",
+          "role": "panel",
+          "text": "",
+          "value": 0
+        },
+        {
+          "bounds": [
+            614,
+            396,
+            308,
+            36
+          ],
+          "enabled": true,
+          "id": "title",
+          "role": "heading",
+          "text": "Fener Rotası",
+          "value": 0
+        },
+        {
+          "bounds": [
+            614,
+            446,
+            308,
+            22
+          ],
+          "enabled": true,
+          "id": "task",
+          "role": "text",
+          "text": "WASD ile küreyi sür, üç altın küpü topla.",
+          "value": 0
+        },
+        {
+          "bounds": [
+            614,
+            482,
+            308,
+            22
+          ],
+          "enabled": true,
+          "id": "routeName",
+          "role": "text",
+          "text": "Rota  ·  Poyraz",
+          "value": 0
+        },
+        {
+          "bounds": [
+            614,
+            518,
+            308,
+            44
+          ],
+          "enabled": true,
+          "id": "buttons",
+          "role": "grid",
+          "text": "",
+          "value": 0
+        },
+        {
+          "bounds": [
+            614,
+            518,
+            149,
+            44
+          ],
+          "enabled": true,
+          "id": "play",
+          "role": "button",
+          "text": "Başla",
+          "value": 0
+        },
+        {
+          "bounds": [
+            773,
+            518,
+            149,
+            44
+          ],
+          "enabled": true,
+          "id": "settings",
+          "role": "button",
+          "text": "Ayarlar",
+          "value": 0
+        }
+      ],
+      "paused": true,
+      "scale": 1,
+      "theme": "dark"
+    },
+    "options": {
+      "focus": "speed",
+      "items": [
+        {
+          "bounds": [
+            592,
+            374,
+            352,
+            210
+          ],
+          "enabled": false,
+          "id": "menu",
+          "role": "panel",
+          "text": "",
+          "value": 0
+        },
+        {
+          "bounds": [
+            614,
+            396,
+            308,
+            36
+          ],
+          "enabled": false,
+          "id": "title",
+          "role": "heading",
+          "text": "Fener Rotası",
+          "value": 0
+        },
+        {
+          "bounds": [
+            614,
+            446,
+            308,
+            22
+          ],
+          "enabled": false,
+          "id": "task",
+          "role": "text",
+          "text": "WASD ile küreyi sür, üç altın küpü topla.",
+          "value": 0
+        },
+        {
+          "bounds": [
+            614,
+            482,
+            308,
+            22
+          ],
+          "enabled": false,
+          "id": "routeName",
+          "role": "text",
+          "text": "Rota  ·  Poyraz",
+          "value": 0
+        },
+        {
+          "bounds": [
+            614,
+            518,
+            308,
+            44
+          ],
+          "enabled": false,
+          "id": "buttons",
+          "role": "grid",
+          "text": "",
+          "value": 0
+        },
+        {
+          "bounds": [
+            614,
+            518,
+            149,
+            44
+          ],
+          "enabled": false,
+          "id": "play",
+          "role": "button",
+          "text": "Başla",
+          "value": 0
+        },
+        {
+          "bounds": [
+            773,
+            518,
+            149,
+            44
+          ],
+          "enabled": false,
+          "id": "settings",
+          "role": "button",
+          "text": "Ayarlar",
+          "value": 0
+        },
+        {
+          "bounds": [
+            300,
+            92,
+            360,
+            416
+          ],
+          "enabled": true,
+          "id": "options",
+          "role": "panel",
+          "text": "",
+          "value": 0
+        },
+        {
+          "bounds": [
+            320,
+            112,
+            320,
+            36
+          ],
+          "enabled": true,
+          "id": "settingsTitle",
+          "role": "heading",
+          "text": "Ayarlar",
+          "value": 0
+        },
+        {
+          "bounds": [
+            320,
+            156,
+            320,
+            36
+          ],
+          "enabled": true,
+          "id": "light",
+          "role": "checkbox",
+          "text": "Açık tema",
+          "value": 1
+        },
+        {
+          "bounds": [
+            320,
+            200,
+            320,
+            50
+          ],
+          "enabled": true,
+          "id": "speed",
+          "role": "slider",
+          "text": "Küre hızı",
+          "value": 0.550000011920929
+        },
+        {
+          "bounds": [
+            320,
+            258,
+            320,
+            22
+          ],
+          "enabled": true,
+          "id": "chosen",
+          "role": "text",
+          "text": "Rota  ·  Poyraz",
+          "value": 0
+        },
+        {
+          "bounds": [
+            320,
+            288,
+            320,
+            148
+          ],
+          "enabled": true,
+          "id": "routes",
+          "role": "list",
+          "text": "",
+          "value": 0
+        },
+        {
+          "bounds": [
+            320,
+            288,
+            310,
+            44
+          ],
+          "enabled": true,
+          "id": "route0",
+          "role": "button",
+          "text": "Poyraz",
+          "value": 0
+        },
+        {
+          "bounds": [
+            320,
+            340,
+            310,
+            44
+          ],
+          "enabled": true,
+          "id": "route1",
+          "role": "button",
+          "text": "Gündoğusu",
+          "value": 0
+        },
+        {
+          "bounds": [
+            320,
+            392,
+            310,
+            44
+          ],
+          "enabled": true,
+          "id": "route2",
+          "role": "button",
+          "text": "Keşişleme",
+          "value": 0
+        },
+        {
+          "bounds": [
+            320,
+            444,
+            320,
+            44
+          ],
+          "enabled": true,
+          "id": "back",
+          "role": "button",
+          "text": "Kapat",
+          "value": 0
+        }
+      ],
+      "paused": true,
+      "scale": 1,
+      "theme": "light"
+    },
+    "play": {
+      "focus": null,
+      "items": [
+        {
+          "bounds": [
+            732,
+            16,
+            212,
+            164
+          ],
+          "enabled": true,
+          "id": "hud",
+          "role": "panel",
+          "text": "",
+          "value": 0
+        },
+        {
+          "bounds": [
+            748,
+            32,
+            180,
+            36
+          ],
+          "enabled": true,
+          "id": "counter",
+          "role": "heading",
+          "text": "Küpler   1 / 3",
+          "value": 0
+        },
+        {
+          "bounds": [
+            748,
+            76,
+            180,
+            36
+          ],
+          "enabled": true,
+          "id": "progress",
+          "role": "progress",
+          "text": "Poyraz",
+          "value": 0.3333333432674408
+        },
+        {
+          "bounds": [
+            748,
+            120,
+            180,
+            44
+          ],
+          "enabled": true,
+          "id": "pause",
+          "role": "button",
+          "text": "Duraklat",
+          "value": 0
+        }
+      ],
+      "paused": false,
+      "scale": 1,
+      "theme": "light"
+    },
+    "zoom150": {
+      "focus": "pause",
+      "items": [
+        {
+          "bounds": [
+            412,
+            16,
+            212,
+            164
+          ],
+          "enabled": true,
+          "id": "hud",
+          "role": "panel",
+          "text": "",
+          "value": 0
+        },
+        {
+          "bounds": [
+            428,
+            32,
+            180,
+            36
+          ],
+          "enabled": true,
+          "id": "counter",
+          "role": "heading",
+          "text": "Küpler   1 / 3",
+          "value": 0
+        },
+        {
+          "bounds": [
+            428,
+            76,
+            180,
+            36
+          ],
+          "enabled": true,
+          "id": "progress",
+          "role": "progress",
+          "text": "Poyraz",
+          "value": 0.3333333432674408
+        },
+        {
+          "bounds": [
+            428,
+            120,
+            180,
+            44
+          ],
+          "enabled": true,
+          "id": "pause",
+          "role": "button",
+          "text": "Duraklat",
+          "value": 0
+        }
+      ],
+      "paused": false,
+      "scale": 1.5,
+      "theme": "light"
+    },
+    "zoom200": {
+      "focus": "pause",
+      "items": [
+        {
+          "bounds": [
+            252,
+            16,
+            212,
+            164
+          ],
+          "enabled": true,
+          "id": "hud",
+          "role": "panel",
+          "text": "",
+          "value": 0
+        },
+        {
+          "bounds": [
+            268,
+            32,
+            180,
+            36
+          ],
+          "enabled": true,
+          "id": "counter",
+          "role": "heading",
+          "text": "Küpler   1 / 3",
+          "value": 0
+        },
+        {
+          "bounds": [
+            268,
+            76,
+            180,
+            36
+          ],
+          "enabled": true,
+          "id": "progress",
+          "role": "progress",
+          "text": "Poyraz",
+          "value": 0.3333333432674408
+        },
+        {
+          "bounds": [
+            268,
+            120,
+            180,
+            44
+          ],
+          "enabled": true,
+          "id": "pause",
+          "role": "button",
+          "text": "Duraklat",
+          "value": 0
+        }
+      ],
+      "paused": false,
+      "scale": 2,
+      "theme": "light"
+    }
+  },
+  "time": 0.4833335280418396,
+  "tsBytes": [],
+  "images": {
+    "menu": "f27e8561931f7d12ea5e7cb673eb1c4b1ecd692ddd4a88e3f07ee1cb6e9b9e5a",
+    "options": "4bf7821fa78e57dba2375355a53f6a076fcb5882e544a9e56cc12bd72a026a6e",
+    "play": "03ff61d71517517748ee3b7c243943c51f80da59c9dca6e09083aa8ca0299203",
+    "zoom150": "167fdd54140ea8f8bedb0309f31d8d3d902d04e01a163a4664e8c65f9cf9fcb7",
+    "zoom200": "d765afc2b4a0ba51e419849b8d7c11b3b40e36b4710b6e4bd25b815b86714793"
+  }
+}

@@ -9,7 +9,7 @@ pub type Record = [f32; 16];
 pub struct Capture {
     pub engine: Engine,
     output: Texture,
-    view: TextureView,
+    pub(super) view: TextureView,
     staging: Buffer,
 }
 impl Capture {

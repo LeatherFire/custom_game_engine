@@ -73,7 +73,55 @@ export interface Frame {
   dt: number
   readonly input: Input
 }
+export type UiKind = 'panel' | 'row' | 'column' | 'grid' | 'list'
+  | 'text' | 'heading' | 'button' | 'checkbox' | 'slider' | 'progress'
+export type UiAnchor = 'center' | 'topLeft' | 'topRight' | 'bottomLeft' | 'bottomRight' | 'top' | 'bottom'
+export type UiTheme = 'dark' | 'light'
+export interface UiPatch {
+  text?: string
+  /** 0 ile 1 arasında. Onay kutusu için 0 kapalı, 1 açık. */
+  value?: number
+  hidden?: boolean
+  disabled?: boolean
+}
+export interface UiNode extends UiPatch {
+  /** Sahne içinde benzersiz, en fazla 128 UTF-8 baytı. $ ile başlayanlar motora ait. */
+  id: string
+  kind: UiKind
+  /** Boyutlar, aralık ve dolgu mantıksal piksel cinsindendir. */
+  width?: number
+  height?: number
+  grow?: number
+  gap?: number
+  padding?: number
+  columns?: number
+  anchor?: UiAnchor
+  /** Yalnız kök öğede kullanılabilir. Odağı bu katmanda tutar. */
+  modal?: boolean
+  children?: readonly UiNode[]
+}
+export interface UiAction {
+  /** Etkin öğenin kimliği. Menü Escape tuşunu yakalarsa $escape gelir. */
+  readonly id: string
+  readonly value: number
+}
+export interface Ui {
+  /** Yeni bir kök ve alt öğelerini ekler. */
+  mount(node: UiNode): void
+  /** Yalnız değişen alanları gönderir. */
+  set(id: string, patch: UiPatch): void
+  /** Öğe ile birlikte alt öğelerini de kaldırır. */
+  remove(id: string): void
+  theme(theme: UiTheme): void
+  /** Duraklatmada onUpdate durur. Arayüz eylemleri işlemeye devam eder. */
+  pause(paused: boolean): void
+  readonly paused: boolean
+  /** Eylemleri oyun güncellemesinden önce alır. Yeni değeri uygulamak için set çağır. */
+  onAction(handle: (action: UiAction) => void): void
+}
 export interface Scene {
+  /** Kimlikleri korunarak güncellenen oyun arayüzü. */
+  readonly ui: Ui
   box(options?: Surface): Entity
   /** A sphere with a body requires the same diameter on all three axes. */
   sphere(options?: Surface): Entity
@@ -164,6 +212,211 @@ function utf8Bytes(text: string): number[] {
   return Array.from(raw, byte => byte.charCodeAt(0))
 }
 
+const containers = new Set(['panel', 'row', 'column', 'grid', 'list'])
+const controls = new Set(['button', 'slider', 'checkbox'])
+const anchors = new Set(['center', 'topLeft', 'topRight', 'bottomLeft', 'bottomRight', 'top', 'bottom'])
+const uiDefaults = { text: '', value: 0, hidden: false, disabled: false }
+const patchKeys = Object.keys(uiDefaults) as (keyof UiPatch)[]
+const nodeKeys = [...patchKeys, 'id', 'kind', 'width', 'height', 'grow', 'gap', 'padding', 'columns',
+  'anchor', 'modal', 'children']
+const uiLimit = 1024 * 1024
+
+function uiString(value: string, limit: number) {
+  if (typeof value !== 'string' || value.length > limit) throw new TypeError('Geçersiz arayüz metni')
+  // Eşleşmeyen UTF-16 birimlerini JSON.stringify ile kaçış dizisine çevirmeden reddet.
+  let bytes = 0
+  for (const char of value) {
+    const cp = char.codePointAt(0)!
+    if (cp >= 0xd800 && cp <= 0xdfff) throw new TypeError('Geçersiz Unicode')
+    bytes += cp < 128 ? 1 : cp < 2048 ? 2 : cp < 65536 ? 3 : 4
+    if (bytes > limit) throw new RangeError('Arayüz metni UTF-8 boyut sınırını aşıyor')
+  }
+  return bytes
+}
+
+function checkUi(item: UiPatch, node = false) {
+  if (!item || typeof item !== 'object' || Array.isArray(item)) throw new TypeError('Arayüz nesnesi bekleniyor')
+  const keys: readonly string[] = node ? nodeKeys : patchKeys
+  for (const key of Object.keys(item)) {
+    if (!keys.includes(key)) throw new TypeError('Geçersiz arayüz alanı · ' + key)
+  }
+  if (item.value !== undefined && !(Number.isFinite(item.value) && item.value >= 0 && item.value <= 1)) {
+    throw new RangeError('Arayüz değeri 0 ile 1 arasında olmalı')
+  }
+  for (const flag of [item.hidden, item.disabled]) {
+    if (flag !== undefined && typeof flag !== 'boolean') throw new TypeError('Arayüz bayrağı boolean olmalı')
+  }
+  return item.text === undefined ? 0 : uiString(item.text, 8192)
+}
+
+function checkLayout(node: UiNode, depth: number) {
+  const { kind, anchor, modal, children, columns } = node
+  if (!containers.has(kind) && !controls.has(kind) && kind !== 'text' && kind !== 'heading' && kind !== 'progress') {
+    throw new TypeError('Geçersiz arayüz türü')
+  }
+  if (children !== undefined && (!Array.isArray(children) || (!containers.has(kind) && children.length))) {
+    throw new TypeError('Alt öğe için panel, satır, sütun, ızgara veya liste gerekiyor')
+  }
+  if (anchor !== undefined && !anchors.has(anchor)) throw new TypeError('Geçersiz ekran konumu')
+  if (modal !== undefined && (typeof modal !== 'boolean' || (modal && depth > 1))) {
+    throw new TypeError('modal yalnız kökte kullanılabilir')
+  }
+  if (columns !== undefined && !Number.isInteger(columns)) throw new TypeError('Sütun sayısı tam sayı olmalı')
+  const range = (x: number | undefined, min: number, max: number) => {
+    if (x !== undefined && !(Number.isFinite(x) && x >= min && x <= max)) {
+      throw new RangeError('Geçersiz arayüz boyutu · ' + node.id)
+    }
+  }
+  range(node.width, 1, 16384)
+  range(node.height, 1, 16384)
+  range(node.grow, 0, 100)
+  range(node.padding, 0, 1024)
+  range(node.gap, 0, 1024)
+  range(columns, 1, 32)
+}
+
+// Yalnız arayüz kullanan sahneler için oluşturulur. Kimlikler ve değişen alanlar
+// TS tarafında kalır. Yerleşim, odak ve çizim iki dilde de aynı Rust yoluna aittir.
+function createUi(write: (data: number[]) => void) {
+  type Entry = { node: UiNode; parent?: Entry; children: Entry[] }
+  const items = new Map<string, Entry>()
+  const roots: Entry[] = []
+  const actions: Array<(event: UiAction) => void> = []
+  const undo: Array<() => void> = []
+  let paused = false
+  let theme: UiTheme = 'dark'
+
+  function send(command: object) {
+    const json = JSON.stringify(command)
+    uiString(json, uiLimit)
+    write(utf8Bytes(json))
+  }
+  function find(id: string) {
+    const item = items.get(id)
+    if (!item) throw new Error('Arayüz öğesi bulunamadı · ' + id)
+    return item
+  }
+  function topModal() {
+    for (let i = roots.length - 1; i >= 0; i--) {
+      const root = roots[i]!
+      if (root.node.modal && !root.node.hidden) return root
+    }
+  }
+  const api: Ui = {
+    mount(node) {
+      // İşlem eksiksiz doğrulanana kadar canlı dizine dokunma. Oyun daha sonra
+      // ilk tanımı veya alt öğe dizisini değiştirirse kayıtlar bundan etkilenmez.
+      const pending = new Map<string, Entry>()
+      let bytes = 0
+      function collect(source: UiNode, depth: number, parent?: Entry): UiNode {
+        if (depth > 32 || items.size + pending.size >= 4096) throw new RangeError('Arayüz ağacı sınırı aşıldı')
+        const { children, ...state } = source
+        const { id } = state
+        const copy: UiNode = { ...state, children }
+        bytes += checkUi(copy, true) + uiString(id, 128)
+        if (bytes > uiLimit) throw new RangeError('Arayüz komutu çok büyük')
+        if (!id || id !== id.trim() || id.startsWith('$') || /\p{Cc}/u.test(id)) {
+          throw new TypeError('Geçersiz arayüz kimliği')
+        }
+        if (items.has(id) || pending.has(id)) throw new Error('Yinelenen arayüz kimliği · ' + id)
+        checkLayout(copy, depth)
+        const entry: Entry = { node: state, parent, children: [] }
+        parent?.children.push(entry)
+        pending.set(id, entry)
+        if (children) copy.children = Array.from(children, child => collect(child, depth + 1, entry))
+        return copy
+      }
+      const tree = collect(node, 1)
+      send({ op: 'mount', node: tree })
+      for (const [id, item] of pending) items.set(id, item)
+      roots.push(find(tree.id))
+      undo.push(() => {
+        roots.pop()
+        for (const id of pending.keys()) items.delete(id)
+      })
+    },
+    set(id, patch) {
+      const item = find(id)
+      checkUi(patch)
+      const before = item.node
+      const changes = patchKeys.filter(k =>
+        patch[k] !== undefined && patch[k] !== (before[k] ?? uiDefaults[k]))
+      if (!changes.length) return
+      const changed = Object.fromEntries(changes.map(k => [k, patch[k]]))
+      send({ op: 'set', id, patch: changed })
+      item.node = { ...before, ...changed }
+      undo.push(() => { item.node = before })
+    },
+    remove(id) {
+      const item = find(id)
+      send({ op: 'remove', id })
+      const removed = [item]
+      for (const child of removed) {
+        removed.push(...child.children)
+        items.delete(child.node.id)
+      }
+      const siblings = item.parent?.children ?? roots
+      const at = siblings.indexOf(item)
+      siblings.splice(at, 1)
+      undo.push(() => {
+        siblings.splice(at, 0, item)
+        for (const child of removed) items.set(child.node.id, child)
+      })
+    },
+    theme(next) {
+      if (next !== 'dark' && next !== 'light') throw new TypeError('Geçersiz arayüz teması')
+      if (theme === next) return
+      const previous = theme
+      send({ op: 'theme', theme: next })
+      theme = next
+      undo.push(() => { theme = previous })
+    },
+    pause(next) {
+      if (typeof next !== 'boolean') throw new TypeError('Duraklatma için boolean gerekiyor')
+      if (paused === next) return
+      send({ op: 'pause', paused: next })
+      paused = next
+      undo.push(() => { paused = !next })
+    },
+    get paused() { return paused },
+    onAction(handle) {
+      if (typeof handle !== 'function') throw new TypeError('Arayüz eylemi için işlev gerekiyor')
+      actions.push(handle)
+    },
+  }
+  return {
+    api,
+    dispatch(json: string) {
+      const events: UiAction[] = JSON.parse(json)
+      if (!Array.isArray(events)) throw new TypeError('Arayüz eylemleri dizi olmalı')
+      const targets = events.map(({ id, value }) => {
+        if (typeof id !== 'string' || !Number.isFinite(value) || value < 0 || value > 1) {
+          throw new TypeError('Geçersiz arayüz eylemi')
+        }
+        return items.get(id)
+      })
+      const modal = topModal(), wasPaused = paused
+      for (const [i, { id, value }] of events.entries()) {
+        // Aynı karede açılan/kapanan pencereye eski Escape dahil hiçbir eylem geçmez.
+        if (i && (wasPaused !== paused || topModal() !== modal)) break
+        // Önceki eylem bu öğeyi kaldırmış veya gizlemiş olabilir.
+        if (id !== '$escape') {
+          let item = items.get(id)
+          if (!item || item !== targets[i] || !controls.has(item.node.kind)) continue
+          while (item.parent && !item.node.hidden && !item.node.disabled) item = item.parent
+          if (item.node.hidden || item.node.disabled || (modal && item !== modal)) continue
+        }
+        actions.forEach(handle => handle({ id, value }))
+      }
+    },
+    finish(discard: boolean) {
+      // Hatalı karede Rust'a ulaşmayan değişiklikleri sonraki set ile tekrar gönderebil.
+      if (discard) for (let i = undo.length - 1; i >= 0; i--) undo[i]!()
+      undo.length = 0
+    },
+  }
+}
+
 function checkClip(clip: string) {
   if (typeof clip !== 'string' || !clip.trim()) {
     throw new TypeError('Expected a nonempty animation clip name')
@@ -204,6 +457,7 @@ export function createScene(setup: (scene: Scene) => void, saved: string) {
   const members = new WeakMap<Entity, { id: number; model: boolean }>()
   const models = new Map<number, Model>()
   let picked: PickHit | null = null
+  let ui: ReturnType<typeof createUi> | undefined
   let data = new Float32Array(stride * 32)
   let used = 0
   let batch = 0
@@ -372,6 +626,10 @@ export function createScene(setup: (scene: Scene) => void, saved: string) {
 
   const scene: Scene = {
     state: JSON.parse(saved),
+    get ui() {
+      ui ??= createUi(bytes => write(32, 0, origin, origin, 0, origin, 0, 0, 0, bytes))
+      return ui.api
+    },
     pick: () => picked,
     box: (o = {}) => spawn(1, o, '#e4d6bc', 0, 0.39),
     sphere: (o = {}) => spawn(2, o, '#c57847', 0.83, 0.25),
@@ -441,7 +699,7 @@ export function createScene(setup: (scene: Scene) => void, saved: string) {
 
   // The returned view stays valid until the next tick. No per-object FFI calls.
   return function tick(dt?: number, time = 0, x = 0, y = 0, zoom = 0, axis = 0,
-                       keys = 0, px = -1, py = -1, flags = 0, hit?: string) {
+                       keys = 0, px = -1, py = -1, flags = 0, hit?: string, events?: string) {
     if (dt === undefined) return JSON.stringify(scene.state)
     frame.dt = dt
     frame.time = time
@@ -460,11 +718,18 @@ export function createScene(setup: (scene: Scene) => void, saved: string) {
     input.clicked = !!(flags & 1)
     input.dragging = !!(flags & 2)
     try {
-      if (batch && input.clicked && typeof hit === 'string') picked = decodePick(hit)
-      for (const update of updates) update(frame)
+      // Yeni kurulmuş sahne, önceki ekranın eylem ve model kimliklerini devralmaz.
+      if (batch && events) ui?.dispatch(events)
+      if (!ui?.api.paused) {
+        if (batch && input.clicked && typeof hit === 'string') picked = decodePick(hit)
+        for (const update of updates) {
+          update(frame)
+          if (ui?.api.paused) break
+        }
+      }
       // Signal ownership once in the same packet. No JS callback from a key event.
       if (needsMove && !moveClaimed) write(12, 0, origin, origin, 0, origin, 0, 0)
-      if (walker && (sentX !== move.x || sentY !== move.y)) {
+      if (walker && !ui?.api.paused && (sentX !== move.x || sentY !== move.y)) {
         write(15, 0, [move.x, move.y, 0], origin, 0, origin, 0, 0)
       }
       if (!used) return empty
@@ -472,11 +737,15 @@ export function createScene(setup: (scene: Scene) => void, saved: string) {
         if (!Number.isFinite(data[i])) throw new RangeError('Commands must contain finite numbers')
       }
       moveClaimed = needsMove
-      sentX = move.x
-      sentY = move.y
+      if (!ui?.api.paused) {
+        sentX = move.x
+        sentY = move.y
+      }
+      ui?.finish(false)
       return data.subarray(0, used)
     } catch (error) {
       if (playBatch.id === batch) playBatch.discarded = true
+      ui?.finish(true)
       throw error
     } finally {
       picked = null

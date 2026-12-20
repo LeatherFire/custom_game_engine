@@ -203,6 +203,7 @@ pub(crate) enum Command {
     ClaimMovement,
     Character([f64; 3]),
     Drive([f32; 2]),
+    Ui(Box<crate::ui::Edit>),
 }
 
 /// Aynı oyun boyunca yeniden kullanılan tek komut tamponu. Kimlikler

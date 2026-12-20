@@ -1,0 +1,12 @@
+{
+  "metal": {
+    "type": "TS2322",
+    "rejected": "J01-ilk",
+    "afterReload": "J01-ikinci"
+  },
+  "web": {
+    "type": "TS2322",
+    "rejected": "J01-ilk",
+    "afterReload": "J01-ikinci"
+  }
+}

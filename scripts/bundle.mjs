@@ -8,6 +8,7 @@ await mkdir('dist', { recursive: true })
 await copyFile('ts/host.js', 'dist/host.js')
 await copyFile('licenses/audio/THIRD-PARTY.txt', 'dist/Luma-Audio-Licenses.txt')
 await copyFile('licenses/physics/THIRD-PARTY.txt', 'dist/Luma-Physics-Licenses.txt')
+await copyFile('licenses/ui/THIRD-PARTY.txt', 'dist/Luma-UI-Licenses.txt')
 
 let published
 let program

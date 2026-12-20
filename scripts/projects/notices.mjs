@@ -94,9 +94,30 @@ function notice(p, mit) {
   return { lines: [name + ' · ' + license, ...lines], bodies }
 }
 
+// Her iki oyuncuya bağlı 15 paket ve dört yazı tipi. Bazı .crate
+// arşivlerinde metin bulunmadığı için bildirimdeki revizyonu da doğrula.
+function uiNotices(active) {
+  const body = text(join(engine, 'licenses/ui/THIRD-PARTY.txt')).trim()
+  const packages = new Set()
+  for (const [,name,license,revision] of body.matchAll(
+    /^([\w-]+ v\S+) · (.+)\nhttps:\/\/crates\.io\/crates\/[^\n]+\nhttps:\/\/github\.com\/[^\n]+\/tree\/([a-f0-9]{40})$/gm
+  )) {
+    const p = active.get(name)
+    const source = p && join(dirname(p.manifest_path), '.cargo_vcs_info.json')
+    if (!p || !stat(source)?.isFile() || JSON.parse(text(source)).git.sha1 !== revision ||
+        !p.license?.replace('(MIT OR Apache-2.0)', 'Apache-2.0').split(' OR ').includes(license)) {
+      throw Error('Arayüz bağımlılığını ve lisansını yeniden inceleyin · ' + name)
+    }
+    packages.add(name)
+  }
+  if (packages.size !== 15) throw Error('Arayüz paket listesi eksik veya değişmiş.')
+  return {packages, body}
+}
+
 export function writeNotices(root, platform, dir) {
   const target = platform === 'web' ? 'wasm32-unknown-unknown' : 'aarch64-apple-darwin'
   const active = dependencies(resolve(root), target)
+  const ui = uiNotices(active)
   // Mevcut ses ve fizik bildirimleri ayrıca taşınıyor. Yalnız sürüm de
   // eşleşiyorsa o belgedeki paket kaydına başvur.
   const existing = new Map()
@@ -112,6 +133,7 @@ export function writeNotices(root, platform, dir) {
   const rows = ['Luma · ' + target + ' · ' + active.size + ' normal Cargo bağımlılığı']
   const texts = new Map()
   for (const name of [...active.keys()].sort()) {
+    if (ui.packages.has(name)) continue
     if (existing.has(name)) {
       rows.push(existing.get(name))
       continue
@@ -124,6 +146,7 @@ export function writeNotices(root, platform, dir) {
     rows.push(lines.join(' '))
   }
   for (const [body, id] of texts) rows.push('=== [' + id + '] ===\n\n' + body)
+  rows.push(ui.body)
   mkdirSync(join(dir, 'licenses'), { recursive: true })
   writeFileSync(join(dir, 'licenses/runtime.txt'), rows.join('\n\n') + '\n', { flag: 'wx' })
 }

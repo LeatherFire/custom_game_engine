@@ -32,3 +32,17 @@ Kullanıcı C’ye ileride geçmek istiyor. Q07 öneri olarak bekliyor. Aynı de
 2. Her birini elle düzeltmeden aynı model çağrısıyla aç. Mac ve Chrome’da ilk görünür kareyi, açılış süresini, doku ve geometri belleğini kaydet. Saydamlık, UV, normal, renk uzayı, ölçek ve sıkıştırma kapsamını yaz. Bir bitkinin yalnız adını değiştirerek rüzgâr tepkisini kontrol et.
 3. Özgün modellerden ayrı olarak dokusu eksik, dizini hatalı ve desteklenmeyen zorunlu uzantılı küçük test dosyaları ekle. Sorunu dosya ve mümkünse düğümle göster. Doğru görüntü, açıklanan eksik ve sessiz bozulma sayısını ayrı tut. Bir dosyayı iki platform için iki model sayma.
 4. En çok kullanıcıyı etkileyen gerçek açığı sonraki özellik adayı yap. AI02’de dosya kaydı, sahne sürümü ve görüntü eşleşsin. J01’de ikinci bir bağımsız oyun paketiyle tekrarla. Hız çalışmasına yeni bir özellikte ölçülen sorun varsa dön.
+
+## M06 · İnce malzemede renkli ışık
+
+**Karar bekliyor.** [Q03 deneyi](../output/models/README.md) sırasında mandalina ve saksı bitkisinde `KHR_materials_diffuse_transmission` uyarısı alındı. Amaç, ışığın yaprak veya kâğıt gibi ince bir yüzeyden geçerken dağılarak karşı tarafı nasıl aydınlattığını modellemek. [Khronos metni](https://github.com/KhronosGroup/glTF/blob/main/extensions/2.0/Khronos/KHR_materials_diffuse_transmission/README.md) inceleme sırasında sürüm adayıydı. Başlamadan önce durumunu yeniden doğrula.
+
+| Seçenek | Kapsam | Sınır / maliyet |
+|---|---|---|
+| A · Yalnız sabit malzeme değerleri | Miktar ve rengi malzeme başına oku. Dokulu durumlarda uyarıyı koru. | Aynı yüzeyde değişen geçirgenliği gösteremez. |
+| **B · Özgün glTF değerleri ve dokular** | Mevcut Rust yükleyiciyi ve ortak WGSL malzemeyi genişlet. Geçiş miktarını, renk çarpanını ve iki haritayı oku. Ön ve arka yüze dağılacak ışığı paylaştır. | İlave örnekleme, doku kanalları ve malzeme belleği iki hedefte ölçülmeli. |
+| C · Kalınlığa bağlı saçılma araştırması | Kalın hacimler için ayrıca ışığın malzeme içindeki yayılımını değerlendir. | İnce yüzey sorusunu aşar. Yeni bir görüntü tekniği ve ayrı karar gerektirir. |
+
+**Öneri B.** Gerçek varlıkların dokularını korur. Dönüştürme, TS API değişikliği, yeni ana kütüphane, gölge veya GI yöntemi öngörülmüyor. Birine ihtiyaç çıkarsa yeniden karar al. [Kaynak ve lisans kayıtlarını](../output/models/sources.md) koru. Khronos metni davranış referansıdır. Kod veya model kopyalanmadı.
+
+Aynı kamera ve kalitede çıplak test levhasını ve iki özgün modeli önden ve arkadan aydınlat. Miktar sıfırken önceki sonucu koru. Ön yüzün yansıttığı enerjiyi arka yüze tekrar ekleme. Yapraklara özgü geçirgenlik yoluyla çifte katkıyı, camı, gölgeyi, açılış süresini ve belleği Metal ve WebGPU’da denetle. Eksik desteği gizlemek için uyarıyı kapatma. U05 gezintisi N03 onayını beklerken bu karar ayrıca görüşülebilir.

@@ -18,7 +18,7 @@ npm run --silent diagnose -- game/car.ts --platform both --watch
 - `--platform metal`, `web` veya `both` seç. `--steps 8` varsayılan, 1–120 arası. Her denemede zaman sıfırdan başlar. Başarılı değişiklikler arasında `scene.state` taşınır. Durum sayacı hatalı adayın değişikliklerini devralmaz.
 - `--watch` oturumunda TS veya varlık değişiklikleri yeni bir deneme başlatır. Terminalde Enter yeni rapor ister, Ctrl+C kapatır. Her istek kendi kayıtlarını saklar. Uzun denemelerde disk kullanımına dikkat et.
 - Bu komut kendi geliştirme oturumunu çalıştırır. Açık oyuncuya veya editör penceresine bağlanmaz. Tüm istemciler aynı TS kaynağından derlenir. Metal için Apple Silicon Mac, web için Chrome, WebGPU, WASM hedefi ve projedeki `.tools/wasm-bindgen` gerekir. Node 25 ile sınandı. Cargo bağımlılıkları yerelde olmalı. İlk Playwright CLI çalıştırması internet isteyebilir.
-- `npm run diagnose:api` ile [11 tip, 41 üye ve 14 metodu](capabilities.json) kaynak satırlarıyla yeniden çıkar. Metotlar üye sayısına dahildir. Tip bildirimleri kapsanan oyun API’sini gösterir.
+- `npm run diagnose:api` ile [18 tip, 66 üye ve 20 metodu](capabilities.json) kaynak satırlarıyla yeniden çıkar. Metotlar üye sayısına dahildir. Tip bildirimleri kapsanan oyun API’sini gösterir.
 - `npm run --silent diagnose:rust -- games/amber/Cargo.toml` ayrı bir Cargo denetimi yapar. [Kehribar](../../games/amber/README.md) geçti. [Hatalı Rust örneği](../../scripts/diagnostics/cargo.test.mjs) E0308 için dosya, 2. satır ve 19. sütunu doğruluyor. Derleme denetimi kare üretmez. Rust oyununun çalışma anındaki envanteri bu kapsamın dışında. Yalnız güvendiğin projeleri çalıştır. Cargo derleme betikleri çalışabilir.
 
 ## Deney
@@ -45,7 +45,7 @@ Her iki hedefte 8 × 1/60 saniyelik simülasyon sonunda düşen kürenin merkez 
 | `attempt.id`, `files`, `sourceSha256`, `bundleSha256` | Son denemenin kaynak listesi ve derlenen paketin özeti. Derleme başarısızsa paket boş. |
 | `attempt.status`, `issues`, `frameId` | ok, warning, partial veya error. Etkin tanılar yalnız bu denemeye ait. Yeni kare üretilemediyse kimlik boş. |
 | `displayed.id`, `revision`, `png`, `sha256` | Gösterilen karenin benzersiz kimliği, içerik anahtarı, göreli dosyası ve PNG özeti. İlk deneme başarısızsa displayed boş. |
-| `displayed.inventory` | Kamera, güneş, canlı nesneler, modeller, yan dosyalar ve ses tanımları. Canlı nesne ekranda görünmeyebilir. Sesin duyulduğunu bu kayıt kanıtlamaz. |
+| `displayed.inventory` | Kamera, güneş, canlı nesneler, modeller, yan dosyalar ve ses tanımları. [Oyun arayüzünde](../ui/README.md) `ui` ayrıca görünür öğeleri, rolleri, sınırları ve odağı taşır. Canlı nesne ekranda görünmeyebilir. Sesin duyulduğunu bu kayıt kanıtlamaz. |
 | `stale`, `lastGood` | Eski görüntü gösteriliyorsa işaretlenir. Son eksiksiz karenin kaydına ayrı gidilebilir. Uyarılı ama tüm modelleri yüklenmiş kare buna dahil olabilir. |
 | `timings` | Derleme, isteğe yanıt, yükleme ve çizim, envanter, PNG ve özet süreleri. Alanlar kısmen örtüşür. |
 
@@ -55,14 +55,14 @@ M3 Pro, Quality, 768 × 512, panel kapalı. Adaptör bağlıydı. Güç ve arka 
 
 | İşlem | Metal | Chrome WebGPU |
 |---|---:|---:|
-| Envanter çıkarma | 0,022–0,034 ms | 0,1–1,2 ms |
-| PNG alma | 4,91–6,95 ms | 88–94 ms |
-| Kullanılan dosyaların ve PNG’nin özeti | 7,98–10,15 ms | 8,97–9,91 ms |
-| Çizim isteği ve araçlarla iletişim | 211–1.088 ms | 2.091–2.431 ms |
+| Envanter çıkarma | 0,021–0,050 ms | 0,2–1,1 ms |
+| PNG alma | 5,26–13,53 ms | 77–97 ms |
+| Kullanılan dosyaların ve PNG’nin özeti | 7,98–9,45 ms | 9,13–12,07 ms |
+| Çizim isteği ve araçlarla iletişim | 348–1.345 ms | 2.302–2.592 ms |
 
 İstek, TS derlemesini ve ayrı özet adımını içermez. Metal’de ilk isteğe cihaz kurulumu girebilir. Web’de Playwright komutunun iletişim süresi dahildir. Tarayıcı kurulumu ayrıdır. Oturum her denemede model önbelleğini boşaltır. Sonuçlar oyun FPS’sini ölçmez. M1 ve eşlenmiş UE5 karşılaştırması açık.
 
-## Diğer kontroller
+## İlk AI02 teslimindeki diğer kontroller
 
 - Otomobil sahnesinde iki platform da 56 canlı nesne ve aynı içerik anahtarını verdi. Q03’ün `SAMPLER_OVERRIDE` uyarısı boya malzemesine bağlı kaldı. Geliştirme denetimi bu uyarıyla oyunu durdurmuyor.
 - 12 dış model, dört hata denetimi ve iki bitki adı her iki hedefte tekrar çalıştırıldı. [Q03 arşivindeki](../models/results.json) 36 model raporuyla tam eşleşme sağlandı.

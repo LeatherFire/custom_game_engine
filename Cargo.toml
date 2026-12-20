@@ -9,6 +9,11 @@ default-run = "luma-engine"
 crate-type = ["cdylib", "rlib"]
 
 [dependencies]
+taffy = { version = "=0.12.2", default-features = false, features = ["std", "taffy_tree", "flexbox", "grid"] }
+egui = "=0.32.3"
+egui_wgpu_backend = "=0.35.0"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
 wgpu = "26.0"
 glam = { version = "0.30", features = ["bytemuck"] }
 hecs = "0.10"
@@ -38,7 +43,11 @@ diagnostics = []
 physics-check = []
 audio-check = []
 live-check = []
-editor = ["dep:egui", "dep:egui-winit", "dep:egui_wgpu_backend"]
+editor = ["dep:egui-winit"]
+
+[[example]]
+name = "ui_check"
+required-features = ["diagnostics"]
 
 [[example]]
 name = "diagnose"
@@ -53,9 +62,7 @@ name = "physics_steps"
 required-features = ["physics-check"]
 
 [target.'cfg(target_os = "macos")'.dependencies]
-egui = { version = "=0.32.3", optional = true }
 egui-winit = { version = "=0.32.3", default-features = false, optional = true }
-egui_wgpu_backend = { version = "=0.35.0", optional = true }
 
 [lints.rust]
 unexpected_cfgs = { level = "warn", check-cfg = ["cfg(luma_presented)"] }

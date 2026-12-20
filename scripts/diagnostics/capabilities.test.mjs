@@ -20,6 +20,14 @@ test('AI02 · Oyun imzaları, kalıtım ve konumlar aynı kaynaktan gelir', () =
   assert.equal(Scene.members.state.kind, 'property')
   assert.match(Scene.members.state.signature, /^readonly state:/)
   assert.ok(Scene.members.character.jsDoc)
+  assert.equal(Scene.members.ui.signature, 'readonly ui: Ui')
+  const { Ui, UiNode, UiKind } = api.types
+  assert.deepEqual(UiNode.extends, ['UiPatch'])
+  assert.equal(UiNode.members.children.signature, 'children?: readonly UiNode[]')
+  assert.equal(Ui.members.mount.signature, 'mount(node: UiNode): void')
+  assert.equal(Ui.members.set.signature, 'set(id: string, patch: UiPatch): void')
+  assert.match(Ui.members.onAction.signature, /action: UiAction/)
+  assert.match(UiKind.signature, /'progress'/)
   assert(!Object.hasOwn(api.types, 'createScene'))
 })
 

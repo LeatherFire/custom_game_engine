@@ -8,6 +8,7 @@ const input = 'output/input/README.md'
 const animation = 'output/animation/README.md'
 const audio = 'output/sound/README.md'
 const editor = 'roadmap/UI.md'
+const menu = 'output/ui/README.md'
 const deps = 'Cargo.toml'
 
 export default [
@@ -87,12 +88,12 @@ export default [
   {
     id: 'MENU', title: 'Oyun içi arayüz · UMG ve CommonUI',
     source: 'https://dev.epicgames.com/documentation/en-us/unreal-engine/umg-ui-designer-quick-start-guide-in-unreal-engine',
-    lesson: 'CommonUI açık katmana göre girdi yönlendirir. Luma’da oyuncu menüsünün denemesi Mac ve web’i kapsamalı. Yerel editörün egui paneli ayrı kalır.',
+    lesson: 'CommonUI açık katmana göre girdi yönlendirir. Fener Rotası’nda iki dil ve iki hedef aynı odak sırasını kullanıyor. Yerel editörün egui paneli ayrı kalır.',
     rows: [
-      ['01','Oyun sahnesinin üstünde canlı durum göstergesi çizmek','eksik','Oyuncu paketinde dayanıklılık çubuğu ve sayaç birlikte güncellensin.',editor],
-      ['02','Başlangıç menüsünden oyuna girmek ve duraklatmak','eksik','İki platformda da duraklatma menüsü açıkken oyun zamanının durduğunu doğrula.',editor],
-      ['03','Farklı pencere oranlarında arayüzü kenarlara sabitlemek','eksik','Geniş ve dar ekranda öğeler çakışmadan aynı köşede kalmalı.',api,'https://dev.epicgames.com/documentation/en-us/unreal-engine/umg-anchors-in-unreal-engine-ui'],
-      ['04','Üst üste menülerde odağı doğru katmana yönlendirmek','eksik','Açılır pencere alttaki düğmeleri engellesin, kapanışta eski odağı geri versin.',api,'https://dev.epicgames.com/documentation/en-us/unreal-engine/overview-of-advanced-multiplatform-user-interfaces-with-common-ui-for-unreal-engine'],
+      ['01','Oyun sahnesinin üstünde canlı durum göstergesi çizmek','var','Fener Rotası toplanan küp sayısını ve ilerleme çubuğunu birlikte güncelliyor.',menu],
+      ['02','Başlangıç menüsünden oyuna girmek ve duraklatmak','var','Başla, duraklat ve devam et iki dilde ve iki hedefte sınandı. Molada oyun saati ilerlemiyor.',menu],
+      ['03','Farklı pencere oranlarında arayüzü kenarlara sabitlemek','var','Geniş ekranda ve 320 piksel eninde menü sağ alt köşeyi koruyor. Metal’de 1,5× ve 2× ölçek denendi.',menu,'https://dev.epicgames.com/documentation/en-us/unreal-engine/umg-anchors-in-unreal-engine-ui'],
+      ['04','Üst üste menülerde odağı doğru katmana yönlendirmek','var','Ayarlar arkadaki Başla düğmesine tıklamayı engelliyor. Kapanınca odak Ayarlar düğmesine dönüyor.',menu,'https://dev.epicgames.com/documentation/en-us/unreal-engine/overview-of-advanced-multiplatform-user-interfaces-with-common-ui-for-unreal-engine'],
       ['05','Etkin giriş aygıtına göre düğme ipucu değiştirmek','eksik','Klavye ve kumanda arasında geçerken gösterilen simge yenilensin.',api,'https://dev.epicgames.com/documentation/en-us/unreal-engine/overview-of-advanced-multiplatform-user-interfaces-with-common-ui-for-unreal-engine'],
       ['06','Sahne içine üç boyutlu bir bilgi paneli yerleştirmek','eksik','Panel dünya konumunu korusun ve öndeki duvar tarafından örtülsün.',api,'https://dev.epicgames.com/documentation/en-us/unreal-engine/widget-components-in-unreal-engine'],
       ['07','Bir arayüz bileşenine animasyon uygulamak','eksik','Menüyü ekran dışından taşırken saydamlığı da kademeli değiştir.',api,'https://dev.epicgames.com/documentation/en-us/unreal-engine/animating-umg-widgets-in-unreal-engine'],

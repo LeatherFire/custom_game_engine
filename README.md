@@ -18,6 +18,18 @@ WASD ile küreyi mavi kareye götür. Esc ile çık. `node luma.mjs run --platfo
 
 [Proje biçimi, lisanslar ve komutlar](roadmap/PROJECTS.md) · [İki oyun ve dört dağıtımın deneyi](output/projects/README.md) · [Temiz Mac için açık kabul](output/projects/README.md#tekrarlama-ve-temiz-cihaz)
 
+## Oyun menüsüyle başla
+
+[Fener Rotası](output/ui/README.md) menüyü, ayarları, kaydırılabilir listeyi ve puan göstergesini aynı oyunda birleştirir. Motor dizininde yeni bir klasör seç. Rust için `--lang rust` kullan.
+
+```sh
+npm run ui:demo -- "../Fener Rotası" --lang ts
+cd "../Fener Rotası"
+node luma.mjs run
+```
+
+Tab ve Enter ile menüde gezin. WASD ile küreyi sür, üç altın küpü topla. Escape ile duraklat. [İki dilde arayüz ekleme](roadmap/UI.md#kendi-oyununa-başlangıç-menüsü-ekle) · [TS kaynağı](scripts/ui/demo.ts) · [Rust kaynağı](scripts/ui/demo.rs)
+
 ## Kaldığımız yerden devam
 
 **[Sahne ve hata raporu](output/diagnostics/index.html)** · `npm run diagnose -- game/main.ts` bir Metal karesi ve sahne envanteri üretir. `--platform both --watch` ile değişiklikleri Metal ve Chrome’da izle. [Kullanım ve sınırlar](output/diagnostics/README.md) · [TypeScript yetenekleri](output/diagnostics/capabilities.json) · [Bağımsız proje tanıları](roadmap/PROJECTS.md#tanıyı-oku)

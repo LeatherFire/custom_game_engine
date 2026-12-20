@@ -21,7 +21,9 @@ cd "../Işık İskelesi"
 node luma.mjs run
 ```
 
-WASD ile bakır küreyi mavi kareye götür. Üstündeki küp yükselir. Esc ile Mac penceresini kapat. Sonraki komutlar her iki oyun klasöründe de çalışır.
+Menü ve puan göstergesiyle başlamak için motor dizininde `npm run ui:demo -- "../Fener Rotası" --lang ts` veya `--lang rust` kullan. [Fener Rotası](../output/ui/README.md) aynı J01 komutlarını kullanır.
+
+Varsayılan örnekte WASD ile bakır küreyi mavi kareye götür. Üstündeki küp yükselir. Esc ile Mac penceresini kapat. Sonraki komutlar her iki oyun klasöründe de çalışır.
 
 ```sh
 node luma.mjs run --platform web

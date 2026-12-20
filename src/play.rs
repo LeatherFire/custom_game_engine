@@ -62,6 +62,14 @@ impl FrameInput {
 /// bu oyunun son tamamlanmış karesini görür.
 pub trait Game {
     fn start(&mut self, scene: &mut Commands) -> Result<(), String>;
+    /// Duraklatma sırasında da çalışır. Düğme ve seçim sonuçlarını oyun kabul eder.
+    fn ui_action(
+        &mut self,
+        _action: &crate::ui::Action,
+        _scene: &mut Commands,
+    ) -> Result<(), String> {
+        Ok(())
+    }
     fn update(
         &mut self,
         _input: FrameInput,
@@ -75,6 +83,7 @@ pub trait Game {
 /// Oyun başına bir yürütücü. Özel oynatıcılar için de aynı kare yolunu kullanır.
 pub struct Player {
     game: Box<dyn Game>,
+    started: bool,
     commands: Commands,
     frame: u64,
     time: f64,
@@ -84,6 +93,7 @@ impl Player {
     pub fn new(game: impl Game + 'static) -> Self {
         Self {
             game: Box::new(game),
+            started: false,
             commands: Commands::default(),
             frame: 0,
             time: 0.,
@@ -100,34 +110,58 @@ impl Player {
         dt: f32,
     ) -> Result<&mut Commands, String> {
         let input = FrameInput::sample(self.frame, self.time, dt, camera, extra)?;
-        self.prepare_step(engine.world(), input)
+        let actions = engine.ui.take_actions();
+        self.step(engine.world(), input, &actions)
     }
 
+    #[cfg(test)]
     fn prepare_step(
         &mut self,
         prior: World<'_>,
         input: FrameInput,
     ) -> Result<&mut Commands, String> {
+        self.step(prior, input, &[])
+    }
+
+    fn step(
+        &mut self,
+        prior: World<'_>,
+        input: FrameInput,
+        actions: &[crate::ui::Action],
+    ) -> Result<&mut Commands, String> {
         if !self.commands.is_empty() {
             return Err("Önceki oyun komutları uygulanmadı".into());
         }
         let empty;
-        let world = if self.frame == 0 {
+        let world = if !self.started {
             self.commands.reset();
             self.game
                 .start(&mut self.commands)
                 .map_err(|e| format!("Oyun kurulumu · {e}"))?;
             // Sıfırlama henüz kuyrukta. Aynı motor önceki oyunun kimliklerini taşıyabilir.
+            self.started = true;
             empty = crate::scene::Scene::default();
             World(&empty)
         } else {
+            for action in actions {
+                if prior.0.ui.accepts_action(&action.id, &self.commands) {
+                    self.game.ui_action(action, &mut self.commands)?;
+                }
+            }
             prior
         };
+        if self.commands.ui_pause(world.0.ui.paused) {
+            return Ok(&mut self.commands);
+        }
         self.game
             .update(input, world, &mut self.commands)
             .map_err(|e| format!("Rust oyun karesi {} · {e}", self.frame))?;
         self.frame += 1;
-        self.time += f64::from(input.dt);
+        // TS oyuncusuyla aynı kural. Güncelleme içinde duraklatılan kare
+        // işlendi, ama çizim ve benzetim zamanı o karede ilerlemedi.
+        if !self.commands.ui_pause(world.0.ui.paused) {
+            self.time += f64::from(input.dt);
+        }
         Ok(&mut self.commands)
     }
 
@@ -148,6 +182,9 @@ impl Player {
         engine.render_applied(output, camera, dt)
     }
 }
+
+#[cfg(all(test, target_os = "macos", feature = "audio-check"))]
+mod paused;
 
 #[cfg(test)]
 mod tests {
@@ -222,5 +259,164 @@ mod tests {
         }
         assert!(FrameInput::sample(0, 0., f32::NAN, [0.; 4], [0.; 4]).is_err());
         assert!(FrameInput::sample(0, 0., 0., [0.; 4], [16., 0., 0., 0.]).is_err());
+    }
+    #[test]
+    fn typed_game_pause_skips_update_and_does_not_accumulate_time() {
+        use crate::{
+            scene::Scene,
+            ui::{Action, Kind, Node},
+        };
+        struct Test;
+        impl Game for Test {
+            fn start(&mut self, c: &mut Commands) -> Result<(), String> {
+                c.ui().mount(Node::new("play", Kind::Button));
+                c.ui().mount(Node::new("stop", Kind::Button));
+                c.ui().pause(true);
+                Ok(())
+            }
+            fn ui_action(&mut self, a: &Action, c: &mut Commands) -> Result<(), String> {
+                c.ui().pause(a.id != "play");
+                Ok(())
+            }
+            fn update(
+                &mut self,
+                input: FrameInput,
+                _: World<'_>,
+                _: &mut Commands,
+            ) -> Result<(), String> {
+                assert_eq!(input.time, input.frame as f64 * 0.25);
+                Ok(())
+            }
+        }
+        let mut player = Player::new(Test);
+        let mut scene = Scene::default();
+        for (event, count) in [
+            (None, 0),
+            (None, 0),
+            (Some("play"), 1),
+            (Some("stop"), 1),
+            (None, 1),
+            (Some("play"), 2),
+        ] {
+            let actions = event.map(|id| Action {
+                id: id.to_string(),
+                value: 1.,
+            });
+            let input =
+                FrameInput::sample(player.frame, player.time, 0.25, [0.; 4], [0.; 4]).unwrap();
+            let cmds = player
+                .step(World(&scene), input, actions.as_slice())
+                .unwrap();
+            scene.apply_commands(cmds).unwrap();
+            assert_eq!(player.frame, count);
+            assert_eq!(player.time, count as f64 * 0.25);
+        }
+    }
+
+    #[test]
+    fn stale_actions_cannot_cross_modals_or_reused_ids() {
+        use crate::{
+            scene::Scene,
+            ui::{Action, Kind, Node, Patch},
+        };
+        use std::{cell::RefCell, rc::Rc};
+        #[derive(Default)]
+        struct Test(Rc<RefCell<Vec<String>>>);
+        impl Game for Test {
+            fn start(&mut self, c: &mut Commands) -> Result<(), String> {
+                let button = |id| Node::new(id, Kind::Button);
+                let mut ui = c.ui();
+                ui.mount(Node::new("menü", Kind::Panel).modal(true).children([
+                    button("ayarlar"),
+                    button("oyna"),
+                    button("sil"),
+                    Node::new("liste", Kind::List).children([button("ses")]),
+                    Node::new("kutu", Kind::Row).children([button("pasif")]),
+                    Node::new("grup", Kind::Column).children([button("gizli")]),
+                ]));
+                ui.mount(
+                    Node::new("pencere", Kind::Panel)
+                        .modal(true)
+                        .hidden(true)
+                        .children([button("kapat")]),
+                );
+                Ok(())
+            }
+            fn ui_action(&mut self, a: &Action, c: &mut Commands) -> Result<(), String> {
+                self.0.borrow_mut().push(a.id.clone());
+                let mut ui = c.ui();
+                match a.id.as_str() {
+                    "ayarlar" => ui.hidden("pencere", false),
+                    "kapat" => ui.hidden("pencere", true),
+                    "sil" => {
+                        ui.remove("liste");
+                        ui.mount(Node::new("ses", Kind::Button));
+                        ui.hidden("grup", true);
+                        ui.set(
+                            "kutu",
+                            Patch {
+                                disabled: Some(true),
+                                ..Default::default()
+                            },
+                        );
+                    }
+                    "oyna" => ui.pause(true),
+                    _ => {}
+                }
+                Ok(())
+            }
+        }
+
+        let test = Test::default();
+        let seen = test.0.clone();
+        let mut player = Player::new(test);
+        let mut scene = Scene::default();
+        let mut step = |ids: &[&str]| {
+            let input =
+                FrameInput::sample(player.frame, player.time, 0.25, [0.; 4], [0.; 4]).unwrap();
+            let actions: Vec<_> = ids
+                .iter()
+                .map(|id| Action {
+                    id: (*id).into(),
+                    value: 1.,
+                })
+                .collect();
+            let cmds = player.step(World(&scene), input, &actions).unwrap();
+            scene.apply_commands(cmds).unwrap();
+        };
+        step(&[]);
+        step(&["ayarlar", "oyna", "$escape"]);
+        step(&["oyna", "kapat", "$escape"]);
+        step(&["sil", "ses", "pasif", "gizli", "oyna", "$escape"]);
+        assert_eq!(
+            seen.borrow().as_slice(),
+            ["ayarlar", "kapat", "sil", "oyna"]
+        );
+    }
+
+    #[test]
+    fn pausing_inside_update_freezes_the_clock_immediately() {
+        use crate::scene::Scene;
+        struct Test;
+        impl Game for Test {
+            fn start(&mut self, _: &mut Commands) -> Result<(), String> {
+                Ok(())
+            }
+            fn update(
+                &mut self,
+                _: FrameInput,
+                _: World<'_>,
+                commands: &mut Commands,
+            ) -> Result<(), String> {
+                commands.ui().pause(true);
+                Ok(())
+            }
+        }
+        let scene = Scene::default();
+        let mut player = Player::new(Test);
+        let input = FrameInput::sample(0, 0., 0.25, [0.; 4], [0.; 4]).unwrap();
+        player.step(World(&scene), input, &[]).unwrap();
+        assert_eq!(player.frame, 1);
+        assert_eq!(player.time, 0.);
     }
 }

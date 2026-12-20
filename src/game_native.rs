@@ -8,7 +8,7 @@ use crate::{
 use std::{sync::Arc, time::Instant};
 use winit::{
     application::ApplicationHandler,
-    dpi::PhysicalSize,
+    dpi::{PhysicalPosition, PhysicalSize},
     event::{MouseButton, MouseScrollDelta, WindowEvent},
     event_loop::{ActiveEventLoop, EventLoop},
     keyboard::{KeyCode, PhysicalKey},
@@ -73,8 +73,9 @@ pub fn run_typescript(smoke: bool) -> Result<(), String> {
             } else {
                 None
             };
-            let result = script.frame_with_hit(dt, time, camera, extra, hit.as_deref());
-            time += dt;
+            let events = engine.ui_events();
+            let result =
+                script.frame_with_ui(dt, time, camera, extra, hit.as_deref(), events.as_deref());
             let packet = match result {
                 Ok(packet) => {
                     last_error = None;
@@ -90,7 +91,11 @@ pub fn run_typescript(smoke: bool) -> Result<(), String> {
                 }
                 Err(error) => return Err(error),
             };
-            engine.render(view, &packet, camera, dt)
+            engine.render(view, &packet, camera, dt)?;
+            if !engine.ui_paused() {
+                time += dt;
+            }
+            Ok(())
         },
     )
 }
@@ -160,7 +165,11 @@ impl ApplicationHandler for App<'_> {
                 live.hidden = hidden;
                 live.visibility_changed();
             }
-            WindowEvent::Focused(false) => live.input = Input::default(),
+            WindowEvent::ScaleFactorChanged { scale_factor, .. } => {
+                live.engine.ui_scale(scale_factor as f32);
+                live.reset_controls("cancel");
+            }
+            WindowEvent::Focused(false) => live.blur(),
             WindowEvent::ModifiersChanged(mods) => live.input.modifiers = mods.state(),
             WindowEvent::KeyboardInput {
                 event,
@@ -171,11 +180,12 @@ impl ApplicationHandler for App<'_> {
                 if down && (event.repeat || is_synthetic) {
                     return;
                 }
-                if let PhysicalKey::Code(code) = event.physical_key
-                    && !live.input.key(code, down, true)
-                    && code == KeyCode::Escape
-                {
-                    events.exit();
+                if let PhysicalKey::Code(code) = event.physical_key {
+                    if down && live.ui_key(code) {
+                        live.reset_controls("cancel");
+                    } else if !live.input.key(code, down, true) && code == KeyCode::Escape {
+                        events.exit();
+                    }
                 }
             }
             WindowEvent::MouseInput {
@@ -183,17 +193,32 @@ impl ApplicationHandler for App<'_> {
                 state,
                 ..
             } => {
-                live.input.button(state.is_pressed());
+                live.button(state.is_pressed());
             }
-            WindowEvent::CursorLeft { .. } => live.input.leave(),
+            WindowEvent::CursorLeft { .. } => {
+                live.cursor = None;
+                live.ui_pointer("cancel", 0.);
+                live.ui_capture = false;
+                live.input.leave();
+            }
             WindowEvent::CursorMoved { position, .. } => {
-                live.input.motion(position, live.window.scale_factor());
+                live.cursor = Some(position);
+                if live.ui_pointer("move", 0.) || live.ui_capture {
+                    live.input.leave();
+                } else {
+                    live.input.motion(position, live.window.scale_factor());
+                }
             }
             WindowEvent::MouseWheel { delta, .. } => {
-                live.input.zoom -= match delta {
-                    MouseScrollDelta::LineDelta(_, y) => y * 90.,
-                    MouseScrollDelta::PixelDelta(p) => p.y as f32,
+                let (scroll, zoom) = match delta {
+                    MouseScrollDelta::LineDelta(_, y) => {
+                        (-y * 16. * live.window.scale_factor() as f32, -y * 90.)
+                    }
+                    MouseScrollDelta::PixelDelta(p) => (-p.y as f32, -p.y as f32),
                 };
+                if !live.ui_pointer("scroll", scroll) && !live.ui_capture {
+                    live.input.zoom += zoom;
+                }
             }
             WindowEvent::RedrawRequested if live.drawable && !live.hidden => {
                 match live.draw(self.player) {
@@ -225,6 +250,8 @@ struct Live {
     surface: wgpu::Surface<'static>,
     engine: Engine,
     input: Input,
+    cursor: Option<PhysicalPosition<f64>>,
+    ui_capture: bool,
     previous: Instant,
     hidden: bool,
     drawable: bool,
@@ -250,6 +277,7 @@ impl Live {
             size.width.max(1),
             size.height.max(1),
         ))?;
+        engine.ui_scale(window.scale_factor() as f32);
         engine.enable_audio();
         window.request_redraw();
         Ok(Self {
@@ -257,17 +285,80 @@ impl Live {
             surface,
             engine,
             input: Input::default(),
+            cursor: None,
+            ui_capture: false,
             previous: Instant::now(),
             hidden: false,
             drawable: size.width > 0 && size.height > 0,
         })
     }
 
+    fn ui_key(&mut self, key: KeyCode) -> bool {
+        let mods = self.input.modifiers;
+        if mods.super_key() || mods.control_key() || mods.alt_key() {
+            return false;
+        }
+        if self.engine.ui_active() {
+            let code = match key {
+                KeyCode::Tab => "Tab",
+                KeyCode::Enter | KeyCode::NumpadEnter => "Enter",
+                KeyCode::Space => "Space",
+                KeyCode::Escape => "Escape",
+                KeyCode::ArrowUp => "ArrowUp",
+                KeyCode::ArrowDown => "ArrowDown",
+                KeyCode::ArrowLeft => "ArrowLeft",
+                KeyCode::ArrowRight => "ArrowRight",
+                KeyCode::Home => "Home",
+                KeyCode::End => "End",
+                _ => return self.engine.ui_modal(),
+            };
+            if self.engine.ui_key(code, mods.shift_key()) {
+                return true;
+            }
+        }
+        self.engine.ui_modal()
+    }
+
+    // winit fiziksel koordinat verir. Kamera yalnız sahnede başlayıp arayüz
+    // tarafından alınmamış hareketleri görür. Bırakma düğmeye aitse seçime gitmez.
+    fn ui_pointer(&mut self, event: &str, scroll: f32) -> bool {
+        let (x, y) = self.cursor.map_or((-1., -1.), |p| (p.x as f32, p.y as f32));
+        (self.engine.ui_active() && self.engine.ui_pointer(event, x, y, scroll))
+            || self.engine.ui_modal()
+    }
+
+    fn button(&mut self, down: bool) {
+        let used = self.ui_pointer(if down { "down" } else { "up" }, 0.);
+        let captured = std::mem::replace(&mut self.ui_capture, down && used);
+        if captured || used {
+            self.input.reset();
+            self.input.leave();
+        } else {
+            if let Some(p) = self.cursor {
+                self.input.motion(p, self.window.scale_factor());
+            }
+            self.input.button(down);
+        }
+    }
+
+    fn reset_controls(&mut self, event: &str) {
+        self.ui_pointer(event, 0.);
+        self.ui_capture = false;
+        self.input.reset();
+        self.input.leave();
+    }
+
+    fn blur(&mut self) {
+        self.reset_controls("blur");
+        self.cursor = None;
+        self.input = Input::default();
+    }
+
     fn visibility_changed(&mut self) {
         let paused = self.hidden || !self.drawable;
         self.engine.pause_audio(paused);
         if paused {
-            self.input = Input::default();
+            self.blur();
         } else {
             self.previous = Instant::now();
             self.window.request_redraw();
@@ -275,7 +366,7 @@ impl Live {
     }
 
     fn resize(&mut self, size: PhysicalSize<u32>) {
-        self.input.reset();
+        self.reset_controls("cancel");
         let was_drawable = self.drawable;
         self.drawable = size.width > 0 && size.height > 0;
         self.engine
@@ -298,14 +389,27 @@ impl Live {
             Err(error) => return Err(error.to_string()),
         };
         let now = Instant::now();
-        let dt = (now - self.previous).as_secs_f32().min(0.1);
+        let paused = self.engine.ui_paused();
+        let modal = self.engine.ui_modal();
+        let dt = if paused {
+            0.
+        } else {
+            (now - self.previous).as_secs_f32().min(0.1)
+        };
         self.previous = now;
         let size = frame.texture.size();
+        if modal {
+            self.input.reset();
+            self.input.leave();
+        }
         let (camera, extra) = self
             .input
             .take(dt, PhysicalSize::new(size.width, size.height));
         let view = frame.texture.create_view(&Default::default());
         player(&mut self.engine, &view, camera, extra, dt)?;
+        if modal != self.engine.ui_modal() || paused != self.engine.ui_paused() {
+            self.reset_controls("cancel");
+        }
         self.window.pre_present_notify();
         frame.present();
         Ok(true)

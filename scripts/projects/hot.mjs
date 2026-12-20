@@ -14,7 +14,14 @@ const dir = mkdtempSync(join(tmpdir(),'j01-hot-'))
 const {root} = create(join(dir,'Sıcak Ada'),'ts')
 const entry = join(root,'src/main.ts')
 const original = text(entry)
-const code = edit => writeFileSync(entry,original.replace('  scene.sun', '  '+edit+'\n  scene.sun'))
+const code = edit => writeFileSync(entry,original.replace('  scene.sun', `
+  scene.ui.mount({id:'panel',kind:'panel',modal:true,children:[
+    {id:'accept',kind:'button',text:'Yenilemeyi dene'}
+  ]})
+  scene.ui.pause(true)
+  scene.ui.onAction(({id})=>{ if (id==='accept') scene.state.test = String(scene.state.test) + '-tık' })
+  ${edit}
+  scene.sun`))
 const result = {}
 async function check(platform,cli) {
   code("scene.state.test = 'ilk'")
@@ -43,7 +50,7 @@ async function check(platform,cli) {
     } else await until(/Luma \| Metal/)
     const rejected = async stage=>{
       const marker = 'J01-'+stage
-      code("const old = scene.state.test; scene.state.test = 'sızdı'; throw Error('J01-'+old)")
+      code("scene.ui.remove('panel'); scene.ui.pause(false); const old = scene.state.test; scene.state.test = 'sızdı'; throw Error('J01-'+old)")
       if(cli) await cli('run-code','page=>page.waitForFunction(()=>globalThis.events.some(s=>s.includes("'+marker+'")))')
       else await until(new RegExp('Kept previous game: .*'+marker))
       return marker
@@ -51,7 +58,12 @@ async function check(platform,cli) {
     code('const bad: number = "bozuk"')
     await until(/TS2322/)
     const first = await rejected('ilk')
-    code("if (scene.state.test !== 'ilk') throw Error('Durum kayboldu'); scene.state.test = 'ikinci'")
+    // Reddedilen adayın kaldırdığı düğme web'de hâlâ odakta ve çalışıyor olmalı.
+    if(cli) await cli('run-code',`async page=>{
+      await page.keyboard.press('Enter')
+      await page.evaluate(async()=>{for(let i=0;i<4;i++) await new Promise(requestAnimationFrame)})
+    }`)
+    code(`if (scene.state.test !== '${cli?'ilk-tık':'ilk'}') throw Error('Durum kayboldu'); scene.state.test = 'ikinci'`)
     if(cli) {
       // Yeni paketin tarayıcıya gelişini bekle, doğrulamayı son adayın okuduğu durum yapar.
       await until(/Güncellendi · game.js[\s\S]*Güncellendi · game.js/)

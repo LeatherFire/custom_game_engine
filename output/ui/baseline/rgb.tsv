@@ -1,0 +1,5 @@
+run	changed_pixels	max_channel_diff	mean_abs_channel_diff
+before-1	0	0	0.000000000
+after-1	1	1	0.000000579
+after-2	1	1	0.000000579
+before-2	88	1	0.000050926

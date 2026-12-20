@@ -1,3 +1,5 @@
+import { controls, resize } from './input.js'
+
 const canvas = document.querySelector('canvas')
 const status = document.querySelector('#status')
 const loadingText = status.textContent
@@ -29,15 +31,6 @@ async function game() {
   } finally {
     URL.revokeObjectURL(url)
   }
-}
-
-function resize() {
-  const w = Math.max(1, Math.round(canvas.clientWidth * devicePixelRatio))
-  const h = Math.max(1, Math.round(canvas.clientHeight * devicePixelRatio))
-  if (canvas.width === w && canvas.height === h) return false
-  if (canvas.width !== w) canvas.width = w
-  if (canvas.height !== h) canvas.height = h
-  return true
 }
 
 async function read(path, signal = AbortSignal.timeout(15000)) {
@@ -101,95 +94,17 @@ async function main() {
   if (!navigator.gpu) throw Error('WebGPU ve güvenli bir bağlantı veya localhost gerekli.')
   const [{default: init, create_engine}, update] = await Promise.all([import('./luma.js'), game()])
   await init()
-  resize()
+  resize(canvas)
   const engine = await create_engine(canvas)
   const loaded = files(engine)
-  const bits = {KeyW:1, KeyA:2, KeyS:4, KeyD:8, ArrowLeft:16, ArrowRight:32}
-  let last, sleep, time = 0, held = 0, pressed = 0, dx = 0, dy = 0, wheel = 0
-  let down, dragging = false, point = [-1,-1], click
-  function resetPointer() {
-    if (down && canvas.hasPointerCapture(down.pointerId)) canvas.releasePointerCapture(down.pointerId)
-    down = click = undefined
-    point = [-1,-1]
-    dragging = false
-    dx = dy = wheel = 0
-  }
-  function reset() {
-    last = undefined
-    held = pressed = 0
-    resetPointer()
-  }
-  function pause(hidden) {
-    reset()
-    clearTimeout(sleep)
-    engine.pause_audio(hidden)
-    if (hidden) sleep = setTimeout(() => engine.suspend_audio(), 200)
-  }
-  addEventListener('blur', reset)
-  document.addEventListener('visibilitychange', () => pause(document.hidden))
-  addEventListener('pagehide', () => pause(true))
-  addEventListener('pageshow', () => pause(document.hidden))
-  if (document.hidden) pause(true)
-  addEventListener('keydown', e => {
-    if (document.hidden || e.metaKey || e.ctrlKey || e.altKey || e.repeat) return
-    engine.enable_audio()
-    const bit = bits[e.code]
-    if (!bit || (bit < 16 && e.shiftKey && e.code !== 'KeyS')) return
-    e.preventDefault()
-    held |= bit
-    pressed |= bit
-  })
-  addEventListener('keyup', e => { held &= ~bits[e.code] })
-  function move(e) {
-    const x = e.clientX / canvas.clientWidth, y = e.clientY / canvas.clientHeight
-    point = x >= 0 && y >= 0 && x < 1 && y < 1 ? [x,y] : [-1,-1]
-    if (down?.pointerId !== e.pointerId) return
-    const mx = e.clientX - down.clientX, my = e.clientY - down.clientY
-    if (!dragging && mx*mx + my*my <= 16) return
-    dx += mx * devicePixelRatio
-    dy += my * devicePixelRatio
-    dragging = true
-    down = e
-  }
-  canvas.onpointerdown = e => {
-    if (!e.isPrimary || e.button !== 0 || down) return
-    engine.enable_audio()
-    if (e.isTrusted) canvas.setPointerCapture(e.pointerId)
-    down = e
-    move(e)
-  }
-  canvas.onpointermove = e => {
-    if (!e.isPrimary || (down && down.pointerId !== e.pointerId)) return
-    if (down && !(e.buttons & 1)) resetPointer()
-    move(e)
-  }
-  canvas.onpointerup = e => {
-    if (down?.pointerId !== e.pointerId || e.button !== 0) return
-    move(e)
-    if (!dragging && point[0] >= 0) click = point
-    down = undefined
-    dragging = false
-  }
-  canvas.onpointercancel = canvas.onlostpointercapture = e => {
-    if (down?.pointerId === e.pointerId) resetPointer()
-  }
-  canvas.onpointerleave = e => { if (e.isPrimary && !down) point = [-1,-1] }
-  canvas.onwheel = e => {
-    e.preventDefault()
-    wheel += e.deltaY * [1,16,canvas.clientHeight][e.deltaMode]
-  }
+  const input = controls(canvas, engine)
   let scriptError
   function frame(now) {
-    if (resize()) resetPointer()
-    const dt = last === undefined ? 1/60 : Math.min(0.1, Math.max(0, (now - last) / 1000))
-    last = now
-    const keys = held | pressed, axis = ((keys >> 5) - ((keys >> 4) & 1)) * dt
-    const [x,y] = click ?? point
-    const flags = Number(!!click) + 2 * Number(dragging)
-    const hit = click && scriptError === undefined ? engine.pick(x, y) : undefined
+    const {dt, time, dx, dy, zoom, axis, keys, x, y, flags} = input.sample(now)
+    const hit = (flags & 1) && scriptError === undefined ? engine.pick(x, y) : undefined
     let packet
     try {
-      packet = update(dt, time, dx, dy, wheel, axis, keys & 15, x, y, flags, hit)
+      packet = update(dt, time, dx, dy, zoom, axis, keys, x, y, flags, hit, engine.ui_events())
       if (scriptError !== undefined) status.textContent = loadingText
       scriptError = undefined
     } catch (error) {
@@ -202,10 +117,8 @@ async function main() {
       scriptError = String(error)
       packet = new Float32Array()
     }
-    time += dt
-    engine.tick(packet, dx, dy, wheel, axis, dt)
-    click = undefined
-    dx = dy = wheel = pressed = 0
+    engine.tick(packet, dx, dy, zoom, axis, dt)
+    input.finish(dt)
     const ready = loaded() && scriptError === undefined
     if (ready !== status.hidden) {
       status.hidden = ready

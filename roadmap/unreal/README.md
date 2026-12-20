@@ -13,7 +13,7 @@
 | Rust ile oyun yazabilir miyim? | [Kehribar](../../games/amber/src/lib.rs) bağımsız bir Rust projesi. TypeScript sıcak yenileniyor. Rust kodu değişince oyunu yeniden derleyip başlatmak gerekiyor. İki dil aynı çiziciyi kullanıyor. |
 | Dış modeller nasıl görünüyor? | [12 yeni modelin Metal ve WebGPU ilk karelerinde](../../output/models/index.html) 6 model beklendiği gibi göründü. 2 model eksik özellik uyarısıyla açıldı. Çoklu UV ve zorunlu Draco kullanan 2 dosya tanı ile reddedildi. 2 modelde uyarısız görsel risk var. Tilki soluk, kehribarın içindeki sivrisinek zor seçiliyor. [Ek hata ve ad değiştirme deneyleri](../../output/models/results.json) bu sayıya dahil değil. |
 | Ajan ekranda ne olduğunu anlayabiliyor mu? | [AI02-B](../../output/diagnostics/index.html) yerel tanı oturumundaki sahne, nesne, kaynak, hata ve görüntüyü eşliyor. Çalışan editöre uzaktan sorgu AI03 kararı. |
-| Kaç özellik? | [58 başlık ve 432 iş](catalog.md) içinde **90 var, 70 kısmi, 262 eksik, 10 belirsiz**. Bir menü düğmesiyle bir dünya sistemi aynı emek değildir. Unreal’ın toplam iş sayısı bilinmiyor. Bir yüzde çıkarmak yanıltır. |
+| Kaç özellik? | [58 başlık ve 432 iş](catalog.md) içinde **94 var, 70 kısmi, 258 eksik, 10 belirsiz**. Bir menü düğmesiyle bir dünya sistemi aynı emek değildir. Unreal’ın toplam iş sayısı bilinmiyor. Bir yüzde çıkarmak yanıltır. |
 
 ## Hangi Unreal?
 
@@ -59,7 +59,7 @@ Bunlar belirli kayıtlardaki kusurlar ve tasarım ödünleri. Sürüm notunda d�
 
 20 Aralık güncellemesi · [H12-B](../../output/reflection-contribution/README.md) sonrasında [J05-B](../RUST-GAME.md) Rust oyun yolunu açtı. Blueprint benzeri bir görsel programlama aracı planlanmıyor. BP04 karşılaştırma amacıyla kalıyor. Bağımlılık ve kabul koşullarının tek kaydı [plan.mjs](../plan.mjs). Aşağıdaki sıra bir öneridir.
 
-1. **[UI02-C](../UI.md#ui02--oyun-içi-menü-ve-göstergeler).** Genel oyun arayüzü kapsamı seçildi. Yerleşim teknolojisi ve oyun API’si kararı bekleniyor. Menü ve göstergeler, duraklatma, ölçek ve katmanlar arası odak için MENU01–04 bağımsız oyuncularda kanıt gelene kadar eksik kalır. J01 için [temiz Mac deneyi](../../output/projects/README.md) geldiğinde kabulü yeniden değerlendir. [J06](../PROJECTS.md) ilerideki native yönetici seçeneği. M06 ve Q07 korunuyor.
+1. **[UI02-C](../UI.md#ui02--oyun-içi-menü-ve-göstergeler).** [Fener Rotası](../../output/ui/README.md) MENU01–04 için menüyü, göstergeleri, molayı, ölçeği ve odağı gösterir. Kumanda ipuçları, 3B paneller ve arayüz animasyonu açık. J01 için [temiz Mac deneyi](../../output/projects/README.md) geldiğinde kabulü yeniden değerlendir. [J06](../PROJECTS.md) ilerideki native yönetici seçeneği. M06 ve Q07 korunuyor.
 2. **Q06 ve doğruluk.** İlk görünür karede eksik nesneyi, eski yüzeyi ve gerçek örtülmeyi ayır. Yansıma kodu tekrar değiştiğinde Çam Geçidi ve otomobilde canlı süreleri güncelle. Yeni bir gölge veya GI yöntemi gerekirse ayrıca karar al.
 3. **Q01 → Q02 → Q04.** Açılış, hareket ve iç mekânı kabul testine dönüştür. H13 ve J04 ile ilk kullanım takılmasını ve cihaz farklarını ayır. Eşlenmiş referans geldiğinde D03–04 ve Q05’i, gerçek M1 geldiğinde D06–07’yi aç.
 4. **UI03 ve AI03 → AI04.** Önce salt okunur sahne envanteri, sonra native editörde bir nesneyi taşımak, kaydetmek, yeniden açmak ve geri almak. Ajan aynı işlemi aynı kimlikle uygulasın. Eşzamanlı kullanıcı düzenlemesini ezmesin. AI01 ve AI05 ile desteklenmeyen iş, süre ve yanlış başarıyı say.

@@ -1,20 +1,25 @@
 import assert from 'node:assert/strict'
 import { resolveObjectURL } from 'node:buffer'
-import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import { setImmediate } from 'node:timers/promises'
+import { fileURLToPath } from 'node:url'
 import { runInNewContext } from 'node:vm'
-import { transform } from 'esbuild'
+import { build } from 'esbuild'
 
 // Yalnız tarayıcı olaylarını ve dil sınırını sınar. Gerçek WebGPU deneyi ayrı.
-const source = readFileSync(new URL('../../web/project/player.js', import.meta.url), 'utf8')
-const {code} = await transform(source, {
-  format:'cjs', supported:{'dynamic-import':false},
-  define:{'import.meta.url':'"https://example.invalid/oyun/player.js"'},
-})
+async function player(language) {
+  const entry = fileURLToPath(new URL('../../web/'+language+'/player.js', import.meta.url))
+  const result = await build({
+    entryPoints:[entry], bundle:true, write:false, external:['./game.js','./luma.js','./host.js'],
+    format:'cjs', supported:{'dynamic-import':false},
+    define:{'import.meta.url':'"https://example.invalid/oyun/player.js"'},
+  })
+  return result.outputFiles[0].text
+}
+const ts = await player('project'), rust = await player('rust')
 
-async function start(dev) {
-  const events = {}, canvas = {clientWidth:200, clientHeight:100}, status = {hidden:false}
+async function start(dev, ui={}, code=ts) {
+  const events = {}, canvas = {clientWidth:200, clientHeight:100, hasPointerCapture:()=>false}, status = {hidden:false}
   const addEventListener = (name, callback) => { events[name] = callback }
   const document = {
     documentElement:{hasAttribute:name => dev && name === 'data-dev'},
@@ -24,10 +29,12 @@ async function start(dev) {
   const engine = {
     pick:(x,y) => x + '/' + y, enable_audio:() => audio.push('start'),
     pause_audio:hidden => audio.push(hidden), tick() {}, next_asset() {}, next_region() {}, next_sound() {},
+    ui_active:()=>false, ui_paused:()=>false, ui_modal:()=>false, ui_scale() {}, ui_events() {},
+    tick_rust:(...args) => calls.push(args), ...ui,
   }
   const update = (...args) => { calls.push(args); return new Float32Array() }
   let step, script
-  runInNewContext(code, {
+  const globals = {
     navigator:{gpu:{}}, document, addEventListener, devicePixelRatio:2, URL, Blob, setTimeout, clearTimeout,
     requestAnimationFrame:fn => { step = fn }, console:{error:e => errors.push(String(e))},
     fetch:url => { paths.push(url.pathname); return {ok:true,text:() => '__game.default;'} },
@@ -38,14 +45,16 @@ async function start(dev) {
         return () => update
       }
       modules.push(name)
-      if (name === './luma.js') return {__esModule:true,default() {},create_engine:() => engine}
+      if (name === './luma.js') return Object.assign(() => {}, {create_engine:() => engine})
+      if (name === './game.js') return Object.assign(() => {}, {start:() => engine})
       if (name === './host.js' && dev) return {}
       throw Error(name)
     },
-  })
+  }
+  runInNewContext(code, globals)
   await setImmediate()
   assert.deepEqual(errors, [])
-  return {canvas, events, document, calls, audio, errors, paths, modules, script:await script, frame:t => step(t)}
+  return {canvas, events, document, calls, audio, errors, paths, modules, script:await script, frame:t => step(t), globals}
 }
 
 test('J01 · Üretim tek paketi alt dizinden alır ve geliştirme izleyicisini açmaz', async () => {
@@ -73,8 +82,8 @@ test('J01 · Geliştirme kısa tuşu ve tıklamayı bir kareye taşır, gizlenin
   canvas.onpointermove({...point,clientX:150})
   frame(0)
   frame(16)
-  assert.deepEqual(calls[0].slice(6), [1,0.5,0.25,1,'0.5/0.25'])
-  assert.deepEqual(calls[1].slice(6), [0,0.75,0.25,0,undefined])
+  assert.deepEqual(calls[0].slice(6), [1,0.5,0.25,1,'0.5/0.25',undefined])
+  assert.deepEqual(calls[1].slice(6), [0,0.75,0.25,0,undefined,undefined])
   document.hidden = true
   events.visibilitychange()
   frame(32)
@@ -84,3 +93,140 @@ test('J01 · Geliştirme kısa tuşu ve tıklamayı bir kareye taşır, gizlenin
   assert.deepEqual(audio, ['start','start',true,false])
   assert.deepEqual(errors, [])
 })
+
+const point = (x=20,y=25) => ({isPrimary:true,button:0,pointerId:1,clientX:x,clientY:y,buttons:1})
+const key = (code, shiftKey=false) => ({code, shiftKey, preventDefault(){ this.handled = true }})
+
+for (const [lang,code] of [['TS',ts],['Rust',rust]]) {
+  test('UI02 · '+lang+' menüsü açıkken sekmeye dönüş süre ve giriş biriktirmez', async () => {
+    let paused = true
+    const timers = new Map()
+    const visibility = []
+    const {events, document, globals, calls, frame, errors} = await start(false, {
+      ui_active:()=>true, ui_paused:()=>paused, ui_modal:()=>paused,
+      ui_key:()=>false, ui_pointer:()=>false,
+      pause_audio:hidden => visibility.push(hidden), suspend_audio:()=>visibility.push('askı'),
+    },code)
+    // Gerçek zamana bağlı kalmadan kısa ve uzun gizlenme yollarını dene.
+    globals.setTimeout = (fn,ms) => { timers.set(fn,ms); return fn }
+    globals.clearTimeout = id => { timers.delete(id) }
+    const hide = hidden => {
+      document.hidden = hidden
+      events.visibilitychange()
+    }
+    frame(0)
+    events.keydown(key('KeyW'))
+    hide(true)
+    frame(1000)
+    assert.equal(timers.size,1)
+    const [[suspend,delay]] = timers
+    assert.equal(delay,200)
+    timers.delete(suspend)
+    suspend()
+    hide(false)
+    frame(8000)
+    // İkinci kısa gizlenmenin zamanlayıcısı görünürlükte iptal edilir.
+    hide(true)
+    frame(8010)
+    hide(false)
+    assert.equal(timers.size,0)
+    frame(8050)
+    paused = false
+    frame(9000)
+    frame(9016)
+    assert.deepEqual(visibility,[true,'askı',false,true,false])
+    assert.deepEqual(calls.map(c=>c[0]),[0,0,0,0,0.016])
+    if (code===ts) assert.deepEqual(calls.map(c=>c[1]),[0,0,0,0,0])
+    for (const call of calls) assert.equal(call[code===ts ? 6 : 5],0)
+    assert.deepEqual(errors,[])
+  })
+
+  test('UI02 · '+lang+' web oyuncusu tıklama, sürükleme ve kaydırmayı arayüze verir', async () => {
+    const pointers = [], scales = [], keys = []
+    let picks = 0
+    const {canvas, events, calls, frame, globals, errors} = await start(false, {
+      ui_active:()=>true,
+      ui_scale:s => scales.push(s),
+      ui_pointer:(event,x,y,delta) => { pointers.push([event,x,y,delta]); return x < 100 },
+      ui_key:(code,shift) => { keys.push([code,shift]); return code==='Tab' },
+      pick:()=>{ picks++ },
+    },code)
+    const game = () => calls.at(-1).slice(code===ts ? 2 : 1,code===ts ? 10 : 9)
+    const idle = [0,0,0,0,0,-1,-1,0]
+    canvas.onpointerdown(point())
+    canvas.onpointerup(point())
+    canvas.onwheel({...point(),deltaMode:1,deltaY:2,preventDefault(){}})
+    frame(0)
+    assert.deepEqual(game(),idle)
+    assert.deepEqual(pointers, [['down',40,50,0],['up',40,50,0],['scroll',40,50,64]])
+    canvas.onpointerdown(point())
+    canvas.onpointermove(point(155))
+    canvas.onpointerup(point(155))
+    frame(16)
+    assert.deepEqual(game(),idle)
+    canvas.onpointerdown(point(155))
+    canvas.onpointermove(point())
+    canvas.onpointerup(point())
+    frame(32)
+    assert.deepEqual(game(),idle)
+    const tab = key('Tab',true)
+    events.keydown(tab)
+    assert.ok(tab.handled)
+    assert.deepEqual(keys, [['Tab',true]])
+    canvas.onpointerdown(point(155))
+    globals.devicePixelRatio = 1.5
+    frame(48)
+    canvas.onpointerup(point(155))
+    canvas.onpointermove(point())
+    frame(64)
+    assert.deepEqual(game(),idle)
+    assert.deepEqual(scales,[2,1.5])
+    assert.deepEqual(pointers.at(-1),['move',30,37.5,0])
+    assert.equal(picks,0)
+    canvas.onpointerdown(point(150))
+    canvas.onpointerup(point(150))
+    frame(80)
+    assert.deepEqual(game(),[0,0,0,0,0,0.75,0.25,1])
+    assert.equal(picks,code===ts ? 1 : 0)
+    assert.deepEqual(errors,[])
+  })
+
+  test('UI02 · '+lang+' duraklatmada girdi ve süre birikmez, Escape ve odak kaybı işlenir', async () => {
+    let paused = false, pending
+    const pointers = []
+    const {canvas, events, calls, frame, errors} = await start(false, {
+      ui_active:()=>true, ui_paused:()=>paused, ui_modal:()=>paused,
+      ui_pointer:event => { pointers.push(event); return false },
+      ui_key:code => {
+        if (code!=='Escape') return false
+        pending = '[{"id":"$escape","value":1}]'
+        return true
+      },
+      ui_events:()=>{ const value=pending; pending=undefined; return value },
+    },code)
+    events.keydown(key('KeyW'))
+    frame(0)
+    const escape = key('Escape')
+    events.keydown(escape)
+    assert.ok(escape.handled)
+    paused = true
+    frame(16)
+    if (code===ts) assert.equal(calls[1][11],'[{"id":"$escape","value":1}]')
+    canvas.onpointerdown(point())
+    canvas.onpointerup(point())
+    events.keydown(key('KeyD'))
+    frame(9000)
+    if (code===ts) assert.equal(calls[2][11],undefined)
+    events.blur()
+    assert.ok(pointers.includes('blur'))
+    paused = false
+    frame(18000)
+    frame(18016)
+    assert.deepEqual(calls.slice(2).map(c=>c[0]),[0,0,0.016])
+    if (code===ts) assert.deepEqual(calls.slice(1).map(c=>c[1]),[1/60,1/60,1/60,1/60])
+    for(const call of calls.slice(1)) {
+      assert.deepEqual(call.slice(code===ts ? 2 : 1,code===ts ? 10 : 9),[0,0,0,0,0,-1,-1,0])
+    }
+    assert.deepEqual(errors,[])
+  })
+}

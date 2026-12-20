@@ -1,0 +1,494 @@
+{
+  "schema": 1,
+  "kind": "scene-diagnostic",
+  "project": "Fener Rotası",
+  "projectId": "game-255e01cc-5574-4714-ae34-96e20794c98c",
+  "session": "ea92d88a-c613-43e8-9836-0a70ebe47e5b",
+  "platform": "metal",
+  "scene": "src/main.ts",
+  "attempt": {
+    "id": 1,
+    "files": [
+      {
+        "file": "src/main.ts",
+        "sha256": "a92f642daa7477e070c11f7828ed4d3d279ee949c39bed3d48a0c3d7aee8a656"
+      },
+      {
+        "file": "ts/engine.ts",
+        "sha256": "f4d06d00b4f2eae2aded5074c681ab7f04567e9d6e0bffbf3135c34eab281d27"
+      }
+    ],
+    "sourceSha256": "daa8e8346203866bd555a7e66224f9623f7e08331d782cffb0b45173e64edda8",
+    "bundleSha256": "5c3411cbaea7e7fd7669ba12e4bd76c98e1d455e37f31baff334d83adfdda324",
+    "issues": [],
+    "status": "ok",
+    "api": {
+      "file": "api-f4d06d00b4f2eae2aded5074c681ab7f04567e9d6e0bffbf3135c34eab281d27.json",
+      "sourceSha256": "f4d06d00b4f2eae2aded5074c681ab7f04567e9d6e0bffbf3135c34eab281d27"
+    },
+    "frameId": "ea92d88a-c613-43e8-9836-0a70ebe47e5b/metal/1/8"
+  },
+  "stale": false,
+  "displayed": {
+    "id": "ea92d88a-c613-43e8-9836-0a70ebe47e5b/metal/1/8",
+    "attempt": 1,
+    "revision": "faf0f0429baae8eddce230195580ff289b848122be139798e824485efa1942b9",
+    "sourceSha256": "daa8e8346203866bd555a7e66224f9623f7e08331d782cffb0b45173e64edda8",
+    "bundleSha256": "5c3411cbaea7e7fd7669ba12e4bd76c98e1d455e37f31baff334d83adfdda324",
+    "api": {
+      "file": "api-f4d06d00b4f2eae2aded5074c681ab7f04567e9d6e0bffbf3135c34eab281d27.json",
+      "sourceSha256": "f4d06d00b4f2eae2aded5074c681ab7f04567e9d6e0bffbf3135c34eab281d27"
+    },
+    "steps": 8,
+    "loadingRounds": 0,
+    "png": "frame-1.png",
+    "sha256": "bc236ae9623ecf6b31c6911cb3e172343569b94cca3c4eae8bd41e1ae0870f61",
+    "inventory": {
+      "camera": {
+        "fov": 37,
+        "position": [
+          0.3199999928474426,
+          4.550000190734863,
+          7.5
+        ],
+        "target": [
+          0.3199999928474426,
+          0.7599999904632568,
+          0
+        ]
+      },
+      "models": [
+        {
+          "inputs": [
+            {
+              "path": "assets/lamp.gltf",
+              "status": "ok",
+              "sha256": "206c15633b6e5e2c51f9290a4cd4fe4838f693d6778cfbc0acdd692eeb2a337d"
+            },
+            {
+              "path": "assets/lamp.bin",
+              "status": "ok",
+              "sha256": "c25999c9cf211977ccb418554edb6ece1a94634c4f1d01ce930b03f5f6419979"
+            },
+            {
+              "path": "assets/paint.png",
+              "status": "ok",
+              "sha256": "a2d6aa660f0b9ce46b3863e955248454e73be96063218b799af9f750e0f7be71"
+            }
+          ],
+          "loaded": true,
+          "objectIds": [
+            23
+          ],
+          "path": "assets/lamp.gltf",
+          "report": {
+            "features": {
+              "alphaModes": [
+                "OPAQUE"
+              ],
+              "animations": 0,
+              "compression": [],
+              "extensionsRequired": [],
+              "extensionsUsed": [],
+              "format": "glTF",
+              "images": 4,
+              "linearTextures": [
+                1,
+                2
+              ],
+              "materials": 1,
+              "meshes": 3,
+              "mirroredNodes": 0,
+              "nodes": 4,
+              "normalMaps": 1,
+              "normalPrimitives": 3,
+              "primitives": 3,
+              "scaledNodes": 0,
+              "skins": 0,
+              "srgbTextures": [
+                0,
+                3
+              ],
+              "tangentPrimitives": 3,
+              "textures": 4,
+              "uvSets": [
+                0
+              ]
+            },
+            "gpu": {
+              "geometryBytes": 247904,
+              "textureBytes": 89478484,
+              "triangles": 5394,
+              "wind": "off"
+            },
+            "issues": [],
+            "path": "assets/lamp.gltf",
+            "schema": 1,
+            "status": "ok"
+          }
+        }
+      ],
+      "objects": [
+        {
+          "id": 1,
+          "kind": "ground",
+          "position": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "id": 2,
+          "kind": "box",
+          "position": [
+            0,
+            0.10999999940395355,
+            0
+          ]
+        },
+        {
+          "id": 3,
+          "kind": "box",
+          "position": [
+            0,
+            0.26499998569488525,
+            -1.7599999904632568
+          ]
+        },
+        {
+          "id": 4,
+          "kind": "box",
+          "position": [
+            0,
+            0.26499998569488525,
+            -1.440000057220459
+          ]
+        },
+        {
+          "id": 5,
+          "kind": "box",
+          "position": [
+            0,
+            0.26499998569488525,
+            -1.1200000047683716
+          ]
+        },
+        {
+          "id": 6,
+          "kind": "box",
+          "position": [
+            0,
+            0.26499998569488525,
+            -0.800000011920929
+          ]
+        },
+        {
+          "id": 7,
+          "kind": "box",
+          "position": [
+            0,
+            0.26499998569488525,
+            -0.47999998927116394
+          ]
+        },
+        {
+          "id": 8,
+          "kind": "box",
+          "position": [
+            0,
+            0.26499998569488525,
+            -0.1599999964237213
+          ]
+        },
+        {
+          "id": 9,
+          "kind": "box",
+          "position": [
+            0,
+            0.26499998569488525,
+            0.1599999964237213
+          ]
+        },
+        {
+          "id": 10,
+          "kind": "box",
+          "position": [
+            0,
+            0.26499998569488525,
+            0.47999998927116394
+          ]
+        },
+        {
+          "id": 11,
+          "kind": "box",
+          "position": [
+            0,
+            0.26499998569488525,
+            0.800000011920929
+          ]
+        },
+        {
+          "id": 12,
+          "kind": "box",
+          "position": [
+            0,
+            0.26499998569488525,
+            1.1200000047683716
+          ]
+        },
+        {
+          "id": 13,
+          "kind": "box",
+          "position": [
+            0,
+            0.26499998569488525,
+            1.440000057220459
+          ]
+        },
+        {
+          "id": 14,
+          "kind": "box",
+          "position": [
+            0,
+            0.26499998569488525,
+            1.7599999904632568
+          ]
+        },
+        {
+          "id": 15,
+          "kind": "box",
+          "position": [
+            -2.7100000381469727,
+            0.25,
+            -1.899999976158142
+          ]
+        },
+        {
+          "id": 16,
+          "kind": "box",
+          "position": [
+            -2.7100000381469727,
+            0.5199999809265137,
+            -1.899999976158142
+          ]
+        },
+        {
+          "id": 17,
+          "kind": "box",
+          "position": [
+            -2.7100000381469727,
+            0.25,
+            1.899999976158142
+          ]
+        },
+        {
+          "id": 18,
+          "kind": "box",
+          "position": [
+            -2.7100000381469727,
+            0.5199999809265137,
+            1.899999976158142
+          ]
+        },
+        {
+          "id": 19,
+          "kind": "box",
+          "position": [
+            2.7100000381469727,
+            0.25,
+            -1.899999976158142
+          ]
+        },
+        {
+          "id": 20,
+          "kind": "box",
+          "position": [
+            2.7100000381469727,
+            0.5199999809265137,
+            -1.899999976158142
+          ]
+        },
+        {
+          "id": 21,
+          "kind": "box",
+          "position": [
+            2.7100000381469727,
+            0.25,
+            1.899999976158142
+          ]
+        },
+        {
+          "id": 22,
+          "kind": "box",
+          "position": [
+            2.7100000381469727,
+            0.5199999809265137,
+            1.899999976158142
+          ]
+        },
+        {
+          "id": 23,
+          "kind": "model",
+          "path": "assets/lamp.gltf",
+          "position": [
+            -1.850000023841858,
+            0.3100000023841858,
+            -1.5499999523162842
+          ]
+        },
+        {
+          "id": 24,
+          "kind": "sphere",
+          "position": [
+            -1.5,
+            0.6700000166893005,
+            0.699999988079071
+          ]
+        },
+        {
+          "id": 25,
+          "kind": "box",
+          "position": [
+            -0.10000000149011612,
+            0.328000009059906,
+            0.699999988079071
+          ]
+        },
+        {
+          "id": 26,
+          "kind": "box",
+          "position": [
+            -0.10000000149011612,
+            0.6700000166893005,
+            0.699999988079071
+          ]
+        }
+      ],
+      "schema": 1,
+      "sounds": [],
+      "sun": {
+        "direction": [
+          -0.5656854510307312,
+          0.7071067690849304,
+          0.4242640733718872
+        ],
+        "intensity": 1
+      },
+      "ui": {
+        "focus": "play",
+        "items": [
+          {
+            "bounds": [
+              400,
+              286,
+              352,
+              210
+            ],
+            "enabled": true,
+            "id": "menu",
+            "role": "panel",
+            "text": "",
+            "value": 0
+          },
+          {
+            "bounds": [
+              422,
+              308,
+              308,
+              36
+            ],
+            "enabled": true,
+            "id": "title",
+            "role": "heading",
+            "text": "Fener Rotası",
+            "value": 0
+          },
+          {
+            "bounds": [
+              422,
+              358,
+              308,
+              22
+            ],
+            "enabled": true,
+            "id": "task",
+            "role": "text",
+            "text": "WASD ile küreyi sür, üç altın küpü topla.",
+            "value": 0
+          },
+          {
+            "bounds": [
+              422,
+              394,
+              308,
+              22
+            ],
+            "enabled": true,
+            "id": "routeName",
+            "role": "text",
+            "text": "Rota  ·  Poyraz",
+            "value": 0
+          },
+          {
+            "bounds": [
+              422,
+              430,
+              308,
+              44
+            ],
+            "enabled": true,
+            "id": "buttons",
+            "role": "grid",
+            "text": "",
+            "value": 0
+          },
+          {
+            "bounds": [
+              422,
+              430,
+              149,
+              44
+            ],
+            "enabled": true,
+            "id": "play",
+            "role": "button",
+            "text": "Başla",
+            "value": 0
+          },
+          {
+            "bounds": [
+              581,
+              430,
+              149,
+              44
+            ],
+            "enabled": true,
+            "id": "settings",
+            "role": "button",
+            "text": "Ayarlar",
+            "value": 0
+          }
+        ],
+        "paused": true,
+        "scale": 1,
+        "theme": "dark"
+      }
+    }
+  },
+  "lastGood": {
+    "id": "ea92d88a-c613-43e8-9836-0a70ebe47e5b/metal/1/8",
+    "revision": "faf0f0429baae8eddce230195580ff289b848122be139798e824485efa1942b9",
+    "png": "frame-1.png",
+    "sha256": "bc236ae9623ecf6b31c6911cb3e172343569b94cca3c4eae8bd41e1ae0870f61",
+    "report": "attempt-1.json"
+  },
+  "timings": {
+    "compileMs": 307.905,
+    "requestMs": 1051.279,
+    "renderMs": 251.38779100000002,
+    "inventoryMs": 0.08045799999999999,
+    "pngMs": 4.6944159999999995,
+    "hashMs": 17.791
+  }
+}

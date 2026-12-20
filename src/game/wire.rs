@@ -161,6 +161,10 @@ pub(crate) fn decode(packet: &mut &[f32]) -> Result<Command, String> {
             Command::Character(position.to_array())
         }
         15 if id.0 == 0 && c[4..].iter().all(|&v| v == 0.) => Command::Drive([c[2], c[3]]),
+        32 if c[1..15].iter().all(|v| *v == 0.) && uint(c[15]) && c[15] <= 1_048_576. => {
+            let json = text(take(packet, c[15] as usize, "Truncated UI command")?)?;
+            Command::Ui(serde_json::from_str(&json).map_err(|e| format!("Arayüz komutu · {e}"))?)
+        }
         _ => return Err(format!("Unknown TS opcode {op}")),
     })
 }

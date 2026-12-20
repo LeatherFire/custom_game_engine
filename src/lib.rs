@@ -15,6 +15,7 @@ mod follow;
 pub mod game;
 #[cfg(target_os = "macos")]
 mod game_native;
+pub mod ui;
 #[cfg(target_os = "macos")]
 pub use game_native::{run, run_frames, run_typescript};
 #[doc(hidden)]
@@ -63,6 +64,7 @@ pub struct Engine {
     assets: assets::Assets,
     audio: audio::Output,
     game: Scene,
+    ui: ui::Runtime,
     sample: Scene,
     show_sample: bool,
     probe_gi: bool,
@@ -139,6 +141,7 @@ impl Engine {
             assets: Default::default(),
             audio: Default::default(),
             game: Scene::default(),
+            ui: ui::Runtime::default(),
             sample: Scene::sample(),
             show_sample: false,
             probe_gi: true,
@@ -180,7 +183,13 @@ impl Engine {
             present_mode: PresentMode::Fifo,
             desired_maximum_frame_latency: 2,
             alpha_mode: CompositeAlphaMode::Auto,
-            view_formats: vec![],
+            // Chrome yüzeyi UNORM ister. 3B geçiş mevcut kodlamayı kullanır.
+            // Arayüzde saydam renkleri Metal ile aynı doğrusal uzayda karıştır.
+            view_formats: if cfg!(target_arch = "wasm32") && !self.format.is_srgb() {
+                vec![self.format.add_srgb_suffix()]
+            } else {
+                vec![]
+            },
         };
         surface.configure(&self.device, &config);
     }
@@ -635,12 +644,18 @@ impl Engine {
         input: [f32; 4],
         dt: f32,
     ) -> Result<(), String> {
+        #[cfg(target_arch = "wasm32")]
+        let has_ui = self.ui_active();
         let scene = if self.show_sample {
             &mut self.sample
         } else {
             &mut self.game
         };
-        scene.update_view(input, dt);
+        let paused = scene.ui.paused;
+        let dt = if paused { 0. } else { dt };
+        if !paused {
+            scene.update_view(input, dt);
+        }
         self.renderer.render(
             &self.device,
             &self.queue,
@@ -649,7 +664,23 @@ impl Engine {
             &mut self.assets,
             dt,
         )?;
-        self.audio.update(&mut self.game, self.show_sample, dt);
+        #[cfg(target_arch = "wasm32")]
+        let ui_view = (!self.format.is_srgb() && has_ui).then(|| {
+            output.texture().create_view(&TextureViewDescriptor {
+                format: Some(self.format.add_srgb_suffix()),
+                ..Default::default()
+            })
+        });
+        #[cfg(target_arch = "wasm32")]
+        let (output, format) = ui_view.as_ref().map_or((output, self.format), |v| {
+            (v, self.format.add_srgb_suffix())
+        });
+        #[cfg(not(target_arch = "wasm32"))]
+        let format = self.format;
+        self.ui
+            .draw(&self.device, &self.queue, format, output, self.size, scene)?;
+        self.audio
+            .update(&mut self.game, self.show_sample || paused, dt);
         Ok(())
     }
 }

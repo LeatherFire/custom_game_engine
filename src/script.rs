@@ -70,6 +70,19 @@ impl Script {
         extra: [f32; 4],
         hit: Option<&str>,
     ) -> Result<Vec<f32>, String> {
+        self.frame_with_ui(dt, time, input, extra, hit, None)
+    }
+
+    /// Aynı kare çağrısının son argümanı, o anki arayüzün toplu eylemleridir.
+    pub fn frame_with_ui(
+        &mut self,
+        dt: f32,
+        time: f32,
+        input: [f32; 4],
+        extra: [f32; 4],
+        hit: Option<&str>,
+        events: Option<&str>,
+    ) -> Result<Vec<f32>, String> {
         let [x, y, z, w] = input;
         let [keys, px, py, buttons] = extra;
         let args = [dt, time, x, y, z, w, keys, px, py, buttons];
@@ -80,8 +93,7 @@ impl Script {
                 && stamp != self.modified
             {
                 self.modified = stamp;
-                // The hit belongs to the live VM. A candidate can reuse its
-                // model IDs for other objects, so only pass the numeric inputs.
+                // Seçim ve arayüz eylemleri eski VM'ye ait. Aday bunları alamaz.
                 match fs::read_to_string(path)
                     .map_err(|e| e.to_string())
                     .and_then(|source| self.reload(&source, args))
@@ -94,8 +106,11 @@ impl Script {
                 }
             }
         }
-        self.current
-            .frame_with_hit(args, hit.filter(|_| buttons as u8 & 1 != 0))
+        self.current.frame_with_ui(
+            args,
+            hit.filter(|_| buttons as u8 & 1 != 0),
+            events.filter(|s| !s.is_empty()),
+        )
     }
 
     fn reload<const N: usize>(&mut self, source: &str, args: [f32; N]) -> Result<Vec<f32>, String> {
@@ -139,6 +154,7 @@ unsafe extern "C" {
     ) -> Value;
     fn JSValueToStringCopy(ctx: Context, value: Value, exception: *mut Value) -> JsString;
     fn JSValueMakeString(ctx: Context, text: JsString) -> Value;
+    fn JSValueMakeUndefined(ctx: Context) -> Value;
     fn JSValueMakeNumber(ctx: Context, number: f64) -> Value;
     fn JSValueIsObject(ctx: Context, value: Value) -> bool;
     fn JSObjectIsFunction(ctx: Context, value: Value) -> bool;
@@ -281,34 +297,48 @@ impl Vm {
     }
 
     fn frame<const N: usize>(&self, values: [f32; N]) -> Result<Vec<f32>, String> {
-        self.frame_with_hit(values, None)
+        self.frame_with_ui(values, None, None)
     }
 
-    fn frame_with_hit<const N: usize>(
+    fn frame_with_ui<const N: usize>(
         &self,
         values: [f32; N],
         hit: Option<&str>,
+        events: Option<&str>,
     ) -> Result<Vec<f32>, String> {
         const { assert!(N <= 10) };
         // SAFETY: the engine ABI accepts only Float32Array. The backing store
         // pointer is borrowed until the next JSC call, so copy it immediately.
         unsafe {
-            let mut args = [null_mut(); 11];
+            let mut args = [null_mut(); 12];
             for (dest, value) in args.iter_mut().zip(values) {
                 *dest = JSValueMakeNumber(self.ctx, value.into());
             }
-            if let Some(hit) = hit {
+            let string = |value: &str| -> Result<Value, String> {
                 // glTF names may contain NUL. JSC copies these UTF-16 code
                 // units using their explicit length, including surrogate pairs.
-                let units: Vec<u16> = hit.encode_utf16().collect();
+                let units: Vec<u16> = value.encode_utf16().collect();
                 let text = JSStringCreateWithCharacters(units.as_ptr(), units.len());
                 if text.is_null() {
-                    return Err("JavaScriptCore hit string creation failed".into());
+                    return Err("JavaScriptCore argument string creation failed".into());
                 }
-                args[N] = JSValueMakeString(self.ctx, text);
+                let arg = JSValueMakeString(self.ctx, text);
                 JSStringRelease(text);
+                Ok(arg)
+            };
+            if let Some(hit) = hit {
+                args[N] = string(hit)?;
             }
-            let result = self.call(self.tick, &args[..N + usize::from(hit.is_some())])?;
+            let extras = if let Some(events) = events {
+                if hit.is_none() {
+                    args[N] = JSValueMakeUndefined(self.ctx);
+                }
+                args[N + 1] = string(events)?;
+                2
+            } else {
+                usize::from(hit.is_some())
+            };
+            let result = self.call(self.tick, &args[..N + extras])?;
             if JSValueGetTypedArrayType(self.ctx, result, null_mut()) != FLOAT32_ARRAY {
                 return Err("Game must return a Float32Array".into());
             }
@@ -366,6 +396,38 @@ impl DiagnosticSession {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn ui_actions_follow_the_optional_hit_in_one_jsc_call() {
+        let source = r#"() => (...args) => new Float32Array([
+            args.length, Number(args[10] === undefined),
+            Number(args[10] === '1:7:son'),
+            Number(JSON.parse(args[11] || '[]')[0]?.id === 'ölçü🎮')
+        ])"#;
+        let mut script = Script {
+            current: Vm::start(source, "{}", 0).unwrap(),
+            slot: 0,
+            modified: SystemTime::now(),
+            last_check: Instant::now(),
+            watch: false,
+        };
+        let mut tick = |flags, events| {
+            script
+                .frame_with_ui(
+                    0.,
+                    0.,
+                    [0.; 4],
+                    [0., 0., 0., flags],
+                    Some("1:7:son"),
+                    events,
+                )
+                .unwrap()
+        };
+        let events = Some(r#"[{"id":"ölçü🎮","value":1}]"#);
+        assert_eq!(tick(0., events), [12., 1., 0., 1.]);
+        assert_eq!(tick(1., events), [12., 0., 1., 1.]);
+        assert_eq!(tick(0., Some("")), [10., 1., 0., 0.]);
+    }
 
     #[test]
     fn only_a_clicked_hit_appends_an_intact_string_to_the_tick() {

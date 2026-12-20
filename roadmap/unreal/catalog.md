@@ -2,15 +2,15 @@
 
 [Kısa değerlendirme ve öncelikler](README.md) · [Arama ve filtreler](../index.html#sample) · [Yol haritası](../../ROADMAP.md)
 
-58 başlık · 432 iş · 188 Epic kaynağı · 1998 dizin adresi · Luma dfe9b35 + J01-B
+58 başlık · 432 iş · 188 Epic kaynağı · 1998 dizin adresi · Luma fc68b3a + UI02-C
 
 | Alan | Başlık | Var | Kısmi | Eksik | Belirsiz | Toplam |
 |---|---:|---:|---:|---:|---:|---:|
 | Grafik ve film | 17 | 25 | 35 | 83 | 4 | 147 |
 | Dünya ve editör | 12 | 24 | 10 | 59 | 0 | 93 |
-| Oyun ve ses | 18 | 19 | 8 | 89 | 0 | 116 |
+| Oyun ve ses | 18 | 23 | 8 | 85 | 0 | 116 |
 | Üretim ve araçlar | 11 | 22 | 17 | 31 | 6 | 76 |
-| **Toplam** | 58 | 90 | 70 | 262 | 10 | 432 |
+| **Toplam** | 58 | 94 | 70 | 258 | 10 | 432 |
 
 Var, dar kapsamda çalışan bir örnek veya kod yolu anlamına gelir. Kısmi, işin bir bölümünü karşılar. Eksik, incelenen arayüzde veya hatta destek bulamadığımızı gösterir. Belirsiz için kanıt yetersiz. Luma bağlantısı mevcut kanıta veya eksikliği incelediğimiz yere gider. Epic bağlantısı karşılaştırılan konuyu açar. Kabul deneylerine Luma’ya özgü koşullar da ekledik. Tüm satırlar iki motorda çalıştırılmış testler değildir.
 
@@ -540,14 +540,14 @@ Unreal’ın karakter hareketi ayrı bir bileşene bağlı. Luma’nın tek ça�
 
 ### MENU · Oyun içi arayüz · UMG ve CommonUI
 
-CommonUI açık katmana göre girdi yönlendirir. Luma’da oyuncu menüsünün denemesi Mac ve web’i kapsamalı. Yerel editörün egui paneli ayrı kalır. [Epic ↗](https://dev.epicgames.com/documentation/en-us/unreal-engine/umg-ui-designer-quick-start-guide-in-unreal-engine)
+CommonUI açık katmana göre girdi yönlendirir. Fener Rotası’nda iki dil ve iki hedef aynı odak sırasını kullanıyor. Yerel editörün egui paneli ayrı kalır. [Epic ↗](https://dev.epicgames.com/documentation/en-us/unreal-engine/umg-ui-designer-quick-start-guide-in-unreal-engine)
 
 | Kod | İş | Luma | Sınır veya kabul deneyi | İncele |
 |---|---|---|---|---|
-| MENU01 | Oyun sahnesinin üstünde canlı durum göstergesi çizmek | Eksik | Oyuncu paketinde dayanıklılık çubuğu ve sayaç birlikte güncellensin. | [Luma](../../roadmap/UI.md) · [Epic](https://dev.epicgames.com/documentation/en-us/unreal-engine/umg-ui-designer-quick-start-guide-in-unreal-engine) |
-| MENU02 | Başlangıç menüsünden oyuna girmek ve duraklatmak | Eksik | İki platformda da duraklatma menüsü açıkken oyun zamanının durduğunu doğrula. | [Luma](../../roadmap/UI.md) · [Epic](https://dev.epicgames.com/documentation/en-us/unreal-engine/umg-ui-designer-quick-start-guide-in-unreal-engine) |
-| MENU03 | Farklı pencere oranlarında arayüzü kenarlara sabitlemek | Eksik | Geniş ve dar ekranda öğeler çakışmadan aynı köşede kalmalı. | [Luma](../../ts/engine.ts) · [Epic](https://dev.epicgames.com/documentation/en-us/unreal-engine/umg-anchors-in-unreal-engine-ui) |
-| MENU04 | Üst üste menülerde odağı doğru katmana yönlendirmek | Eksik | Açılır pencere alttaki düğmeleri engellesin, kapanışta eski odağı geri versin. | [Luma](../../ts/engine.ts) · [Epic](https://dev.epicgames.com/documentation/en-us/unreal-engine/overview-of-advanced-multiplatform-user-interfaces-with-common-ui-for-unreal-engine) |
+| MENU01 | Oyun sahnesinin üstünde canlı durum göstergesi çizmek | Var | Fener Rotası toplanan küp sayısını ve ilerleme çubuğunu birlikte güncelliyor. | [Luma](../../output/ui/README.md) · [Epic](https://dev.epicgames.com/documentation/en-us/unreal-engine/umg-ui-designer-quick-start-guide-in-unreal-engine) |
+| MENU02 | Başlangıç menüsünden oyuna girmek ve duraklatmak | Var | Başla, duraklat ve devam et iki dilde ve iki hedefte sınandı. Molada oyun saati ilerlemiyor. | [Luma](../../output/ui/README.md) · [Epic](https://dev.epicgames.com/documentation/en-us/unreal-engine/umg-ui-designer-quick-start-guide-in-unreal-engine) |
+| MENU03 | Farklı pencere oranlarında arayüzü kenarlara sabitlemek | Var | Geniş ekranda ve 320 piksel eninde menü sağ alt köşeyi koruyor. Metal’de 1,5× ve 2× ölçek denendi. | [Luma](../../output/ui/README.md) · [Epic](https://dev.epicgames.com/documentation/en-us/unreal-engine/umg-anchors-in-unreal-engine-ui) |
+| MENU04 | Üst üste menülerde odağı doğru katmana yönlendirmek | Var | Ayarlar arkadaki Başla düğmesine tıklamayı engelliyor. Kapanınca odak Ayarlar düğmesine dönüyor. | [Luma](../../output/ui/README.md) · [Epic](https://dev.epicgames.com/documentation/en-us/unreal-engine/overview-of-advanced-multiplatform-user-interfaces-with-common-ui-for-unreal-engine) |
 | MENU05 | Etkin giriş aygıtına göre düğme ipucu değiştirmek | Eksik | Klavye ve kumanda arasında geçerken gösterilen simge yenilensin. | [Luma](../../ts/engine.ts) · [Epic](https://dev.epicgames.com/documentation/en-us/unreal-engine/overview-of-advanced-multiplatform-user-interfaces-with-common-ui-for-unreal-engine) |
 | MENU06 | Sahne içine üç boyutlu bir bilgi paneli yerleştirmek | Eksik | Panel dünya konumunu korusun ve öndeki duvar tarafından örtülsün. | [Luma](../../ts/engine.ts) · [Epic](https://dev.epicgames.com/documentation/en-us/unreal-engine/widget-components-in-unreal-engine) |
 | MENU07 | Bir arayüz bileşenine animasyon uygulamak | Eksik | Menüyü ekran dışından taşırken saydamlığı da kademeli değiştir. | [Luma](../../ts/engine.ts) · [Epic](https://dev.epicgames.com/documentation/en-us/unreal-engine/animating-umg-widgets-in-unreal-engine) |

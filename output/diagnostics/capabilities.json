@@ -2,7 +2,7 @@
   "schema": 1,
   "language": "TypeScript",
   "file": "ts/engine.ts",
-  "sha256": "e3840f575a646b785bd8301a453da2e411974ad89e52af3d66aa15342f665195",
+  "sha256": "f4d06d00b4f2eae2aded5074c681ab7f04567e9d6e0bffbf3135c34eab281d27",
   "types": {
     "Vec3": {
       "kind": "type",
@@ -244,68 +244,249 @@
         }
       }
     },
-    "Scene": {
-      "kind": "interface",
+    "UiKind": {
+      "kind": "type",
       "line": 76,
+      "signature": "'panel' | 'row' | 'column' | 'grid' | 'list' | 'text' | 'heading' | 'button' | 'checkbox' | 'slider' | 'progress'"
+    },
+    "UiAnchor": {
+      "kind": "type",
+      "line": 78,
+      "signature": "'center' | 'topLeft' | 'topRight' | 'bottomLeft' | 'bottomRight' | 'top' | 'bottom'"
+    },
+    "UiTheme": {
+      "kind": "type",
+      "line": 79,
+      "signature": "'dark' | 'light'"
+    },
+    "UiPatch": {
+      "kind": "interface",
+      "line": 80,
       "extends": [],
       "members": {
+        "text": {
+          "kind": "property",
+          "line": 81,
+          "signature": "text?: string"
+        },
+        "value": {
+          "kind": "property",
+          "line": 83,
+          "jsDoc": "0 ile 1 arasında. Onay kutusu için 0 kapalı, 1 açık.",
+          "signature": "value?: number"
+        },
+        "hidden": {
+          "kind": "property",
+          "line": 84,
+          "signature": "hidden?: boolean"
+        },
+        "disabled": {
+          "kind": "property",
+          "line": 85,
+          "signature": "disabled?: boolean"
+        }
+      }
+    },
+    "UiNode": {
+      "kind": "interface",
+      "line": 87,
+      "extends": [
+        "UiPatch"
+      ],
+      "members": {
+        "id": {
+          "kind": "property",
+          "line": 89,
+          "jsDoc": "Sahne içinde benzersiz, en fazla 128 UTF-8 baytı. $ ile başlayanlar motora ait.",
+          "signature": "id: string"
+        },
+        "kind": {
+          "kind": "property",
+          "line": 90,
+          "signature": "kind: UiKind"
+        },
+        "width": {
+          "kind": "property",
+          "line": 92,
+          "jsDoc": "Boyutlar, aralık ve dolgu mantıksal piksel cinsindendir.",
+          "signature": "width?: number"
+        },
+        "height": {
+          "kind": "property",
+          "line": 93,
+          "signature": "height?: number"
+        },
+        "grow": {
+          "kind": "property",
+          "line": 94,
+          "signature": "grow?: number"
+        },
+        "gap": {
+          "kind": "property",
+          "line": 95,
+          "signature": "gap?: number"
+        },
+        "padding": {
+          "kind": "property",
+          "line": 96,
+          "signature": "padding?: number"
+        },
+        "columns": {
+          "kind": "property",
+          "line": 97,
+          "signature": "columns?: number"
+        },
+        "anchor": {
+          "kind": "property",
+          "line": 98,
+          "signature": "anchor?: UiAnchor"
+        },
+        "modal": {
+          "kind": "property",
+          "line": 100,
+          "jsDoc": "Yalnız kök öğede kullanılabilir. Odağı bu katmanda tutar.",
+          "signature": "modal?: boolean"
+        },
+        "children": {
+          "kind": "property",
+          "line": 101,
+          "signature": "children?: readonly UiNode[]"
+        }
+      }
+    },
+    "UiAction": {
+      "kind": "interface",
+      "line": 103,
+      "extends": [],
+      "members": {
+        "id": {
+          "kind": "property",
+          "line": 105,
+          "jsDoc": "Etkin öğenin kimliği. Menü Escape tuşunu yakalarsa $escape gelir.",
+          "signature": "readonly id: string"
+        },
+        "value": {
+          "kind": "property",
+          "line": 106,
+          "signature": "readonly value: number"
+        }
+      }
+    },
+    "Ui": {
+      "kind": "interface",
+      "line": 108,
+      "extends": [],
+      "members": {
+        "mount": {
+          "kind": "method",
+          "line": 110,
+          "jsDoc": "Yeni bir kök ve alt öğelerini ekler.",
+          "signature": "mount(node: UiNode): void"
+        },
+        "set": {
+          "kind": "method",
+          "line": 112,
+          "jsDoc": "Yalnız değişen alanları gönderir.",
+          "signature": "set(id: string, patch: UiPatch): void"
+        },
+        "remove": {
+          "kind": "method",
+          "line": 114,
+          "jsDoc": "Öğe ile birlikte alt öğelerini de kaldırır.",
+          "signature": "remove(id: string): void"
+        },
+        "theme": {
+          "kind": "method",
+          "line": 115,
+          "signature": "theme(theme: UiTheme): void"
+        },
+        "pause": {
+          "kind": "method",
+          "line": 117,
+          "jsDoc": "Duraklatmada onUpdate durur. Arayüz eylemleri işlemeye devam eder.",
+          "signature": "pause(paused: boolean): void"
+        },
+        "paused": {
+          "kind": "property",
+          "line": 118,
+          "signature": "readonly paused: boolean"
+        },
+        "onAction": {
+          "kind": "method",
+          "line": 120,
+          "jsDoc": "Eylemleri oyun güncellemesinden önce alır. Yeni değeri uygulamak için set çağır.",
+          "signature": "onAction(handle: (action: UiAction) => void): void"
+        }
+      }
+    },
+    "Scene": {
+      "kind": "interface",
+      "line": 122,
+      "extends": [],
+      "members": {
+        "ui": {
+          "kind": "property",
+          "line": 124,
+          "jsDoc": "Kimlikleri korunarak güncellenen oyun arayüzü.",
+          "signature": "readonly ui: Ui"
+        },
         "box": {
           "kind": "method",
-          "line": 77,
+          "line": 125,
           "signature": "box(options?: Surface): Entity"
         },
         "sphere": {
           "kind": "method",
-          "line": 79,
+          "line": 127,
           "jsDoc": "A sphere with a body requires the same diameter on all three axes.",
           "signature": "sphere(options?: Surface): Entity"
         },
         "ground": {
           "kind": "method",
-          "line": 80,
+          "line": 128,
           "signature": "ground(options?: Surface & { body?: 'fixed'; }): Entity"
         },
         "character": {
           "kind": "method",
-          "line": 85,
+          "line": 133,
           "jsDoc": "Add one walker during setup. Position is the feet, in world meters.\nWASD follows the view. Drag to orbit and scroll to change the distance.\nAn empty scene gets a floor. Use body: 'fixed' for authored floors and obstacles.\nThe character owns the camera.",
           "signature": "character(options?: { position?: Vec3; }): void"
         },
         "model": {
           "kind": "method",
-          "line": 86,
+          "line": 134,
           "signature": "model(path?: string, options?: Transform & { body?: never; animation?: ModelAnimation; }): Model"
         },
         "pick": {
           "kind": "method",
-          "line": 88,
+          "line": 136,
           "jsDoc": "During onUpdate, the static model part clicked in the last rendered view, or null.",
           "signature": "pick(): PickHit | null"
         },
         "sound": {
           "kind": "method",
-          "line": 90,
+          "line": 138,
           "jsDoc": "WAV asset path. A bare filename resolves under assets/audio/.",
           "signature": "sound(path: string, options?: SoundOptions): void"
         },
         "sun": {
           "kind": "method",
-          "line": 91,
+          "line": 139,
           "signature": "sun(options?: { direction?: Vec3; intensity?: number; }): void"
         },
         "camera": {
           "kind": "method",
-          "line": 92,
+          "line": 140,
           "signature": "camera(options: { position: Vec3; target?: Vec3; fov?: number; }): void"
         },
         "onUpdate": {
           "kind": "method",
-          "line": 93,
+          "line": 141,
           "signature": "onUpdate(update: (frame: Frame) => void): void"
         },
         "state": {
           "kind": "property",
-          "line": 95,
+          "line": 143,
           "jsDoc": "Only JSON data in state survives a successful hot reload.",
           "signature": "readonly state: Record<string, number | string | boolean | null>"
         }

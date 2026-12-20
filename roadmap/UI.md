@@ -55,7 +55,7 @@ Her sütunda Luma hariç benzersiz paket ve sürüm çiftleri sayıldı. `cargo 
 
 ## UI02 · Oyun içi menü ve göstergeler
 
-20 Aralık 2026 · **C kapsamı onaylandı.** Yerleşim teknolojisi ve oyun API’si için karar bekleniyor. [J01-B](PROJECTS.md) · [Plan](../ROADMAP.md)
+20 Aralık 2026 · **C kapsamı, T1 ve P1 onaylandı.** [Deney sonuçları ve sınırlamalar](../output/ui/README.md) · [J01-B](PROJECTS.md) · [Plan](../ROADMAP.md)
 
 U05 gezintisinde oyuncunun oyuna başlaması, duraklatması ve etkileşim ipucunu okuyabilmesi gerekecek. UI01 editör arayüzü masaüstünde kalır. Bu karar yalnız oyuncunun gördüğü arayüzle ilgilidir.
 
@@ -65,7 +65,7 @@ U05 gezintisinde oyuncunun oyuna başlaması, duraklatması ve etkileşim ipucun
 | B · Küçük ortak oyun arayüzü | Aynı sahnede başlat, duraklat, devam et düğmeleri ile metin ve sayaç. TS ve Rust oyunları Metal ve WebGPU’da aynı davranışı alır. | Metin yerleşimi, giriş odağı ve oyun koduyla bağlantı çözülmeli. |
 | **C · Genel arayüz sistemi** | Esnek yerleşim, tema, liste, denetim takımı, genişletilebilir bileşenler | İlk gezinti öncesi kapsam ve doğrulama maliyeti büyür. |
 
-**Kullanıcı C’yi seçti.** Bir geliştirici oyun klasöründe bir ayar satırı tanımlayabilmeli, bunu kaydırılabilen farklı listelerde kullanabilmeli ve tüm menünün temasını tek yerden değiştirebilmeli. Aynı araçlarla başlatma, duraklatma, devam etme, açılır pencere, sayaç ve durum çubuğu oluşturulabilmeli. [J06](PROJECTS.md) masaüstü proje yöneticisi olarak ayrı kalıyor.
+**Kullanıcı C’yi seçti.** Fener Rotası oyununda aynı `button` işlevi ana menüde, kaydırılabilir rota listesinde ve oyun sırasında düğme oluşturur. Her örneğin ayrı kimliği vardır. Tema bütün ekranlara uygulanır. Bileşenleri [TypeScript](../scripts/ui/demo.ts) veya [Rust](../scripts/ui/demo.rs) oyun kodunda birleştirebilirsin. [J06](PROJECTS.md) masaüstü proje yöneticisi olarak ayrı kalıyor.
 
 ### Yerleşim ve çizim kararı
 
@@ -74,7 +74,7 @@ U05 gezintisinde oyuncunun oyuna başlaması, duraklatması ve etkileşim ipucun
 | **T1 · Taffy ve egui** | Taffy 0.12.2 satır, sütun, sarma ve ızgaranın sınırlarını hesaplar. egui 0.32.3 ölçülen alanda metin ve denetimleri hazırlar. Mevcut egui_wgpu_backend 0.35.0 çizer. | Yeni bir yerleşim bağımlılığı gelir. Metnin ölçümü, satır kırılması ve kırpma iki aşamada uyuşmalı. |
 | T2 · Yalnız egui ve mevcut çizicisi | egui yerleşimini, ızgarasını ve kaydırma alanlarını kullan. Karmaşık düzen kurallarını Luma’da tamamla. | Daha az bağımlılık. İç içe göreli boyutlar, sarma ve farklı enlerde hizalama için daha çok özel kod. |
 
-**T1 önerisi.** Esnek ekranları oyuna özel koordinatlarla kurma ihtiyacını azaltır. Her iki seçenekte de mevcut wgpu 26 korunur. Tam çözünürlükteki son 3B renk üzerine, pozlama ve zamansal işlemlerden sonra çiz. Ortak oyun kodunda ayrı bir arayüz bağlamı kullan. UI01 panelini, önizlemelerini veya editör özelliğini oyuncuya ekleme. İlk Türkçe deney için Ubuntu Light ve sayısal alanlarda Hack öneriliyor. [Sürüm, lisans ve başlangıç ölçümleri](TECH-WATCH.md#ui02--oyuncu-arayüzü).
+**T1 seçildi.** [Yerleşim](../src/ui/paint/layout.rs) ve [çizim](../src/ui/paint.rs) Metal ve WebGPU’da aynı Rust kodunu kullanır. Oyuncu, arayüzü pozlama ve zamansal işlemlerden sonra tam çözünürlükteki 3B görüntünün üzerine çizer. wgpu 26 korunur. UI01 paneli ve önizlemeleri native editörde kalır. [Sürüm, lisans ve başlangıç ölçümleri](TECH-WATCH.md#ui02--oyuncu-arayüzü).
 
 ### Oyun API’si kararı
 
@@ -83,7 +83,83 @@ U05 gezintisinde oyuncunun oyuna başlaması, duraklatması ve etkileşim ipucun
 | **P1 · Kalıcı bileşenler** | TS için `scene.ui`, Rust için `Commands::ui` ile sabit kimlikli bir ekran tanımla. Sayaç değişince yalnız değerini ilet. Düğme ve seçim eylemlerini kimlikleriyle topluca al. | Kimlik çakışması, silme, sıralama ve sıcak yenilemede odak kurallarını açıkça tanımlamak gerekir. |
 | P2 · Her karede tanımlama | O an görülen menüyü oyun işlevi her karede tekrar tarif eder. | Küçük ekranlar kısa yazılır. Büyük listelerde tekrar hazırlanan veri ve dil geçişi maliyeti ölçülmeli. |
 
-**P1 önerisi.** Ortak denetimleri birleştirerek oyun içinde yeni bileşenler üret. Oyun kodu egui veya Taffy türlerine bağlı kalmasın. [Tek TS paketinde](../src/game/wire.rs) yalnız değişiklikleri taşı. [Girdi](../src/input.rs) içinde arayüz eylemlerini oyun güncellemesinden önce işle. Duraklatılmış oyunda menü çalışmaya devam etsin. Bu adlar API taslağıdır. Uygulama için T ve P kararları bekleniyor.
+**P1 seçildi.** Kurulumda `mount` ile ekranı bir kez ekle. Sonraki karelerde yalnız değişen alanları gönder. [TypeScript](../ts/engine.ts) değişmeyen değerleri eler ve işlemleri diğer sahne komutlarıyla [tek pakette](../src/game/wire.rs) iletir. [Rust](../src/ui.rs) oyununda aynı işlemleri `Commands::ui()` üzerinden doğrudan çağır. İki dilde de oyun kodu egui veya Taffy türlerine ihtiyaç duymaz.
+
+### Kendi oyununa başlangıç menüsü ekle
+
+TypeScript projesinde `src/main.ts` içindeki `start(scene)` işlevine ekle.
+
+```ts
+const ui = scene.ui
+ui.mount({ id: 'menu', kind: 'panel', modal: true, width: 320, children: [
+  { id: 'play', kind: 'button', text: 'Başla' },
+] })
+ui.pause(true)
+ui.onAction(({ id }) => {
+  if (id === 'play') {
+    ui.set('menu', { hidden: true })
+    ui.pause(false)
+  }
+})
+```
+
+Rust projesinde `src/lib.rs` başına `use luma_engine::ui::{Action, Kind, Node};` ekle. Mevcut `impl Game for Island` içinde sahne kurulumunu ve `update` yöntemini koru.
+
+```rust
+fn start(&mut self, scene: &mut Commands) -> Result<(), String> {
+    // Mevcut sahneyi burada kur.
+    let mut ui = scene.ui();
+    ui.mount(Node::new("menu", Kind::Panel).modal(true).width(320.).children([
+        Node::new("play", Kind::Button).text("Başla"),
+    ]));
+    ui.pause(true);
+    Ok(())
+}
+
+fn ui_action(&mut self, action: &Action, scene: &mut Commands) -> Result<(), String> {
+    if action.id == "play" {
+        let mut ui = scene.ui();
+        ui.hidden("menu", true);
+        ui.pause(false);
+    }
+    Ok(())
+}
+```
+
+### Eylem, odak ve duraklatma
+
+- [Giriş sistemi](../src/ui/input.rs) eylemleri oyun güncellemesinden önce `{id, value}` olarak iletir. Düğme 1, seçim kutusu 0 veya 1, kaydırıcı 0 ile 1 arasında bir değer gönderir. Yeni değeri oyun kabul ederse TS’de `ui.set(id, { value })`, Rust’ta `ui.value(&action.id, action.value)` çağır. Açık tema için `ui.theme('light')` veya `ui.theme(luma_engine::ui::Theme::Light)` kullan. Varsayılan tema koyudur.
+- `modal: true` yalnız kök öğede kullanılabilir. En üstteki görünür pencere odağı tutar ve alttaki girişleri engeller. Kapanınca önceki geçerli odağa dönülür. Tab ve Shift+Tab ile gezin, Enter veya Boşluk ile seç. Kaydırıcıda sol ve sağ oklar değeri değiştirir.
+- Oyunu durdurmak için ayrıca `pause(true)` çağır. Kurulumda çağırırsan ilk güncelleme de bekler. Oyun saati, `scene.onUpdate` ve `Game::update` dururken menü eylemleri çalışır. `pause(false)` oyunu sürdürür. TS’de `ui.paused` ile durumu okuyabilirsin.
+- Görünür bir arayüz varken veya oyun duraklatıldığında Escape, `$escape` eylemi üretir. Hangi pencerenin kapanacağına oyun karar verir. Fener Rotası’nda önce Ayarlar kapanır. Oyun sırasında Escape veya **Duraklat** mola menüsünü açar. **Devam et** ya da Escape oyuna döndürür.
+
+### Bileşenler ve sınırlar
+
+- `panel`, `row`, `column`, `grid` ve `list` alt öğe alır. `heading`, `text`, `button`, `checkbox`, `slider` ve `progress` tekil öğelerdir. Kaydırılacak listeye `height` ver. Izgarada `columns` 1–32 arasında bir üst sınırdır. Dar alanda sütun sayısı azalır. Boyutlar mantıksal pikseldir.
+- `set` yalnız `text`, `value`, `hidden` ve `disabled` alanlarını değiştirir. `remove(id)` öğeyi alt öğeleriyle kaldırır. Yapıyı değiştirmek için ilgili kökü kaldırıp yeniden ekle. TS sıcak yenilemesinde kalıcı oyun verisini `scene.state` içine yaz ve ekranı kurulumda bu veriden oluştur. Rust değişiklikleri yeniden derlenir.
+- Kimlikler sahne boyunca benzersiz olmalı. Boş kimlik, başta veya sonda boşluk, denetim karakteri ve `$` öneki kabul edilmez. UTF-8 ile kimlik en çok 128, metin 8192 bayttır. Bir sahnede en çok 4096 öğe ve 32 katman, tek TS arayüz komutunda en çok 1 MiB JSON kullanılabilir.
+
+### Fener Rotası’nı motor dışında çalıştır
+
+Motor dizininde istediğin dilin komutunu çalıştır. [Kurucu](../scripts/ui/create.mjs) yeni veya boş bir dizine bağımsız J01 projesini ve fener modelini yerleştirir.
+
+```sh
+npm run ui:demo -- "../Fener TS" --lang ts
+npm run ui:demo -- "../Fener Rust" --lang rust
+```
+
+Oluşan oyun dizinine geç. İlk komut Metal oyuncusunu, ikincisi WebGPU sürümünü açar. Her birini kapattıktan sonra sıradaki komutu çalıştır.
+
+```sh
+node luma.mjs run
+node luma.mjs run --platform web
+node luma.mjs diagnose --platform both
+node luma.mjs package
+```
+
+**Ayarlar** içinde temayı, hızı ve sekiz rotadan birini seç. **Kapat** ve **Başla** ile oyuna geç. WASD ile bakır küreyi sürüp üç altın küpü topla. Sayaç ve ilerleme çubuğu her küpte güncellenir. Üçüncü küpte **Tekrar oyna** açılır.
+
+[AI02](DIAGNOSTICS.md) TypeScript tanısında arayüz etkinken `displayed.inventory.ui` altında görünür öğelerin kimliğini, rolünü, kırpılmış sınırlarını ve odağı incele. `stale: true` ise ekrandaki kare önceki denemeden kalmıştır. Rust tanısı derleme ile sınırlıdır. Çalışan oyunun arayüzü için [iki hedefteki deney sonuçlarına](../output/ui/README.md) bak.
 
 ### Kabul deneyi
 

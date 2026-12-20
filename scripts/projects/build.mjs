@@ -2,6 +2,7 @@
 import {execFileSync} from 'node:child_process'
 import {copyFileSync, existsSync, mkdirSync, mkdtempSync, renameSync, rmSync, writeFileSync} from 'node:fs'
 import {dirname, join, relative} from 'node:path'
+import {buildSync} from 'esbuild'
 import {compile} from '../diagnostics/compile.mjs'
 import {directory, engine, text} from './project.mjs'
 import {file, resources} from './resources.mjs'
@@ -94,7 +95,14 @@ function webPlayer(info, dir, artifact, dev) {
     copyFileSync(file(engine,'ts/host.js'),join(dir,'host.js'))
   }
   writeFileSync(join(dir,'index.html'),html)
-  copyFileSync(file(base,'player.js'),join(dir,'player.js'))
+  // Ortak girdi modülünü aynı player.js içinde taşı. Oyun ve WASM
+  // girişleri dağıtımda ayrı kaldığı için dinamik yüklenir.
+  buildSync({
+    absWorkingDir:engine,
+    entryPoints:[file(base,'player.js')], outfile:join(dir,'player.js'),
+    bundle:true, format:'esm', target:'es2022', charset:'utf8',
+    external:['./game.js','./luma.js','./host.js'],
+  })
 }
 
 function sign(info, dir, artifact) {

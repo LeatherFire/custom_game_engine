@@ -31,7 +31,11 @@ impl Engine {
         } else {
             &self.game
         };
-        inventory(scene, &self.assets).to_string()
+        let mut data = inventory(scene, &self.assets);
+        if self.ui_active() {
+            data["ui"] = self.ui.inventory(&scene.ui);
+        }
+        data.to_string()
     }
 }
 

@@ -102,6 +102,7 @@ impl Camera {
 }
 
 pub struct Scene {
+    pub(crate) ui: crate::ui::State,
     pub world: World,
     ids: HashMap<u32, Entity>,
     // Only edited instances allocate an inner map. Source materials stay shared.
@@ -150,6 +151,7 @@ enum CommandSource {
 impl Default for Scene {
     fn default() -> Self {
         Self {
+            ui: Default::default(),
             world: World::new(),
             ids: HashMap::new(),
             paint: HashMap::new(),
@@ -516,6 +518,7 @@ impl Scene {
         pose: &mut Option<(DVec3, DVec3, f32)>,
     ) -> Result<(), String> {
         match command {
+            Command::Ui(edit) => self.ui.apply(*edit)?,
             Command::Reset => {
                 // Only a new game resets audio. Camera cuts and resizes
                 // may reset visual history independently.

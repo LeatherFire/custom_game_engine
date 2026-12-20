@@ -4,9 +4,9 @@
 
 Küp, küre, zemin ve güneş ilk karede sinematik görünsün. Kaliteli bir glTF modeli ek ayar istemesin. Aynı sade TypeScript kodunu önce Mac’te, sonra tarayıcıda çalıştır. Kendi simülasyonunu yazmak isteyenlere Rust seçeneği sun. İnsanlar ve ajanlar değişiklikleri kolayca yapıp doğrulayabilsin.
 
-**2/4 başarı ölçütü doğrulandı. 84/120 iş tamamlandı.** 2026-12-20
+**2/4 başarı ölçütü doğrulandı. 85/120 iş tamamlandı.** 2026-12-20
 
-MVP **30/34** · Destekleyici işler **20/20** · MVP sonrası **21/27** · V2 araştırma ve geliştirme **13/39**
+MVP **30/34** · Destekleyici işler **20/20** · MVP sonrası **22/27** · V2 araştırma ve geliştirme **13/39**
 
 Sayılar kayıtlı sonuçları gösterir. İş yükleri farklıdır. Kapsam büyüdükçe toplam değişir. Bir test koşusu ayrı bir iş sayılmaz.
 
@@ -14,9 +14,9 @@ Sayılar kayıtlı sonuçları gösterir. İş yükleri farklıdır. Kapsam büy
 
 ## Sıradaki iş
 
-Onay bekliyor · UI02 · Genel oyun arayüzü. C kapsamı onaylandı. Esnek yerleşim, temalar, listeler ve genişletilebilir bileşenler TS ve Rust oyunlarında Metal ve WebGPU ile çalışacak. Koddan önce teknoloji ve oyun API’si kararlarını al. Öneri T1 (Taffy ve egui) ile P1 (kalıcı bileşenler). Native editör ayrı kalır.
+Onay bekliyor · M06 · Renkli ışığın ince malzemeden geçişi. Q03’teki mandalina ve saksı bitkisi için seçenekleri görüş. Öneri B, glTF değerleri ve dokularıyla ortak malzeme desteği. Karardan sonra enerji, renk, gölge, yapraklar ve camı iki hedefte karşılaştır. U05 için N03 onayı ayrıca gerekir.
 
-[UI02 · Genel oyun arayüzü](roadmap/UI.md)
+[M06 · Renkli ışığın ince malzemeden geçişi](roadmap/MODEL-CHECK.md)
 
 Dış kaynak bekleyen işler · J01 Bağımsız oyun projesi ve paket
 
@@ -46,7 +46,7 @@ Dış kaynak bekleyen işler · J01 Bağımsız oyun projesi ve paket
 
 ## Yeni sohbette devam
 
-> Luma projesinde devam edelim. AGENTS.md ve ROADMAP.md dosyalarını oku, git durumunu ve npm run roadmap:next çıktısını kontrol et. Eski bir devam metniyle güncel kayıt çelişirse güncel sırayı izle. Onay bekliyor · UI02 · Genel oyun arayüzü. C kapsamı onaylandı. Esnek yerleşim, temalar, listeler ve genişletilebilir bileşenler TS ve Rust oyunlarında Metal ve WebGPU ile çalışacak. Koddan önce teknoloji ve oyun API’si kararlarını al. Öneri T1 (Taffy ve egui) ile P1 (kalıcı bileşenler). Native editör ayrı kalır. Dış kaynak bekleyen işler J01 (Temiz Apple Silicon Mac’te iki uygulamanın açılışı, imza ve 24 kare kaydı). Kullanıcı D03 (Eşleşen UE5 referans karesi) ve D06 (M1 MacBook temel ölçümü) işlerini erteledi. Yeni kanıt veya yönlendirme gelene kadar bu işleri açık tut ve sıradaki işe devam et. İleride tekrar görüşülecek seçenekler W08 (Deniz C · Kıvrılıp devrilen dalgalar), W09 (Okyanus C · Yerel dalga etkileşimi), N03 (Animasyon C · Durum makinesi), U06 (Giriş A2 · Adlandırılmış eylemler), Q07 (Model dönüştürme C · Özgün dosyayı koruyan ayrı sürüm), AI03 (Ajan C · Salt okunur yerel MCP), U07 (Seçim B · GPU ile parça kimliği), U08 (Karakter B · Dinamik gövde), J06 (Proje C · Native proje yöneticisi). Bunları yeni onayla ele al. V2 için roadmap/V2.md ve roadmap/unreal/README.md dosyalarını oku. Öneriler uygulama onayı değildir. Kaliteyi koru. Kapsam, mimari, ana kütüphane, TS API, GI veya gölge tekniği değişirse önce seçenek sun ve onayımı bekle. Test sonuçlarını ve sıradaki adımı yol haritasına işle.
+> Luma projesinde devam edelim. AGENTS.md ve ROADMAP.md dosyalarını oku, git durumunu ve npm run roadmap:next çıktısını kontrol et. Eski bir devam metniyle güncel kayıt çelişirse güncel sırayı izle. Onay bekliyor · M06 · Renkli ışığın ince malzemeden geçişi. Q03’teki mandalina ve saksı bitkisi için seçenekleri görüş. Öneri B, glTF değerleri ve dokularıyla ortak malzeme desteği. Karardan sonra enerji, renk, gölge, yapraklar ve camı iki hedefte karşılaştır. U05 için N03 onayı ayrıca gerekir. Dış kaynak bekleyen işler J01 (Temiz Apple Silicon Mac’te iki uygulamanın açılışı, imza ve 24 kare kaydı). Kullanıcı D03 (Eşleşen UE5 referans karesi) ve D06 (M1 MacBook temel ölçümü) işlerini erteledi. Yeni kanıt veya yönlendirme gelene kadar bu işleri açık tut ve sıradaki işe devam et. İleride tekrar görüşülecek seçenekler W08 (Deniz C · Kıvrılıp devrilen dalgalar), W09 (Okyanus C · Yerel dalga etkileşimi), N03 (Animasyon C · Durum makinesi), U06 (Giriş A2 · Adlandırılmış eylemler), Q07 (Model dönüştürme C · Özgün dosyayı koruyan ayrı sürüm), AI03 (Ajan C · Salt okunur yerel MCP), U07 (Seçim B · GPU ile parça kimliği), U08 (Karakter B · Dinamik gövde), J06 (Proje C · Native proje yöneticisi). Bunları yeni onayla ele al. V2 için roadmap/V2.md ve roadmap/unreal/README.md dosyalarını oku. Öneriler uygulama onayı değildir. Kaliteyi koru. Kapsam, mimari, ana kütüphane, TS API, GI veya gölge tekniği değişirse önce seçenek sun ve onayımı bekle. Test sonuçlarını ve sıradaki adımı yol haritasına işle.
 
 Aynı proje klasörünü aç. Bu dosya [plan.mjs](roadmap/plan.mjs) üzerinden üretilir. Düzenlemelerden sonra `npm run roadmap` ve `npm run check` çalıştır.
 
@@ -64,8 +64,8 @@ flowchart LR
   Luma --> support["Destekleyici işler · 20/20"]
   support --> FOREST["Bitkiler ve uzak sahne · 9/9"]
   support --> PERF["Hız ve kalite kontrolleri · 11/11"]
-  Luma --> future["MVP sonrası · 21/27"]
-  future --> UI["Arayüz ve sahne araçları · 1/3"]
+  Luma --> future["MVP sonrası · 22/27"]
+  future --> UI["Arayüz ve sahne araçları · 2/3"]
   future --> WATER["Özel su sistemi · 7/9"]
   WATER --> LAND["Prosedürel arazi · 2/2"]
   LAND --> WORLD["Büyük sahne ve açık dünya · 3/3"]
@@ -166,10 +166,10 @@ MVP sonrası oklar görüşme sırasını gösterir. Teknik bağımlılıklar il
 
 ## MVP sonrası
 
-### Arayüz ve sahne araçları · 1/3
+### Arayüz ve sahne araçları · 2/3
 
 - [x] **UI01 Native editörün ilk sahne paneli** · Ayrı Mac editöründe egui ile 14 önizleme, kamera sıfırlama, rüzgâr, sis, bulutlar ve canlı FPS. M3 Pro’da iki sahnede ayrı ölçülen ortalama panel maliyeti CPU 0,18–0,20 ms, GPU 0,035–0,037 ms. Oyun ve web bağımlılıkları ayrı. Ön koşullar P09. [editor.md](output/editor.md) · [editor.png](output/editor.png) · [editor-forest.png](output/editor-forest.png) · [editor-frames.tsv](output/editor-frames.tsv) · [UI.md](roadmap/UI.md) · [ui-native.tsv](roadmap/ui-native.tsv) · [panel.rs](src/editor/panel.rs) · [mod.rs](src/editor/mod.rs) · [tests.rs](src/editor/tests.rs) · [editor.rs](tests/editor.rs) · [package-macos.mjs](scripts/package-macos.mjs)
-- [ ] **UI02 Genel oyun arayüzü** · Onay bekliyor · C kapsamı onaylandı. Esnek yerleşim, temalar, listeler ve genişletilebilir bileşenler TS ve Rust oyunlarında Metal ve WebGPU ile çalışacak. Koddan önce teknoloji ve oyun API’si kararlarını al. Öneri T1 (Taffy ve egui) ile P1 (kalıcı bileşenler). Native editör ayrı kalır. [UI.md](roadmap/UI.md) · [TECH-WATCH.md](roadmap/TECH-WATCH.md)
+- [x] **UI02 Genel oyun arayüzü** · C, T1 ve P1 uygulandı. Bağımsız Fener Rotası projelerinde TS ve Rust menüleri Metal ve WebGPU’da aynı bileşenlerle çalışıyor. Tema, yerleşim, kaydırma, sayaç, odak, mola ve TS tanısı doğrulandı. [UI.md](roadmap/UI.md) · [README.md](output/ui/README.md) · [ui.rs](src/ui.rs) · [engine.ts](ts/engine.ts) · [verify.mjs](scripts/ui/verify.mjs) · [mac.tsv](output/ui/mac.tsv) · [ts-web.json](output/ui/ts-web.json) · [rust-web.json](output/ui/rust-web.json) · [cost.tsv](output/ui/cost.tsv) · [web-cost.tsv](output/ui/web-cost.tsv)
 - [ ] **UI03 Native sahne editörü** · Öneri · Arazi ve nesne yerleştirme aşamasında masaüstü editöründe seçim, dönüşüm, geri alma ve kaydetmeyi tasarla. Yeniden açılışta kimlikleri koru, eski seçimi reddet. TypeScript dosyalarındaki kullanıcı değişikliklerini koru. Ön koşullar UI01.
 
 ### Özel su sistemi · 7/9
@@ -226,7 +226,7 @@ MVP sonrası oklar görüşme sırasını gösterir. Teknik bağımlılıklar il
 - [ ] **Q02 Hareket ve ses kabulü** · Öneri · Yavaş dönüş, hızlı kaydırma, ani kesme ve duruş içeren kayıtta iz, titreme ve ayrıntı kaybını birlikte ölç. Kanat olaylarıyla ses farkını kaydet. Dosya ve canlı çıktı sonuçlarını ayır. Ön koşullar Q01, S02.
 - [x] **Q03 Dış modelleri açma ve anlaşılır hata tanıları** · B uygulandı. Sketchfab kökenli içerikler dahil 12 özgün model ve 24 dosya doğrulandı. Metal ve WebGPU’da 10 model çizildi. İlk görüntüde 6 sorunsuz gözlem, 4 tanılı eksik ve 2 uyarısız görsel risk var. Dört olumsuz kontrol ve aynı bitkinin iki adı ayrıca sınandı. Otomatik dönüştürme kapalı. Ön koşullar M03, M04. [MODEL-CHECK.md](roadmap/MODEL-CHECK.md) · [README.md](output/models/README.md) · [index.html](output/models/index.html) · [results.json](output/models/results.json) · [sources.md](output/models/sources.md) · [wind.md](output/models/wind.md) · [model_check.rs](src/model_check.rs) · [document.rs](src/assets/document.rs) · [model_check.rs](examples/model_check.rs) · [corpus.mjs](scripts/models/corpus.mjs) · [run.mjs](scripts/models/run.mjs) · [report.mjs](scripts/models/report.mjs)
 - [ ] **Q07 Model dönüştürme C · Özgün dosyayı koruyan ayrı sürüm** · Öneri · Q03’ün kaynak özetlerini, lisansı ve tanılarını doğrula. Desteklenmeyen içerik için yalnız izinli bir kopya üret. Kalite, boyut, süre ve geri dönüşü iki hedefte ölç. Yeni kütüphane ve dönüşüm yöntemi için onay al. Ön koşullar Q03. [MODEL-CHECK.md](roadmap/MODEL-CHECK.md)
-- [ ] **M06 Renkli ışığın ince malzemeden geçişi** · Öneri · Q03’te mandalina ve saksı bitkisinde görülen KHR_materials_diffuse_transmission eksiğini ele al. Önden ve arkadan aydınlatmada enerji, renk, gölge, mevcut yapraklar ve camı iki hedefte karşılaştır. Tekniği uygulamadan önce seç. Ön koşullar Q03, M04.
+- [ ] **M06 Renkli ışığın ince malzemeden geçişi** · Onay bekliyor · Q03’teki mandalina ve saksı bitkisi için seçenekleri görüş. Öneri B, glTF değerleri ve dokularıyla ortak malzeme desteği. Karardan sonra enerji, renk, gölge, yapraklar ve camı iki hedefte karşılaştır. U05 için N03 onayı ayrıca gerekir. Ön koşullar Q03, M04. [MODEL-CHECK.md](roadmap/MODEL-CHECK.md) · [TECH-WATCH.md](roadmap/TECH-WATCH.md) · [README.md](output/models/README.md)
 - [ ] **Q04 İç mekân ışığı ve yansıma sınırları** · Öneri · İnce bölme, odadan dışarı geçiş ve iki hareketli parlak nesnede ışık sızıntısı, yansıma konum hatası ve toparlanma süresini ölç. GI ve gölge tekniği değişecekse seçenekleri sun. Ön koşullar L03, L06, Q02.
 - [ ] **Q06 İlk görünür karede kayıp nesne ve eski yüzey denetimi** · Öneri · Ani dönüş, duvar açılması, aynı karede iki değişiklik ve vadi sayfası geldiğinde ana kamera, güneş ve altı yansıma yüzünü elemeyi kapatan güncel referansla karşılaştır. Kapı eşiğini iki yönde çok yakın kamera konumlarıyla, değişen ıslak kıyıyı sabit kamerayla da sına. H12 otomobil turundaki duvar geçişinde gerçek örtülmeyi kayıp nesne hatasından ayır. Geciken ilk kareyi ve gereksiz çizimi ayrı say. Ön koşullar UE01, H11.
 - [ ] **Q05 Eş koşullarda görsel tercih** · Öneri · D03 gelince ayarsız deneyle aynı içerik ve ışık deneyini ayır. Sabit kare ile hareketi kör ve rastgele sırada değerlendir. Görsel ödünleri, katılımcı sayısını, beraberlikleri ve kare sürelerini yayımla. Ön koşullar D03, Q02, Q03.

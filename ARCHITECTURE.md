@@ -178,11 +178,14 @@ Panel sağ kenarda 256 mantıksal birim kullanır. Fiziksel piksel genişliği p
 
 Boş karelerde mevcut çizim tamponları kullanılır. Girdi, egui yenileme isteği, görünüm veya ayar değişikliği ve FPS göstergesinin güncellenmesi paneli yeniden hazırlar. Panel gizliyken bu geçiş atlanır. [GPU sayaçları](src/editor/timing.rs) yalnız açıkça istenen çevrimdışı testte çalışır. [Ölçüm koşulları ve sonuçlar](output/editor.md) uygulama kare süresi ile panelin izole maliyetini ayrı tutar.
 
-## Oyun arayüzü hedefi
+## UI02-C · Oyun arayüzü
 
-[UI02-C](roadmap/UI.md#ui02--oyun-içi-menü-ve-göstergeler) ile esnek yerleşim, tema, listeler ve oyunda genişletilebilen bileşenler onaylandı. Seçilecek çözüm, TS ve Rust oyuncularında Metal ve WebGPU’yu hedefler. Masaüstü editörü ayrı kalır. Teknoloji ve oyun API’si henüz seçilmedi.
+[Karar ve iki dilde kullanım](roadmap/UI.md#ui02--oyun-içi-menü-ve-göstergeler) · [Fener Rotası ve ölçümler](output/ui/README.md)
 
-Bugün [Mac oyuncusu](src/game_native.rs) Escape ile çıkar. TS’de [Mac](src/game_native.rs) ve [web](web/project/player.js) güncellemeden önce model seçebilir. Arayüz odağı bu işlemlerden önce ele alınmalı. [Rust güncellemesi](src/play.rs) ve [TS güncellemesi](ts/engine.ts) sıfır zaman adımında da oyun kodu çalıştırabilir. Duraklatma deneyi oyun saatine ek olarak güncelleme sayısını, kamera hareketini ve biriken girdiyi de kontrol etmeli.
+- P1 ile ekranın kaynağı oyun kodu. [TypeScript](ts/engine.ts) `scene.ui` işlemlerini normal kare paketinde 32 koduyla iletir. Başlığın 16. alanı UTF-8 JSON uzunluğu, onu izleyen her f32 bir bayt taşır. Eylemler JavaScriptCore ve web’de bir sonraki güncellemeye birlikte ulaşır. [Rust](src/play.rs) `Commands::ui` ve `Game::ui_action` kullanır. İki yol [aynı ağacı](src/ui.rs) günceller. Kimlikler ekranlar arasında benzersizdir. Sabit sayaç tekrar gönderilmez.
+- T1 ile [Taffy](src/ui/paint/layout.rs) mantıksal birimlerle kutu, sarma ve ızgarayı hesaplar. [egui](src/ui/paint/controls.rs) metni ölçer ve içerikleri çizer. Değişmeyen yerleşim ve çizim verisi tutulur. Arayüz gizliyken GPU geçişi atlanır. Üç boyutlu sahnenin son renk geçişinden sonra aynı yüzeye çizilir. WebGPU’da UI için aynı dokunun sRGB görünümü kullanılır. Böylece başlık ve saydam kenarlar Metal ile aynı renk uzayında karışır. Çözünürlük, TAA, pozlama ve bloom değişmez.
+- [Mac](src/game_native.rs) ile [tarayıcı](web/project/input.js) önce arayüze, sonra kamera ve nesne seçimine gider. [Odak ve tıklama](src/ui/input.rs) görünür, kırpılmış alanı izler. Üst pencere önceki odağı saklar. Açık pencere değiştiğinde aynı grupta eski katmana yönelik kalan eylemler bırakılır. Pencere odağı kaybolduğunda basılı tuşlar ve sürükleme temizlenir. Giriş adaptörleri J01 bağımsız oyuncularındadır. Depo içindeki örnek seçici ve native editör oyun menüsünü yönetmez.
+- Duraklatma ile arayüz çalışmaya devam eder. Oyun güncellemesi, kamera girdisi ve simülasyon saati bekler. Ses, oyun molası ile pencere görünürlüğünü birlikte dikkate alır. Sahne yine çizilir. GPU ve ses ölçüm kodu üretime girmez. AI02’de `displayed.inventory.ui` o karede çizilen öğelerin kimliklerini, rollerini, mantıksal sınırlarını, temayı, ölçeği ve odağı verir. Bu kayıt J01 TS tanısı içindir. Rust tanısı derlemeyle sınırlıdır.
 
 ## İlk kare ve model hazırlığı
 
