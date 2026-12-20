@@ -5,6 +5,14 @@ function probe(route, gpu, markFrames) {
   let ready, first, start, prev = -1, row, began = false
   const result = Promise.withResolvers()
   globalThis.liveResult = result.promise
+  // requestAnimationFrame can stop completely while occluded. Checking
+  // document.hidden only from the next render misses a hidden interval.
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && began) result.reject(Error('Live run hidden during playback'))
+  })
+  setTimeout(() => {
+    if (!began) result.reject(Error('Live run failed to start, visibility='+document.visibilityState))
+  }, 10000)
   const mark = name => performance.mark('luma-live-' + name).startTime
   async function finish(engine) {
     const reports = []

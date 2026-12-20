@@ -1,4 +1,4 @@
-import { spawn } from 'node:child_process'
+import { execFileSync, spawn } from 'node:child_process'
 import { once, EventEmitter } from 'node:events'
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:http'
@@ -45,7 +45,7 @@ function connect(child) {
   return {send,on}
 }
 
-export async function webRun(dir, route, gpu, observe, ssr, build) {
+export async function webRun(dir, route, gpu, observe, ssr, build, scene = 'walk') {
   const source = instrument(readFileSync('web/app.js', 'utf8'),route,gpu)
   const served = new Set()
   const server = createServer((req,res) => {
@@ -65,7 +65,7 @@ export async function webRun(dir, route, gpu, observe, ssr, build) {
   const chrome = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
   const child = spawn(chrome, ['--remote-debugging-pipe','--user-data-dir='+temp,'--no-first-run',
     '--no-default-browser-check','--disable-background-networking','--disable-extensions',
-    '--window-size=1170,780','about:blank'], {stdio:['ignore','ignore','ignore','pipe','pipe']})
+    '--window-position=0,30','--window-size=1170,780','about:blank'], {stdio:['ignore','ignore','ignore','pipe','pipe']})
   const exit = once(child,'exit')
   const timer = setTimeout(() => child.kill(), 65000)
   const stopMemory = observe(child.pid)
@@ -79,21 +79,34 @@ export async function webRun(dir, route, gpu, observe, ssr, build) {
     const call = (name,args) => send(name,args,sessionId)
     await call('Page.enable')
     await call('Runtime.enable')
+    // Page.bringToFront selects the tab but macOS may still have another
+    // window in front of this temporary browser. Activate only our own PID,
+    // before tracing. Keep normal visibility and compositor checks enabled.
+    execFileSync('/usr/bin/osascript', ['-l','JavaScript','-e',
+      `ObjC.import("AppKit"); $.NSRunningApplication.runningApplicationWithProcessIdentifier(${child.pid}).activateWithOptions(0)`])
     await call('Page.bringToFront')
     await call('Emulation.setDeviceMetricsOverride',{width:960,height:540,deviceScaleFactor:2,mobile:false})
-    const errors = []
-    on('Runtime.exceptionThrown', e => errors.push(e.exceptionDetails.exception?.description || e.exceptionDetails.text))
-    on('Runtime.consoleAPICalled', e => { if (e.type === 'error') errors.push(e.args.map(a => a.value || a.description).join(' ')) })
+    // Rendering errors stop requestAnimationFrame before the live promise can
+    // resolve. Surface that error instead of waiting for the process timeout.
+    const errors = [], failed = Promise.withResolvers()
+    const fail = message => {
+      errors.push(message)
+      failed.resolve({result:{}})
+    }
+    on('Runtime.exceptionThrown', e => fail(e.exceptionDetails.exception?.description || e.exceptionDetails.text))
+    on('Runtime.consoleAPICalled', e => { if (e.type === 'error') fail(e.args.map(a => a.value || a.description).join(' ')) })
     const stop = await startChromeTrace(send,on)
     const loaded = Promise.withResolvers()
     const off = on('Page.loadEventFired',loaded.resolve)
-    await call('Page.navigate',{url:'http://127.0.0.1:'+server.address().port+'/?scene=walk'+(ssr?'&reflections=ssr':'')})
+    await call('Page.navigate',{url:'http://127.0.0.1:'+server.address().port+'/?scene='+encodeURIComponent(scene)+(ssr?'&reflections=ssr':'')})
     await loaded.promise
     off()
-    const {result,exceptionDetails} = await call('Runtime.evaluate',{
-      expression: 'globalThis.liveResult', awaitPromise:true, returnByValue:true,
-    })
+    await call('Page.bringToFront')
+    const {result,exceptionDetails} = await Promise.race([failed.promise,call('Runtime.evaluate',{
+      expression: 'globalThis.liveResult.then(r => ({...r, scene:document.body.dataset.scene}))', awaitPromise:true, returnByValue:true,
+    })])
     if (exceptionDetails || !result.value || errors.length) throw Error('Live run failed: '+[...errors,result.description].join(' ').slice(0,800))
+    if (result.value.scene !== scene) throw Error('Unexpected live scene: '+result.value.scene)
     if (build && served.size !== 2) throw Error('Expected JS and WASM from the selected build')
     const {rows,first,ready,start,reports} = result.value
     stopMemory()

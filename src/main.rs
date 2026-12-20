@@ -471,6 +471,8 @@ mod native {
     struct Live {
         #[cfg(luma_presented)]
         trace: crate::live::Run,
+        #[cfg(luma_presented)]
+        trace_scene: u8,
         #[cfg(feature = "editor")]
         editor: Editor,
         window: Arc<Window>,
@@ -537,6 +539,8 @@ mod native {
             let live = Self {
                 #[cfg(luma_presented)]
                 trace: crate::live::Run::new(options.boot, options.profile)?,
+                #[cfg(luma_presented)]
+                trace_scene: options.scene,
                 #[cfg(feature = "editor")]
                 editor: Editor::new(&window, &engine, options.scene)?,
                 window,
@@ -774,10 +778,11 @@ mod native {
                     return Err("External input during the controlled route".into());
                 }
                 if (width, size.height) != (1920, 1080)
-                    || SCENES[self.script.slot() as usize] != "walk"
+                    || self.script.slot() != self.trace_scene
+                    || !matches!(SCENES[self.trace_scene as usize], "walk" | "car")
                     || self.engine.showing_model()
                 {
-                    return Err("H01 requires 1920x1080 walk".into());
+                    return Err("Live route requires a fixed 1920x1080 walk or car scene".into());
                 }
                 let (camera, movement) = self.trace.sample(acquired);
                 extra = movement;

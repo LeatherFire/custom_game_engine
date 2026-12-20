@@ -1,0 +1,335 @@
+diff --git a/src/pipeline.rs b/src/pipeline.rs
+index 7c1f6e7..aae7e24 100644
+--- a/src/pipeline.rs
++++ b/src/pipeline.rs
+@@ -10,12 +10,14 @@ pub const DEPTH: TextureFormat = TextureFormat::Depth32Float;
+ pub enum DepthMode {
+     Perspective,
+     Shadow,
++    /// Read the completed reverse-Z face. Fullscreen vertices lie at z=0.
++    ReflectionCoverage,
+ }
+
+ impl DepthMode {
+     fn clear(self) -> f32 {
+         match self {
+-            Self::Perspective => 0.,
++            Self::Perspective | Self::ReflectionCoverage => 0.,
+             Self::Shadow => 1.,
+         }
+     }
+@@ -24,6 +26,7 @@ impl DepthMode {
+         match self {
+             Self::Perspective => CompareFunction::Greater,
+             Self::Shadow => CompareFunction::LessEqual,
++            Self::ReflectionCoverage => CompareFunction::Less,
+         }
+     }
+ }
+@@ -99,6 +102,8 @@ pub struct Pipelines {
+     pub background: BindGroupLayout,
+     pub capture: RenderPipeline,
+     pub relight: RenderPipeline,
++    #[cfg(test)]
++    pub full_face: [RenderPipeline; 2],
+     pub reflected_geometry: RenderPipeline,
+     pub reflected_single: RenderPipeline,
+     pub reflected_opaque: RenderPipeline,
+@@ -335,7 +340,7 @@ impl Pipelines {
+                 },
+                 depth_stencil: depth.map(|mode| DepthStencilState {
+                     format: DEPTH,
+-                    depth_write_enabled: !blend,
++                    depth_write_enabled: !blend && !matches!(mode, DepthMode::ReflectionCoverage),
+                     depth_compare: mode.compare(),
+                     stencil: Default::default(),
+                     bias: if matches!(mode, DepthMode::Shadow) {
+@@ -562,7 +567,7 @@ impl Pipelines {
+         };
+         let sea = ocean("Sea optics", "sea_vertex", "sea_surface", false);
+         let spray = ocean("Whitewater droplets", "spray_vertex", "spray_surface", true);
+-        let light_cube = |label, fs, targets: &[TextureFormat]| {
++        let light_cube = |label, fs, targets: &[TextureFormat], depth| {
+             make(
+                 label,
+                 &[COMMON, LIGHT, DEFERRED, CAPTURE],
+@@ -570,16 +575,28 @@ impl Pipelines {
+                 "fullscreen",
+                 Some(fs),
+                 targets,
+-                None,
++                depth,
+                 false,
+             )
+         };
++        let coverage = Some(DepthMode::ReflectionCoverage);
+         let capture = light_cube(
+             "Light the reflection face",
+             "capture_reflection",
+             &[HDR, HDR],
++            coverage,
+         );
+-        let relight = light_cube("Relight cached face", "relight_reflection", &[HDR]);
++        let relight = light_cube(
++            "Relight cached face",
++            "relight_reflection",
++            &[HDR],
++            coverage,
++        );
++        #[cfg(test)]
++        let full_face = [
++            light_cube("H11 relight", "relight_reflection", &[HDR], None),
++            light_cube("H11 capture", "capture_reflection", &[HDR, HDR], None),
++        ];
+         let exits = make(
+             "Glass exit surfaces",
+             &[COMMON, GEOMETRY],
+@@ -651,6 +668,8 @@ impl Pipelines {
+             background,
+             capture,
+             relight,
++            #[cfg(test)]
++            full_face,
+             reflected_geometry,
+             reflected_single,
+             reflected_opaque,
+@@ -753,7 +772,9 @@ pub fn pass<'a>(
+         color_attachments: &colors,
+         depth_stencil_attachment: depth.map(|(view, mode)| RenderPassDepthStencilAttachment {
+             view,
+-            depth_ops: Some(Operations {
++            // A sampled depth attachment must be read-only. It is independent
++            // of the color load op (which clears previously lit empty pixels).
++            depth_ops: (!matches!(mode, DepthMode::ReflectionCoverage)).then_some(Operations {
+                 load: if load {
+                     LoadOp::Load
+                 } else {
+diff --git a/src/renderer.rs b/src/renderer.rs
+index 6076ff9..425e357 100644
+--- a/src/renderer.rs
++++ b/src/renderer.rs
+@@ -2151,7 +2151,9 @@ impl Renderer {
+                     &mut encoder,
+                     "Capture reflection face",
+                     if redraw { &outputs } else { &outputs[..1] },
+-                    None,
++                    // Reject empty pixels before lighting using this face's
++                    // current depth. No history, CPU readback or new mask.
++                    (!empty).then_some((&surface.depth, DepthMode::ReflectionCoverage)),
+                     false,
+                     timings.render(Stage::ReflectionFaces),
+                 );
+diff --git a/src/renderer/shadow_test/cube.rs b/src/renderer/shadow_test/cube.rs
+index c1bacf2..fc29085 100644
+--- a/src/renderer/shadow_test/cube.rs
++++ b/src/renderer/shadow_test/cube.rs
+@@ -1,5 +1,6 @@
+ //! Compare the reflection textures directly. The test camera looks away
+ //! from the blocker, so a comparison of the final image alone could miss it.
++mod coverage;
+ use super::{read_layer, sun, target};
+ use crate::Engine;
+ use wgpu::{PollError, TextureAspect};
+diff --git a/src/renderer/shadow_test/cube/coverage.rs b/src/renderer/shadow_test/cube/coverage.rs
+new file mode 100644
+index 0000000..242fb88
+--- /dev/null
++++ b/src/renderer/shadow_test/cube/coverage.rs
+@@ -0,0 +1,197 @@
++//! Replay just the light passes on the same G-buffer. Do not advance sky,
++//! geometry, GI, temporal history or filters between the two versions.
++use super::{face, object, sun, target};
++use crate::{
++    Engine,
++    pipeline::{DepthMode, VIEW_COUNT, pass},
++    reflections::{FACES, SIZE},
++    script::Script,
++};
++use std::time::Instant;
++use wgpu::{PollError, PollType};
++
++type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
++
++fn illuminate(engine: &Engine, early: bool, redraw: bool, count: usize) -> Result<[f64; 2]> {
++    let r = &engine.renderer;
++    let pipeline = if !early {
++        &r.pipes.full_face[usize::from(redraw)]
++    } else if redraw {
++        &r.pipes.capture
++    } else {
++        &r.pipes.relight
++    };
++    engine.device.poll(PollType::Wait)?;
++    let start = Instant::now();
++    let mut encoder = engine.device.create_command_encoder(&Default::default());
++    for _ in 0..count {
++        for (i, surface) in r.reflections.surfaces.iter().enumerate() {
++            if r.reflection_cache.empty & (1 << i) != 0 {
++                continue;
++            }
++            let outputs = r.reflections.faces[i].each_ref();
++            let mut rp = pass(
++                &mut encoder,
++                "Isolated reflection light",
++                if redraw { &outputs } else { &outputs[..1] },
++                early.then_some((&surface.depth, DepthMode::ReflectionCoverage)),
++                false,
++                None,
++            );
++            rp.set_pipeline(pipeline);
++            rp.set_bind_group(0, &r.buffers.views[VIEW_COUNT + i].1, &[]);
++            rp.set_bind_group(1, &surface.gbuffer, &[]);
++            rp.set_bind_group(2, &r.reflection_env, &[]);
++            rp.draw(0..3, 0..1);
++        }
++    }
++    let cmd = encoder.finish();
++    let submit = Instant::now();
++    engine.queue.submit([cmd]);
++    engine.device.poll(PollType::Wait)?;
++    let ms = 1e3 / count as f64;
++    Ok([
++        (submit - start).as_secs_f64() * ms,
++        submit.elapsed().as_secs_f64() * ms,
++    ])
++}
++
++fn snapshot(engine: &Engine) -> std::result::Result<Vec<[Vec<u8>; 2]>, PollError> {
++    (0..FACES).map(|i| face(engine, i as u32)).collect()
++}
++
++fn verify(engine: &Engine, redraw: bool) -> Result<usize> {
++    illuminate(engine, false, redraw, 1)?;
++    let expected = snapshot(engine)?;
++    illuminate(engine, true, redraw, 1)?;
++    assert!(
++        snapshot(engine)? == expected,
++        "HDR or tangent plane changed"
++    );
++    let side = SIZE as usize;
++    let mut total = 0;
++    let mut filled = 0;
++    let mut blocks = 0;
++    for (i, [color, _]) in expected.iter().enumerate() {
++        if engine.renderer.reflection_cache.empty & (1 << i) != 0 {
++            continue; // Already skipped in H11.
++        }
++        let mut touched = vec![false; (side / 8).pow(2)];
++        for (pixel, rgba) in color.chunks_exact(8).enumerate() {
++            total += 1;
++            match u16::from_le_bytes([rgba[6], rgba[7]]) {
++                0 => (),
++                0x3c00 => {
++                    filled += 1;
++                    touched[(pixel / side / 8) * (side / 8) + pixel % side / 8] = true;
++                }
++                _ => panic!("unexpected base-level coverage"),
++            }
++        }
++        blocks += touched.iter().filter(|&&seen| !seen).count();
++    }
++    println!("H12 redraw={redraw} pixels={total} covered={filled} empty8x8={blocks} exact=true");
++    Ok(filled)
++}
++
++#[test]
++#[ignore = "requires Metal"]
++fn isolated_pixel_survives_relight() -> Result<()> {
++    let (mut engine, view) = target()?;
++    engine.set_dynamic_sky(false);
++    engine.set_probe_gi(false);
++    let mut camera = [0.; 16];
++    camera[0] = 6.;
++    camera[2..8].copy_from_slice(&[0., 1.4, 2., 0., 1.4, 0.]);
++    camera[14] = 40.;
++    // The +Z face spans 16 m at this depth. Offset by half a texel.
++    let mut speck = object(1., 1., 8. / 512., 8., 0.02, 0.02);
++    speck[3] += 8. / 512.;
++    let scene = [[0.; 16], camera, sun(0.8), speck];
++    engine.render(&view, scene.as_flattened(), [0.; 4], 0.)?;
++    assert_eq!(verify(&engine, true)?, 1);
++    engine.render(&view, &sun(-0.7), [0.; 4], 0.)?;
++    assert_eq!(engine.reflection_work()[1], 0);
++    assert_eq!(verify(&engine, false)?, 1);
++    Ok(())
++}
++
++#[test]
++#[ignore = "requires Metal and the masked fern asset"]
++fn masked_leaf_at_cube_seam() -> Result<()> {
++    let (mut engine, view) = target()?;
++    engine.set_dynamic_sky(false);
++    engine.set_probe_gi(false);
++    let mut camera = [0.; 16];
++    camera[0] = 6.;
++    camera[2..8].copy_from_slice(&[0., 1.4, 2., 0., 1.4, 0.]);
++    camera[14] = 40.;
++    let path = "assets/nature/fern.glb";
++    let mut fern = object(5., 1., 8., 8., 0.5, 0.5);
++    fern[9..14].fill(1.);
++    fern[15] = path.len() as f32;
++    // Trigger a local capture with a polished receiver on the opposite side.
++    let mirror = object(2., 2., 0., -4., 0.2, 0.2);
++    let mut scene = [[0.; 16], camera, sun(0.8), mirror, fern]
++        .as_flattened()
++        .to_vec();
++    scene.extend(path.bytes().map(f32::from));
++    engine.render(&view, &scene, [0.; 4], 0.)?;
++    assert!(
++        engine
++            .assets
++            .meshes
++            .values()
++            .flatten()
++            .any(|m| m.masked && m.thin_foliage)
++    );
++    let count = |engine: &Engine| -> Result<[usize; 2]> {
++        let mut covered = [0; 2];
++        for (n, i) in [0, 4].into_iter().enumerate() {
++            let [color, _] = face(engine, i)?;
++            covered[n] = color.chunks_exact(8).filter(|p| p[7] != 0).count();
++            assert!(
++                (1..2000).contains(&covered[n]),
++                "empty or unexpected face {i}: {covered:?}"
++            );
++        }
++        Ok(covered)
++    };
++    verify(&engine, true)?;
++    let seam = count(&engine)?;
++    engine.render(&view, &sun(-0.7), [0.; 4], 0.)?;
++    assert_eq!(engine.reflection_work()[1], 0);
++    verify(&engine, false)?;
++    assert_eq!(count(&engine)?, seam);
++    println!("H12 masked seam +X/+Z {seam:?}");
++    Ok(())
++}
++
++#[test]
++#[ignore = "requires Metal and npm run build"]
++fn isolated_lighting_and_coverage() -> Result<()> {
++    for (name, slot) in [("walk", 21), ("car", 1)] {
++        let (mut engine, view) = target()?;
++        let scene = Script::with_scene(slot)?.frame(1. / 60., 0., [0.; 4])?;
++        engine.render(&view, &scene, [0.; 4], 1. / 60.)?;
++        assert_eq!(engine.reflection_work()[1], 63);
++        for redraw in [true, false] {
++            println!("H12 scene={name}");
++            assert!(verify(&engine, redraw)? > 0);
++            // Two warmup pairs. Alternate order. Queue is drained before each
++            // batch. Host submit + completion is not a GPU timestamp or FPS.
++            for pair in 0..10 {
++                for early in [pair % 2 != 0, pair % 2 == 0] {
++                    let [encode, wait] = illuminate(&engine, early, redraw, 4)?;
++                    if pair >= 2 {
++                        println!(
++                            "H12 {name} {redraw} {} {early} {encode:.5} {wait:.5}",
++                            pair - 1
++                        );
++                    }
++                }
++            }
++        }
++    }
++    Ok(())
++}

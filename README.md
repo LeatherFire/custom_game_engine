@@ -723,6 +723,8 @@ cargo test --locked --release --lib deferred_middle_depth -- --ignored --nocaptu
 
 [H11 · Yerel yansımalarda örtme ve ışık](output/reflection-cost/README.md) · [41,67 ms aralığının zaman çizelgesi](output/reflection-cost/presentation.svg). Ana kamera ve yansıma küpünün altı yüzü görünürlüğü bağımsız değerlendirir. Çam Geçidi testinde yansımaya gönderilen üçgen sayısı %14,63 azaldı. M3 Pro 1080p Quality ortalamaları Metal’de 50,87 → 52,08, Chrome’da 49,33 → 50,22 FPS. Otomobil örneğinde ilk çizimde üçgen sayısı değişmedi. Sürekli 60 FPS hâlâ açık.
 
+[H12 · Boş yansıma alanları](output/reflection-coverage/README.md) · [Dış kaynak incelemesi](roadmap/REFERENCES.md) · [Rust ile oyun yazma önerisi](roadmap/RUST-GAME.md). Deneyde tam kalitede tutarlı bir hız artışı ölçülmedi. Oyuncu H11 yolunu kullanıyor.
+
 [Önceki sabit orman kontrolünde](output/gi-reuse-check.txt) sekiz Metal karesi karşılaştırıldı. Kayıtlı yüzeylerden hesaplanan ışıkla tam çizim arasındaki en büyük kare ortalaması 255 üzerinden 0,000723 renk farkıydı. Düşük pil ve değişken arka plan yükü nedeniyle yeni bir 1080p performans sonucu verilmedi.
 
 ```sh

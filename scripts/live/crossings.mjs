@@ -1,4 +1,4 @@
-// H08 / H11 · Sabit adımda aynı oyun paketlerini ve aynı kamerayı iki yapıda oynat.
+// H08 / H11 / H12 · Sabit adımda aynı oyun paketlerini ve aynı kamerayı iki yapıda oynat.
 // Bu ölçüm GPU'yu bekler. Canlı FPS ölçümü ayrı tutulur.
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
@@ -9,10 +9,11 @@ import { gzipSync, gunzipSync } from 'node:zlib'
 import { numbers } from './stats.mjs'
 
 const args = process.argv.slice(2)
-const reflection = args[0]==='--reflection'
+const coverage = args[0]==='--coverage'
+const reflection = coverage || args[0]==='--reflection'
 if (reflection) args.shift()
 const [action,src,dst] = args
-const output = reflection ? 'output/reflection-cost/quality' : 'output/scroll/quality'
+const output = coverage ? 'output/reflection-coverage/quality' : reflection ? 'output/reflection-cost/quality' : 'output/scroll/quality'
 const platforms = ['metal','web']
 const read = path => readFileSync(path,'utf8')
 const hash = path => createHash('sha256').update(readFileSync(path)).digest('hex')
@@ -144,13 +145,15 @@ function report(root, out, check) {
   }
   const variants = ['base','new']
   if (check ? raw['repeat/build.json'] : existsSync(join(root,'repeat'))) variants.push('repeat')
-  if (reflection) assert(variants.includes('repeat'),'H11 için yeni yapının ikinci çekimi gerekli')
+  if (reflection) assert(variants.includes('repeat'),'Yansıma için yeni yapının ikinci çekimi gerekli')
   const builds = {}
   const inputs = {}
   const work = {}, hashesAfter = {}
   let pose
   const live = join(out,'../records.json.gz')
   const traces = existsSync(live) && JSON.parse(gunzipSync(readFileSync(live)))
+  const carTraces = coverage && JSON.parse(gunzipSync(readFileSync(join(out,'../car-records.json.gz'))))
+  if (coverage) assert(traces,'Çam Geçidi arşivi eksik')
   for (const version of variants) {
     const manifest = builds[version] = JSON.parse(load(version+'/build.json'))
     assert.equal(manifest['dist/game.js'],builds.base['dist/game.js'])
@@ -175,8 +178,13 @@ function report(root, out, check) {
       assert.equal(!!input['view.bin'],route!=='walk')
       assert(input['packets.bin'] && input[route==='car'?'assets/car/concept.glb':'assets/animation/walker.glb'])
       assert.deepEqual(input,inputs[route]??=input,'Paket, kamera veya model imzası değişti')
-      if (hashes && route!=='car') for (const [file,id] of Object.entries(input)) {
-        if (file.startsWith('assets/')) assert.equal(hashes[file],id,file)
+      const assets = route==='car' ? carTraces && JSON.parse(carTraces[trial+'/web-1/run.json']).hashes : hashes
+      if (assets) {
+        assert.equal(assets['luma_bg.wasm'],wasm)
+        assert.equal(assets['dist/game.js'],manifest['dist/game.js'])
+        for (const [file,id] of Object.entries(input)) {
+          if (file.startsWith('assets/')) assert.equal(assets[file],id,file)
+        }
       }
       const expected = !reflection && history(route)
       for (const platform of platforms) {
@@ -215,6 +223,7 @@ function report(root, out, check) {
             assert.equal(r.moved,base.rows[i].moved,'Bölge değişti · '+key+' '+i)
             assert.equal(faces[i].moved,base.faces[i].moved,'Merkez değişti · '+key+' '+i)
           }
+          if (coverage && base) assert.deepEqual(faces,base.faces,'H12 yüz seçimlerini değiştirdi · '+key)
           if (version==='repeat') assert.deepEqual(faces,work['new'+key].faces,'Yansıma tekrarı · '+key)
           work[version+key] = {rows,faces}
         }
@@ -293,6 +302,16 @@ function report(root, out, check) {
         scene.push(row)
       }
       if (reflection) add('scenes',{version,platform,route,...differences(scene)})
+      if (coverage && route==='car') {
+        // Both renderers show the car at 31..140. At sample 150 the orbit
+        // has reached the courtyard wall. Never count that as visible paint.
+        const visible=scene.filter(r=>+r.frame<=140)
+        assert.equal(visible.length,5)
+        add('car',{version,platform,view:'visible',...differences(visible)})
+        const blocked=scene.slice(visible.length)
+        add('car',{version,platform,view:'wall',...differences(
+          blocked.map((r,i)=>i?r:{...r,temporal_mae_rgb:'NA'}))})
+      }
       samples.push(...scene)
     }
     assert.equal(jumps.length,reflection?turn.length-1:14)
@@ -304,7 +323,7 @@ function report(root, out, check) {
   // Diğer karelerin farkları ve piksel imzaları arşivde kalır.
   if (!check) mkdirSync(out,{recursive:true})
   for (const v of ['base','new']) {
-    const name = (reflection ? ['h08','h11'] : ['h07','h08'])[v==='base'?0:1]+'.png'
+    const name = (coverage ? ['h11','h12'] : reflection ? ['h08','h11'] : ['h07','h08'])[v==='base'?0:1]+'.png'
     const dest=join(out,name)
     if (!check) {
       const sample = reflection ? 'live/metal/806.png' : 'walk/metal/284.png'
@@ -312,6 +331,15 @@ function report(root, out, check) {
       raw[name]=hash(dest)
     }
     assert.equal(hash(dest),raw[name])
+    if (coverage) {
+      const paint = 'car-'+name
+      const path = join(out,paint)
+      if (!check) {
+        writeFileSync(path,readFileSync(join(root,v,'car/metal/105.png')))
+        raw[paint]=hash(path)
+      }
+      assert.equal(hash(path),raw[paint])
+    }
   }
   if (!check) {
     writeFileSync(archive,gzipSync(JSON.stringify(raw),{level:9}))
@@ -322,7 +350,7 @@ function report(root, out, check) {
     if (check) assert(read(file)===text,'Güncel olmayan kayıt · '+file)
     else writeFileSync(file,text)
   }
-  const label = reflection ? 'H11 · 1178 sabit adım ve 2 sahne ·' : 'H08 · 812 sabit adım ve 14 bölge geçişi ·'
+  const label = reflection ? (coverage?'H12':'H11')+' · 1178 sabit adım ve 2 sahne ·' : 'H08 · 812 sabit adım ve 14 bölge geçişi ·'
   console.log(label,files.get('images').length-1,
     'görüntü çifti ·',check?'arşivle eşleşiyor':'rapor yazıldı')
 }
@@ -330,4 +358,4 @@ function report(root, out, check) {
 if (action==='--capture') capture(src,dst)
 else if (action==='--report' && src) report(src,dst||output,false)
 else if (action==='--check') report(null,src||output,true)
-else throw Error('[--reflection] --capture YAPI DİZİN / --report KÖK [ÇIKTI] / --check [ÇIKTI]')
+else throw Error('[--reflection|--coverage] --capture YAPI DİZİN / --report KÖK [ÇIKTI] / --check [ÇIKTI]')

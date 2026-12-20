@@ -1,0 +1,74 @@
+H12 scene=walk
+H12 redraw=true pixels=1572864 covered=1460975 empty8x8=1095 exact=true
+H12 walk true 1 false 0.11061 3.60447
+H12 walk true 1 true 0.10608 3.46618
+H12 walk true 2 true 0.11019 3.42584
+H12 walk true 2 false 0.11141 3.47912
+H12 walk true 3 false 0.11386 3.46598
+H12 walk true 3 true 0.11764 3.46025
+H12 walk true 4 true 0.12035 3.48474
+H12 walk true 4 false 0.13457 3.44175
+H12 walk true 5 false 0.12704 3.36570
+H12 walk true 5 true 0.11407 3.38911
+H12 walk true 6 true 0.11518 3.66251
+H12 walk true 6 false 0.13547 3.49132
+H12 walk true 7 false 0.11232 3.65359
+H12 walk true 7 true 0.11165 3.50292
+H12 walk true 8 true 0.11249 3.50828
+H12 walk true 8 false 0.11545 3.40586
+H12 scene=walk
+H12 redraw=false pixels=1572864 covered=1460975 empty8x8=1095 exact=true
+H12 walk false 1 false 0.10900 3.44376
+H12 walk false 1 true 0.26219 3.49629
+H12 walk false 2 true 0.23198 3.53960
+H12 walk false 2 false 0.24549 3.56170
+H12 walk false 3 false 0.23005 3.53621
+H12 walk false 3 true 0.32293 3.50509
+H12 walk false 4 true 0.22096 3.49658
+H12 walk false 4 false 0.21998 3.46746
+H12 walk false 5 false 0.22576 3.51135
+H12 walk false 5 true 0.31738 3.48917
+H12 walk false 6 true 0.23017 3.48552
+H12 walk false 6 false 0.22560 3.46355
+H12 walk false 7 false 0.25916 3.54877
+H12 walk false 7 true 0.21296 3.54400
+H12 walk false 8 true 0.22264 3.48717
+H12 walk false 8 false 0.24469 3.51120
+H12 scene=car
+H12 redraw=true pixels=1572864 covered=1074591 empty8x8=7679 exact=true
+H12 car true 1 false 0.12576 2.56151
+H12 car true 1 true 0.15171 2.55977
+H12 car true 2 true 0.13364 2.55402
+H12 car true 2 false 0.13997 2.54988
+H12 car true 3 false 0.10248 2.85824
+H12 car true 3 true 0.13389 2.53624
+H12 car true 4 true 0.14074 2.55518
+H12 car true 4 false 0.12962 2.55419
+H12 car true 5 false 0.13142 2.55211
+H12 car true 5 true 0.13244 2.55006
+H12 car true 6 true 0.10320 3.17926
+H12 car true 6 false 0.15307 2.85288
+H12 car true 7 false 0.13605 2.87428
+H12 car true 7 true 0.13357 2.87167
+H12 car true 8 true 0.14515 2.85734
+H12 car true 8 false 0.13253 2.87117
+H12 scene=car
+H12 redraw=false pixels=1572864 covered=1074591 empty8x8=7679 exact=true
+H12 car false 1 false 0.14054 2.87757
+H12 car false 1 true 0.13672 2.88283
+H12 car false 2 true 0.10695 3.49510
+H12 car false 2 false 0.13411 3.11858
+H12 car false 3 false 0.14835 3.19083
+H12 car false 3 true 0.12829 3.19554
+H12 car false 4 true 0.14145 3.18895
+H12 car false 4 false 0.10193 4.09852
+H12 car false 5 false 0.13181 3.79906
+H12 car false 5 true 0.13852 3.50536
+H12 car false 6 true 0.13590 3.50085
+H12 car false 6 false 0.12700 4.45030
+H12 car false 7 false 0.12390 4.14865
+H12 car false 7 true 0.13105 3.81979
+H12 car false 8 true 0.14551 4.14081
+H12 car false 8 false 0.11831 5.08871
+H12 redraw=true pixels=262144 covered=1 empty8x8=4095 exact=true
+H12 redraw=false pixels=262144 covered=1 empty8x8=4095 exact=true

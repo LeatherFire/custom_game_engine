@@ -52,9 +52,9 @@ Bunlar belirli kayıtlardaki kusurlar ve tasarım ödünleri. Sürüm notunda d�
 
 ## Öncelik önerisi
 
-Yalnız **H12** için yön onaylı. Uygulama bir sonraki devam komutuyla başlayacak. Bağımlılık ve kabul koşullarının tek kaydı [plan.mjs](../plan.mjs). Aşağıdaki sıra bir öneridir.
+20 Aralık güncellemesi · [H12](../../output/reflection-coverage/README.md) denendi. H11 korundu. [J05](../RUST-GAME.md) bağımsız Rust oyun paketi önerisi. Blueprint benzeri bir görsel programlama aracı planlanmıyor. BP04 karşılaştırma amacıyla kalıyor. Bağımlılık ve kabul koşullarının tek kaydı [plan.mjs](../plan.mjs). Aşağıdaki sıra bir öneridir.
 
-1. **H12 ve doğruluk.** [Ölçüm planı](../V2.md#h12--onaylanan-deney) ile boş bölge işini izole et. Q06’da eski görünürlük ve önbellek hatalarını yakala. Yeni bir gölge veya GI yöntemi gerekirse ayrıca karar al.
+1. **H12 ve doğruluk.** [Deney sonrasındaki seçenekleri](../V2.md#h12--onaylanan-deney) karşılaştır. Q06’da eski görünürlük ve önbellek hatalarını yakala. Yeni bir gölge veya GI yöntemi gerekirse ayrıca karar al.
 2. **Q03 ve AI02 → J01.** On iki dış model ve başka bir oyun klasörü getir. Aynı hata, varlık, sahne ve kare kimliği iki hedefte okunabilsin. Oyun paketi örnekleri, editörü ve ajan sunucusunu taşımasın. Bu sınav yeni örnek sahne sayısından daha değerli.
 3. **Q01 → Q02 → Q04.** Açılış, hareket ve iç mekânı kabul testine dönüştür. H13 ve J04 ile ilk kullanım takılmasını ve cihaz farklarını ayır. Eşlenmiş referans geldiğinde D03–04 ve Q05’i, gerçek M1 geldiğinde D06–07’yi aç.
 4. **UI03 ve AI03 → AI04.** Önce salt okunur sahne envanteri, sonra native editörde bir nesneyi taşımak, kaydetmek, yeniden açmak ve geri almak. Ajan aynı işlemi aynı kimlikle uygulasın. Eşzamanlı kullanıcı düzenlemesini ezmesin. AI01 ve AI05 ile desteklenmeyen iş, süre ve yanlış başarıyı say.

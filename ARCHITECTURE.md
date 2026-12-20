@@ -495,7 +495,13 @@ Bu yol [ortak çizicide](src/renderer.rs) yerel yansıma gerektiğinde çalış�
 
 **Akışla gelen yüzeyler.** [Bölge yükleyici](src/stream.rs) yalnız gerçek bir öznitelik tamponu takıldığında veya serbest bırakıldığında değişiklik bildirir. Sabit kamerada da etkin yansıma yüzeyleri o karede yenilenir. Konumlar sabit kaldığından bu bildirim tek başına güneş gölgelerini geçersiz kılmaz. İstek, bekleme ve geçersiz yanıt ek çizim başlatmaz. B02'nin veri biçimi halen Dağ Vadisi'ne özgüdür.
 
+### H12 · Boş yansıma alanlarını derinlikle eleme deneyi
+
+[Deney kodu ve sonuçları](output/reflection-coverage/README.md) ayrı tutuldu. Küp aydınlatmasındaki tam ekran üçgenin derinliği sıfır. Ters Z yüzeyinde sıfırdan büyük değerler dolu. Aynı derinlik dokusunu salt okunur bağlayıp `Less` ile sınamak, boş bölgelerde piksel programının başlamasını azaltabilir. Renk temizliği sürer, derinlik değişmez. GPU’nun testi ne kadar erken yapacağı ve türev komşularının maliyeti donanıma bağlı. Bu deney iki platformda tutarlı canlı kazanç getirmedi. Dağıtım H11 yolunu kullanır.
+
 ## TypeScript sözleşmesi
+
+[Bağımsız Rust oyun paketi](roadmap/RUST-GAME.md) henüz öneri. Çekirdek Rust kütüphanesi olsa da oyuncuların mevcut oyun girişi TypeScript.
 
 İki platform da [scripts/bundle.mjs](scripts/bundle.mjs) ile oluşturulan aynı JS paketini kullanır. TypeScript tip kontrolü geçince dosya atomik olarak yenilenir. İki çalışma ortamı da aday modülü kayıtlı durumla başlatır ve ilk güncellemeyi çalıştırır. Adayın ilk paketi sahne sıfırlamasıyla başlamalıdır. [JavaScriptCore](src/script.rs) ve [web](ts/host.js) aynı [Rust okuyucusuyla](src/scene.rs) paketi geçici bir sahneye uygular. Yalnızca bu kontrol geçerse aday devreye girer. Böylece geçersiz bir ses komutundan önceki sıfırlama canlı sahneyi silmez. Bu doğrulama varlık indirmeyi veya GPU yüklemesini kapsamaz.
 

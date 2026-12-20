@@ -18,14 +18,17 @@ const route = read('scripts/live/route.tsv').trim().split('\n').slice(1).map(lin
 // A comparison selects a read-only build without swapping the running
 // developer's files. Keep stable resource names in the archived hashes.
 const build = process.env.LUMA_LIVE_BUILD
+const scene = process.env.LUMA_LIVE_SCENE ?? 'walk'
+assert(['walk','car'].includes(scene),'LUMA_LIVE_SCENE must be walk or car')
 const binary = join(build || '.tools/h01','luma-live')
 const power = () => execFileSync('pmset',['-g','batt'],{encoding:'utf8'}).replace(/\(id=\d+\)/g,'').trim()
 const resources = {
   'luma-live':binary,'luma_bg.wasm':join(build || 'dist','luma_bg.wasm'),
   'luma.js':join(build || 'dist','luma.js'),
 }
-for (const file of ['dist/game.js','scripts/live/route.tsv','assets/animation/walker.glb',
-  'assets/nature/pine.glb','assets/nature/fern.glb','assets/nature/stone.glb']) resources[file] = file
+const models = scene === 'car' ? ['assets/car/concept.glb'] : ['assets/animation/walker.glb',
+  'assets/nature/pine.glb','assets/nature/fern.glb','assets/nature/stone.glb']
+for (const file of ['dist/game.js','scripts/live/route.tsv',...models]) resources[file] = file
 
 // Sample from outside the player, recording only anonymous RSS totals of the
 // test root and its descendants. Shared pages can count more than once.
@@ -67,7 +70,7 @@ function monitor(dir) {
 }
 
 async function metalRun(dir,gpu,ssr) {
-  const args = ['--scene','walk']
+  const args = ['--scene',scene]
   if (ssr) args.push('--ssr')
   if (gpu) args.push(gpu === 'detail' ? '--profile-detail' : '--profile')
   const child = spawn(binary,args,{env:{...process.env,LUMA_LIVE_DIR:resolve(dir)}})
@@ -104,10 +107,10 @@ for (const name of plan) {
   const [target,mode] = name.split('-')
   const gpu = mode === 'detail' ? 'detail' : mode === 'gpu'
   const ssr = mode.startsWith('ssr')
-  const meta = {name,localReflections:!ssr,started:new Date().toISOString(),power:power(),
+  const meta = {name,scene,localReflections:!ssr,started:new Date().toISOString(),power:power(),
     hashes:Object.fromEntries(Object.entries(resources).map(([k,p])=>[k,sha(p)])) }
   console.log(meta.started, name)
-  const result = target==='metal' ? await metalRun(dir,gpu,ssr) : await webRun(dir,route,gpu,monitor(dir),ssr,build)
+  const result = target==='metal' ? await metalRun(dir,gpu,ssr) : await webRun(dir,route,gpu,monitor(dir),ssr,build,scene)
   for (const [key,file] of Object.entries(resources)) assert.equal(meta.hashes[key],sha(file),'Changed while running: '+file)
   assert(result.presentations > 80)
   assert(read(join(dir,'rss.tsv')).trim().split('\n').length > 40)

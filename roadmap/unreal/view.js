@@ -81,11 +81,14 @@ function showUnreal(panel, page, params) {
   const brief=add(root,'details','','ue-brief')
   add(brief,'summary','Neredeyiz?  ·  İki platformda çalışan çekirdek, açık kalan üretim araçları')
   add(brief,'p','Bu sürümde dört ürün hedefinin ikisi doğrulandı. Ortak TypeScript ve fener örneği çalışıyor. Eşleşmiş UE5 görüntüsü ile M1 MacBook ölçümü ertelendi.')
-  add(brief,'p','Çam Geçidi, M3 Pro 1080p · Metal 52,08 FPS, Chrome 50,22 FPS. İki hedefte de karelerin en yavaş %5’i yaklaşık 25 ms veya daha uzun. 60 FPS için kare bütçesi 16,67 ms.')
-  add(brief,'p','H12 onaylandı. Ardından önerimiz, yabancı bir modeli ve bağımsız bir oyun projesini motor dosyalarına dokunmadan çalıştırmak. Editör ve ajan için aynı sahne kaydını kullanmak hâlâ açık.')
+  add(brief,'p','Çam Geçidi, M3 Pro 1080p · H11 ilk ölçümünde Metal 52,08 FPS, Chrome 50,22 FPS. 20 Aralık’ta aynı çiziciyle Metal 51,21 FPS ve Chrome 49,23 FPS. İki hedefte de p95 yaklaşık 25 ms. 60 FPS için kare bütçesi 16,67 ms.')
+  add(brief,'p','H12 deneyi iki platformda tutarlı kazanç göstermedi. H11 korundu. Bağımsız oyun projesi için TypeScript yanında Rust seçeneği önerildi. Editör ve ajan için aynı sahne kaydını kullanmak hâlâ açık.')
   const links=add(brief,'div','','refs')
-  link(links,'Ölçüm','../output/reflection-cost/README.md')
-  for(const id of ['H12','Q03','AI02','J01','UI03']) button(links,id,id)
+  link(links,'H11 ölçümü','../output/reflection-cost/README.md')
+  link(links,'H12 deneyi','../output/reflection-coverage/README.md')
+  link(links,'Rust önerisi','RUST-GAME.md')
+  link(links,'Dış örnekler','REFERENCES.md')
+  for(const id of ['H12','Q03','AI02','J01','J05','UI03']) button(links,id,id)
   const overview=add(root,'div','','ue-families')
   const familyButtons=[]
   const pick=(item,label,value,fn)=>{

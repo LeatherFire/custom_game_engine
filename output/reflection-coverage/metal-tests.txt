@@ -1,0 +1,30 @@
+running 5 tests
+test renderer::shadow_test::cube::coverage::isolated_lighting_and_coverage ... Luma | Metal | Apple M3 Pro | 160×90
+H12 scene=walk
+H12 redraw=true pixels=1572864 covered=1460975 empty8x8=1095 exact=true
+H12 scene=walk
+H12 redraw=false pixels=1572864 covered=1460975 empty8x8=1095 exact=true
+Luma | Metal | Apple M3 Pro | 160×90
+H12 scene=car
+H12 redraw=true pixels=1572864 covered=1074591 empty8x8=7679 exact=true
+H12 scene=car
+H12 redraw=false pixels=1572864 covered=1074591 empty8x8=7679 exact=true
+ok
+test renderer::shadow_test::cube::coverage::isolated_pixel_survives_relight ... Luma | Metal | Apple M3 Pro | 160×90
+H12 redraw=true pixels=262144 covered=1 empty8x8=4095 exact=true
+H12 redraw=false pixels=262144 covered=1 empty8x8=4095 exact=true
+ok
+test renderer::shadow_test::cube::coverage::masked_leaf_at_cube_seam ... Luma | Metal | Apple M3 Pro | 160×90
+H12 redraw=true pixels=786432 covered=152 empty8x8=12280 exact=true
+H12 redraw=false pixels=786432 covered=152 empty8x8=12280 exact=true
+H12 masked seam +X/+Z [13, 15]
+ok
+test renderer::shadow_test::cube::reflection_coverage_and_relight ... Luma | Metal | Apple M3 Pro | 160×90
+Luma | Metal | Apple M3 Pro | 160×90
+H11 · +Z wall · triangles [13548, 1452] · radiance + planes exact
+ok
+test renderer::shadow_test::cube::streamed_normals_refresh_at_rest ... Luma | Metal | Apple M3 Pro | 160×90
+H11 · stationary cube refreshed on 2 uploaded pages
+ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 235 filtered out; finished in 3.13s

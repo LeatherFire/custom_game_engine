@@ -1,4 +1,4 @@
-// H08 / H11 · Aynı Çam Geçidi rotası. GPU sorgulu turlar FPS hesabına girmez.
+// H08 / H11 / H12 · Aynı Çam Geçidi rotası. GPU sorgulu turlar FPS hesabına girmez.
 import assert from 'node:assert/strict'
 import {mkdirSync,readFileSync,writeFileSync} from 'node:fs'
 import {join} from 'node:path'
@@ -8,10 +8,11 @@ import {gpuFrames,numbers,pacing,stageStats,stats} from './stats.mjs'
 import {phase,phases,readWindow} from './window.mjs'
 
 const args=process.argv.slice(2)
-const reflection=args[0]==='--reflection'
+const coverage=args[0]==='--coverage'
+const reflection=coverage || args[0]==='--reflection'
 if (reflection) args.shift()
-const [dir,out=reflection?'output/reflection-cost':'output/scroll'] = args
-assert(dir && args.length<=2,'node scripts/live/scroll.mjs [--reflection] DIR|--check [OUTPUT]')
+const [dir,out=coverage?'output/reflection-coverage':reflection?'output/reflection-cost':'output/scroll'] = args
+assert(dir && args.length<=2,'node scripts/live/scroll.mjs [--reflection|--coverage] DIR|--check [OUTPUT]')
 const check = dir==='--check'
 const archive = join(out,'records.json.gz')
 const raw = check ? JSON.parse(gunzipSync(readFileSync(archive))) : {}
@@ -72,6 +73,7 @@ function trial(platform,variant,run) {
   if (gpu) files.push('gpu.txt')
   const data=Object.fromEntries(files.map(f=>[f,read(variant+'/'+name+'/'+f)]))
   const {host,live,meta,memory,points,trace,origin}=readWindow(name,data)
+  if (coverage) assert.equal(meta.scene,'walk')
   assert(meta.localReflections && (meta.frames!==undefined)===gpu)
   if (web) {
     chrome ??= trace.version
@@ -231,5 +233,5 @@ function emit(name,data) {
 for (const [name,rows] of tables) emit(name+'.tsv',rows.join('\n')+'\n')
 const chart=JSON.stringify(report,(_,v)=>typeof v==='number'?+v.toFixed(5):v)
 if (!reflection) emit('data.js','globalThis.scrollReport='+chart+'\n')
-console.log(reflection?'H11 ·':'H08 ·',controls.length,'canlı tur ve',times.length-controls.length,'GPU profili ·',
+console.log(coverage?'H12 ·':reflection?'H11 ·':'H08 ·',controls.length,'canlı tur ve',times.length-controls.length,'GPU profili ·',
   check?'arşivle eşleşiyor':'rapor yazıldı')
