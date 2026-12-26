@@ -6,7 +6,7 @@ Luma bir çalışma adı. Rust ve wgpu ile yazılan motor, aynı TypeScript oyun
 
 ## İlk geliştirici önizlemesi
 
-Elinde [önizleme](scripts/preview/files/README.md) varsa ZIP’in tamamını aç. Mac klasöründeki **Luma Editor** hazır sahnelerle çalışır. **Kıyı Nöbeti**, **First Light TS** ve **First Light Rust** kendi kaynaklarıyla bağımsız açılır. WebGPU için `Play Web.command` veya `node start.mjs` kullan. Oyunun kaydı için aynı portu kullan. Başka bir önizleme zaten açıksa onu kapat veya farklı bir port seç.
+[İlk sürümün ölçümleri ve görüntüleri](output/preview/README.md) yerel paketin içeriğini gösteriyor. Elinde [önizleme](scripts/preview/files/README.md) varsa ZIP’in tamamını aç. Mac klasöründeki **Luma Editor** hazır sahnelerle çalışır. **Kıyı Nöbeti**, **First Light TS** ve **First Light Rust** kendi kaynaklarıyla bağımsız açılır. WebGPU için `Play Web.command` veya `node start.mjs` kullan. Oyunun kaydı için aynı portu kullan. Başka bir önizleme zaten açıksa onu kapat veya farklı bir port seç.
 
 Arşivi üretmek için Apple Silicon üzerinde [geliştirme araçlarını](#geliştirme) ve WebAssembly hedefini kur. Git deposunun kökünden başla.
 

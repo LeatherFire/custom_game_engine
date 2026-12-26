@@ -1,7 +1,7 @@
 // npm run roadmap
 globalThis.lumaUnreal = {
  "date": "2026-12-26",
- "revision": "dde5649 + U05-B",
+ "revision": "79412f5 + J07-S1",
  "version": "5.9",
  "states": {
   "var": "Var",
@@ -3125,8 +3125,8 @@ globalThis.lumaUnreal = {
        "02",
        "Editörü oyuncu paketinin dışında tut",
        "var",
-       "J01-B derlenmiş motor özelliklerini ve imzalı paketlerin dosya listesini denetler. Editör ve geliştirme aracı taşınmadı.",
-       "output/projects/README.md",
+       "J07 ayrı bir native editör taşır. Üç oyunun Mac ve WebGPU dosya listeleri, WASM dışa aktarımları ve lisansları denetlendi. Editör oyuncuya eklenmedi.",
+       "output/preview/README.md",
        "https://dev.epicgames.com/documentation/unreal-engine/unreal-engine-modules"
       ],
       [
@@ -3391,8 +3391,8 @@ globalThis.lumaUnreal = {
        "01",
        "Oyun ve varlıklarını yerel Mac uygulamasına paketle",
        "var",
-       "İki bağımsız uygulama kaynak klasörleri silindikten sonra yerel imzayla açıldı. Her biri 24 Metal karesi gönderdi.",
-       "output/projects/README.md"
+       "J07’de arşivden çıkan üç oyun yerel imzayla açıldı. Her biri 24 Metal karesi sundu. Önceki J01 deneyi iki uygulamayı proje klasörleri silindikten sonra da açtı.",
+       "output/preview/README.md"
       ],
       [
        "02",
@@ -3437,8 +3437,8 @@ globalThis.lumaUnreal = {
        "07",
        "Derlemeyi komutla tekrarla ve hedeflere ayır",
        "var",
-       "Tek komutla iki dil için ayrı ayrı Metal, WebGPU veya iki hedef seçilebilir. Kehribar’ın önceki komutu da korunuyor.",
-       "scripts/luma.mjs",
+       "J07 tek Git kaydından editörü ve üç oyunu oluşturuyor. J01’in Metal ve WebGPU hedef seçimi korunur. Sürüm, imza ve dosya özetleri doğrulanır. Aynı baytların tekrar üretilmesi ölçülmedi.",
+       "scripts/preview/build.mjs",
        "https://dev.epicgames.com/documentation/unreal-engine/unreal-automation-tool-overview-for-unreal-engine"
       ],
       [
@@ -3453,8 +3453,8 @@ globalThis.lumaUnreal = {
        "09",
        "Hazırlanan paketi temiz cihazda yayın koşullarıyla doğrula",
        "belirsiz",
-       "M3 Pro’da boş çalışma dizini ve ayrı HOME ile denendi. Temiz cihaz, Developer ID ve dış dağıtım doğrulanmadı.",
-       "output/projects/README.md"
+       "J07 arşivini aynı M3 Pro’da yeni bir dizine açtık. Temiz ikinci Mac, Developer ID, noter onayı ve dış dağıtım doğrulanmadı.",
+       "output/preview/README.md"
       ]
      ]
     },
@@ -3490,8 +3490,8 @@ globalThis.lumaUnreal = {
        "04",
        "Paketlenmiş uygulamayı açıp otomatik sonuç al",
        "kismi",
-       "Mac ölçüm paketi hazırlanıyor. İki temiz kurulumda aynı oyunun kabul testi eksik.",
-       "scripts/mac/pack-mac.mjs",
+       "J07 aynı arşivin Mac uygulamalarını, WebGPU girişlerini ve tanı sonuçlarını denetliyor. Temiz ikinci Mac kabulü açık.",
+       "scripts/preview/accept.mjs",
        "https://dev.epicgames.com/documentation/unreal-engine/gauntlet-automation-framework-overview-in-unreal-engine"
       ],
       [
@@ -3560,8 +3560,8 @@ globalThis.lumaUnreal = {
        "05",
        "Desteklenmeyen GPU özelliğinde davranışı açıkça seç",
        "kismi",
-       "Zaman sorgusu yoksa onsuz başlatılıyor. Görsel özellikler için kapsamlı yetenek tablosu eksik.",
-       "src/lib.rs",
+       "Zaman sorgusu yoksa onsuz başlatılır. WebGPU API’si yoksa J07 üç oyun bağlantısını kapatıp nedenini açıklar. Ayrıntılı adaptör ve özellik tablosu eksik.",
+       "output/preview/README.md",
        "https://dev.epicgames.com/documentation/unreal-engine/setting-up-device-profiles-in-unreal-engine"
       ],
       [

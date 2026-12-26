@@ -1,0 +1,215 @@
+{
+  "schema": 1,
+  "kind": "scene-diagnostic",
+  "project": "Işık İskelesi",
+  "projectId": "game-355137b2-69a9-453b-a489-fb5819938722",
+  "session": "ff6921a2-2ccd-4c82-a7aa-508b58ca4736",
+  "platform": "metal",
+  "scene": "src/main.ts",
+  "attempt": {
+    "id": 1,
+    "files": [
+      {
+        "file": "src/main.ts",
+        "sha256": "04a08d68888d8e2b0020ecfdba3ad10b3f4b03e6c33ac9c534ff7cb3f1b05442"
+      },
+      {
+        "file": "ts/engine.ts",
+        "sha256": "fc98be176338d07a65c8cffc2b49d2aa6db8605f9af953aed83bfbef890383f5"
+      }
+    ],
+    "sourceSha256": "b5a86752a36843c5b33cea8bc7205e6f225f4706541c3360e20b5a344cc57e6a",
+    "bundleSha256": "e8d3ee2c5331a8a510c560456a493dfaf6ccb4559d9a07b598fc1f823608491f",
+    "issues": [],
+    "status": "ok",
+    "api": {
+      "file": "api-fc98be176338d07a65c8cffc2b49d2aa6db8605f9af953aed83bfbef890383f5.json",
+      "sourceSha256": "fc98be176338d07a65c8cffc2b49d2aa6db8605f9af953aed83bfbef890383f5"
+    },
+    "frameId": "ff6921a2-2ccd-4c82-a7aa-508b58ca4736/metal/1/8"
+  },
+  "stale": false,
+  "displayed": {
+    "id": "ff6921a2-2ccd-4c82-a7aa-508b58ca4736/metal/1/8",
+    "attempt": 1,
+    "revision": "6b1c1c679bc9c62343a6d202282c0864a474e6560d55ee34abf1fda8a157f96f",
+    "sourceSha256": "b5a86752a36843c5b33cea8bc7205e6f225f4706541c3360e20b5a344cc57e6a",
+    "bundleSha256": "e8d3ee2c5331a8a510c560456a493dfaf6ccb4559d9a07b598fc1f823608491f",
+    "api": {
+      "file": "api-fc98be176338d07a65c8cffc2b49d2aa6db8605f9af953aed83bfbef890383f5.json",
+      "sourceSha256": "fc98be176338d07a65c8cffc2b49d2aa6db8605f9af953aed83bfbef890383f5"
+    },
+    "steps": 8,
+    "loadingRounds": 0,
+    "png": "frame-1.png",
+    "sha256": "f3ccdfcaa5bb35078e915910fd689f549c81978bb2074608567527944b0b2130",
+    "inventory": {
+      "camera": {
+        "fov": 36,
+        "position": [
+          0,
+          4.400000095367432,
+          7.599999904632568
+        ],
+        "target": [
+          0,
+          0.6000000238418579,
+          0
+        ]
+      },
+      "models": [
+        {
+          "inputs": [
+            {
+              "path": "assets/lamp.gltf",
+              "status": "ok",
+              "sha256": "206c15633b6e5e2c51f9290a4cd4fe4838f693d6778cfbc0acdd692eeb2a337d"
+            },
+            {
+              "path": "assets/lamp.bin",
+              "status": "ok",
+              "sha256": "c25999c9cf211977ccb418554edb6ece1a94634c4f1d01ce930b03f5f6419979"
+            },
+            {
+              "path": "assets/paint.png",
+              "status": "ok",
+              "sha256": "a2d6aa660f0b9ce46b3863e955248454e73be96063218b799af9f750e0f7be71"
+            }
+          ],
+          "loaded": true,
+          "objectIds": [
+            4
+          ],
+          "path": "assets/lamp.gltf",
+          "report": {
+            "features": {
+              "alphaModes": [
+                "OPAQUE"
+              ],
+              "animations": 0,
+              "compression": [],
+              "extensionsRequired": [],
+              "extensionsUsed": [],
+              "format": "glTF",
+              "images": 4,
+              "linearTextures": [
+                1,
+                2
+              ],
+              "materials": 1,
+              "meshes": 3,
+              "mirroredNodes": 0,
+              "nodes": 4,
+              "normalMaps": 1,
+              "normalPrimitives": 3,
+              "primitives": 3,
+              "scaledNodes": 0,
+              "skins": 0,
+              "srgbTextures": [
+                0,
+                3
+              ],
+              "tangentPrimitives": 3,
+              "textures": 4,
+              "uvSets": [
+                0
+              ]
+            },
+            "gpu": {
+              "geometryBytes": 247904,
+              "textureBytes": 89478484,
+              "triangles": 5394,
+              "wind": "off"
+            },
+            "issues": [],
+            "path": "assets/lamp.gltf",
+            "schema": 1,
+            "status": "ok"
+          }
+        }
+      ],
+      "objects": [
+        {
+          "id": 1,
+          "kind": "ground",
+          "position": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "id": 2,
+          "kind": "box",
+          "position": [
+            0,
+            0.07999999821186066,
+            0
+          ]
+        },
+        {
+          "id": 3,
+          "kind": "box",
+          "position": [
+            1.399999976158142,
+            0.17000000178813934,
+            -0.800000011920929
+          ]
+        },
+        {
+          "id": 4,
+          "kind": "model",
+          "path": "assets/lamp.gltf",
+          "position": [
+            -1.5,
+            0.1599999964237213,
+            -1.149999976158142
+          ]
+        },
+        {
+          "id": 5,
+          "kind": "box",
+          "position": [
+            1.399999976158142,
+            1.149999976158142,
+            -0.800000011920929
+          ]
+        },
+        {
+          "id": 6,
+          "kind": "sphere",
+          "position": [
+            -1.399999976158142,
+            0.5199999809265137,
+            0.699999988079071
+          ]
+        }
+      ],
+      "schema": 1,
+      "sounds": [],
+      "sun": {
+        "direction": [
+          -0.5570859909057617,
+          0.7427813410758972,
+          0.3713906705379486
+        ],
+        "intensity": 1
+      }
+    }
+  },
+  "lastGood": {
+    "id": "ff6921a2-2ccd-4c82-a7aa-508b58ca4736/metal/1/8",
+    "revision": "6b1c1c679bc9c62343a6d202282c0864a474e6560d55ee34abf1fda8a157f96f",
+    "png": "frame-1.png",
+    "sha256": "f3ccdfcaa5bb35078e915910fd689f549c81978bb2074608567527944b0b2130",
+    "report": "attempt-1.json"
+  },
+  "timings": {
+    "compileMs": 231.658,
+    "requestMs": 760.08,
+    "renderMs": 144.552083,
+    "inventoryMs": 0.039041,
+    "pngMs": 4.160875,
+    "hashMs": 10.85
+  }
+}

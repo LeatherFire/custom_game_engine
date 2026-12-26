@@ -6,6 +6,28 @@
 
 ![Işık İskelesi, Chrome’da ilk görünüm](ts-play-start.png)
 
+## J07 ile ikinci cihaz hazırlığı
+
+26 Aralık 2026 · [Sürüm kaynağı](https://github.com/LeatherFire/custom_game_engine/tree/79412f548a7e776c497af9d2bb847d2e65e15408) · [Dört paket](j07/packages.json) · [İlk Mac kaydı](j07/mac.tsv) · [ZIP’ten açılan kopya](j07/unpack.tsv) · [Sıcak yenileme](j07/hot.json)
+
+[Dağıtım yolu denetiminden](../../scripts/projects/distribution.mjs) önceki U05 denemesinde macOS programında TypeScript için 711, Rust için 771 ev dizini yolu eşleşmesi vardı. Yeni dağıtımlarda iki Mac ve iki web çıktısındaki toplam 58 dosyayı taradık. Bu bilgisayarın ev dizinine ait eşleşme yok. Rust derlemesi ve TS oyunu ayrı proje dizinlerinden çalıştı. Hata tanısında gerçek dosya ve satır bilgileri korunuyor.
+
+| Deneme | İlk durum | Sonuç |
+|---|---|---|
+| Işık İskelesi · TypeScript | [Metal’de eksik doku](j07/ts-error-metal/frame-1.png) · [WebGPU’da eksik doku](j07/ts-error-web/frame-1.png) | [Metal’de fener](j07/ts-ok-metal/frame-1.png) · [WebGPU’da fener](j07/ts-ok-web/frame-1.png) |
+| Gümüş Ada · Rust | [Metal’de E0308](j07/rust-error-metal.json) · [WebGPU’da E0308](j07/rust-error-web.json) | [Metal derlemesi](j07/rust-ok-metal.json) · [WebGPU derlemesi](j07/rust-ok-web.json) |
+| Chrome’da TypeScript | [Açılış](j07/ts-play-start.png) | [D ile hareket](j07/ts-play-move.png) |
+| Chrome’da Rust | [Açılış](j07/rust-play-start.png) | [D ile hareket](j07/rust-play-move.png) |
+
+İki uygulama için yerel aktarım arşivi `J01-Apple-Silicon-79412f5.zip` hazırlandı. SHA-256 özeti `e2afe7ef465f916545eddd729be7f0f322697eace7c1eada751821081d3025d2`. Bu arşiv, geliştirici önizlemesinden ayrı olarak yalnız iki test uygulamasını, yönergeyi, lisansları, ilk ölçümü ve [açılış](../../scripts/projects/check-mac.sh) ile [karşılaştırma](../../scripts/projects/compare-mac.sh) betiklerini içerir. Uygulamalar çıkarıldığında iki imza ve ikili özetleri, TypeScript oyun kodu ve 24 Metal karesi aynı M3 Pro’da yeniden doğrulandı.
+
+Temiz ikinci Mac’te önce elle açılışı, donanımı, macOS sürümünü ve varsa güvenlik uyarısını kaydet. Sonra arşiv içindeki yönergeyi kullan. Yeni ölçümün bilgisayar ve satır sırası farklı olabilir. Uygulama kimliği ve özetler ilk kayda uymalıdır. Aynı bilgisayardaki ikinci açılış J01’i kapatmaz.
+
+```sh
+node scripts/projects/report.mjs output/projects/j07
+/bin/sh scripts/projects/compare-mac.sh output/projects/j07/mac.tsv output/projects/j07/unpack.tsv
+```
+
 ## U05 sonrası yeniden deneme
 
 26 Aralık 2026 · [Yeni paketler](u05/packages.json) · [Mac açılışları](u05/mac.tsv) · [Sıcak yenileme](u05/hot.json)

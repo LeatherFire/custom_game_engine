@@ -106,7 +106,7 @@ npm run preview -- "../Luma Releases"
 
 Open the resulting **Luma-0.1.0-preview.1-macos-arm64** folder. Run `node verify.mjs` before editing. Launch **Luma Editor** or **Kıyı Nöbeti** from `Mac`. Run `node start.mjs` to play the three web builds. The editable games in `Games` use the adjacent `Engine` folder. The Mac apps are ad hoc signed and have no Apple notarization.
 
-[Setup and controls](scripts/preview/files/README.md) · [Build and verification details](roadmap/PROJECTS.md#j07--geliştirici-önizlemesi)
+[Screenshots and verification results](output/preview/README.md) · [Setup and controls](scripts/preview/files/README.md) · [Build and verification details](roadmap/PROJECTS.md#j07--geliştirici-önizlemesi)
 
 ## Inside a frame
 

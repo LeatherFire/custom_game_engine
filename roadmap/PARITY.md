@@ -107,6 +107,6 @@ Son komut depodaki görüntülerin gerçek PNG dosyaları olmasını zorunlu tut
 
 - **K1 seçildi.** `scene.save.read()`, `write(veri)`, `clear()` ve `status` tek küçük JSON nesnesi için. Başlangıçta oyuna ait kayıt okunur. Uygulama başarılı kareden sonra yazar ve sonraki karede sonucu iletir. Mac’te Application Support, tarayıcıda aynı kaynak ve Game.json kimliği kullanılır. K2 adlandırılmış birden çok yuva gerektiriyor. `scene.state` sıcak yenilemeye özel kalır.
 - **H1 seçildi.** `scene.character()` çağrısı önceki tamamlanmış fizik adımından `position`, `distance` ve `grounded` okuyan, `reset(konum)` ile aynı oyuncuyu yeniden yerleştiren denetleyiciyi verir. Eski çağrı biçimi korunur. H2’de her başlatmada tüm sahneyi kurmak gerekir.
-- **S1 seçildi.** U05’ten sonraki [J07 geliştirici önizlemesi](PROJECTS.md#j07--geliştirici-önizlemesi) ayrı bir teslim. J06’nın native proje yöneticisi kapsam dışı.
+- **S1 seçildi.** U05’ten sonra [J07 geliştirici önizlemesi](../output/preview/README.md) ayrı bir sürüm olarak doğrulandı. J06’nın native proje yöneticisi kapsam dışı.
 
 [İskele deneyi](../output/animator/README.md) dur-kalk sırasında ayak kaymasını ölçüyor. Hareketle eşleme ve genel ayak sabitleme için ayrı bir karar gerekecek.

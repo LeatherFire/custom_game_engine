@@ -1,0 +1,242 @@
+[
+  {
+    "part": "open",
+    "frames": 346,
+    "active": 5.966400000000006,
+    "metres": 5.074770376805631,
+    "steps": 6,
+    "drops": 0,
+    "maxGapMs": 100.5,
+    "saves": 0,
+    "clears": 0,
+    "errors": [],
+    "chrome": "Chrome/159.0.0.0",
+    "format": "bgra8unorm",
+    "size": [
+      1280,
+      800
+    ],
+    "wall": 7.6408000000715255,
+    "pose": [
+      -2.4630160556594267e-12,
+      0.8800000053233877,
+      24.987270376805604,
+      5.074770376805631,
+      true
+    ],
+    "paused": false,
+    "modal": false,
+    "stored": null,
+    "ready": true
+  },
+  {
+    "part": "pine",
+    "frames": 642,
+    "active": 13.116199999999983,
+    "metres": 13.47602037679455,
+    "steps": 16,
+    "drops": 0,
+    "maxGapMs": 100.5,
+    "saves": 1,
+    "clears": 0,
+    "errors": [],
+    "chrome": "Chrome/159.0.0.0",
+    "format": "bgra8unorm",
+    "size": [
+      1280,
+      800
+    ],
+    "wall": 14.804,
+    "pose": [
+      -3.425365512286976e-12,
+      0.8800000036076413,
+      16.586020376815654,
+      13.47602037679455,
+      true
+    ],
+    "paused": false,
+    "modal": false,
+    "stored": "{\"version\":1,\"stop\":1,\"english\":false}",
+    "ready": true
+  },
+  {
+    "part": "reload",
+    "frames": 43,
+    "active": 0.04989999999999986,
+    "metres": 0,
+    "steps": 0,
+    "drops": 0,
+    "maxGapMs": 17.399999976158142,
+    "saves": 0,
+    "clears": 0,
+    "errors": [],
+    "chrome": "Chrome/159.0.0.0",
+    "format": "bgra8unorm",
+    "size": [
+      1280,
+      800
+    ],
+    "wall": 0.7147000000476837,
+    "pose": [
+      0,
+      0.88,
+      17,
+      0,
+      true
+    ],
+    "paused": false,
+    "modal": false,
+    "stored": "{\"version\":1,\"stop\":1,\"english\":false}",
+    "ready": true
+  },
+  {
+    "part": "wave",
+    "frames": 641,
+    "active": 14.216099999999988,
+    "metres": 20.43249999966285,
+    "steps": 25,
+    "drops": 0,
+    "maxGapMs": 47.60000002384186,
+    "saves": 1,
+    "clears": 0,
+    "errors": [],
+    "chrome": "Chrome/159.0.0.0",
+    "format": "bgra8unorm",
+    "size": [
+      1280,
+      800
+    ],
+    "wall": 14.885899999976159,
+    "pose": [
+      -7.961249999701271,
+      0.8800000034350245,
+      4.528750000041732,
+      20.43249999966285,
+      true
+    ],
+    "paused": false,
+    "modal": false,
+    "stored": "{\"version\":1,\"stop\":2,\"english\":false}",
+    "ready": true
+  },
+  {
+    "part": "sun",
+    "frames": 1374,
+    "active": 30.315499999999854,
+    "metres": 39.104999999627694,
+    "steps": 48,
+    "drops": 0,
+    "maxGapMs": 47.60000002384186,
+    "saves": 2,
+    "clears": 0,
+    "errors": [],
+    "chrome": "Chrome/159.0.0.0",
+    "format": "bgra8unorm",
+    "size": [
+      1280,
+      800
+    ],
+    "wall": 31.388700000047685,
+    "pose": [
+      2,
+      0.88,
+      -4,
+      0,
+      true
+    ],
+    "paused": true,
+    "modal": true,
+    "stored": "{\"version\":1,\"stop\":3,\"english\":false}",
+    "ready": true
+  },
+  {
+    "part": "reset",
+    "frames": 1484,
+    "active": 30.36559999999985,
+    "metres": 39.104999999627694,
+    "steps": 48,
+    "drops": 0,
+    "maxGapMs": 47.60000002384186,
+    "saves": 2,
+    "clears": 1,
+    "errors": [],
+    "chrome": "Chrome/159.0.0.0",
+    "format": "bgra8unorm",
+    "size": [
+      1280,
+      800
+    ],
+    "wall": 33.216200000047685,
+    "pose": [
+      0,
+      0.88,
+      25,
+      0,
+      true
+    ],
+    "paused": false,
+    "modal": false,
+    "stored": null,
+    "ready": true
+  },
+  {
+    "part": "invalid",
+    "frames": 295,
+    "active": 6.0999000000000105,
+    "metres": 8.387499999980072,
+    "steps": 10,
+    "drops": 0,
+    "maxGapMs": 46.40000009536743,
+    "saves": 0,
+    "clears": 0,
+    "errors": [],
+    "chrome": "Chrome/159.0.0.0",
+    "format": "bgra8unorm",
+    "size": [
+      1280,
+      800
+    ],
+    "wall": 6.790799999952316,
+    "pose": [
+      -3.4413102693952493e-13,
+      0.880000003627814,
+      16.612500000018905,
+      8.387499999980072,
+      true
+    ],
+    "paused": false,
+    "modal": false,
+    "stored": "{bad",
+    "ready": true
+  },
+  {
+    "part": "quota",
+    "frames": 674,
+    "active": 14.799499999999961,
+    "metres": 19.181249996808816,
+    "steps": 23,
+    "drops": 0,
+    "maxGapMs": 29.5,
+    "saves": 1,
+    "clears": 0,
+    "errors": [],
+    "chrome": "Chrome/159.0.0.0",
+    "format": "bgra8unorm",
+    "size": [
+      1280,
+      800
+    ],
+    "wall": 15.612899999976158,
+    "pose": [
+      2,
+      0.88,
+      -4,
+      0,
+      true
+    ],
+    "paused": true,
+    "modal": true,
+    "stored": "{\"version\":1,\"stop\":2,\"english\":true}",
+    "ready": true
+  }
+]

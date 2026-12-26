@@ -106,7 +106,7 @@ npm run preview -- "../Luma Releases"
 
 **Luma-0.1.0-preview.1-macos-arm64** klasörünü aç. Düzenlemeden önce `node verify.mjs` çalıştır. `Mac` içindeki **Luma Editor** veya **Kıyı Nöbeti** uygulamasını aç. Üç web oyununu denemek için `node start.mjs` kullan. `Games` içindeki düzenlenebilir oyunlar yanlarındaki `Engine` klasörünü kullanır. Mac uygulamaları yerel imzalıdır. Apple noter onayı yoktur.
 
-[Kurulum ve tuşlar](scripts/preview/files/README.md) · [Derleme ve denetim](roadmap/PROJECTS.md#j07--geliştirici-önizlemesi)
+[Görüntüler ve sonuçlar](output/preview/README.md) · [Kurulum ve tuşlar](scripts/preview/files/README.md) · [Derleme ve denetim](roadmap/PROJECTS.md#j07--geliştirici-önizlemesi)
 
 ## Bir kare nasıl oluşur?
 

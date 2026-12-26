@@ -104,6 +104,8 @@ Dağıttığın motor sürümünün kaynaklarına alıcının nasıl erişeceği
 
 26 Aralık 2026 · **S1 onaylandı.** U05’ten sonra temiz bir kaynak kopyasından yerel imzalı Mac editörü, bağımsız TypeScript ve Rust oyunları, oynanabilir Kıyı Nöbeti ve web dağıtımları hazırla. Sürüm, içerik özetleri, kurulum, lisans, imza ve açılış kontrollerini kaydet. Editör ve oyunlar ayrı uygulamalardır. S2’nin J06 native proje yöneticisi ileride yeniden ele alınacak. Aynı bilgisayardaki yeni bir klasör J01’in temiz Mac kabulünü karşılamaz.
 
+[Geliştirici önizlemesi 1](../output/preview/README.md) için yerel arşiv açıldı. Dört uygulamanın imzaları, iki editör dili, WebGPU menüsü, üç oyunun kaynakları, altı tanı ve değiştirilmiş dosyanın reddi denetlendi. [Makine kaydı](../output/preview/review.json) ile dağıtımın sürümünü ve ZIP özetini karşılaştırabilirsin.
+
 ### Sürümü yerelde hazırlama
 
 ```sh
