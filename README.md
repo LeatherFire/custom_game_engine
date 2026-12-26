@@ -39,6 +39,22 @@ This skips roughly 1.5 GiB of reference images and videos. The engine and sample
 
 *Select an object, drag a transform handle and press ⌘Z to undo. Press ⌘↩ to play. [Editor controls](GUIDE.tr.md#luma-editor) · [Adapted Car Concept](assets/car/LICENSE.md) by Eric Chadwick, © 2024 Darmstadt Graphics Group GmbH, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).*
 
+### Play Shore Watch
+
+[![A hiker and a brass pine marker on a timber pier in Luma](docs/images/shore.jpg)](output/trail/README.md)
+
+Follow the boardwalk, find three signs and meet the keeper. This is a standalone TypeScript game. From the engine folder, run the following commands.
+
+```sh
+npm run trail:demo -- "../Shore Watch"
+cd "../Shore Watch"
+node luma.mjs run
+```
+
+Choose **English** in the menu. Walk with WASD, drag to look around and click a nearby marker. Escape pauses. Your last checkpoint survives a restart. Mac and browser saves are separate.
+
+[Game source](scripts/trail/src/main.ts) · [Scene](scripts/trail/src/shore.ts) · [Metal and WebGPU tests](output/trail/README.md)
+
 ### Make a game
 
 Run these commands from the engine folder. Use `--lang rust` for a separate Cargo project.

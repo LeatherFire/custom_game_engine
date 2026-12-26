@@ -2,15 +2,15 @@
 
 [Kısa değerlendirme ve öncelikler](README.md) · [Arama ve filtreler](../index.html#sample) · [Yol haritası](../../ROADMAP.md)
 
-58 başlık · 432 iş · 188 Epic kaynağı · 1998 dizin adresi · Luma 439559d + N03-B
+58 başlık · 432 iş · 188 Epic kaynağı · 1998 dizin adresi · Luma dde5649 + U05-B
 
 | Alan | Başlık | Var | Kısmi | Eksik | Belirsiz | Toplam |
 |---|---:|---:|---:|---:|---:|---:|
 | Grafik ve film | 17 | 25 | 35 | 83 | 4 | 147 |
 | Dünya ve editör | 12 | 30 | 9 | 54 | 0 | 93 |
-| Oyun ve ses | 18 | 24 | 8 | 84 | 0 | 116 |
+| Oyun ve ses | 18 | 26 | 8 | 82 | 0 | 116 |
 | Üretim ve araçlar | 11 | 22 | 17 | 31 | 6 | 76 |
-| **Toplam** | 58 | 101 | 69 | 252 | 10 | 432 |
+| **Toplam** | 58 | 103 | 69 | 250 | 10 | 432 |
 
 Var, dar kapsamda çalışan bir örnek veya kod yolu anlamına gelir. Kısmi, işin bir bölümünü karşılar. Eksik, incelenen arayüzde veya hatta destek bulamadığımızı gösterir. Belirsiz için kanıt yetersiz. Luma bağlantısı mevcut kanıta veya eksikliği incelediğimiz yere gider. Epic bağlantısı karşılaştırılan konuyu açar. Kabul deneylerine Luma’ya özgü koşullar da ekledik. Tüm satırlar iki motorda çalıştırılmış testler değildir.
 
@@ -486,11 +486,11 @@ Unreal, oyunun kurallarıyla oyuncuların gördüğü durumu ayırır. Luma’da
 | Kod | İş | Luma | Sınır veya kabul deneyi | İncele |
 |---|---|---|---|---|
 | RULE01 | Karakter ile taşıt arasında kontrolü devretmek | Eksik | Oyuncu kimliği aynı kalmalı, giriş ve kamera tek hedefe aktarılmalı. | [Luma](../../ts/engine.ts) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/gameplay-framework-quick-reference-in-unreal-engine) |
-| RULE02 | Oyuncu başlangıç noktası seçip yeniden doğmak | Kısmi | Kurulumda ayak konumu verilebilir. Oyun sırasında ikinci karakter oluşturulamıyor. | [Luma](../../ts/engine.test.mjs) · [Epic](https://dev.epicgames.com/documentation/en-us/unreal-engine/game-mode-and-game-state-in-unreal-engine) |
+| RULE02 | Oyuncu başlangıç noktası seçip yeniden doğmak | Var | H1 ile aynı karakterin ayak konumu, yürüyüşü ve kamerası sıfırlanır. Kayıttan yüklemede oyun başlangıç noktasını seçer. | [Luma](../../output/trail/README.md) · [Epic](https://dev.epicgames.com/documentation/en-us/unreal-engine/game-mode-and-game-state-in-unreal-engine) |
 | RULE03 | Oyun kuralını sahne verisinden bağımsız değiştirmek | Eksik | İki haritada aynı süreli yarış kuralını yeniden kullan, ardından serbest gezintiye geç. | [Luma](../../ts/engine.ts) · [Epic](https://dev.epicgames.com/documentation/en-us/unreal-engine/game-mode-and-game-state-in-unreal-engine) |
-| RULE04 | Turun bekleme, oynama ve bitiş aşamalarını yönetmek | Eksik | Herkes hazır olunca turu başlat, bitişten sonra puan artışını durdur. | [Luma](../../ts/engine.ts) · [Epic](https://dev.epicgames.com/documentation/en-us/unreal-engine/game-mode-and-game-state-in-unreal-engine) |
+| RULE04 | Turun bekleme, oynama ve bitiş aşamalarını yönetmek | Kısmi | Kıyı Nöbeti menü, yürüyüş, mola, bitiş ve tekrar oynama durumlarını tek oyuncu için yönetir. Ortak oturum sistemi yok. | [Luma](../../scripts/trail/src/main.ts) · [Epic](https://dev.epicgames.com/documentation/en-us/unreal-engine/game-mode-and-game-state-in-unreal-engine) |
 | RULE05 | Karakter değişse de oyuncunun bilgilerini korumak | Eksik | Bir oyuncunun puanını karakter ömründen ayrı izle ve ikinci oyuncuyla karışmadığını doğrula. | [Luma](../../ts/engine.ts) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/gameplay-framework-quick-reference-in-unreal-engine) |
-| RULE06 | Oyun kapatılıp açıldığında kayıtlı ilerlemeye dönmek | Eksik | scene.state sıcak yenilemede korunuyor. Kalıcı kayıt yuvası ve kayıt yükleme yok. | [Luma](../../ts/engine.ts) · [Epic](https://dev.epicgames.com/documentation/en-us/unreal-engine/saving-and-loading-your-game-in-unreal-engine) |
+| RULE06 | Oyun kapatılıp açıldığında kayıtlı ilerlemeye dönmek | Var | K1 bağımsız TypeScript oyununa tek JSON kaydı sağlar. JavaScriptCore ve Chrome yeniden açılışta son işareti yükledi. Birden çok yuva ve eşitleme yok. | [Luma](../../output/trail/README.md) · [Epic](https://dev.epicgames.com/documentation/en-us/unreal-engine/saving-and-loading-your-game-in-unreal-engine) |
 | RULE07 | Büyük kayıtları oynanışı durdurmadan yazmak | Eksik | Arka planda kayıt sürerken giriş gecikmesini ve başarısız yazmada eski kaydı ölç. | [Luma](../../ts/engine.ts) · [Epic](https://dev.epicgames.com/documentation/en-us/unreal-engine/saving-and-loading-your-game-in-unreal-engine) |
 
 ### GAS · Oyun yetenekleri, etkiler ve etiketler · GAS
@@ -664,7 +664,7 @@ Unreal tek klip, otomatik durum geçişi ve katmanlı oynatımı ayrı araçlarl
 | CLIP03 | Klip değişimini yarıda tersine çevirmek | Var | Turnada geri dönüş anında ölçülen kanat ucu sıçraması 0 m. Hız sürekliliği yaklaşık. | [Luma](../../output/transitions/README.md) · [Epic](https://dev.epicgames.com/documentation/en-us/unreal-engine/animation-blueprints-in-unreal-engine) |
 | CLIP04 | Durum kurallarıyla animasyon seçmek | Var | N03-B iki gezginde hız, etkileşim, çıkış fazı, kesinti ve elle devralmayı sınar. Ayrı yürüme ve durma eşikleri var. Ayak sabitleme yok. | [Luma](../../output/animator/README.md) · [Epic](https://dev.epicgames.com/documentation/en-us/unreal-engine/state-machines-in-unreal-engine) |
 | CLIP05 | Hız ve yöne göre birden çok klibi harmanlamak | Eksik | Blend Space gibi iki boyutlu örneklemede çapraz hareketi ve ara hızları dene. | [Luma](../../ts/engine.ts) · [Epic](https://dev.epicgames.com/documentation/en-us/unreal-engine/blend-spaces-in-unreal-engine) |
-| CLIP06 | Klibin belirli anında oyun olayı göndermek | Kısmi | Kanat sesi tüm klibe bağlanıyor. Tek bir ayak temasında genel olay tetikleme yok. | [Luma](../../output/sound/README.md) · [Epic](https://dev.epicgames.com/documentation/en-us/unreal-engine/animation-notifies-in-unreal-engine) |
+| CLIP06 | Klibin belirli anında oyun olayı göndermek | Kısmi | Kanat sesi klibi, Kıyı Nöbeti adımları gerçek mesafeyi izler. Tekil klip işareti ve ayak olayı yok. | [Luma](../../output/sound/README.md) · [Epic](https://dev.epicgames.com/documentation/en-us/unreal-engine/animation-notifies-in-unreal-engine) |
 | CLIP07 | Yürürken üst gövdede ayrı bir klip oynatmak | Eksik | El sallama sırasında bacakların önceki yürüyüş ritmini koruduğunu doğrula. | [Luma](../../ts/engine.ts) · [Epic](https://dev.epicgames.com/documentation/en-us/unreal-engine/animation-montage-in-unreal-engine) |
 | CLIP08 | Kök kemik hareketiyle karakteri taşımak | Eksik | Uçuş rotasını oyun kodu veriyor. Klibin yer değiştirmesini çarpışmalı yürüyüşe aktarmayı dene. | [Luma](../../game/flight.ts) · [Epic](https://dev.epicgames.com/documentation/en-us/unreal-engine/root-motion-in-unreal-engine) |
 

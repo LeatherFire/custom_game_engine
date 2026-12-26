@@ -63,7 +63,15 @@ TS’de Fener Rotası’nın ilk sahne ve ekran paketi 8.892 bayt. Duraklatılm�
 
 [Fener Rotası ikilileri](packages.json) yeni bağımlılıklar ve [yazı tipi bildirimleriyle](../../licenses/ui/THIRD-PARTY.txt) paketlendi. Editör, tanı ve ölçüm özellikleri dağıtıma eklenmedi. [Fener](../../assets/LICENSE.md#lantern) Microsoft ve sbtron, CC0. VoiceOver, kumanda, gerçek M1 ve eşlenmiş UE5 karşılaştırması bu deneyde yok. J01’in temiz Mac koşulu açık.
 
-26 Aralık 2026 · N03-B ile TypeScript kataloğu değişti. Fener Rotası’nın kayıtlı proje kimliğiyle Metal ve WebGPU tanılarını yeniden aldık. İki hedefte de menüde 7 öğe var ve odak Başla düğmesinde. Diğer görüntüler, paket boyutları ve süreler ilk deneyden.
+26 Aralık 2026 · N03-B ve U05-B ile TypeScript kataloğu değişti. Fener Rotası’nın kayıtlı proje kimliğiyle Metal ve WebGPU tanılarını yeniden aldık. İki hedefte de menüde 7 öğe var ve odak Başla düğmesinde. Yukarıdaki görüntüler, paket boyutları ve süreler ilk deneyden.
+
+### U05 ile yeniden deneme
+
+[Mac açılışları](u05/mac.tsv) · [İkili dosyalar](u05/packages.json) · [Metal süreleri](u05/cost.tsv) · [WebGPU süreleri](u05/web-cost.tsv)
+
+İlk açılışta TS test penceresi örtüldü. Metal başladıktan sonra uygulama olay bekledi ve 120 saniye içinde 24 kareyi tamamlayamadı. Bu deneme başarısız sayıldı. [Oyuncu](../../src/game_native.rs) yalnızca `--smoke` ile başlatıldığında ve yüzey boyutları pozitifse örtülü pencereye de gerçek kare gönderir. Normal oyunda örtülü pencere hâlâ duraklar. Yeniden derlenen TS ve Rust paketleri 24’er kareyi tamamladı. Dört dağıtım, yirmi ekran, iki AI02 kaydı, 192 süre örneği ve duraklatma sırasında ses durumu sınandı.
+
+[Arka planda başlatma deneyi](../../scripts/projects/background.mjs) aynı uygulamaları macOS LaunchServices ile gizli açmayı ister. Yalnız kendi oluşturduğun paketlerde `node scripts/projects/background.mjs "Fener Rotası.app"` çalıştır. [Çıktı](u05/background.json) yalnız Metal ve tamamlanan sunum sayısını doğrular. Bu yöntem Finder veya temiz cihaz testi değildir.
 
 ## Tekrarlama
 

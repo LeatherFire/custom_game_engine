@@ -113,6 +113,7 @@ pub struct Scene {
     pub(crate) last_sound_id: u32,
     pub(crate) physics: Option<Box<Physics>>,
     player: Option<Box<Player>>,
+    pub(crate) checkpoint: Option<String>,
     pub(crate) hidden_avatar: Option<Entity>,
     pub camera: Camera,
     pub origin: DVec3,
@@ -161,6 +162,7 @@ impl Default for Scene {
             last_sound_id: 0,
             physics: None,
             player: None,
+            checkpoint: None,
             hidden_avatar: None,
             camera: Camera::default(),
             origin: DVec3::ZERO,
@@ -301,8 +303,36 @@ impl Scene {
             follow: crate::follow::Follow::new(feet),
         }));
         self.wants_movement = true;
+        // A start menu may pause simulation before the very first frame.
+        if self.ui.paused {
+            self.update_view([0.; 4], 0.);
+        }
         self.models_changed = true;
         self.dirty = true;
+        Ok(())
+    }
+
+    fn reset_character(&mut self, feet: DVec3) -> Result<(), String> {
+        let player = self.player.as_mut().ok_or("No controlled character")?;
+        self.physics
+            .as_mut()
+            .ok_or("No character physics")?
+            .set_character(feet);
+        player.follow = crate::follow::Follow::new(feet);
+        player.elevation = feet.y;
+        // Keep held input (the JS controller sends changes only).
+        let (object, playback) = self
+            .world
+            .query_one_mut::<(&mut Object, &mut Playback)>(player.avatar)
+            .map_err(|_| "Missing character visual")?;
+        *playback = Playback::new(Some("Idle".into()), 0., 1., true);
+        object.previous = Mat4::from_rotation_translation(
+            Quat::from_rotation_y(std::f32::consts::PI),
+            (feet - self.origin).as_vec3(),
+        );
+        self.dirty = true;
+        self.reset = true;
+        self.update_view([0.; 4], 0.);
         Ok(())
     }
 
@@ -485,7 +515,12 @@ impl Scene {
         // Stream commands out of the JS buffer without a second Vec.
         let commands =
             std::iter::from_fn(|| (!packet.is_empty()).then(|| game::wire::decode(&mut packet)));
-        self.apply_all(CommandSource::TypeScript, commands)
+        self.checkpoint = None;
+        let result = self.apply_all(CommandSource::TypeScript, commands);
+        if result.is_err() {
+            self.checkpoint = None;
+        }
+        result
     }
 
     pub(crate) fn apply_commands(&mut self, commands: &mut Commands) -> Result<(), String> {
@@ -680,6 +715,13 @@ impl Scene {
             Command::ClaimMovement => self.wants_movement = true,
             Command::Paint(id, node, color) => self.paint_node(id.get(), node, color)?,
             Command::Character(feet) => self.spawn_player(point(feet)?)?,
+            Command::ResetCharacter(feet) => self.reset_character(point(feet)?)?,
+            Command::Checkpoint(json) => {
+                if self.checkpoint.is_some() {
+                    return Err("Multiple saves in one frame".into());
+                }
+                self.checkpoint = Some(json);
+            }
             Command::Drive([x, y]) => {
                 if !(x * x + y * y <= 1. + f32::EPSILON) {
                     return Err("Invalid character input".into());
@@ -1122,6 +1164,50 @@ mod tests {
         let mut packet = animation(id, json, [0.; 3]);
         packet[0] = op as f32;
         packet
+    }
+
+    #[test]
+    fn u05_save_is_bounded_and_dropped_on_bad_packets() {
+        let mut s = Scene::default();
+        let valid = animator(40, 0., r#"{"n":1}"#);
+        s.apply(&valid).unwrap();
+        assert_eq!(s.checkpoint.take().unwrap(), r#"{"n":1}"#);
+        let clear = animator(40, 0., "");
+        s.apply(&clear).unwrap();
+        assert_eq!(s.checkpoint.take().unwrap(), "");
+        for bad in [
+            animator(40, 1., "{}"),
+            animator(40, 0., "[1]"),
+            animator(40, 0., "{"),
+            animator(40, 0., &format!("{{}}{}", " ".repeat(16_383))),
+            [valid.clone(), clear].concat(),
+            [valid.clone(), vec![1.]].concat(),
+        ] {
+            assert!(s.apply(&bad).is_err());
+            assert!(s.checkpoint.is_none());
+        }
+    }
+
+    #[test]
+    fn u05_reset_keeps_one_avatar_and_restores_stationary_feet_and_camera() {
+        let mut s = Scene::default();
+        let goal = DVec3::new(60_000.001, 0., -80_000.002);
+        let mut reset = wide(39, goal, DVec3::ZERO);
+        reset[1] = 0.;
+        reset[5..8].fill(0.);
+        assert!(s.apply(&reset).is_err());
+        s.spawn_player(DVec3::ZERO).unwrap();
+        s.update_view([75., 0., 0., 0.], 0.05);
+        let player = s.controlled_avatar().unwrap();
+        s.apply(&reset).unwrap();
+        let p = s.physics.as_ref().unwrap().character().unwrap();
+        assert!(goal.distance(p.feet) < 1e-7);
+        assert_eq!((p.distance, p.speed, p.grounded), (0., 0., false));
+        assert_eq!(s.controlled_avatar(), Some(player));
+        assert_eq!(s.world.len(), 1);
+        assert!((s.camera.focus.as_dvec3() + s.origin - goal - DVec3::Y * 1.2).length() < 1e-5);
+        reset[9] = 1.;
+        assert!(s.apply(&reset).is_err());
     }
 
     #[test]

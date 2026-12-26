@@ -39,7 +39,8 @@ fn main() -> support::Result<()> {
         let start = Instant::now();
         view.engine.diagnostic_begin();
         let rendered = script.attempt(source, slot, steps, |packet| {
-            view.tick(packet).map_err(|e| e.to_string())
+            view.tick(packet).map_err(|e| e.to_string())?;
+            Ok(view.engine.character_frame())
         });
         if let Err(message) = rendered {
             result["error"] = message.into();

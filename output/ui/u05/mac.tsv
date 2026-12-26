@@ -1,0 +1,3 @@
+index	utc	macOS	arch	cpu	bundle	language	binary_sha256	game_js_sha256	signature	backend	frames	exit	status
+1	2026-12-26T19:28:33Z	26.6	arm64	Apple M3 Pro	local.luma.game-29f4ad22-8cc0-4800-98b0-89e9edf106da	ts	8912c949ba7a5cd697514cb7d2a86a5958052ce7f8f46f9b512cc70c3917af57	e4a9ed0dd18321f339f3893509b4636704bf73b3ef2b5120c9ca9f1b65cbe66a	ok	Metal	24	0	ok
+2	2026-12-26T19:28:42Z	26.6	arm64	Apple M3 Pro	local.luma.game-e3757e36-47d4-464e-a932-634b73c2a76d	rust	14153d553a2871d7597200c0f0848464299e654983882003feabfc0ce3c3551b	-	ok	Metal	24	0	ok

@@ -10,7 +10,7 @@ import production from '../roadmap/unreal/production.mjs'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
 const dir = resolve(root, 'roadmap/unreal')
-const meta = { date:'2026-12-26', revision:'439559d + N03-B', version:'5.9' }
+const meta = { date:'2026-12-26', revision:'dde5649 + U05-B', version:'5.9' }
 const states = {var:'Var', kismi:'Kısmi', eksik:'Eksik', belirsiz:'Belirsiz'}
 const families = [
   {title:'Grafik ve film', groups:graphics},
@@ -74,8 +74,14 @@ const catalog = [
   ...details,
 ].join('\n')
 const data = { ...meta, states, families, totals, index, sourceCount:sources.size }
+// Kısa değerlendirmede de aynı satırlardan türeyen sayıları kullan.
+const brief = readFileSync(resolve(dir,'README.md'),'utf8')
+const pattern = /\[\d+ başlık ve \d+ iş\]\(catalog\.md\) içinde \*\*[^*]+\*\*/
+assert.match(brief,pattern)
+const counts = totals.map((n,i)=>n+' '+Object.values(states)[i].toLocaleLowerCase('tr-TR')).join(', ')
+const refreshed = brief.replace(pattern,'['+groups.length+' başlık ve '+rows.length+' iş](catalog.md) içinde **'+counts+'**')
 for (const [name,content] of [
-  ['catalog.md',catalog],['data.js','// npm run roadmap\nglobalThis.lumaUnreal = '+JSON.stringify(data,null,1)+'\n'],
+  ['README.md',refreshed],['catalog.md',catalog],['data.js','// npm run roadmap\nglobalThis.lumaUnreal = '+JSON.stringify(data,null,1)+'\n'],
 ]) {
   const file = resolve(dir,name)
   if (process.argv.includes('--check')) {

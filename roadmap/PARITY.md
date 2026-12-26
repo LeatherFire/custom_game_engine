@@ -95,10 +95,18 @@ Son komut depodaki görüntülerin gerçek PNG dosyaları olmasını zorunlu tut
 
 ## U05 · Orman gezintisi
 
-**Kapsam kararı bekliyor.** Tek bağımsız TypeScript oyununda menü, yürüme, göl kıyısında seçim, animasyon, adım sesi ve kayıttan dönüşü birleştir. Metal ve WebGPU’da onar dakika sürekli oyna. Açılışı, geçişleri ve yükleme sonrası durumu denetle. Kayıt biçimi ve kalıcı dosya erişimi için gerekli yeni oyun API’sini koddan önce kararlaştır.
+**26 Aralık 2026 · U05-B, K1 ve H1 onaylandı.** Tek bağımsız TypeScript oyununda menü, yürüme, göl kıyısında seçim, animasyon, adım sesi ve kayıttan dönüşü birleştir. Metal ve WebGPU’da onar dakika sürekli oyna. Açılışı, geçişleri ve yükleme sonrası durumu denetle. Üçüncü işarette gezgin selam verir. Tekrar oyna ve kaldığın yerden devam et ayrı işlemlerdir.
 
 - **A · Kısa yürüyüş.** Tek kıyıda işaretli bir nesneyi bul ve başlangıç noktasına dön. İlerleme için tek kontrol noktası.
-- **B · Kıyı rotası.** Önerilen kapsam. Menüden başla, üç işareti sırayla bul, gezginin selamıyla görevi tamamla. Son işaretten devam et. U04’ün mesafeye bağlı karakterini, N03’ü ayrı gezginde, mevcut seçim ve sesi kullan. Kayıt ve hızlı yeniden başlatma sınanır.
+- **B · Kıyı rotası.** Seçildi. Menüden başla, üç işareti sırayla bul, gezginin selamıyla görevi tamamla. Son işaretten devam et. U04’ün mesafeye bağlı karakterini, N03’ü ayrı gezginde, mevcut seçim ve sesi kullan. Kayıt ve hızlı yeniden başlatma sınanır.
 - **C · Serbest keşif.** Birden fazla rota, envanter ve birden çok kayıt ekle. İçerik ve veri yönetimi için ayrıca tasarım gerekir.
+
+[Kıyı Nöbeti](../output/trail/README.md) ile B uygulandı. Yeniden açılıştan sonraki etkin süre Metal’de 629,3 ve WebGPU’da 612,1 saniye. İki ortamda da kayıt yükleme, silme, bozuk veri ve yazma hatası sınandı. Ölçüm tek Apple M3 Pro üzerinde yapıldı.
+
+### U05 · Oyun API’si
+
+- **K1 seçildi.** `scene.save.read()`, `write(veri)`, `clear()` ve `status` tek küçük JSON nesnesi için. Başlangıçta oyuna ait kayıt okunur. Uygulama başarılı kareden sonra yazar ve sonraki karede sonucu iletir. Mac’te Application Support, tarayıcıda aynı kaynak ve Game.json kimliği kullanılır. K2 adlandırılmış birden çok yuva gerektiriyor. `scene.state` sıcak yenilemeye özel kalır.
+- **H1 seçildi.** `scene.character()` çağrısı önceki tamamlanmış fizik adımından `position`, `distance` ve `grounded` okuyan, `reset(konum)` ile aynı oyuncuyu yeniden yerleştiren denetleyiciyi verir. Eski çağrı biçimi korunur. H2’de her başlatmada tüm sahneyi kurmak gerekir.
+- **S1 seçildi.** U05’ten sonraki [J07 geliştirici önizlemesi](PROJECTS.md#j07--geliştirici-önizlemesi) ayrı bir teslim. J06’nın native proje yöneticisi kapsam dışı.
 
 [İskele deneyi](../output/animator/README.md) dur-kalk sırasında ayak kaymasını ölçüyor. Hareketle eşleme ve genel ayak sabitleme için ayrı bir karar gerekecek.

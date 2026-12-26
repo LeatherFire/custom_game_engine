@@ -1,6 +1,6 @@
 # Luma, Unreal ile karşılaştırıldığında nerede?
 
-26 Aralık 2026 · Luma `439559d` üzerine N03-B · [Karşılaştırmada ara](../index.html#sample) · [Bütün satırları oku](catalog.md) · [İş planı](../../ROADMAP.md)
+26 Aralık 2026 · Luma `dde5649` üzerine U05-B · [Karşılaştırmada ara](../index.html#sample) · [Bütün satırları oku](catalog.md) · [İş planı](../../ROADMAP.md)
 
 **İki platformda çalışan, belirli sahnelerde güçlü bir 3B motor çekirdeğimiz var. Bağımsız oyun üretiminde henüz erken aşamadayız.** [J01-B](../../output/projects/README.md) ile TS ve Rust oyunları için motor dışında proje oluşturma ve iki hedefe dağıtım çalışıyor. [UI02-C](../../output/ui/README.md) ile oynanabilir menü, [UI04](../../output/workspace/README.md) ile iki dilli native çalışma alanı ve [UI03-B](../../output/editing/README.md) ile kalıcı nesne düzenleme hazır. Temiz Mac kurulumu ve bağımsız bir geliştiricinin ilk denemesi açık.
 
@@ -13,7 +13,7 @@
 | Rust ile oyun yazabilir miyim? | [Kehribar](../../games/amber/src/lib.rs) bağımsız bir Rust projesi. TypeScript sıcak yenileniyor. Rust kodu değişince oyunu yeniden derleyip başlatmak gerekiyor. İki dil aynı çiziciyi kullanıyor. |
 | Dış modeller nasıl görünüyor? | [12 yeni modelin Metal ve WebGPU ilk karelerinde](../../output/models/index.html) 6 model beklendiği gibi göründü. 2 model eksik özellik uyarısıyla açıldı. Çoklu UV ve zorunlu Draco kullanan 2 dosya tanı ile reddedildi. 2 modelde uyarısız görsel risk var. Tilki soluk, kehribarın içindeki sivrisinek zor seçiliyor. [Ek hata ve ad değiştirme deneyleri](../../output/models/results.json) bu sayıya dahil değil. |
 | Ajan ekranda ne olduğunu anlayabiliyor mu? | [AI02-B](../../output/diagnostics/index.html) yerel tanı oturumundaki sahne, nesne, kaynak, hata ve görüntüyü eşliyor. Çalışan editöre uzaktan sorgu AI03 kararı. |
-| Kaç özellik? | [58 başlık ve 432 iş](catalog.md) içinde **101 var, 69 kısmi, 252 eksik, 10 belirsiz**. Bir menü düğmesiyle bir dünya sistemi aynı emek değildir. Unreal’ın toplam iş sayısı bilinmiyor. Bir yüzde çıkarmak yanıltır. |
+| Kaç özellik? | [58 başlık ve 432 iş](catalog.md) içinde **103 var, 69 kısmi, 250 eksik, 10 belirsiz**. Bir menü düğmesiyle bir dünya sistemi aynı emek değildir. Unreal’ın toplam iş sayısı bilinmiyor. Bir yüzde çıkarmak yanıltır. |
 
 ## Hangi Unreal?
 
@@ -65,7 +65,7 @@ Bunlar belirli kayıtlardaki kusurlar ve tasarım ödünleri. Sürüm notunda d�
 2. **Q06 ve doğruluk.** İlk görünür karede eksik nesneyi, eski yüzeyi ve gerçek örtülmeyi ayır. Yansıma kodu tekrar değiştiğinde Çam Geçidi ve otomobilde canlı süreleri güncelle. Yeni bir gölge veya GI yöntemi gerekirse ayrıca karar al.
 3. **Q01 → Q02 → Q04.** Açılış, hareket ve iç mekânı kabul testine dönüştür. H13 ve J04 ile ilk kullanım takılmasını ve cihaz farklarını ayır. Eşlenmiş referans geldiğinde D03–04 ve Q05’i, gerçek M1 geldiğinde D06–07’yi aç.
 4. **UI03 ve AI03 → AI04.** Native editörün ilk düzenleme işlemleri hazır. İleride salt okunur sahne envanteri onaylandıktan sonra ajan aynı işlemi aynı kimlikle uygulasın. Eşzamanlı kullanıcı düzenlemesini ezmesin. AI01 ve AI05 ile desteklenmeyen iş, süre ve yanlış başarıyı say.
-5. **[N03-B](../../output/animator/README.md) → [U05](../PARITY.md#u05--orman-gezintisi).** CLIP04’te durum seçimi çalışıyor. CLIP07’de katmanlı animasyon, CLIP08’de kök hareketi eksik. Menüden gir, yürü, etkileş, kaydet ve geri dön. Aynı küçük oyunu iki platformda on dakika oynat. Sonrasında J02’de özel ışık, malzeme ve efekt, B04’te genel hücre akışı, J03’te ikinci oyunla ağ ve navigasyon ihtiyacını tartış. XR, sanal prodüksiyon ve tam film araçları için henüz ürün talebi yok.
+5. **[N03-B](../../output/animator/README.md) → [U05](../PARITY.md#u05--orman-gezintisi).** CLIP04’te durum seçimi çalışıyor. CLIP07’de katmanlı animasyon, CLIP08’de kök hareketi eksik. [Kıyı Nöbeti](../../output/trail/README.md) RULE02 ve RULE06 için başlangıç seçimi, yeniden başlatma ve kalıcı ilerlemeyi birleştiriyor. RULE04 tek oyuncuyla sınırlı. [Unreal’ın arka planda kayıt seçeneği](https://dev.epicgames.com/documentation/en-us/unreal-engine/saving-and-loading-your-game-in-unreal-engine) RULE07’de açık. Sırada J07 geliştirici önizlemesi var. Sonrasında J02’de özel ışık, malzeme ve efekt, B04’te genel hücre akışı, J03’te ikinci oyunla ağ ve navigasyon ihtiyacını tartış. XR, sanal prodüksiyon ve tam film araçları için henüz ürün talebi yok.
 
 **Genişletme mi, yeni sistem mi?** İlk denemede mevcut görünürlük verisini, TS paketini, glTF yükleyicisini, LOD üreticisini ve native paneli genişletmek daha küçük bir doğrulama alanı sağlar. Yeni küme çizicisi, editör için ikinci sahne modeli veya genel düğüm dili ek maliyet getirir. Ancak mevcut yol ölçülen sınırı aşamıyorsa prototipleri aynı giriş ve kaliteyle kıyasla. Bağımlılık ve lisans incelemesi seçimden önce yapılmalı. Unreal karşılaştırmasından kod, model veya shader aktarılmadı. Q03-B’nin lisanslı dış modelleri yerel deney için indirildi. Özgün dosyalar Git’e eklenmedi.
 

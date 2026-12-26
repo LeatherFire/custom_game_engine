@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict'
-import {mkdirSync,mkdtempSync,readdirSync,realpathSync,rmSync,symlinkSync,writeFileSync} from 'node:fs'
+import {mkdirSync,mkdtempSync,readFileSync,readdirSync,realpathSync,rmSync,symlinkSync,writeFileSync} from 'node:fs'
 import {request} from 'node:http'
 import {tmpdir} from 'node:os'
 import {dirname,join,resolve} from 'node:path'
 import test from 'node:test'
+import {compile} from '../diagnostics/compile.mjs'
 import {packageIssues} from '../diagnostics/session.mjs'
 import {builtFile} from './build.mjs'
 import {create,engine,json,readProject,text} from './project.mjs'
@@ -28,6 +29,10 @@ test('J01 · Ayrı bir TS projesi Türkçe adla açılır, tekrar oluşturma kul
   assert.deepEqual(readProject(dir),project)
   assert.equal(project.game.title,'Işıklı Kıyı')
   assert.equal(project.game.language,'ts')
+  const walker='assets/animation/walker.glb', license='licenses/walker.md'
+  assert.deepEqual(project.game.assets,[{path:walker,license}])
+  assert.match(text(join(dir,license)),/MPL 2.0/)
+  assert.deepEqual(readFileSync(join(dir,walker)),readFileSync(join(engine,walker)))
   const config = JSON.parse(text(join(dir,'tsconfig.json')))
   assert.equal(resolve(dir,config.compilerOptions.paths.luma[0]),join(engine,'ts/engine.ts'))
   const entry = join(dir,'src/main.ts')
@@ -36,6 +41,17 @@ test('J01 · Ayrı bir TS projesi Türkçe adla açılır, tekrar oluşturma kul
   assert.throws(() => create(dir,'ts'),/boş değil/)
   assert.equal(text(entry),'// Bana ait')
   assert.deepEqual(readProject(dir),project)
+})
+
+test('J01 · Motor klasöründen başlatılan tanı, proje içindeki göreli luma yolunu kullanır', async t => {
+  mkdirSync(join(engine,'.tools'),{recursive:true})
+  const root=mkdtempSync(join(engine,'.tools/j01-'))
+  t.after(()=>rmSync(root,{recursive:true,force:true}))
+  create(root,'ts','Kıyı')
+  const result=await compile(root,'src/main.ts')
+  assert.deepEqual(result.issues,[])
+  assert.equal(result.source.includes(engine),false)
+  assert.ok(result.files.some(f=>f.file==='ts/engine.ts'))
 })
 
 test('J01 · Bağlantı hedefinde proje oluşturmaz, hatalı bildirimi veya bağlı çıktıyı açmaz', t => {

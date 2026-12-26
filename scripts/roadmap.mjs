@@ -27,6 +27,8 @@ const finished = t => t.status === 'done'
 const ready = t => (t.needs || []).every(id => finished(get(id)))
 const state = t => ['next', 'decision'].includes(t.status) && !ready(t) ? 'waiting' : t.status
 const checked = new Set()
+const nextOnly = process.argv.includes('--next') && !process.argv.includes('--check')
+const missing = new Set()
 function validate(t, stack = []) {
   if (checked.has(t.id)) return
   requirePlan(!stack.includes(t.id), 'Döngü ' + [...stack, t.id].join(' → '))
@@ -39,7 +41,9 @@ function validate(t, stack = []) {
   if (finished(t)) requirePlan(t.files?.length, 'Kanıt ekle ' + t.id)
   for (const f of t.files || []) {
     const path = resolve(root, f)
-    requirePlan(path.startsWith(resolve(root) + sep) && existsSync(path) && statSync(path).isFile(), 'Geçersiz kanıt ' + f)
+    requirePlan(path.startsWith(resolve(root) + sep), 'Geçersiz kanıt ' + f)
+    if (nextOnly && !existsSync(path)) missing.add(f)
+    else requirePlan(existsSync(path) && statSync(path).isFile(), 'Geçersiz kanıt ' + f)
   }
   checked.add(t.id)
 }
@@ -77,11 +81,13 @@ const external = current && blocked.length ? ' Dış kaynak bekleyen işler ' +
 const prompt = 'Luma projesinde devam edelim. AGENTS.md ve ROADMAP.md dosyalarını oku, git durumunu ve npm run roadmap:next çıktısını kontrol et. ' +
   'Eski bir devam metniyle güncel kayıt çelişirse güncel sırayı izle. ' + (current && current.status !== 'decision' ? 'Bu kayıt hazırlanırken sıradaki iş ' : '') + guidance + external + later + reminder + ' V2 için roadmap/V2.md ve roadmap/unreal/README.md dosyalarını oku. Öneriler uygulama onayı değildir. Kaliteyi koru. Kapsam, mimari, ana kütüphane, TS API, GI veya gölge tekniği değişirse önce seçenek sun ve onayımı bekle. Test sonuçlarını ve sıradaki adımı yol haritasına işle.'
 const summary = verified + '/' + goals.length + ' başarı ölçütü doğrulandı. ' + completed + '/' + tasks.length + ' iş tamamlandı.'
-if (process.argv.includes('--next')) {
+if (nextOnly) {
+  // Bir yerel silme sıradaki işi gizlemesin. Eksik kanıtta başarı döndürme.
+  if (missing.size) console.error('Yerel kanıt eksik. Aşağıdaki özet yalnız plan kaydına ait.\n'+[...missing].join('\n'))
   const plan = resolve(root,'ROADMAP.md')
   if (!existsSync(plan) || readFileSync(plan,'utf8')!==markdown()) console.warn('Yazılı plan değişmiş. npm run roadmap ile görünümleri yenile.')
   console.log(summary, '\n' + prompt)
-  process.exit(0)
+  process.exit(missing.size ? 1 : 0)
 }
 function markdown() {
   const lines = [

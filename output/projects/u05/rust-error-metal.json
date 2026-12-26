@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "kind": "cargo-check",
+  "platform": "metal",
+  "status": "error",
+  "manifest": "Cargo.toml",
+  "sourceSha256": "2774ef4e3866522d66cb9fef438df271d89ad18666894a53ecc9f127d81f607e",
+  "frame": null,
+  "issues": [
+    {
+      "severity": "error",
+      "code": "E0308",
+      "message": "mismatched types · expected `u8`, found `&str`",
+      "file": "src/lib.rs",
+      "line": 71,
+      "column": 17
+    }
+  ],
+  "project": "Gümüş Ada",
+  "projectId": "game-800bfe87-f04e-4e34-9476-793ed994cea0"
+}

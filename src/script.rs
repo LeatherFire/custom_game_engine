@@ -25,10 +25,20 @@ impl Script {
         Self::with_scene(0)
     }
 
-    pub(crate) fn packaged() -> Result<Self, String> {
-        let mut script = Self::new()?;
-        script.watch = false;
+    pub(crate) fn project(
+        packaged: bool,
+        slot: Option<&crate::checkpoint::Slot>,
+    ) -> Result<Self, String> {
+        let mut script = Self::load(0, slot.and_then(|s| s.read()))?;
+        script.watch = !packaged;
         Ok(script)
+    }
+
+    pub(crate) fn acknowledge(&mut self, record: String, ok: bool) {
+        if ok {
+            self.current.checkpoint = Some(record);
+        }
+        self.current.ack = Some(if ok { "ok" } else { "error" });
     }
 
     pub fn slot(&self) -> u8 {
@@ -36,11 +46,15 @@ impl Script {
     }
 
     pub fn with_scene(slot: u8) -> Result<Self, String> {
+        Self::load(slot, None)
+    }
+
+    fn load(slot: u8, checkpoint: Option<String>) -> Result<Self, String> {
         let path = Path::new(BUNDLE);
         let modified = modified(path)?;
         let source = fs::read_to_string(path).map_err(|e| e.to_string())?;
         Ok(Self {
-            current: Vm::start(&source, "{}", slot)?,
+            current: Vm::with_save(&source, "{}", slot, checkpoint)?,
             slot,
             modified,
             last_check: Instant::now(),
@@ -87,6 +101,19 @@ impl Script {
         hit: Option<&str>,
         events: Option<&str>,
     ) -> Result<Vec<f32>, String> {
+        self.frame_with_feedback(dt, time, input, extra, [hit, events, None])
+    }
+
+    /// Optional hit, UI actions and completed character pose. A save acknowledgement
+    /// follows only on the next accepted tick. Reload candidates start from disk state.
+    pub fn frame_with_feedback(
+        &mut self,
+        dt: f32,
+        time: f32,
+        input: [f32; 4],
+        extra: [f32; 4],
+        [hit, events, pose]: [Option<&str>; 3],
+    ) -> Result<Vec<f32>, String> {
         let [x, y, z, w] = input;
         let [keys, px, py, buttons] = extra;
         let args = [dt, time, x, y, z, w, keys, px, py, buttons];
@@ -110,10 +137,15 @@ impl Script {
                 }
             }
         }
-        self.current.frame_with_ui(
+        let ack = self.current.ack.take();
+        self.current.frame_with_feedback(
             args,
-            hit.filter(|_| buttons as u8 & 1 != 0),
-            events.filter(|s| !s.is_empty()),
+            [
+                hit.filter(|_| buttons as u8 & 1 != 0),
+                events.filter(|s| !s.is_empty()),
+                pose,
+                ack,
+            ],
         )
     }
 
@@ -144,7 +176,12 @@ impl Script {
 
     fn reload<const N: usize>(&mut self, source: &str, args: [f32; N]) -> Result<Vec<f32>, String> {
         // Give the candidate its own VM, including its own mutable state.
-        let candidate = Vm::start(source, &self.current.save()?, self.slot)?;
+        let candidate = Vm::with_save(
+            source,
+            &self.current.save()?,
+            self.slot,
+            self.current.checkpoint.clone(),
+        )?;
         let commands = candidate.first_packet(args)?;
         #[cfg(feature = "editor")]
         {
@@ -213,6 +250,8 @@ unsafe extern "C" {
 struct Vm {
     ctx: Context,
     tick: Value,
+    checkpoint: Option<String>,
+    ack: Option<&'static str>,
 }
 
 impl Drop for Vm {
@@ -228,7 +267,17 @@ impl Drop for Vm {
 }
 
 impl Vm {
+    #[cfg(any(test, feature = "diagnostics"))]
     fn start(source: &str, state: &str, slot: u8) -> Result<Self, String> {
+        Self::with_save(source, state, slot, None)
+    }
+
+    fn with_save(
+        source: &str,
+        state: &str,
+        slot: u8,
+        checkpoint: Option<String>,
+    ) -> Result<Self, String> {
         let source = CString::new(source).map_err(|e| e.to_string())?;
         let state = CString::new(state).map_err(|e| e.to_string())?;
         // SAFETY: all strings are NUL-terminated and copied into JavaScriptCore.
@@ -241,6 +290,8 @@ impl Vm {
             let mut vm = Vm {
                 ctx,
                 tick: null_mut(),
+                checkpoint,
+                ack: None,
             };
             let code = JSStringCreateWithUTF8CString(source.as_ptr());
             let mut exception = null_mut();
@@ -259,7 +310,13 @@ impl Vm {
             let text = JSStringCreateWithUTF8CString(state.as_ptr());
             let snapshot = JSValueMakeString(ctx, text);
             JSStringRelease(text);
-            let tick = vm.call(init, &[snapshot, JSValueMakeNumber(ctx, slot.into())])?;
+            let index = JSValueMakeNumber(ctx, slot.into());
+            let tick = if let Some(record) = &vm.checkpoint {
+                let checkpoint = vm.string(record)?;
+                vm.call(init, &[snapshot, index, checkpoint])?
+            } else {
+                vm.call(init, &[snapshot, index])?
+            };
             vm.tick = vm.check_function(tick, null_mut())?;
             JSValueProtect(ctx, vm.tick);
             Ok(vm)
@@ -330,47 +387,46 @@ impl Vm {
     }
 
     fn frame<const N: usize>(&self, values: [f32; N]) -> Result<Vec<f32>, String> {
-        self.frame_with_ui(values, None, None)
+        self.frame_with_feedback(values, [None; 4])
     }
 
-    fn frame_with_ui<const N: usize>(
+    fn string(&self, value: &str) -> Result<Value, String> {
+        // JSStringCreateWithCharacters copies UTF-16 by length, including NUL and surrogate pairs.
+        let units: Vec<u16> = value.encode_utf16().collect();
+        unsafe {
+            let text = JSStringCreateWithCharacters(units.as_ptr(), units.len());
+            if text.is_null() {
+                return Err("JavaScriptCore argument string creation failed".into());
+            }
+            let arg = JSValueMakeString(self.ctx, text);
+            JSStringRelease(text);
+            Ok(arg)
+        }
+    }
+
+    fn frame_with_feedback<const N: usize>(
         &self,
         values: [f32; N],
-        hit: Option<&str>,
-        events: Option<&str>,
+        feedback: [Option<&str>; 4],
     ) -> Result<Vec<f32>, String> {
         const { assert!(N <= 10) };
         // SAFETY: the engine ABI accepts only Float32Array. The backing store
         // pointer is borrowed until the next JSC call, so copy it immediately.
         unsafe {
-            let mut args = [null_mut(); 12];
+            let mut args = [null_mut(); 14];
             for (dest, value) in args.iter_mut().zip(values) {
                 *dest = JSValueMakeNumber(self.ctx, value.into());
             }
-            let string = |value: &str| -> Result<Value, String> {
-                // glTF names may contain NUL. JSC copies these UTF-16 code
-                // units using their explicit length, including surrogate pairs.
-                let units: Vec<u16> = value.encode_utf16().collect();
-                let text = JSStringCreateWithCharacters(units.as_ptr(), units.len());
-                if text.is_null() {
-                    return Err("JavaScriptCore argument string creation failed".into());
-                }
-                let arg = JSValueMakeString(self.ctx, text);
-                JSStringRelease(text);
-                Ok(arg)
-            };
-            if let Some(hit) = hit {
-                args[N] = string(hit)?;
+            let extras = feedback
+                .iter()
+                .rposition(Option::is_some)
+                .map_or(0, |i| i + 1);
+            for (i, value) in feedback.into_iter().take(extras).enumerate() {
+                args[N + i] = match value {
+                    Some(text) => self.string(text)?,
+                    None => JSValueMakeUndefined(self.ctx),
+                };
             }
-            let extras = if let Some(events) = events {
-                if hit.is_none() {
-                    args[N] = JSValueMakeUndefined(self.ctx);
-                }
-                args[N + 1] = string(events)?;
-                2
-            } else {
-                usize::from(hit.is_some())
-            };
             let result = self.call(self.tick, &args[..N + extras])?;
             if JSValueGetTypedArrayType(self.ctx, result, null_mut()) != FLOAT32_ARRAY {
                 return Err("Game must return a Float32Array".into());
@@ -402,7 +458,7 @@ impl DiagnosticSession {
         source: &str,
         slot: u8,
         steps: u32,
-        mut draw: impl FnMut(&[f32]) -> Result<(), String>,
+        mut draw: impl FnMut(&[f32]) -> Result<Option<String>, String>,
     ) -> Result<(), String> {
         let state = self
             .0
@@ -412,14 +468,15 @@ impl DiagnosticSession {
             .unwrap_or_else(|| "{}".to_string());
         let candidate = Vm::start(source, &state, slot)?;
         let dt = 1. / 60.;
+        let mut pose: Option<String> = None;
         for i in 0..steps {
             let args = [dt, i as f32 * dt, 0., 0., 0., 0., 0., -1., -1., 0.];
             let packet = if i == 0 {
                 candidate.first_packet(args)?
             } else {
-                candidate.frame(args)?
+                candidate.frame_with_feedback(args, [None, None, pose.as_deref(), None])?
             };
-            draw(&packet)?;
+            pose = draw(&packet)?;
         }
         self.0 = Some(candidate);
         Ok(())
@@ -429,6 +486,57 @@ impl DiagnosticSession {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn standalone_feedback_keeps_confirmed_record_separate_from_hot_state() {
+        let source = r#"(s, slot, record) => {
+            const data = JSON.parse(record);
+            if (data.title !== 'Güneş 🌊' || JSON.parse(s).n !== 7) throw Error('lost state');
+            return (...args) => {
+                if (args.length===0) return s;
+                const out=new Float32Array(16);
+                if(args.length>10) out.set([args.length,
+                  Number(args[10]===undefined && args[11]===undefined),
+                  Number(JSON.parse(args[12])[0]===100000.0000007),
+                  Number(args[13]==='ok'),Number(args[13]==='error')]);
+                return out;
+            }
+        }"#;
+        let record = r#"{"title":"Güneş 🌊"}"#;
+        let mut script = Script {
+            current: Vm::with_save(source, r#"{"n":7}"#, 0, Some(record.into())).unwrap(),
+            slot: 0,
+            modified: SystemTime::now(),
+            last_check: Instant::now(),
+            watch: false,
+            #[cfg(feature = "editor")]
+            editor_revision: crate::editor_scene::revision(source.as_bytes()),
+        };
+        let frame = |s: &mut Script| {
+            s.frame_with_feedback(
+                0.,
+                0.,
+                [0.; 4],
+                [0.; 4],
+                [None, None, Some("[100000.0000007,0,0,0,true]")],
+            )
+            .unwrap()
+        };
+        assert_eq!(&frame(&mut script)[..5], &[13., 1., 1., 0., 0.]);
+        script.acknowledge(record.into(), true);
+        assert_eq!(&frame(&mut script)[..5], &[14., 1., 1., 1., 0.]);
+        assert_eq!(&frame(&mut script)[..5], &[13., 1., 1., 0., 0.]);
+        script.acknowledge("{}".into(), false);
+        assert!(
+            script
+                .reload("() => () => {throw Error('broken')}", [0.; 10])
+                .is_err()
+        );
+        assert_eq!(&frame(&mut script)[..5], &[14., 1., 1., 0., 1.]);
+        assert_eq!(script.reload(source, [0.; 10]).unwrap(), [0.; 16]);
+        assert_eq!(script.current.save().unwrap(), r#"{"n":7}"#);
+        assert_eq!(script.current.checkpoint.as_deref(), Some(record));
+    }
 
     #[test]
     fn ui_actions_follow_the_optional_hit_in_one_jsc_call() {

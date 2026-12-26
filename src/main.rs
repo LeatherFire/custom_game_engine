@@ -973,12 +973,16 @@ mod native {
                 #[cfg(not(feature = "editor"))]
                 Vec::new()
             } else {
-                match self.script.frame_with_hit(
+                match self.script.frame_with_feedback(
                     dt,
                     (now - self.start).as_secs_f32(),
                     game,
                     extra,
-                    hit.as_deref(),
+                    [
+                        hit.as_deref(),
+                        None,
+                        self.engine.character_frame().as_deref(),
+                    ],
                 ) {
                     Ok(packet) => {
                         self.script_error = None;

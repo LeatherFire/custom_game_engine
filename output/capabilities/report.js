@@ -523,14 +523,14 @@ globalThis.lumaParity = {
       "id": "K09",
       "title": "Ayak yere bastığında ses çalmak",
       "scope": "limited",
-      "ts": "const lead = scene.model('assets/animation/crane.glb', { animation: { clip: 'Flight' } })\nscene.sound('wings.wav', { follow: lead, clip: 'Flight' })",
+      "ts": "const hero = scene.character()\nlet last = 0\nscene.onUpdate(() => {\n  const step = Math.floor(hero.distance / 0.8)\n  if (hero.grounded && step > last) scene.sound('step.wav')\n  last = step\n})",
       "mac": [
-        "Kanat kaydı klip zamanını ve yönünü izliyor. Ayak teması olayı yok.",
-        "output/sound/README.md"
+        "Kıyı Nöbeti fizik mesafesini ve zemin temasını kullanıyor. İki ortam sesiyle bir adım birlikte çaldı. Klipten ayak olayı gelmiyor.",
+        "output/trail/README.md"
       ],
       "web": [
-        "Chrome’da uçuş ve süzülme sırasında ses sınandı. Adım zamanlaması ölçülmedi.",
-        "output/sound/lifecycle/live.json"
+        "Korkuluğa dayanırken adım ve mesafe sabit. Koşu ve ayrı ayak temasları ölçülmedi.",
+        "scripts/trail/browser.mjs"
       ],
       "three": [
         "PositionalAudio nesneyi izler. Ayak temasının zamanını oyun belirler.",

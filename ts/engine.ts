@@ -159,7 +159,30 @@ export interface Ui {
   /** Eylemleri oyun güncellemesinden önce alır. Yeni değeri uygulamak için set çağır. */
   onAction(handle: (action: UiAction) => void): void
 }
+/** Last resolved pose. Positions are absolute world coordinates in metres. */
+export interface Character {
+  readonly position: Vec3
+  /** Horizontal travel after collisions, accumulated since spawn or reset. */
+  readonly distance: number
+  readonly grounded: boolean
+  /** Move the same character, resetting its gait, velocity and follow camera. */
+  reset(position: Vec3): void
+}
+
+export interface GameSave {
+  /** Only a completed write becomes ready. Error preserves the previous record. */
+  readonly status: 'empty' | 'ready' | 'pending' | 'invalid' | 'unavailable' | 'error'
+  /** A fresh copy of the last committed JSON object, or null. */
+  read(): Record<string, unknown> | null
+  /** Replace this project's single slot after the frame succeeds. Maximum 16 KiB UTF-8. */
+  write(data: Record<string, unknown>): void
+  /** Remove this project's record after the frame succeeds. */
+  clear(): void
+}
+
 export interface Scene {
+  /** Local project save. Diagnostics and the sample viewer do not touch the disk. */
+  readonly save: GameSave
   /** Kimlikleri korunarak güncellenen oyun arayüzü. */
   readonly ui: Ui
   box(options?: Surface): Entity
@@ -170,7 +193,7 @@ export interface Scene {
    * WASD follows the view. Drag to orbit and scroll to change the distance.
    * An empty scene gets a floor. Use body: 'fixed' for authored floors and obstacles.
    * The character owns the camera. */
-  character(options?: { position?: Vec3 }): void
+  character(options?: { position?: Vec3 }): Character
   model(path?: string, options?: Transform & { body?: never; animation?: ModelAnimation }): Model
   /** During onUpdate, the static model part clicked in the last rendered view, or null. */
   pick(): PickHit | null
@@ -566,7 +589,66 @@ function animatorCommand(definition: AnimatorDefinition) {
   return bytes
 }
 
-export function createScene(setup: (scene: Scene) => void, saved: string) {
+function feetPosition(value: Vec3): Vec3 {
+  if (!Array.isArray(value) || value.length !== 3 ||
+      !fitsFloat(value[0]) || !fitsFloat(value[1]) || !fitsFloat(value[2])) {
+    throw new RangeError('Character position must have three finite coordinates that fit in Float32')
+  }
+  return Object.freeze([value[0], value[1], value[2]] as const)
+}
+
+// Reject lossy JSON (NaN, missing array entries, Date, methods, lone surrogates).
+// A bounded depth also keeps the Rust decoder and the two JS engines in agreement.
+function encodeRecord(data: Record<string, unknown>) {
+  const parts: string[] = []
+  let remaining = 16_384
+  // Stop before a shared graph can expand exponentially. Never run getters
+  // or toJSON while serializing an otherwise valid object a second time.
+  function push(s: string) {
+    remaining -= s.length
+    if (remaining < 0) throw new RangeError('Save exceeds 16 KiB')
+    parts.push(s)
+  }
+  function quote(s: string) {
+    if (s.length > remaining) throw new RangeError('Save exceeds 16 KiB')
+    if (/[\ud800-\udfff]/u.test(s)) throw new TypeError('Invalid Unicode in save data')
+    push(JSON.stringify(s))
+  }
+  function visit(value: unknown, depth: number): void {
+    if (depth > 32) throw new RangeError('Save data is too deeply nested')
+    if (typeof value === 'string') return quote(value)
+    if (value === null || typeof value === 'boolean' || Number.isFinite(value)) {
+      return push(JSON.stringify(value))
+    }
+    if (typeof value !== 'object') throw new TypeError('Expected JSON save data')
+    const array = Array.isArray(value)
+    const proto = Object.getPrototypeOf(value)
+    if (array ? proto !== Array.prototype : proto !== Object.prototype && proto !== null) {
+      throw new TypeError('Expected plain save data')
+    }
+    push(array ? '[' : '{')
+    let count = 0
+    for (const key of Reflect.ownKeys(value)) {
+      if (array && key === 'length') continue
+      const prop = Object.getOwnPropertyDescriptor(value, key)
+      if (typeof key !== 'string' || !prop?.enumerable || !('value' in prop) ||
+          (array && key !== String(count))) throw new TypeError('Expected JSON properties')
+      if (count++) push(',')
+      if (!array) { quote(key); push(':') }
+      visit(prop.value, depth + 1)
+    }
+    if (array && count !== value.length) throw new TypeError('Expected dense save array')
+    push(array ? ']' : '}')
+  }
+  if (!data || typeof data !== 'object' || Array.isArray(data)) throw new TypeError('Expected a save object')
+  visit(data, 0)
+  const text = parts.join('')
+  const bytes = utf8Bytes(text)
+  if (bytes.length > 16_384) throw new RangeError('Save exceeds 16 KiB')
+  return { text, bytes }
+}
+
+export function createScene(setup: (scene: Scene) => void, saved: string, checkpoint?: string) {
   let walker: Vec3 | undefined
   let authoring = true
   let manualCamera = false
@@ -603,7 +685,7 @@ export function createScene(setup: (scene: Scene) => void, saved: string) {
     // Only object transforms and cameras carry world positions. For transform edits
     // the body mode guides packing only. Rust already owns that binding.
     const transform = (op >= 1 && op <= 3) || op === 5 || op === 7
-    const wide = op === 14 ? precisePosition(p, 1)
+    const wide = op === 14 || op === 39 ? precisePosition(p, 1)
       : op === 6 ? distant(p) || distant(s) : transform && precisePosition(p, extra)
     const payload = used + stride + (wide ? op === 6 ? 6 : 3 : 0)
     const end = payload + (bytes?.length ?? 0)
@@ -787,7 +869,37 @@ export function createScene(setup: (scene: Scene) => void, saved: string) {
     }
   }
 
+  let position = origin, distance = 0, grounded = false
+  let committed: string | undefined
+  let status: GameSave['status'] = 'unavailable'
+  if (checkpoint !== undefined) {
+    if (checkpoint === '') status = 'empty'
+    else {
+      try {
+        if (checkpoint.length > 16_384) throw new RangeError()
+        const data = JSON.parse(checkpoint)
+        encodeRecord(data)
+        committed = checkpoint
+        status = 'ready'
+      } catch { status = 'invalid' }
+    }
+  }
+  let pending: string | undefined
+  let staged: number[] | undefined, stagedText = ''
+  const save: GameSave = {
+    get status() { return staged ? 'pending' : status },
+    read() { return committed ? JSON.parse(committed) : null },
+    write(data) {
+      const record = encodeRecord(data)
+      if (status !== 'unavailable') {
+        staged = record.bytes
+        stagedText = record.text
+      }
+    },
+    clear() { if (status !== 'unavailable') { staged = []; stagedText = '' } },
+  }
   const scene: Scene = {
+    save,
     state: JSON.parse(saved),
     get ui() {
       ui ??= createUi(bytes => write(32, 0, origin, origin, 0, origin, 0, 0, 0, bytes))
@@ -797,15 +909,12 @@ export function createScene(setup: (scene: Scene) => void, saved: string) {
     box: (o = {}) => spawn(1, o, '#e4d6bc', 0, 0.39),
     sphere: (o = {}) => spawn(2, o, '#c57847', 0.83, 0.25),
     ground: (o = {}) => spawn(3, o, '#999187', 0, 0.72),
-    character({ position = origin } = {}) {
+    character({ position: start = origin } = {}) {
       if (!authoring) throw new Error('Call scene.character once during scene setup')
       if (walker) throw new Error('Only one character per scene is supported')
       if (manualCamera) throw new Error('scene.character controls the camera. Remove scene.camera')
-      if (!Array.isArray(position) || position.length !== 3 ||
-          !fitsFloat(position[0]) || !fitsFloat(position[1]) || !fitsFloat(position[2])) {
-        throw new RangeError('Character position must have three finite coordinates that fit in Float32')
-      }
-      walker = [position[0], position[1], position[2]]
+      walker = position = feetPosition(start)
+      return character
     },
     model(path = 'assets/sample.glb', options = {}) {
       if (!path.startsWith('assets/') || path.split('/').includes('..') || path.includes('\\')) {
@@ -849,6 +958,16 @@ export function createScene(setup: (scene: Scene) => void, saved: string) {
     onUpdate(fn) { updates.push(fn) },
   }
 
+  const character: Character = {
+    get position() { return position },
+    get distance() { return distance },
+    get grounded() { return grounded },
+    reset(feet) {
+      const next = feetPosition(feet)
+      if (authoring) walker = position = next
+      else write(39, 0, next, origin, 0, origin, 0, 0)
+    },
+  }
   write(0, 0)
   setup(scene)
   authoring = false
@@ -862,8 +981,22 @@ export function createScene(setup: (scene: Scene) => void, saved: string) {
 
   // The returned view stays valid until the next tick. No per-object FFI calls.
   return function tick(dt?: number, time = 0, x = 0, y = 0, zoom = 0, axis = 0,
-                       keys = 0, px = -1, py = -1, flags = 0, hit?: string, events?: string) {
+                       keys = 0, px = -1, py = -1, flags = 0, hit?: string, events?: string,
+                       pose?: string, result?: string) {
     if (dt === undefined) return JSON.stringify(scene.state)
+    if (batch && walker && pose) {
+      const [x, y, z, travelled, supported] = JSON.parse(pose)
+      position = Object.freeze([x, y, z] as const)
+      distance = travelled
+      grounded = supported
+    }
+    if (pending !== undefined && result) {
+      if (result === 'ok') {
+        committed = pending || undefined
+        status = committed ? 'ready' : 'empty'
+      } else status = 'error'
+      pending = undefined
+    }
     frame.dt = dt
     frame.time = time
     input.orbitX = x
@@ -895,6 +1028,7 @@ export function createScene(setup: (scene: Scene) => void, saved: string) {
       if (walker && !ui?.api.paused && (sentX !== move.x || sentY !== move.y)) {
         write(15, 0, [move.x, move.y, 0], origin, 0, origin, 0, 0)
       }
+      if (staged) write(40, 0, origin, origin, 0, origin, 0, 0, 0, staged)
       if (!used) return empty
       for (let i = 0; i < used; i++) {
         if (!Number.isFinite(data[i])) throw new RangeError('Commands must contain finite numbers')
@@ -904,6 +1038,10 @@ export function createScene(setup: (scene: Scene) => void, saved: string) {
         sentX = move.x
         sentY = move.y
       }
+      if (staged) {
+        pending = stagedText
+        status = 'pending'
+      }
       ui?.finish(false)
       return data.subarray(0, used)
     } catch (error) {
@@ -911,6 +1049,7 @@ export function createScene(setup: (scene: Scene) => void, saved: string) {
       ui?.finish(true)
       throw error
     } finally {
+      staged = undefined
       picked = null
       batch++
       used = 0

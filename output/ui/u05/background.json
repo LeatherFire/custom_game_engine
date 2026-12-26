@@ -1,0 +1,23 @@
+[
+  {
+    "id": "local.luma.game-29f4ad22-8cc0-4800-98b0-89e9edf106da",
+    "name": "Fener Rotası.app",
+    "backend": "Metal",
+    "frames": 24,
+    "launch": "open -n -j -g -W"
+  },
+  {
+    "id": "local.luma.game-e3757e36-47d4-464e-a932-634b73c2a76d",
+    "name": "Fener Rotası.app",
+    "backend": "Metal",
+    "frames": 24,
+    "launch": "open -n -j -g -W"
+  },
+  {
+    "id": "local.luma.game-3c8ad92a-248c-4c46-8ca1-50c4f930a8df",
+    "name": "Kıyı Nöbeti.app",
+    "backend": "Metal",
+    "frames": 24,
+    "launch": "open -n -j -g -W"
+  }
+]

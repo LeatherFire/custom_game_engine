@@ -28,6 +28,11 @@ impl Engine {
         }
     }
 
+    /// One-shot sounds may have stopped by the time an inventory is taken.
+    pub fn diagnostic_sound_count(&self) -> u32 {
+        self.game.last_sound_id
+    }
+
     pub fn diagnostic_inventory(&self) -> String {
         let scene = if self.show_sample {
             &self.sample

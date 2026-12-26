@@ -68,7 +68,7 @@ async function install(page,url) {
         const {default:factory}=await import(blob)
         candidate=factory(current?current():'{}',0)
         for(let n=0;n<steps;n++) {
-          const packet=candidate(dt,Math.fround(n*dt),0,0,0,0,0,-1,-1,0)
+          const packet=candidate(dt,Math.fround(n*dt),0,0,0,0,0,-1,-1,0,undefined,undefined,engine.character_frame())
           if(!(packet instanceof Float32Array)) throw Error('Geçersiz komut paketi.')
           if(!n) api.validate_reload(packet)
           engine.diagnostic_stage(packet)

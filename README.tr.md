@@ -39,6 +39,22 @@ Bu komutlar yaklaşık 1,5 GiB tutan doğrulama görsellerini ve videoları atla
 
 *Bir nesne seç, eksenlerden birini sürükle ve ⌘Z ile geri al. ⌘↩ ile oynat. [Editör kısayolları](GUIDE.tr.md#luma-editor) · [Uyarlanmış Car Concept](assets/car/LICENSE.md), Eric Chadwick, © 2024 Darmstadt Graphics Group GmbH, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).*
 
+### Kıyı Nöbeti’ni oyna
+
+[![Luma’da göl iskelesinde sırt çantalı gezgin ve Çam levhası](docs/images/shore.jpg)](output/trail/README.md)
+
+Ahşap yolu izle, üç işareti bul ve nöbetçiye ulaş. Bu bağımsız TypeScript oyununu motor klasöründen oluştur.
+
+```sh
+npm run trail:demo -- "../Kıyı Nöbeti"
+cd "../Kıyı Nöbeti"
+node luma.mjs run
+```
+
+WASD ile yürü, bakmak için sürükle. Levhaya yaklaşınca tıkla. Escape ile mola ver. Oyunu yeniden açtığında son işaretten devam edebilirsin. Mac ve tarayıcı ayrı kayıt tutar.
+
+[Oyun kodu](scripts/trail/src/main.ts) · [Sahne](scripts/trail/src/shore.ts) · [Metal ve WebGPU deneyi](output/trail/README.md)
+
 ### Kendi oyununu oluştur
 
 Motor klasöründe başla. Ayrı bir Cargo projesi için `--lang rust` kullan.

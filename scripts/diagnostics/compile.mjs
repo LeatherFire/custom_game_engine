@@ -76,6 +76,10 @@ export async function compile(root,entry,{production=false,project=production ||
         typeof alias[0]!=='string' || resolve(baseUrl??root,alias[0])!==api)) {
       issues.push({severity:'error',code:'LUMA_PATH',file:'tsconfig.json',
         message:'paths.luma bu motorun ts/engine.ts dosyasını göstermeli.'})
+    } else if (!config.error) {
+      // convertCompilerOptionsFromJson, paths tabanını createProgram'a iletmez.
+      // Komutun çağrıldığı klasör yerine doğrulanmış motor yolunu sabitle.
+      options.options.paths={...paths,luma:[api]}
     }
   }
   const program=ts.createProgram([resolve(root,entry),api],options.options)
@@ -106,7 +110,7 @@ export async function compile(root,entry,{production=false,project=production ||
     const module=project?'luma':'./ts/engine'
     const result=await build({
       absWorkingDir:root,stdin:{resolveDir:root,loader:'ts',sourcefile:production?'game-entry.ts':'diagnostic-entry.ts',contents:
-        'import setup from '+JSON.stringify('./'+entry)+'; import {createScene} from "'+module+'"; export default saved=>createScene(setup,saved)'},
+        'import setup from '+JSON.stringify('./'+entry)+'; import {createScene} from "'+module+'"; export default (saved,slot,checkpoint)=>createScene(setup,saved,checkpoint)'},
       platform:'neutral',format:'iife',globalName:'__game',target:'es2022',bundle:true,
       write:false,logLevel:'silent',footer:{js:production?'__game.default;':footer},outfile:'game.js',
       sourcemap:production?false:'external',sourcesContent:false,

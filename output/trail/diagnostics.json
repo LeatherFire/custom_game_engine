@@ -1,0 +1,62 @@
+{
+  "metal": {
+    "projectId": "game-c544feac-7e6e-42ff-b60b-56d4dd0b4bc2",
+    "source": "b9bb9e45fc9bbbf5d34d16b68fc528d596800235064e6b71a23e896113d60dfb",
+    "frame": "b0c5875b25c7763c07d9de5228e833235dc47c1bdde8a8048f6170fef606251b",
+    "steps": 40,
+    "objects": 831,
+    "focus": "play",
+    "issues": [
+      {
+        "severity": "warning",
+        "code": "WIND_NAME_DEPENDENT",
+        "path": "assets/nature/fern.glb"
+      },
+      {
+        "severity": "warning",
+        "code": "WIND_NAME_DEPENDENT",
+        "path": "assets/nature/flower.glb"
+      },
+      {
+        "severity": "warning",
+        "code": "WIND_NAME_DEPENDENT",
+        "path": "assets/nature/grass.glb"
+      },
+      {
+        "severity": "warning",
+        "code": "WIND_NAME_DEPENDENT",
+        "path": "assets/nature/pine.glb"
+      }
+    ]
+  },
+  "web": {
+    "projectId": "game-c544feac-7e6e-42ff-b60b-56d4dd0b4bc2",
+    "source": "b9bb9e45fc9bbbf5d34d16b68fc528d596800235064e6b71a23e896113d60dfb",
+    "frame": "b7e9ca5fa4f12d0ebb8edaeadc88a5908a6f05c1f2e04d68e41837152bab9062",
+    "steps": 40,
+    "objects": 831,
+    "focus": "play",
+    "issues": [
+      {
+        "severity": "warning",
+        "code": "WIND_NAME_DEPENDENT",
+        "path": "assets/nature/fern.glb"
+      },
+      {
+        "severity": "warning",
+        "code": "WIND_NAME_DEPENDENT",
+        "path": "assets/nature/flower.glb"
+      },
+      {
+        "severity": "warning",
+        "code": "WIND_NAME_DEPENDENT",
+        "path": "assets/nature/grass.glb"
+      },
+      {
+        "severity": "warning",
+        "code": "WIND_NAME_DEPENDENT",
+        "path": "assets/nature/pine.glb"
+      }
+    ]
+  }
+}

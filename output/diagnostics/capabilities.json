@@ -2,7 +2,7 @@
   "schema": 1,
   "language": "TypeScript",
   "file": "ts/engine.ts",
-  "sha256": "085ecfa3144cfa492bf62cdcac083b5b7fa0edde4687e2e1a9ac40d57c77ab94",
+  "sha256": "fc98be176338d07a65c8cffc2b49d2aa6db8605f9af953aed83bfbef890383f5",
   "types": {
     "Vec3": {
       "kind": "type",
@@ -535,74 +535,141 @@
         }
       }
     },
-    "Scene": {
+    "Character": {
       "kind": "interface",
-      "line": 162,
+      "line": 163,
+      "jsDoc": "Last resolved pose. Positions are absolute world coordinates in metres.",
       "extends": [],
       "members": {
-        "ui": {
+        "position": {
           "kind": "property",
           "line": 164,
+          "signature": "readonly position: Vec3"
+        },
+        "distance": {
+          "kind": "property",
+          "line": 166,
+          "jsDoc": "Horizontal travel after collisions, accumulated since spawn or reset.",
+          "signature": "readonly distance: number"
+        },
+        "grounded": {
+          "kind": "property",
+          "line": 167,
+          "signature": "readonly grounded: boolean"
+        },
+        "reset": {
+          "kind": "method",
+          "line": 169,
+          "jsDoc": "Move the same character, resetting its gait, velocity and follow camera.",
+          "signature": "reset(position: Vec3): void"
+        }
+      }
+    },
+    "GameSave": {
+      "kind": "interface",
+      "line": 172,
+      "extends": [],
+      "members": {
+        "status": {
+          "kind": "property",
+          "line": 174,
+          "jsDoc": "Only a completed write becomes ready. Error preserves the previous record.",
+          "signature": "readonly status: 'empty' | 'ready' | 'pending' | 'invalid' | 'unavailable' | 'error'"
+        },
+        "read": {
+          "kind": "method",
+          "line": 176,
+          "jsDoc": "A fresh copy of the last committed JSON object, or null.",
+          "signature": "read(): Record<string, unknown> | null"
+        },
+        "write": {
+          "kind": "method",
+          "line": 178,
+          "jsDoc": "Replace this project's single slot after the frame succeeds. Maximum 16 KiB UTF-8.",
+          "signature": "write(data: Record<string, unknown>): void"
+        },
+        "clear": {
+          "kind": "method",
+          "line": 180,
+          "jsDoc": "Remove this project's record after the frame succeeds.",
+          "signature": "clear(): void"
+        }
+      }
+    },
+    "Scene": {
+      "kind": "interface",
+      "line": 183,
+      "extends": [],
+      "members": {
+        "save": {
+          "kind": "property",
+          "line": 185,
+          "jsDoc": "Local project save. Diagnostics and the sample viewer do not touch the disk.",
+          "signature": "readonly save: GameSave"
+        },
+        "ui": {
+          "kind": "property",
+          "line": 187,
           "jsDoc": "Kimlikleri korunarak güncellenen oyun arayüzü.",
           "signature": "readonly ui: Ui"
         },
         "box": {
           "kind": "method",
-          "line": 165,
+          "line": 188,
           "signature": "box(options?: Surface): Entity"
         },
         "sphere": {
           "kind": "method",
-          "line": 167,
+          "line": 190,
           "jsDoc": "A sphere with a body requires the same diameter on all three axes.",
           "signature": "sphere(options?: Surface): Entity"
         },
         "ground": {
           "kind": "method",
-          "line": 168,
+          "line": 191,
           "signature": "ground(options?: Surface & { body?: 'fixed'; }): Entity"
         },
         "character": {
           "kind": "method",
-          "line": 173,
+          "line": 196,
           "jsDoc": "Add one walker during setup. Position is the feet, in world meters.\nWASD follows the view. Drag to orbit and scroll to change the distance.\nAn empty scene gets a floor. Use body: 'fixed' for authored floors and obstacles.\nThe character owns the camera.",
-          "signature": "character(options?: { position?: Vec3; }): void"
+          "signature": "character(options?: { position?: Vec3; }): Character"
         },
         "model": {
           "kind": "method",
-          "line": 174,
+          "line": 197,
           "signature": "model(path?: string, options?: Transform & { body?: never; animation?: ModelAnimation; }): Model"
         },
         "pick": {
           "kind": "method",
-          "line": 176,
+          "line": 199,
           "jsDoc": "During onUpdate, the static model part clicked in the last rendered view, or null.",
           "signature": "pick(): PickHit | null"
         },
         "sound": {
           "kind": "method",
-          "line": 178,
+          "line": 201,
           "jsDoc": "WAV asset path. A bare filename resolves under assets/audio/.",
           "signature": "sound(path: string, options?: SoundOptions): void"
         },
         "sun": {
           "kind": "method",
-          "line": 179,
+          "line": 202,
           "signature": "sun(options?: { direction?: Vec3; intensity?: number; }): void"
         },
         "camera": {
           "kind": "method",
-          "line": 180,
+          "line": 203,
           "signature": "camera(options: { position: Vec3; target?: Vec3; fov?: number; }): void"
         },
         "onUpdate": {
           "kind": "method",
-          "line": 181,
+          "line": 204,
           "signature": "onUpdate(update: (frame: Frame) => void): void"
         },
         "state": {
           "kind": "property",
-          "line": 183,
+          "line": 206,
           "jsDoc": "Only JSON data in state survives a successful hot reload.",
           "signature": "readonly state: Record<string, number | string | boolean | null>"
         }

@@ -70,6 +70,13 @@ async function watchGame(root,dir,platform,initial) {
   } catch (error) { stop(); throw error }
 }
 
+export function projectPort(id) {
+  if (!id) return 0
+  let hash = 0
+  for (const c of id) hash = (Math.imul(hash,31) + c.charCodeAt(0)) >>> 0
+  return 20000 + hash % 20000
+}
+
 export async function run(project,platform,options) {
   const {dir,artifact,source} = await prepare(project,[platform],true)
   let close
@@ -78,7 +85,13 @@ export async function run(project,platform,options) {
     if (platform === 'metal') {
       await execute(artifact,options.smoke ? ['--smoke'] : [],dir)
     } else {
-      const server = await serve(dir,Number(options.port ?? 0))
+      // Web storage is origin-scoped. Give each project a stable default origin on restart.
+      const port = options.port ?? projectPort(project.game.id)
+      const server = await serve(dir,Number(port)).catch(error => {
+        if (error.code === 'EADDRINUSE') throw Error('Port kullanımda · ' + port +
+          '. Önceki oturumu kapatın veya --port seçin. Başka portta kayıtlar ayrıdır.')
+        throw error
+      })
       const stop = () => server.close()
       process.once('SIGINT',stop)
       process.once('SIGTERM',stop)

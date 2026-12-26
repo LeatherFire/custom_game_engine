@@ -1,10 +1,20 @@
 # Luma için teknoloji takibi
 
-20 Aralık 2026 · [İş planı](../ROADMAP.md) · [Unreal karşılaştırması](unreal/README.md) · [Önceki kaynak incelemesi](REFERENCES.md)
+26 Aralık 2026 · [İş planı](../ROADMAP.md) · [Unreal karşılaştırması](unreal/README.md) · [Önceki kaynak incelemesi](REFERENCES.md)
 
 **Öncelik yeni oyun yapabilmek.** [J05](RUST-GAME.md) için Rust ve WebGPU sürümlerini koruduk. [Q03-B](MODEL-CHECK.md) sırasında yalnız geliştirme için ayrı bir Khronos doğrulayıcısı kullandık. Oyuncuya bağımlılık eklenmedi. [AI02-B](DIAGNOSTICS.md) için mevcut TypeScript ve Node araçlarını kullandık.
 
 ## Oyun geliştirme
+
+### U05 · Küçük kayıt ve karakter
+
+26 Aralık 2026 · [K1, H1](PARITY.md#u05--oyun-apisi) · [Deney](../output/trail/README.md)
+
+- [Apple dizin kılavuzu](https://developer.apple.com/library/archive/documentation/FileManagement/Conceptual/FileSystemProgrammingGuide/FileSystemOverview/FileSystemOverview.html) ile kullanıcıya ait Application Support alanını seçtik. [Rust 1.93.1](https://doc.rust-lang.org/std/fs/fn.rename.html) ile aynı dizinde eksiksiz yazılmış geçici dosyayı yeniden adlandırıyoruz. Hata durumunda önceki kayıt okunabiliyor. Zorla güç kesilmesi sınanmadı.
+- [MDN localStorage](https://developer.mozilla.org/en-US/docs/Web/API/Window/localStorage) aynı origin içinde kalır. [Web Storage](https://developer.mozilla.org/en-US/docs/Web/API/Web_Storage_API) eşzamanlı çalışır. Oyun yalnız işaret ve silme olaylarında yazıyor. Üst sınır 16 KiB. Büyük dünyalarda veya çoklu yuvalarda IndexedDB ve arka plan yazmayı yeniden değerlendir. [Unreal SaveGame](https://dev.epicgames.com/documentation/en-us/unreal-engine/saving-and-loading-your-game-in-unreal-engine) ile [Godot kayıt öğreticisi](https://docs.godotengine.org/en/stable/tutorials/io/saving_games.html) karşılaştırma kaynakları. Belge kodu alınmadı.
+- H1 mevcut Rapier adımından konum ve mesafe alır. Ayrı hareket simülasyonu yok. [serde_json](https://github.com/serde-rs/json) 1.0.157, MIT veya Apache 2.0. Oyun iki ses döngüsü ve özgün iki adım kullanır. Çevrimdışı [Three.js r187](https://github.com/mrdoob/three.js/blob/r187/LICENSE) MIT altında geometri üretir. Oyuncuda Rust ve wgpu çalışır. [Poly Haven CC0](https://polyhaven.com/license) orman ve kıyı varlıklarının [kaynakları](../assets/nature/LICENSE.md) paketle birlikte gelir. Yeni çalışma zamanı kütüphanesi eklenmedi.
+
+- [winit 0.30.13](https://docs.rs/winit/0.30.13/winit/event/enum.WindowEvent.html#variant.Occluded) Apache 2.0. Test penceresi örtüldüğünde 24 karelik açılış denemesi ilerleyemedi. Yalnız `--smoke` örtülü pencerede gerçek Metal yüzeyine çizimi sürdürür. Olağan oyun, süre deneyi, ses ve sıfır boyutlu pencere davranışı korunur.
 
 ### UI03 · Native sahne editörü
 

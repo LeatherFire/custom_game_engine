@@ -23,7 +23,7 @@ async function fetchGame() {
 await fetchGame()
 let factory = pending
 let slot = 0
-let current = factory('{}', slot)
+let current = factory('{}', slot, globalThis.lumaCheckpoint?.())
 pending = undefined
 
 globalThis.selectScene = index => {
@@ -32,10 +32,10 @@ globalThis.selectScene = index => {
   slot = index
 }
 
-globalThis.engineFrame = (dt, time, x, y, z, w, mask = 0, px = -1, py = -1, flags = 0, hit, events) => {
+globalThis.engineFrame = (dt, time, x, y, z, w, mask = 0, px = -1, py = -1, flags = 0, hit, events, pose, ack) => {
   if (pending) {
     try {
-      const next = pending(current(), slot)
+      const next = pending(current(), slot, globalThis.lumaCheckpoint?.())
       // Seçim ve arayüz eylemleri önceki sahneye ait. Aday kimlikleri tekrar kullanabilir.
       const packet = next(dt, time, x, y, z, w, mask, px, py, flags)
       if (!(packet instanceof Float32Array)) throw new Error('Invalid command buffer')
@@ -50,6 +50,7 @@ globalThis.engineFrame = (dt, time, x, y, z, w, mask = 0, px = -1, py = -1, flag
     }
   }
   if (!(flags & 1) || typeof hit !== 'string') hit = undefined
+  if (pose || ack) return current(dt, time, x, y, z, w, mask, px, py, flags, hit, events, pose, ack)
   if (events) return current(dt, time, x, y, z, w, mask, px, py, flags, hit, events)
   if (hit !== undefined) return current(dt, time, x, y, z, w, mask, px, py, flags, hit)
   return current(dt, time, x, y, z, w, mask, px, py, flags)

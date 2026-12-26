@@ -6,6 +6,17 @@
 
 ![Işık İskelesi, Chrome’da ilk görünüm](ts-play-start.png)
 
+## U05 sonrası yeniden deneme
+
+26 Aralık 2026 · [Yeni paketler](u05/packages.json) · [Mac açılışları](u05/mac.tsv) · [Sıcak yenileme](u05/hot.json)
+
+Bağımsız TS şablonuna yerleşik karakter ve bildirimi eklendi. Mac uygulaması ayrıca kayıt kimliği taşır. Aynı deneyi yeniden yaptık. TS için Mac’te 17, web’de 16 dosya doğrulandı. Rust için sayılar 12 ve 13 olarak kaldı. İki uygulama 24 kare çizdi. Sekiz görüntü incelendi. Eksik dokuyla paketleme durdu. Sıcak yenileme hatalı kodu reddetti, düzeltmeden sonra yeni sürümü açtı. Aşağıdaki ilk deney ve temiz cihaz için kayıtları sakladık. Yeni kayıtları `node scripts/projects/report.mjs output/projects/u05` ile denetle.
+
+| Başlangıç | Hareket | Tanı |
+|---|---|---|
+| [TypeScript](u05/ts-play-start.png) | [D tuşu](u05/ts-play-move.png) | [Eksik doku](u05/ts-error-web/frame-1.png) · [Düzeltme](u05/ts-ok-web/frame-1.png) |
+| [Rust](u05/rust-play-start.png) | [D tuşu](u05/rust-play-move.png) | [E0308](u05/rust-error-metal.json) · [Düzeltme](u05/rust-ok-metal.json) |
+
 ## Ne yaptık?
 
 1. [Deney](../../scripts/projects/verify.mjs) motor dizini dışında **Işık İskelesi** ve **Gümüş Ada** oluşturdu. İkinci oluşturma girişimleri reddedildi. Örnek sahne listeleri, temel sahne, motor kilidi ve Kehribar bildiriminin özetleri değişmedi. [TS](../../scripts/projects/templates/main.ts) ve [Rust](../../scripts/projects/templates/lib.rs) başlangıç oyunları WASD ile küreyi mavi karenin üzerine taşımayı hedefliyor.

@@ -1,7 +1,7 @@
 // Yalnız saklanan kanıtları okur. Oyun, Chrome ve GPU başlatmaz.
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {join} from 'node:path'
+import {join,resolve} from 'node:path'
 import {sha} from '../diagnostics/compile.mjs'
 import {text} from './project.mjs'
 
@@ -33,12 +33,21 @@ for (const lang of ['ts','rust']) {
   assert.equal(row[7],app[bin].sha256)
   assert.deepEqual(row.slice(9),['ok','Metal','24','0','ok'])
   const res = 'Contents/Resources/'
-  const macFiles = [...common,...(ts ? ['dist/game.js','title.txt'] : [])].map(p=>res+p)
+  const walker = 'assets/animation/walker.glb'
+  // Sadece U05'ten önce alınmış J01 arşivinde yeni şablon dosyaları bulunmayabilir.
+  const modern = ts && (resolve(dir)!==resolve('output/projects') || web[walker] || app[res+'game-id.txt'])
+  const shared = modern ? [...common,walker,'licenses/walker.md'] : common
+  if (modern) assert.equal(web[walker]?.sha256,sha(readFileSync(walker)))
+  const macFiles = [...shared,...(ts ? ['dist/game.js','title.txt'] : [])].map(p=>res+p)
+  if (modern) {
+    assert.equal(app[res+'game-id.txt']?.sha256,sha(Buffer.from(id)))
+    macFiles.push(res+'game-id.txt')
+  }
   macFiles.push(bin,'Contents/_CodeSignature/CodeResources','Contents/Info.plist')
   assert.deepEqual(Object.keys(app).sort(),macFiles.sort())
   const player = ['index.html','game.js','player.js',...(ts ? ['luma.js','luma_bg.wasm'] : ['game_bg.wasm'])]
-  assert.deepEqual(Object.keys(web).sort(),[...common,...player].sort())
-  for (const file of common) if (file !== 'licenses/runtime.txt') assert.deepEqual(app[res+file],web[file])
+  assert.deepEqual(Object.keys(web).sort(),[...shared,...player].sort())
+  for (const file of shared) if (file !== 'licenses/runtime.txt') assert.deepEqual(app[res+file],web[file])
   if (ts) {
     assert.equal(row[8],web['game.js'].sha256)
     assert.deepEqual(app[res+'dist/game.js'],web['game.js'])

@@ -31,11 +31,19 @@ node luma.mjs diagnose --platform both
 node luma.mjs package
 ```
 
-- Web için yazılan yerel adresi aç. Sunucuyu Ctrl+C ile kapat. `--port 5173` sabit bağlantı noktası seçer. Geliştirme sunucusu yalnız o çalıştırma için seçilen dosyaları sunar.
+- Web için yazılan yerel adresi aç. Sunucuyu Ctrl+C ile kapat. Varsayılan portu proje kimliği belirler. Port doluysa diğer oturumu kapat veya `--port 5173` ile adresi açıkça seç. Önceki web kaydını görmek için aynı portu kullan. Geliştirme sunucusu yalnız o çalıştırma için seçilen dosyaları sunar.
 - Motor dizininden de örneğin `npm run --silent luma -- diagnose "../Gümüş Ada" --platform both` çalışır. Oluşturmada `--name "Oyun Adı"` ile başlık ve klasör adını ayırabilirsin. Yolları kabukta tırnak içine al.
 - TS giriş dosyası [src/main.ts](../scripts/projects/templates/main.ts). `import type { Scene } from 'luma'` ile mevcut [oyun API’sini](../ts/engine.ts) kullan. Başarılı değişiklik `scene.state` değerini taşır. Tip hatasında yeni paket yayımlanmaz. İlk güncellemesi reddedilen aday eski oyunu korur. Varlık ve manifest değişikliklerinde oyuncuyu yeniden başlat.
 - Rust oyununu [src/lib.rs](../scripts/projects/templates/lib.rs) içinde değiştir. [src/main.rs](../scripts/projects/templates/main.rs) Mac penceresini açar. Oyunu durdurup yeniden çalıştır. Standart Cargo projesinin kendi kilidi ve `target/` dizini vardır. İlk başlık Rust pencere koduna yazılır. Sonradan ad değiştirirsen bu başlığı da güncelle.
 - Her oyun geliştirme sırasında yerel motora göreli yolla bağlıdır. Motorla oyunun göreli konumu değişirse proje içindeki `luma.mjs` ile TS için `tsconfig.json` veya Rust için `Cargo.toml` yolunu güncelle. Üretilen dağıtımlarda bu klasörler gerekmez.
+
+## Oyuncunun ilerlemesi
+
+Yeni TS başlangıç projesi `scene.character()` için gereken `assets/animation/walker.glb` ve `licenses/walker.md` dosyalarını getirir. Kullanmayacaksan bu varlığı `Game.json` listesinden çıkar. Eski bir TS projesine eklerken yeni bir şablondan bu iki dosyayı aynı göreli yollarla kopyala ve `{"path":"assets/animation/walker.glb","license":"licenses/walker.md"}` kaydını `assets` dizisine ekle.
+
+Bağımsız TypeScript projesinde [K1 ve H1](../GUIDE.tr.md#ilerlemeyi-kendi-oyununda-sakla) hazır. `scene.save` için aynı `Game.json` kimliğini taşıyan iki Mac kopyası aynı yerel kayıt yolunu kullanır. Tarayıcıda aynı kimlik ve origin gerekir. Oyun kopyasını ayrı bir oyun olarak dağıtırken ona yeni bir kimlik ver. Kimliği oyuncu profili veya güvenlik sınırı olarak kullanma. Adı değiştirmek tek başına kayıt ayırmaz.
+
+[Örnek](../scripts/trail/README.md) için motor dizininde `npm run trail:demo -- "../Kıyı Nöbeti"` çalıştır. Ardından kendi projesinin içinden tanı, çalıştırma ve paketleme komutlarını kullan. Rust oyunu kendi kalıcılık çözümünü yönetir. K1, TypeScript oyun API’sine aittir.
 
 ## Tanıyı oku
 
@@ -89,3 +97,7 @@ Aynı `Game.json` kimliğini ve şemasını, [proje okuma ve oluşturma](../scri
 Luma kaynak kodu [MPL 2.0](../LICENSE) kapsamındadır. TS ve Rust oyunlarını paketlerken iki hedefin de `licenses/runtime.txt` dosyasına [motorun kaynak adresi](../NOTICE) ve lisans metni eklenir. Web sayfası bu dosyaya `rel="license"` ile bağlanır. Mac’te uygulamanın `Contents/Resources` klasörüne bak. Örnek oynatıcı ve editör doğrudan `LICENSE` ve `NOTICE` taşır.
 
 Dağıttığın motor sürümünün kaynaklarına alıcının nasıl erişeceğini belirt. Motor dosyalarında değişiklik yaptıysan karşılık gelen kaynakları da sun. Ayrı yazılan, MPL kapsamındaki kodu içermeyen oyun dosyaları farklı lisansla dağıtılabilir. Başlangıç şablonundan alınan kodu ve üçüncü taraf varlıkları ayrıca kontrol et. [Mozilla SSS](https://www.mozilla.org/en-US/MPL/2.0/FAQ/) · [Örnek varlıklar](../assets/LICENSE.md)
+
+## J07 · Geliştirici önizlemesi
+
+26 Aralık 2026 · **S1 onaylandı.** U05’ten sonra temiz bir kaynak kopyasından yerel imzalı Mac editörü, bağımsız TypeScript ve Rust oyunları, oynanabilir Kıyı Nöbeti ve web dağıtımları hazırla. Sürüm, içerik özetleri, kurulum, lisans, imza ve açılış kontrollerini kaydet. Editör ve oyunlar ayrı uygulamalardır. S2’nin J06 native proje yöneticisi ileride yeniden ele alınacak. Aynı bilgisayardaki yeni bir klasör J01’in temiz Mac kabulünü karşılamaz.

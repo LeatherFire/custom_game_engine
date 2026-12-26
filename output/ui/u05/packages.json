@@ -1,0 +1,24 @@
+{
+  "ts": {
+    "id": "game-29f4ad22-8cc0-4800-98b0-89e9edf106da",
+    "binary": {
+      "bytes": 20715680,
+      "sha256": "8912c949ba7a5cd697514cb7d2a86a5958052ce7f8f46f9b512cc70c3917af57"
+    },
+    "wasm": {
+      "bytes": 14369654,
+      "sha256": "38d10a8bf2c31c575c8ee68979fbe5ce15a50cf2a21c0cb3d3efd0c830184f49"
+    }
+  },
+  "rust": {
+    "id": "game-e3757e36-47d4-464e-a932-634b73c2a76d",
+    "binary": {
+      "bytes": 20558192,
+      "sha256": "14153d553a2871d7597200c0f0848464299e654983882003feabfc0ce3c3551b"
+    },
+    "wasm": {
+      "bytes": 14410021,
+      "sha256": "10c56f948e05a861a3ba7ba4f345a1e0355b10f9f02f7b372913c60b3d852fb4"
+    }
+  }
+}

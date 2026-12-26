@@ -1,9 +1,11 @@
 import { controls, resize } from './input.js'
+import { checkpoint } from './checkpoint.js'
 
 const canvas = document.querySelector('canvas')
 const status = document.querySelector('#status')
 const loadingText = status.textContent
 const dev = document.documentElement.hasAttribute('data-dev')
+const slot = checkpoint(document.documentElement.dataset?.gameId)
 let stopped = false
 
 function fail(error) {
@@ -18,6 +20,7 @@ function fail(error) {
 // güncellemeleri izler ve önceki oyunun durumunu yeni adaya aktarır.
 async function game() {
   if (dev) {
+    globalThis.lumaCheckpoint = slot?.read
     await import('./host.js')
     return globalThis.engineFrame
   }
@@ -27,7 +30,7 @@ async function game() {
   const url = URL.createObjectURL(script)
   try {
     const { default: create } = await import(url)
-    return create('{}', 0)
+    return create('{}', 0, slot?.read())
   } finally {
     URL.revokeObjectURL(url)
   }
@@ -98,13 +101,19 @@ async function main() {
   const engine = await create_engine(canvas)
   const loaded = files(engine)
   const input = controls(canvas, engine)
-  let scriptError
+  let scriptError, result
   function frame(now) {
     const {dt, time, dx, dy, zoom, axis, keys, x, y, flags} = input.sample(now)
     const hit = (flags & 1) && scriptError === undefined ? engine.pick(x, y) : undefined
     let packet
     try {
-      packet = update(dt, time, dx, dy, zoom, axis, keys, x, y, flags, hit, engine.ui_events())
+      const pose = engine.character_frame()
+      const events = engine.ui_events()
+      const ack = result
+      result = undefined
+      packet = pose || ack
+        ? update(dt, time, dx, dy, zoom, axis, keys, x, y, flags, hit, events, pose, ack)
+        : update(dt, time, dx, dy, zoom, axis, keys, x, y, flags, hit, events)
       if (scriptError !== undefined) status.textContent = loadingText
       scriptError = undefined
     } catch (error) {
@@ -118,6 +127,10 @@ async function main() {
       packet = new Float32Array()
     }
     engine.tick(packet, dx, dy, zoom, axis, dt)
+    if (packet.length && slot) {
+      const record = engine.take_checkpoint()
+      if (record !== undefined) result = slot.commit(record)
+    }
     input.finish(dt)
     const ready = loaded() && scriptError === undefined
     if (ready !== status.hidden) {

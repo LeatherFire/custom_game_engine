@@ -1,7 +1,7 @@
 // npm run roadmap
 globalThis.lumaUnreal = {
  "date": "2026-12-26",
- "revision": "439559d + N03-B",
+ "revision": "dde5649 + U05-B",
  "version": "5.9",
  "states": {
   "var": "Var",
@@ -2120,9 +2120,9 @@ globalThis.lumaUnreal = {
       [
        "02",
        "Oyuncu başlangıç noktası seçip yeniden doğmak",
-       "kismi",
-       "Kurulumda ayak konumu verilebilir. Oyun sırasında ikinci karakter oluşturulamıyor.",
-       "ts/engine.test.mjs",
+       "var",
+       "H1 ile aynı karakterin ayak konumu, yürüyüşü ve kamerası sıfırlanır. Kayıttan yüklemede oyun başlangıç noktasını seçer.",
+       "output/trail/README.md",
        "https://dev.epicgames.com/documentation/en-us/unreal-engine/game-mode-and-game-state-in-unreal-engine"
       ],
       [
@@ -2136,9 +2136,9 @@ globalThis.lumaUnreal = {
       [
        "04",
        "Turun bekleme, oynama ve bitiş aşamalarını yönetmek",
-       "eksik",
-       "Herkes hazır olunca turu başlat, bitişten sonra puan artışını durdur.",
-       "ts/engine.ts",
+       "kismi",
+       "Kıyı Nöbeti menü, yürüyüş, mola, bitiş ve tekrar oynama durumlarını tek oyuncu için yönetir. Ortak oturum sistemi yok.",
+       "scripts/trail/src/main.ts",
        "https://dev.epicgames.com/documentation/en-us/unreal-engine/game-mode-and-game-state-in-unreal-engine"
       ],
       [
@@ -2151,9 +2151,9 @@ globalThis.lumaUnreal = {
       [
        "06",
        "Oyun kapatılıp açıldığında kayıtlı ilerlemeye dönmek",
-       "eksik",
-       "scene.state sıcak yenilemede korunuyor. Kalıcı kayıt yuvası ve kayıt yükleme yok.",
-       "ts/engine.ts",
+       "var",
+       "K1 bağımsız TypeScript oyununa tek JSON kaydı sağlar. JavaScriptCore ve Chrome yeniden açılışta son işareti yükledi. Birden çok yuva ve eşitleme yok.",
+       "output/trail/README.md",
        "https://dev.epicgames.com/documentation/en-us/unreal-engine/saving-and-loading-your-game-in-unreal-engine"
       ],
       [
@@ -2871,7 +2871,7 @@ globalThis.lumaUnreal = {
        "06",
        "Klibin belirli anında oyun olayı göndermek",
        "kismi",
-       "Kanat sesi tüm klibe bağlanıyor. Tek bir ayak temasında genel olay tetikleme yok.",
+       "Kanat sesi klibi, Kıyı Nöbeti adımları gerçek mesafeyi izler. Tekil klip işareti ve ayak olayı yok.",
        "output/sound/README.md",
        "https://dev.epicgames.com/documentation/en-us/unreal-engine/animation-notifies-in-unreal-engine"
       ],
@@ -3714,9 +3714,9 @@ globalThis.lumaUnreal = {
   }
  ],
  "totals": [
-  101,
+  103,
   69,
-  252,
+  250,
   10
  ],
  "index": [

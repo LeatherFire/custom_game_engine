@@ -1,0 +1,679 @@
+{
+  "schema": 1,
+  "language": "TypeScript",
+  "file": "ts/engine.ts",
+  "sha256": "fc98be176338d07a65c8cffc2b49d2aa6db8605f9af953aed83bfbef890383f5",
+  "types": {
+    "Vec3": {
+      "kind": "type",
+      "line": 2,
+      "jsDoc": "Meters, +Y up, radians for object rotations. Colors are sRGB #rrggbb.",
+      "signature": "readonly [ number, number, number ]"
+    },
+    "Transform": {
+      "kind": "interface",
+      "line": 3,
+      "extends": [],
+      "members": {
+        "position": {
+          "kind": "property",
+          "line": 4,
+          "signature": "position?: Vec3"
+        },
+        "size": {
+          "kind": "property",
+          "line": 6,
+          "jsDoc": "Full extents (diameter for spheres), or a multiplier for imported models.",
+          "signature": "size?: number | Vec3"
+        },
+        "yaw": {
+          "kind": "property",
+          "line": 7,
+          "signature": "yaw?: number"
+        }
+      }
+    },
+    "Surface": {
+      "kind": "interface",
+      "line": 9,
+      "extends": [
+        "Transform"
+      ],
+      "members": {
+        "color": {
+          "kind": "property",
+          "line": 10,
+          "signature": "color?: `#${string}`"
+        },
+        "metallic": {
+          "kind": "property",
+          "line": 11,
+          "signature": "metallic?: number"
+        },
+        "roughness": {
+          "kind": "property",
+          "line": 12,
+          "signature": "roughness?: number"
+        },
+        "body": {
+          "kind": "property",
+          "line": 14,
+          "jsDoc": "Omit for visuals only. Fixed bodies collide. Dynamic bodies also fall and rotate.",
+          "signature": "body?: 'fixed' | 'dynamic'"
+        }
+      }
+    },
+    "ModelAnimation": {
+      "kind": "interface",
+      "line": 16,
+      "extends": [],
+      "members": {
+        "clip": {
+          "kind": "property",
+          "line": 18,
+          "jsDoc": "Exact glTF clip name.",
+          "signature": "clip: string"
+        },
+        "loop": {
+          "kind": "property",
+          "line": 20,
+          "jsDoc": "Repeat the clip. Defaults to true.",
+          "signature": "loop?: boolean"
+        },
+        "speed": {
+          "kind": "property",
+          "line": 22,
+          "jsDoc": "Playback multiplier. Defaults to 1. Zero holds the starting pose.",
+          "signature": "speed?: number"
+        },
+        "start": {
+          "kind": "property",
+          "line": 24,
+          "jsDoc": "Initial offset into the clip, in seconds. Defaults to 0.",
+          "signature": "start?: number"
+        }
+      }
+    },
+    "SpeedCondition": {
+      "kind": "type",
+      "line": 27,
+      "jsDoc": "Compare the speed to exactly one nonnegative threshold.",
+      "signature": "{ gt: number; gte?: never; lt?: never; lte?: never; } | { gte: number; gt?: never; lt?: never; lte?: never; } | { lt: number; gt?: never; gte?: never; lte?: never; } | { lte: number; gt?: never; gte?: never; lt?: never; }"
+    },
+    "AnimationTransition": {
+      "kind": "interface",
+      "line": 32,
+      "extends": [],
+      "members": {
+        "from": {
+          "kind": "property",
+          "line": 33,
+          "signature": "from: string"
+        },
+        "to": {
+          "kind": "property",
+          "line": 34,
+          "signature": "to: string"
+        },
+        "when": {
+          "kind": "property",
+          "line": 36,
+          "jsDoc": "All conditions must match. An empty object requires exitTime.",
+          "signature": "when: { speed?: SpeedCondition; interacting?: boolean; }"
+        },
+        "fade": {
+          "kind": "property",
+          "line": 38,
+          "jsDoc": "Crossfade in seconds. Defaults to 0.35. Zero cuts immediately.",
+          "signature": "fade?: number"
+        },
+        "priority": {
+          "kind": "property",
+          "line": 40,
+          "jsDoc": "Higher wins (0–65535, default 0). Ties use declaration order.",
+          "signature": "priority?: number"
+        },
+        "exitTime": {
+          "kind": "property",
+          "line": 42,
+          "jsDoc": "Test when the source crosses this normalized time (0–1) each loop.",
+          "signature": "exitTime?: number"
+        }
+      }
+    },
+    "AnimatorDefinition": {
+      "kind": "interface",
+      "line": 44,
+      "extends": [],
+      "members": {
+        "initial": {
+          "kind": "property",
+          "line": 46,
+          "jsDoc": "Initial state name.",
+          "signature": "initial: string"
+        },
+        "states": {
+          "kind": "property",
+          "line": 48,
+          "jsDoc": "Map up to 64 state names to exact glTF clip names. Each name fits in 128 UTF-8 bytes.",
+          "signature": "states: Readonly<Record<string, string>>"
+        },
+        "transitions": {
+          "kind": "property",
+          "line": 50,
+          "jsDoc": "Up to 256 ordered rules. The complete definition must fit in 64 KiB of UTF-8 JSON.",
+          "signature": "transitions: readonly AnimationTransition[]"
+        }
+      }
+    },
+    "AnimatorParameters": {
+      "kind": "interface",
+      "line": 52,
+      "extends": [],
+      "members": {
+        "speed": {
+          "kind": "property",
+          "line": 54,
+          "jsDoc": "Nonnegative input for transition tests, initially 0. Does not change playback rate.",
+          "signature": "speed?: number"
+        },
+        "interacting": {
+          "kind": "property",
+          "line": 56,
+          "jsDoc": "Initially false.",
+          "signature": "interacting?: boolean"
+        }
+      }
+    },
+    "Animator": {
+      "kind": "interface",
+      "line": 58,
+      "extends": [],
+      "members": {
+        "set": {
+          "kind": "method",
+          "line": 60,
+          "jsDoc": "Send changed values only. Manual playback remembers changes for resume().",
+          "signature": "set(parameters: AnimatorParameters): void"
+        },
+        "resume": {
+          "kind": "method",
+          "line": 62,
+          "jsDoc": "Resume the saved state after play(), evaluating the latest inputs.",
+          "signature": "resume(): void"
+        }
+      }
+    },
+    "Entity": {
+      "kind": "interface",
+      "line": 64,
+      "extends": [],
+      "members": {
+        "id": {
+          "kind": "property",
+          "line": 65,
+          "signature": "readonly id: number"
+        },
+        "set": {
+          "kind": "method",
+          "line": 67,
+          "jsDoc": "Dynamic bodies restart at the last authored transform with these edits and zero velocity.",
+          "signature": "set(transform: Transform): void"
+        },
+        "remove": {
+          "kind": "method",
+          "line": 68,
+          "signature": "remove(): void"
+        }
+      }
+    },
+    "Model": {
+      "kind": "interface",
+      "line": 70,
+      "extends": [
+        "Entity"
+      ],
+      "members": {
+        "play": {
+          "kind": "method",
+          "line": 73,
+          "jsDoc": "Crossfade to a named clip in seconds (default 0.35). Zero cuts immediately.\nTakes manual control until animator.resume(). Repeating a manual target keeps its clock.",
+          "signature": "play(clip: string, options?: { fade?: number; }): void"
+        },
+        "animator": {
+          "kind": "method",
+          "line": 75,
+          "jsDoc": "Attach once during setup, before play() and without a model animation option.",
+          "signature": "animator(definition: AnimatorDefinition): Animator"
+        }
+      }
+    },
+    "PickHit": {
+      "kind": "interface",
+      "line": 77,
+      "extends": [],
+      "members": {
+        "model": {
+          "kind": "property",
+          "line": 78,
+          "signature": "readonly model: Model"
+        },
+        "part": {
+          "kind": "property",
+          "line": 80,
+          "jsDoc": "Display name. Different nodes can have the same name.",
+          "signature": "readonly part: string"
+        },
+        "node": {
+          "kind": "property",
+          "line": 82,
+          "jsDoc": "glTF node index within this model, including zero.",
+          "signature": "readonly node: number"
+        },
+        "setColor": {
+          "kind": "method",
+          "line": 84,
+          "jsDoc": "Override the part's sRGB color. Pass null to restore the imported material.",
+          "signature": "setColor(color: `#${string}` | null): void"
+        }
+      }
+    },
+    "SoundOptions": {
+      "kind": "type",
+      "line": 86,
+      "signature": "{ follow?: Entity; loop?: boolean; clip?: never; } | { follow: Model; clip: string; loop?: never; }"
+    },
+    "Input": {
+      "kind": "interface",
+      "line": 92,
+      "jsDoc": "Read within onUpdate. Values are refreshed in place for each frame.",
+      "extends": [],
+      "members": {
+        "orbitX": {
+          "kind": "property",
+          "line": 93,
+          "signature": "readonly orbitX: number"
+        },
+        "orbitY": {
+          "kind": "property",
+          "line": 94,
+          "signature": "readonly orbitY: number"
+        },
+        "zoom": {
+          "kind": "property",
+          "line": 95,
+          "signature": "readonly zoom: number"
+        },
+        "axis": {
+          "kind": "property",
+          "line": 97,
+          "jsDoc": "Legacy left/right arrow delta, already scaled by dt.",
+          "signature": "readonly axis: number"
+        },
+        "move": {
+          "kind": "property",
+          "line": 100,
+          "jsDoc": "Unit direction, D = +X, W = -Y (forward along world -Z). Multiply by speed and dt.\nRead from the first update to claim WASD. Shift+W/A/D keeps the viewer shortcuts.",
+          "signature": "readonly move: { readonly x: number; readonly y: number; }"
+        },
+        "pointer": {
+          "kind": "property",
+          "line": 103,
+          "jsDoc": "Viewport coordinates, (0,0) top left, (1,1) bottom right. Both -1 when unavailable.\nOn a click frame this is the release position, even if the pointer has moved on.",
+          "signature": "readonly pointer: { readonly x: number; readonly y: number; }"
+        },
+        "clicked": {
+          "kind": "property",
+          "line": 105,
+          "jsDoc": "One frame for a primary click. Multiple releases in that frame share the last point.",
+          "signature": "readonly clicked: boolean"
+        },
+        "dragging": {
+          "kind": "property",
+          "line": 107,
+          "jsDoc": "A primary press has crossed the drag threshold and is still held.",
+          "signature": "readonly dragging: boolean"
+        }
+      }
+    },
+    "Frame": {
+      "kind": "interface",
+      "line": 109,
+      "extends": [],
+      "members": {
+        "time": {
+          "kind": "property",
+          "line": 111,
+          "jsDoc": "Elapsed seconds.",
+          "signature": "time: number"
+        },
+        "dt": {
+          "kind": "property",
+          "line": 113,
+          "jsDoc": "Seconds since the last update.",
+          "signature": "dt: number"
+        },
+        "input": {
+          "kind": "property",
+          "line": 114,
+          "signature": "readonly input: Input"
+        }
+      }
+    },
+    "UiKind": {
+      "kind": "type",
+      "line": 116,
+      "signature": "'panel' | 'row' | 'column' | 'grid' | 'list' | 'text' | 'heading' | 'button' | 'checkbox' | 'slider' | 'progress'"
+    },
+    "UiAnchor": {
+      "kind": "type",
+      "line": 118,
+      "signature": "'center' | 'topLeft' | 'topRight' | 'bottomLeft' | 'bottomRight' | 'top' | 'bottom'"
+    },
+    "UiTheme": {
+      "kind": "type",
+      "line": 119,
+      "signature": "'dark' | 'light'"
+    },
+    "UiPatch": {
+      "kind": "interface",
+      "line": 120,
+      "extends": [],
+      "members": {
+        "text": {
+          "kind": "property",
+          "line": 121,
+          "signature": "text?: string"
+        },
+        "value": {
+          "kind": "property",
+          "line": 123,
+          "jsDoc": "0 ile 1 arasında. Onay kutusu için 0 kapalı, 1 açık.",
+          "signature": "value?: number"
+        },
+        "hidden": {
+          "kind": "property",
+          "line": 124,
+          "signature": "hidden?: boolean"
+        },
+        "disabled": {
+          "kind": "property",
+          "line": 125,
+          "signature": "disabled?: boolean"
+        }
+      }
+    },
+    "UiNode": {
+      "kind": "interface",
+      "line": 127,
+      "extends": [
+        "UiPatch"
+      ],
+      "members": {
+        "id": {
+          "kind": "property",
+          "line": 129,
+          "jsDoc": "Sahne içinde benzersiz, en fazla 128 UTF-8 baytı. $ ile başlayanlar motora ait.",
+          "signature": "id: string"
+        },
+        "kind": {
+          "kind": "property",
+          "line": 130,
+          "signature": "kind: UiKind"
+        },
+        "width": {
+          "kind": "property",
+          "line": 132,
+          "jsDoc": "Boyutlar, aralık ve dolgu mantıksal piksel cinsindendir.",
+          "signature": "width?: number"
+        },
+        "height": {
+          "kind": "property",
+          "line": 133,
+          "signature": "height?: number"
+        },
+        "grow": {
+          "kind": "property",
+          "line": 134,
+          "signature": "grow?: number"
+        },
+        "gap": {
+          "kind": "property",
+          "line": 135,
+          "signature": "gap?: number"
+        },
+        "padding": {
+          "kind": "property",
+          "line": 136,
+          "signature": "padding?: number"
+        },
+        "columns": {
+          "kind": "property",
+          "line": 137,
+          "signature": "columns?: number"
+        },
+        "anchor": {
+          "kind": "property",
+          "line": 138,
+          "signature": "anchor?: UiAnchor"
+        },
+        "modal": {
+          "kind": "property",
+          "line": 140,
+          "jsDoc": "Yalnız kök öğede kullanılabilir. Odağı bu katmanda tutar.",
+          "signature": "modal?: boolean"
+        },
+        "children": {
+          "kind": "property",
+          "line": 141,
+          "signature": "children?: readonly UiNode[]"
+        }
+      }
+    },
+    "UiAction": {
+      "kind": "interface",
+      "line": 143,
+      "extends": [],
+      "members": {
+        "id": {
+          "kind": "property",
+          "line": 145,
+          "jsDoc": "Etkin öğenin kimliği. Menü Escape tuşunu yakalarsa $escape gelir.",
+          "signature": "readonly id: string"
+        },
+        "value": {
+          "kind": "property",
+          "line": 146,
+          "signature": "readonly value: number"
+        }
+      }
+    },
+    "Ui": {
+      "kind": "interface",
+      "line": 148,
+      "extends": [],
+      "members": {
+        "mount": {
+          "kind": "method",
+          "line": 150,
+          "jsDoc": "Yeni bir kök ve alt öğelerini ekler.",
+          "signature": "mount(node: UiNode): void"
+        },
+        "set": {
+          "kind": "method",
+          "line": 152,
+          "jsDoc": "Yalnız değişen alanları gönderir.",
+          "signature": "set(id: string, patch: UiPatch): void"
+        },
+        "remove": {
+          "kind": "method",
+          "line": 154,
+          "jsDoc": "Öğe ile birlikte alt öğelerini de kaldırır.",
+          "signature": "remove(id: string): void"
+        },
+        "theme": {
+          "kind": "method",
+          "line": 155,
+          "signature": "theme(theme: UiTheme): void"
+        },
+        "pause": {
+          "kind": "method",
+          "line": 157,
+          "jsDoc": "Duraklatmada onUpdate durur. Arayüz eylemleri işlemeye devam eder.",
+          "signature": "pause(paused: boolean): void"
+        },
+        "paused": {
+          "kind": "property",
+          "line": 158,
+          "signature": "readonly paused: boolean"
+        },
+        "onAction": {
+          "kind": "method",
+          "line": 160,
+          "jsDoc": "Eylemleri oyun güncellemesinden önce alır. Yeni değeri uygulamak için set çağır.",
+          "signature": "onAction(handle: (action: UiAction) => void): void"
+        }
+      }
+    },
+    "Character": {
+      "kind": "interface",
+      "line": 163,
+      "jsDoc": "Last resolved pose. Positions are absolute world coordinates in metres.",
+      "extends": [],
+      "members": {
+        "position": {
+          "kind": "property",
+          "line": 164,
+          "signature": "readonly position: Vec3"
+        },
+        "distance": {
+          "kind": "property",
+          "line": 166,
+          "jsDoc": "Horizontal travel after collisions, accumulated since spawn or reset.",
+          "signature": "readonly distance: number"
+        },
+        "grounded": {
+          "kind": "property",
+          "line": 167,
+          "signature": "readonly grounded: boolean"
+        },
+        "reset": {
+          "kind": "method",
+          "line": 169,
+          "jsDoc": "Move the same character, resetting its gait, velocity and follow camera.",
+          "signature": "reset(position: Vec3): void"
+        }
+      }
+    },
+    "GameSave": {
+      "kind": "interface",
+      "line": 172,
+      "extends": [],
+      "members": {
+        "status": {
+          "kind": "property",
+          "line": 174,
+          "jsDoc": "Only a completed write becomes ready. Error preserves the previous record.",
+          "signature": "readonly status: 'empty' | 'ready' | 'pending' | 'invalid' | 'unavailable' | 'error'"
+        },
+        "read": {
+          "kind": "method",
+          "line": 176,
+          "jsDoc": "A fresh copy of the last committed JSON object, or null.",
+          "signature": "read(): Record<string, unknown> | null"
+        },
+        "write": {
+          "kind": "method",
+          "line": 178,
+          "jsDoc": "Replace this project's single slot after the frame succeeds. Maximum 16 KiB UTF-8.",
+          "signature": "write(data: Record<string, unknown>): void"
+        },
+        "clear": {
+          "kind": "method",
+          "line": 180,
+          "jsDoc": "Remove this project's record after the frame succeeds.",
+          "signature": "clear(): void"
+        }
+      }
+    },
+    "Scene": {
+      "kind": "interface",
+      "line": 183,
+      "extends": [],
+      "members": {
+        "save": {
+          "kind": "property",
+          "line": 185,
+          "jsDoc": "Local project save. Diagnostics and the sample viewer do not touch the disk.",
+          "signature": "readonly save: GameSave"
+        },
+        "ui": {
+          "kind": "property",
+          "line": 187,
+          "jsDoc": "Kimlikleri korunarak güncellenen oyun arayüzü.",
+          "signature": "readonly ui: Ui"
+        },
+        "box": {
+          "kind": "method",
+          "line": 188,
+          "signature": "box(options?: Surface): Entity"
+        },
+        "sphere": {
+          "kind": "method",
+          "line": 190,
+          "jsDoc": "A sphere with a body requires the same diameter on all three axes.",
+          "signature": "sphere(options?: Surface): Entity"
+        },
+        "ground": {
+          "kind": "method",
+          "line": 191,
+          "signature": "ground(options?: Surface & { body?: 'fixed'; }): Entity"
+        },
+        "character": {
+          "kind": "method",
+          "line": 196,
+          "jsDoc": "Add one walker during setup. Position is the feet, in world meters.\nWASD follows the view. Drag to orbit and scroll to change the distance.\nAn empty scene gets a floor. Use body: 'fixed' for authored floors and obstacles.\nThe character owns the camera.",
+          "signature": "character(options?: { position?: Vec3; }): Character"
+        },
+        "model": {
+          "kind": "method",
+          "line": 197,
+          "signature": "model(path?: string, options?: Transform & { body?: never; animation?: ModelAnimation; }): Model"
+        },
+        "pick": {
+          "kind": "method",
+          "line": 199,
+          "jsDoc": "During onUpdate, the static model part clicked in the last rendered view, or null.",
+          "signature": "pick(): PickHit | null"
+        },
+        "sound": {
+          "kind": "method",
+          "line": 201,
+          "jsDoc": "WAV asset path. A bare filename resolves under assets/audio/.",
+          "signature": "sound(path: string, options?: SoundOptions): void"
+        },
+        "sun": {
+          "kind": "method",
+          "line": 202,
+          "signature": "sun(options?: { direction?: Vec3; intensity?: number; }): void"
+        },
+        "camera": {
+          "kind": "method",
+          "line": 203,
+          "signature": "camera(options: { position: Vec3; target?: Vec3; fov?: number; }): void"
+        },
+        "onUpdate": {
+          "kind": "method",
+          "line": 204,
+          "signature": "onUpdate(update: (frame: Frame) => void): void"
+        },
+        "state": {
+          "kind": "property",
+          "line": 206,
+          "jsDoc": "Only JSON data in state survives a successful hot reload.",
+          "signature": "readonly state: Record<string, number | string | boolean | null>"
+        }
+      }
+    }
+  }
+}

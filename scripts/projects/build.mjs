@@ -95,6 +95,7 @@ function webPlayer(info, dir, artifact, dev) {
     html = html.replace('<html lang="tr">','<html lang="tr" data-dev>')
     copyFileSync(file(engine,'ts/host.js'),join(dir,'host.js'))
   }
+  if (ts) html = html.replace('<html ', '<html data-game-id="' + info.id + '" ')
   writeFileSync(join(dir,'index.html'),html)
   // Ortak girdi modülünü aynı player.js içinde taşı. Oyun ve WASM
   // girişleri dağıtımda ayrı kaldığı için dinamik yüklenir.
@@ -151,7 +152,10 @@ export async function prepare(project, platforms, dev=false) {
         stageFiles([...selected.keys()].map(path => [path,join(tmp,path)]),dest)
         if (!info.rust) {
           writeBundle(dest,source,platform)
-          if (!web) writeFileSync(join(dest,'title.txt'),game.title)
+          if (!web) {
+            writeFileSync(join(dest,'title.txt'),game.title)
+            writeFileSync(join(dest,'game-id.txt'),game.id)
+          }
         }
         const artifact = build(info,platform)
         if (!dev) writeNotices(info.cwd,platform,dest)

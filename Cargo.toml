@@ -53,6 +53,10 @@ name = "ui_check"
 required-features = ["diagnostics"]
 
 [[example]]
+name = "trail_check"
+required-features = ["diagnostics", "audio-check"]
+
+[[example]]
 name = "diagnose"
 required-features = ["diagnostics"]
 

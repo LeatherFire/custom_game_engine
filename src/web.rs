@@ -61,6 +61,12 @@ impl WebEngine {
     pub fn wants_movement(&self) -> bool {
         self.engine.wants_movement()
     }
+    pub fn character_frame(&self) -> Option<String> {
+        self.engine.character_frame()
+    }
+    pub fn take_checkpoint(&mut self) -> Option<String> {
+        self.engine.game.checkpoint.take()
+    }
     pub fn ui_active(&self) -> bool {
         self.engine.ui_active()
     }

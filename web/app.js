@@ -483,10 +483,8 @@ async function start() {
           packet = globalThis.engineFrame(dt, t, 0, 0, 0, 0, 0, -1, -1, 0)
         } else {
           const hit = clicked && !firstFrame ? engine.pick(clickX, clickY) : undefined
-          packet = typeof hit === 'string'
-            ? globalThis.engineFrame(dt, t, dx, dy, wheel, key, keys & wasd, clickX, clickY, flags, hit)
-            : globalThis.engineFrame(dt, t, dx, dy, wheel, key, keys & wasd,
-                clicked ? clickX : px, clicked ? clickY : py, flags)
+          packet = globalThis.engineFrame(dt, t, dx, dy, wheel, key, keys & wasd,
+            clicked ? clickX : px, clicked ? clickY : py, flags, hit, undefined, engine.character_frame())
         }
         scriptError = undefined
       } catch (error) {

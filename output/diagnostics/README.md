@@ -17,11 +17,13 @@ npm run --silent diagnose -- game/car.ts --platform both --watch
 - Her hedef için bir JSON satırı yazılır. `file` alanındaki `.tools/ai02/session-…/metal/latest.json` veya `web/latest.json` dosyasını aç. PNG ve API yollarını bu dosyanın klasörüne göre çöz. Tek istekte kısmi görüntü veya hata için çıkış 2. Uyarıda çıkış 0.
 - `--platform metal`, `web` veya `both` seç. `--steps 8` varsayılan, 1–120 arası. Her denemede zaman sıfırdan başlar. Başarılı değişiklikler arasında `scene.state` taşınır. Durum sayacı hatalı adayın değişikliklerini devralmaz.
 - `--watch` oturumunda TS veya varlık değişiklikleri yeni bir deneme başlatır. Terminalde Enter yeni rapor ister, Ctrl+C kapatır. Her istek kendi kayıtlarını saklar. Uzun denemelerde disk kullanımına dikkat et.
-- Bu komut kendi geliştirme oturumunu çalıştırır. Açık oyuncuya veya editör penceresine bağlanmaz. Tüm istemciler aynı TS kaynağından derlenir. Metal için Apple Silicon Mac, web için Chrome, WebGPU, WASM hedefi ve projedeki `.tools/wasm-bindgen` gerekir. Node 25 ile sınandı. Cargo bağımlılıkları yerelde olmalı. İlk Playwright CLI çalıştırması internet isteyebilir.
-- `npm run diagnose:api` ile [23 tip, 80 üye ve 23 metodu](capabilities.json) kaynak satırlarıyla yeniden çıkar. Metotlar üye sayısına dahildir. Tip bildirimleri kapsanan oyun API’sini gösterir.
+- Bu komut kendi geliştirme oturumunu çalıştırır. Açık oyuncuya veya editör penceresine bağlanmaz. Tüm istemciler aynı TS kaynağından derlenir. Metal için Apple Silicon Mac, web için Chrome, WebGPU, WASM hedefi ve `Cargo.lock` ile eşleşen `wasm-bindgen` gerekir. Önce motordaki `.tools/wasm-bindgen`, ardından PATH kullanılır. Node 25 ile sınandı. Cargo bağımlılıkları yerelde olmalı. İlk Playwright CLI çalıştırması internet isteyebilir.
+- `npm run diagnose:api` ile [25 tip, 89 üye ve 27 metodu](capabilities.json) kaynak satırlarıyla yeniden çıkar. Metotlar üye sayısına dahildir. Tip bildirimleri kapsanan oyun API’sini gösterir.
 - `npm run --silent diagnose:rust -- games/amber/Cargo.toml` ayrı bir Cargo denetimi yapar. [Kehribar](../../games/amber/README.md) geçti. [Hatalı Rust örneği](../../scripts/diagnostics/cargo.test.mjs) E0308 için dosya, 2. satır ve 19. sütunu doğruluyor. Derleme denetimi kare üretmez. Rust oyununun çalışma anındaki envanteri bu kapsamın dışında. Yalnız güvendiğin projeleri çalıştır. Cargo derleme betikleri çalışabilir.
 
 ## Deney
+
+U05-B ile `scene.save` ve `Character` bildirimi eklendi. Tanı oturumu kayıt yuvasını açmaz. Bir oyuncunun gerçek kaydı denemeyle değişmez. Konum geri bildirimi oyunla aynı karakter adımından gelir. [Kıyı Nöbeti kayıt ve hareket deneyi](../trail/README.md) gerçek oyun paketini ayrıca sınar.
 
 Özgün [Khronos Lantern](../../assets/LICENSE.md#lantern) Microsoft, sbtron, 2017, CC0. [Deneyde](../../scripts/diagnostics/fixture.mjs) geçici bir kopyayı glTF, tampon ve ayrı renk dokusuyla hazırladık. Modelin ve dokunun özgün dosyalarına dokunulmadı. Model kimlikleri 2 ve 3 aynı kaynağı kullanır.
 

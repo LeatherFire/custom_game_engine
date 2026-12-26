@@ -1,0 +1,295 @@
+{
+  "rust": {
+    "id": "game-800bfe87-f04e-4e34-9476-793ed994cea0",
+    "name": "Gümüş Ada",
+    "packageMs": 95281,
+    "browser": {
+      "width": 960,
+      "height": 600,
+      "format": "bgra8unorm",
+      "title": "Gümüş Ada",
+      "chrome": "Chrome/159.0.0.0",
+      "readyMs": 154,
+      "requests": [
+        "",
+        "player.js",
+        "game.js",
+        "game_bg.wasm",
+        "assets/lamp.gltf",
+        "assets/paint.png",
+        "assets/lamp.bin"
+      ],
+      "errors": [],
+      "start": "9a8c21ffef2ed3f79822ab2c6add280f681bac8be706e111509b6b89daaa5c3d",
+      "move": "542f02089bc1090fab1472ab2df490552aa698744055debb175b78803da0c55f"
+    },
+    "probes": [],
+    "app": {
+      "Contents/Info.plist": {
+        "bytes": 716,
+        "sha256": "fb38e7da32b17db229e6e1d2423fdde796f57dce91b8c0a4879c89d9e6a3ceb1"
+      },
+      "Contents/MacOS/game-800bfe87-f04e-4e34-9476-793ed994cea0": {
+        "bytes": 20552560,
+        "sha256": "8643655a97b7bc885d35f057bd0edb477bcde07d15b1f120a7d871f1418ce35b"
+      },
+      "Contents/Resources/NOTICE.md": {
+        "bytes": 337,
+        "sha256": "1d13c1e816483b1aca71344bf95d14570e6a7c784dc4f52bd8aae342468f33f0"
+      },
+      "Contents/_CodeSignature/CodeResources": {
+        "bytes": 4430,
+        "sha256": "744e10e3e3962ec98c8afe07dd85a6a72203b075b7281705c3babe15b37ae181"
+      },
+      "Contents/Resources/assets/lamp.bin": {
+        "bytes": 9560676,
+        "sha256": "c25999c9cf211977ccb418554edb6ece1a94634c4f1d01ce930b03f5f6419979"
+      },
+      "Contents/Resources/assets/lamp.gltf": {
+        "bytes": 3553,
+        "sha256": "206c15633b6e5e2c51f9290a4cd4fe4838f693d6778cfbc0acdd692eeb2a337d"
+      },
+      "Contents/Resources/assets/paint.png": {
+        "bytes": 4461532,
+        "sha256": "a2d6aa660f0b9ce46b3863e955248454e73be96063218b799af9f750e0f7be71"
+      },
+      "Contents/Resources/licenses/lantern.md": {
+        "bytes": 374,
+        "sha256": "fb7205207ddc40e282ccf832217da072ed90717f63da49ea5d0f2ac2dc86541f"
+      },
+      "Contents/Resources/licenses/runtime.txt": {
+        "bytes": 124530,
+        "sha256": "29bae7335f1669822b69bf8a795d30bc1da6242185bea18b2a312dbc6b4afa62"
+      },
+      "Contents/Resources/licenses/audio/THIRD-PARTY.txt": {
+        "bytes": 40753,
+        "sha256": "1e9a93a09768e70b043fb9489f071f19015666451952aa2f5a3677a649d6813d"
+      },
+      "Contents/Resources/licenses/physics/THIRD-PARTY.txt": {
+        "bytes": 44644,
+        "sha256": "43c2c9d08eb95f2b22450c412eca5f72859c0ac5e9ff00f9da18a322ea3ce907"
+      },
+      "Contents/Resources/licenses/sky/LICENSE.md": {
+        "bytes": 379,
+        "sha256": "b72c3373e84d531ad6c25de8034ff8b82d73a097d23124e8b8967f98e1ed4975"
+      }
+    },
+    "web": {
+      "NOTICE.md": {
+        "bytes": 337,
+        "sha256": "1d13c1e816483b1aca71344bf95d14570e6a7c784dc4f52bd8aae342468f33f0"
+      },
+      "game.js": {
+        "bytes": 90362,
+        "sha256": "6a8ae795677f528369c166c85972ad5a1c9c7792d259756bcdd15a51051f09d1"
+      },
+      "game_bg.wasm": {
+        "bytes": 14394164,
+        "sha256": "3a89c38df5216130447fb3ee4ce38440ace8786718ba3e902348ed8b81fd14bc"
+      },
+      "index.html": {
+        "bytes": 660,
+        "sha256": "067674bca170639e30c9841a4857a40b95ec1885b90ef03c8d140fa0b7ac2848"
+      },
+      "player.js": {
+        "bytes": 7881,
+        "sha256": "eb8e51cf284d96cc1ee51a5d8a3b54957ad84389b7e2ccbdf78ced1f49fe3b42"
+      },
+      "assets/lamp.bin": {
+        "bytes": 9560676,
+        "sha256": "c25999c9cf211977ccb418554edb6ece1a94634c4f1d01ce930b03f5f6419979"
+      },
+      "assets/lamp.gltf": {
+        "bytes": 3553,
+        "sha256": "206c15633b6e5e2c51f9290a4cd4fe4838f693d6778cfbc0acdd692eeb2a337d"
+      },
+      "assets/paint.png": {
+        "bytes": 4461532,
+        "sha256": "a2d6aa660f0b9ce46b3863e955248454e73be96063218b799af9f750e0f7be71"
+      },
+      "licenses/lantern.md": {
+        "bytes": 374,
+        "sha256": "fb7205207ddc40e282ccf832217da072ed90717f63da49ea5d0f2ac2dc86541f"
+      },
+      "licenses/runtime.txt": {
+        "bytes": 84955,
+        "sha256": "7150ccf94c93f92488780fc575d3d6ab19a4555d484e5bbb41892a4dff55e523"
+      },
+      "licenses/audio/THIRD-PARTY.txt": {
+        "bytes": 40753,
+        "sha256": "1e9a93a09768e70b043fb9489f071f19015666451952aa2f5a3677a649d6813d"
+      },
+      "licenses/physics/THIRD-PARTY.txt": {
+        "bytes": 44644,
+        "sha256": "43c2c9d08eb95f2b22450c412eca5f72859c0ac5e9ff00f9da18a322ea3ce907"
+      },
+      "licenses/sky/LICENSE.md": {
+        "bytes": 379,
+        "sha256": "b72c3373e84d531ad6c25de8034ff8b82d73a097d23124e8b8967f98e1ed4975"
+      }
+    }
+  },
+  "ts": {
+    "id": "game-dc23ce89-41f1-43ba-b57f-19706bd34dfd",
+    "name": "Işık İskelesi",
+    "packageMs": 18018,
+    "browser": {
+      "width": 960,
+      "height": 600,
+      "format": "bgra8unorm",
+      "title": "Işık İskelesi",
+      "chrome": "Chrome/159.0.0.0",
+      "readyMs": 404,
+      "requests": [
+        "",
+        "player.js",
+        "game.js",
+        "luma.js",
+        "luma_bg.wasm",
+        "assets/lamp.gltf",
+        "assets/paint.png",
+        "assets/lamp.bin"
+      ],
+      "errors": [],
+      "start": "40e01cf242c73a94650805c2f3de22bc686d5a03a7e8c98111d969836cc0b3a6",
+      "move": "cebdc720e2b5aeb5130bb5093e600f58694be24013cefb80ca3276944f5c898f"
+    },
+    "probes": [],
+    "app": {
+      "Contents/Info.plist": {
+        "bytes": 690,
+        "sha256": "c620b97fa63a2a6f53bcdb938bb968a92db9f7ceccafee64d354630f95201559"
+      },
+      "Contents/MacOS/luma-player": {
+        "bytes": 20700096,
+        "sha256": "488253e9b4804e0f70ecf972d908ea3a5de723b19c4dab4b5e3bef9b9a38fe15"
+      },
+      "Contents/Resources/NOTICE.md": {
+        "bytes": 341,
+        "sha256": "2b0b5ea38df2f2c03ee97238cec7a53bd4caad68494f6d5ae59565340a5f2797"
+      },
+      "Contents/Resources/game-id.txt": {
+        "bytes": 41,
+        "sha256": "685e4dd374c4ec7bc65b438202dcb1d44264583e9012f20ded4f69ccddf94008"
+      },
+      "Contents/Resources/title.txt": {
+        "bytes": 16,
+        "sha256": "cbd9a680dccbb4af88396fe945f75d9a421e3f747cfbead32e97e406650ce5e7"
+      },
+      "Contents/_CodeSignature/CodeResources": {
+        "bytes": 5614,
+        "sha256": "dd11552290d4f117806c66dd70f72be537125f0ed7ec06fd3c3992ad5824ea91"
+      },
+      "Contents/Resources/assets/lamp.bin": {
+        "bytes": 9560676,
+        "sha256": "c25999c9cf211977ccb418554edb6ece1a94634c4f1d01ce930b03f5f6419979"
+      },
+      "Contents/Resources/assets/lamp.gltf": {
+        "bytes": 3553,
+        "sha256": "206c15633b6e5e2c51f9290a4cd4fe4838f693d6778cfbc0acdd692eeb2a337d"
+      },
+      "Contents/Resources/assets/paint.png": {
+        "bytes": 4461532,
+        "sha256": "a2d6aa660f0b9ce46b3863e955248454e73be96063218b799af9f750e0f7be71"
+      },
+      "Contents/Resources/dist/game.js": {
+        "bytes": 36095,
+        "sha256": "2c4f574ff26a050fd1f51b54c442a14f651662d9bc2492d87fbb2b39c663941a"
+      },
+      "Contents/Resources/licenses/lantern.md": {
+        "bytes": 374,
+        "sha256": "fb7205207ddc40e282ccf832217da072ed90717f63da49ea5d0f2ac2dc86541f"
+      },
+      "Contents/Resources/licenses/runtime.txt": {
+        "bytes": 124530,
+        "sha256": "29bae7335f1669822b69bf8a795d30bc1da6242185bea18b2a312dbc6b4afa62"
+      },
+      "Contents/Resources/licenses/walker.md": {
+        "bytes": 230,
+        "sha256": "5ec0791105d47c61ee5bae70f822e0820139a331dccc9ef689f789208cfba213"
+      },
+      "Contents/Resources/assets/animation/walker.glb": {
+        "bytes": 855856,
+        "sha256": "bfbee2a51428f839bdd31b95a9aced81a8da4a393f84faf580fc7cc1e7183ba8"
+      },
+      "Contents/Resources/licenses/audio/THIRD-PARTY.txt": {
+        "bytes": 40753,
+        "sha256": "1e9a93a09768e70b043fb9489f071f19015666451952aa2f5a3677a649d6813d"
+      },
+      "Contents/Resources/licenses/physics/THIRD-PARTY.txt": {
+        "bytes": 44644,
+        "sha256": "43c2c9d08eb95f2b22450c412eca5f72859c0ac5e9ff00f9da18a322ea3ce907"
+      },
+      "Contents/Resources/licenses/sky/LICENSE.md": {
+        "bytes": 379,
+        "sha256": "b72c3373e84d531ad6c25de8034ff8b82d73a097d23124e8b8967f98e1ed4975"
+      }
+    },
+    "web": {
+      "NOTICE.md": {
+        "bytes": 341,
+        "sha256": "2b0b5ea38df2f2c03ee97238cec7a53bd4caad68494f6d5ae59565340a5f2797"
+      },
+      "game.js": {
+        "bytes": 36095,
+        "sha256": "2c4f574ff26a050fd1f51b54c442a14f651662d9bc2492d87fbb2b39c663941a"
+      },
+      "index.html": {
+        "bytes": 763,
+        "sha256": "194b736127465e7d6a0c4bd19df473c0582395fdc493ca7e57ce647e0277a5e2"
+      },
+      "luma.js": {
+        "bytes": 90197,
+        "sha256": "db826bb66a3fae205cf7cdaeb811faf858f9f912d4d757f7fba17cb6008fb016"
+      },
+      "luma_bg.wasm": {
+        "bytes": 14369654,
+        "sha256": "38d10a8bf2c31c575c8ee68979fbe5ce15a50cf2a21c0cb3d3efd0c830184f49"
+      },
+      "player.js": {
+        "bytes": 11343,
+        "sha256": "e31b2f5bafdf229c80871dcf106172c524ad4416af0c708e08bf8b18e827228c"
+      },
+      "assets/lamp.bin": {
+        "bytes": 9560676,
+        "sha256": "c25999c9cf211977ccb418554edb6ece1a94634c4f1d01ce930b03f5f6419979"
+      },
+      "assets/lamp.gltf": {
+        "bytes": 3553,
+        "sha256": "206c15633b6e5e2c51f9290a4cd4fe4838f693d6778cfbc0acdd692eeb2a337d"
+      },
+      "assets/paint.png": {
+        "bytes": 4461532,
+        "sha256": "a2d6aa660f0b9ce46b3863e955248454e73be96063218b799af9f750e0f7be71"
+      },
+      "licenses/lantern.md": {
+        "bytes": 374,
+        "sha256": "fb7205207ddc40e282ccf832217da072ed90717f63da49ea5d0f2ac2dc86541f"
+      },
+      "licenses/runtime.txt": {
+        "bytes": 84955,
+        "sha256": "7150ccf94c93f92488780fc575d3d6ab19a4555d484e5bbb41892a4dff55e523"
+      },
+      "licenses/walker.md": {
+        "bytes": 230,
+        "sha256": "5ec0791105d47c61ee5bae70f822e0820139a331dccc9ef689f789208cfba213"
+      },
+      "assets/animation/walker.glb": {
+        "bytes": 855856,
+        "sha256": "bfbee2a51428f839bdd31b95a9aced81a8da4a393f84faf580fc7cc1e7183ba8"
+      },
+      "licenses/audio/THIRD-PARTY.txt": {
+        "bytes": 40753,
+        "sha256": "1e9a93a09768e70b043fb9489f071f19015666451952aa2f5a3677a649d6813d"
+      },
+      "licenses/physics/THIRD-PARTY.txt": {
+        "bytes": 44644,
+        "sha256": "43c2c9d08eb95f2b22450c412eca5f72859c0ac5e9ff00f9da18a322ea3ce907"
+      },
+      "licenses/sky/LICENSE.md": {
+        "bytes": 379,
+        "sha256": "b72c3373e84d531ad6c25de8034ff8b82d73a097d23124e8b8967f98e1ed4975"
+      }
+    }
+  }
+}

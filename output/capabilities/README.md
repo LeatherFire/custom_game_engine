@@ -585,14 +585,19 @@ scene.character()
 
 #### U01/K09 · Ayak yere bastığında ses çalmak — Kısmi
 
-- [Mac](../../output/sound/README.md) — Kanat kaydı klip zamanını ve yönünü izliyor. Ayak teması olayı yok.
-- [Web](../../output/sound/lifecycle/live.json) — Chrome’da uçuş ve süzülme sırasında ses sınandı. Adım zamanlaması ölçülmedi.
+- [Mac](../../output/trail/README.md) — Kıyı Nöbeti fizik mesafesini ve zemin temasını kullanıyor. İki ortam sesiyle bir adım birlikte çaldı. Klipten ayak olayı gelmiyor.
+- [Web](../../scripts/trail/browser.mjs) — Korkuluğa dayanırken adım ve mesafe sabit. Koşu ve ayrı ayak temasları ölçülmedi.
 - [Three.js](https://threejs.org/docs/pages/PositionalAudio.html) — PositionalAudio nesneyi izler. Ayak temasının zamanını oyun belirler.
 - Önerilen deney — Yürüyüşten koşuya geç. Her ayak temasında tek ses geldiğini ve durunca adımların kesildiğini doğrula.
 
 ```ts
-const lead = scene.model('assets/animation/crane.glb', { animation: { clip: 'Flight' } })
-scene.sound('wings.wav', { follow: lead, clip: 'Flight' })
+const hero = scene.character()
+let last = 0
+scene.onUpdate(() => {
+  const step = Math.floor(hero.distance / 0.8)
+  if (hero.grounded && step > last) scene.sound('step.wav')
+  last = step
+})
 ```
 
 #### U01/G10 · Yol boyunca su ve rüzgâr sesi çalmak — Hazır

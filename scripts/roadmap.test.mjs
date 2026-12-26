@@ -93,3 +93,17 @@ test('decisions are separate from the execution queue and gate later work', t =>
   assert.equal(f.run().status,0)
   assert.match(f.run('--next').stdout,/sıradaki iş A2/)
 })
+
+test('eksik yerel kanıtla devam metnini gösterir, kabulü geçirmez ve planı yazmaz', t => {
+  const f=fixture(t)
+  f.plan([{id:'A1',status:'done',files:['a.png','b.png']},{id:'A2',status:'next',needs:['A1']}])
+  const next=f.run('--next')
+  assert.equal(next.status,1)
+  assert.match(next.stderr,/Yerel kanıt eksik[\s\S]*a\.png\nb\.png/)
+  assert.match(next.stdout,/sıradaki iş A2/)
+  assert.match(f.run('--check').stderr,/Geçersiz kanıt a\.png/)
+  assert.match(f.run().stderr,/Geçersiz kanıt a\.png/)
+  assert.throws(f.markdown,/ENOENT/)
+  f.plan([{id:'A2',status:'done',files:['../x']}])
+  assert.match(f.run('--next').stderr,/Geçersiz kanıt/)
+})

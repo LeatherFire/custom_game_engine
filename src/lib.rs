@@ -8,6 +8,8 @@ pub use assets::check_model;
 mod audio;
 #[cfg(feature = "audio-check")]
 pub use audio::sound_trace;
+#[cfg(target_os = "macos")]
+mod checkpoint;
 mod clouds;
 #[cfg(feature = "diagnostics")]
 mod diagnostics;
@@ -18,6 +20,9 @@ pub mod game;
 #[cfg(target_os = "macos")]
 mod game_native;
 pub mod ui;
+#[cfg(all(target_os = "macos", feature = "diagnostics"))]
+#[doc(hidden)]
+pub use game_native::ProjectPlayer;
 #[cfg(target_os = "macos")]
 pub use game_native::{run, run_frames, run_typescript};
 #[doc(hidden)]
@@ -72,6 +77,13 @@ pub struct Engine {
     probe_gi: bool,
 }
 impl Engine {
+    /// Snapshot of the last resolved capsule in absolute world metres.
+    #[doc(hidden)]
+    pub fn character_frame(&self) -> Option<String> {
+        let p = self.game.physics.as_ref()?.character()?;
+        serde_json::to_string(&(p.feet.x, p.feet.y, p.feet.z, p.distance, p.grounded)).ok()
+    }
+
     /// Yükleyici ilk girişimi tamamlayınca sürümlü raporu döndürür.
     /// İşlem devam ediyorsa veya dosya hiç istenmediyse None.
     pub fn model_report(&self, path: &str) -> Option<String> {

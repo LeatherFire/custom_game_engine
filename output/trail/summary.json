@@ -1,0 +1,37 @@
+{
+  "images": {
+    "metal-menu": "c26aa2e8be0be9ed7a3a21fc53e66645c17e8b160d84ba8d4b7ec1a01a28f49b",
+    "metal-pine": "c2857680a8c33c6365ae0e475aa1645ee5f75a66709ce08bbcf575fcd5ae7800",
+    "metal-salute": "8f6c11e6ba7e63771079417a9ddf34421558493444df28bb844957c7d1493ee8",
+    "metal-finish": "0895b03a6065831d61bcf12d219f74117b3c91ebd1371a5facc766cf74cab236",
+    "metal-protected": "bd43d6a490fefbab5c80bee5ca98a7e8ccf75f61b571e957fedf7f951f37fb0b",
+    "metal-quota": "446cfb73dfb2419523e8cff8c3ff39eaca86c738bf073b62839d233367402e9f",
+    "web-english": "a9a3c9167614f9511f8a8953c3b57ccfa90f9bbb9cff29b5adf237570f217813",
+    "web-narrow": "fee537813f8ffbba71f8ebd4880b4ebf3a6d41e449ab47082ed480a9e2ede76b",
+    "web-load": "1814fcfaeffbbb420913c2bf331e4c6612151ee996e60b665e4f2eea3372e279",
+    "web-wave": "b820f57819e2ed16aa3cb1d229cf4d664e6b9ab405ff09cef68f746d5348a27a",
+    "web-sun": "20d034bd82a0a470697a8608c3eb39f0aac859fdf48cc61dbdf005b568d4d73a",
+    "web-confirm": "82b392bdbd7a57276dadfc7c8efca7cb393dfa7984d42251d7bf6b480eca15c7",
+    "web-quota": "02ec71576fa380bd696bebf329c9102ac817cdc557b04554bb15f6aace015147"
+  },
+  "metal": {
+    "rounds": 19,
+    "active": 629.3237370867282,
+    "wall": 647.213586917,
+    "metres": 887.2462461159353,
+    "steps": 1094,
+    "frames": 20967,
+    "maxGapMs": 334.64070899999996,
+    "maxVoices": 4
+  },
+  "web": {
+    "rounds": 17,
+    "active": 612.0740999999804,
+    "wall": 644.5586000000238,
+    "metres": 793.5812499492057,
+    "steps": 980,
+    "frames": 25367,
+    "maxGapMs": 321.7999999523163,
+    "browser": "Chrome/159.0.0.0"
+  }
+}

@@ -18,31 +18,32 @@ async function player(language) {
 }
 const ts = await player('project'), rust = await player('rust')
 
-async function start(dev, ui={}, code=ts) {
+async function start(dev, ui={}, code=ts, store) {
   const events = {}, canvas = {clientWidth:200, clientHeight:100, hasPointerCapture:()=>false}, status = {hidden:false}
   const addEventListener = (name, callback) => { events[name] = callback }
   const document = {
-    documentElement:{hasAttribute:name => dev && name === 'data-dev'},
+    documentElement:{dataset:store?{gameId:'game-1'}:undefined,hasAttribute:name => dev && name === 'data-dev'},
     body:{dataset:{}}, querySelector:name => name === 'canvas' ? canvas : status, addEventListener,
   }
   const calls = [], modules = [], paths = [], audio = [], errors = []
   const engine = {
     pick:(x,y) => x + '/' + y, enable_audio:() => audio.push('start'),
     pause_audio:hidden => audio.push(hidden), tick() {}, next_asset() {}, next_region() {}, next_sound() {},
+    character_frame() {}, take_checkpoint() {},
     ui_active:()=>false, ui_paused:()=>false, ui_modal:()=>false, ui_scale() {}, ui_events() {},
     tick_rust:(...args) => calls.push(args), ...ui,
   }
-  const update = (...args) => { calls.push(args); return new Float32Array() }
+  const update = (...args) => { calls.push(args); return new Float32Array(store ? 16 : 0) }
   let step, script
   const globals = {
     navigator:{gpu:{}}, document, addEventListener, devicePixelRatio:2, URL, Blob, setTimeout, clearTimeout,
     requestAnimationFrame:fn => { step = fn }, console:{error:e => errors.push(String(e))},
     fetch:url => { paths.push(url.pathname); return {ok:true,text:() => '__game.default;'} },
-    engineFrame:update,
+    engineFrame:update, localStorage:store, TextEncoder,
     require(name) {
       if (name.startsWith('blob:')) {
         script = resolveObjectURL(name).text()
-        return () => update
+        return (_state,_slot,initial) => { if (store) store.initial=initial; return update }
       }
       modules.push(name)
       if (name === './luma.js') return Object.assign(() => {}, {create_engine:() => engine})
@@ -56,6 +57,28 @@ async function start(dev, ui={}, code=ts) {
   assert.deepEqual(errors, [])
   return {canvas, events, document, calls, audio, errors, paths, modules, script:await script, frame:t => step(t), globals}
 }
+
+test('U05 · Poz ve kayıt sonucu bir sonraki pakete gider, başarısız çizim kayıt yazmaz', async () => {
+  const applied=[]
+  let n=0
+  const store={
+    getItem:key=>key==='luma.save.v1.game-1'?'{"n":1}':null,
+    setItem:(key,value)=>{ if(value==='{}') throw Error('quota'); applied.push([key,value]) },
+    removeItem:key=>applied.push([key,null]),
+  }
+  const page=await start(false,{
+    character_frame:()=>'[5,4,3,2,true]',
+    take_checkpoint:()=>['{"n":2}','{}','',undefined,'{"n":3}'][n++],
+    tick(){ if(n===4) throw Error('render failed') },
+  },ts,store)
+  for(let i=0;i<5;i++) page.frame(i*16)
+  assert.equal(store.initial,'{"n":1}')
+  assert.deepEqual(page.calls.map(c=>c[13]),[undefined,'ok','error','ok',undefined])
+  assert(page.calls.every(c=>c[12]==='[5,4,3,2,true]'))
+  assert.deepEqual(applied,[['luma.save.v1.game-1','{"n":2}'],['luma.save.v1.game-1',null]])
+  assert.equal(n,4)
+  assert.match(page.errors.at(-1),/render failed/)
+})
 
 test('J01 · Üretim tek paketi alt dizinden alır ve geliştirme izleyicisini açmaz', async () => {
   const page = await start(false)
@@ -230,3 +253,28 @@ for (const [lang,code] of [['TS',ts],['Rust',rust]]) {
     assert.deepEqual(errors,[])
   })
 }
+
+test('U05 · web kayıtları oyun kimliğine göre ayrılır, izin ve kota hataları oyunu durdurmaz', async () => {
+  const {checkpoint}=await import('../../web/project/checkpoint.js')
+  const {projectPort}=await import('./run.mjs')
+  const map=new Map()
+  const data={getItem:k=>map.get(k)??null,setItem:(k,v)=>map.set(k,v),removeItem:k=>map.delete(k)}
+  const a=checkpoint('game-a',()=>data),b=checkpoint('game-b',()=>data)
+  assert.notEqual(projectPort('game-a'),projectPort('game-b'))
+  assert.equal(projectPort('game-a'),projectPort('game-a'))
+  assert.equal(checkpoint('../a'),undefined)
+  assert.equal(a.read(),'')
+  assert.equal(a.commit('{"n":4}'),'ok')
+  assert.equal(a.read(),'{"n":4}')
+  assert.equal(b.read(),'')
+  const denied=checkpoint('game-a',()=>{throw Error('blocked')})
+  assert.equal(denied.read(),undefined)
+  assert.equal(denied.commit('{}'),'error')
+  const full=checkpoint('game-a',()=>({...data,setItem(){throw Error('quota')}}))
+  assert.equal(full.commit('{}'),'error')
+  assert.equal(a.read(),'{"n":4}')
+  assert.equal(a.commit(''),'ok')
+  assert.equal(map.size,0)
+  map.set('luma.save.v1.game-a','ğ'.repeat(8193))
+  assert.equal(a.read(),'invalid')
+})

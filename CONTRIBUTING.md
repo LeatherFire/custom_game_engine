@@ -22,6 +22,8 @@ npm run check
 
 The last check reads archived evidence and generated reports. For visual changes also run the affected [render checks](GUIDE.tr.md#doğrulama), inspect the captures and describe what you could test. Keep the scene, camera, resolution and quality settings fixed when comparing timings. Report frame time and the test hardware. List any untested targets.
 
+For changes to project saves or movement, run `npm run test:trail -- --quick` first. The full `npm run test:trail` plays at least ten active minutes per target. Keep the test save folder and browser profile isolated. Check [the route and failure cases](output/trail/README.md) before updating evidence.
+
 Use [ROADMAP.md](ROADMAP.md) to find related work. Update [the plan](roadmap/plan.mjs) and run `npm run roadmap` when evidence or status changes. Keep task IDs stable. Check [AGENTS.md](AGENTS.md) for project conventions. Discuss public API changes, large dependencies and renderer design in an issue before implementing them.
 
 Keep fixes general. Leave generated builds, private game projects and unrelated changes out of commits. Contributions to Luma code are under [MPL 2.0](LICENSE). Preserve third-party notices. For questions about sharing changes see the [Mozilla FAQ](https://www.mozilla.org/en-US/MPL/2.0/FAQ/).

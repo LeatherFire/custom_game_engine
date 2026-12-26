@@ -208,6 +208,8 @@ pub(crate) enum Command {
     Paint(Id, u32, Option<[f32; 3]>),
     ClaimMovement,
     Character([f64; 3]),
+    ResetCharacter([f64; 3]),
+    Checkpoint(String),
     Drive([f32; 2]),
     Ui(Box<crate::ui::Edit>),
 }

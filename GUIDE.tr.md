@@ -18,6 +18,59 @@ WASD ile küreyi mavi kareye götür. Esc ile çık. `node luma.mjs run --platfo
 
 [Proje biçimi, lisanslar ve komutlar](roadmap/PROJECTS.md) · [İki oyun ve dört dağıtımın deneyi](output/projects/README.md) · [Temiz Mac için açık kabul](output/projects/README.md#tekrarlama-ve-temiz-cihaz)
 
+## Kıyı Nöbeti
+
+Motor dizininde oyunu oluştur. Oyun kendi kaynaklarını, varlıklarını, izinlerini ve `Game.json` dosyasını alır. Aynı konumu iki kez seçersen mevcut oyun korunur.
+
+```sh
+npm run trail:demo -- "../Kıyı Nöbeti"
+cd "../Kıyı Nöbeti"
+node luma.mjs run
+```
+
+**Yola çık** ile başla. W ile Çam levhasına yaklaş. Levhaya tıkla veya **İşareti kaydet** düğmesini kullan. İlk köşede sola dön, Dalga levhasından sonra sağdaki iskeleyi izle. Güneş levhasında nöbetçi seni selamlar. Bakmak için sürükle. **Esc** mola verir, **Tab** ve **Enter** düğmeleri seçer. Mac’te uygulamayı ⌘Q veya pencerenin kapatma düğmesiyle kapat. Yeniden açınca **Devam et** son işarete döner. **Baştan başla** onay ister.
+
+WebGPU için `node luma.mjs run --platform web` çalıştır ve yazılan adresi aç. Tarayıcıda kaydı görmek için aynı profil, protokol, alan adı ve portu kullan. Geliştirme sunucusu varsayılan portu oyun kimliğinden seçer. `--port` ile başka bir port seçersen orada ayrı bir kayıt oluşur. Mac ile web arasında eşitleme yok.
+
+### İlerlemeyi kendi oyununda sakla
+
+Aşağıdaki örneği yeni TypeScript projesinde `src/main.ts` içine koy. Önceki şablonu kullanıyorsan [karakter dosyasını ekle](roadmap/PROJECTS.md#oyuncunun-ilerlemesi). Bir kez tıklayınca karakterin ulaştığı zemin konumu saklanır. Kendi oyununda kayıt biçimini ve değer aralıklarını denetle. Ekranın tıklanan noktasını kaydetmek istersen `scene.pick()` ile ayrıca seçim yapman gerekir.
+
+```ts
+import type { Scene, Vec3 } from 'luma'
+
+export default function start(scene: Scene) {
+  const record = scene.save.read()
+  const valid = record?.version === 1 && typeof record.x === 'number' &&
+    typeof record.z === 'number' && Math.abs(record.x) <= 8 && Math.abs(record.z) <= 8
+  const position: Vec3 = valid ? [Number(record.x), 0, Number(record.z)] : [0, 0, 0]
+  scene.ground({ body: 'fixed', size: 20 })
+  const hero = scene.character({ position })
+  scene.onUpdate(({ input }) => {
+    const [x, , z] = hero.position
+    if (input.clicked && hero.grounded && Math.abs(x) <= 8 && Math.abs(z) <= 8 &&
+        scene.save.status !== 'invalid' && (!record || valid)) {
+      scene.save.write({ version: 1, x, z })
+    }
+  })
+}
+```
+
+`hero.position` önceki fizik adımındaki ayak konumudur. `hero.distance` çarpışmadan sonra kat edilen yatay mesafeyi metre olarak verir. `hero.grounded` zemin temasını bildirir. `hero.reset([0, 0, 0])` aynı karakteri ve kamerasını taşır, mesafeyi sıfırlar. Eski `scene.character()` çağrıları da çalışır.
+
+| `scene.save.status` | Oyun ne yapabilir? |
+|---|---|
+| `empty` | Başlangıç değerlerini kullan. |
+| `ready` | `read()` ile son başarılı kaydın yeni bir kopyasını al. |
+| `pending` | İşlem sonucu için sonraki kareyi bekle. `read()` önceki kaydı döndürür. |
+| `invalid` | Kaydı koru. Üzerine yazmadan veya `clear()` çağırmadan önce oyuncuya sor. |
+| `unavailable` | Kalıcı kayıt olmadan oyna. AI02, editör ve örnek görüntüleyici oyun kaydına dokunmaz. |
+| `error` | Yazma veya silme başarısız oldu. Oyuncuya bildir. Önceki kayıt korunur. |
+
+Tek kaydın üst sınırı UTF-8 ile 16 KiB, iç içe veri sınırı 32 düzeydir. Düz bir JSON nesnesi kullan. `undefined`, döngü, metot, özel erişimci, `NaN` veya sonsuz değerler hata verir. Aynı karede son istek geçerlidir. `clear()` yalnız bu oyun kimliğinin kaydını siler. Sıcak yenileme için `scene.state` kullan. Oyun kaydı yereldir, gizli bilgi saklama. Ayrı oyunlar için ayrı `Game.json` kimliği seç.
+
+[İki hedefte yürüyüş ve kayıt testleri](output/trail/README.md) · [Oyun kodu](scripts/trail/src/main.ts)
+
 ## Oyun menüsüyle başla
 
 [Fener Rotası](output/ui/README.md) menüyü, ayarları, kaydırılabilir listeyi ve puan göstergesini aynı oyunda birleştirir. Motor dizininde yeni bir klasör seç. Rust için `--lang rust` kullan.

@@ -37,7 +37,7 @@ pub(crate) fn decode(packet: &mut &[f32]) -> Result<Command, String> {
     let size = Vec3::from_slice(&c[5..]);
     let mut target = size.as_dvec3();
     if tag != op {
-        if !matches!(op, 1 | 2 | 3 | 5 | 6 | 7 | 14) {
+        if !matches!(op, 1 | 2 | 3 | 5 | 6 | 7 | 14 | 39) {
             return Err("Invalid precision flag".into());
         }
         let low = take(
@@ -187,6 +187,18 @@ pub(crate) fn decode(packet: &mut &[f32]) -> Result<Command, String> {
             }
         }
         38 if id.0 != 0 && c[2..].iter().all(|&x| x == 0.) => Command::ResumeAnimation(id),
+        39 if id.0 == 0 && c[5..].iter().all(|&v| v == 0.) => {
+            Command::ResetCharacter(position.to_array())
+        }
+        40 if c[1..15].iter().all(|&v| v == 0.) && uint(c[15]) && c[15] <= 16_384. => {
+            let json = text(take(packet, c[15] as usize, "Truncated save")?)?;
+            if !json.is_empty()
+                && !serde_json::from_str::<serde_json::Value>(&json).is_ok_and(|v| v.is_object())
+            {
+                return Err("Expected a JSON save object".into());
+            }
+            Command::Checkpoint(json)
+        }
         _ => return Err(format!("Unknown TS opcode {op}")),
     })
 }

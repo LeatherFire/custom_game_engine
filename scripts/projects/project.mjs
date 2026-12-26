@@ -47,7 +47,7 @@ export function readProject(source) {
   return {root, game}
 }
 
-export function create(source, language, name) {
+export function create(source, language, name, {starterCharacter=true}={}) {
   if (!['ts','rust'].includes(language)) throw Error('--lang ts veya --lang rust seçin.')
   const dest = resolve(source)
   const title = titleOf(name ?? basename(dest))
@@ -64,6 +64,18 @@ export function create(source, language, name) {
   const rust = language === 'rust'
   for (const dir of ['assets','licenses','src']) mkdirSync(join(root,dir))
   const game = {schema:1,id,title,language,assets:[]}
+  // scene.character() uses the built-in walker. Keep it explicit and removable
+  // in the manifest. Purpose-built demos supply their own full asset list.
+  if (!rust && starterCharacter) {
+    const path='assets/animation/walker.glb', license='licenses/walker.md'
+    mkdirSync(join(root,'assets/animation'))
+    copyFileSync(join(engine,path),join(root,path),constants.COPYFILE_EXCL)
+    write(license,'Luma · Geçit / Walker · MPL 2.0\n'+
+      'https://github.com/LeatherFire/custom_game_engine/blob/main/assets/animation/walker.md\n'+
+      'https://github.com/LeatherFire/custom_game_engine/blob/main/scripts/walker.mjs\n'+
+      'https://mozilla.org/MPL/2.0/\n')
+    game.assets.push({path,license})
+  }
   write('Game.json',json(game))
   write('NOTICE.md','# ' + title + '\n\nBaşlangıç geometrisi Luma ile üretildi. Ortam, ses, fizik ve bağımlılık bildirimleri licenses/ altında. Luma motorunun MPL 2.0 lisansı ve kaynak adresi dağıtımda licenses/runtime.txt içindedir. Motoru değiştirdiyseniz dağıtırken değişiklikleriniz dahil ilgili motor kaynaklarına erişim sağlayın.\n')
   write('.gitignore','/.luma/\n/target/\n/dist/\n.DS_Store\n')
@@ -73,6 +85,7 @@ export function create(source, language, name) {
     'WASD ile bakır küreyi mavi karenin üzerine götür. Oyunu `' + entry + '` içinde değiştir. ' +
     (rust ? 'Değişiklikten sonra yeniden çalıştır.' : 'Kaydedilen TS değişiklikleri otomatik yüklenir.') +
     '\n\nBu dizinde aşağıdaki komutları kullan.\n\n```sh\nnode luma.mjs run\nnode luma.mjs run --platform web\nnode luma.mjs diagnose --platform both\nnode luma.mjs package\n```\n\n' +
+    (!rust && starterCharacter ? 'Yerleşik karakteri kullanmak için `scene.character()` çağır. Kullanmayacaksan `walker.glb` satırını Game.json içinden çıkarabilirsin.\n\n' : '') +
     'Modelleri ve WAV dosyalarını assets/ altına, lisanslarını licenses/ altına koy. Game.json içinde assets dizisine örneğin `{"path":"assets/kule.gltf","license":"licenses/kule.md"}` ekle. Yan dosyalar göreli yollarından bulunur.\n')
   write('luma.mjs', 'import {fileURLToPath} from "node:url"\n' +
     'import {main} from ' + JSON.stringify(dep + '/scripts/luma.mjs') + '\n' +

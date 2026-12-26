@@ -1121,3 +1121,96 @@ test('precision follows the target even with a local camera and changing transfo
   assert.deepEqual(Array.from(data.slice(70,73)),[0,0,0])
   assert.equal(data[73],4)
 })
+
+test('U05 K1 · veri kopyalanır, son istek saklanır ve yalnız başarılı kayıt okunur', () => {
+  let api, action
+  const tick = createScene(s => { api = s.save; s.onUpdate(() => action?.()) }, '{"temp":5}', '')
+  const update = ack => tick(0,0,0,0,0,0,0,-1,-1,0,undefined,undefined,undefined,ack)
+  assert.equal(api.status,'empty')
+  update()
+  const data = {level:2, label:'Kıyı 🎒', items:[false,null,{n:1}]}
+  action = () => { api.clear(); api.write(data); data.level = 3 }
+  const packet = update()
+  assert.equal(api.status,'pending')
+  assert.equal(api.read(),null)
+  assert.deepEqual([...commands(packet)].map(c=>c.op),[40])
+  assert.deepEqual(JSON.parse(Buffer.from(packet.slice(16)).toString()),{...data,level:2})
+  action = undefined
+  assert.equal(update('ok').length,0)
+  assert.equal(api.status,'ready')
+  const copy = api.read()
+  copy.items[2].n = 8
+  assert.equal(api.read().items[2].n,1)
+  assert.deepEqual(JSON.parse(tick()),{temp:5})
+  action = () => api.write({bad:true})
+  update()
+  action = undefined
+  update('error')
+  assert.equal(api.status,'error')
+  assert.equal(api.read().level,2)
+  action = () => api.clear()
+  assert.equal(update().length,16)
+  action = undefined
+  update('ok')
+  assert.equal(api.read(),null)
+  assert.equal(api.status,'empty')
+})
+
+test('U05 K1 · eski kayıt ile sıcak durum ayrı, bozuk kayıt ve iptal edilen kare korunur', () => {
+  let api, action
+  const start = record => createScene(s => {
+    api=s.save
+    s.onUpdate(()=>action?.())
+  },'{}',record)
+  for(const raw of ['{','null','[1]','invalid','{"x":1e500}']) {
+    start(raw)
+    assert.equal(api.status,'invalid')
+    assert.equal(api.read(),null)
+  }
+  const offline=start(undefined)
+  api.write({n:5})
+  assert.equal(api.status,'unavailable')
+  assert.equal(offline(0).length,16)
+  const tick=start('{"n":1}')
+  tick(0)
+  assert.equal(api.read().n,1)
+  const cycle={}
+  cycle.link=cycle
+  let expanded={}, invoked=false
+  for(let i=0;i<30;i++) expanded={a:expanded,b:expanded}
+  const getter={get n(){invoked=true; return 1}}
+  for (const bad of [null,3,[],cycle,expanded,getter,{[Symbol()]:1},Object.defineProperty({},'toJSON',{value(){invoked=true}}),
+    {items:Object.assign([],{name:'extra'})},{n:NaN},{n:Infinity},{n:undefined},{f(){}},
+    {s:'\ud800'},{list:new Array(1)},{date:new Date()},{n:'ğ'.repeat(8192)}]) {
+    assert.throws(()=>api.write(bad))
+  }
+  assert.equal(invoked,false)
+  action=()=>{api.write({n:2}); throw Error('iptal')}
+  assert.throws(()=>tick(0),/iptal/)
+  action=undefined
+  assert.equal(tick(0).length,0)
+  assert.equal(api.status,'ready')
+  assert.equal(api.read().n,1)
+})
+
+test('U05 H1 · fizik pozu tek karede, uzak konum sıfırlaması ve eski pozun korunması', () => {
+  let hero
+  const tick = createScene(s=>{hero=s.character({position:[1,2,3]})},'{}')
+  assert.deepEqual(hero.position,[1,2,3])
+  const update = () => tick(1/60,0,0,0,0,0,0,-1,-1,0,undefined,undefined,'[1,2,-3,4.5,true]')
+  update()
+  assert.equal(hero.distance,0)
+  assert.equal(update().length,0)
+  assert.deepEqual(hero.position,[1,2,-3])
+  assert.equal(hero.distance,4.5)
+  assert(hero.grounded)
+  assert.throws(()=>{hero.position[2]=1})
+  for (const v of [null,[],[1,2,NaN],[Infinity,0,0]]) assert.throws(()=>hero.reset(v))
+  hero.reset([60000.001,0,-80000.002])
+  const p=update()
+  assert.equal(p.length,19)
+  assert.equal(p[0],39+16)
+  assert(Math.abs(p[2]+p[16]-60000.001)<1e-8)
+  assert(Math.abs(p[4]+p[18]+80000.002)<1e-8)
+  assert.equal(update().length,0)
+})

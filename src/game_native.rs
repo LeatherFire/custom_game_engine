@@ -57,47 +57,96 @@ fn launch(title: &str, game: impl Game + 'static, remaining: Option<u32>) -> Res
 pub fn run_typescript(smoke: bool) -> Result<(), String> {
     let packaged = resources()?;
     let title = std::fs::read_to_string("title.txt").map_err(|e| e.to_string())?;
-    let mut script = if packaged {
-        Script::packaged()?
-    } else {
-        Script::new()?
-    };
-    let mut time = 0.;
-    let mut last_error = None;
+    let slot = (!smoke).then(crate::checkpoint::Slot::project).flatten();
+    let mut player = ProjectPlayer::new(packaged, smoke, slot)?;
     window(
         &title,
         smoke.then_some(24),
-        &mut |engine, view, camera, extra, dt| {
-            let hit = if extra[3] as u8 & 1 != 0 && last_error.is_none() {
-                engine.pick(extra[1], extra[2])
-            } else {
-                None
-            };
-            let events = engine.ui_events();
-            let result =
-                script.frame_with_ui(dt, time, camera, extra, hit.as_deref(), events.as_deref());
-            let packet = match result {
-                Ok(packet) => {
-                    last_error = None;
-                    packet
-                }
-                // Geliştirmede son sahneyi çizerek düzeltme için VM'yi canlı tut.
-                Err(error) if !packaged && !smoke => {
-                    if last_error.as_ref() != Some(&error) {
-                        eprintln!("Oyun hatası · {error}");
-                        last_error = Some(error);
-                    }
-                    Vec::new()
-                }
-                Err(error) => return Err(error),
-            };
-            engine.render(view, &packet, camera, dt)?;
-            if !engine.ui_paused() {
-                time += dt;
-            }
-            Ok(())
-        },
+        &mut |engine, view, camera, extra, dt| player.render(engine, view, camera, extra, dt),
     )
+}
+
+/// JavaScriptCore, etkileşim, çizim ve kayıt için tek bağımsız oyuncu.
+pub struct ProjectPlayer {
+    script: Script,
+    slot: Option<crate::checkpoint::Slot>,
+    live_edit: bool,
+    time: f32,
+    last_error: Option<String>,
+}
+
+impl ProjectPlayer {
+    fn new(
+        packaged: bool,
+        smoke: bool,
+        slot: Option<crate::checkpoint::Slot>,
+    ) -> Result<Self, String> {
+        Ok(Self {
+            script: Script::project(packaged, slot.as_ref())?,
+            slot,
+            live_edit: !packaged && !smoke,
+            time: 0.,
+            last_error: None,
+        })
+    }
+
+    #[cfg(feature = "diagnostics")]
+    pub fn isolated(root: &std::path::Path) -> Result<Self, String> {
+        let id = std::fs::read_to_string("game-id.txt").map_err(|e| e.to_string())?;
+        let slot = crate::checkpoint::Slot::new(root, &id).ok_or("Invalid game id")?;
+        Self::new(true, false, Some(slot))
+    }
+
+    pub fn render(
+        &mut self,
+        engine: &mut Engine,
+        view: &wgpu::TextureView,
+        camera: [f32; 4],
+        extra: [f32; 4],
+        dt: f32,
+    ) -> Result<(), String> {
+        let hit = if extra[3] as u8 & 1 != 0 && self.last_error.is_none() {
+            engine.pick(extra[1], extra[2])
+        } else {
+            None
+        };
+        let events = engine.ui_events();
+        let pose = engine.character_frame();
+        let result = self.script.frame_with_feedback(
+            dt,
+            self.time,
+            camera,
+            extra,
+            [hit.as_deref(), events.as_deref(), pose.as_deref()],
+        );
+        let packet = match result {
+            Ok(packet) => {
+                self.last_error = None;
+                packet
+            }
+            // Geliştirmede son sahneyi çizerek düzeltme için VM'yi canlı tut.
+            Err(error) if self.live_edit => {
+                if self.last_error.as_ref() != Some(&error) {
+                    eprintln!("Oyun hatası · {error}");
+                    self.last_error = Some(error);
+                }
+                Vec::new()
+            }
+            Err(error) => return Err(error),
+        };
+        engine.render(view, &packet, camera, dt)?;
+        if let Some(record) = engine.game.checkpoint.take() {
+            let ok = self
+                .slot
+                .as_ref()
+                .is_some_and(|s| s.commit(&record).is_ok());
+            self.script.acknowledge(record, ok);
+        }
+        if !engine.ui_paused() {
+            self.time += dt;
+        }
+        Ok(())
+    }
 }
 
 type Draw<'a> =
@@ -143,7 +192,7 @@ struct App<'a> {
 impl ApplicationHandler for App<'_> {
     fn resumed(&mut self, events: &ActiveEventLoop) {
         if self.live.is_none() {
-            match Live::new(events, self.title) {
+            match Live::new(events, self.title, self.remaining.is_some()) {
                 Ok(live) => self.live = Some(live),
                 Err(error) => {
                     self.error = Some(error);
@@ -220,7 +269,7 @@ impl ApplicationHandler for App<'_> {
                     live.input.zoom += zoom;
                 }
             }
-            WindowEvent::RedrawRequested if live.drawable && !live.hidden => {
+            WindowEvent::RedrawRequested if live.can_draw() => {
                 match live.draw(self.player) {
                     Err(error) => {
                         self.error = Some(error);
@@ -255,10 +304,11 @@ struct Live {
     previous: Instant,
     hidden: bool,
     drawable: bool,
+    smoke: bool,
 }
 
 impl Live {
-    fn new(events: &ActiveEventLoop, title: &str) -> Result<Self, String> {
+    fn new(events: &ActiveEventLoop, title: &str, bounded: bool) -> Result<Self, String> {
         let attrs = Window::default_attributes()
             .with_title(title)
             .with_inner_size(PhysicalSize::new(1440, 900));
@@ -289,6 +339,7 @@ impl Live {
             ui_capture: false,
             previous: Instant::now(),
             hidden: false,
+            smoke: bounded && std::env::args_os().nth(1).is_some_and(|a| a == "--smoke"),
             drawable: size.width > 0 && size.height > 0,
         })
     }
@@ -354,6 +405,13 @@ impl Live {
         self.input = Input::default();
     }
 
+    // A different Space can obscure a smoke test before the first frame.
+    // Only --smoke keeps submitting real surfaces. Normal play and frame
+    // benchmarks still suspend when hidden. Zero-sized surfaces always wait.
+    fn can_draw(&self) -> bool {
+        self.drawable && (!self.hidden || self.smoke)
+    }
+
     fn visibility_changed(&mut self) {
         let paused = self.hidden || !self.drawable;
         self.engine.pause_audio(paused);
@@ -361,6 +419,8 @@ impl Live {
             self.blur();
         } else {
             self.previous = Instant::now();
+        }
+        if self.can_draw() {
             self.window.request_redraw();
         }
     }
@@ -373,7 +433,7 @@ impl Live {
             .configure(&self.surface, size.width, size.height);
         if self.drawable != was_drawable {
             self.visibility_changed();
-        } else if self.drawable && !self.hidden {
+        } else if self.can_draw() {
             self.window.request_redraw();
         }
     }
