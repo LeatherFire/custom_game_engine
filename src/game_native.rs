@@ -21,7 +21,7 @@ pub fn run(title: &str, game: impl Game + 'static) -> Result<(), String> {
 }
 
 /// Etkileşimli Metal oyuncusunu sınırlı bir deneme için açar.
-/// Yalnız sunuma gönderilen kareler sayılır. Zaman adımı canlı kalır.
+/// Sınır gerçek oyun karelerini sayar. Ara kareler bu sayıyı azaltmaz.
 pub fn run_frames(title: &str, game: impl Game + 'static, frames: u32) -> Result<(), String> {
     if frames == 0 {
         return Err("Kare sayısı en az bir olmalı".into());
@@ -44,10 +44,10 @@ fn resources() -> Result<bool, String> {
     Ok(false)
 }
 
-fn launch(title: &str, game: impl Game + 'static, remaining: Option<u32>) -> Result<(), String> {
+fn launch(title: &str, game: impl Game + 'static, limit: Option<u32>) -> Result<(), String> {
     resources()?;
     let mut player = Player::new(game);
-    window(title, remaining, &mut |engine, view, camera, extra, dt| {
+    window(title, limit, &mut |engine, view, camera, extra, dt| {
         player.render(engine, view, camera, extra, dt)
     })
 }
@@ -152,30 +152,42 @@ impl ProjectPlayer {
 type Draw<'a> =
     dyn FnMut(&mut Engine, &wgpu::TextureView, [f32; 4], [f32; 4], f32) -> Result<(), String> + 'a;
 
-fn window<'a>(
-    title: &'a str,
-    remaining: Option<u32>,
-    player: &'a mut Draw<'a>,
-) -> Result<(), String> {
+fn window<'a>(title: &'a str, limit: Option<u32>, player: &'a mut Draw<'a>) -> Result<(), String> {
     let mut app = App {
         title,
         player,
         live: None,
-        remaining,
+        limit,
         error: None,
     };
     EventLoop::new()
         .and_then(|events| events.run_app(&mut app))
         .map_err(|e| e.to_string())?;
+    if let Some(live) = app.live.as_ref()
+        && (limit.is_some() || live.requested_fg)
+    {
+        let f = &live.frames;
+        eprintln!(
+            "Luma | Frames | rendered={} real={} generated={} submitted={} enabled={}",
+            f.rendered,
+            f.real,
+            f.generated,
+            f.real + f.generated,
+            live.engine.frame_generation(),
+        );
+        #[cfg(feature = "live-check")]
+        eprintln!("Luma | Present order | {}", f.order);
+    }
     if let Some(error) = app.error {
         return Err(error);
     }
-    if let Some(left) = app.remaining
-        && left > 0
-    {
-        return Err(format!("Deneme erken kapandı. Kalan kare sayısı {left}"));
-    }
-    if let Some(frames) = remaining {
+    if let Some(frames) = limit {
+        let drawn = app.live.as_ref().map_or(0, |l| l.frames.rendered);
+        if drawn != u64::from(frames) {
+            return Err(format!(
+                "Deneme {frames} kare bekliyordu, {drawn} kare çizildi."
+            ));
+        }
         eprintln!("Luma | Smoke | {frames}");
     }
     Ok(())
@@ -185,14 +197,14 @@ struct App<'a> {
     title: &'a str,
     player: &'a mut Draw<'a>,
     live: Option<Live>,
-    remaining: Option<u32>,
+    limit: Option<u32>,
     error: Option<String>,
 }
 
 impl ApplicationHandler for App<'_> {
     fn resumed(&mut self, events: &ActiveEventLoop) {
         if self.live.is_none() {
-            match Live::new(events, self.title, self.remaining.is_some()) {
+            match Live::new(events, self.title, self.limit.is_some()) {
                 Ok(live) => self.live = Some(live),
                 Err(error) => {
                     self.error = Some(error);
@@ -210,7 +222,7 @@ impl ApplicationHandler for App<'_> {
         match event {
             WindowEvent::CloseRequested => events.exit(),
             WindowEvent::Resized(size) => live.resize(size),
-            WindowEvent::Occluded(hidden) => {
+            WindowEvent::Occluded(hidden) if live.hidden != hidden => {
                 live.hidden = hidden;
                 live.visibility_changed();
             }
@@ -270,26 +282,56 @@ impl ApplicationHandler for App<'_> {
                 }
             }
             WindowEvent::RedrawRequested if live.can_draw() => {
-                match live.draw(self.player) {
+                match live.draw(self.player, self.limit) {
                     Err(error) => {
                         self.error = Some(error);
                         events.exit();
                         return;
                     }
                     Ok(true) => {
-                        if let Some(left) = &mut self.remaining {
-                            *left -= 1;
-                            if *left == 0 {
-                                events.exit();
-                                return;
-                            }
-                        }
+                        events.exit();
+                        return;
                     }
                     Ok(false) => {}
                 }
                 live.window.request_redraw();
             }
             _ => {}
+        }
+    }
+}
+
+// Sayım present() çağrısındadır. Ekranda görülmeyi yalnız ölçüm derlemesi
+// Metal'in zaman damgalarıyla doğrular. Boyut değişince bir çift yarım kalabilir.
+#[derive(Default)]
+struct Submissions {
+    rendered: u64,
+    real: u64,
+    generated: u64,
+    #[cfg(feature = "live-check")]
+    order: String,
+}
+
+impl Submissions {
+    // Bir ara kare sunulduğunda oyun zaten ilerledi. Tutulan gerçek kare
+    // yeniden boyutlandırmada düşerse yeni bir oyun adımıyla telafi etme.
+    fn finished(&self, limit: Option<u32>, pending: bool) -> bool {
+        !pending && limit.is_some_and(|n| self.rendered >= u64::from(n))
+    }
+
+    fn record(&mut self, rendered: bool, generated: bool) {
+        self.rendered += u64::from(rendered);
+        self.real += u64::from(!generated);
+        self.generated += u64::from(generated);
+        #[cfg(feature = "live-check")]
+        if self.order.len() < 8192 {
+            self.order.push(if generated {
+                'I'
+            } else if rendered {
+                'D'
+            } else {
+                'R'
+            });
         }
     }
 }
@@ -304,7 +346,10 @@ struct Live {
     previous: Instant,
     hidden: bool,
     drawable: bool,
+    reset_motion: bool,
     smoke: bool,
+    requested_fg: bool,
+    frames: Submissions,
 }
 
 impl Live {
@@ -329,6 +374,13 @@ impl Live {
         ))?;
         engine.ui_scale(window.scale_factor() as f32);
         engine.enable_audio();
+        let requested_fg = std::env::args_os().skip(1).any(|a| a == "--frame-gen");
+        if requested_fg {
+            engine.set_frame_generation(true);
+            if !engine.frame_generation() {
+                eprintln!("Luma | MetalFX | Unsupported, rendering real frames only");
+            }
+        }
         window.request_redraw();
         Ok(Self {
             window,
@@ -339,7 +391,10 @@ impl Live {
             ui_capture: false,
             previous: Instant::now(),
             hidden: false,
-            smoke: bounded && std::env::args_os().nth(1).is_some_and(|a| a == "--smoke"),
+            reset_motion: false,
+            smoke: bounded && std::env::args_os().skip(1).any(|a| a == "--smoke"),
+            frames: Submissions::default(),
+            requested_fg,
             drawable: size.width > 0 && size.height > 0,
         })
     }
@@ -414,6 +469,14 @@ impl Live {
 
     fn visibility_changed(&mut self) {
         let paused = self.hidden || !self.drawable;
+        // Aynı boyutta bekleyen gerçek kare hâlâ son oyun durumunu taşır.
+        // Onu tamamladıktan sonra yeni çift için hareket geçmişini sıfırla.
+        self.reset_motion = true;
+        #[cfg(feature = "live-check")]
+        eprintln!(
+            "Luma | Visibility | {} paused={paused}",
+            self.frames.rendered
+        );
         self.engine.pause_audio(paused);
         if paused {
             self.blur();
@@ -438,7 +501,13 @@ impl Live {
         }
     }
 
-    fn draw(&mut self, player: &mut Draw<'_>) -> Result<bool, String> {
+    fn draw(&mut self, player: &mut Draw<'_>, limit: Option<u32>) -> Result<bool, String> {
+        if self
+            .frames
+            .finished(limit, self.engine.has_pending_generated_frame())
+        {
+            return Ok(true);
+        }
         let frame = match self.surface.get_current_texture() {
             Ok(frame) => frame,
             Err(wgpu::SurfaceError::Outdated | wgpu::SurfaceError::Lost) => {
@@ -449,6 +518,23 @@ impl Live {
             Err(error) => return Err(error.to_string()),
         };
         let now = Instant::now();
+        let view = frame.texture.create_view(&Default::default());
+        // Çiftin ikinci yarısında oyun saatine, girişe ve TS paketine dokunma.
+        if self.engine.has_pending_generated_frame() && self.engine.present_pending_frame(&view)? {
+            self.window.pre_present_notify();
+            frame.present();
+            self.frames.record(false, false);
+            return Ok(self.frames.finished(limit, false));
+        }
+        if self.frames.finished(limit, false) {
+            return Ok(true);
+        }
+        // Beklemenin ardından eldeki gerçek kareyi tamamla. Yeni çizim
+        // başladığında uzun aralıktaki hareketi taşımayı bırak.
+        if self.reset_motion || now.duration_since(self.previous).as_secs_f32() > 0.25 {
+            self.reset_motion = false;
+            self.engine.reset_frame_history();
+        }
         let paused = self.engine.ui_paused();
         let modal = self.engine.ui_modal();
         let dt = if paused {
@@ -465,13 +551,29 @@ impl Live {
         let (camera, extra) = self
             .input
             .take(dt, PhysicalSize::new(size.width, size.height));
-        let view = frame.texture.create_view(&Default::default());
         player(&mut self.engine, &view, camera, extra, dt)?;
         if modal != self.engine.ui_modal() || paused != self.engine.ui_paused() {
             self.reset_controls("cancel");
         }
         self.window.pre_present_notify();
+        let generated = self.engine.has_pending_generated_frame();
         frame.present();
-        Ok(true)
+        self.frames.record(true, generated);
+        Ok(self.frames.finished(limit, generated))
     }
+}
+
+#[test]
+fn bounded_game_counts_updates_even_when_a_held_frame_is_lost() {
+    let mut f = Submissions::default();
+    f.record(true, false); // direct
+    f.record(true, true); // interpolated, held real frame invalidated by resize
+    assert!(!f.finished(Some(3), false));
+    f.record(true, true);
+    assert!(!f.finished(Some(3), true));
+    assert!(f.finished(Some(3), false)); // no extra update on a second invalidation
+    f.record(false, false); // normal last pair completion
+    assert!(f.finished(Some(3), false));
+    assert!(!f.finished(None, false));
+    assert_eq!((f.rendered, f.real, f.generated), (3, 2, 2));
 }

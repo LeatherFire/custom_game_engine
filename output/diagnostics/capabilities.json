@@ -2,7 +2,7 @@
   "schema": 1,
   "language": "TypeScript",
   "file": "ts/engine.ts",
-  "sha256": "fc98be176338d07a65c8cffc2b49d2aa6db8605f9af953aed83bfbef890383f5",
+  "sha256": "22a0c80435188044fa4dccb4557845859a840f7a2b8a9ed05a072b3f148113e0",
   "types": {
     "Vec3": {
       "kind": "type",
@@ -596,80 +596,177 @@
         }
       }
     },
-    "Scene": {
+    "PointLightOptions": {
       "kind": "interface",
       "line": 183,
       "extends": [],
       "members": {
+        "position": {
+          "kind": "property",
+          "line": 184,
+          "signature": "position?: Vec3"
+        },
+        "color": {
+          "kind": "property",
+          "line": 186,
+          "jsDoc": "sRGB #rrggbb light color. Defaults to warm white '#fff1dc'.",
+          "signature": "color?: `#${string}`"
+        },
+        "intensity": {
+          "kind": "property",
+          "line": 188,
+          "jsDoc": "Luminous strength (>= 0). Defaults to 8 for point lights, 14 for spot lights.",
+          "signature": "intensity?: number"
+        },
+        "range": {
+          "kind": "property",
+          "line": 190,
+          "jsDoc": "Maximum attenuation radius in metres (> 0). Defaults to 10 for point, 14 for spot.",
+          "signature": "range?: number"
+        }
+      }
+    },
+    "SpotLightOptions": {
+      "kind": "interface",
+      "line": 192,
+      "extends": [
+        "PointLightOptions"
+      ],
+      "members": {
+        "direction": {
+          "kind": "property",
+          "line": 194,
+          "jsDoc": "World direction the beam points toward. Ignored when target is provided. Defaults to [0, -1, 0].",
+          "signature": "direction?: Vec3"
+        },
+        "target": {
+          "kind": "property",
+          "line": 196,
+          "jsDoc": "Optional world-space point the beam aims at (overrides direction).",
+          "signature": "target?: Vec3"
+        },
+        "angle": {
+          "kind": "property",
+          "line": 198,
+          "jsDoc": "Outer cone half-angle in degrees (1..89). Defaults to 35.",
+          "signature": "angle?: number"
+        },
+        "penumbra": {
+          "kind": "property",
+          "line": 200,
+          "jsDoc": "Soft edge ratio in [0, 1]. Defaults to 0.35.",
+          "signature": "penumbra?: number"
+        }
+      }
+    },
+    "Light": {
+      "kind": "interface",
+      "line": 202,
+      "extends": [],
+      "members": {
+        "id": {
+          "kind": "property",
+          "line": 203,
+          "signature": "readonly id: number"
+        },
+        "set": {
+          "kind": "method",
+          "line": 204,
+          "signature": "set(options: SpotLightOptions): void"
+        },
+        "remove": {
+          "kind": "method",
+          "line": 205,
+          "signature": "remove(): void"
+        }
+      }
+    },
+    "Scene": {
+      "kind": "interface",
+      "line": 207,
+      "extends": [],
+      "members": {
         "save": {
           "kind": "property",
-          "line": 185,
+          "line": 209,
           "jsDoc": "Local project save. Diagnostics and the sample viewer do not touch the disk.",
           "signature": "readonly save: GameSave"
         },
         "ui": {
           "kind": "property",
-          "line": 187,
+          "line": 211,
           "jsDoc": "Kimlikleri korunarak güncellenen oyun arayüzü.",
           "signature": "readonly ui: Ui"
         },
         "box": {
           "kind": "method",
-          "line": 188,
+          "line": 212,
           "signature": "box(options?: Surface): Entity"
         },
         "sphere": {
           "kind": "method",
-          "line": 190,
+          "line": 214,
           "jsDoc": "A sphere with a body requires the same diameter on all three axes.",
           "signature": "sphere(options?: Surface): Entity"
         },
         "ground": {
           "kind": "method",
-          "line": 191,
+          "line": 215,
           "signature": "ground(options?: Surface & { body?: 'fixed'; }): Entity"
         },
         "character": {
           "kind": "method",
-          "line": 196,
+          "line": 220,
           "jsDoc": "Add one walker during setup. Position is the feet, in world meters.\nWASD follows the view. Drag to orbit and scroll to change the distance.\nAn empty scene gets a floor. Use body: 'fixed' for authored floors and obstacles.\nThe character owns the camera.",
           "signature": "character(options?: { position?: Vec3; }): Character"
         },
         "model": {
           "kind": "method",
-          "line": 197,
+          "line": 221,
           "signature": "model(path?: string, options?: Transform & { body?: never; animation?: ModelAnimation; }): Model"
         },
         "pick": {
           "kind": "method",
-          "line": 199,
+          "line": 223,
           "jsDoc": "During onUpdate, the static model part clicked in the last rendered view, or null.",
           "signature": "pick(): PickHit | null"
         },
         "sound": {
           "kind": "method",
-          "line": 201,
+          "line": 225,
           "jsDoc": "WAV asset path. A bare filename resolves under assets/audio/.",
           "signature": "sound(path: string, options?: SoundOptions): void"
         },
         "sun": {
           "kind": "method",
-          "line": 202,
+          "line": 226,
           "signature": "sun(options?: { direction?: Vec3; intensity?: number; }): void"
+        },
+        "pointLight": {
+          "kind": "method",
+          "line": 228,
+          "jsDoc": "Local omnidirectional PBR light (illuminates opaque, glass, water, reflections and DDGI).",
+          "signature": "pointLight(options?: PointLightOptions): Light"
+        },
+        "spotLight": {
+          "kind": "method",
+          "line": 230,
+          "jsDoc": "Local conical PBR light with inner/outer soft penumbra.",
+          "signature": "spotLight(options?: SpotLightOptions): Light"
         },
         "camera": {
           "kind": "method",
-          "line": 203,
+          "line": 231,
           "signature": "camera(options: { position: Vec3; target?: Vec3; fov?: number; }): void"
         },
         "onUpdate": {
           "kind": "method",
-          "line": 204,
+          "line": 232,
           "signature": "onUpdate(update: (frame: Frame) => void): void"
         },
         "state": {
           "kind": "property",
-          "line": 206,
+          "line": 234,
           "jsDoc": "Only JSON data in state survives a successful hot reload.",
           "signature": "readonly state: Record<string, number | string | boolean | null>"
         }

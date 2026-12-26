@@ -10,10 +10,18 @@ use std::{cell::RefCell, collections::VecDeque};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum Command {
+    Projects,
+    NewProject,
     Open,
     Save,
     Undo,
     Redo,
+    AddBox,
+    AddSphere,
+    AddPointLight,
+    AddSpotLight,
+    Duplicate,
+    Delete,
     Ground,
     Revert,
     Reset,
@@ -31,13 +39,17 @@ pub(super) enum Command {
 #[derive(Clone, Copy, Default, PartialEq, Eq)]
 pub(super) struct State {
     pub lang: Lang,
+    pub projects: bool,
+    pub busy: bool,
     pub paused: bool,
     pub visible: bool,
-    pub flags: [bool; 10],
+    pub flags: [bool; OptionKey::ALL.len()],
+    pub frame_gen_supported: bool,
     pub tabs: [bool; 6],
     pub can_save: bool,
     pub can_undo: bool,
     pub can_redo: bool,
+    pub can_add: bool,
     pub typing: bool,
     pub editable: bool,
     pub editing: bool,
@@ -48,10 +60,19 @@ impl Command {
         use Command::*;
         let l = s.lang;
         match self {
+            Projects => l.t("Proje merkezi", "Project Center"),
+            NewProject => l.t("Yeni proje…", "New Project…"),
+            Open if s.projects => l.t("Proje aç…", "Open Project…"),
             Open => l.t("Sahne Aç…", "Open Scene…"),
             Save => l.t("Sahneyi Kaydet", "Save Scene"),
             Undo => l.t("Geri Al", "Undo"),
             Redo => l.t("Yinele", "Redo"),
+            AddBox => l.t("Küp Ekle", "Add Cube"),
+            AddSphere => l.t("Küre Ekle", "Add Sphere"),
+            AddPointLight => l.t("Nokta Işık Ekle", "Add Point Light"),
+            AddSpotLight => l.t("Spot Işık Ekle", "Add Spot Light"),
+            Duplicate => l.t("Çoğalt", "Duplicate"),
+            Delete => l.t("Sil", "Delete"),
             Ground => l.t("Zemine Oturt", "Snap to Ground"),
             Revert => l.t("Nesneyi Sıfırla", "Reset Transform"),
             Reset => l.t("Kamerayı Sıfırla", "Reset Camera"),
@@ -72,12 +93,19 @@ impl Command {
     }
 
     fn enabled(self, s: State) -> bool {
+        if s.projects {
+            return matches!(self, Self::Language(_))
+                || (!s.busy && matches!(self, Self::Open | Self::Projects | Self::NewProject));
+        }
         match self {
             Self::Save => s.can_save,
             Self::Undo => s.can_undo && !s.typing,
             Self::Redo => s.can_redo && !s.typing,
+            Self::AddBox | Self::AddSphere | Self::AddPointLight | Self::AddSpotLight => s.can_add,
+            Self::Duplicate | Self::Delete => s.editable && !s.typing,
             Self::Ground | Self::Revert => s.editable,
             Self::Pause => !s.editing,
+            Self::Toggle(OptionKey::FrameGen) => s.frame_gen_supported,
             _ => true,
         }
     }
@@ -93,11 +121,15 @@ impl Command {
 
     fn key(self, typing: bool) -> &'static str {
         match self {
+            Self::Projects => "P",
+            Self::NewProject => "n",
             Self::Open => "o",
             Self::Save => "s",
-            // Metin odağında ⌘Z ve ⇧⌘Z egui'ye ulaşmalı.
+            // Metin odağında ⌘Z, ⇧⌘Z, ⌘D ve ⌘⌫ egui'ye ulaşmalı.
             Self::Undo if !typing => "z",
             Self::Redo if !typing => "Z",
+            Self::Duplicate if !typing => "d",
+            Self::Delete if !typing => "\u{8}",
             Self::Restart => "r",
             Self::Play => "\r",
             Self::Help => "?",
@@ -167,8 +199,11 @@ impl Menu {
                 last: None,
             }
         };
+        let project = menu.section("Proje", "Project");
+        menu.add(&project, Command::Projects);
+        menu.add(&project, Command::NewProject);
+        menu.add(&project, Command::Open);
         let scene = menu.section("Sahne", "Scene");
-        menu.add(&scene, Command::Open);
         menu.add(&scene, Command::Save);
         scene.addItem(&NSMenuItem::separatorItem(mtm));
         menu.add(&scene, Command::Play);
@@ -178,6 +213,13 @@ impl Menu {
         let edit = menu.section("Düzen", "Edit");
         menu.add(&edit, Command::Undo);
         menu.add(&edit, Command::Redo);
+        edit.addItem(&NSMenuItem::separatorItem(mtm));
+        menu.add(&edit, Command::AddBox);
+        menu.add(&edit, Command::AddSphere);
+        menu.add(&edit, Command::AddPointLight);
+        menu.add(&edit, Command::AddSpotLight);
+        menu.add(&edit, Command::Duplicate);
+        menu.add(&edit, Command::Delete);
         edit.addItem(&NSMenuItem::separatorItem(mtm));
         menu.add(&edit, Command::Ground);
         menu.add(&edit, Command::Revert);
@@ -259,7 +301,7 @@ impl Menu {
                 Some(sel!(lumaEditorCommand:)),
                 &NSString::from_str(command.key(false)),
             );
-            if command == Command::Redo {
+            if matches!(command, Command::Redo | Command::Projects) {
                 item.setKeyEquivalentModifierMask(
                     Mods::NSEventModifierFlagCommand | Mods::NSEventModifierFlagShift,
                 );
@@ -344,15 +386,24 @@ mod tests {
         let mut s = State {
             can_undo: true,
             can_redo: true,
+            can_add: true,
+            editable: true,
             editing: true,
             ..State::default()
         };
         // AppKit ⇧⌘Z için büyük harfle eşleştirir.
         assert_eq!(Command::Undo.key(s.typing), "z");
         assert_eq!(Command::Redo.key(s.typing), "Z");
+        assert_eq!(Command::Duplicate.key(s.typing), "d");
+        assert_eq!(Command::Delete.key(s.typing), "\u{8}");
         for typing in [true, false] {
             s.typing = typing;
-            for command in [Command::Undo, Command::Redo] {
+            for command in [
+                Command::Undo,
+                Command::Redo,
+                Command::Duplicate,
+                Command::Delete,
+            ] {
                 assert_eq!(command.enabled(s), !typing);
                 assert_eq!(command.key(typing).is_empty(), typing);
             }
@@ -380,6 +431,9 @@ mod tests {
             s.flags[i] = true;
             assert!(Command::Toggle(key).checked(s));
         }
+        assert!(!Command::Toggle(OptionKey::FrameGen).enabled(s));
+        s.frame_gen_supported = true;
+        assert!(Command::Toggle(OptionKey::FrameGen).enabled(s));
         s.lang = Lang::En;
         s.visible = false;
         s.editing = false;

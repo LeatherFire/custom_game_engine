@@ -37,6 +37,7 @@ function validate(t, stack = []) {
   for (const ref of t.needs || []) validate(get(ref), [...stack, t.id])
   if (finished(t) || t.status === 'active') requirePlan(ready(t), 'Eksik ön koşul ' + t.id)
   if (t.status === 'decision') requirePlan(t.files?.length, 'Karar belgesini ekle ' + t.id)
+  if (t.origin) requirePlan(finished(t) && t.id !== t.origin && get(t.origin), 'Önceki karar bulunamadı ' + t.id)
   if (t.revisit) requirePlan(t.files?.length && t.needs?.length, 'Önceki kararı ve belgeyi ekle ' + t.id)
   if (finished(t)) requirePlan(t.files?.length, 'Kanıt ekle ' + t.id)
   for (const f of t.files || []) {
@@ -69,7 +70,7 @@ const deferred = tasks.filter(t => state(t) === 'deferred')
 const future = tasks.filter(t => t.revisit && state(t) === 'proposal')
 const reminder = future.length ? ' İleride tekrar görüşülecek seçenekler ' +
   future.map(t => t.id + ' (' + t.title + ')').join(', ') + '. Bunları yeni onayla ele al.' : ''
-const later = deferred.length ? ' Kullanıcı ' + deferred.map(t => t.id + ' (' + t.title + ')').join(' ve ') +
+const later = deferred.length ? ' Kullanıcı ' + new Intl.ListFormat('tr').format(deferred.map(t => t.id + ' (' + t.title + ')')) +
   ' işlerini erteledi. Yeni kanıt veya yönlendirme gelene kadar bu işleri açık tut ve sıradaki işe devam et.' : ''
 const guidance = current ? (current.status === 'decision' ? 'Onay bekliyor · ' : '') + current.id + ' · ' + current.title + '. ' + current.check
   : blocked.length ? 'Açık kabul ölçütlerini kontrol et. ' +

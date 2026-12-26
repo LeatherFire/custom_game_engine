@@ -164,6 +164,23 @@ impl Physics {
     }
 
     #[cfg(all(target_os = "macos", feature = "editor"))]
+    pub(crate) fn insert_fixed_rotated(
+        &mut self,
+        entity: Entity,
+        shape: &Shape,
+        position: DVec3,
+        size: Vec3,
+        rotation: glam::Quat,
+    ) -> Result<(), String> {
+        let spec = BodySpec::new(false, shape, size)?;
+        let rotation =
+            rapier3d_f64::prelude::Rotation::from_array(rotation.as_dquat().normalize().to_array());
+        let body = RigidBodyBuilder::fixed().pose(Pose::from_rotation(rotation));
+        self.insert_body(entity, spec, position, body);
+        Ok(())
+    }
+
+    #[cfg(all(target_os = "macos", feature = "editor"))]
     pub(crate) fn edit_fixed(
         &mut self,
         entity: Entity,

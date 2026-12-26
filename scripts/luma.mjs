@@ -9,12 +9,13 @@ import {prepare} from './projects/build.mjs'
 import {execute,run} from './projects/run.mjs'
 
 const help = `npm run luma -- create DİZİN --lang ts|rust [--name "Oyun Adı"]
-npm run luma -- run [DİZİN] [--platform metal|web] [--port 5173 | --smoke]
+npm run luma -- run [DİZİN] [--platform metal|web] [--port 5173 | --smoke] [--frame-gen]
 npm run luma -- diagnose [DİZİN] [--platform metal|web|both] [--steps 8] [--watch]
 npm run luma -- package [DİZİN] [--platform metal|web|both]
 
 Proje içinde node luma.mjs run ile başla. Paketleme varsayılan olarak iki hedefi üretir.
 Çalıştırma ve tanıda varsayılan Metal. --steps ve --watch yalnız TS tanısında kullanılır.
+--frame-gen desteklenen Mac’lerde MetalFX ara karelerini açar. Varsayılan kapalıdır.
 Yalnız güvendiğin oyunları derle. Cargo derleme betiklerini, tanı işlemi oyun kodunu çalıştırabilir.`
 
 async function diagnose({root,game},platform,options) {
@@ -46,10 +47,10 @@ export async function main(args=process.argv.slice(2)) {
   try {
     const {positionals:[cmd,source,...extra],values} = parseArgs({args,allowPositionals:true,options:{
       lang:{type:'string'},name:{type:'string'},platform:{type:'string'},port:{type:'string'},
-      watch:{type:'boolean'},steps:{type:'string'},smoke:{type:'boolean'},help:{type:'boolean'},
+      watch:{type:'boolean'},steps:{type:'string'},smoke:{type:'boolean'},'frame-gen':{type:'boolean'},help:{type:'boolean'},
     }})
     if (values.help || !cmd) return console.log(help)
-    const allowed = {create:['lang','name'],run:['platform','port','smoke'],
+    const allowed = {create:['lang','name'],run:['platform','port','smoke','frame-gen'],
       diagnose:['platform','watch','steps'],package:['platform']}
     if (!Object.hasOwn(allowed,cmd) || extra.length ||
         Object.keys(values).some(k => !allowed[cmd].includes(k))) throw Error(help)
@@ -61,7 +62,7 @@ export async function main(args=process.argv.slice(2)) {
     }
     const platform = values.platform ?? (cmd === 'package' ? 'both' : 'metal')
     if (!['metal','web','both'].includes(platform) || (cmd === 'run' && platform === 'both')
-        || (values.smoke && platform !== 'metal') || (values.port !== undefined &&
+        || ((values.smoke || values['frame-gen']) && platform !== 'metal') || (values.port !== undefined &&
           (platform !== 'web' || !/^\d+$/.test(values.port) || Number(values.port)>65535))) throw Error(help)
     const project = readProject(source ?? '.')
     if (cmd === 'diagnose') return await diagnose(project,platform,values)

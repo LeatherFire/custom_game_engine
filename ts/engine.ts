@@ -180,6 +180,30 @@ export interface GameSave {
   clear(): void
 }
 
+export interface PointLightOptions {
+  position?: Vec3
+  /** sRGB #rrggbb light color. Defaults to warm white '#fff1dc'. */
+  color?: `#${string}`
+  /** Luminous strength (>= 0). Defaults to 8 for point lights, 14 for spot lights. */
+  intensity?: number
+  /** Maximum attenuation radius in metres (> 0). Defaults to 10 for point, 14 for spot. */
+  range?: number
+}
+export interface SpotLightOptions extends PointLightOptions {
+  /** World direction the beam points toward. Ignored when target is provided. Defaults to [0, -1, 0]. */
+  direction?: Vec3
+  /** Optional world-space point the beam aims at (overrides direction). */
+  target?: Vec3
+  /** Outer cone half-angle in degrees (1..89). Defaults to 35. */
+  angle?: number
+  /** Soft edge ratio in [0, 1]. Defaults to 0.35. */
+  penumbra?: number
+}
+export interface Light {
+  readonly id: number
+  set(options: SpotLightOptions): void
+  remove(): void
+}
 export interface Scene {
   /** Local project save. Diagnostics and the sample viewer do not touch the disk. */
   readonly save: GameSave
@@ -200,6 +224,10 @@ export interface Scene {
   /** WAV asset path. A bare filename resolves under assets/audio/. */
   sound(path: string, options?: SoundOptions): void
   sun(options?: { direction?: Vec3; intensity?: number }): void
+  /** Local omnidirectional PBR light (illuminates opaque, glass, water, reflections and DDGI). */
+  pointLight(options?: PointLightOptions): Light
+  /** Local conical PBR light with inner/outer soft penumbra. */
+  spotLight(options?: SpotLightOptions): Light
   camera(options: { position: Vec3; target?: Vec3; fov?: number }): void
   onUpdate(update: (frame: Frame) => void): void
   /** Only JSON data in state survives a successful hot reload. */
@@ -653,6 +681,7 @@ export function createScene(setup: (scene: Scene) => void, saved: string, checkp
   let authoring = true
   let manualCamera = false
   let nextId = 1
+  let nextLightId = 1
   // IDs restart on reload. A handle from an old scene cannot follow a new object by accident.
   const members = new WeakMap<Entity, { id: number; model: boolean }>()
   const models = new Map<number, Model>()
@@ -682,11 +711,14 @@ export function createScene(setup: (scene: Scene) => void, saved: string, checkp
   // UTF-8 paths and clip names follow the header and any position residuals.
   function write(op: number, id: number, p = origin, s = one, yaw = 0,
                  color = one, metal = 0, rough = 1, extra = 0, bytes?: number[]) {
-    // Only object transforms and cameras carry world positions. For transform edits
+    // Only object transforms, lights and cameras carry world positions. For transform edits
     // the body mode guides packing only. Rust already owns that binding.
     const transform = (op >= 1 && op <= 3) || op === 5 || op === 7
+    const lightOp = op === 33 || op === 34
     const wide = op === 14 || op === 39 ? precisePosition(p, 1)
-      : op === 6 ? distant(p) || distant(s) : transform && precisePosition(p, extra)
+      : op === 6 ? distant(p) || distant(s)
+      : lightOp ? precisePosition(p, 1)
+      : transform && precisePosition(p, extra)
     const payload = used + stride + (wide ? op === 6 ? 6 : 3 : 0)
     const end = payload + (bytes?.length ?? 0)
     if (end > data.length) {
@@ -851,6 +883,87 @@ export function createScene(setup: (scene: Scene) => void, saved: string, checkp
     return model
   }
 
+  function spawnLight(op: 33 | 34, options: SpotLightOptions = {}): Light {
+    if (!options || typeof options !== 'object' || Array.isArray(options)) {
+      throw new TypeError('Expected light options')
+    }
+    const spot = op === 34
+    const id = nextLightId++
+    if (id > 0xffffff) throw new RangeError('Light ID space exhausted')
+    let alive = true
+    let pos: Vec3 = [0, spot ? 3 : 2, 0]
+    let dir: Vec3 = [0, -1, 0]
+    let colorRgb = rgb('#fff1dc')
+    let intensity = spot ? 14 : 8
+    let range = spot ? 14 : 10
+    let angle = spot ? 35 : 0
+    let penumbra = spot ? 0.35 : 0
+
+    function point(v: Vec3): Vec3 {
+      if (!Array.isArray(v) || v.length !== 3 || !fitsFloat(v[0]) || !fitsFloat(v[1]) || !fitsFloat(v[2])) {
+        throw new RangeError('Light position, target or direction must contain three finite coordinates')
+      }
+      return [v[0], v[1], v[2]]
+    }
+    function apply(next: SpotLightOptions) {
+      if (!next || typeof next !== 'object' || Array.isArray(next)) {
+        throw new TypeError('Expected light options')
+      }
+      // A rejected partial change must not leak into the next valid update.
+      const p = next.position === undefined ? pos : point(next.position)
+      const c = next.color === undefined ? colorRgb : rgb(next.color)
+      const power = next.intensity === undefined ? intensity : next.intensity
+      const r = next.range === undefined ? range : next.range
+      if (!fitsFloat(power) || power < 0) {
+        throw new RangeError('Light intensity must be finite and nonnegative')
+      }
+      if (!fitsFloat(r) || Math.fround(r) <= 0) {
+        throw new RangeError('Light range must be finite and positive')
+      }
+      let d = dir, degrees = angle, edge = penumbra
+      if (spot) {
+        if (next.direction !== undefined) d = point(next.direction)
+        if (next.target !== undefined) {
+          const t = point(next.target)
+          d = [t[0] - p[0], t[1] - p[1], t[2] - p[2]]
+        }
+        const length = Math.hypot(...d)
+        if (!Number.isFinite(length) || length <= 1e-8) {
+          throw new RangeError('Spot light direction or target offset must be nonzero')
+        }
+        d = [d[0] / length, d[1] / length, d[2] / length]
+        if (next.angle !== undefined) degrees = next.angle
+        if (next.penumbra !== undefined) edge = next.penumbra
+        if (!fitsFloat(degrees) || degrees < 1 || degrees > 89) {
+          throw new RangeError('Spot light angle must be between 1 and 89 degrees')
+        }
+        if (!fitsFloat(edge) || edge < 0 || edge > 1) {
+          throw new RangeError('Spot light penumbra must be in [0, 1]')
+        }
+      }
+      write(op, id, p, d, r, c, power, degrees * Math.PI / 180, edge)
+      pos = p
+      dir = d
+      range = r
+      colorRgb = c
+      intensity = power
+      angle = degrees
+      penumbra = edge
+    }
+    apply(options)
+    return {
+      id,
+      set(next) {
+        if (!alive) throw new Error(`Light ${id} has been removed`)
+        apply(next)
+      },
+      remove() {
+        if (alive) write(35, id, origin, origin, 0, origin, 0, 0, 0)
+        alive = false
+      },
+    }
+  }
+
   function decodePick(hit: string): PickHit | null {
     // Only the first two colons delimit fields. glTF names may contain any Unicode.
     const fields = /^([1-9]\d*):(0|[1-9]\d*):([\s\S]*)$/.exec(hit)
@@ -946,6 +1059,8 @@ export function createScene(setup: (scene: Scene) => void, saved: string, checkp
       if (intensity < 0) throw new RangeError('sun intensity must be nonnegative')
       write(4, 0, direction, one, 0, one, 0, 1, intensity)
     },
+    pointLight: (o = {}) => spawnLight(33, o),
+    spotLight: (o = {}) => spawnLight(34, o),
     camera({ position, target = origin, fov = 45 }) {
       if (walker) throw new Error('scene.character controls the camera. Remove scene.camera')
       if (fov < 5 || fov > 120) throw new RangeError('fov must be between 5 and 120 degrees')

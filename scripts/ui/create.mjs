@@ -5,12 +5,12 @@ import {parseArgs} from 'node:util'
 import {create,engine} from '../projects/project.mjs'
 import {installLamp} from '../projects/fixture.mjs'
 
-export function demo(dir,lang) {
-  const {root} = create(dir,lang,'Fener Rotası',{starterCharacter:false})
+export function demo(dir,lang,title='Fener Rotası') {
+  const {root} = create(dir,lang,title,{starterCharacter:false})
   installLamp(root)
   const entry = lang==='ts' ? 'src/main.ts' : 'src/lib.rs'
   copyFileSync(join(engine,'scripts/ui',lang==='ts'?'demo.ts':'demo.rs'),join(root,entry))
-  writeFileSync(join(root,'README.md'), '# Fener Rotası\n\n' +
+  writeFileSync(join(root,'README.md'), '# '+title+'\n\n' +
     'WASD ile bakır küreyi hareket ettir ve üç altın küpü topla. Ayarlar menüsünden tema, hız ve rotayı değiştir. ' +
     'Tab, Shift+Tab ve oklarla gezin. Enter ile seç. Escape ile menüden dön veya oyunu duraklat.\n\n' +
     'Oyun ve arayüz kodu ['+entry+']('+entry+') içinde.\n\n' +

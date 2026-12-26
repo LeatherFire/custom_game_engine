@@ -126,4 +126,9 @@ function emit(file, text) {
 emit('report.js', '// npm run parity ile üretilir.\nglobalThis.lumaParity = ' + JSON.stringify(data, null, 2) + '\n')
 emit('README.md', md.join('\n'))
 const [ready, limited, missing] = count(cases.at(-1).ids)
+const brief = '../../roadmap/PARITY.md'
+const summary = /\*\*\d+ hazır, \d+ kısmi, \d+ eksik\.\*\*/
+const doc = read(brief)
+assert.match(doc, summary)
+emit(brief, doc.replace(summary, `**${ready} hazır, ${limited} kısmi, ${missing} eksik.**`))
 console.log(`U01 · ${rows.length} kayıt · ${ready} hazır, ${limited} kısmi, ${missing} eksik · ${probes.length} TS örneği · ${frames.length} görüntü çifti`)

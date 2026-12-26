@@ -4,9 +4,9 @@ Luma bir çalışma adı. Rust ve wgpu ile yazılan motor, aynı TypeScript oyun
 
 [V2 değerlendirmesi](roadmap/V2.md) · [Canlı oynanış süreleri](output/live/index.html) · [Unreal karşılaştırması](roadmap/index.html#sample) · [Durum ve öncelikler](roadmap/unreal/README.md) · [V2 başlangıç ölçümleri](output/v2/README.md) · [Yol haritası](ROADMAP.md) · [Etkileşimli iş ağacı](roadmap/index.html) · [Mac uygulamasını oluşturma](#mac-uygulamasını-oluşturma) · [Karşılaştırma galerisi](output/compare.html) · [Ölçümler](#performans-ve-platform-karşılaştırması)
 
-## İlk geliştirici önizlemesi
+## Geliştirici önizlemesi 2
 
-[İlk sürümün ölçümleri ve görüntüleri](output/preview/README.md) yerel paketin içeriğini gösteriyor. Elinde [önizleme](scripts/preview/files/README.md) varsa ZIP’in tamamını aç. Mac klasöründeki **Luma Editor** hazır sahnelerle çalışır. **Kıyı Nöbeti**, **First Light TS** ve **First Light Rust** kendi kaynaklarıyla bağımsız açılır. WebGPU için `Play Web.command` veya `node start.mjs` kullan. Oyunun kaydı için aynı portu kullan. Başka bir önizleme zaten açıksa onu kapat veya farklı bir port seç.
+[Önizleme 1](output/preview/README.md) önceki paketin ölçümleridir. İkinci sürümde [proje merkezi](#proje-merkezi) ve isteğe bağlı MetalFX eklendi. Elinde [önizleme](scripts/preview/files/README.md) varsa ZIP’in tamamını aç. Mac klasöründeki **Luma Editor** ile proje açabilir veya hazır bir sahneye geçebilirsin. **Kıyı Nöbeti**, **First Light TS** ve **First Light Rust** kendi kaynaklarıyla bağımsız açılır. WebGPU için `Play Web.command` veya `node start.mjs` kullan. Oyunun kaydı için aynı portu kullan. Başka bir önizleme zaten açıksa onu kapat veya farklı bir port seç.
 
 Arşivi üretmek için Apple Silicon üzerinde [geliştirme araçlarını](#geliştirme) ve WebAssembly hedefini kur. Git deposunun kökünden başla.
 
@@ -14,8 +14,8 @@ Arşivi üretmek için Apple Silicon üzerinde [geliştirme araçlarını](#geli
 npm run preview:doctor
 npm run preview -- "../Luma Releases"
 cd "../Luma Releases"
-shasum -a 256 -c Luma-0.1.0-preview.1-macos-arm64.zip.sha256
-cd Luma-0.1.0-preview.1-macos-arm64
+shasum -a 256 -c Luma-0.1.0-preview.2-macos-arm64.zip.sha256
+cd Luma-0.1.0-preview.2-macos-arm64
 node verify.mjs
 ```
 
@@ -116,6 +116,61 @@ Tab ve Enter ile menüde gezin. WASD ile küreyi sür, üç altın küpü topla.
 
 İşleri [tek kayıtta](roadmap/plan.mjs) güncelleyin. `npm run roadmap` sayıları, ağacı ve devam metnini yeniler. `npm run check` kayıtların tutarlılığını, kanıt dosyalarının varlığını ve üretilen dosyaların güncelliğini denetler. Görsel kabul için ayrıca görüntüleri inceleyin.
 
+## Proje merkezi
+
+`npm run editor` ya da **Luma Editor.app** ile açın. **Yeni proje** (⌘N) için bir şablon, dil, ad ve üst klasör seçin. **İlk Işık** ile hareket eden bir küre, **Fener Rotası** ile görevler ve menü gelir. İkisi de TypeScript ve Rust destekler. **Kıyı Nöbeti** karakter, ses ve kayıt içeren bir TypeScript oyunudur. Klasör zaten varsa editör durur ve içindekileri korur.
+
+1. **Proje aç** (⌘O) ile `Game.json` içeren klasörü seçin veya pencereye bırakın. Son projeleri arayabilir, sabitleyebilir ya da dosyaları koruyarak listeden çıkarabilirsiniz. Taşınan klasörü aynı oyun kimliğiyle yeniden bulun.
+2. Kaynağını bildiğiniz projelere oturum için güvenin. Oyun kodu ve Cargo betikleri Mac üzerinde çalışır. Projeyi listede görmek kodu çalıştırmaz.
+3. **Mac** veya **WebGPU** seçin ve oynatın. Oyun ayrı bir pencerede veya yerel tarayıcı sekmesinde çalışır. **Durdur** ile oturumu kapatın. TypeScript için `src/main.ts`, Rust için `src/lib.rs` dosyasını kendi kod editörünüzde düzenleyin. Mac’teki TypeScript oyuncusu çalışırken değişiklikleri yeniler. Rust yeniden derlenir.
+4. **İkisi → Tanı al** ile AI02 kayıtlarını açın. TypeScript’in son denemesine ait Metal ve WebGPU karelerine tıklayarak Finder’da gösterin. Rust tanısı derlemeyi kontrol eder. **İkisi → Paketle** Mac uygulaması ve web dizinini projenin `dist/` klasöründe oluşturur. İki hedef birlikte seçiliyken oynatmak Mac’i açar.
+5. **Hazır sahneler** ile editör çalışma alanına geçin. **⌘⇧P** ile merkeze dönün. Merkez açıkken sahne durur. **Esc** ile geri dönebilirsiniz. Sahneye ekledikleriniz düzenleme kaydında saklanır. Bağımsız oyunun kaynağına aktarılmaz.
+
+Paketli önizlemede **Ayarlar → npm bağımlılıklarını kur** ve **Kurulumu denetle** ilk geliştirme adımlarıdır. Editörü taşıdıysanız aynı ekrandan güvenilir motor klasörünü seçin. Oyun projesinin bağlandığı motorla eşleşmesi gerekir. [J06 kararı](roadmap/PROJECTS.md#j06--c-seçeneği-native-proje-yöneticisi) · [Doğrulama](output/project-center/README.md)
+
+## MetalFX ara kareleri
+
+Destekleyen macOS 26 ve üzeri Mac’lerde varsayılan kapalıdır. Proje merkezinde **Mac → MetalFX ara kareleri** kutusunu seçip oyunu başlatın. Hazır sahneleri incelerken **Dünya → Kare üretimi · MetalFX** seçeneğini kullanın. Bir oyunun kendi klasöründen veya paketli uygulamayla da deneyebilirsiniz.
+
+```sh
+node luma.mjs run --frame-gen
+open -n "dist/İlk Işık.app" --args --frame-gen
+```
+
+Seçim pakete kaydedilmez. Uygun aygıt bulunmadığında normal çizim devam eder. WebGPU aynı kalite ayarlarıyla kendi karelerini çizer. Ara kareler oyun mantığını ilerletmez. Editörün FPS göstergesine tıklayın. Grafikte yeşil noktalar ara kareleri gösterir. **Gerçek 3B**, **Ara kare** ve **Sunum isteği** saniye başına ayrı sayılır. Çıkıştaki `rendered` 3B çizim, `real` ve `generated` sunuma gönderilen gerçek ve üretilen karelerdir. Ekranda görülenleri [Metal zamanlarıyla](output/metalfx/README.md) ayrıca ölçtük. Hızlı dönüşlerde yapraklara, suya ve açığa çıkan alanlara dikkat edin. Ara görüntü yumuşayabilir.
+
+## Nokta ve spot ışıklar
+
+TypeScript’te sahneyi kurarken aydınlatmayı yerleştirin. Işıkların `set` çağrısı verilen alanları değiştirir. Artık gerekmeyen ışığı `remove()` ile kaldırın.
+
+```ts
+const lamp = scene.pointLight({
+  position: [-1.7, 1.8, 1.2], color: '#ff7040', intensity: 10, range: 3.2
+})
+const beam = scene.spotLight({
+  position: [1.5, 3, 1.3], target: [1.5, 0.8, 0],
+  color: '#447aff', intensity: 22, range: 8, angle: 20, penumbra: 0.35
+})
+lamp.set({ intensity: 6 })
+beam.set({ target: [1, 0, 0] })
+```
+
+Rust’ta `Commands` üzerinden aynı iki türü oluşturun. Kimlik daha sonra `set_light` ve `remove_light` çağrılarına gider.
+
+```rust
+use luma_engine::game::Light;
+
+let lamp = Light::point().at([-1.7, 1.8, 1.2]).color([255, 112, 64])
+    .intensity(10.).range(3.2);
+let id = scene.spawn_light(lamp);
+scene.set_light(id, lamp.intensity(6.));
+let beam = Light::spot().at([1.5, 3., 1.3]).aim_at([1.5, 0.8, 0.])
+    .color([68, 122, 255]).intensity(22.).range(8.).angle_deg(20.).penumbra(0.35);
+let _spot = scene.spawn_light(beam);
+```
+
+`range` metre, `angle` ve `angle_deg` koninin dış yarı açısını derece olarak alır (1–89). `penumbra` 0–1 arasında kenarı yumuşatır. `target` yönü o andaki konumdan hesaplar. Hedef bir nesneye bağlıysa yeni konumu tekrar verin. 64 etkin ışığın üzerinde kamera odağına en yakın 64 ışık seçilir. [Işık deneyi](output/lights/README.md) ve AI02 raporu seçimi gösterir. Yerel ışıklar henüz gölge düşürmez.
+
 ## Luma Editor
 
 Apple Silicon’da editörü geliştirme sırasında `npm run editor` ile açın. Kaydedilen TypeScript değişiklikleri sıcak yenilemeyle gelir. Belirli bir örneğe doğrudan geçmek için `npm run editor -- --scene nature` çalıştırabilirsiniz.
@@ -133,11 +188,12 @@ open "output/Luma Editor.app"
 - **Sahne ve içerik** · Üstte sahne adına tıklayın. 22 TS sahnesi ve Fener arasında seçim yapın. **⌘F** etkin içerik klasöründe arar. Modeller ve sesler için dosya yolunu ve boyutunu inceleyin.
 - **İnceleme** · Sahne ağacından nesne, kamera, güneş veya ses seçin. **Ayrıntılar** canlı değerleri gösterir. **Dünya** görüntü ayarlarını, **Çıktı günlüğü** olayları ve hataları, **Performans** ise kare sürelerini gösterir.
 - **Düzenleme** · 3B görünümden bir kutu, küre veya statik model seçin. Eksenlerle taşıyın, döndürün ve ölçekleyin ya da **Ayrıntılar** panelinden değer girin. macOS menü çubuğunda **Düzen → Zemine Oturt** ile yüksekliği ayarlayın. **⌘Z** geri alır, **⇧⌘Z** yineler, **⌘S** kaydeder.
-- **Önizleme** · Editör düzenleme modunda açılır. **⌘↩** ile oynatın veya kaydedilmiş başlangıç düzenine dönün. Üst çubuktan duraklatın, sürdürün veya yeniden başlatın. Görünümde sürükleyerek kamerayı döndürün, tekerlekle yaklaşın. **K** ilk kadraja döner. **U** panelleri kapatıp açar.
+- **Yerleştirme** · **İçerik → Modeller** bölümünden küp, küre, desteklenen sabit bir GLB, nokta veya spot ışık sürükleyin. ⌘D çoğaltır. ⌘⌫ seçimi siler. Işık rengini, şiddetini ve menzilini **Ayrıntılar** bölümünden değiştirin. [UI05 deneyi](output/placement/README.md)
+- **Önizleme** · Hazır sahne düzenleme modunda açılır. **⌘↩** ile oynatın veya kaydedilmiş başlangıç düzenine dönün. Üst çubuktan duraklatın, sürdürün veya yeniden başlatın. Görünümde sürükleyerek kamerayı döndürün, tekerlekle yaklaşın. **K** ilk kadraja döner. **U** panelleri kapatıp açar.
 
 [UI03 deneyleri](output/editing/README.md) · [Düzenleme ve kayıt](roadmap/UI.md#ui03--native-sahne-editörü) · [İngilizce görünüm](output/editing/rotate.png) · [UI04 panel yerleşimi](output/workspace/README.md)
 
-Editör, hazır sahnelerin dönüşümlerini geliştirmede `.luma/edits/`, uygulamada `~/Library/Application Support/Luma/Editor/Samples/` altında saklar. Kayıtlar yalnız editör ve önizlemede kullanılır. Oyun kodu ve dağıtım paketi değişmez. Bağımsız proje açma ve oluşturma için [J01 komutları](roadmap/PROJECTS.md) kullanılabilir. Native proje yöneticisi J06 için yeni karar gerekir. Paket yerel imzalıdır. Apple noter onayı yoktur.
+Editör, hazır sahnelerin dönüşüm, ışık ve nesne kayıtlarını geliştirmede `.luma/edits/`, uygulamada `~/Library/Application Support/Luma/Editor/Samples/` altında saklar. Kayıtlar yalnız editör ve önizlemede kullanılır. Oyun kodu ve dağıtım paketi değişmez. Bağımsız proje açma ve oluşturma için [J01 komutları](roadmap/PROJECTS.md) kullanılabilir. [J06 merkezi](#proje-merkezi) aynı proje araçlarını kullanır. Paket yerel imzalıdır. Apple noter onayı yoktur.
 
 ## Mac uygulamasını oluşturma
 

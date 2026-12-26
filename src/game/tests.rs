@@ -208,3 +208,81 @@ fn clip_sound_and_paint_are_owned_by_the_model() {
     scene.apply_commands(&mut c).unwrap();
     assert!(scene.sounds.is_empty() && scene.paint.is_empty());
 }
+
+#[test]
+fn typed_and_wire_lights_agree_at_origin_and_100km() {
+    for offset in [0., 100_000.] {
+        let mut typed = Scene::default();
+        let mut wire = Scene::default();
+        let mut c = Commands::default();
+        let pos = [offset + 0.000_488_281_25, 2.5, -1.];
+        let p_id = c.spawn_light(
+            Light::point()
+                .at(pos)
+                .color([255, 128, 64])
+                .intensity(12.)
+                .range(15.),
+        );
+        let s_id = c.spawn_light(
+            Light::spot()
+                .at([offset, 4., 2.])
+                .aim_at([offset, 0., 0.])
+                .color([64, 160, 255])
+                .intensity(25.)
+                .range(20.)
+                .angle_deg(30.)
+                .penumbra(0.4),
+        );
+
+        let mut p_wire = [0.; 16];
+        p_wire[0] = (33 + 16) as f32;
+        p_wire[1] = 1.;
+        p_wire[2..5].copy_from_slice(&[offset as f32, 2.5, -1.]);
+        p_wire[5..8].copy_from_slice(&[0., -1., 0.]);
+        p_wire[8] = 15.;
+        p_wire[9..12].copy_from_slice(&[1., 128. / 255., 64. / 255.]);
+        p_wire[12] = 12.;
+
+        let dir = glam::DVec3::new(0., -4., -2.).normalize().as_vec3();
+        let mut s_wire = [0.; 16];
+        s_wire[0] = 34.;
+        s_wire[1] = 2.;
+        s_wire[2..5].copy_from_slice(&[offset as f32, 4., 2.]);
+        s_wire[5..8].copy_from_slice(&dir.to_array());
+        s_wire[8] = 20.;
+        s_wire[9..12].copy_from_slice(&[64. / 255., 160. / 255., 1.]);
+        s_wire[12] = 25.;
+        s_wire[13] = 30_f32.to_radians();
+        s_wire[14] = 0.4;
+
+        let mut packet = p_wire.to_vec();
+        packet.extend_from_slice(&[0.000_488_281_25, 0., 0.]);
+        packet.extend_from_slice(&s_wire);
+
+        typed.apply_commands(&mut c).unwrap();
+        wire.apply(&packet).unwrap();
+        assert_eq!(World(&typed).light_count(), 2);
+        assert_eq!(World(&wire).light_count(), 2);
+        assert_eq!(World(&typed).light_position(p_id), Some(pos));
+        assert_eq!(typed.lights, wire.lights);
+
+        c.set_light(p_id, Light::point().at(pos).intensity(4.).range(8.));
+        c.remove_light(s_id);
+        typed.apply_commands(&mut c).unwrap();
+        assert_eq!(World(&typed).light_count(), 1);
+        assert_eq!(typed.light(p_id.get()).unwrap().intensity, 4.);
+
+        // Invalid light parameters must be rejected cleanly.
+        for bad in [
+            Light::point().intensity(-1.),
+            Light::point().range(0.),
+            Light::spot().direction([0., 0., 0.]),
+            Light::spot().angle_deg(95.),
+            Light::spot().penumbra(1.5),
+        ] {
+            c.spawn_light(bad);
+            assert!(typed.apply_commands(&mut c).is_err());
+        }
+        assert_eq!(World(&typed).light_count(), 1);
+    }
+}

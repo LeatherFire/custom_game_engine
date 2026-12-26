@@ -13,9 +13,14 @@ pub enum Icon {
 }
 
 pub fn logo(p: &Painter, at: Pos2) {
+    logo_scaled(p, at, 1., 1.);
+}
+
+pub fn logo_scaled(p: &Painter, at: Pos2, scale: f32, alpha: f32) {
+    let tint = |r, g, b| Color::from_rgb(r, g, b).gamma_multiply(alpha);
     let face = |pts: &[(f32, f32)], color| {
         p.add(Shape::convex_polygon(
-            pts.iter().map(|&(x, y)| at + vec2(x, y)).collect(),
+            pts.iter().map(|&(x, y)| at + vec2(x, y) * scale).collect(),
             color,
             Stroke::NONE,
         ));
@@ -23,23 +28,31 @@ pub fn logo(p: &Painter, at: Pos2) {
     // The folded planes and warm sphere of the macOS app icon.
     face(
         &[(-12., -6.), (0., -13.), (0., -3.), (-12., 4.)],
-        Color::from_rgb(137, 190, 255),
+        tint(137, 190, 255),
     );
     face(
         &[(-12., 4.), (0., -3.), (12., 4.), (0., 11.)],
-        Color::from_rgb(101, 132, 255),
+        tint(101, 132, 255),
     );
     face(
         &[(-12., 4.), (0., 11.), (0., 14.), (-12., 7.)],
-        Color::from_rgb(70, 130, 225),
+        tint(70, 130, 225),
     );
     face(
         &[(0., 11.), (12., 4.), (12., 7.), (0., 14.)],
-        Color::from_rgb(63, 79, 175),
+        tint(63, 79, 175),
     );
-    p.circle_filled(at + vec2(3., -3.), 6.8, Color::from_rgb(255, 157, 93));
-    p.circle_filled(at + vec2(2., -4.5), 5.35, Color::from_rgb(255, 199, 124));
-    p.circle_filled(at + vec2(0.5, -6.5), 2.7, Color::from_rgb(255, 231, 181));
+    p.circle_filled(at + vec2(3., -3.) * scale, 6.8 * scale, tint(255, 157, 93));
+    p.circle_filled(
+        at + vec2(2., -4.5) * scale,
+        5.35 * scale,
+        tint(255, 199, 124),
+    );
+    p.circle_filled(
+        at + vec2(0.5, -6.5) * scale,
+        2.7 * scale,
+        tint(255, 231, 181),
+    );
 }
 
 pub fn draw(p: &Painter, at: Pos2, icon: Icon, color: Color) {

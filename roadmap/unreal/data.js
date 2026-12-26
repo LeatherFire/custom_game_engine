@@ -155,7 +155,7 @@ globalThis.lumaUnreal = {
      "id": "LIT",
      "title": "Işık tipleri ve kontrol",
      "source": "https://dev.epicgames.com/documentation/unreal-engine/light-types-and-their-mobility-in-unreal-engine",
-     "lesson": "Hareketli ışığın gölge ve dolaylı ışık maliyeti de değişir. Luma’da tek güneş güçlü bir başlangıç. İlk genel sınav, iki renkli ışığın birlikte hareket ettiği kapalı oda olmalı.",
+     "lesson": "Hareketli ışığın gölge ve dolaylı ışık maliyeti de değişir. L08’de iki renkli lamba ve spot konisi iki hedefte ölçüldü. L09 için yerel gölgeler ve yoğun sahne süresi açık.",
      "rows": [
       [
        "01",
@@ -174,16 +174,16 @@ globalThis.lumaUnreal = {
       [
        "03",
        "Odada iki bağımsız nokta ışığı taşı",
-       "eksik",
-       "Kırmızı ve mavi lambanın uzaklığa göre aydınlatmasını ayrı ölç.",
-       "ts/engine.ts"
+       "var",
+       "L08 iki nokta ışığını ayrı rotalarda taşıdı. Metal ve WebGPU duvarın iki tarafında farklı renkler üretti.",
+       "output/lights/README.md"
       ],
       [
        "04",
        "Bir sahne spotunun iç ve dış konisini ayarla",
-       "eksik",
-       "Duvardaki ışık sınırını değiştirirken merkez parlaklığını denetle.",
-       "ts/engine.ts"
+       "var",
+       "Spot yarı açısı ve yumuşak kenar oranı değişti. L08’de kenar aydınlanırken merkez iki hedefte de korundu.",
+       "output/lights/README.md"
       ],
       [
        "05",
@@ -235,9 +235,9 @@ globalThis.lumaUnreal = {
       [
        "11",
        "Çok sayıda hareketli ve gölgeli yerel ışığı aynı karede yönet",
-       "eksik",
-       "Kalabalık gece sahnesinde gürültüyü, gölge gecikmesini ve GPU süresini birlikte kaydet.",
-       "src/renderer.rs",
+       "kismi",
+       "L08 iki hedefte 67 kaynaktan aynı 64 ışığı kullandı. Yerel gölgeler ve kalabalık gece sahnesinde gecikme ölçümü eksik.",
+       "output/lights/README.md",
        "https://dev.epicgames.com/documentation/unreal-engine/megalights-in-unreal-engine"
       ]
      ]
@@ -1826,7 +1826,7 @@ globalThis.lumaUnreal = {
        "01",
        "İçeriği ada ve türe göre aramak",
        "var",
-       "UI04’te yerel assets dizinindeki GLB modelleri ve WAV sesleri türe ve yola göre aranıyor. Sahneler iki dilde bulunuyor. Bağımsız proje açılışı J06’da bekliyor.",
+       "UI04’te yerel assets dizinindeki GLB modelleri ve WAV sesleri türe ve yola göre aranıyor. Sahneler iki dilde bulunuyor. UI05 katı modeli 3B görünüme bırakabiliyor. Bağımsız projeleri J06 merkezi açıyor.",
        "output/workspace/README.md"
       ],
       [
@@ -3111,14 +3111,14 @@ globalThis.lumaUnreal = {
      "id": "MOD",
      "title": "Projeler, modüller ve eklentiler",
      "source": "https://dev.epicgames.com/documentation/unreal-engine/plugins-in-unreal-engine",
-     "lesson": "J01-B ile motor dışında TS ve Rust projeleri oluşturuldu. Aynı proje şeması ve farklı dil girişleri çalışıyor. Motor sürümleri arasında taşıma ve eklenti uyumu açık.",
+     "lesson": "J06-A native proje merkezinde J01-B araçlarını kullanır. TS ve Rust kendi girişlerinden aynı şemayla çalışır. Motor sürümleri arasında taşıma ve eklenti uyumu açık.",
      "rows": [
       [
        "01",
        "Motor dosyasına dokunmadan ikinci oyun oluştur",
        "var",
-       "Işık İskelesi ve Gümüş Ada, Kehribar’dan ayrı klasörlerde oluşturuldu. Örnek sahne listesi değişmeden iki hedefte çalıştı.",
-       "output/projects/README.md",
+       "J06 ile ayrı TS ve Rust oyunları oluşturuldu. Motorun hazır sahneleri değişmeden Mac ve web hedeflerinde çalıştılar.",
+       "output/project-center/README.md",
        "https://dev.epicgames.com/documentation/unreal-engine/unreal-engine-directory-structure"
       ],
       [
@@ -3714,9 +3714,9 @@ globalThis.lumaUnreal = {
   }
  ],
  "totals": [
-  103,
-  69,
-  250,
+  105,
+  70,
+  247,
   10
  ],
  "index": [

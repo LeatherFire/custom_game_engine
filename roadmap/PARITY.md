@@ -51,7 +51,9 @@ Mevcut glTF yükleyicisini genişlettik. Parçaları aynı malzeme içinde topla
 
 ## B · Yedi başlıkta 58 özellik
 
-[Katalog](parity/catalog.mjs) 27 adımı birer kez kullanıyor ve 31 özellik ekliyor. **28 hazır, 12 kısmi, 18 eksik.** Sahne ve geometri, dosya ve malzeme, kamera ve etkileşim, ışık ve görüntü, doğa ve büyük dünya, hareket ve fizik, ses ve dağıtım incelendi. Senaryolar dışında üst nesneye bağlama, özel geometri, hareketli doku, yerel ışık, morf hedefleri ve tekil ses denetimi gibi açıklar da var.
+[Katalog](parity/catalog.mjs) 27 adımı birer kez kullanıyor ve 31 özellik ekliyor. **29 hazır, 13 kısmi, 16 eksik.** Sahne ve geometri, dosya ve malzeme, kamera ve etkileşim, ışık ve görüntü, doğa ve büyük dünya, hareket ve fizik, ses ve dağıtım incelendi. Senaryolar dışında üst nesneye bağlama, özel geometri, hareketli doku, yerel ışık gölgeleri, morf hedefleri ve tekil ses denetimi gibi açıklar da var.
+
+F15 için [native editör](../output/placement/README.md) eksen tutamaçlarını ve yerleştirmeyi hazır sahnelerde sunar. F17 için [nokta ve spot ışıklar](../output/lights/README.md) iki hedefte oyun kodundan denendi.
 
 - Hazır, açıklanan koşullarda bugün yapılabilen bir işi gösterir. Kısmi, örneğin yalnız özel sahnede yapılabilen veya oyun koduna tamamı açılmamış bir işi gösterir. Eksik, hedeflenen işlemin şu anki arayüzle doğrudan yapılamadığı anlamına gelir.
 - Her kayıt Mac ve web kanıtlarını, Three.js karşılığını, varsa mevcut TS kullanımını ve önerilen bir sonraki deneyi gösterir. Kod incelemesi ve önceki ölçümler de kanıttır. 58 ayrı canlı deney yapılmadı. Three.js sütununda çekirdek, eklenti ve uygulamanın yazacağı bölüm ayırt edildi.

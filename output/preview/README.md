@@ -67,7 +67,7 @@ Depodaki kayıtları tekrar doğrulamak için `node scripts/trail/report.mjs --q
 
 İlk yerel sunucu stil dosyasını yanlış MIME türüyle gönderdi. Tarayıcı iki dili aynı anda gösterdi. Sunucu düzeltildi ve kaynak türleri için test eklendi. İlk otomatik web deneyi, tarayıcının yerel TypeScript oyunu için ürettiği `blob:` adresini dış istek olarak bildirdi. Denetim artık yalnız aynı sunucuya ait bu bellek içi modülleri tanır. Yabancı adresler ve başarısız yanıtlar hata olarak kalır.
 
-Bu sürüm aynı M3 Pro’da sınandı. Adaptör bağlıydı. Güç tüketimi ve arka plan yükü sabitlenmedi. Ekranda görünen sayaçlardan performans karşılaştırması yapılmadı. Uygulamalar ad hoc imzalı. Developer ID ve Apple noter onayı yok. [J01 için temiz ikinci Mac ve Finder açılışı](../projects/README.md#tekrarlama-ve-temiz-cihaz) bekleniyor. UE5 eşlemesi ve gerçek M1 MacBook ölçümü ertelendi. Native proje yöneticisi [J06](../../roadmap/PROJECTS.md#j06--c-seçeneği-native-proje-yöneticisi) ileride görüşülecek.
+Bu sürüm aynı M3 Pro’da sınandı. Adaptör bağlıydı. Güç tüketimi ve arka plan yükü sabitlenmedi. Ekranda görünen sayaçlardan performans karşılaştırması yapılmadı. Uygulamalar ad hoc imzalı. Developer ID ve Apple noter onayı yok. [J01 için temiz ikinci Mac ve Finder açılışı](../projects/README.md#tekrarlama-ve-temiz-cihaz), UE5 eşlemesi ve gerçek M1 MacBook ölçümü ertelendi. [J06 proje merkezi](../project-center/README.md) ilk önizlemeden sonra eklendi.
 
 ## Tekrarlama
 

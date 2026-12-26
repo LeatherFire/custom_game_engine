@@ -6,11 +6,11 @@
 
 | Alan | Başlık | Var | Kısmi | Eksik | Belirsiz | Toplam |
 |---|---:|---:|---:|---:|---:|---:|
-| Grafik ve film | 17 | 25 | 35 | 83 | 4 | 147 |
+| Grafik ve film | 17 | 27 | 36 | 80 | 4 | 147 |
 | Dünya ve editör | 12 | 30 | 9 | 54 | 0 | 93 |
 | Oyun ve ses | 18 | 26 | 8 | 82 | 0 | 116 |
 | Üretim ve araçlar | 11 | 22 | 17 | 31 | 6 | 76 |
-| **Toplam** | 58 | 103 | 69 | 250 | 10 | 432 |
+| **Toplam** | 58 | 105 | 70 | 247 | 10 | 432 |
 
 Var, dar kapsamda çalışan bir örnek veya kod yolu anlamına gelir. Kısmi, işin bir bölümünü karşılar. Eksik, incelenen arayüzde veya hatta destek bulamadığımızı gösterir. Belirsiz için kanıt yetersiz. Luma bağlantısı mevcut kanıta veya eksikliği incelediğimiz yere gider. Epic bağlantısı karşılaştırılan konuyu açar. Kabul deneylerine Luma’ya özgü koşullar da ekledik. Tüm satırlar iki motorda çalıştırılmış testler değildir.
 
@@ -51,21 +51,21 @@ Ucuz sınır testlerini önce yap. Gecikmeli örtülme sonucunu ani dönüşte k
 
 ### LIT · Işık tipleri ve kontrol
 
-Hareketli ışığın gölge ve dolaylı ışık maliyeti de değişir. Luma’da tek güneş güçlü bir başlangıç. İlk genel sınav, iki renkli ışığın birlikte hareket ettiği kapalı oda olmalı. [Epic ↗](https://dev.epicgames.com/documentation/unreal-engine/light-types-and-their-mobility-in-unreal-engine)
+Hareketli ışığın gölge ve dolaylı ışık maliyeti de değişir. L08’de iki renkli lamba ve spot konisi iki hedefte ölçüldü. L09 için yerel gölgeler ve yoğun sahne süresi açık. [Epic ↗](https://dev.epicgames.com/documentation/unreal-engine/light-types-and-their-mobility-in-unreal-engine)
 
 | Kod | İş | Luma | Sınır veya kabul deneyi | İncele |
 |---|---|---|---|---|
 | LIT01 | Güneşin yönünü ve şiddetini oyun kodundan ayarla | Var | Atölye örneği tek yönlü kaynağın yönünü ve şiddetini birlikte belirliyor. | [Luma](../../game/atelier.ts) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/light-types-and-their-mobility-in-unreal-engine) |
 | LIT02 | Gökyüzünden gelen dolgu ışığını hava değişince yenile | Kısmi | Gökyüzü ve yansıma değişimi ölçüldü. Haricî ortam küpünü canlı yenileme ayrı bir ihtiyaç. | [Luma](../../output/sky-check.txt) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/light-types-and-their-mobility-in-unreal-engine) |
-| LIT03 | Odada iki bağımsız nokta ışığı taşı | Eksik | Kırmızı ve mavi lambanın uzaklığa göre aydınlatmasını ayrı ölç. | [Luma](../../ts/engine.ts) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/light-types-and-their-mobility-in-unreal-engine) |
-| LIT04 | Bir sahne spotunun iç ve dış konisini ayarla | Eksik | Duvardaki ışık sınırını değiştirirken merkez parlaklığını denetle. | [Luma](../../ts/engine.ts) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/light-types-and-their-mobility-in-unreal-engine) |
+| LIT03 | Odada iki bağımsız nokta ışığı taşı | Var | L08 iki nokta ışığını ayrı rotalarda taşıdı. Metal ve WebGPU duvarın iki tarafında farklı renkler üretti. | [Luma](../../output/lights/README.md) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/light-types-and-their-mobility-in-unreal-engine) |
+| LIT04 | Bir sahne spotunun iç ve dış konisini ayarla | Var | Spot yarı açısı ve yumuşak kenar oranı değişti. L08’de kenar aydınlanırken merkez iki hedefte de korundu. | [Luma](../../output/lights/README.md) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/light-types-and-their-mobility-in-unreal-engine) |
 | LIT05 | Dikdörtgen ışıkla ürün üzerinde uzun parlama üret | Eksik | Işığın enini değiştirince metal küredeki yansımanın biçimini izle. | [Luma](../../ts/engine.ts) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/light-types-and-their-mobility-in-unreal-engine) |
 | LIT06 | Aydınlatmayı fiziksel birimlerle yeniden kur | Kısmi | Güneşte şiddet var. Ölçülü lüks ve lümen değerlerinden aynı oda sonucunu doğrula. | [Luma](../../ts/engine.ts) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/light-properties-in-unreal-engine) |
 | LIT07 | Ampulün renk sıcaklığını Kelvin ile değiştir | Eksik | Sabit pozlamada beyaz duvarı 2700 ve 6500 K altında karşılaştır. | [Luma](../../ts/engine.ts) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/light-properties-in-unreal-engine) |
 | LIT08 | Gerçek armatürün IES dağılımını kullan | Eksik | Profil yönünü döndür ve aydınlık kesitini üreticinin eğrisiyle karşılaştır. | [Luma](../../ts/engine.ts) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/using-ies-light-profiles-in-unreal-engine) |
 | LIT09 | Işığa hareketli desen yansıt | Eksik | Panjur desenini iki farklı derinlikteki yüzeyden geçir. | [Luma](../../ts/engine.ts) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/using-light-functions-in-unreal-engine) |
 | LIT10 | Sadece karakteri aydınlatan bir dolgu ışığı seç | Eksik | Karaktere atanan kanalla duvardaki doğrudan ışığı sabit tut. | [Luma](../../ts/engine.ts) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/light-properties-in-unreal-engine) |
-| LIT11 | Çok sayıda hareketli ve gölgeli yerel ışığı aynı karede yönet | Eksik | Kalabalık gece sahnesinde gürültüyü, gölge gecikmesini ve GPU süresini birlikte kaydet. | [Luma](../../src/renderer.rs) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/megalights-in-unreal-engine) |
+| LIT11 | Çok sayıda hareketli ve gölgeli yerel ışığı aynı karede yönet | Kısmi | L08 iki hedefte 67 kaynaktan aynı 64 ışığı kullandı. Yerel gölgeler ve kalabalık gece sahnesinde gecikme ölçümü eksik. | [Luma](../../output/lights/README.md) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/megalights-in-unreal-engine) |
 
 ### SHD · Güneş, yerel ve sanal gölgeler
 
@@ -422,7 +422,7 @@ Epic arama ve koleksiyonları dosya yerleşiminden ayırır. Luma, örnek sahne 
 
 | Kod | İş | Luma | Sınır veya kabul deneyi | İncele |
 |---|---|---|---|---|
-| LIB01 | İçeriği ada ve türe göre aramak | Var | UI04’te yerel assets dizinindeki GLB modelleri ve WAV sesleri türe ve yola göre aranıyor. Sahneler iki dilde bulunuyor. Bağımsız proje açılışı J06’da bekliyor. | [Luma](../../output/workspace/README.md) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/content-browser-in-unreal-engine) |
+| LIB01 | İçeriği ada ve türe göre aramak | Var | UI04’te yerel assets dizinindeki GLB modelleri ve WAV sesleri türe ve yola göre aranıyor. Sahneler iki dilde bulunuyor. UI05 katı modeli 3B görünüme bırakabiliyor. Bağımsız projeleri J06 merkezi açıyor. | [Luma](../../output/workspace/README.md) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/content-browser-in-unreal-engine) |
 | LIB02 | Dosya taşımadan paylaşılabilir bir koleksiyon oluşturmak | Eksik | Farklı dizinlerdeki malzeme ve modelleri tek koleksiyona ekle, ikinci çalışma kopyasından aç. | [Luma](../../src/editor/panel.rs) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/content-browser-in-unreal-engine) |
 | LIB03 | Bir dokunun bağlı olduğu modelleri geriye doğru bulmak | Eksik | Ortak dokudan onu kullanan iki modele ve sahnelere kadar bağımlılık zincirini göster. | [Luma](../../roadmap/UI.md) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/reference-viewer-in-unreal-engine) |
 | LIB04 | Referansları koruyarak bir varlığı yeniden adlandırmak | Eksik | Q03-B’de fern.glb → specimen.glb değişikliği tek başına rüzgârı kapattı. En uzak düzeyde 2.276 yerine 3.200 üçgen kaldı. Eski yolları kullanan sahneleri güncelleyen genel bir araç yok. | [Luma](../../output/models/wind.md) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/working-with-assets-in-unreal-engine) |
@@ -724,11 +724,11 @@ Luma’da TypeScript ve Rust ayrı oyun girişleriyle aynı sahneyi ve çiziciyi
 
 ### MOD · Projeler, modüller ve eklentiler
 
-J01-B ile motor dışında TS ve Rust projeleri oluşturuldu. Aynı proje şeması ve farklı dil girişleri çalışıyor. Motor sürümleri arasında taşıma ve eklenti uyumu açık. [Epic ↗](https://dev.epicgames.com/documentation/unreal-engine/plugins-in-unreal-engine)
+J06-A native proje merkezinde J01-B araçlarını kullanır. TS ve Rust kendi girişlerinden aynı şemayla çalışır. Motor sürümleri arasında taşıma ve eklenti uyumu açık. [Epic ↗](https://dev.epicgames.com/documentation/unreal-engine/plugins-in-unreal-engine)
 
 | Kod | İş | Luma | Sınır veya kabul deneyi | İncele |
 |---|---|---|---|---|
-| MOD01 | Motor dosyasına dokunmadan ikinci oyun oluştur | Var | Işık İskelesi ve Gümüş Ada, Kehribar’dan ayrı klasörlerde oluşturuldu. Örnek sahne listesi değişmeden iki hedefte çalıştı. | [Luma](../../output/projects/README.md) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/unreal-engine-directory-structure) |
+| MOD01 | Motor dosyasına dokunmadan ikinci oyun oluştur | Var | J06 ile ayrı TS ve Rust oyunları oluşturuldu. Motorun hazır sahneleri değişmeden Mac ve web hedeflerinde çalıştılar. | [Luma](../../output/project-center/README.md) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/unreal-engine-directory-structure) |
 | MOD02 | Editörü oyuncu paketinin dışında tut | Var | J07 ayrı bir native editör taşır. Üç oyunun Mac ve WebGPU dosya listeleri, WASM dışa aktarımları ve lisansları denetlendi. Editör oyuncuya eklenmedi. | [Luma](../../output/preview/README.md) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/unreal-engine-modules) |
 | MOD03 | Derleme sırasında oyun modüllerinin bağımlılıklarını ayır | Var | Kehribar kendi Cargo.toml ve Cargo.lock dosyalarını kullanıyor. WASM bağımlılıkları ve macOS test araçları ayrı tanımlı. | [Luma](../../games/amber/Cargo.toml) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/unreal-engine-modules) |
 | MOD04 | Bileşeni eklentiyle ekle ve sürüm uyumunu denetle | Eksik | Oyun için sürümlü eklenti tanımı ve açılışta uyum denetimi yok. | [Luma](../../ts/engine.ts) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/plugins-in-unreal-engine) |

@@ -21,7 +21,42 @@ struct Frame {
     ocean_phase: array<vec4f,3>, // XY periodic FFT domains, first ZW analytic wave phase
 };
 @group(0) @binding(0) var<uniform> frame: Frame;
+struct LocalLight {
+    pos_inv_range: vec4f, // xyz local position (m), w = 1/range
+    color_kind: vec4f,    // rgb linear color * intensity, w = 0 point / 1 spot
+    dir_outer: vec4f,     // xyz normalized spot dir, w = cos(outer_angle)
+    cone_pad: vec4f,      // x = 1 / max(1e-4, cos(inner) - cos(outer))
+};
+struct LocalLights {
+    count: vec4u,
+    items: array<LocalLight, 64>,
+};
+@group(0) @binding(3) var<uniform> local_lights: LocalLights;
 const PI = 3.14159265;
+
+struct LightHit {
+    dir: vec3f,
+    radiance: vec3f,
+};
+fn eval_local_light(light: LocalLight, p: vec3f) -> LightHit {
+    let to_light = light.pos_inv_range.xyz - p;
+    let dist_sq = dot(to_light, to_light);
+    let inv_r = light.pos_inv_range.w;
+    let ratio_sq = dist_sq * inv_r * inv_r;
+    if ratio_sq >= 1.0 {
+        return LightHit(vec3f(0., 1., 0.), vec3f(0.));
+    }
+    let dist = sqrt(max(dist_sq, 1e-6));
+    let l = to_light / dist;
+    let window = max(0.0, 1.0 - ratio_sq * ratio_sq);
+    var atten = (window * window) / (dist_sq + 0.04);
+    if light.color_kind.w > 0.5 {
+        let cos_theta = dot(light.dir_outer.xyz, -l);
+        let cone = clamp((cos_theta - light.dir_outer.w) * light.cone_pad.x, 0.0, 1.0);
+        atten *= cone * cone;
+    }
+    return LightHit(l, light.color_kind.rgb * atten);
+}
 
 fn basin_radius(p:vec3f) -> f32 {
     let u=frame.lake_axes.xy;

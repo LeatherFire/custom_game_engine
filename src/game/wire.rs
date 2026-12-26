@@ -1,5 +1,8 @@
 //! TS tel biçimini tek komut halinde çöz. Metin ve artıkları okurken tüm kareyi kopyalama.
-use super::{Animation, Body, Command, Id, Material, Object, Shape, Sound, Transform};
+use super::{
+    Animation, Body, Command, Id, Light, LightId, LightKind, Material, Object, Shape, Sound,
+    Transform,
+};
 use glam::Vec3;
 
 fn uint(x: f32) -> bool {
@@ -37,7 +40,7 @@ pub(crate) fn decode(packet: &mut &[f32]) -> Result<Command, String> {
     let size = Vec3::from_slice(&c[5..]);
     let mut target = size.as_dvec3();
     if tag != op {
-        if !matches!(op, 1 | 2 | 3 | 5 | 6 | 7 | 14 | 39) {
+        if !matches!(op, 1 | 2 | 3 | 5 | 6 | 7 | 14 | 39 | 33 | 34) {
             return Err("Invalid precision flag".into());
         }
         let low = take(
@@ -165,6 +168,24 @@ pub(crate) fn decode(packet: &mut &[f32]) -> Result<Command, String> {
             let json = text(take(packet, c[15] as usize, "Truncated UI command")?)?;
             Command::Ui(serde_json::from_str(&json).map_err(|e| format!("Arayüz komutu · {e}"))?)
         }
+        33 | 34 if c[15] == 0. => Command::SpawnLight(
+            LightId(id.0),
+            Light {
+                kind: if op == 33 {
+                    LightKind::Point
+                } else {
+                    LightKind::Spot
+                },
+                position: position.to_array(),
+                direction: [c[5], c[6], c[7]],
+                color,
+                intensity: c[12],
+                range: c[8],
+                angle: c[13],
+                penumbra: c[14],
+            },
+        ),
+        35 if c[2..].iter().all(|v| *v == 0.) => Command::RemoveLight(LightId(id.0)),
         36 | 37 => {
             if id.0 == 0
                 || c[2..15].iter().any(|&x| x != 0.)

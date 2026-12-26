@@ -40,7 +40,15 @@ fn light_sample(sample:SurfaceSample) {
         level=1;
     }
     let vis=textureSampleCompareLevel(cascades,shadow_filter,q.xy*vec2f(.5,-.5)+.5,level,q.z-.00003);
-    let lit=solar_flux(frame.sunlight)*(nl*vis/PI)*cloud_sun(sample.world);
+    var lit=solar_flux(frame.sunlight)*(nl*vis/PI)*cloud_sun(sample.world);
+    let light_count=local_lights.count.x;
+    for(var li=0u;li<light_count;li++){
+        let hit=eval_local_light(local_lights.items[li],sample.world);
+        if all(hit.radiance==vec3f(0.)) {continue;}
+        let c_l=dot(n,hit.dir);
+        let l_nl=select(max(0.,c_l),abs(c_l)*.65,thin);
+        lit+=hit.radiance*(l_nl/PI);
+    }
     let sky_uv=vec2f(atan2(n.x,n.z+.0000001)/(2.*PI)+frame.panorama.x,.5-asin(clamp(n.y,-1.,1.))/PI);
     var fill=textureSampleLevel(panorama,linear_sampler,sky_uv,7.).rgb*(.43*smoothstep(-.10,.33,frame.sunlight.y)*frame.sunlight.w);
     if frame.panorama.w>0. {

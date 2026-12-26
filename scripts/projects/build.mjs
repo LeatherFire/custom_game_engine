@@ -7,7 +7,7 @@ import {compile} from '../diagnostics/compile.mjs'
 import {directory, engine, text} from './project.mjs'
 import {file, resources} from './resources.mjs'
 import {writeNotices} from './notices.mjs'
-import {publish} from './publish.mjs'
+import {checkInputs,publish} from './publish.mjs'
 import {buildPaths,checkBuildPaths,distribution} from './distribution.mjs'
 
 const wasm = 'wasm32-unknown-unknown'
@@ -128,6 +128,7 @@ function sign(info, dir, artifact) {
 export async function prepare(project, platforms, dev=false) {
   const {root,game} = project
   if (platforms.includes('metal') && process.platform !== 'darwin') throw Error('Metal için macOS gerekiyor.')
+  const unchanged = dev ? null : checkInputs(root)
   const info = describe(project,platforms)
   const paths = dev ? [] : buildPaths(engine,info.cwd)
   if (!dev) info.options.env = distribution(paths,info.options.env)
@@ -171,7 +172,7 @@ export async function prepare(project, platforms, dev=false) {
         return artifact
       }]
     })
-    if (!dev) return await publish(parent,info.id,outputs)
+    if (!dev) return await publish(parent,info.id,outputs,unchanged)
     const dir = mkdtempSync(join(parent,'run-'))
     try {
       const artifact = await outputs[0][1](dir)

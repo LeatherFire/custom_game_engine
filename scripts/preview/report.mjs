@@ -1,12 +1,11 @@
-// J07 · İlk önizlemenin sürüm kanıtı. Yalnız elle incelenmiş bir koşuyu arşive ekle.
+// J07 ve J06 · Önizlemelerin sürüm kanıtları. Yalnız elle incelenmiş bir koşuyu arşive ekle.
 import assert from 'node:assert/strict'
 import {copyFileSync,mkdirSync,readFileSync,writeFileSync} from 'node:fs'
 import {join,resolve} from 'node:path'
 import {engine,json,text} from '../projects/project.mjs'
 import {shaFile} from './build.mjs'
 
-const archive=join(engine,'output/preview')
-const images=['gallery-tr-1440','gallery-en-1440','gallery-tr-390','gallery-en-320','no-gpu','editor-tr','editor-en',
+const originals=['gallery-tr-1440','gallery-en-1440','gallery-tr-390','gallery-en-320','no-gpu','editor-tr','editor-en',
   'shore-start','shore-move','ts-start','ts-move','rust-start','rust-move',
   'diagnose-shore-metal','diagnose-shore-web','diagnose-ts-metal','diagnose-ts-web']
 const keys=['shore','ts','rust']
@@ -15,6 +14,20 @@ export async function evaluate(dir) {
   const sha=/^[0-9a-f]{64}$/
   assert.match(r.source,/^[0-9a-f]{40}$/)
   assert.equal(r.preview,r.doctor.preview)
+  assert(['0.1.0-preview.1','0.1.0-preview.2'].includes(r.preview))
+  const hub=r.preview.endsWith('preview.2')
+  const images=hub?[...originals,'projects-tr','projects-en']:originals
+  if(hub){
+    assert.deepEqual(r.apps['Mac/Luma Editor.app'].projects,['tr','en'])
+    assert.deepEqual(r.templates.map(t=>t.template+'-'+t.language),
+      ['island-ts','island-rust','lamp-ts','lamp-rust','shore-ts'])
+    for(const t of r.templates){
+      assert.match(t.entry,sha)
+      assert(Number.isInteger(t.assets) && t.assets>=0)
+      if(t.template!=='island')assert(t.assets>0)
+    }
+    assert.equal(new Set(r.templates.map(t=>t.entry)).size,5)
+  }
   assert.deepEqual(r.doctor.issues,[])
   assert.equal(r.doctor.requiredBindgen,r.doctor.wasmBindgen)
   assert.match(r.sha256,sha)
@@ -29,6 +42,14 @@ export async function evaluate(dir) {
     assert.equal(app.arch,'arm64')
     ids.add(app.id)
     if(!app.smoke) continue
+    if(hub){
+      const f=app.frameGen
+      assert.equal(f.rendered,24)
+      assert.equal(f.real,24)
+      assert.equal(f.submitted,f.real+f.generated)
+      assert.equal(f.enabled,f.generated>0)
+      assert(f.generated>=0 && f.generated<=22)
+    }
     const s=app.smoke
     assert.equal(s.status,'ok')
     assert.match(s.binary_sha256,sha)
@@ -96,14 +117,20 @@ export async function evaluate(dir) {
   // Başlangıç projeleri iki dilde aynı kareyi verebilir.
   for(const key of keys)assert.notEqual(hashes[key+'-start'],hashes[key+'-move'])
   assert.notEqual(hashes['editor-tr'],hashes['editor-en'])
+  if(hub)assert.notEqual(hashes['projects-tr'],hashes['projects-en'])
   return hashes
 }
 
 if(import.meta.main) {
   const publish=process.argv[2]==='--reviewed'
   if(publish && !process.argv[3])throw Error('İncelenmiş kanıt dizinini belirtin.')
+  const version=publish?JSON.parse(text(join(resolve(process.argv[3]),'review.json'))).preview:
+    process.argv.includes('--preview-2')?'0.1.0-preview.2':'0.1.0-preview.1'
+  const archive=join(engine,version==='0.1.0-preview.2'?'output/preview-2':'output/preview')
   const dir=publish?resolve(process.argv[3]):archive
+  assert.equal(JSON.parse(text(join(dir,'review.json'))).preview,version)
   const hashes=await evaluate(dir)
+  const images=Object.keys(hashes)
   const file=join(archive,'screens.json')
   if(publish) {
     mkdirSync(archive,{recursive:true})

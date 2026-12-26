@@ -1214,3 +1214,64 @@ test('U05 H1 · fizik pozu tek karede, uzak konum sıfırlaması ve eski pozun k
   assert(Math.abs(p[4]+p[18]+80000.002)<1e-8)
   assert.equal(update().length,0)
 })
+
+test('pointLight and spotLight encode wire opcodes, 100km precision, target aim, updates and removal', () => {
+  let lamp, spot
+  const farX = 100000.0005
+  const tick = createScene(scene => {
+    lamp = scene.pointLight({ position: [farX, 2, -1], color: '#ff8040', intensity: 12, range: 15 })
+    spot = scene.spotLight({ position: [0, 4, 2], target: [0, 0, 0], color: '#40a0ff', intensity: 25, range: 20, angle: 30, penumbra: 0.4 })
+  }, '{}')
+  const first = tick(0)
+  // Reset (16) + wide pointLight (19) + spotLight (16) = 51 floats
+  assert.equal(first.length, 51)
+  assert.equal(first[16], 33 + 16)
+  assert.equal(first[17], lamp.id)
+  assert.ok(Math.abs(first[18] + first[32] - farX) < 1e-8)
+  assert.equal(first[24], 15)
+  assert.equal(first[28], 12)
+  assert.equal(first[35], 34)
+  assert.equal(first[36], spot.id)
+  const len = Math.hypot(first[40], first[41], first[42])
+  assert.ok(Math.abs(len - 1) < 1e-5)
+  assert.ok(first[41] < 0 && first[42] < 0)
+  assert.ok(Math.abs(first[48] - 30 * Math.PI / 180) < 1e-5)
+  assert.ok(Math.abs(first[49] - 0.4) < 1e-5)
+
+  lamp.set({ intensity: 4, range: 6 })
+  spot.remove()
+  const next = tick(1 / 60)
+  assert.equal(next[0], 33 + 16)
+  assert.equal(next[12], 4)
+  assert.equal(next[19], 35)
+  assert.equal(next[20], spot.id)
+  assert.throws(() => spot.set({ intensity: 1 }), /removed/)
+  assert.throws(() => createScene(s => s.pointLight({ intensity: -1 }), '{}'), /intensity/)
+  assert.throws(() => createScene(s => s.pointLight({ range: 0 }), '{}'), /range/)
+  assert.throws(() => createScene(s => s.spotLight({ direction: [0, 0, 0] }), '{}'), /nonzero/)
+  assert.throws(() => createScene(s => s.spotLight({ angle: 95 }), '{}'), /angle/)
+  assert.throws(() => createScene(s => s.spotLight({ penumbra: 2 }), '{}'), /penumbra/)
+})
+
+test('rejected light edits leave both the queue and the next partial update unchanged', () => {
+  let beam
+  const position = [100000.0001, 3, 0]
+  const tick = createScene(scene => {
+    beam = scene.spotLight({ position, angle: 45, direction: [1, 0, 0] })
+  }, '{}')
+  const before = tick(0).slice(16)
+  assert.equal(before[0], 34 + 16)
+  position[0] = 12
+  for (const edit of [
+    {position: [0, 1, 0], color: '#ff0000', intensity: -1},
+    {range: 1e-48}, {direction: new Array(3)}, {target: [4, 2, 1], angle: 89.2},
+    {direction: [0, 0, 0]}, {angle: '45'}, {angle: .9}, {position: [1,,3]},
+    {angle: 30, penumbra: Infinity},
+  ]) assert.throws(() => beam.set(edit), RangeError)
+  beam.set({intensity: 1})
+  before[12] = 1
+  assert.deepEqual(tick(1 / 60), before)
+  beam.remove()
+  beam.remove()
+  assert.equal(tick(1 / 60).length, 16)
+})

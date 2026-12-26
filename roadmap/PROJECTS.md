@@ -1,12 +1,12 @@
 # J01 · Motor klasörüne dokunmadan yeni oyun
 
-20 Aralık 2026 · **B onaylandı ve uygulandı.** [Deney ve açık temiz Mac kabulü](../output/projects/README.md) · [J05 ve Kehribar](RUST-GAME.md) · [AI02](DIAGNOSTICS.md) · [Plan](../ROADMAP.md)
+20 Aralık 2026 · **B onaylandı ve uygulandı.** [Deney ve ertelenen ikinci Mac kabulü](../output/projects/README.md) · [J05 ve Kehribar](RUST-GAME.md) · [AI02](DIAGNOSTICS.md) · [Plan](../ROADMAP.md)
 
 | Seçim | İlk teslimat | Sınır |
 |---|---|---|
 | A · TypeScript başlangıç projesi | Ayrı klasör, ilk sahne ve sıcak yenileme | Dağıtım ve Rust ayrı kalır. |
 | **B · Ortak proje araçları** | TypeScript veya Rust ile oluşturma, çalıştırma, tanı ve paketleme | Komut satırından çalışır. |
-| C · Native proje yöneticisi | Editörden proje oluşturma, açma ve paketleme | J06 için ayrıca onay gerekir. |
+| C · Native proje yöneticisi | Editörden proje oluşturma, açma ve paketleme | [J06-A](../output/project-center/README.md) uygulandı. |
 
 ## İlk oyun
 
@@ -86,13 +86,28 @@ Paketleyici iki hedefin Cargo bildirimlerini ayrı üretir. Motor ve oyun dış�
 
 - [Doğrulandı](../output/projects/README.md) · Motorun sahne listesini değiştirmeden Kehribar dışında iki proje oluşturuldu. Eksik doku AI02 ile doğru projede bulundu. Türkçe ve boşluklu adlar, üzerine yazma koruması, TS sıcak yenilemesi ve Rust derleme tanısı sınandı.
 - [Doğrulandı](../output/projects/packages.json) · Seçilen varlıklar, yan dosyalar ve lisanslarla hazırlanan dört çıktı oyun kaynakları olmadan açıldı. Tarayıcıda giriş denendi. Editör, MCP, tanı derlemesi ve başka oyunların içeriği çıkmadı.
-- [Açık](../output/projects/README.md#tekrarlama-ve-temiz-cihaz) · İki uygulamanın temiz Mac kurulumu ve ilk açılışı için ayrı kanıt gerekiyor. Geliştirme makinesindeki çalıştırma bu ölçütü karşılamıyor. İki makinenin `check-mac.sh` çıktılarını [compare-mac.sh](../scripts/projects/compare-mac.sh) ile eşleştir.
+- [Kullanıcı tarafından ertelendi](../output/projects/README.md#tekrarlama-ve-temiz-cihaz) · İki uygulamanın temiz Mac kurulumu ve ilk açılışı için ayrı kanıt gerekiyor. Geliştirme makinesindeki çalıştırma bu ölçütü karşılamıyor. İki makinenin `check-mac.sh` çıktılarını [compare-mac.sh](../scripts/projects/compare-mac.sh) ile eşleştir.
 
 ## J06 · C seçeneği, native proje yöneticisi
 
-Kullanıcı C’yi ileriye bıraktı. J01’in temiz Mac kanıtı geldikten ve bağımsız projeleri açıp değiştirmek için masaüstü akışı gerektiğinde yeniden değerlendir. Hedef macOS üzerinde proje oluşturma, son projeleri açma, dil seçimi, tanılar ve paketlemeyi tek native pencereden yönetmek.
+27 Aralık 2026 · **C ve J06-A** · [Native pencere ve proje deneyi](../output/project-center/README.md) · [Kullanım](../GUIDE.tr.md#proje-merkezi)
 
-Aynı `Game.json` kimliğini ve şemasını, [proje okuma ve oluşturma](../scripts/projects/project.mjs), [derleme](../scripts/projects/build.mjs), [paket koruması](../scripts/projects/publish.mjs) ve AI02 kayıtlarını kullan. Aynı girdiler için komut satırı ile aynı dosyaları üret. Özel motor yolu, sürüm uyuşmazlığı, güvenilmeyen proje, eşzamanlı düzenleme ve iptal durumlarında kaynakları koru. Kullanıcı onayından önce yönetici, yeni ana kütüphane veya editör API’si ekleme. WebGPU oyunları ve oyuncu paketleri yönetici bileşeni taşımayacak.
+Luma Editor aynı macOS penceresinde proje merkeziyle açılır. `npm run editor -- --scene nature` doğrudan sahne çalışma alanını açar. **⌘⇧P** ile merkeze dön, **⌘N** ile yeni oyun oluştur, merkezde **⌘O** ile mevcut projeyi aç. Son projeler aranır, sabitlenir ve listeden çıkarılır. Taşınmış bir oyunu yeniden bulmak için oyun kimliği ve dil eşleşmelidir. Sabitleme korunur. Yeni konuma taşınınca güveni yeniden seçin. Listeden çıkarmak oyun dosyalarını silmez. Paketli örneklerin ilk listedeki yerleri yalnızca kayıt dosyası yokken hazırlanır. **Hazır sahneler** editörün kendi düzenleme kayıtlarıyla çalışır.
+
+| Şablon | Dil | Başlangıç |
+| --- | --- | --- |
+| İlk Işık | TS veya Rust | Hareket, hedef ve temel şekiller |
+| Fener Rotası | TS veya Rust | UI02 menü, görevler ve duraklatma |
+| Kıyı Nöbeti | TS | U05 karakter, ses ve proje kaydı |
+
+[Proje oluşturma](../scripts/projects/project.mjs), [çalıştırma](../scripts/projects/run.mjs), [derleme](../scripts/projects/build.mjs), [paket koruması](../scripts/projects/publish.mjs) ve AI02 aynı `Game.json` kimliğini kullanır. [Native denetleyici](../src/editor/projects/mod.rs) tek bir arka plan işi açar. [Ortak araç](../scripts/projects/hub.mjs) kurulu SDK içinden çağrılır. Oyun klasöründeki `luma.mjs` içe aktarılmaz. CLI ile çalışan eski projeler aynı şemayla açılır.
+
+- **Güven.** Kayıtlı klasörü göstermek için yalnızca bildirim dosyası okunur. Kullanıcı projeye veya seçtiği farklı motora açıkça güvenir. Güven diske yazılmaz. Cargo ve oyun kodu yerel yetkilerle çalışır. Başka kullanıcıların projelerini incelemeden çalıştırma.
+- **Motor.** Geliştirme kökü, `output/Luma Editor.app` yanı ve önizlemenin `Mac` ile aynı düzeydeki `Engine` dizini bilinir. Diğer kurulumlarda **Ayarlar** üzerinden seç veya `LUMA_ENGINE_ROOT` ver. Yol değişikliği oturumla sınırlı. Araçlar editör sürümünü, TS yolunu veya Rust yol bağımlılığını ve kilitteki sürümü sınar. Projeyi otomatik taşımak veya yeniden yazmak için bir onay verilmedi.
+- **Dosyalar.** Yeni oyun, hedef klasörle aynı üst dizinde hazırlanır. Son adım hedef mevcutsa başarısız olur. Açık işlemler `Game.json` için tek editör kilidi alır. Paket hazırlığı sırasında girdiler değişirse eski paket korunur. Bu denetim genel bir dosya sistemi kilidi sağlamaz.
+- **Oynat.** Mac’te bağımsız oyuncu, web’de yalnız yerel adrese bağlı sunucu ve tarayıcı açılır. İki hedef birlikte seçildiğinde oynatma Mac’te, tanı ve paket her ikisinde çalışır. Oyun Mac’te destek varsa isteğe bağlı [MetalFX](../output/metalfx/README.md) kullanır. Oyun kaynağı normal kod editöründe düzenlenir.
+- **Tanı.** Yalnız mevcut TypeScript denemesinin kimliğiyle eşleşen kareler görünür. Rust için Cargo durumu ve JSON raporu vardır. [AI02](DIAGNOSTICS.md) raporları oyunda, son proje listesi `~/Library/Application Support/Luma/Editor/projects-v1.json` içinde kalır. Deneyde `LUMA_EDITOR_PROJECTS` ile ayrı dosya seç.
+- **Teslim.** WebGPU oyunları ve Mac oyunları proje yöneticisi taşımaz. J01’in temiz ikinci Mac ve Finder deneyi kullanıcının isteğiyle ertelendi. Bu bilgisayarda yapılan ölçümler J06’yı denetler.
 
 ## Motoru oyunla dağıtmak
 
@@ -102,7 +117,7 @@ Dağıttığın motor sürümünün kaynaklarına alıcının nasıl erişeceği
 
 ## J07 · Geliştirici önizlemesi
 
-26 Aralık 2026 · **S1 onaylandı.** U05’ten sonra temiz bir kaynak kopyasından yerel imzalı Mac editörü, bağımsız TypeScript ve Rust oyunları, oynanabilir Kıyı Nöbeti ve web dağıtımları hazırla. Sürüm, içerik özetleri, kurulum, lisans, imza ve açılış kontrollerini kaydet. Editör ve oyunlar ayrı uygulamalardır. S2’nin J06 native proje yöneticisi ileride yeniden ele alınacak. Aynı bilgisayardaki yeni bir klasör J01’in temiz Mac kabulünü karşılamaz.
+26 Aralık 2026 · **S1 onaylandı.** U05’ten sonra temiz bir kaynak kopyasından yerel imzalı Mac editörü, bağımsız TypeScript ve Rust oyunları, oynanabilir Kıyı Nöbeti ve web dağıtımları hazırla. Sürüm, içerik özetleri, kurulum, lisans, imza ve açılış kontrollerini kaydet. Editör ve oyunlar ayrı uygulamalardır. İlk önizleme J06’dan önce kaydedildi. Aynı bilgisayardaki yeni bir klasör J01’in temiz Mac kabulünü karşılamaz.
 
 [Geliştirici önizlemesi 1](../output/preview/README.md) için yerel arşiv açıldı. Dört uygulamanın imzaları, iki editör dili, WebGPU menüsü, üç oyunun kaynakları, altı tanı ve değiştirilmiş dosyanın reddi denetlendi. [Makine kaydı](../output/preview/review.json) ile dağıtımın sürümünü ve ZIP özetini karşılaştırabilirsin.
 
@@ -111,7 +126,7 @@ Dağıttığın motor sürümünün kaynaklarına alıcının nasıl erişeceği
 ```sh
 npm run preview:doctor
 npm run preview -- "../Luma Releases"
-npm run test:preview -- "../Luma Releases/Luma-0.1.0-preview.1-macos-arm64.zip"
+npm run test:preview -- "../Luma Releases/Luma-0.1.0-preview.2-macos-arm64.zip"
 ```
 
 - **Girdi.** Apple Silicon Mac, Git, Xcode komut satırı araçları, Node ve npm, Rust ve Cargo, `wasm32-unknown-unknown` hedefi ve kilitle aynı `wasm-bindgen`. Yerel derleme, eksik npm ve Cargo paketlerini edinebilir. Deney için ayrıca Chrome ve Playwright gerekir. Yalnızca güvendiğin ve kendin hazırladığın bir arşivi çalıştır.

@@ -7,6 +7,8 @@ import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 assert.equal(process.platform, 'darwin', 'H01 Metal ölçümü macOS gerektirir')
+const player = process.argv.includes('--player')
+const bin = player ? 'luma-pairs' : 'luma-live'
 const root = fileURLToPath(new URL('../../', import.meta.url))
 const out = join(root, '.tools/h01')
 const work = join(out, 'metal-build')
@@ -60,7 +62,7 @@ update(join(local, source), metal.replace(marker, marker + `
             static NEXT_PRESENT: atomic::AtomicUsize = atomic::AtomicUsize::new(0);
             let id = NEXT_PRESENT.fetch_add(1, atomic::Ordering::Relaxed);
             let handler = block::ConcreteBlock::new(move |drawable: &metal::DrawableRef| {
-                // SAFETY: only the H01 executable links this HAL copy. Its callback
+                // SAFETY: only the H01 and H14 probes link this HAL copy. Its callback
                 // accepts concurrent delivery and preserves Metal's zero timestamp.
                 unsafe { luma_presented(id, drawable.presented_time()) };
             }).copy();
@@ -71,10 +73,15 @@ update(join(local, source), metal.replace(marker, marker + `
 const project = read(join(root, 'Cargo.toml'))
 assert.ok(project.includes('crate-type = ["cdylib", "rlib"]'))
 update(manifest, project.replace('[package]', '[package]\nautobins = false')
+  .replace('default-run = "luma-engine"', 'default-run = "luma-live"')
   .replace('crate-type = ["cdylib", "rlib"]', 'crate-type = ["rlib"]') + `
 [[bin]]
 name = "luma-live"
 path = "src/main.rs"
+
+[[bin]]
+name = "luma-pairs"
+path = "src/frame_pairs.rs"
 
 [patch.crates-io]
 wgpu-hal = { path = "wgpu-hal" }
@@ -90,7 +97,7 @@ update(join(work, 'Cargo.lock'), lock.replace(entry, id))
 
 execFileSync('cargo', [
   'rustc', '--release', '--offline', '--locked', '--manifest-path', manifest,
-  '--target-dir', target, '--bin', 'luma-live', '--features', 'live-check', '--', '--cfg', 'luma_presented',
+  '--target-dir', target, '--bin', bin, '--features', 'live-check', '--', '--cfg', 'luma_presented',
 ], { cwd: root, stdio: 'inherit' })
-copyFileSync(join(target, 'release/luma-live'), join(out, 'luma-live'))
-console.log('H01 · Metal sunum ölçümü için .tools/h01/luma-live hazır.')
+copyFileSync(join(target, 'release', bin), join(out, bin))
+console.log(`${player ? 'H14' : 'H01'} · Metal sunum ölçümü için .tools/h01/${bin} hazır.`)

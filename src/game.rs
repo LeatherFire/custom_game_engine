@@ -10,6 +10,7 @@ use crate::{
 };
 
 pub use crate::play::{FrameInput, Game};
+pub use crate::scene::LightKind;
 pub use crate::skin::{
     AnimationCondition, AnimationInputs, AnimationMachine, AnimationTransition, SpeedCondition,
 };
@@ -21,6 +22,95 @@ pub struct Id(pub(crate) u32);
 impl Id {
     pub fn get(self) -> u32 {
         self.0
+    }
+}
+
+/// Bir oyun oturumundaki yerel ışık kimliği. Sahne veya oyun değişiminde saklamayın.
+#[derive(Debug, Copy, Clone, Eq, PartialEq, Hash, Ord, PartialOrd)]
+pub struct LightId(pub(crate) u32);
+
+impl LightId {
+    pub fn get(self) -> u32 {
+        self.0
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+#[must_use]
+pub struct Light {
+    pub kind: LightKind,
+    pub position: [f64; 3],
+    pub direction: [f32; 3],
+    /// sRGB, her kanal 0 ile 1 arasında.
+    pub color: [f32; 3],
+    pub intensity: f32,
+    pub range: f32,
+    /// Spot ışık dış yarı açısı (radyan).
+    pub angle: f32,
+    /// Spot ışık yumuşak kenar oranı [0, 1].
+    pub penumbra: f32,
+}
+
+impl Light {
+    pub fn point() -> Self {
+        Self {
+            kind: LightKind::Point,
+            position: [0., 2., 0.],
+            direction: [0., -1., 0.],
+            color: srgb([255, 241, 220]),
+            intensity: 8.,
+            range: 10.,
+            angle: 0.,
+            penumbra: 0.,
+        }
+    }
+    pub fn spot() -> Self {
+        Self {
+            kind: LightKind::Spot,
+            position: [0., 3., 0.],
+            direction: [0., -1., 0.],
+            color: srgb([255, 241, 220]),
+            intensity: 14.,
+            range: 14.,
+            angle: 35_f32.to_radians(),
+            penumbra: 0.35,
+        }
+    }
+    pub fn at(mut self, position: [f64; 3]) -> Self {
+        self.position = position;
+        self
+    }
+    pub fn direction(mut self, direction: [f32; 3]) -> Self {
+        self.direction = direction;
+        self
+    }
+    /// Spot ışığı verilen dünya noktasına yöneltir (f64 hassasiyetle).
+    pub fn aim_at(mut self, target: [f64; 3]) -> Self {
+        let d = glam::DVec3::from_array(target) - glam::DVec3::from_array(self.position);
+        if let Some(n) = d.try_normalize() {
+            self.direction = n.as_vec3().to_array();
+        }
+        self
+    }
+    pub fn color(mut self, rgb: [u8; 3]) -> Self {
+        self.color = srgb(rgb);
+        self
+    }
+    pub fn intensity(mut self, intensity: f32) -> Self {
+        self.intensity = intensity;
+        self
+    }
+    pub fn range(mut self, range: f32) -> Self {
+        self.range = range;
+        self
+    }
+    pub fn angle_deg(mut self, degrees: f32) -> Self {
+        self.angle = degrees.to_radians();
+        self
+    }
+    pub fn penumbra(mut self, penumbra: f32) -> Self {
+        self.penumbra = penumbra;
+        self
     }
 }
 
@@ -211,6 +301,9 @@ pub(crate) enum Command {
     ResetCharacter([f64; 3]),
     Checkpoint(String),
     Drive([f32; 2]),
+    SpawnLight(LightId, Light),
+    SetLight(LightId, Light),
+    RemoveLight(LightId),
     Ui(Box<crate::ui::Edit>),
 }
 
@@ -220,6 +313,7 @@ pub(crate) enum Command {
 pub struct Commands {
     pub(crate) pending: Vec<Command>,
     last_id: u32,
+    last_light_id: u32,
 }
 
 impl Commands {
@@ -294,6 +388,18 @@ impl Commands {
     pub fn drive(&mut self, movement: [f32; 2]) {
         self.pending.push(Command::Drive(movement));
     }
+    pub fn spawn_light(&mut self, light: Light) -> LightId {
+        self.last_light_id = self.last_light_id.saturating_add(1);
+        let id = LightId(self.last_light_id);
+        self.pending.push(Command::SpawnLight(id, light));
+        id
+    }
+    pub fn set_light(&mut self, id: LightId, light: Light) {
+        self.pending.push(Command::SetLight(id, light));
+    }
+    pub fn remove_light(&mut self, id: LightId) {
+        self.pending.push(Command::RemoveLight(id));
+    }
 }
 
 /// Önceki oyun adımı. Bu karede kuyruğa eklenen düzenlemeler henüz görünmez.
@@ -309,6 +415,12 @@ impl World<'_> {
     }
     pub fn position(&self, id: Id) -> Option<[f64; 3]> {
         self.0.object(id.0).map(|object| object.position.to_array())
+    }
+    pub fn light_count(&self) -> usize {
+        self.0.lights.len()
+    }
+    pub fn light_position(&self, id: LightId) -> Option<[f64; 3]> {
+        self.0.light(id.0).map(|l| l.position.to_array())
     }
     /// Kimlik sırası garanti edilmez. İç karakter modeli dışarı açılmaz.
     pub fn for_each(&self, mut visit: impl FnMut(Id, [f64; 3])) {

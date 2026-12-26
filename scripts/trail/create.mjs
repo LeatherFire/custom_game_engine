@@ -5,8 +5,8 @@ import {create,engine,json} from '../projects/project.mjs'
 import {props} from './props.mjs'
 import {banks,footstep} from './assets.mjs'
 
-export function trail(dir, id) {
-  const {root,game}=create(dir,'ts','Kıyı Nöbeti',{starterCharacter:false,id})
+export function trail(dir, id, title='Kıyı Nöbeti') {
+  const {root,game}=create(dir,'ts',title,{starterCharacter:false,id})
   const write=(file,data)=>writeFileSync(join(root,file),data)
   const copy=(file,to=file)=>copyFileSync(join(engine,file),join(root,to))
   for (const d of ['nature','animation','audio','trail']) mkdirSync(join(root,'assets',d))

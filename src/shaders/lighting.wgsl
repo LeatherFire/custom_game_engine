@@ -443,6 +443,45 @@ fn shade_surface(p:vec3f,base:vec4f,nr:vec4f,packed_em:vec4f,packed_coat:vec2f,p
             direct*=shallow_caustics(p,l);
         }
     }
+    var coat_local=vec3f(0.);
+    var leaf_local=vec3f(0.);
+    let light_count=local_lights.count.x;
+    for(var li=0u;li<light_count;li++){
+        let hit=eval_local_light(local_lights.items[li],p);
+        if all(hit.radiance==vec3f(0.)) {continue;}
+        let ll=hit.dir;
+        let cos_l=dot(n,ll);
+        let l_nl=max(0.,cos_l);
+        let l_through=select(0.,saturate(-cos_l),thin || layer);
+        if l_nl+l_through<=0. {continue;}
+        if l_nl>0. {
+            let hs=v+ll;
+            let lh=hs*inverseSqrt(max(dot(hs,hs),1e-8));
+            let l_nh=max(0.,dot(n,lh));
+            let ld=min(l_nh*l_nh,1.)*(a2-1.)+1.;
+            let l_dist=a2/(PI*ld*ld);
+            let l_smith=.5/max(.0001,l_nl*sqrt(nv*nv*(1.-a2)+a2)+nv*sqrt(l_nl*l_nl*(1.-a2)+a2));
+            let lf=fresnel(f0,dot(v,lh));
+            direct+=((1.-lf)*diffuse/PI+l_dist*l_smith*lf*sheen)*hit.radiance*l_nl;
+            if coat.x>0. {
+                let rc=max(coat.y,.085);
+                let a4=pow(rc,4.);
+                let den=(a4-1.)*saturate(l_nh*l_nh)+1.;
+                let c_spec=a4/(PI*den*den);
+                let c_mask=.5/max(.0001,l_nl*sqrt(nv*nv*(1.-a4)+a4)+nv*sqrt(l_nl*l_nl*(1.-a4)+a4));
+                let c_f=coat.x*(.04+.96*pow(1.-saturate(dot(v,lh)),5.));
+                coat_local+=c_f*c_spec*c_mask*l_nl*hit.radiance;
+            }
+        }
+        if layer && l_through>0. {
+            direct+=back*(1.-fresnel(f0,nv))*hit.radiance*(l_through/PI);
+        } else if thin && l_through>0. {
+            let fwd=saturate(dot(-v,ll));
+            let f2=fwd*fwd;
+            let phase=(.48+1.56*f2*f2)/PI;
+            leaf_local+=leaf*hit.radiance*(phase*l_through);
+        }
+    }
     let reflection=reflect(-v,n);
     // Approximate the diffuse cosine lobe and the specular lobe separately.
     let spec_dir=normalize(mix(reflection,n,rough*rough*.62));
@@ -488,19 +527,40 @@ fn shade_surface(p:vec3f,base:vec4f,nr:vec4f,packed_em:vec4f,packed_coat:vec2f,p
         let coat_sun=coat.x*(.04+.96*pow(1.-saturate(dot(v,h)),5.));
         let coat_env=reflected_environment(p,reflection,rc)*occlusion*ao;
         ambient*=1.-f_coat;
-        result=result*(1.-f_coat)+f_coat*coat_env+coat_sun*spec*masking*nl*direct_visibility*sunlight();
-    } else if thin && through>0. {
-        // Broad forward lobe on the sun's far side. The same shadow
-        // and cloud samples gate the transmitted and reflected lobes.
-        let forward=saturate(dot(-v,l));
-        let f2=forward*forward;
-        let phase=(.48+1.56*f2*f2)/PI;
-        result+=leaf*sunlight()*(phase*through*direct_visibility);
+        result=result*(1.-f_coat)+f_coat*coat_env+coat_sun*spec*masking*nl*direct_visibility*sunlight()+coat_local;
+    } else if thin {
+        if through>0. {
+            // Broad forward lobe on the sun's far side. The same shadow
+            // and cloud samples gate the transmitted and reflected lobes.
+            let forward=saturate(dot(-v,l));
+            let f2=forward*forward;
+            let phase=(.48+1.56*f2*f2)/PI;
+            result+=leaf*sunlight()*(phase*through*direct_visibility);
+        }
+        result+=leaf_local;
     }
     let air=air_light(p,pixel,result,em.a-1.);
     let weights=vec3f(.2126,.7152,.0722);
     let share=dot(reflected,weights)/max(.00001,dot(indirect,weights));
     return SurfaceLight(air.rgb,vec4f(ambient*air.a,select(share,-1.-share,layer)));
+}
+
+fn water_local_glint(p:vec3f,n:vec3f,eye:vec3f,a2:f32,eye_dot:f32,cap:f32)->vec3f {
+    var glint=vec3f(0.);
+    let count=local_lights.count.x;
+    for(var li=0u;li<count;li++){
+        let hit=eval_local_light(local_lights.items[li],p);
+        if all(hit.radiance==vec3f(0.)) {continue;}
+        let nl=max(0.,dot(n,hit.dir));
+        if nl<=0. {continue;}
+        let h=normalize(eye+hit.dir+vec3f(.000001));
+        let nh=saturate(dot(n,h));
+        let d=1.-nh*nh*(1.-a2);
+        let f_h=.02+.98*pow(1.-saturate(dot(h,eye)),5.);
+        let spec=f_h*a2/(4.*PI*d*d*max(.046,eye_dot));
+        glint+=hit.radiance*min(spec,cap)*smoothstep(0.,.06,nl);
+    }
+    return glint;
 }
 
 fn shade(p:vec3f,base:vec4f,nr:vec4f,em:vec4f,coat:vec2f,pixel:vec2f)->SurfaceLight {

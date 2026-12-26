@@ -17,6 +17,14 @@ Bir doku eksikken oyun kalan nesneleri çizebilir. Hatalı bir güncellemeden so
 - [Q03-B](MODEL-CHECK.md) tanıları korunuyor. Sahnenin nesne kimlikleri model ve yan dosya özetleriyle ilişkilendiriliyor. Envanter sahneye ait nesneleri gösterir. Bir nesnenin ekranda kaç piksel kapladığını ölçmez.
 - [Cargo denetimi](../scripts/diagnostics/cargo.mjs) ayrı bir derleme raporu verir. Denetlenen Rust kodu için görüntü üretmez. [J01-B](../output/projects/README.md) ile Gümüş Ada’da aynı Rust hatası iki hedefte aynı satır ve sütuna bağlandı. TS için Işık İskelesi’nde eksik doku hem kısmi görüntüde hem paketleme denetiminde bulundu. [Komut ve JSON alanları](PROJECTS.md#tanıyı-oku).
 
+## J06 · Proje merkezinden tanı
+
+[Proje merkezi](../output/project-center/README.md) güvenilen oyunun kimliğini, hedefini ve `.luma/diagnostics` altındaki son raporu birlikte kontrol eder. TypeScript’te `stale` yanlış, deneme ve gösterilen kare kimlikleri aynı, PNG özeti geçerliyse görüntü eklenir. Hata veya iptal eski bir başarıyı yeni deneme olarak göstermez. Rust için Cargo denetimi ve rapor yolu sunulur. Üretim paketindeki oyuncu bu tanı hizmetlerini taşımaz.
+
+## L08 · Işık seçimi
+
+[İki hedefteki deney](../output/lights/README.md) için sahne envanterinde `lights` ve `lightLimit` alanlarını incele. Işık yokken bu iki alan atlanır. Her kaynak kimliğini, dünya konumunu, doğrusal rengini, şiddetini, menzilini ve `active` bilgisini verir. Spot için yön, dış yarı açı (derece) ve kenar oranı da vardır. `LOCAL_LIGHT_LIMIT` uyarısının `lightIds` listesi yalnız seçilen 64 kaynağın dışında kalmış pozitif şiddetli ışıkları içerir. Sıfır şiddet bilinçli olarak kapatılmıştır.
+
 ## AI03 · C seçeneğine nasıl genişleyeceğiz?
 
 Kullanıcı ileride C’yi istiyor. AI03 önceki kalıcı kimliğini ve AI02 ile P02 bağımlılıklarını koruyor. J01-B’de ikinci proje aynı raporu kullandı. Açık editöre doğrudan sorgu gerektiğinde mimariyi, erişim sınırlarını ve ana kütüphaneyi yeniden karara sun.

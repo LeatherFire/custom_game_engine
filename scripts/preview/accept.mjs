@@ -37,9 +37,16 @@ function mac(root,out,info) {
         run(home,binary,['--scene','car','--panel','--capture',capture],{timeout:120000,
           env:{PATH:'/usr/bin:/bin:/usr/sbin:/sbin',HOME:home,LUMA_EDITOR_LANG:lang,LUMA_EDITOR_EDITS:join(home,'edits')}})
         assert(statSync(capture).size>100000)
+        const projects=join(out,'projects-'+lang+'.png')
+        run(home,binary,['--projects','--capture',projects],{timeout:120000,
+          env:{PATH:'/usr/bin:/bin:/usr/sbin:/sbin',HOME:dirname(root),LUMA_EDITOR_LANG:lang,
+            LUMA_EDITOR_PROJECTS:join(home,'recents.json'),LUMA_EDITOR_EDITS:join(home,'edits')}})
+        assert(statSync(projects).size>100000)
+        assert(!existsSync(join(home,'recents.json')),'Opening the center must not persist the shipped games')
       }
       assert.match(text(resource('Editor-Licenses.txt')),/egui-winit/)
       meta.captures=['tr','en']
+      meta.projects=['tr','en']
       const launch=run(home,'swift',[join(engine,'scripts/preview/launch.swift'),join(root,path),home],{timeout:120000})
       assert.equal(launch,'Luma Editor | LaunchServices | Ready | Closed')
       meta.launch=launch
@@ -55,6 +62,14 @@ function mac(root,out,info) {
     const app=apps[games[i]]
     assert.equal(app.id,result.bundle)
     app.smoke=result
+    const parts=join(root,games[i],'Contents')
+    const exe=run(parts,'plutil',['-extract','CFBundleExecutable','raw','Info.plist'])
+    const played=spawnSync(join(parts,'MacOS',exe),['--smoke','--frame-gen'],{
+      cwd:out,env:{...process.env,HOME:join(out,'editor-home')},timeout:120000,encoding:'utf8'})
+    assert.equal(played.status,0,played.stderr)
+    const m=played.stderr.match(/Frames \| rendered=(\d+) real=(\d+) generated=(\d+) submitted=(\d+) enabled=(true|false)/)
+    assert(m,played.stderr)
+    app.frameGen={rendered:+m[1],real:+m[2],generated:+m[3],submitted:+m[4],enabled:m[5]==='true'}
   }
   // LaunchServices üzerinden arka planda açılış istemi. Görünür pencere
   // gerektirmeden 24 gerçek Metal sunumu tamamlanmalı.
@@ -63,13 +78,46 @@ function mac(root,out,info) {
   return apps
 }
 
+// Exercise the bundled SDK without loading any code from a personal project.
+// Keep created games next to the extracted kit to test external projects too.
+async function templates(sdk,out,version) {
+  const parent=realpathSync(mkdtempSync(join(out,'Luma Games ')))
+  const tool=request=>node(sdk,'scripts/projects/hub.mjs',JSON.stringify({version,...request}))
+  tool({task:'doctor'})
+  const records=[]
+  const ids=new Set()
+  for(const [template,language] of [['island','ts'],['island','rust'],['lamp','ts'],['lamp','rust'],['shore','ts']]) {
+    const path=join(parent,template+' '+language)
+    const title='Örnek '+template+' '+language
+    tool({task:'create',template,project:{path,title,language}})
+    const game=read(join(path,'Game.json'))
+    assert.equal(game.title,title)
+    assert.equal(game.schema,1)
+    assert.equal(game.language,language)
+    assert(game.id && !ids.has(game.id))
+    ids.add(game.id)
+    const entry=join(path,language==='rust'?'src/lib.rs':'src/main.ts')
+    assert(statSync(entry).size>50)
+    assert(statSync(join(path,'luma.mjs')).isFile())
+    if(template!=='island') assert(game.assets.length>0)
+    for(const row of game.assets) {
+      assert(statSync(join(path,row.path)).size>0)
+      assert(text(join(path,row.license)).length>30)
+    }
+    records.push({template,language,assets:game.assets.length,entry:await shaFile(entry)})
+  }
+  console.log('J06 · 5 external projects created with the unpacked engine')
+  return records
+}
+
 async function develop(root,out,info) {
   const sdk=join(root,'Engine')
   // Derleme ve kabul, projede kurulu aynı wasm-bindgen aracını bulabilmeli.
   if(existsSync(join(engine,'.tools/wasm-bindgen')))process.env.PATH=join(engine,'.tools')+delimiter+process.env.PATH
   const doctor=JSON.parse(node(sdk,'scripts/preview/doctor.mjs'))
   assert.deepEqual(doctor.issues,[])
-  run(sdk,'npm',['ci','--no-audit','--no-fund'])
+  run(sdk,'npm',['ci','--ignore-scripts','--no-audit','--no-fund'])
+  const created=await templates(sdk,out,doctor.core)
   run(sdk,'cargo',['fetch','--locked','--target','aarch64-apple-darwin','--target','wasm32-unknown-unknown'])
   const diagnostics={},starts={}
   for(const [short,project] of Object.entries(info.projects)) {
@@ -116,7 +164,7 @@ async function develop(root,out,info) {
     starts[key]={language:project.language,backend:'Metal',frames:24}
     console.log('CLI · '+project.title+' · 24')
   }
-  return {doctor,diagnostics,starts}
+  return {doctor,diagnostics,starts,templates:created}
 }
 
 async function accept(archive) {

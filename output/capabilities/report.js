@@ -997,15 +997,15 @@ globalThis.lumaParity = {
     {
       "id": "F15",
       "title": "Sahnede eksen tutamaçlarıyla düzenleme",
-      "scope": "missing",
+      "scope": "limited",
       "ts": "",
       "mac": [
-        "Nesne seçip eksen boyunca dönüştüren oyun veya editör aracı yok.",
-        "ts/engine.ts"
+        "Native editör hazır sahnelerde taşıma, döndürme ve ölçekleme sunuyor.",
+        "output/editing/README.md"
       ],
       "web": [
-        "Web oyunu da aynı TS sözleşmesiyle sınırlı.",
-        "ts/engine.ts"
+        "Düzenleme araçları web oyuncusuna eklenmiyor.",
+        "roadmap/UI.md"
       ],
       "three": [
         "TransformControls eklentisi taşımaya, döndürmeye ve ölçeklemeye yardım eder.",
@@ -1035,15 +1035,15 @@ globalThis.lumaParity = {
     {
       "id": "F17",
       "title": "Noktasal ve konik ışık eklemek",
-      "scope": "missing",
-      "ts": "",
+      "scope": "ready",
+      "ts": "scene.pointLight({ color: \"#ff6633\" })\nscene.spotLight({ angle: 28, target: [1,0,0] })",
       "mac": [
-        "TS doğrudan ışık olarak tek güneş sunuyor. Yerel lamba ve spot çağrısı yok.",
-        "ts/engine.ts"
+        "Nokta ve spot ışıklar hareket ediyor. Yerel gölge haritası yok.",
+        "output/lights/README.md"
       ],
       "web": [
-        "Web oyunu da aynı TS sözleşmesiyle sınırlı.",
-        "ts/engine.ts"
+        "WebGPU aynı 64 ışık sınırını ve koni ayarlarını kullanır.",
+        "output/lights/pixels.json"
       ],
       "three": [
         "PointLight çevresini, SpotLight bir koniyi aydınlatır.",

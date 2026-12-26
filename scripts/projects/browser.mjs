@@ -9,7 +9,7 @@ import {json,text} from './project.mjs'
 import {serve} from './run.mjs'
 
 // Gerçek dağıtımı yeni Chrome oturumunda çalıştır. Deney amaçlı WASM dışa aktarımlarını kullanma.
-async function play(page, url, base) {
+export async function play(page, url, base, lamp=true) {
   const errors = [], requests = []
   page.on('pageerror',e=>errors.push(String(e)))
   page.on('console',m=>{ if(m.type()==='error') errors.push(m.text()) })
@@ -20,8 +20,8 @@ async function play(page, url, base) {
   await page.setViewportSize({width:960,height:600})
   const start = Date.now()
   await page.goto(url)
-  await page.waitForFunction(()=>document.querySelector('#status').hidden &&
-    performance.getEntriesByType('resource').some(r=>r.name.endsWith('/assets/paint.png')))
+  await page.waitForFunction(lamp=>document.querySelector('#status').hidden &&
+    (!lamp || performance.getEntriesByType('resource').some(r=>r.name.endsWith('/assets/paint.png'))),lamp)
   const readyMs = Date.now()-start
   const check = await page.evaluate(async()=>{
     const canvas = document.querySelector('canvas')

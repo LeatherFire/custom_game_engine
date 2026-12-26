@@ -1,4 +1,4 @@
-# Luma Engine · Developer Preview 1
+# Luma Engine · Developer Preview 2
 
 [English](#english) · [Türkçe](#türkçe) · [Source and license](#source-and-license)
 
@@ -6,7 +6,8 @@
 
 **Mac’te hemen oyna.** Arşivin tamamını bir klasöre çıkar. `Mac` içindeki **Kıyı Nöbeti** uygulamasını aç. **Yola çık** ile başla. WASD ile yürü, bakmak için sürükle. Çam, Dalga ve Güneş levhalarına yaklaş ve tıkla. Esc ile mola ver. Son ziyaretin uygulamayı kapatınca korunur.
 
-- **Luma Editor** hazır sahneleri düzenler. Seç, taşı, ⌘Z ile geri al, ⌘↩ ile oynat. Ayrı oyun projelerini terminalden çalıştır. Editörün düzenleme kaydı bu oyunları değiştirmez.
+- **Luma Editor** proje merkezinde açılır. **Hazır sahneler** ile hemen düzenleme yap. Nesne bırak, ⌘D ile çoğalt, ⌘Z ile geri al, ⌘↩ ile oynat. ⌘⇧P ile projelere dön. Sahne kayıtları oyunlarından ayrı kalır.
+- **Projeler** ekranında paketteki üç oyunu seçebilir veya bir şablondan kendi oyununu oluşturabilirsin. Önce aşağıdaki denetimi yap. **Ayarlar** üzerinden npm bağımlılıklarını kur ve araçları denetle. Yalnız tanıdığın projelere güven. Mac ve WebGPU için oynat, tanı al ve paketle. Uyumlu Mac’lerde **MetalFX ara kareleri** isteğe bağlı ve başlangıçta kapalıdır.
 - **First Light TS** ve **First Light Rust** aynı başlangıç oyunudur. Bakır küreyi WASD ile mavi karenin üzerine götür. Bir sürümü diğerinden bağımsız düzenleyebilirsin.
 - Bu paket Apple Silicon içindir. Uygulamalar yerel olarak imzalandı. Apple noter onayı yok. Sistem açılışı engellerse doğrulanmış kaynakları kullanarak yerelde derle. [Apple güvenlik bilgileri](https://support.apple.com/tr-tr/102445)
 
@@ -18,7 +19,8 @@
 
 **Play on Mac.** Extract the entire archive. In `Mac`, open **Kıyı Nöbeti** (Shore Watch). Select **English**, then **Start walk**. Walk with WASD, drag to look and click the Pine, Wave and Sun signs in order. Esc pauses. The last sign survives a restart.
 
-- **Luma Editor** edits built-in scenes. Select and move objects, undo with ⌘Z and play with ⌘↩. Run independent projects from the terminal. Editor changes stay separate.
+- **Luma Editor** opens the project center. Choose **Sample scenes** to start editing immediately. Drop an object, duplicate with ⌘D, undo with ⌘Z and play with ⌘↩. Return to projects with ⌘⇧P. Scene edits stay separate from game sources.
+- **Projects** lists the three bundled games and templates for your own projects. Verify the archive first. Use **Settings** to install npm dependencies and check developer tools. Only trust projects you recognize. Run, diagnose and package for Mac or WebGPU. On compatible Macs, **MetalFX frame generation** is opt-in and off by default.
 - **First Light TS** and **First Light Rust** are independent versions of the same starter. Move the copper ball to the blue square with WASD.
 - These Apple Silicon apps are ad hoc signed and have no Apple notarization. If macOS blocks launch, build locally from trusted source. [Apple security information](https://support.apple.com/en-us/102445)
 

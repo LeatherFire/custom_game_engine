@@ -147,7 +147,7 @@ fn water_reflection(p:vec3f,ray:vec3f,rough:f32)->vec3f {
     let a2=.000033+.0014*chop*chop+.0002*smoothstep(8.,30.,depth);
     let d=1.-nh*nh*(1.-a2);
     let spec=lake_fresnel(saturate(dot(h,eye)))*a2/(4.*PI*d*d*max(.04,incidence));
-    let glint=light*min(spec,9.)*smoothstep(.0,.06,nl);
+    let glint=light*min(spec,9.)*smoothstep(.0,.06,nl)+water_local_glint(p,n,eye,a2,incidence,9.);
     let foam=saturate(source*smoothstep(.63-source*.205,.83-source*.16,flow.z)*1.23)
         *smoothstep(.0,.023,thickness);
     let froth=vec3f(.81,.91,.93)*(.178*frame.sunlight.w+light*nl/PI);

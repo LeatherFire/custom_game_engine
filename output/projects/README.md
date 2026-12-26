@@ -8,6 +8,8 @@
 
 ## J07 ile ikinci cihaz hazırlığı
 
+27 Aralık 2026 · Kullanıcı ikinci Mac ve Finder doğrulamasını erteledi. J01 açık kalıyor. [J06](../project-center/README.md) proje merkezinin aynı Mac’teki kontrolleri bu kabulün yerine geçmez.
+
 26 Aralık 2026 · [Sürüm kaynağı](https://github.com/LeatherFire/custom_game_engine/tree/79412f548a7e776c497af9d2bb847d2e65e15408) · [Dört paket](j07/packages.json) · [İlk Mac kaydı](j07/mac.tsv) · [ZIP’ten açılan kopya](j07/unpack.tsv) · [Sıcak yenileme](j07/hot.json)
 
 [Dağıtım yolu denetiminden](../../scripts/projects/distribution.mjs) önceki U05 denemesinde macOS programında TypeScript için 711, Rust için 771 ev dizini yolu eşleşmesi vardı. Yeni dağıtımlarda iki Mac ve iki web çıktısındaki toplam 58 dosyayı taradık. Bu bilgisayarın ev dizinine ait eşleşme yok. Rust derlemesi ve TS oyunu ayrı proje dizinlerinden çalıştı. Hata tanısında gerçek dosya ve satır bilgileri korunuyor.

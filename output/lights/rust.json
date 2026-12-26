@@ -1,0 +1,125 @@
+{
+  "source": "dc3336ef85182ab7b581e555fbe7f994e38ce458eff3ad357e2e6421ad3b9d93",
+  "frames": [
+    {
+      "name": "far",
+      "side": "metal",
+      "left": [
+        255,
+        132,
+        101.9
+      ],
+      "center": [
+        0,
+        0,
+        0
+      ],
+      "right": [
+        8.4,
+        18.1,
+        122.8
+      ],
+      "sha256": "abfbebb322a014e3ea0ee967f5e1415f469be69987583dbac117fcbcd3ff38cd"
+    },
+    {
+      "name": "far",
+      "side": "web",
+      "left": [
+        255,
+        132.2,
+        102
+      ],
+      "center": [
+        0,
+        0,
+        0
+      ],
+      "right": [
+        8.6,
+        18.2,
+        123
+      ],
+      "sha256": "615099ea8562daf6341ced0c7c8cc2d2b83785f51e84a114a7a39040f461add3"
+    },
+    {
+      "name": "swapped",
+      "side": "metal",
+      "left": [
+        7.7,
+        18.2,
+        123.6
+      ],
+      "center": [
+        0,
+        0,
+        0
+      ],
+      "right": [
+        255,
+        132.1,
+        102
+      ],
+      "sha256": "a1cd542bd1384ef31ae4c0bc4a2f6fcc97a86cbe4a9407da3dbe65b04971cbb2"
+    },
+    {
+      "name": "swapped",
+      "side": "web",
+      "left": [
+        9.8,
+        18.2,
+        123.2
+      ],
+      "center": [
+        0,
+        0,
+        0
+      ],
+      "right": [
+        255,
+        132.3,
+        102.5
+      ],
+      "sha256": "f7acf12e69411f391fc82cb6f7841c47ef76328615323318ab63e2d47f045f2c"
+    },
+    {
+      "name": "removed",
+      "side": "metal",
+      "left": [
+        0,
+        0,
+        0
+      ],
+      "center": [
+        0,
+        0,
+        0
+      ],
+      "right": [
+        0,
+        0,
+        0
+      ],
+      "sha256": "193e25afeaa71c1ed9b8e9574760d2b4b465d7fef41a20484bb30e59909ad279"
+    },
+    {
+      "name": "removed",
+      "side": "web",
+      "left": [
+        0,
+        0,
+        0
+      ],
+      "center": [
+        0,
+        0,
+        0
+      ],
+      "right": [
+        0,
+        0,
+        0
+      ],
+      "sha256": "b848e8981dff9e570f28891abd3804c8f3874d41d72f515c340f84216fd46023"
+    }
+  ]
+}

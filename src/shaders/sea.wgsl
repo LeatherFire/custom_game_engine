@@ -187,7 +187,7 @@ fn sea_foam(xz:vec2f,drift:vec2f,u:f32,footprint:f32)->f32 {
                  .00015+.47*variance+.0012*caps,amount);
     let d=1.-nh*nh*(1.-a2);
     let spec=lake_fresnel(saturate(dot(h,eye)))*a2/(4.*PI*d*d*max(.046,eye_dot));
-    let glint=light*min(spec,16.)*smoothstep(0.,.052,nl);
+    let glint=light*min(spec,16.)*smoothstep(0.,.052,nl)+water_local_glint(p,normal,eye,a2,eye_dot,16.);
 
     let phase=fract(t*1.24+.16*sin(pattern.x*1.4+.41*pattern.z));
     let crest=smoothstep(.05,.32,local.y)*smoothstep(.08,.29,breaking);

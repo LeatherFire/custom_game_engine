@@ -9,6 +9,11 @@ mod icons;
 mod inspect;
 mod mac_menu;
 mod panel;
+mod projects;
+#[cfg(test)]
+#[allow(dead_code)]
+#[path = "../../examples/support/mod.rs"]
+mod support;
 #[cfg(test)]
 mod tests;
 mod theme;
@@ -108,6 +113,7 @@ impl Editor {
         }
         self.gui.panel.dismiss();
         self.gui.panel.tools.doc = Default::default();
+        self.gui.panel.tools.spawn = None;
         self.gui.panel.tools.gizmo.cancel();
         self.gui.drawn = None;
     }
@@ -119,6 +125,7 @@ impl Editor {
         self.gui.panel.dismiss();
         self.gui.panel.rates = Default::default();
         self.gui.drawn = None;
+        self.gui.badge_drawn = None;
         self.pressed_in_panel = false;
         self.events.take_egui_input(window);
         self.gui.ctx.memory_mut(|mem| mem.stop_text_input());
@@ -143,7 +150,82 @@ impl Editor {
         window.set_cursor(winit::window::CursorIcon::Default);
     }
 
+    pub fn projects(&self) -> bool {
+        self.gui.hub.active
+    }
+    pub fn open_projects(&mut self, returning: bool) {
+        self.gui.hub.show_projects(returning);
+        self.gui.panel.dismiss();
+        self.gui.panel.tools.gizmo.cancel();
+        self.pressed_in_panel = false;
+        self.gui.ctx.memory_mut(|m| m.stop_text_input());
+        self.gui.drawn = None;
+    }
+    pub fn leave_projects(&mut self) {
+        self.gui.hub.active = false;
+        self.gui.hub.closing = false;
+        self.gui.ctx.memory_mut(|m| m.stop_text_input());
+        self.gui.drawn = None;
+        self.gui.panel.rates = Default::default();
+    }
+    pub fn cancel_before_exit(&mut self) -> bool {
+        if self.projects() && self.gui.hub.busy() {
+            self.gui.hub.cancel();
+            self.gui.hub.closing = true;
+            return true;
+        }
+        false
+    }
+    pub fn schedule(
+        &mut self,
+        window: &Window,
+        events: &winit::event_loop::ActiveEventLoop,
+        visible: bool,
+    ) {
+        use winit::event_loop::ControlFlow;
+        if !self.projects() {
+            events.set_control_flow(ControlFlow::Wait);
+            return;
+        }
+        if !visible {
+            self.gui.hub.poll(self.gui.panel.layout.lang);
+            events.set_control_flow(if self.gui.hub.busy() {
+                ControlFlow::wait_duration(Duration::from_millis(120))
+            } else {
+                ControlFlow::Wait
+            });
+        } else if let Some(next) = self.gui.hub.next_paint {
+            if next <= Instant::now() {
+                self.gui.hub.next_paint = None;
+                window.request_redraw();
+                events.set_control_flow(ControlFlow::Wait);
+            } else {
+                events.set_control_flow(ControlFlow::WaitUntil(next));
+            }
+        } else {
+            events.set_control_flow(ControlFlow::Wait);
+        }
+    }
+
     pub fn event(&mut self, window: &Window, event: &WindowEvent, pressed_in_game: bool) -> bool {
+        if self.projects() {
+            let response = self.events.on_window_event(window, event);
+            if let WindowEvent::DroppedFile(path) = event {
+                self.gui.hub.select_dir(path, self.gui.panel.layout.lang);
+                window.request_redraw();
+            }
+            if response.repaint && !matches!(event, WindowEvent::RedrawRequested) {
+                window.request_redraw();
+            }
+            return !matches!(
+                event,
+                WindowEvent::CloseRequested
+                    | WindowEvent::Resized(_)
+                    | WindowEvent::Occluded(_)
+                    | WindowEvent::ScaleFactorChanged { .. }
+                    | WindowEvent::RedrawRequested
+            );
+        }
         match event {
             WindowEvent::CursorMoved { position, .. } => self.pointer = Some(*position),
             WindowEvent::CursorLeft { .. } => self.pointer = None,
@@ -232,6 +314,7 @@ impl Editor {
                 if key == PhysicalKey::Code(KeyCode::Escape)
                     && (self.gui.panel.modal()
                         || self.gui.panel.drag.active()
+                        || self.gui.panel.dragging_content()
                         || self.gui.panel.tools.gizmo.active()
                         || self.gui.panel.tools.doc.pending()
                         || self.gui.ctx.wants_keyboard_input())
@@ -257,11 +340,18 @@ impl Editor {
         engine: &mut Engine,
         view: &wgpu::TextureView,
         elapsed: Duration,
+        submission: crate::native::Presentation,
     ) -> Result<Option<Action>> {
-        if !self.visible {
+        if !self.projects() && !self.visible {
+            if engine.frame_generation() {
+                self.gui
+                    .paint_fg_badge(engine, view, window.scale_factor() as f32)?;
+            }
             return Ok(self.after_paint(engine));
         }
-        self.gui.panel.rates.tick(elapsed.as_secs_f32());
+        if !self.projects() {
+            self.gui.panel.rates.tick(elapsed.as_secs_f32(), submission);
+        }
         let input = self.events.take_egui_input(window);
         let (action, platform) = self.gui.paint(engine, view, self.scene, input, None)?;
         if let Some(platform) = platform {
@@ -274,11 +364,14 @@ impl Editor {
             }
             self.gui.drawn = None;
         }
+        if self.projects() {
+            return Ok(action);
+        }
         Ok(self.after_paint(engine).or(action))
     }
 }
 
-fn flags(engine: &Engine) -> [bool; 10] {
+fn flags(engine: &Engine) -> [bool; OptionKey::ALL.len()] {
     [
         engine.wind(),
         engine.volumetric_fog(),
@@ -287,6 +380,7 @@ fn flags(engine: &Engine) -> [bool; 10] {
         engine.transmission(),
         engine.local_reflections(),
         engine.probe_gi(),
+        engine.frame_generation(),
         engine.vegetation_lod(),
         engine.occlusion(),
         engine.tree_impostors(),
@@ -294,6 +388,7 @@ fn flags(engine: &Engine) -> [bool; 10] {
 }
 
 struct Gui {
+    hub: projects::Hub,
     paused: bool,
     ctx: egui::Context,
     panel: Panel,
@@ -301,6 +396,7 @@ struct Gui {
     // Idle frames keep the existing GPU buffers. Events, animation, changed
     // controls or a fresh FPS bucket invalidate them.
     drawn: Option<(State, u64, bool)>,
+    badge_drawn: Option<(u32, u32, u32)>,
 
     jobs: Vec<egui::ClippedPrimitive>,
 }
@@ -310,13 +406,78 @@ impl Gui {
         let ctx = egui::Context::default();
         Ok(Self {
             panel: Panel::new(&ctx)?,
+            hub: projects::Hub::new(),
             paused: false,
             ctx,
             drawn: None,
+            badge_drawn: None,
 
             jobs: Vec::new(),
             renderer: RenderPass::new(&engine.device, engine.format, 1),
         })
+    }
+
+    /// Focus-view (`U`) overlay: draw only the compact translucent Luma FG badge.
+    fn paint_fg_badge(
+        &mut self,
+        engine: &Engine,
+        view: &wgpu::TextureView,
+        scale: f32,
+    ) -> Result<()> {
+        let device = &engine.device;
+        let queue = &engine.queue;
+        let size = view.texture().size();
+        let screen = ScreenDescriptor {
+            physical_width: size.width,
+            physical_height: size.height,
+            scale_factor: scale,
+        };
+        let key = (size.width, size.height, scale.to_bits());
+        let mut free = egui::TexturesDelta::default();
+        if self.badge_drawn != Some(key) || self.drawn.is_some() {
+            let mut input = egui::RawInput::default();
+            input
+                .viewports
+                .get_mut(&input.viewport_id)
+                .unwrap()
+                .native_pixels_per_point = Some(scale);
+            input.screen_rect = Some(egui::Rect::from_min_size(
+                egui::Pos2::ZERO,
+                egui::vec2(size.width as f32, size.height as f32) / scale,
+            ));
+            let output = self.ctx.run(input, |ctx| {
+                self.panel.show_fg_badge_only(ctx);
+            });
+            self.jobs = self.ctx.tessellate(output.shapes, output.pixels_per_point);
+            self.renderer
+                .add_textures(device, queue, &output.textures_delta)?;
+            self.renderer
+                .update_buffers(device, queue, &self.jobs, &screen);
+            self.drawn = None;
+            self.badge_drawn = output.textures_delta.free.is_empty().then_some(key);
+            free = output.textures_delta;
+        }
+        let mut encoder = device.create_command_encoder(&Default::default());
+        {
+            let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
+                label: Some("Luma FG badge"),
+                color_attachments: &[Some(wgpu::RenderPassColorAttachment {
+                    view,
+                    depth_slice: None,
+                    resolve_target: None,
+                    ops: wgpu::Operations {
+                        load: wgpu::LoadOp::Load,
+                        store: wgpu::StoreOp::Store,
+                    },
+                })],
+                ..Default::default()
+            });
+            self.renderer
+                .execute_with_renderpass(&mut pass, &self.jobs, &screen)?;
+        }
+        queue.submit([encoder.finish()]);
+        self.renderer.remove_textures(free)?;
+        Ok(())
     }
 
     fn paint(
@@ -341,6 +502,7 @@ impl Gui {
             paused: self.paused,
             revision: engine.editor_scene_key(),
             flags: flags(engine),
+            frame_gen_supported: engine.frame_generation_supported(),
             size: {
                 let [_, _, w, h] =
                     self.panel
@@ -359,21 +521,42 @@ impl Gui {
         };
         let key = (state, self.panel.rates.revision, self.panel.modal());
 
-        if self.drawn != Some(key) || !input.events.is_empty() || self.ctx.has_requested_repaint() {
-            self.panel.inspector.sync(engine);
-            self.panel
-                .tools
-                .refresh(engine, self.panel.inspector.selected_key());
-            let output = self
-                .ctx
-                .run(input, |ctx| action = self.panel.show(ctx, state));
+        if self.hub.active
+            || self.drawn != Some(key)
+            || !input.events.is_empty()
+            || self.ctx.has_requested_repaint()
+        {
+            let output = if self.hub.active {
+                let out = self.ctx.run(input, |ctx| {
+                    action = self.hub.update(
+                        ctx,
+                        &mut self.panel.layout.lang,
+                        state.frame_gen_supported,
+                    );
+                });
+                self.hub.next_paint = out
+                    .viewport_output
+                    .get(&egui::ViewportId::ROOT)
+                    .and_then(|v| Instant::now().checked_add(v.repaint_delay));
+                out
+            } else {
+                self.panel.inspector.sync(engine);
+                self.panel.tools.refresh(
+                    engine,
+                    self.panel.inspector.selected_key(),
+                    self.panel.inspector.selected_light(),
+                );
+                self.ctx
+                    .run(input, |ctx| action = self.panel.show(ctx, state))
+            };
 
             self.jobs = self.ctx.tessellate(output.shapes, output.pixels_per_point);
             self.renderer
                 .add_textures(device, queue, &output.textures_delta)?;
             self.renderer
                 .update_buffers(device, queue, &self.jobs, &screen);
-            self.drawn = output.textures_delta.free.is_empty().then_some(key);
+            self.drawn = (!self.hub.active && output.textures_delta.free.is_empty()).then_some(key);
+            self.badge_drawn = None;
             free = output.textures_delta;
             platform = Some(output.platform_output);
         }
@@ -386,7 +569,11 @@ impl Gui {
                     depth_slice: None,
                     resolve_target: None,
                     ops: wgpu::Operations {
-                        load: wgpu::LoadOp::Load,
+                        load: if self.hub.active {
+                            wgpu::LoadOp::Clear(wgpu::Color::BLACK)
+                        } else {
+                            wgpu::LoadOp::Load
+                        },
                         store: wgpu::StoreOp::Store,
                     },
                 })],
@@ -413,10 +600,13 @@ pub struct Preview {
     timing: Option<timing::Timing>,
 }
 impl Preview {
-    pub fn new(engine: &Engine, slot: u8, profile: bool) -> Result<Self> {
+    pub fn new(engine: &Engine, slot: u8, profile: bool, projects: bool) -> Result<Self> {
         Ok(Self {
             gui: {
                 let mut gui = Gui::new(engine)?;
+                if projects {
+                    gui.hub.show_projects(false);
+                }
                 if std::env::var("LUMA_EDITOR_LANG").as_deref() == Ok("en") {
                     gui.panel.layout.lang = theme::Lang::En;
                 }
@@ -439,7 +629,10 @@ impl Preview {
             engine.device.poll(wgpu::PollType::Wait)?;
         }
         let start = Instant::now();
-        self.gui.panel.rates.tick((start - self.last).as_secs_f32());
+        self.gui.panel.rates.tick(
+            (start - self.last).as_secs_f32(),
+            crate::native::Presentation::Direct,
+        );
         self.last = start;
         let size = view.texture().size();
         let mut input = egui::RawInput::default();

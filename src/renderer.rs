@@ -70,10 +70,81 @@ struct InstanceData {
     previous_wind: Vec4,
 }
 
+#[repr(C)]
+#[derive(Clone, Copy, Pod, Zeroable)]
+pub(crate) struct GpuLight {
+    pos_inv_range: Vec4,
+    color_kind: Vec4,
+    dir_outer: Vec4,
+    cone_pad: Vec4,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy, Pod, Zeroable)]
+pub(crate) struct GpuLights {
+    count: [u32; 4],
+    items: [GpuLight; crate::scene::MAX_LIGHTS],
+}
+
+fn active_lights(scene: &Scene, focus: Vec3) -> Vec<&crate::scene::LocalLight> {
+    if scene.lights.is_empty() {
+        return Vec::new();
+    }
+    let mut list: Vec<(f32, &crate::scene::LocalLight)> = scene
+        .lights
+        .iter()
+        .filter(|l| l.intensity > 0. && l.range > 0.)
+        .map(|l| {
+            let local = (l.position - scene.origin).as_vec3();
+            (local.distance_squared(focus), l)
+        })
+        .collect();
+    if list.len() > crate::scene::MAX_LIGHTS {
+        list.select_nth_unstable_by(crate::scene::MAX_LIGHTS, |a, b| {
+            a.0.total_cmp(&b.0).then(a.1.id.cmp(&b.1.id))
+        });
+        list.truncate(crate::scene::MAX_LIGHTS);
+        list.sort_unstable_by_key(|(_, light)| light.id);
+    }
+    list.into_iter().map(|(_, light)| light).collect()
+}
+
+fn pack_lights(scene: &Scene, list: &[&crate::scene::LocalLight]) -> GpuLights {
+    let mut out = GpuLights::zeroed();
+    out.count[0] = list.len() as u32;
+    for (slot, l) in out.items.iter_mut().zip(list) {
+        let local = (l.position - scene.origin).as_vec3();
+        let is_spot = matches!(l.kind, crate::scene::LightKind::Spot);
+        let (dir, cos_outer, inv_cone) = if is_spot {
+            let outer = l
+                .outer_angle
+                .clamp(0.01, std::f32::consts::FRAC_PI_2 - 0.01);
+            let inner = (outer * (1. - l.penumbra.clamp(0., 1.))).min(outer);
+            let co = outer.cos();
+            let ci = inner.cos();
+            (
+                l.direction.normalize_or(Vec3::NEG_Y),
+                co,
+                1. / (ci - co).max(1e-4),
+            )
+        } else {
+            (Vec3::NEG_Y, -1., 1.)
+        };
+        *slot = GpuLight {
+            pos_inv_range: local.extend(1. / l.range.max(1e-4)),
+            color_kind: (l.color * l.intensity).extend(f32::from(is_spot)),
+            dir_outer: dir.extend(cos_outer),
+            cone_pad: Vec4::new(inv_cone, 0., 0., 0.),
+        };
+    }
+    out
+}
+
 const MIRROR: usize = VIEW_COUNT + FACES;
 struct Buffers {
     capacity: usize,
     instances: Buffer,
+    lights: Buffer,
     views: [(Buffer, BindGroup); MIRROR + 1],
 }
 impl Buffers {
@@ -87,6 +158,7 @@ impl Buffers {
             })
         };
         let instances = create(size_of::<InstanceData>() * capacity, BufferUsages::STORAGE);
+        let lights = create(size_of::<GpuLights>(), BufferUsages::UNIFORM);
         let views = std::array::from_fn(|_| {
             let uniform = create(size_of::<Frame>(), BufferUsages::UNIFORM);
             let group = bind(
@@ -99,6 +171,7 @@ impl Buffers {
                     sea.and_then(|s| s.coast.as_ref())
                         .map_or(&instances, |c| &c.state)
                         .as_entire_binding(),
+                    lights.as_entire_binding(),
                 ],
             );
             (uniform, group)
@@ -106,6 +179,7 @@ impl Buffers {
         Self {
             capacity,
             instances,
+            lights,
             views,
         }
     }
@@ -161,11 +235,20 @@ pub struct Renderer {
     view_limited: [bool; 3],
     background: BindGroup,
     screen: Screen,
+    #[cfg(target_os = "macos")]
+    format: TextureFormat,
+    #[cfg(target_os = "macos")]
+    pub frame_gen_supported: bool,
+    #[cfg(target_os = "macos")]
+    pub frame_gen: bool,
+    #[cfg(target_os = "macos")]
+    metalfx: Option<crate::metalfx::FrameGen>,
     #[cfg(all(target_os = "macos", feature = "editor"))]
     pub(crate) editor_origin: [u32; 2],
     prev: Camera,
     prev_origin: DVec3,
     last_sun: Vec4,
+    pub(crate) last_lights: Vec<u32>,
     middle_incomplete: bool,
     captured_sun: Vec4,
     pub strict_assets: bool,
@@ -714,11 +797,20 @@ impl Renderer {
             view_limited: [false; 3],
             background,
             screen: Screen::new(device, width, height, format),
+            #[cfg(target_os = "macos")]
+            format,
+            #[cfg(target_os = "macos")]
+            frame_gen_supported: crate::metalfx::is_supported(device),
+            #[cfg(target_os = "macos")]
+            frame_gen: false,
+            #[cfg(target_os = "macos")]
+            metalfx: None,
             #[cfg(all(target_os = "macos", feature = "editor"))]
             editor_origin,
             prev: Camera::default(),
             prev_origin: DVec3::ZERO,
             last_sun: Vec4::ZERO,
+            last_lights: Vec::new(),
             middle_incomplete: false,
             captured_sun: Vec4::ZERO,
             strict_assets: false,
@@ -735,6 +827,80 @@ impl Renderer {
             probes,
             frame: 0,
         }
+    }
+
+    #[cfg(target_os = "macos")]
+    pub(crate) fn clear_frame_gen(&mut self) {
+        self.metalfx = None;
+    }
+
+    #[cfg(target_os = "macos")]
+    pub(crate) fn reset_frame_gen(&mut self) {
+        if let Some(fg) = self.metalfx.as_mut() {
+            fg.reset_history();
+        }
+    }
+
+    #[cfg(target_os = "macos")]
+    pub(crate) fn has_pending_generated_frame(&self) -> bool {
+        self.frame_gen
+            && self
+                .metalfx
+                .as_ref()
+                .is_some_and(crate::metalfx::FrameGen::has_pending_real)
+    }
+
+    #[cfg(target_os = "macos")]
+    pub(crate) fn present_pending_frame(
+        &mut self,
+        device: &Device,
+        queue: &Queue,
+        output: &TextureView,
+    ) -> bool {
+        if !self.frame_gen {
+            return false;
+        }
+        let Some(fg) = self.metalfx.as_mut() else {
+            return false;
+        };
+        #[cfg(feature = "editor")]
+        let origin = self.editor_origin;
+        #[cfg(not(feature = "editor"))]
+        let origin = [0, 0];
+        fg.present_pending(device, queue, output, origin)
+    }
+
+    #[cfg(target_os = "macos")]
+    fn prepare_frame_gen(
+        metalfx: &mut Option<crate::metalfx::FrameGen>,
+        enabled: bool,
+        device: &Device,
+        queue: &Queue,
+        width: u32,
+        height: u32,
+        format: TextureFormat,
+    ) -> bool {
+        if !enabled {
+            *metalfx = None;
+            return false;
+        }
+        let matches = metalfx
+            .as_ref()
+            .is_some_and(|fg| fg.matches(width, height, format));
+        if !matches {
+            *metalfx = crate::metalfx::FrameGen::new(device, queue, width, height, format);
+        }
+        if let Some(fg) = metalfx.as_mut() {
+            fg.cancel_pending();
+            true
+        } else {
+            false
+        }
+    }
+
+    #[cfg(all(target_os = "macos", feature = "editor"))]
+    pub(crate) fn pipes(&self) -> &Pipelines {
+        &self.pipes
     }
 
     // The editor needs the actual model components before restoring saved
@@ -1058,12 +1224,26 @@ impl Renderer {
         // the caster's alpha coverage, position or silhouette.
         let casters_changed = self.frame == 0 || scene.dirty;
         let geometry_changed = casters_changed || scene.repainted;
-        let lighting_changed = geometry_changed || sunlight != self.last_sun;
+        // Even with fixed lamps, moving the camera can change the closest 64.
+        // Invalidate probes and reflection captures when that subset changes.
+        let lights = active_lights(scene, camera.focus);
+        let lights_changed = scene.lights_dirty
+            || self
+                .last_lights
+                .iter()
+                .copied()
+                .ne(lights.iter().map(|l| l.id));
+        let gpu_lights =
+            (!lights.is_empty() || lights_changed).then(|| pack_lights(scene, &lights));
+        self.last_lights.clear();
+        self.last_lights.extend(lights.iter().map(|l| l.id));
+        let lighting_changed = geometry_changed || sunlight != self.last_sun || lights_changed;
         // Refresh a slowly moving sun once per complete probe cycle. Keep
         // the actual sun shadows current every frame. Catch the last small
         // change immediately when motion stops, even between cycles.
         let cloud_light = self.clouds.relight(self.frame == 0);
         let relight = cloud_light
+            || lights_changed
             || self.captured_sun != sunlight
                 && (sunlight == self.last_sun
                     || self.probes.start_of_cycle()
@@ -1079,8 +1259,10 @@ impl Renderer {
         // changes and lighting cuts must rebuild from the current surfaces.
         // The previous irradiance atlas has no translation. Never index it
         // with the new grid, even when only the camera moved.
-        let reuse =
-            !geometry_changed && !grid_changed && sunlight.distance(self.captured_sun) < 0.1;
+        let reuse = !geometry_changed
+            && !grid_changed
+            && !lights_changed
+            && sunlight.distance(self.captured_sun) < 0.1;
         if self.frame == 0 {
             self.reflection_cache = Default::default();
             self.gi_cache = Default::default();
@@ -1092,9 +1274,9 @@ impl Renderer {
             geometry_changed || page_changed || self.reflection_cache.moved(center, scene.origin);
         let update_requested = self.local_reflections
             && self.reflections.schedule.needs_update(
-                refresh_surfaces || cloud_light,
+                refresh_surfaces || cloud_light || lights_changed,
                 sunlight,
-                sunlight != self.last_sun,
+                sunlight != self.last_sun || lights_changed,
                 second_bounce,
             );
         let cube_views = reflections::views(center);
@@ -1918,6 +2100,19 @@ impl Renderer {
         if !instances.is_empty() {
             queue.write_buffer(&self.buffers.instances, 0, cast_slice(&instances));
         }
+        if let Some(gpu_lights) = gpu_lights {
+            queue.write_buffer(&self.buffers.lights, 0, bytes_of(&gpu_lights));
+        }
+        #[cfg(target_os = "macos")]
+        let fg_active = Self::prepare_frame_gen(
+            &mut self.metalfx,
+            self.frame_gen && self.frame_gen_supported,
+            device,
+            queue,
+            self.width,
+            self.height,
+            self.format,
+        );
         let mut timings = Timings::begin(self.profiler.as_mut(), device, queue);
         let mut encoder = device.create_command_encoder(&Default::default());
         self.poses.dispatch(&mut encoder, &mut timings);
@@ -2349,6 +2544,17 @@ impl Renderer {
             rp.set_bind_group(2, &self.env, &[]);
             rp.draw(0..3, 0..1);
         }
+        let sky_to_previous =
+            previous_clip * Mat4::from_translation(previous.eye - camera.eye) * frame.inverse;
+        let cut = camera_cut(previous, camera);
+        #[cfg(target_os = "macos")]
+        let screen_output = if fg_active {
+            self.metalfx.as_ref().unwrap().current_target_view()
+        } else {
+            output
+        };
+        #[cfg(not(target_os = "macos"))]
+        let screen_output = output;
         self.screen.draw(
             device,
             queue,
@@ -2360,12 +2566,12 @@ impl Renderer {
             &self.normals,
             &self.depth,
             &self.velocity,
-            output,
+            screen_output,
             #[cfg(all(target_os = "macos", feature = "editor"))]
             self.editor_origin,
             clip,
-            previous_clip * Mat4::from_translation(previous.eye - camera.eye) * frame.inverse,
-            camera_cut(previous, camera),
+            sky_to_previous,
+            cut,
             camera.eye,
             self.depth_of_field
                 .then(|| camera.eye.distance(camera.focus)),
@@ -2459,7 +2665,35 @@ impl Renderer {
                 }
             },
         );
+        #[cfg(target_os = "macos")]
+        if fg_active {
+            self.metalfx.as_mut().unwrap().encode_motion(
+                device,
+                queue,
+                &mut encoder,
+                &self.depth,
+                &self.velocity,
+                sky_to_previous,
+            );
+        }
         queue.submit([encoder.finish()]);
+        #[cfg(target_os = "macos")]
+        if fg_active {
+            #[cfg(feature = "editor")]
+            let origin = self.editor_origin;
+            #[cfg(not(feature = "editor"))]
+            let origin = [0, 0];
+            self.metalfx.as_mut().unwrap().finish_real_frame(
+                device,
+                queue,
+                self.depth.texture(),
+                output,
+                origin,
+                camera.fov,
+                dt,
+                reset || self.frame == 0 || cut,
+            );
+        }
         timings.after_submit(queue);
         if let Some(readback) = receipt {
             readback.after_submit();
@@ -2493,6 +2727,7 @@ impl Renderer {
         scene.reset = false;
         scene.dirty = false;
         scene.repainted = false;
+        scene.lights_dirty = false;
         Ok(())
     }
 }
@@ -2500,6 +2735,41 @@ impl Renderer {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn capped_local_light_set_is_deterministic_and_follows_camera_focus() {
+        use crate::scene::{LightKind, LocalLight};
+        let mut scene = Scene::default();
+        scene.origin = glam::DVec3::new(100000., 0., 0.);
+        for id in (1..=66).rev() {
+            scene.lights.push(LocalLight {
+                id,
+                kind: LightKind::Point,
+                position: scene.origin
+                    + glam::DVec3::new(if id == 66 { 100. } else { 0.0005 }, 0., 0.),
+                direction: Vec3::NEG_Y,
+                color: Vec3::ONE,
+                intensity: 1.,
+                range: 1.,
+                outer_angle: 0.,
+                penumbra: 0.,
+            });
+        }
+        let selected = active_lights(&scene, Vec3::ZERO);
+        assert_eq!(
+            selected.iter().map(|l| l.id).collect::<Vec<_>>(),
+            (1..=64).collect::<Vec<_>>()
+        );
+        let gpu = pack_lights(&scene, &selected);
+        assert_eq!(gpu.count[0], 64);
+        assert!((gpu.items[0].pos_inv_range.x - 0.0005).abs() < 1e-8);
+        let moved = active_lights(&scene, Vec3::X * 100.);
+        assert_eq!(moved.len(), 64);
+        assert_eq!(moved.last().unwrap().id, 66);
+        assert!(!moved.iter().any(|l| l.id == 64));
+        scene.lights.iter_mut().for_each(|l| l.intensity = 0.);
+        assert!(active_lights(&scene, Vec3::ZERO).is_empty());
+    }
 
     #[test]
     fn paint_merges_equal_neighbors_without_filling_gaps_or_duplicating_triangles() {

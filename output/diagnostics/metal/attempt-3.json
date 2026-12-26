@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "kind": "scene-diagnostic",
-  "session": "cd89700a-70d8-49af-bf39-5221fa9e5a5b",
+  "session": "6358759a-ad5e-4d74-bafc-bd34a7b67821",
   "platform": "metal",
   "scene": "game/room.ts",
   "attempt": {
@@ -13,10 +13,10 @@
       },
       {
         "file": "ts/engine.ts",
-        "sha256": "fc98be176338d07a65c8cffc2b49d2aa6db8605f9af953aed83bfbef890383f5"
+        "sha256": "22a0c80435188044fa4dccb4557845859a840f7a2b8a9ed05a072b3f148113e0"
       }
     ],
-    "sourceSha256": "be4313d79a2e750a89c16ec4d4438fc47e85e59037b48e87b4e06c2cbbdee50d",
+    "sourceSha256": "db7108950d0c4280d468b1250fa8e7e8835325dd4404323d3727e35cdefceb3b",
     "bundleSha256": null,
     "issues": [
       {
@@ -33,14 +33,14 @@
   },
   "stale": true,
   "displayed": {
-    "id": "cd89700a-70d8-49af-bf39-5221fa9e5a5b/metal/2/8",
+    "id": "6358759a-ad5e-4d74-bafc-bd34a7b67821/metal/2/8",
     "attempt": 2,
-    "revision": "622b3d7212ef08b958b08091a10dc3f0567d2f823c190498fab87cd87fb9ec0f",
-    "sourceSha256": "28465a967ea717a1f15eec6324fc66014cd1f954a51314e60acdbcd49efd960d",
-    "bundleSha256": "af7551e023f2e8baf5569ef2a7f690d2608b52d2c40583517b2ade64808eece6",
+    "revision": "7c609e2bbc2fe482dfa832e83a5253dd6c5404fe662a8691b5699665cfc1356d",
+    "sourceSha256": "48c916ecb10868a7809f720b04bf55936064b62b1703516d629eb971a2b3804c",
+    "bundleSha256": "698d68eb49dedf26f05a0ebd6f749951c72f93151f030882ae146cf6e910e684",
     "api": {
-      "file": "api-fc98be176338d07a65c8cffc2b49d2aa6db8605f9af953aed83bfbef890383f5.json",
-      "sourceSha256": "fc98be176338d07a65c8cffc2b49d2aa6db8605f9af953aed83bfbef890383f5"
+      "file": "api-22a0c80435188044fa4dccb4557845859a840f7a2b8a9ed05a072b3f148113e0.json",
+      "sourceSha256": "22a0c80435188044fa4dccb4557845859a840f7a2b8a9ed05a072b3f148113e0"
     },
     "steps": 8,
     "loadingRounds": 0,
@@ -194,13 +194,13 @@
     }
   },
   "lastGood": {
-    "id": "cd89700a-70d8-49af-bf39-5221fa9e5a5b/metal/1/8",
-    "revision": "fe32fcb2ac44e2da80fc48c590a44bc30aac6ccb97657efee04bc1f987eb6d64",
+    "id": "6358759a-ad5e-4d74-bafc-bd34a7b67821/metal/1/8",
+    "revision": "a20557893c15845e175d89561b89a6ab0f2ce60dd555726e2deebd1a7b688e5a",
     "png": "frame-1.png",
     "sha256": "6e361dba648852e5d07f115f84c5fe697914cb7b0fd3f6e305d5764bd8ec7878",
     "report": "attempt-1.json"
   },
   "timings": {
-    "compileMs": 129.945
+    "compileMs": 155.911
   }
 }

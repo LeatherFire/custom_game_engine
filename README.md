@@ -19,7 +19,7 @@
 
 Luma starts with a small scene API. Add a sun, a floor and two shapes and the renderer takes care of exposure, shadows, indirect light and reflections. Swap in a glTF model or build a game in a separate folder without editing the engine.
 
-**[Developer Preview 1](#developer-preview-1).** The native editor runs on macOS. The browser runs games. Independent projects use the CLI. APIs may change. [Measurements](output/live/README.md) are hardware-specific, and 1080p60 on an M1 MacBook remains an open target.
+**[Developer Preview 2](#developer-preview-2).** The native editor runs on macOS. The browser runs games. Create, run, inspect and package independent projects in the editor or with the same CLI. APIs may change. [Measurements](output/live/README.md) are hardware-specific, and 1080p60 on an M1 MacBook remains an open target.
 
 ## Quick start
 
@@ -35,9 +35,13 @@ npm run editor
 
 This skips roughly 1.5 GiB of reference images and videos. The engine and sample assets are included. Run `git lfs pull` for the full gallery and evidence checks.
 
+**Projects** opens first. Start from a template, drop a folder with `Game.json` or choose **Sample scenes**. Select **Mac** or **WebGPU** to play. **Both → Diagnose** checks both targets and shows the latest TypeScript frames side by side.
+
+[![The project center with recent Rust and TypeScript games and three starter templates](docs/images/projects.jpg)](output/project-center/README.md)
+
 [![The native Luma editor with the viewport, outliner, inspector and content browser](docs/images/editor.jpg)](output/editing/README.md)
 
-*Select an object, drag a transform handle and press ⌘Z to undo. Press ⌘↩ to play. [Editor controls](GUIDE.tr.md#luma-editor) · [Adapted Car Concept](assets/car/LICENSE.md) by Eric Chadwick, © 2024 Darmstadt Graphics Group GmbH, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).*
+*In a sample scene, drag a shape, rigid model or [light](output/lights/README.md) from Content → Models. Press ⌘D to duplicate, ⌘Z to undo, ⌘↩ to play and ⌘⇧P to return to Projects. [Editor controls](GUIDE.tr.md#luma-editor) · [Adapted Car Concept](assets/car/LICENSE.md) by Eric Chadwick, © 2024 Darmstadt Graphics Group GmbH, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).*
 
 ### Play Shore Watch
 
@@ -91,11 +95,12 @@ node luma.mjs run --platform web
 | In your game folder | Result |
 |---|---|
 | `node luma.mjs diagnose --platform both` | TypeScript errors, scene inventory and frame captures. Rust currently checks compilation only. |
+| `node luma.mjs run --frame-gen` | Opt in to [MetalFX frame interpolation](output/metalfx/README.md) on supported Macs. Off by default. |
 | `node luma.mjs package` | A locally signed macOS app and a web build. The editor stays separate. |
 
 [Project layout and packaging](roadmap/PROJECTS.md) · [Rust game](games/amber/README.md) · [Playable menu example](output/ui/README.md)
 
-## Developer Preview 1
+## Developer Preview 2
 
 Build the Apple Silicon kit from a Git checkout after [setting up WebGPU](#run-on-webgpu). The packager uses the current commit. Local edits stay out of the archive.
 
@@ -104,9 +109,9 @@ npm run preview:doctor
 npm run preview -- "../Luma Releases"
 ```
 
-Open the resulting **Luma-0.1.0-preview.1-macos-arm64** folder. Run `node verify.mjs` before editing. Launch **Luma Editor** or **Kıyı Nöbeti** from `Mac`. Run `node start.mjs` to play the three web builds. The editable games in `Games` use the adjacent `Engine` folder. The Mac apps are ad hoc signed and have no Apple notarization.
+Open the resulting **Luma-0.1.0-preview.2-macos-arm64** folder. Run `node verify.mjs` before editing. Launch **Luma Editor** or **Kıyı Nöbeti** from `Mac`. Run `node start.mjs` to play the three web builds. The editable games in `Games` use the adjacent `Engine` folder. The Mac apps are ad hoc signed and have no Apple notarization.
 
-[Screenshots and verification results](output/preview/README.md) · [Setup and controls](scripts/preview/files/README.md) · [Build and verification details](roadmap/PROJECTS.md#j07--geliştirici-önizlemesi)
+[Project center tests](output/project-center/README.md) · [Preview 1 archive](output/preview/README.md) · [Setup and controls](scripts/preview/files/README.md) · [Build and verification details](roadmap/PROJECTS.md#j07--geliştirici-önizlemesi)
 
 ## Inside a frame
 

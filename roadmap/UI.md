@@ -23,7 +23,7 @@
 
 **Düzeni sakla.** [Yerleşim kaydı](../src/editor/dock.rs) dili, sekme gruplarını, etkin sekmeleri ve ayırıcı konumlarını `~/Library/Application Support/Luma/Editor/layout-v1.json` içinde tutar. Kayıt eksik veya geçersizse editör varsayılan düzenle açılır. **Pencere → Düzeni sıfırla / Window → Reset layout** dil tercihini korur.
 
-**Kapsam.** UI04, UI01’in egui tabanlı native panelini genişletir. [UI02](#ui02--oyun-içi-menü-ve-göstergeler) oyunların kendi arayüzüdür. Nesne dönüşümlerini düzenleme, geri alma ve sahneyi kalıcı kimliklerle kaydetme [UI03](index.html#UI03) kapsamındadır. [J06](PROJECTS.md#j06--c-seçeneği-native-proje-yöneticisi) bağımsız projeleri oluşturup açacak native proje yöneticisidir. Bu iki karar ayrı tutulur.
+**Kapsam.** UI04, UI01’in egui tabanlı native panelini genişletir. [UI02](#ui02--oyun-içi-menü-ve-göstergeler) oyunların kendi arayüzüdür. Nesne dönüşümlerini düzenleme, geri alma ve sahneyi kalıcı kimliklerle kaydetme [UI03](index.html#UI03) kapsamındadır. [J06](PROJECTS.md#j06--c-seçeneği-native-proje-yöneticisi) bağımsız projeleri oluşturup açan native proje yöneticisidir. Bu iki karar ayrı tutulur.
 
 ## UI03 · Native sahne editörü
 
@@ -48,7 +48,17 @@ Geliştirmede `.luma/edits/<sahne>.json`, paketli örneklerde `~/Library/Applica
 
 Kutu, küre ve desteklenen statik modeller düzenlenir. Sabit fizik küresi her yönde aynı ölçekte kalır. Hareketli fizik gövdeleri, karakter, iskeletli animasyon, zemin, arazi ve su kilitlidir. Seçim özgün üçgenleri kullanır. Alfa kesimi, bitkide rüzgâr ve animasyonun son pozuyla bire bir isabet garantisi yoktur.
 
-Bu sürüm editördeki hazır sahneleri ve önizlemeyi kapsar. Oyun kodunu veya dağıtılan oyuncuyu değiştirmez. Bağımsız projeleri açma [J06](PROJECTS.md#j06--c-seçeneği-native-proje-yöneticisi), ajanla yazma [AI04](index.html#AI04) için ayrı karar gerekir.
+Bu sürüm editördeki hazır sahneleri ve önizlemeyi kapsar. Oyun kodunu veya dağıtılan oyuncuyu değiştirmez. Bağımsız projeleri [J06](PROJECTS.md#j06--c-seçeneği-native-proje-yöneticisi) açar. Ajanla yazma [AI04](index.html#AI04) için ayrı karar gerekir.
+
+## UI05 · Nesne ve ışık yerleştirme
+
+27 Aralık 2026 · B1 · [Yerleştirme ve kayıt deneyi](../output/placement/README.md)
+
+**İçerik → Modeller** altında küp, küre, nokta ışığı ve spot ışığı kartları var. Birini ya da desteklenen bir GLB’yi sürükleyip 3B görünümde bırak. Geniş pencerede araç çubuğundan da ekleyebilirsin. Sahne ağacından ışığı seç, konumunu veya spotun yönünü değiştir. **Ayrıntılar** panelinde renk, şiddet, menzil, açı ve kenar yumuşaklığı düzenlenir. Ekranda ayrı ışık kimlikleri kullanılır.
+
+**⌘D** seçimi çoğaltır. **⌘⌫** siler. **⌘Z** ve **⇧⌘Z** ekleme, silme, ışık ve dönüşüm işlemlerini birlikte izler. **⌘S** UI03 kaydını günceller. Eski sürüm 1 kayıtlarında yeni listelerin bulunmaması normaldir. Sabit içerikte bir varlık eksikse editör önce bunu bildirir. Diğer değişiklikler kısmen uygulanmaz.
+
+**Sınırlar.** Bu araç hazır sahne düzenlemeleri içindir. Dışarıdan dosya bırakmak proje merkezinde oyun klasörü açar. Sahneye sürükleme içerik panelinden yapılır. İskeletli model, arazi ve su yüzeyi bu yolla çoğaltılmaz. Nokta ve spot ışıklarının gölgeleri L09 kararını bekliyor.
 
 ## UI01 · Native masaüstü editörü
 

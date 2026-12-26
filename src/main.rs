@@ -35,8 +35,42 @@ mod native {
     };
 
     type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
-    const USAGE: &str = "luma-engine [--scene main|car|architecture|nature|studio|studio-blue|chrome|sky|sunset|hall|atelier|atelier-detail|ridge|lake|river|sea|ocean|valley|physics|flight|input|walk] [--ssgi] [--ssr] [--static-sky] [--sky-time seconds] [--no-wind] [--no-water] [--no-lod] [--no-static-lod] [--no-stream] [--no-static-build] [--no-impostors] [--no-occlusion] [--simple-fog] [--dof] [--no-glass] [--model] [--capture image.png] [--bench|--bench-frames|--bench-sun|--bench-load|--bench-load-detail] [--profile|--profile-detail]";
+    const USAGE: &str = "luma-engine [--scene main|car|architecture|nature|studio|studio-blue|chrome|sky|sunset|hall|atelier|atelier-detail|ridge|lake|river|sea|ocean|valley|physics|flight|input|walk] [--ssgi] [--ssr] [--static-sky] [--sky-time seconds] [--no-wind] [--no-water] [--no-lod] [--no-static-lod] [--no-stream] [--no-static-build] [--no-impostors] [--no-occlusion] [--simple-fog] [--dof] [--no-glass] [--frame-gen] [--model] [--capture image.png] [--bench|--bench-frames|--bench-sun|--bench-load|--bench-load-detail] [--profile|--profile-detail]";
     const TITLE: &str = "Luma · Metal";
+
+    // The interpolation submission also draws a 3D frame. The next
+    // submission displays that held frame without drawing the scene again.
+    #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+    pub(crate) enum Presentation {
+        Direct,
+        Interpolated,
+        Held,
+    }
+
+    #[derive(Default)]
+    struct FrameCounts {
+        total: u32,
+        rendered: u32,
+        generated: u32,
+    }
+
+    impl FrameCounts {
+        fn add(&mut self, kind: Presentation) {
+            self.total += 1;
+            self.rendered += u32::from(kind != Presentation::Held);
+            self.generated += u32::from(kind == Presentation::Interpolated);
+        }
+    }
+    #[test]
+    fn submission_does_not_always_mean_a_new_render() {
+        use Presentation::*;
+        let mut counts = FrameCounts::default();
+        for kind in [Direct, Direct, Interpolated, Held, Interpolated] {
+            counts.add(kind);
+        }
+        assert_eq!((counts.total, counts.rendered, counts.generated), (5, 4, 2));
+    }
+
     pub(crate) const SCENES: [&str; 22] = [
         "main",
         "car",
@@ -105,6 +139,7 @@ mod native {
         simple_fog: bool,
         dof: bool,
         no_glass: bool,
+        frame_gen: bool,
         model: bool,
         scene: u8,
         capture: Option<PathBuf>,
@@ -117,6 +152,8 @@ mod native {
         profile_detail: bool,
         #[cfg(feature = "editor")]
         panel: bool,
+        #[cfg(feature = "editor")]
+        projects: bool,
     }
 
     impl Options {
@@ -136,6 +173,9 @@ mod native {
             engine.set_volumetric_fog(!self.simple_fog);
             engine.set_depth_of_field(self.dof);
             engine.set_transmission(!self.no_glass);
+            if self.frame_gen {
+                engine.set_frame_generation(true);
+            }
             if self.model {
                 engine.set_model(true);
             }
@@ -153,6 +193,10 @@ mod native {
         #[cfg(luma_presented)]
         let boot = crate::live::now();
         let mut options = Options::default();
+        #[cfg(feature = "editor")]
+        {
+            options.projects = std::env::args_os().len() == 1;
+        }
         let mut args = std::env::args_os().skip(1);
         while let Some(arg) = args.next() {
             match arg.to_str() {
@@ -174,6 +218,7 @@ mod native {
                 Some("--simple-fog") => options.simple_fog = true,
                 Some("--dof") => options.dof = true,
                 Some("--no-glass") => options.no_glass = true,
+                Some("--frame-gen") => options.frame_gen = true,
                 Some("--sky-time") => {
                     options.sky_time = args
                         .next()
@@ -187,6 +232,8 @@ mod native {
                 Some("--profile") => options.profile = true,
                 #[cfg(feature = "editor")]
                 Some("--panel") => options.panel = true,
+                #[cfg(feature = "editor")]
+                Some("--projects") => options.projects = true,
                 Some("--profile-detail") => {
                     options.profile = true;
                     options.profile_detail = true;
@@ -219,7 +266,7 @@ mod native {
                     println!("{USAGE}");
                     #[cfg(feature = "editor")]
                     println!(
-                        "U toggles the workspace, K resets the camera. --panel adds the Retina workspace to --capture or --bench. Use --bench --panel --profile for separate panel timestamps."
+                        "Project Center opens by default. --scene opens the workspace directly. --projects --capture PATH captures the center. U toggles the workspace, K resets the camera. --panel adds the Retina workspace to --capture or --bench. Use --bench --panel --profile for separate panel timestamps."
                     );
                     println!(
                         "--bench-frames prints the measured orbit in nanoseconds, in frame order, after timing ends."
@@ -248,8 +295,25 @@ mod native {
             std::env::set_current_dir(contents.join("Resources"))?;
         }
         #[cfg(feature = "editor")]
+        if options.projects {
+            if options.bench || options.bench_load {
+                return Err("Use --scene for 3D benchmarks".into());
+            }
+            if options.capture.is_some() {
+                options.panel = true;
+            }
+        }
+        #[cfg(feature = "editor")]
         if options.panel && (options.bench_load || (!options.bench && options.capture.is_none())) {
             return Err("--panel requires --capture or --bench".into());
+        }
+        if options.frame_gen
+            && (options.capture.is_some()
+                || options.bench
+                || options.bench_load
+                || cfg!(luma_presented))
+        {
+            return Err("--frame-gen needs an interactive window. Use the H14 player for presentation timings.".into());
         }
         if options.moving_sun && options.model {
             return Err("--bench-sun needs a TypeScript scene, not the built-in model".into());
@@ -313,6 +377,8 @@ mod native {
                     live.input.leave();
                     live.engine.set_editor_viewport(next);
                 }
+                live.editor
+                    .schedule(&live.window, events, live.drawable && !live.hidden);
                 if live.editor.quit {
                     events.exit();
                 }
@@ -351,11 +417,15 @@ mod native {
                 WindowEvent::Resized(size) => live.resize(size),
                 WindowEvent::Occluded(hidden) => {
                     live.hidden = hidden;
+                    live.engine.reset_frame_history();
                     if hidden {
                         live.input = Input::default();
                     }
                     #[cfg(feature = "editor")]
-                    let muted = hidden || live.editor.paused() || live.editor.editing();
+                    let muted = hidden
+                        || live.editor.projects()
+                        || live.editor.paused()
+                        || live.editor.editing();
                     #[cfg(not(feature = "editor"))]
                     let muted = hidden;
                     live.engine.pause_audio(muted);
@@ -384,6 +454,10 @@ mod native {
                         match code {
                             #[cfg(feature = "editor")]
                             KeyCode::Escape if !live.editor.editing() => live.action(Action::Play),
+                            #[cfg(feature = "editor")]
+                            KeyCode::Backspace | KeyCode::Delete if live.editor.editing() => {
+                                live.action(Action::Delete)
+                            }
                             #[cfg(not(feature = "editor"))]
                             KeyCode::Escape => events.exit(),
                             #[cfg(feature = "editor")]
@@ -509,6 +583,10 @@ mod native {
                             events.exit();
                             return;
                         }
+                        #[cfg(feature = "editor")]
+                        if live.editor.projects() {
+                            return;
+                        }
                         live.window.request_redraw();
                     }
                 }
@@ -538,9 +616,11 @@ mod native {
         drawable: bool,
         hidden: bool,
         start: Instant,
+        #[cfg(feature = "editor")]
         previous: Instant,
+        previous_3d: Instant,
         stats_start: Instant,
-        frames: u32,
+        frames: FrameCounts,
         script_error: Option<String>,
         profile_detail: bool,
     }
@@ -613,14 +693,21 @@ mod native {
                 drawable: size.width > 0 && size.height > 0,
                 hidden: false,
                 start,
+                #[cfg(feature = "editor")]
                 previous: start,
+                previous_3d: start,
                 stats_start: start,
-                frames: 0,
+                frames: FrameCounts::default(),
                 script_error: None,
                 profile_detail: options.profile_detail,
             };
             #[cfg(feature = "editor")]
-            live.engine.pause_audio(true);
+            {
+                live.engine.pause_audio(true);
+                if options.projects {
+                    live.editor.open_projects(false);
+                }
+            }
             live.update_title(None);
             Ok(live)
         }
@@ -660,6 +747,19 @@ mod native {
         #[cfg(feature = "editor")]
         fn action(&mut self, action: Action) {
             let before = self.editor.viewport(&self.window);
+            if self.editor.projects() && !matches!(action, Action::Projects) {
+                if action == Action::Quit && self.editor.cancel_before_exit() {
+                    self.window.request_redraw();
+                    return;
+                }
+                self.editor.leave_projects();
+                self.engine
+                    .pause_audio(self.hidden || self.editor.paused() || self.editor.editing());
+                self.engine.reset_frame_history();
+                self.previous_3d = Instant::now();
+                self.previous = self.previous_3d;
+                self.window.request_redraw();
+            }
             if self.editor.guard(&self.window, action) {
                 if before != self.editor.viewport(&self.window) {
                     self.resize(self.window.inner_size());
@@ -668,10 +768,28 @@ mod native {
                 return;
             }
             match action {
-                Action::Quit => self.editor.quit = true,
-                Action::Save | Action::Undo | Action::Redo | Action::Ground | Action::Revert => {
-                    self.editor.edit_action(&mut self.engine, action)
+                Action::Projects => {
+                    if !self.editor.projects() {
+                        self.editor.open_projects(true);
+                    }
+                    self.engine.pause_audio(true);
+                    self.engine.reset_frame_history();
+                    self.input = Input::default();
+                    self.window.request_redraw();
                 }
+                Action::Workspace => (),
+                Action::Quit => self.editor.quit = true,
+                Action::Save
+                | Action::Undo
+                | Action::Redo
+                | Action::Ground
+                | Action::Revert
+                | Action::AddBox
+                | Action::AddSphere
+                | Action::AddPointLight
+                | Action::AddSpotLight
+                | Action::Duplicate
+                | Action::Delete => self.editor.edit_action(&mut self.engine, action),
                 Action::Play => {
                     if self.engine.showing_model() {
                         self.engine.editor_reset_sample();
@@ -704,6 +822,7 @@ mod native {
                         OptionKey::Transmission => e.set_transmission(!e.transmission()),
                         OptionKey::Reflections => e.set_local_reflections(!e.local_reflections()),
                         OptionKey::Gi => e.set_probe_gi(!e.probe_gi()),
+                        OptionKey::FrameGen => e.set_frame_generation(!e.frame_generation()),
                         OptionKey::Lod => {
                             let enable = !e.vegetation_lod();
                             e.set_static_lod(enable);
@@ -759,8 +878,27 @@ mod native {
             }
         }
 
-        fn update_title(&self, fps: Option<f32>) {
-            let rate = fps.map(|v| format!(" · {v:.1} FPS")).unwrap_or_default();
+        fn submitted(&mut self, kind: Presentation) {
+            self.frames.add(kind);
+            let elapsed = self.stats_start.elapsed().as_secs_f32();
+            if elapsed >= 1. {
+                self.update_title(Some(elapsed));
+                self.frames = FrameCounts::default();
+                self.stats_start = Instant::now();
+            }
+        }
+
+        fn update_title(&self, elapsed: Option<f32>) {
+            let rate = elapsed.map(|seconds| {
+                let total = self.frames.total as f32 / seconds;
+                if self.engine.frame_generation() {
+                    let real = self.frames.rendered as f32 / seconds;
+                    let generated = self.frames.generated as f32 / seconds;
+                    format!(" · {real:.1} 3B/sn · {generated:.1} ara/sn · {total:.1} sunum isteği/sn")
+                } else {
+                    format!(" · {total:.1} FPS")
+                }
+            }).unwrap_or_default();
             let width = f64::from(self.window.inner_size().width) / self.window.scale_factor();
             if self.engine.gpu_profiling() {
                 use std::fmt::Write;
@@ -865,8 +1003,13 @@ mod native {
             } else {
                 "GPU ölçümü desteklenmiyor"
             };
+            let fg = if self.engine.frame_generation() {
+                "  |  MetalFX FG"
+            } else {
+                ""
+            };
             self.window.set_title(&format!(
-                "{TITLE}{rate}  |  O {occlusion}  |  {profile}  |  {scenes}  |  W {wind}  L {lod}  V {glass}  F {fog}  B {lens}  G {mode}  R {specular}  C {sky}"
+                "{TITLE}{rate}{fg}  |  O {occlusion}  |  {profile}  |  {scenes}  |  W {wind}  L {lod}  V {glass}  F {fog}  B {lens}  G {mode}  R {specular}  C {sky}"
             ));
         }
 
@@ -885,9 +1028,35 @@ mod native {
             #[cfg(luma_presented)]
             let acquired = crate::live::now();
             let now = Instant::now();
-            let elapsed = now - self.previous;
-            let dt = elapsed.as_secs_f32().min(0.1);
-            self.previous = now;
+            #[cfg(feature = "editor")]
+            let elapsed = now - std::mem::replace(&mut self.previous, now);
+            #[cfg(feature = "editor")]
+            if self.editor.projects() {
+                // No 3D render or game update behind the project center.
+                self.start = (self.start + elapsed).min(now);
+                self.previous_3d = now;
+                self.stats_start = now;
+                self.frames = FrameCounts::default();
+                let view = frame.texture.create_view(&Default::default());
+                let action = self.editor.draw(
+                    &self.window,
+                    &mut self.engine,
+                    &view,
+                    elapsed,
+                    Presentation::Direct,
+                )?;
+                self.window.pre_present_notify();
+                frame.present();
+                if let Some(action) = action {
+                    self.action(action);
+                }
+                return Ok(());
+            }
+            let step = (now - self.previous_3d).as_secs_f32();
+            if step > 0.25 {
+                self.engine.reset_frame_history();
+            }
+            let dt = step.min(0.1);
             #[cfg(any(not(feature = "editor"), luma_presented))]
             let size = frame.texture.size();
             #[cfg(feature = "editor")]
@@ -899,10 +1068,53 @@ mod native {
             #[cfg(feature = "editor")]
             let dt = if self.editor.paused() || self.editor.editing() {
                 self.start = (self.start + elapsed).min(now);
+                self.previous_3d = now;
                 0.
             } else {
                 dt
             };
+            // MetalFX Frame Generation Phase B: present the already-rendered real
+            // frame paired with the last interpolated frame, keeping egui crisp at
+            // full output framerate without re-running the 3D pipeline or consuming
+            // queued user inputs.
+            #[cfg(not(luma_presented))]
+            {
+                #[cfg(feature = "editor")]
+                let ready = self.first_packet.is_none();
+                #[cfg(not(feature = "editor"))]
+                let ready = true;
+                if ready && self.engine.has_pending_generated_frame() {
+                    let view = frame.texture.create_view(&Default::default());
+                    if self.engine.present_pending_frame(&view)? {
+                        #[cfg(feature = "editor")]
+                        let action = self.editor.draw(
+                            &self.window,
+                            &mut self.engine,
+                            &view,
+                            elapsed,
+                            Presentation::Held,
+                        )?;
+                        self.window.pre_present_notify();
+                        frame.present();
+                        #[cfg(feature = "editor")]
+                        if let Some(action) = action {
+                            self.action(action);
+                        }
+                        #[cfg(feature = "editor")]
+                        {
+                            let next = self.editor.viewport(&self.window);
+                            if next != viewport {
+                                self.input.reset();
+                                self.input.leave();
+                                self.engine.set_editor_viewport(next);
+                            }
+                        }
+                        self.submitted(Presentation::Held);
+                        return Ok(());
+                    }
+                }
+            }
+            self.previous_3d = now;
             let (input, mut extra) = self.input.take(dt, PhysicalSize::new(width, height));
             #[cfg(luma_presented)]
             let input = {
@@ -1016,10 +1228,15 @@ mod native {
                 self.input.reset();
                 self.update_title(None);
             }
+            let kind = if self.engine.has_pending_generated_frame() {
+                Presentation::Interpolated
+            } else {
+                Presentation::Direct
+            };
             #[cfg(feature = "editor")]
             let action = self
                 .editor
-                .draw(&self.window, &mut self.engine, &view, elapsed)?;
+                .draw(&self.window, &mut self.engine, &view, elapsed, kind)?;
             #[cfg(luma_presented)]
             let rendered = crate::live::now();
             self.window.pre_present_notify();
@@ -1045,14 +1262,7 @@ mod native {
                     self.engine.set_editor_viewport(next);
                 }
             }
-            self.frames += 1;
-            let elapsed = self.stats_start.elapsed().as_secs_f32();
-            if elapsed >= 1. {
-                let fps = self.frames as f32 / elapsed;
-                self.update_title(Some(fps));
-                self.frames = 0;
-                self.stats_start = Instant::now();
-            }
+            self.submitted(kind);
             Ok(())
         }
     }
@@ -1074,7 +1284,9 @@ mod native {
         #[cfg(feature = "editor")]
         let mut preview = options
             .panel
-            .then(|| editor::Preview::new(&engine, options.scene, options.profile))
+            .then(|| {
+                editor::Preview::new(&engine, options.scene, options.profile, options.projects)
+            })
             .transpose()?;
         #[cfg(feature = "editor")]
         let size = wgpu::Extent3d {

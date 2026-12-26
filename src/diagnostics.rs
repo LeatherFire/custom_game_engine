@@ -40,6 +40,26 @@ impl Engine {
             &self.game
         };
         let mut data = inventory(scene, &self.assets);
+        if !scene.lights.is_empty() {
+            data["lightLimit"] = crate::scene::MAX_LIGHTS.into();
+            data["lights"] = scene
+                .lights
+                .iter()
+                .map(|lamp| {
+                    let mut item = serde_json::json!({
+                        "id":lamp.id,"kind":lamp.kind,"position":lamp.position.to_array(),
+                        "linearColor":lamp.color.to_array(),"intensity":lamp.intensity,
+                        "range":lamp.range,"active":self.renderer.last_lights.contains(&lamp.id),
+                    });
+                    if lamp.kind == crate::scene::LightKind::Spot {
+                        item["direction"] = lamp.direction.to_array().into();
+                        item["angleDegrees"] = lamp.outer_angle.to_degrees().into();
+                        item["penumbra"] = lamp.penumbra.into();
+                    }
+                    item
+                })
+                .collect();
+        }
         if self.ui_active() {
             data["ui"] = self.ui.inventory(&scene.ui);
         }

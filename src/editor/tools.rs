@@ -1,13 +1,14 @@
 //! Controls in the workspace complement the native menu bar.
 use super::{
     Action,
-    edit::{Change, Pose, Session},
+    content::PlaceKind,
+    edit::{Change, LightChange, LightSpec, Pose, Session},
     gizmo::{Gizmo, Tool},
     theme::*,
 };
 use egui::{Align2, Color32, Pos2, Rect, Stroke, StrokeKind, Ui, Vec2, pos2, vec2};
-use glam::{Mat4, Vec3};
-use luma_engine::Engine;
+use glam::{EulerRot, Mat4, Quat, Vec3};
+use luma_engine::{Engine, editor_scene::LightInstance, game::LightKind};
 
 #[derive(Default)]
 pub(super) struct Tools {
@@ -17,11 +18,14 @@ pub(super) struct Tools {
     pub gizmo: Gizmo,
     pub local: bool,
     pub delta: Option<(u64, Change)>,
+    pub light_delta: Option<(u32, LightChange)>,
+    pub spawn: Option<(PlaceKind, Option<[f32; 2]>)>,
     pub cancel: bool,
     pub confirm: Option<Action>,
     pub resolution: Option<bool>,
     pub confirmed: Option<Action>,
     pub selected: Option<(u64, Pose)>,
+    pub selected_light: Option<(u32, LightSpec)>,
     pub saved: bool,
     pub blocked_message: Option<String>,
     camera: Mat4,
@@ -30,19 +34,144 @@ pub(super) struct Tools {
 }
 
 impl Tools {
-    pub fn refresh(&mut self, engine: &Engine, key: Option<u64>) {
+    pub fn refresh(&mut self, engine: &Engine, key: Option<u64>, light: Option<u32>) {
         let selected = key
             .filter(|_| self.editing)
             .and_then(|k| self.doc.target(k).map(|(_, pose)| (k, pose)));
-        if self.selected.map(|s| s.0) != selected.map(|s| s.0) {
+        let selected_light = light
+            .filter(|_| self.editing)
+            .and_then(|id| self.doc.light_target(id).map(|spec| (id, spec)));
+        if self.selected.map(|s| s.0) != selected.map(|s| s.0)
+            || self.selected_light.map(|l| l.0) != selected_light.map(|l| l.0)
+        {
             self.gizmo.cancel();
             self.cancel |= self.doc.pending();
         }
         self.selected = selected;
+        self.selected_light = selected_light;
         self.bounds = selected.and_then(|(k, _)| engine.editor_bounds(k));
         (self.camera, self.origin) = engine.editor_camera();
     }
-    pub fn overlay(&mut self, ui: &mut Ui, view: Rect) {
+    fn project(&self, view: Rect, world: [f64; 3]) -> Option<Pos2> {
+        let local = Vec3::new(
+            (world[0] - self.origin[0]) as f32,
+            (world[1] - self.origin[1]) as f32,
+            (world[2] - self.origin[2]) as f32,
+        );
+        let clip = self.camera * local.extend(1.);
+        let ndc = clip.truncate() / clip.w;
+        (clip.w > 0. && (0. ..=1.).contains(&ndc.z))
+            .then_some(view.center() + vec2(ndc.x, -ndc.y) * view.size() * 0.5)
+    }
+    /// Pick a light marker in normalized viewport coordinates `(0..1, 0..1)`.
+    pub fn pick_light(&self, x: f32, y: f32, lights: &[LightInstance]) -> Option<u32> {
+        if !self.editing || lights.is_empty() {
+            return None;
+        }
+        let mut best: Option<(f32, u32)> = None;
+        for light in lights {
+            let local = Vec3::new(
+                (light.spec.position[0] - self.origin[0]) as f32,
+                (light.spec.position[1] - self.origin[1]) as f32,
+                (light.spec.position[2] - self.origin[2]) as f32,
+            );
+            let clip = self.camera * local.extend(1.);
+            if clip.w <= 0. {
+                continue;
+            }
+            let ndc = clip.truncate() / clip.w;
+            if !(0. ..=1.).contains(&ndc.z) {
+                continue;
+            }
+            let nx = ndc.x * 0.5 + 0.5;
+            let ny = 0.5 - ndc.y * 0.5;
+            let d = (nx - x).hypot(ny - y);
+            if d < 0.025 && best.is_none_or(|(bd, _)| d < bd) {
+                best = Some((d, light.id));
+            }
+        }
+        best.map(|(_, id)| id)
+    }
+    pub fn overlay(&mut self, ui: &mut Ui, view: Rect, lights: &[LightInstance]) {
+        if self.editing && !lights.is_empty() {
+            let p = ui.painter().with_clip_rect(view);
+            let active_id = self.selected_light.map(|(id, _)| id);
+            for light in lights {
+                let Some(pos) = self.project(view, light.spec.position) else {
+                    continue;
+                };
+                let [r, g, b] = light.spec.color.map(egui::ecolor::gamma_u8_from_linear_f32);
+                let tint = Color32::from_rgb(r.max(120), g.max(120), b.max(120));
+                let active = active_id == Some(light.id);
+                if light.spec.kind == LightKind::Spot {
+                    let tip = [
+                        light.spec.position[0] + f64::from(light.spec.direction[0]) * 1.35,
+                        light.spec.position[1] + f64::from(light.spec.direction[1]) * 1.35,
+                        light.spec.position[2] + f64::from(light.spec.direction[2]) * 1.35,
+                    ];
+                    if let Some(end) = self.project(view, tip) {
+                        p.line_segment(
+                            [pos, end],
+                            Stroke::new(if active { 2. } else { 1.3 }, tint.gamma_multiply(0.85)),
+                        );
+                        p.circle_filled(end, if active { 3. } else { 2.2 }, tint);
+                    }
+                }
+                p.circle_filled(
+                    pos,
+                    if active { 11. } else { 8.5 },
+                    Color32::from_rgba_unmultiplied(16, 19, 25, 165),
+                );
+                p.circle_stroke(
+                    pos,
+                    if active { 11. } else { 8.5 },
+                    Stroke::new(
+                        if active { 2. } else { 1.3 },
+                        if active { BLUE } else { tint },
+                    ),
+                );
+                p.circle_filled(pos, if active { 4.2 } else { 3.4 }, tint);
+            }
+        }
+        if let Some((id, spec)) = self.selected_light {
+            let mode = match self.tool {
+                Tool::Rotate if spec.kind == LightKind::Spot => Tool::Rotate,
+                Tool::Select => Tool::Select,
+                _ => Tool::Move,
+            };
+            let rotation = if spec.kind == LightKind::Spot {
+                let dir = Vec3::from_array(spec.direction).normalize_or(Vec3::NEG_Y);
+                let (y, x, z) = Quat::from_rotation_arc(Vec3::NEG_Y, dir).to_euler(EulerRot::YXZ);
+                [x, y, z].map(f32::to_degrees)
+            } else {
+                [0.; 3]
+            };
+            let pose = Pose {
+                position: spec.position,
+                rotation,
+                scale: [1.; 3],
+            };
+            if let Some(change) =
+                self.gizmo
+                    .show(ui, view, self.camera, self.origin, pose, mode, false)
+            {
+                let mut next = spec;
+                next.position = change.pose.position;
+                if mode == Tool::Rotate && spec.kind == LightKind::Spot {
+                    let [rx, ry, rz] = change.pose.rotation.map(f32::to_radians);
+                    let q = Quat::from_euler(EulerRot::YXZ, ry, rx, rz).normalize();
+                    next.direction = (q * Vec3::NEG_Y).normalize_or(Vec3::NEG_Y).to_array();
+                }
+                self.light_delta = Some((
+                    id,
+                    LightChange {
+                        spec: next,
+                        finished: change.finished,
+                    },
+                ));
+            }
+            return;
+        }
         let Some((key, pose)) = self.selected else {
             return;
         };
@@ -133,7 +262,7 @@ impl Tools {
                 r
             };
             let clicked = r.on_hover_text(tip).clicked() && enabled;
-            if matches!(icon, Icon::Space | Icon::Reset | Icon::Redo) && !small {
+            if matches!(icon, Icon::Space | Icon::Reset | Icon::Redo | Icon::Save) && !small {
                 x += 6.;
                 p.vline(x, 8. ..=26., Stroke::new(1., LINE));
                 x += 6.;
@@ -166,13 +295,14 @@ impl Tools {
         ) {
             self.local = !self.local;
         }
-        let can = self.selected.is_some();
+        let can_object = self.selected.is_some();
+        let can_any = can_object || self.selected_light.is_some();
         if button(
             Icon::Drop,
             "",
             l.t("Zemine oturt", "Snap to ground"),
             false,
-            can,
+            can_object,
         ) {
             *out = Some(Action::Ground)
         }
@@ -181,7 +311,7 @@ impl Tools {
             "",
             l.t("Nesneyi sıfırla", "Reset transform"),
             false,
-            can,
+            can_any,
         ) {
             *out = Some(Action::Revert)
         }
@@ -211,6 +341,44 @@ impl Tools {
             self.doc.can_save(),
         ) {
             *out = Some(Action::Save)
+        }
+        if w >= 720. {
+            if button(
+                Icon::AddBox,
+                "",
+                l.t("Küp ekle", "Add cube"),
+                false,
+                self.editing && !self.doc.blocked(),
+            ) {
+                *out = Some(Action::AddBox);
+            }
+            if button(
+                Icon::AddSphere,
+                "",
+                l.t("Küre ekle", "Add sphere"),
+                false,
+                self.editing && !self.doc.blocked(),
+            ) {
+                *out = Some(Action::AddSphere);
+            }
+            if button(
+                Icon::Duplicate,
+                "",
+                l.t("Çoğalt · ⌘D", "Duplicate · ⌘D"),
+                false,
+                can_any,
+            ) {
+                *out = Some(Action::Duplicate);
+            }
+            if button(
+                Icon::Delete,
+                "",
+                l.t("Sil · ⌫", "Delete · ⌫"),
+                false,
+                can_any,
+            ) {
+                *out = Some(Action::Delete);
+            }
         }
         if w - x > 260. || small {
             let (label, color) = if self.doc.blocked() {
@@ -287,6 +455,10 @@ enum Icon {
     Undo,
     Redo,
     Save,
+    AddBox,
+    AddSphere,
+    Duplicate,
+    Delete,
 }
 impl Icon {
     fn paint(self, p: &egui::Painter, c: Pos2, color: Color32) {
@@ -374,6 +546,43 @@ impl Icon {
                 ]);
                 line(&[(-3., -7.), (-3., -2.), (3., -2.), (3., -7.)]);
                 line(&[(-3., 7.), (-3., 2.), (4., 2.), (4., 7.)]);
+            }
+            Self::AddBox => {
+                line(&[
+                    (0., -7.),
+                    (6., -3.5),
+                    (6., 3.5),
+                    (0., 7.),
+                    (-6., 3.5),
+                    (-6., -3.5),
+                    (0., -7.),
+                ]);
+                line(&[(-6., -3.5), (0., 0.), (6., -3.5)]);
+                line(&[(0., 0.), (0., 7.)]);
+                line(&[(3., -6.5), (7., -6.5)]);
+                line(&[(5., -8.5), (5., -4.5)]);
+            }
+            Self::AddSphere => {
+                p.circle_stroke(c, 6., s);
+                p.add(egui::Shape::ellipse_stroke(c, vec2(6., 2.4), s));
+                line(&[(3., -6.5), (7., -6.5)]);
+                line(&[(5., -8.5), (5., -4.5)]);
+            }
+            Self::Duplicate => {
+                p.rect_stroke(
+                    Rect::from_center_size(c + vec2(-2., -2.), vec2(9., 9.)),
+                    1,
+                    s,
+                    StrokeKind::Middle,
+                );
+                line(&[(3., -1.), (6., -1.), (6., 6.), (-1., 6.), (-1., 3.)]);
+            }
+            Self::Delete => {
+                line(&[(-6., -4.), (6., -4.)]);
+                line(&[(-2.5, -4.), (-2.5, -6.5), (2.5, -6.5), (2.5, -4.)]);
+                line(&[(-4.5, -4.), (-3.5, 6.5), (3.5, 6.5), (4.5, -4.)]);
+                line(&[(-1.5, -1.5), (-1.5, 4.)]);
+                line(&[(1.5, -1.5), (1.5, 4.)]);
             }
         }
     }

@@ -1,11 +1,18 @@
 //! Native sahne ve varlık tarayıcısı. Sahne numaraları ts/entry.ts ile aynı
 //! sıradadır. Fener, TS sahnelerinin sonundaki ayrı model görüntüleyicisidir.
-use super::theme::{BG, BLUE, FIELD, HOVER, LINE, Lang, MUTED, PANEL, TEXT, bold};
+use super::theme::{BG, BLUE, FIELD, HOVER, LINE, Lang, MUTED, PANEL, TEXT, WARM, bold};
 use egui::{
     Align, Align2, Color32 as Color, Context, FontId, Painter, Rect, Response, Sense, Stroke,
     StrokeKind, TextureHandle, Ui, UiBuilder, pos2, vec2,
 };
+use luma_engine::{editor_scene::SpawnKind, game::LightKind};
 use std::{fs, path::Path};
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(super) enum PlaceKind {
+    Object(SpawnKind),
+    Light(LightKind),
+}
 
 macro_rules! scenes {
     ($(($tr:literal, $en:literal, $key:literal, $file:literal)),* $(,)?) => {
@@ -82,15 +89,62 @@ impl Group {
     }
 }
 
+enum AssetKind {
+    PrimitiveBox,
+    PrimitiveSphere,
+    PrimitivePointLight,
+    PrimitiveSpotLight,
+    File,
+}
+
 struct Asset {
     group: Group,
+    kind: AssetKind,
     path: String,
     size: String,
 }
 
 impl Asset {
-    fn title(&self) -> &str {
-        self.path.rsplit('/').next().unwrap_or(&self.path)
+    fn title(&self, lang: Lang) -> &str {
+        match self.kind {
+            AssetKind::PrimitiveBox => lang.t("Küp", "Cube"),
+            AssetKind::PrimitiveSphere => lang.t("Küre", "Sphere"),
+            AssetKind::PrimitivePointLight => lang.t("Nokta Işık", "Point Light"),
+            AssetKind::PrimitiveSpotLight => lang.t("Spot Işık", "Spot Light"),
+            AssetKind::File => self.path.rsplit('/').next().unwrap_or(&self.path),
+        }
+    }
+    fn place_kind(&self) -> Option<PlaceKind> {
+        match self.kind {
+            AssetKind::PrimitiveBox => Some(PlaceKind::Object(SpawnKind::Box)),
+            AssetKind::PrimitiveSphere => Some(PlaceKind::Object(SpawnKind::Sphere)),
+            AssetKind::PrimitivePointLight => Some(PlaceKind::Light(LightKind::Point)),
+            AssetKind::PrimitiveSpotLight => Some(PlaceKind::Light(LightKind::Spot)),
+            AssetKind::File if self.group == Group::Models => {
+                Some(PlaceKind::Object(SpawnKind::Model {
+                    path: self.path.clone(),
+                }))
+            }
+            AssetKind::File => None,
+        }
+    }
+    fn matches_query(&self, q: &str) -> bool {
+        if q.is_empty() {
+            return true;
+        }
+        match self.kind {
+            AssetKind::PrimitiveBox => {
+                fold("küp").contains(q) || "cube".contains(q) || "box".contains(q)
+            }
+            AssetKind::PrimitiveSphere => fold("küre").contains(q) || "sphere".contains(q),
+            AssetKind::PrimitivePointLight => {
+                fold("nokta ışık").contains(q) || "point light".contains(q)
+            }
+            AssetKind::PrimitiveSpotLight => {
+                fold("spot ışık").contains(q) || "spot light".contains(q)
+            }
+            AssetKind::File => fold(&self.path).contains(q),
+        }
     }
 }
 
@@ -128,6 +182,7 @@ fn scan(directory: &Path, files: &mut Vec<Asset>) {
             };
             files.push(Asset {
                 group,
+                kind: AssetKind::File,
                 path: path.to_string_lossy().into_owned(),
                 size,
             });
@@ -161,6 +216,8 @@ pub(super) struct Content {
     // Değişiklik olduğunda seçimi bir kez görünür tut. Sonrasında elle
     // başka satırlara kaydırırken görünümü seçime geri çekme.
     reveal: Option<(Group, Option<usize>, usize, usize)>,
+    dragging: Option<(PlaceKind, String)>,
+    pending_spawn: Option<PlaceKind>,
 }
 
 impl Content {
@@ -176,9 +233,40 @@ impl Content {
             );
             previews.push(ctx.load_texture(name, pixels, egui::TextureOptions::LINEAR));
         }
-        let mut files = vec![];
-        scan(Path::new("assets"), &mut files);
-        files.sort_by(|a, b| a.title().cmp(b.title()).then(a.path.cmp(&b.path)));
+        let mut scanned = vec![];
+        scan(Path::new("assets"), &mut scanned);
+        scanned.sort_by(|a, b| {
+            a.title(Lang::En)
+                .cmp(b.title(Lang::En))
+                .then(a.path.cmp(&b.path))
+        });
+        let mut files = vec![
+            Asset {
+                group: Group::Models,
+                kind: AssetKind::PrimitiveBox,
+                path: "primitive:box".into(),
+                size: "1 × 1 × 1".into(),
+            },
+            Asset {
+                group: Group::Models,
+                kind: AssetKind::PrimitiveSphere,
+                path: "primitive:sphere".into(),
+                size: "Ø 1.0".into(),
+            },
+            Asset {
+                group: Group::Models,
+                kind: AssetKind::PrimitivePointLight,
+                path: "primitive:point_light".into(),
+                size: "12 m".into(),
+            },
+            Asset {
+                group: Group::Models,
+                kind: AssetKind::PrimitiveSpotLight,
+                path: "primitive:spot_light".into(),
+                size: "35°".into(),
+            },
+        ];
+        files.extend(scanned);
         Ok(Self {
             previews,
             files,
@@ -188,7 +276,102 @@ impl Content {
             focus: false,
             list: false,
             reveal: None,
+            dragging: None,
+            pending_spawn: None,
         })
+    }
+
+    pub(super) fn dragging(&self) -> bool {
+        self.dragging.is_some()
+    }
+
+    pub(super) fn cancel_drag(&mut self) {
+        self.dragging = None;
+        self.pending_spawn = None;
+    }
+
+    pub(super) fn finish_drag(
+        &mut self,
+        ctx: &Context,
+        view: Rect,
+        editing: bool,
+        lang: Lang,
+    ) -> Option<(PlaceKind, Option<[f32; 2]>)> {
+        if let Some(kind) = self.pending_spawn.take() {
+            return editing.then_some((kind, None));
+        }
+        let (_, label) = self.dragging.as_ref()?;
+        if ctx.input(|i| i.key_pressed(egui::Key::Escape)) {
+            self.dragging = None;
+            return None;
+        }
+        let pointer = ctx.input(|i| i.pointer.latest_pos());
+        let down = ctx.input(|i| i.pointer.primary_down());
+        let over_view = pointer.is_some_and(|p| view.contains(p));
+        if down {
+            if let Some(pos) = pointer {
+                let p = ctx.layer_painter(egui::LayerId::new(
+                    egui::Order::Tooltip,
+                    egui::Id::new("content-drag-ghost"),
+                ));
+                if over_view && editing {
+                    p.rect_stroke(
+                        view.shrink(2.),
+                        2,
+                        Stroke::new(2., BLUE.gamma_multiply(0.85)),
+                        StrokeKind::Inside,
+                    );
+                    p.circle_stroke(pos, 9., Stroke::new(1.5, BLUE));
+                    p.line_segment(
+                        [pos - vec2(13., 0.), pos + vec2(13., 0.)],
+                        Stroke::new(1.1, BLUE.gamma_multiply(0.75)),
+                    );
+                    p.line_segment(
+                        [pos - vec2(0., 13.), pos + vec2(0., 13.)],
+                        Stroke::new(1.1, BLUE.gamma_multiply(0.75)),
+                    );
+                }
+                let text = if !editing && over_view {
+                    lang.t("Düzenleme modunda bırak", "Drop in Edit mode")
+                        .to_owned()
+                } else {
+                    format!("+ {label}")
+                };
+                let galley = p.layout_no_wrap(
+                    text,
+                    bold(12.),
+                    if !editing && over_view { WARM } else { TEXT },
+                );
+                let pill =
+                    Rect::from_min_size(pos + vec2(14., 12.), galley.size() + vec2(16., 10.));
+                p.rect(
+                    pill,
+                    5,
+                    Color::from_rgba_unmultiplied(18, 22, 30, 225),
+                    Stroke::new(
+                        1.2,
+                        if !editing && over_view {
+                            WARM
+                        } else if over_view {
+                            BLUE
+                        } else {
+                            LINE
+                        },
+                    ),
+                    StrokeKind::Inside,
+                );
+                p.galley(pill.min + vec2(8., 5.), galley, TEXT);
+            }
+            return None;
+        }
+        let (kind, _) = self.dragging.take()?;
+        if !editing || !over_view || view.width() <= 1. || view.height() <= 1. {
+            return None;
+        }
+        let pos = pointer?;
+        let nx = ((pos.x - view.left()) / view.width()).clamp(0., 1.);
+        let ny = ((pos.y - view.top()) / view.height()).clamp(0., 1.);
+        Some((kind, Some([nx, ny])))
     }
 
     pub(super) fn focus_scenes(&mut self) {
@@ -229,8 +412,7 @@ impl Content {
                 .iter()
                 .enumerate()
                 .filter_map(|(i, file)| {
-                    (file.group == self.group && (q.is_empty() || fold(&file.path).contains(&q)))
-                        .then_some(i)
+                    (file.group == self.group && file.matches_query(&q)).then_some(i)
                 })
                 .collect()
         }
@@ -286,12 +468,15 @@ impl Content {
             foot.min.y = body.bottom() - 20.;
             body.max.y = foot.top() - 4.;
             let file = &self.files[i];
-            let label = format!(
-                "{}   ·   {}   ·   {}",
-                file.path,
-                file.size,
+            let hint = if self.group == Group::Models {
+                lang.t(
+                    "Sahneye sürükle-bırak veya çift tıkla",
+                    "Drag into viewport or double-click",
+                )
+            } else {
                 lang.t("Salt okunur", "Read only")
-            );
+            };
+            let label = format!("{}   ·   {}   ·   {}", file.title(lang), file.size, hint);
             line(ui.painter(), foot, &label, MUTED);
         }
 
@@ -316,6 +501,10 @@ impl Content {
         let mut scroll = egui::ScrollArea::vertical()
             .auto_shrink([false; 2])
             .id_salt(("content-items", self.group))
+            .scroll_source(
+                egui::scroll_area::ScrollSource::SCROLL_BAR
+                    | egui::scroll_area::ScrollSource::MOUSE_WHEEL,
+            )
             .animated(false);
         if self.reveal != Some(target) {
             let row = matches
@@ -341,9 +530,13 @@ impl Content {
                     let title = if self.group == Group::Scenes {
                         name(i, lang)
                     } else {
-                        self.files[i].title()
+                        self.files[i].title(lang)
                     };
-                    let hit = button(ui, rect, (self.group, i), title);
+                    let hit = if self.group == Group::Models {
+                        draggable_button(ui, rect, (self.group, i), title)
+                    } else {
+                        button(ui, rect, (self.group, i), title)
+                    };
                     if hit.gained_focus() {
                         hit.scroll_to_me(None);
                     }
@@ -374,13 +567,19 @@ impl Content {
                             };
                             (label, shortcut(i, lang, movement))
                         } else {
-                            asset_icon(&p, thumb, self.group);
-                            let ext = if self.group == Group::Models {
-                                "GLB"
-                            } else {
-                                "WAV"
+                            let file = &self.files[i];
+                            asset_icon(&p, thumb, self.group, &file.kind);
+                            let ext = match file.kind {
+                                AssetKind::PrimitiveBox | AssetKind::PrimitiveSphere => {
+                                    lang.t("Temel", "Shape")
+                                }
+                                AssetKind::PrimitivePointLight | AssetKind::PrimitiveSpotLight => {
+                                    lang.t("Işık", "Light")
+                                }
+                                AssetKind::File if self.group == Group::Models => "GLB",
+                                AssetKind::File => "WAV",
                             };
-                            (ext, self.files[i].size.as_str())
+                            (ext, file.size.as_str())
                         };
                         caption(&p, rect, thumb, list, title, kind, info);
                         if active || hit.has_focus() || hit.hovered() {
@@ -399,11 +598,46 @@ impl Content {
                             self.selected = Some(i);
                         }
                     }
+                    if self.group == Group::Models {
+                        if hit.double_clicked()
+                            && let Some(place) = self.files[i].place_kind()
+                        {
+                            self.pending_spawn = Some(place);
+                        }
+                        if hit.drag_started()
+                            && let Some(place) = self.files[i].place_kind()
+                        {
+                            self.selected = Some(i);
+                            self.dragging = Some((place, title.to_owned()));
+                        }
+                    }
                     let tip = if self.group == Group::Scenes {
                         title.to_owned()
                     } else {
                         let file = &self.files[i];
-                        format!("{}  ·  {}", file.path, file.size)
+                        match file.kind {
+                            AssetKind::PrimitiveBox
+                            | AssetKind::PrimitiveSphere
+                            | AssetKind::PrimitivePointLight
+                            | AssetKind::PrimitiveSpotLight => format!(
+                                "{}  ·  {}",
+                                title,
+                                lang.t(
+                                    "Sahneye sürükle veya çift tıkla",
+                                    "Drag to viewport or double-click"
+                                )
+                            ),
+                            AssetKind::File if self.group == Group::Models => format!(
+                                "{}  ·  {}  ·  {}",
+                                file.path,
+                                file.size,
+                                lang.t(
+                                    "Sahneye sürükle veya çift tıkla",
+                                    "Drag to viewport or double-click"
+                                )
+                            ),
+                            AssetKind::File => format!("{}  ·  {}", file.path, file.size),
+                        }
                     };
                     hit.on_hover_text(tip);
                 }
@@ -655,6 +889,14 @@ fn button(ui: &Ui, rect: Rect, id: impl std::hash::Hash, label: &str) -> Respons
     response
 }
 
+fn draggable_button(ui: &Ui, rect: Rect, id: impl std::hash::Hash, label: &str) -> Response {
+    let response = ui
+        .interact(rect, ui.id().with(id), Sense::click_and_drag())
+        .on_hover_cursor(egui::CursorIcon::Grab);
+    response.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Button, true, label));
+    response
+}
+
 fn line(p: &Painter, rect: Rect, text: &str, color: Color) {
     if rect.width() < 1. {
         return;
@@ -723,13 +965,49 @@ fn preview(ui: &Ui, rect: Rect, image: &TextureHandle) {
         .paint_at(ui, rect);
 }
 
-fn asset_icon(p: &Painter, rect: Rect, group: Group) {
+fn asset_icon(p: &Painter, rect: Rect, group: Group, kind: &AssetKind) {
     let p = p.with_clip_rect(rect);
     p.rect_filled(rect, 2, BG);
     let size = (rect.height() * 0.32).min(18.);
     let c = rect.center();
-    let pen = Stroke::new(1.6, group.color());
-    if group == Group::Models {
+    let color = match kind {
+        AssetKind::PrimitiveSphere => Color::from_rgb(198, 161, 255),
+        AssetKind::PrimitivePointLight => Color::from_rgb(252, 206, 102),
+        AssetKind::PrimitiveSpotLight => Color::from_rgb(255, 178, 92),
+        _ => group.color(),
+    };
+    let pen = Stroke::new(1.6, color);
+    if matches!(kind, AssetKind::PrimitivePointLight) {
+        p.circle_filled(c, size * 0.38, color);
+        for i in 0..8 {
+            let dir = egui::Vec2::angled(i as f32 * std::f32::consts::FRAC_PI_4);
+            p.line_segment([c + dir * (size * 0.58), c + dir * (size * 0.92)], pen);
+        }
+    } else if matches!(kind, AssetKind::PrimitiveSpotLight) {
+        let apex = c + vec2(0., -size * 0.65);
+        let bl = c + vec2(-size * 0.72, size * 0.68);
+        let br = c + vec2(size * 0.72, size * 0.68);
+        p.circle_filled(apex, size * 0.25, color);
+        p.line_segment([apex, bl], pen);
+        p.line_segment([apex, br], pen);
+        p.add(egui::Shape::ellipse_stroke(
+            c + vec2(0., size * 0.68),
+            vec2(size * 0.72, size * 0.24),
+            Stroke::new(1.2, color),
+        ));
+    } else if matches!(kind, AssetKind::PrimitiveSphere) {
+        p.circle_stroke(c, size * 0.9, pen);
+        p.add(egui::Shape::ellipse_stroke(
+            c,
+            vec2(size * 0.9, size * 0.36),
+            Stroke::new(1.1, color),
+        ));
+        p.add(egui::Shape::ellipse_stroke(
+            c,
+            vec2(size * 0.36, size * 0.9),
+            Stroke::new(1.1, color),
+        ));
+    } else if group == Group::Models {
         let point = |x, y| c + vec2(x, y) * size;
         let left = point(-0.85, -0.5);
         let right = point(0.85, -0.5);

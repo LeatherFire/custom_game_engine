@@ -16,6 +16,33 @@ pub enum Shape {
     Lantern,
 }
 
+pub const MAX_LIGHTS: usize = 64;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum LightKind {
+    Point,
+    Spot,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct LocalLight {
+    pub id: u32,
+    pub kind: LightKind,
+    /// Absolute world position in metres (f64 for 100 km precision).
+    pub position: DVec3,
+    /// Normalized direction the beam points toward (for spot lights).
+    pub direction: Vec3,
+    /// Linear RGB color.
+    pub color: Vec3,
+    pub intensity: f32,
+    pub range: f32,
+    /// Spot light outer half-angle in radians.
+    pub outer_angle: f32,
+    /// Soft cone edge ratio in [0, 1].
+    pub penumbra: f32,
+}
+
 pub(crate) use crate::skin::Playback;
 
 /// Sound identity is scoped to the scene generation, independent of model IDs.
@@ -108,6 +135,8 @@ pub struct Scene {
     // Only edited instances allocate an inner map. Source materials stay shared.
     pub(crate) paint: HashMap<u32, HashMap<u32, Vec3>>,
     pub(crate) repainted: bool,
+    pub(crate) lights: Vec<LocalLight>,
+    pub(crate) lights_dirty: bool,
     pub(crate) sounds: Vec<Sound>,
     pub(crate) audio_generation: u64,
     pub(crate) last_sound_id: u32,
@@ -157,6 +186,8 @@ impl Default for Scene {
             ids: HashMap::new(),
             paint: HashMap::new(),
             repainted: false,
+            lights: Vec::new(),
+            lights_dirty: false,
             sounds: Vec::new(),
             audio_generation: 0,
             last_sound_id: 0,
@@ -260,6 +291,9 @@ impl Scene {
         }
         // Local-space caches must be refilled. Keep temporal history alive.
         self.dirty = true;
+        if !self.lights.is_empty() {
+            self.lights_dirty = true;
+        }
     }
 
     pub fn follow_viewer(&mut self) {
@@ -402,6 +436,195 @@ impl Scene {
             }
         }
         let _ = self.world.despawn(entity);
+    }
+
+    #[cfg(all(target_os = "macos", feature = "editor"))]
+    #[allow(clippy::too_many_arguments)]
+    pub(crate) fn editor_spawn_object(
+        &mut self,
+        id: u32,
+        shape: Shape,
+        position: DVec3,
+        size: Vec3,
+        rotation: Quat,
+        color: Vec3,
+        metallic: f32,
+        roughness: f32,
+        fixed: bool,
+    ) -> Result<Entity, String> {
+        if !(1..=0xff_ffff).contains(&id)
+            || self.ids.contains_key(&id)
+            || self
+                .world
+                .query::<&Object>()
+                .iter()
+                .any(|(_, o)| o.id == id)
+        {
+            return Err("Duplicate or invalid entity ID".into());
+        }
+        let transform = Mat4::from_scale_rotation_translation(
+            size,
+            rotation,
+            (position - self.origin).as_vec3(),
+        );
+        let entity = self.world.spawn((Object {
+            id,
+            lod: 0,
+            shape: shape.clone(),
+            position,
+            transform,
+            previous: transform,
+            color,
+            metallic,
+            roughness,
+        },));
+        if fixed {
+            let physics = self.physics.get_or_insert_default();
+            if let Err(err) = physics.insert_fixed_rotated(entity, &shape, position, size, rotation)
+            {
+                let _ = self.world.despawn(entity);
+                if physics.is_empty() {
+                    self.physics = None;
+                }
+                return Err(err);
+            }
+        }
+        self.ids.insert(id, entity);
+        self.dirty = true;
+        self.models_changed = true;
+        Ok(entity)
+    }
+
+    #[cfg(all(target_os = "macos", feature = "editor"))]
+    pub(crate) fn editor_despawn_object(&mut self, entity: Entity, id: u32) -> Result<(), String> {
+        let matches = self
+            .world
+            .get::<&Object>(entity)
+            .ok()
+            .is_some_and(|o| o.id == id);
+        if !matches {
+            return Err("Stale entity".into());
+        }
+        self.ids.remove(&id);
+        self.despawn(entity);
+        self.dirty = true;
+        self.models_changed = true;
+        Ok(())
+    }
+
+    #[cfg(all(target_os = "macos", feature = "editor"))]
+    pub(crate) fn editor_upsert_light(
+        &mut self,
+        light: LocalLight,
+        expect_new: bool,
+    ) -> Result<(), String> {
+        if !(1..=0xff_ffff).contains(&light.id) {
+            return Err("Invalid light ID".into());
+        }
+        let existing = self.lights.iter().position(|l| l.id == light.id);
+        if expect_new && existing.is_some() {
+            return Err("Duplicate light ID".into());
+        }
+        if !expect_new && existing.is_none() {
+            return Err("Missing light".into());
+        }
+        if let Some(idx) = existing {
+            self.lights[idx] = light;
+        } else {
+            self.lights.push(light);
+        }
+        self.lights_dirty = true;
+        Ok(())
+    }
+
+    #[cfg(all(target_os = "macos", feature = "editor"))]
+    pub(crate) fn editor_remove_light(&mut self, id: u32) -> Result<(), String> {
+        let idx = self
+            .lights
+            .iter()
+            .position(|l| l.id == id)
+            .ok_or("Missing light")?;
+        self.lights.remove(idx);
+        self.lights_dirty = true;
+        Ok(())
+    }
+
+    pub(crate) fn light(&self, id: u32) -> Option<&LocalLight> {
+        self.lights.iter().find(|l| l.id == id)
+    }
+
+    fn upsert_light(
+        &mut self,
+        source: CommandSource,
+        id: u32,
+        light: game::Light,
+        is_spawn: bool,
+    ) -> Result<(), String> {
+        if !(1..=0xff_ffff).contains(&id) {
+            return Err("Invalid light ID".into());
+        }
+        let existing = self.lights.iter().position(|l| l.id == id);
+        if source == CommandSource::Rust {
+            if is_spawn && existing.is_some() {
+                return Err(format!(
+                    "Light {id} already exists. Reuse the game's Commands buffer"
+                ));
+            }
+            if !is_spawn && existing.is_none() {
+                return Err(format!("Missing light {id}"));
+            }
+        }
+        let position = point(light.position)?;
+        if light.color.into_iter().any(|c| !(0.0..=1.0).contains(&c)) {
+            return Err("Light color must be in [0, 1]".into());
+        }
+        if !light.intensity.is_finite()
+            || light.intensity < 0.
+            || !light.range.is_finite()
+            || light.range <= 0.
+        {
+            return Err("Light intensity must be >= 0 and range > 0".into());
+        }
+        let (direction, outer_angle, penumbra) = match light.kind {
+            LightKind::Point => (Vec3::NEG_Y, 0., 0.),
+            LightKind::Spot => {
+                let dir = Vec3::from_array(light.direction)
+                    .try_normalize()
+                    .ok_or("Spot light direction must be nonzero")?;
+                let max_angle = std::f32::consts::FRAC_PI_2 - 0.01;
+                if !light.angle.is_finite()
+                    || !(0.01..=max_angle).contains(&light.angle)
+                    || !light.penumbra.is_finite()
+                    || !(0.0..=1.0).contains(&light.penumbra)
+                {
+                    return Err(
+                        "Spot light angle must be in (0, 90°) and penumbra in [0, 1]".into(),
+                    );
+                }
+                (dir, light.angle, light.penumbra)
+            }
+        };
+        let entry = LocalLight {
+            id,
+            kind: light.kind,
+            position,
+            direction,
+            color: Vec3::from_array(light.color).map(linear),
+            intensity: light.intensity,
+            range: light.range,
+            outer_angle,
+            penumbra,
+        };
+        if let Some(idx) = existing {
+            if self.lights[idx] != entry {
+                self.lights[idx] = entry;
+                self.lights_dirty = true;
+            }
+        } else {
+            self.lights.push(entry);
+            self.lights_dirty = true;
+        }
+        Ok(())
     }
 
     pub(crate) fn object(&self, id: u32) -> Option<hecs::Ref<'_, Object>> {
@@ -730,6 +953,15 @@ impl Scene {
                     .as_mut()
                     .ok_or("No controlled character")?
                     .movement = [x, y];
+            }
+            Command::SpawnLight(id, light) => self.upsert_light(source, id.get(), light, true)?,
+            Command::SetLight(id, light) => self.upsert_light(source, id.get(), light, false)?,
+            Command::RemoveLight(id) => {
+                let id = id.get();
+                if let Some(idx) = self.lights.iter().position(|l| l.id == id) {
+                    self.lights.remove(idx);
+                    self.lights_dirty = true;
+                }
             }
         }
         Ok(())

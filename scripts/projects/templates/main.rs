@@ -2,7 +2,7 @@
 fn main() -> Result<(), String> {
     let game = island::Island::default();
     let title = "__GAME_TITLE__";
-    if std::env::args().nth(1).as_deref() == Some("--smoke") {
+    if std::env::args_os().skip(1).any(|a| a == "--smoke") {
         return luma_engine::run_frames(title, game, 24);
     }
     luma_engine::run(title, game)

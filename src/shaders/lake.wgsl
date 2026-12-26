@@ -166,7 +166,7 @@ fn refracted_bed(p:vec3f, ray:vec3f, original:vec4f) -> vec4f {
     let a2=.000006+.000024*smoothstep(9.,35.,depth);
     let d=1.-nh*nh*(1.-a2);
     let spec=lake_fresnel(saturate(dot(h,eye)))*a2/(4.*PI*d*d*max(.04,incidence));
-    let glint=light*min(spec,14.)*smoothstep(.0,.06,nl);
+    let glint=light*min(spec,14.)*smoothstep(.0,.06,nl)+water_local_glint(p,n,eye,a2,incidence,14.);
     let air=air_light(p,v.position.xy,vec3f(0.),0.);
     // Opaque light already contains the foreground air. Apply it only
     // to the part we replace, so shore contacts match the dry geometry.

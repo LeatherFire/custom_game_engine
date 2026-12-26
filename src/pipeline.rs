@@ -212,6 +212,7 @@ impl Pipelines {
                 (S::VERTEX_FRAGMENT | S::COMPUTE, uniform),
                 read_storage,
                 read_storage,
+                (S::FRAGMENT | S::COMPUTE, uniform),
             ],
         );
         let materials = layout(

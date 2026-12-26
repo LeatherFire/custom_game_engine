@@ -150,7 +150,7 @@ export default [
     source: doc('content-browser'),
     lesson: 'Epic arama ve koleksiyonları dosya yerleşiminden ayırır. Luma, örnek sahne listesinden bağımsız bir varlık dizininde kaynakları ve onları kullanan sahneleri birlikte göstermeli.',
     rows: [
-      ['01', 'İçeriği ada ve türe göre aramak', 'var', 'UI04’te yerel assets dizinindeki GLB modelleri ve WAV sesleri türe ve yola göre aranıyor. Sahneler iki dilde bulunuyor. Bağımsız proje açılışı J06’da bekliyor.', 'output/workspace/README.md'],
+      ['01', 'İçeriği ada ve türe göre aramak', 'var', 'UI04’te yerel assets dizinindeki GLB modelleri ve WAV sesleri türe ve yola göre aranıyor. Sahneler iki dilde bulunuyor. UI05 katı modeli 3B görünüme bırakabiliyor. Bağımsız projeleri J06 merkezi açıyor.', 'output/workspace/README.md'],
       ['02', 'Dosya taşımadan paylaşılabilir bir koleksiyon oluşturmak', 'eksik', 'Farklı dizinlerdeki malzeme ve modelleri tek koleksiyona ekle, ikinci çalışma kopyasından aç.', panel],
       ['03', 'Bir dokunun bağlı olduğu modelleri geriye doğru bulmak', 'eksik', 'Ortak dokudan onu kullanan iki modele ve sahnelere kadar bağımlılık zincirini göster.', editor, doc('reference-viewer')],
       ['04', 'Referansları koruyarak bir varlığı yeniden adlandırmak', 'eksik', 'Q03-B’de fern.glb → specimen.glb değişikliği tek başına rüzgârı kapattı. En uzak düzeyde 2.276 yerine 3.200 üçgen kaldı. Eski yolları kullanan sahneleri güncelleyen genel bir araç yok.', 'output/models/wind.md', doc('working-with-assets')],

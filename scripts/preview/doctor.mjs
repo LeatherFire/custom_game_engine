@@ -16,13 +16,16 @@ export function versions(root=engine) {
   const wasm=match('Cargo.lock',/^name = "wasm-bindgen"\s+version = "([^"]+)"/m)
   const template=match('scripts/projects/templates/Cargo.toml.in',/^wasm-bindgen = "=([^"]+)"/m)
   if(template!==wasm) throw Error('Rust örneği ve motor farklı wasm-bindgen sürümleri kullanıyor.')
-  return {core,wasm,preview:core+'-preview.1'}
+  return {core,wasm,preview:core+'-preview.2'}
 }
 // Cargo.lock'taki wide 1.8.0, iki hedefte de en az 1.90 istiyor.
 export function rustCompatible(version) {
   const match=/^(\d+)\.(\d+)\.(\d+)/.exec(version)
   return !!match && (+match[1]>1 || (+match[1]===1 && +match[2]>=90))
 }
+
+export const nodeRequirement=('main' in import.meta) && process.features.typescript ? null :
+  'Node.js 22.18+ (22.x) veya 24.2+ kullanın. · Use Node.js 22.18+ (22.x) or 24.2+ with TypeScript enabled.'
 
 export function doctor(root=engine) {
   const {core,wasm,preview}=versions(root)
@@ -42,7 +45,7 @@ export function doctor(root=engine) {
   const issues=[]
   if(!mac) issues.push('Mac uygulamalarını Apple Silicon üzerinde arm64 Node ile oluşturun.')
   if(!xcode) issues.push('Xcode komut satırı araçlarını kurun · xcode-select --install')
-  if(!('main' in import.meta) || !process.features.typescript) issues.push('Node.js 22.18+ (22.x) veya 24.2+ kullanın. Denenen sürüm 25.9.0.')
+  if(nodeRequirement) issues.push(nodeRequirement)
   if(!npm) issues.push('npm kurulumunu kontrol edin.')
   if(!cargo || !rust) issues.push('Rust ve Cargo için rustup kurun. Denenen sürüm 1.93.1.')
   else if(!rustCompatible(rust)) issues.push('wide 1.8.0 için Rust 1.90 veya üstü gerekiyor. Denenen sürüm 1.93.1.')

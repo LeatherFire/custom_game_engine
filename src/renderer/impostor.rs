@@ -145,6 +145,7 @@ impl Tree {
             ..InstanceData::zeroed()
         };
         let instance = uniform(bytes_of(&rest), BufferUsages::STORAGE);
+        let lights = uniform(bytes_of(&super::GpuLights::zeroed()), BufferUsages::UNIFORM);
         let view = bind(
             device,
             &pipes.frame,
@@ -152,6 +153,7 @@ impl Tree {
                 uniform(bytes_of(&frame), BufferUsages::UNIFORM).as_entire_binding(),
                 instance.as_entire_binding(),
                 instance.as_entire_binding(),
+                lights.as_entire_binding(),
             ],
         );
         // Shader binding zero shares the six-vec4 Material layout.

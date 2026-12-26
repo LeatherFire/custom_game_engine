@@ -9,9 +9,9 @@ Hazır, belirtilen işin mevcut sınırlar içinde yapılabildiğini gösterir. 
 | Ürün görüntüleyici | 5 | 2 | 1 | 8 | Otomobilde bir parçayı seçip boyayabiliyoruz. Adıyla parça bulma ve otomatik kadraj henüz yok. |
 | Oynanabilir karakter | 6 | 3 | 0 | 9 | scene.character() sahneye tek bir yerleşik karakter ve takip kamerası ekler. Sabit engeller için fizik gövdesi gerekir. Koşma, adım sesi ve özel iskeletlerde otomatik klip seçimi eksik. |
 | Doğa gezintisi | 6 | 2 | 2 | 10 | Su, rüzgâr ve sis birlikte çalışıyor. Serbest yürüyüş ve aynı sahnede gölle nehri birleştirme eksik. |
-| Özellik kataloğu | 28 | 12 | 18 | 58 | Yedi başlıkta üç senaryonun adımları ve ek özellikler var. Her satır bir kez sayılıyor. |
+| Özellik kataloğu | 29 | 13 | 16 | 58 | Yedi başlıkta üç senaryonun adımları ve ek özellikler var. Her satır bir kez sayılıyor. |
 
-Katalog ilk üç satırı içerir. Toplamlar yol haritası işi veya tüm Three.js özelliklerinin tamamlanma oranı değildir. 38 kod örneği ayrı ayrı tip kontrolünden ve ilk TS komut paketinin üretiminden geçti. Örnekler yalnızca ilgili çağrıyı gösterir. Her biri tam sahne çizimi anlamına gelmez.
+Katalog ilk üç satırı içerir. Toplamlar yol haritası işi veya tüm Three.js özelliklerinin tamamlanma oranı değildir. 39 kod örneği ayrı ayrı tip kontrolünden ve ilk TS komut paketinin üretiminden geçti. Örnekler yalnızca ilgili çağrıyı gösterir. Her biri tam sahne çizimi anlamına gelmez.
 
 ## Luma’da aynı kameradan iki görüntü
 
@@ -304,10 +304,10 @@ scene.camera({ position: [0, 2, 6], target: [0, 1, 0], fov: 38 })
 - [Three.js](https://threejs.org/docs/pages/OrthographicCamera.html) — OrthographicCamera nesne boyunu mesafeden bağımsız tutar.
 - Önerilen deney — Farklı uzaklıklardaki iki eşit küpün aynı piksel genişliğini verdiğini göster.
 
-#### U01/F15 · Sahnede eksen tutamaçlarıyla düzenleme — Eksik
+#### U01/F15 · Sahnede eksen tutamaçlarıyla düzenleme — Kısmi
 
-- [Mac](../../ts/engine.ts) — Nesne seçip eksen boyunca dönüştüren oyun veya editör aracı yok.
-- [Web](../../ts/engine.ts) — Web oyunu da aynı TS sözleşmesiyle sınırlı.
+- [Mac](../../output/editing/README.md) — Native editör hazır sahnelerde taşıma, döndürme ve ölçekleme sunuyor.
+- [Web](../../roadmap/UI.md) — Düzenleme araçları web oyuncusuna eklenmiyor.
 - [Three.js](https://threejs.org/docs/pages/TransformControls.html) — TransformControls eklentisi taşımaya, döndürmeye ve ölçeklemeye yardım eder.
 - Önerilen deney — Bir kutuyu bir eksende sürükle. Kamera hareketinden ayır. Editör aracı native pakette kalmalı.
 
@@ -335,12 +335,17 @@ scene.model('assets/nature/lakebed.glb')
 scene.sun({ direction: [-1, .45, .41], intensity: 1.53 })
 ```
 
-#### U01/F17 · Noktasal ve konik ışık eklemek — Eksik
+#### U01/F17 · Noktasal ve konik ışık eklemek — Hazır
 
-- [Mac](../../ts/engine.ts) — TS doğrudan ışık olarak tek güneş sunuyor. Yerel lamba ve spot çağrısı yok.
-- [Web](../../ts/engine.ts) — Web oyunu da aynı TS sözleşmesiyle sınırlı.
+- [Mac](../../output/lights/README.md) — Nokta ve spot ışıklar hareket ediyor. Yerel gölge haritası yok.
+- [Web](../../output/lights/pixels.json) — WebGPU aynı 64 ışık sınırını ve koni ayarlarını kullanır.
 - [Three.js](https://threejs.org/docs/pages/SpotLight.html) — PointLight çevresini, SpotLight bir koniyi aydınlatır.
 - Önerilen deney — Bir odada iki farklı renkli lambayı ayrı hareket ettir.
+
+```ts
+scene.pointLight({ color: "#ff6633" })
+scene.spotLight({ angle: 28, target: [1,0,0] })
+```
 
 #### U01/F18 · Güneş gölgesi ve yüzey teması — Hazır
 

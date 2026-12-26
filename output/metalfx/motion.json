@@ -1,0 +1,81 @@
+[
+  {
+    "name": "shape",
+    "width": 320,
+    "height": 180,
+    "hashes": [
+      "30609496c42a5ab313cc03910fa3ebb30e1295d413f23b688812fa9a18cca5fa",
+      "0c046a38e70e194c740f667113b7537a6ee3b43458d8ff815d9c7bf313ae5c80",
+      "f21fbbd9b37ae8a0859ee2be1a549465d0bb86023cffe87565a836f585e53eab"
+    ],
+    "delta": [
+      3.151667,
+      3.096302,
+      4.686615
+    ]
+  },
+  {
+    "name": "forest",
+    "width": 960,
+    "height": 540,
+    "hashes": [
+      "20711ee61516ddbbf6a791dc84068c30633a863395d2fd1977033eaac67edef5",
+      "e2ffd68ad45cdefeb9f1c3674095803d932b5894a6c324ea49d578e90f12b589",
+      "57c985020cca545a49674454a1153ef4983f561a5573b5d7787ab41357a289f5"
+    ],
+    "delta": [
+      7.115465,
+      7.103656,
+      10.81825
+    ]
+  },
+  {
+    "name": "lake",
+    "width": 960,
+    "height": 540,
+    "hashes": [
+      "bfcae2d661f91bfa342dbbf8ae5f291ab22a5e537e5d10e72c0e8dc660c6e372",
+      "e470f475d921b5505f8511b439b8aaeedd7e885cb5e54215d2620ac4fec665ae",
+      "fde8755cf17c62f1a3021c62827ffed61c810417f48862da1173fa3d79ee414b"
+    ],
+    "delta": [
+      6.079615,
+      6.073114,
+      8.538509
+    ]
+  },
+  {
+    "name": "grove",
+    "width": 960,
+    "height": 540,
+    "hashes": [
+      "daa13b2e91e2cce77ceaa76a849dcfc26cbb66c9427eb7821f987d46a439bb4e",
+      "bcc72e4904d0404a22cc1b2e17c2532d61bcf51c36b8d965d40b9d2592d038d9",
+      "03bea15a3778f2a1aaa3e31422bba51c6536d6fa0252c2154b296800a4a81c3a"
+    ],
+    "delta": [
+      2.683013,
+      2.636978,
+      4.944357
+    ]
+  },
+  {
+    "name": "hud",
+    "width": 960,
+    "height": 540,
+    "hashes": [
+      "f66d10c5f6e852087b01cdb62b628fe369b983db58220e5e542bc6f33b7d1e28",
+      "538eec0bd5c1a3900c5b2780d10e4a2be85c732a771aa2194648014144e4275b",
+      "5fb91df58224144748d4c562df4715fd5a8fb5a0bd38f3febc76f41e7052859a"
+    ],
+    "delta": [
+      3.402154,
+      3.404744,
+      4.705571
+    ],
+    "hud": [
+      0.83432,
+      0
+    ]
+  }
+]

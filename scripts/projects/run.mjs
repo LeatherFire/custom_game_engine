@@ -52,7 +52,10 @@ export async function run(project,platform,options) {
   try {
     if (project.game.language === 'ts' && !options.smoke) close = await watchGame(project.root,dir,platform,source)
     if (platform === 'metal') {
-      await execute(artifact,options.smoke ? ['--smoke'] : [],dir)
+      // Eski Rust girişleri --smoke seçeneğini yalnız birinci sırada okur.
+      const args = options.smoke ? ['--smoke'] : []
+      if (options['frame-gen']) args.push('--frame-gen')
+      await execute(artifact,args,dir)
     } else {
       // Web storage is origin-scoped. Give each project a stable default origin on restart.
       const port = options.port ?? projectPort(project.game.id)

@@ -7,7 +7,7 @@ const run = 'output/live/README.md'
 const h11 = 'output/reflection-cost/README.md'
 const h12b = 'output/reflection-contribution/README.md'
 const project = 'scripts/package-macos.mjs'
-const projects = 'output/projects/README.md'
+const projects = 'output/project-center/README.md'
 const preview = 'output/preview/README.md'
 const player = 'src/script.rs'
 const render = 'src/renderer.rs'
@@ -36,9 +36,9 @@ export default [
   {
     id:'MOD', title:'Projeler, modüller ve eklentiler',
     source:doc('plugins'),
-    lesson:'J01-B ile motor dışında TS ve Rust projeleri oluşturuldu. Aynı proje şeması ve farklı dil girişleri çalışıyor. Motor sürümleri arasında taşıma ve eklenti uyumu açık.',
+    lesson:'J06-A native proje merkezinde J01-B araçlarını kullanır. TS ve Rust kendi girişlerinden aynı şemayla çalışır. Motor sürümleri arasında taşıma ve eklenti uyumu açık.',
     rows:[
-      ['01','Motor dosyasına dokunmadan ikinci oyun oluştur','var','Işık İskelesi ve Gümüş Ada, Kehribar’dan ayrı klasörlerde oluşturuldu. Örnek sahne listesi değişmeden iki hedefte çalıştı.',projects,epic('unreal-engine-directory-structure')],
+      ['01','Motor dosyasına dokunmadan ikinci oyun oluştur','var','J06 ile ayrı TS ve Rust oyunları oluşturuldu. Motorun hazır sahneleri değişmeden Mac ve web hedeflerinde çalıştılar.',projects,epic('unreal-engine-directory-structure')],
       ['02','Editörü oyuncu paketinin dışında tut','var','J07 ayrı bir native editör taşır. Üç oyunun Mac ve WebGPU dosya listeleri, WASM dışa aktarımları ve lisansları denetlendi. Editör oyuncuya eklenmedi.',preview,epic('unreal-engine-modules')],
       ['03','Derleme sırasında oyun modüllerinin bağımlılıklarını ayır','var','Kehribar kendi Cargo.toml ve Cargo.lock dosyalarını kullanıyor. WASM bağımlılıkları ve macOS test araçları ayrı tanımlı.','games/amber/Cargo.toml',epic('unreal-engine-modules')],
       ['04','Bileşeni eklentiyle ekle ve sürüm uyumunu denetle','eksik','Oyun için sürümlü eklenti tanımı ve açılışta uyum denetimi yok.',api],

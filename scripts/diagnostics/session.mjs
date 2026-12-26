@@ -110,6 +110,12 @@ export function session({root,entry,dir,platforms,steps=8,project}) {
           Object.assign(timings,{renderMs,inventoryMs,pngMs})
           const hashing=clock()
           // A shared GLB can load correctly while just one instance requests a missing clip.
+          const excluded=inventory.lights?.filter(l=>!l.active && l.intensity>0)??[]
+          if(excluded.length) {
+            attempt.issues.push({severity:'warning',code:'LOCAL_LIGHT_LIMIT',
+              lightIds:excluded.map(l=>l.id),
+              message:'Yalnızca kamera odağına en yakın '+inventory.lightLimit+' etkin ışık çizildi.'})
+          }
           for(const object of inventory.objects) if(object.animationError) {
             attempt.issues.push({severity:'error',code:'ANIMATION_CLIP',path:object.path,
               objectIds:[object.id],message:object.animationError})

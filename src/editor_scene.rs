@@ -3,7 +3,7 @@
 use crate::{
     Engine,
     assets::{Assets, Geometry},
-    scene::{Object, Playback, Scene, Shape},
+    scene::{LightKind, LocalLight, Object, Playback, Scene, Shape},
 };
 use glam::{EulerRot, Mat4};
 use hecs::Entity;
@@ -111,6 +111,148 @@ pub struct Sound {
     pub looping: bool,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, serde::Serialize, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct LightSpec {
+    pub kind: LightKind,
+    pub position: [f64; 3],
+    pub direction: [f32; 3],
+    /// Linear RGB color in [0, 1].
+    pub color: [f32; 3],
+    pub intensity: f32,
+    pub range: f32,
+    /// Spot outer half-angle in radians.
+    pub angle: f32,
+    /// Spot soft edge ratio in [0, 1].
+    pub penumbra: f32,
+}
+
+fn srgb_to_linear(c: f32) -> f32 {
+    if c <= 0.04045 {
+        c / 12.92
+    } else {
+        ((c + 0.055) / 1.055).powf(2.4)
+    }
+}
+
+impl LightSpec {
+    pub fn default_point(position: [f64; 3]) -> Self {
+        Self {
+            kind: LightKind::Point,
+            position,
+            direction: [0., -1., 0.],
+            color: [1., 232. / 255., 196. / 255.].map(srgb_to_linear),
+            intensity: 10.,
+            range: 12.,
+            angle: 0.,
+            penumbra: 0.,
+        }
+    }
+    pub fn default_spot(position: [f64; 3]) -> Self {
+        Self {
+            kind: LightKind::Spot,
+            position,
+            direction: [0., -1., 0.],
+            color: [1., 240. / 255., 214. / 255.].map(srgb_to_linear),
+            intensity: 18.,
+            range: 16.,
+            angle: 35_f32.to_radians(),
+            penumbra: 0.35,
+        }
+    }
+    pub fn from_local(l: &LocalLight) -> Self {
+        Self {
+            kind: l.kind,
+            position: l.position.to_array(),
+            direction: l.direction.to_array(),
+            color: l.color.to_array(),
+            intensity: l.intensity,
+            range: l.range,
+            angle: l.outer_angle,
+            penumbra: l.penumbra,
+        }
+    }
+    pub fn valid(&self) -> bool {
+        if !self
+            .position
+            .iter()
+            .all(|v| v.is_finite() && v.abs() <= 1e10)
+            || !self
+                .color
+                .iter()
+                .all(|c| c.is_finite() && (0.0..=1.0).contains(c))
+            || !self.intensity.is_finite()
+            || !(0.0..=10_000.).contains(&self.intensity)
+            || !self.range.is_finite()
+            || !(0.01..=10_000.).contains(&self.range)
+        {
+            return false;
+        }
+        match self.kind {
+            LightKind::Point => true,
+            LightKind::Spot => {
+                let dir = glam::Vec3::from_array(self.direction);
+                let max_angle = std::f32::consts::FRAC_PI_2 - 0.01;
+                dir.is_finite()
+                    && dir.length_squared() > 1e-8
+                    && dir.try_normalize().is_some()
+                    && self.angle.is_finite()
+                    && (0.01..=max_angle).contains(&self.angle)
+                    && self.penumbra.is_finite()
+                    && (0.0..=1.0).contains(&self.penumbra)
+            }
+        }
+    }
+    pub fn to_local(&self, id: u32) -> Result<LocalLight, String> {
+        if !self.valid() {
+            return Err("Invalid light parameters".into());
+        }
+        let (direction, outer_angle, penumbra) = match self.kind {
+            LightKind::Point => (glam::Vec3::NEG_Y, 0., 0.),
+            LightKind::Spot => (
+                glam::Vec3::from_array(self.direction)
+                    .try_normalize()
+                    .ok_or("Spot light direction must be nonzero")?,
+                self.angle,
+                self.penumbra,
+            ),
+        };
+        Ok(LocalLight {
+            id,
+            kind: self.kind,
+            position: glam::DVec3::from_array(self.position),
+            direction,
+            color: glam::Vec3::from_array(self.color),
+            intensity: self.intensity,
+            range: self.range,
+            outer_angle,
+            penumbra,
+        })
+    }
+    pub fn fingerprint(&self) -> String {
+        revision(
+            format!(
+                "{:?}|{:?}|{:?}|{:?}|{}|{}|{}|{}",
+                self.kind,
+                self.position,
+                self.direction,
+                self.color,
+                self.intensity,
+                self.range,
+                self.angle,
+                self.penumbra
+            )
+            .as_bytes(),
+        )
+    }
+}
+
+#[derive(Clone, Copy, Debug)]
+pub struct LightInstance {
+    pub id: u32,
+    pub spec: LightSpec,
+}
+
 #[derive(Default)]
 pub struct Snapshot {
     pub eye: [f64; 3],
@@ -119,6 +261,7 @@ pub struct Snapshot {
     pub sun: [f32; 3],
     pub intensity: f32,
     pub objects: Vec<Instance>,
+    pub lights: Vec<LightInstance>,
     pub sounds: Vec<Sound>,
     generation: Option<(bool, u64)>,
 }
@@ -205,6 +348,13 @@ impl Snapshot {
                 item.rigid_model = meshes.is_some_and(|parts| rigid_model(parts));
             }
         }
+        self.lights.clear();
+        self.lights
+            .extend(scene.lights.iter().map(|l| LightInstance {
+                id: l.id,
+                spec: LightSpec::from_local(l),
+            }));
+        self.lights.sort_unstable_by_key(|l| l.id);
         self.sounds.clear();
         self.sounds.extend(scene.sounds.iter().map(|s| {
             Sound {
@@ -236,6 +386,100 @@ pub fn revision(bytes: &[u8]) -> String {
     digest.iter().map(|v| format!("{v:02x}")).collect()
 }
 
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(tag = "kind", rename_all = "camelCase")]
+pub enum SpawnKind {
+    Box,
+    Sphere,
+    Model { path: String },
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SpawnSpec {
+    pub kind: SpawnKind,
+    pub pose: Pose,
+    pub color: [f32; 3],
+    pub metallic: f32,
+    pub roughness: f32,
+    #[serde(default)]
+    pub fixed: bool,
+}
+
+impl SpawnSpec {
+    pub fn default_box(position: [f64; 3]) -> Self {
+        Self {
+            kind: SpawnKind::Box,
+            pose: Pose {
+                position,
+                rotation: [0.; 3],
+                scale: [1.; 3],
+            },
+            color: [228. / 255., 214. / 255., 188. / 255.].map(srgb_to_linear),
+            metallic: 0.,
+            roughness: 0.39,
+            fixed: false,
+        }
+    }
+    pub fn default_sphere(position: [f64; 3]) -> Self {
+        Self {
+            kind: SpawnKind::Sphere,
+            pose: Pose {
+                position,
+                rotation: [0.; 3],
+                scale: [1.; 3],
+            },
+            color: [197. / 255., 120. / 255., 71. / 255.].map(srgb_to_linear),
+            metallic: 0.83,
+            roughness: 0.25,
+            fixed: false,
+        }
+    }
+    pub fn default_model(path: String, position: [f64; 3]) -> Self {
+        Self {
+            kind: SpawnKind::Model { path },
+            pose: Pose {
+                position,
+                rotation: [0.; 3],
+                scale: [1.; 3],
+            },
+            color: [1.; 3],
+            metallic: 1.,
+            roughness: 1.,
+            fixed: false,
+        }
+    }
+    pub fn valid(&self) -> bool {
+        if !self.pose.valid()
+            || !self
+                .color
+                .iter()
+                .all(|c| c.is_finite() && (0. ..=1.).contains(c))
+            || !(0. ..=1.).contains(&self.metallic)
+            || !(0. ..=1.).contains(&self.roughness)
+        {
+            return false;
+        }
+        match &self.kind {
+            SpawnKind::Box => true,
+            SpawnKind::Sphere => {
+                !self.fixed
+                    || (self.pose.scale[0] == self.pose.scale[1]
+                        && self.pose.scale[1] == self.pose.scale[2])
+            }
+            SpawnKind::Model { path } => {
+                !self.fixed
+                    && path.starts_with("assets/")
+                    && !path.contains(['\\', '\0'])
+                    && !path
+                        .split('/')
+                        .any(|p| p.is_empty() || p == "." || p == "..")
+                    && (path.ends_with(".glb") || path.ends_with(".gltf"))
+            }
+        }
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Pose {
@@ -244,6 +488,27 @@ pub struct Pose {
     pub scale: [f32; 3],
 }
 impl Instance {
+    pub fn spawn_spec(&self, pose: Pose) -> Option<SpawnSpec> {
+        if !self.editable() {
+            return None;
+        }
+        let kind = match self.kind {
+            Kind::Box => SpawnKind::Box,
+            Kind::Sphere => SpawnKind::Sphere,
+            Kind::Model => SpawnKind::Model {
+                path: self.path.clone()?,
+            },
+            Kind::Ground | Kind::Character => return None,
+        };
+        Some(SpawnSpec {
+            kind,
+            pose,
+            color: self.color,
+            metallic: self.metallic,
+            roughness: self.roughness,
+            fixed: self.fixed,
+        })
+    }
     pub fn pose(&self) -> Pose {
         let (rotation, scale) = self.rotation_and_scale();
         Pose {
@@ -328,6 +593,170 @@ impl Engine {
             return Err("Invalid revision or transform".into());
         }
         apply_pose(scene, &self.assets, key, id, pose)
+    }
+
+    /// Check an entire sidecar's model inputs before removing or moving
+    /// existing entities. Asset preparation does not insert objects.
+    #[doc(hidden)]
+    pub fn editor_prepare_spawn(&mut self, spec: &SpawnSpec) -> Result<(), String> {
+        self.editor_spawn_shape(spec).map(|_| ())
+    }
+
+    fn editor_spawn_shape(&mut self, spec: &SpawnSpec) -> Result<Shape, String> {
+        if !spec.valid() {
+            return Err("Invalid object specification".into());
+        }
+        let shape = match &spec.kind {
+            SpawnKind::Box => Shape::Box,
+            SpawnKind::Sphere => Shape::Sphere,
+            SpawnKind::Model { path } if path == "assets/sample.glb" => Shape::Lantern,
+            SpawnKind::Model { path } => Shape::Model(path.clone()),
+        };
+        // Prepare asset before mutating the scene so broken, skinned, water or
+        // terrain models are rejected cleanly without touching scene state.
+        self.assets.retry_failed();
+        self.assets.prepare(
+            &shape,
+            &self.device,
+            &self.queue,
+            self.renderer.pipes(),
+            true,
+        )?;
+        if matches!(shape, Shape::Model(_) | Shape::Lantern) {
+            let valid = self
+                .assets
+                .meshes
+                .get(&shape)
+                .is_some_and(|parts| rigid_model(parts));
+            if !valid {
+                return Err("Su, arazi veya iskeletli model editörde eklenemez".into());
+            }
+        }
+        Ok(shape)
+    }
+
+    pub fn editor_spawn(
+        &mut self,
+        generation: (bool, u64),
+        id: u32,
+        spec: &SpawnSpec,
+    ) -> Result<u64, String> {
+        let shape = self.editor_spawn_shape(spec)?;
+        let scene = if self.show_sample {
+            &mut self.sample
+        } else {
+            &mut self.game
+        };
+        if generation != (self.show_sample, scene.audio_generation) {
+            return Err("Invalid scene revision".into());
+        }
+        let pos = glam::DVec3::from_array(spec.pose.position);
+        let size = glam::Vec3::from_array(spec.pose.scale);
+        let [x, y, z] = spec.pose.rotation.map(f32::to_radians);
+        let rotation = glam::Quat::from_euler(EulerRot::YXZ, y, x, z).normalize();
+        let entity = scene.editor_spawn_object(
+            id,
+            shape,
+            pos,
+            size,
+            rotation,
+            glam::Vec3::from_array(spec.color),
+            spec.metallic,
+            spec.roughness,
+            spec.fixed,
+        )?;
+        Ok(entity.to_bits().get())
+    }
+
+    pub fn editor_remove(
+        &mut self,
+        generation: (bool, u64),
+        key: u64,
+        id: u32,
+    ) -> Result<(), String> {
+        let scene = if self.show_sample {
+            &mut self.sample
+        } else {
+            &mut self.game
+        };
+        if generation != (self.show_sample, scene.audio_generation) {
+            return Err("Invalid scene revision".into());
+        }
+        let entity = Entity::from_bits(key).ok_or("Stale entity")?;
+        if scene.controlled_avatar() == Some(entity)
+            || scene.world.satisfies::<&Playback>(entity).unwrap_or(false)
+            || scene.physics.as_ref().is_some_and(|p| p.is_dynamic(entity))
+        {
+            return Err("Object controlled by simulation".into());
+        }
+        let shape = {
+            let o = scene
+                .world
+                .get::<&Object>(entity)
+                .map_err(|_| "Stale entity")?;
+            if o.id != id || matches!(o.shape, Shape::Ground) {
+                return Err("Invalid object".into());
+            }
+            o.shape.clone()
+        };
+        if matches!(shape, Shape::Model(_) | Shape::Lantern)
+            && !self
+                .assets
+                .meshes
+                .get(&shape)
+                .is_some_and(|parts| rigid_model(parts))
+        {
+            return Err("Model cannot be removed in editor".into());
+        }
+        scene.editor_despawn_object(entity, id)
+    }
+
+    pub fn editor_spawn_light(
+        &mut self,
+        generation: (bool, u64),
+        id: u32,
+        spec: &LightSpec,
+    ) -> Result<(), String> {
+        let light = spec.to_local(id)?;
+        let scene = if self.show_sample {
+            &mut self.sample
+        } else {
+            &mut self.game
+        };
+        if generation != (self.show_sample, scene.audio_generation) {
+            return Err("Invalid scene revision".into());
+        }
+        scene.editor_upsert_light(light, true)
+    }
+
+    pub fn editor_update_light(
+        &mut self,
+        generation: (bool, u64),
+        id: u32,
+        spec: &LightSpec,
+    ) -> Result<(), String> {
+        let light = spec.to_local(id)?;
+        let scene = if self.show_sample {
+            &mut self.sample
+        } else {
+            &mut self.game
+        };
+        if generation != (self.show_sample, scene.audio_generation) {
+            return Err("Invalid scene revision".into());
+        }
+        scene.editor_upsert_light(light, false)
+    }
+
+    pub fn editor_remove_light(&mut self, generation: (bool, u64), id: u32) -> Result<(), String> {
+        let scene = if self.show_sample {
+            &mut self.sample
+        } else {
+            &mut self.game
+        };
+        if generation != (self.show_sample, scene.audio_generation) {
+            return Err("Invalid scene revision".into());
+        }
+        scene.editor_remove_light(id)
     }
 }
 fn apply_pose(

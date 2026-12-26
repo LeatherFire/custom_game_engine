@@ -1,0 +1,1150 @@
+[
+  {
+    "name": "dark",
+    "side": "metal",
+    "sourceSha256": "7865771b37123913443ac14e42d65efc2db5b29eb24973c893af0fe9946a4478",
+    "issues": [],
+    "excluded": [],
+    "count": 0,
+    "used": [],
+    "first": [],
+    "left": [
+      0,
+      0,
+      0
+    ],
+    "center": [
+      0,
+      0,
+      0
+    ],
+    "right": [
+      0,
+      0,
+      0
+    ],
+    "sha256": "193e25afeaa71c1ed9b8e9574760d2b4b465d7fef41a20484bb30e59909ad279"
+  },
+  {
+    "name": "dark",
+    "side": "web",
+    "sourceSha256": "7865771b37123913443ac14e42d65efc2db5b29eb24973c893af0fe9946a4478",
+    "issues": [],
+    "excluded": [],
+    "count": 0,
+    "used": [],
+    "first": [],
+    "left": [
+      0,
+      0,
+      0
+    ],
+    "center": [
+      0,
+      0,
+      0
+    ],
+    "right": [
+      0,
+      0,
+      0
+    ],
+    "sha256": "b848e8981dff9e570f28891abd3804c8f3874d41d72f515c340f84216fd46023"
+  },
+  {
+    "name": "lit",
+    "side": "metal",
+    "sourceSha256": "5d2e7e3ec0c01bbda5c436af6dcce4b126952dfb6daa28c2ca98f36a5f22805e",
+    "issues": [],
+    "excluded": [],
+    "count": 2,
+    "used": [
+      1,
+      2
+    ],
+    "first": [
+      {
+        "active": true,
+        "id": 1,
+        "intensity": 10,
+        "kind": "point",
+        "linearColor": [
+          1,
+          0.0015176349552348256,
+          0.0009105809731408954
+        ],
+        "position": [
+          -1.6999999999999993,
+          1.8000000000000007,
+          1.1999999999999993
+        ],
+        "range": 3.200000047683716
+      },
+      {
+        "active": true,
+        "angleDegrees": 20,
+        "direction": [
+          0,
+          -0.8609265089035034,
+          -0.5087293386459351
+        ],
+        "id": 2,
+        "intensity": 22,
+        "kind": "spot",
+        "linearColor": [
+          0.0015176349552348256,
+          0.022173883393406868,
+          1
+        ],
+        "penumbra": 0.3499999940395355,
+        "position": [
+          1.5,
+          3,
+          1.3000000000000007
+        ],
+        "range": 8
+      }
+    ],
+    "left": [
+      255,
+      132,
+      101.9
+    ],
+    "center": [
+      0,
+      0,
+      0
+    ],
+    "right": [
+      8.5,
+      18.1,
+      122.8
+    ],
+    "sha256": "0ba73ec4d889efbb9d9884b318c9885b9d15b5f62d3388197a07513d05d10cec"
+  },
+  {
+    "name": "lit",
+    "side": "web",
+    "sourceSha256": "5d2e7e3ec0c01bbda5c436af6dcce4b126952dfb6daa28c2ca98f36a5f22805e",
+    "issues": [],
+    "excluded": [],
+    "count": 2,
+    "used": [
+      1,
+      2
+    ],
+    "first": [
+      {
+        "active": true,
+        "id": 1,
+        "intensity": 10,
+        "kind": "point",
+        "linearColor": [
+          1,
+          0.0015176349552348256,
+          0.0009105809731408954
+        ],
+        "position": [
+          -1.6999999999999993,
+          1.8000000000000007,
+          1.1999999999999993
+        ],
+        "range": 3.200000047683716
+      },
+      {
+        "active": true,
+        "angleDegrees": 20,
+        "direction": [
+          0,
+          -0.8609265089035034,
+          -0.5087293386459351
+        ],
+        "id": 2,
+        "intensity": 22,
+        "kind": "spot",
+        "linearColor": [
+          0.0015176349552348256,
+          0.022173883393406868,
+          1
+        ],
+        "penumbra": 0.3499999940395355,
+        "position": [
+          1.5,
+          3,
+          1.3000000000000007
+        ],
+        "range": 8
+      }
+    ],
+    "left": [
+      255,
+      132,
+      101.9
+    ],
+    "center": [
+      0,
+      0,
+      0
+    ],
+    "right": [
+      8.5,
+      18.1,
+      122.8
+    ],
+    "sha256": "5380c1a89f3e45a6b375bbfeb11071a579f4d95d1237c830846b1966ddd34070"
+  },
+  {
+    "name": "far",
+    "side": "metal",
+    "sourceSha256": "2562a3e35924505553059d600a728ede9e3c4269a5cbbdeed4e5a72724fa7e16",
+    "issues": [],
+    "excluded": [],
+    "count": 2,
+    "used": [
+      1,
+      2
+    ],
+    "first": [
+      {
+        "active": true,
+        "id": 1,
+        "intensity": 10,
+        "kind": "point",
+        "linearColor": [
+          1,
+          0.0015176349552348256,
+          0.0009105809731408954
+        ],
+        "position": [
+          99998.3004999999,
+          1.8000000000000007,
+          1.1999999999999993
+        ],
+        "range": 3.200000047683716
+      },
+      {
+        "active": true,
+        "angleDegrees": 20,
+        "direction": [
+          0,
+          -0.8609265089035034,
+          -0.5087293386459351
+        ],
+        "id": 2,
+        "intensity": 22,
+        "kind": "spot",
+        "linearColor": [
+          0.0015176349552348256,
+          0.022173883393406868,
+          1
+        ],
+        "penumbra": 0.3499999940395355,
+        "position": [
+          100001.50049999997,
+          3,
+          1.3000000000000007
+        ],
+        "range": 8
+      }
+    ],
+    "left": [
+      255,
+      132,
+      101.9
+    ],
+    "center": [
+      0,
+      0,
+      0
+    ],
+    "right": [
+      8.4,
+      18.1,
+      122.8
+    ],
+    "sha256": "abfbebb322a014e3ea0ee967f5e1415f469be69987583dbac117fcbcd3ff38cd"
+  },
+  {
+    "name": "far",
+    "side": "web",
+    "sourceSha256": "2562a3e35924505553059d600a728ede9e3c4269a5cbbdeed4e5a72724fa7e16",
+    "issues": [],
+    "excluded": [],
+    "count": 2,
+    "used": [
+      1,
+      2
+    ],
+    "first": [
+      {
+        "active": true,
+        "id": 1,
+        "intensity": 10,
+        "kind": "point",
+        "linearColor": [
+          1,
+          0.0015176349552348256,
+          0.0009105809731408954
+        ],
+        "position": [
+          99998.3004999999,
+          1.8000000000000007,
+          1.1999999999999993
+        ],
+        "range": 3.200000047683716
+      },
+      {
+        "active": true,
+        "angleDegrees": 20,
+        "direction": [
+          0,
+          -0.8609265089035034,
+          -0.5087293386459351
+        ],
+        "id": 2,
+        "intensity": 22,
+        "kind": "spot",
+        "linearColor": [
+          0.0015176349552348256,
+          0.022173883393406868,
+          1
+        ],
+        "penumbra": 0.3499999940395355,
+        "position": [
+          100001.50049999997,
+          3,
+          1.3000000000000007
+        ],
+        "range": 8
+      }
+    ],
+    "left": [
+      255,
+      132,
+      101.9
+    ],
+    "center": [
+      0,
+      0,
+      0
+    ],
+    "right": [
+      8.4,
+      18.1,
+      122.8
+    ],
+    "sha256": "46848364795450cccd59edb5c8a80fd2253d1dca7e08edb022cb317df10d8c64"
+  },
+  {
+    "name": "swapped",
+    "side": "metal",
+    "sourceSha256": "f6c0858a8a368012466888d7ad652c2bf60de23982e1d5414ade700fd5d85098",
+    "issues": [],
+    "excluded": [],
+    "count": 2,
+    "used": [
+      1,
+      2
+    ],
+    "first": [
+      {
+        "active": true,
+        "id": 1,
+        "intensity": 10,
+        "kind": "point",
+        "linearColor": [
+          1,
+          0.0015176349552348256,
+          0.0009105809731408954
+        ],
+        "position": [
+          1.6999999999999993,
+          1.8000000000000007,
+          1.1999999999999993
+        ],
+        "range": 3.200000047683716
+      },
+      {
+        "active": true,
+        "angleDegrees": 20,
+        "direction": [
+          0,
+          -0.8609265089035034,
+          -0.5087293386459351
+        ],
+        "id": 2,
+        "intensity": 22,
+        "kind": "spot",
+        "linearColor": [
+          0.0015176349552348256,
+          0.022173883393406868,
+          1
+        ],
+        "penumbra": 0.3499999940395355,
+        "position": [
+          -1.5,
+          3,
+          1.3000000000000007
+        ],
+        "range": 8
+      }
+    ],
+    "left": [
+      10.7,
+      18.1,
+      122.6
+    ],
+    "center": [
+      0,
+      0,
+      0
+    ],
+    "right": [
+      255,
+      131.9,
+      101.9
+    ],
+    "sha256": "b4babc7d5c1198d2c868b1c0a39254aa8cf63e72f67dafdd1645aa63a0fd985e"
+  },
+  {
+    "name": "swapped",
+    "side": "web",
+    "sourceSha256": "f6c0858a8a368012466888d7ad652c2bf60de23982e1d5414ade700fd5d85098",
+    "issues": [],
+    "excluded": [],
+    "count": 2,
+    "used": [
+      1,
+      2
+    ],
+    "first": [
+      {
+        "active": true,
+        "id": 1,
+        "intensity": 10,
+        "kind": "point",
+        "linearColor": [
+          1,
+          0.0015176349552348256,
+          0.0009105809731408954
+        ],
+        "position": [
+          1.6999999999999993,
+          1.8000000000000007,
+          1.1999999999999993
+        ],
+        "range": 3.200000047683716
+      },
+      {
+        "active": true,
+        "angleDegrees": 20,
+        "direction": [
+          0,
+          -0.8609265089035034,
+          -0.5087293386459351
+        ],
+        "id": 2,
+        "intensity": 22,
+        "kind": "spot",
+        "linearColor": [
+          0.0015176349552348256,
+          0.022173883393406868,
+          1
+        ],
+        "penumbra": 0.3499999940395355,
+        "position": [
+          -1.5,
+          3,
+          1.3000000000000007
+        ],
+        "range": 8
+      }
+    ],
+    "left": [
+      10.7,
+      18.1,
+      122.6
+    ],
+    "center": [
+      0,
+      0,
+      0
+    ],
+    "right": [
+      255,
+      131.9,
+      101.9
+    ],
+    "sha256": "1cf48a9e900b8113ad056abf1c695242a8533edf1edf8ee2c10d30393427e5df"
+  },
+  {
+    "name": "removed",
+    "side": "metal",
+    "sourceSha256": "0584a0c2975e9906596502a820779768dd99c2b09dc60cc394a341bc3ffe085e",
+    "issues": [],
+    "excluded": [],
+    "count": 0,
+    "used": [],
+    "first": [],
+    "left": [
+      0,
+      0,
+      0
+    ],
+    "center": [
+      0,
+      0,
+      0
+    ],
+    "right": [
+      0,
+      0,
+      0
+    ],
+    "sha256": "193e25afeaa71c1ed9b8e9574760d2b4b465d7fef41a20484bb30e59909ad279"
+  },
+  {
+    "name": "removed",
+    "side": "web",
+    "sourceSha256": "0584a0c2975e9906596502a820779768dd99c2b09dc60cc394a341bc3ffe085e",
+    "issues": [],
+    "excluded": [],
+    "count": 0,
+    "used": [],
+    "first": [],
+    "left": [
+      0,
+      0,
+      0
+    ],
+    "center": [
+      0,
+      0,
+      0
+    ],
+    "right": [
+      0,
+      0,
+      0
+    ],
+    "sha256": "b848e8981dff9e570f28891abd3804c8f3874d41d72f515c340f84216fd46023"
+  },
+  {
+    "name": "limit",
+    "side": "metal",
+    "sourceSha256": "d011de1509232b944985dc08ca902b9a613d85a57bcee5039a0eeb3dc5c8b659",
+    "issues": [
+      "LOCAL_LIGHT_LIMIT"
+    ],
+    "excluded": [
+      65,
+      66,
+      67
+    ],
+    "count": 67,
+    "used": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30,
+      31,
+      32,
+      33,
+      34,
+      35,
+      36,
+      37,
+      38,
+      39,
+      40,
+      41,
+      42,
+      43,
+      44,
+      45,
+      46,
+      47,
+      48,
+      49,
+      50,
+      51,
+      52,
+      53,
+      54,
+      55,
+      56,
+      57,
+      58,
+      59,
+      60,
+      61,
+      62,
+      63,
+      64
+    ],
+    "first": [
+      {
+        "active": true,
+        "id": 1,
+        "intensity": 10,
+        "kind": "point",
+        "linearColor": [
+          1,
+          0.0015176349552348256,
+          0.0009105809731408954
+        ],
+        "position": [
+          -1.6999999999999993,
+          1.8000000000000007,
+          1.1999999999999993
+        ],
+        "range": 3.200000047683716
+      },
+      {
+        "active": true,
+        "angleDegrees": 20,
+        "direction": [
+          0,
+          -0.8609265089035034,
+          -0.5087293386459351
+        ],
+        "id": 2,
+        "intensity": 22,
+        "kind": "spot",
+        "linearColor": [
+          0.0015176349552348256,
+          0.022173883393406868,
+          1
+        ],
+        "penumbra": 0.3499999940395355,
+        "position": [
+          1.5,
+          3,
+          1.3000000000000007
+        ],
+        "range": 8
+      }
+    ],
+    "left": [
+      255,
+      132,
+      101.9
+    ],
+    "center": [
+      0,
+      0,
+      0
+    ],
+    "right": [
+      8.5,
+      18.1,
+      122.8
+    ],
+    "sha256": "0ba73ec4d889efbb9d9884b318c9885b9d15b5f62d3388197a07513d05d10cec"
+  },
+  {
+    "name": "limit",
+    "side": "web",
+    "sourceSha256": "d011de1509232b944985dc08ca902b9a613d85a57bcee5039a0eeb3dc5c8b659",
+    "issues": [
+      "LOCAL_LIGHT_LIMIT"
+    ],
+    "excluded": [
+      65,
+      66,
+      67
+    ],
+    "count": 67,
+    "used": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30,
+      31,
+      32,
+      33,
+      34,
+      35,
+      36,
+      37,
+      38,
+      39,
+      40,
+      41,
+      42,
+      43,
+      44,
+      45,
+      46,
+      47,
+      48,
+      49,
+      50,
+      51,
+      52,
+      53,
+      54,
+      55,
+      56,
+      57,
+      58,
+      59,
+      60,
+      61,
+      62,
+      63,
+      64
+    ],
+    "first": [
+      {
+        "active": true,
+        "id": 1,
+        "intensity": 10,
+        "kind": "point",
+        "linearColor": [
+          1,
+          0.0015176349552348256,
+          0.0009105809731408954
+        ],
+        "position": [
+          -1.6999999999999993,
+          1.8000000000000007,
+          1.1999999999999993
+        ],
+        "range": 3.200000047683716
+      },
+      {
+        "active": true,
+        "angleDegrees": 20,
+        "direction": [
+          0,
+          -0.8609265089035034,
+          -0.5087293386459351
+        ],
+        "id": 2,
+        "intensity": 22,
+        "kind": "spot",
+        "linearColor": [
+          0.0015176349552348256,
+          0.022173883393406868,
+          1
+        ],
+        "penumbra": 0.3499999940395355,
+        "position": [
+          1.5,
+          3,
+          1.3000000000000007
+        ],
+        "range": 8
+      }
+    ],
+    "left": [
+      255,
+      132,
+      101.9
+    ],
+    "center": [
+      0,
+      0,
+      0
+    ],
+    "right": [
+      8.5,
+      18.1,
+      122.8
+    ],
+    "sha256": "5380c1a89f3e45a6b375bbfeb11071a579f4d95d1237c830846b1966ddd34070"
+  },
+  {
+    "name": "points",
+    "side": "metal",
+    "sourceSha256": "88b84dc35b7b08b5c4467e0671135026c02840673033de55a20facdda7df1552",
+    "issues": [],
+    "excluded": [],
+    "count": 2,
+    "used": [
+      1,
+      2
+    ],
+    "first": [
+      {
+        "active": true,
+        "id": 1,
+        "intensity": 9,
+        "kind": "point",
+        "linearColor": [
+          1,
+          0.0015176349552348256,
+          0.0009105809731408954
+        ],
+        "position": [
+          -1.6999999999999993,
+          2,
+          0.9500000000000002
+        ],
+        "range": 3
+      },
+      {
+        "active": true,
+        "id": 2,
+        "intensity": 11,
+        "kind": "point",
+        "linearColor": [
+          0.0015176349552348256,
+          0.022173883393406868,
+          1
+        ],
+        "position": [
+          1.6999999999999993,
+          2,
+          0.9500000000000002
+        ],
+        "range": 3
+      }
+    ],
+    "left": [
+      255,
+      192.4,
+      164.3
+    ],
+    "center": [
+      206.6,
+      100.6,
+      219.2
+    ],
+    "right": [
+      167.9,
+      216.3,
+      255
+    ],
+    "sha256": "fb42d9d15181139fc0539019cc56f946df68d5ed04331561f5e3b082687e3969"
+  },
+  {
+    "name": "points",
+    "side": "web",
+    "sourceSha256": "88b84dc35b7b08b5c4467e0671135026c02840673033de55a20facdda7df1552",
+    "issues": [],
+    "excluded": [],
+    "count": 2,
+    "used": [
+      1,
+      2
+    ],
+    "first": [
+      {
+        "active": true,
+        "id": 1,
+        "intensity": 9,
+        "kind": "point",
+        "linearColor": [
+          1,
+          0.0015176349552348256,
+          0.0009105809731408954
+        ],
+        "position": [
+          -1.6999999999999993,
+          2,
+          0.9500000000000002
+        ],
+        "range": 3
+      },
+      {
+        "active": true,
+        "id": 2,
+        "intensity": 11,
+        "kind": "point",
+        "linearColor": [
+          0.0015176349552348256,
+          0.022173883393406868,
+          1
+        ],
+        "position": [
+          1.6999999999999993,
+          2,
+          0.9500000000000002
+        ],
+        "range": 3
+      }
+    ],
+    "left": [
+      255,
+      192.4,
+      164.3
+    ],
+    "center": [
+      206.6,
+      100.6,
+      219.2
+    ],
+    "right": [
+      167.9,
+      216.3,
+      255
+    ],
+    "sha256": "c515cd95f954bb87ab27caf15031ae6b7d254145a353c196c2fb80703abc44ce"
+  },
+  {
+    "name": "narrow",
+    "side": "metal",
+    "sourceSha256": "da5e3500985329cfb4a16b51fc68cd8b34a89eec3a7c3fcff7f87452621d48d4",
+    "issues": [],
+    "excluded": [],
+    "count": 1,
+    "used": [
+      1
+    ],
+    "first": [
+      {
+        "active": true,
+        "angleDegrees": 15.000000953674316,
+        "direction": [
+          0,
+          0,
+          -1
+        ],
+        "id": 1,
+        "intensity": 45,
+        "kind": "spot",
+        "linearColor": [
+          1,
+          1,
+          1
+        ],
+        "penumbra": 0.15000000596046448,
+        "position": [
+          0,
+          2,
+          4
+        ],
+        "range": 9
+      }
+    ],
+    "left": [
+      0,
+      0,
+      0
+    ],
+    "center": [
+      245.7,
+      245.7,
+      245.6
+    ],
+    "right": [
+      0,
+      0,
+      0
+    ],
+    "sha256": "926a7ae6bc9d87e6abc121cd79fa4c5d1d8fa8b928399b5816c0b3328b51e14f"
+  },
+  {
+    "name": "narrow",
+    "side": "web",
+    "sourceSha256": "da5e3500985329cfb4a16b51fc68cd8b34a89eec3a7c3fcff7f87452621d48d4",
+    "issues": [],
+    "excluded": [],
+    "count": 1,
+    "used": [
+      1
+    ],
+    "first": [
+      {
+        "active": true,
+        "angleDegrees": 15.000000953674316,
+        "direction": [
+          0,
+          0,
+          -1
+        ],
+        "id": 1,
+        "intensity": 45,
+        "kind": "spot",
+        "linearColor": [
+          1,
+          1,
+          1
+        ],
+        "penumbra": 0.15000000596046448,
+        "position": [
+          0,
+          2,
+          4
+        ],
+        "range": 9
+      }
+    ],
+    "left": [
+      0,
+      0,
+      0
+    ],
+    "center": [
+      245.7,
+      245.7,
+      245.6
+    ],
+    "right": [
+      0,
+      0,
+      0
+    ],
+    "sha256": "3522dd4099428b160f85eac369a57cd1761bfc210a8589873d672b4aeddb9de2"
+  },
+  {
+    "name": "wide",
+    "side": "metal",
+    "sourceSha256": "8240e20eaf726b5c29cef1ce99c19c2098648c2835cffd36d8e75fe99f643af6",
+    "issues": [],
+    "excluded": [],
+    "count": 1,
+    "used": [
+      1
+    ],
+    "first": [
+      {
+        "active": true,
+        "angleDegrees": 35,
+        "direction": [
+          0,
+          0,
+          -1
+        ],
+        "id": 1,
+        "intensity": 45,
+        "kind": "spot",
+        "linearColor": [
+          1,
+          1,
+          1
+        ],
+        "penumbra": 0.44999998807907104,
+        "position": [
+          0,
+          2,
+          4
+        ],
+        "range": 9
+      }
+    ],
+    "left": [
+      215.1,
+      215.1,
+      215
+    ],
+    "center": [
+      245.8,
+      245.8,
+      245.8
+    ],
+    "right": [
+      215.1,
+      215.1,
+      215
+    ],
+    "sha256": "826b1125d7c5459433ccc8c939013bc8ac8cef5f5965e5eeaf5cdbc50c59311e"
+  },
+  {
+    "name": "wide",
+    "side": "web",
+    "sourceSha256": "8240e20eaf726b5c29cef1ce99c19c2098648c2835cffd36d8e75fe99f643af6",
+    "issues": [],
+    "excluded": [],
+    "count": 1,
+    "used": [
+      1
+    ],
+    "first": [
+      {
+        "active": true,
+        "angleDegrees": 35,
+        "direction": [
+          0,
+          0,
+          -1
+        ],
+        "id": 1,
+        "intensity": 45,
+        "kind": "spot",
+        "linearColor": [
+          1,
+          1,
+          1
+        ],
+        "penumbra": 0.44999998807907104,
+        "position": [
+          0,
+          2,
+          4
+        ],
+        "range": 9
+      }
+    ],
+    "left": [
+      215.1,
+      215.1,
+      215
+    ],
+    "center": [
+      245.8,
+      245.8,
+      245.8
+    ],
+    "right": [
+      215.1,
+      215.1,
+      215
+    ],
+    "sha256": "6d06c806e79f0c9865b7d56e562e51b4928e3e23e46e424be48d7c8684200e14"
+  }
+]

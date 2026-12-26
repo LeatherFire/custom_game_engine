@@ -1,9 +1,35 @@
 import {createHash} from 'node:crypto'
-import {mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync} from 'node:fs'
+import {lstatSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync} from 'node:fs'
 import {join} from 'node:path'
 import {stat, text} from './project.mjs'
 
-export async function publish(dist, id, outputs) {
+// Check the inputs again immediately before the first rename. Do not publish
+// a mixture of files from different edits, or try to revert the user's edits.
+export function checkInputs(root) {
+  function snapshot() {
+    const list=[]
+    function inspect(path) {
+      const s=lstatSync(path,{bigint:true,throwIfNoEntry:false})
+      if (!s) return
+      if (s.isSymbolicLink()) throw Error('Paket girdisinde bağlantı · '+path)
+      if (s.isDirectory()) {
+        for (const name of readdirSync(path).sort()) inspect(join(path,name))
+      } else {
+        list.push([path,s.dev,s.ino,s.size,s.mtimeNs,s.ctimeNs].map(String))
+      }
+    }
+    for (const name of ['src','assets','licenses','Game.json','Cargo.toml','Cargo.lock','build.rs','tsconfig.json']) {
+      inspect(join(root,name))
+    }
+    return JSON.stringify(list)
+  }
+  const start=snapshot()
+  return ()=>{
+    if (snapshot()!==start) throw Error('Paket hazırlanırken kaynaklar değişti. Tekrar deneyin. · Project changed during packaging.')
+  }
+}
+
+export async function publish(dist, id, outputs, check=()=>{}) {
   // İmzalı paketin dışında bir üretim kaydı sakla. Sonradan eklenen, değişen
   // veya başka bir projeye ait dosyaların üzerine otomatik yazma.
   function receipt(dir) {
@@ -41,6 +67,7 @@ export async function publish(dist, id, outputs) {
       await build(dir)
       writeFileSync(join(stage, '.' + name + '.luma.json'), receipt(dir))
     }
+    check()
     for (const [name] of outputs) {
       checkOutput(name)
       for (const part of [name, '.' + name + '.luma.json']) {

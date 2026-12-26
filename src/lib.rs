@@ -32,6 +32,8 @@ pub mod input;
 pub mod load;
 mod lod;
 mod mesh;
+#[cfg(target_os = "macos")]
+mod metalfx;
 mod mips;
 mod physics;
 mod picking;
@@ -233,6 +235,7 @@ impl Engine {
             let static_lod = self.renderer.static_lod;
             let tree_impostors = self.tree_impostors();
             let occlusion = self.occlusion();
+            let frame_gen = self.frame_generation();
             let time = self.renderer.clouds.seconds;
             let profiler = self.renderer.profiler.take();
             self.renderer = Renderer::new(
@@ -260,6 +263,12 @@ impl Engine {
             self.renderer.static_lod = static_lod;
             self.renderer.tree_impostors = tree_impostors;
             self.renderer.occlusion = occlusion;
+            #[cfg(target_os = "macos")]
+            {
+                self.renderer.frame_gen = frame_gen && self.renderer.frame_gen_supported;
+            }
+            #[cfg(not(target_os = "macos"))]
+            let _ = frame_gen;
             self.renderer.clouds.seconds = time;
             self.size = (width, height);
         }
@@ -577,6 +586,103 @@ impl Engine {
             self.reset_gpu_profile();
         }
     }
+    /// Whether this device and OS support macOS MetalFX Frame Interpolation.
+    pub fn frame_generation_supported(&self) -> bool {
+        #[cfg(target_os = "macos")]
+        {
+            self.renderer.frame_gen_supported
+        }
+        #[cfg(not(target_os = "macos"))]
+        {
+            false
+        }
+    }
+    /// Whether macOS MetalFX Frame Interpolation is currently enabled.
+    pub fn frame_generation(&self) -> bool {
+        #[cfg(target_os = "macos")]
+        {
+            self.renderer.frame_gen
+        }
+        #[cfg(not(target_os = "macos"))]
+        {
+            false
+        }
+    }
+    /// Toggle macOS MetalFX Frame Interpolation (off by default).
+    /// Disabling immediately releases MetalFX buffers and interpolator state.
+    pub fn set_frame_generation(&mut self, enabled: bool) {
+        #[cfg(target_os = "macos")]
+        {
+            let next = enabled && self.renderer.frame_gen_supported;
+            if self.renderer.frame_gen != next {
+                self.renderer.frame_gen = next;
+                if !next {
+                    self.renderer.clear_frame_gen();
+                } else {
+                    self.renderer.reset_frame_gen();
+                }
+                self.reset_gpu_profile();
+            }
+        }
+        #[cfg(not(target_os = "macos"))]
+        let _ = enabled;
+    }
+    /// Drop an unpresented pair and its motion history after a pause or a cut.
+    #[doc(hidden)]
+    pub fn reset_frame_history(&mut self) {
+        #[cfg(target_os = "macos")]
+        self.renderer.reset_frame_gen();
+    }
+    /// True after a MetalFX interpolated frame was presented and the paired
+    /// real frame is ready to be presented on the next display tick.
+    pub fn has_pending_generated_frame(&self) -> bool {
+        #[cfg(target_os = "macos")]
+        {
+            let scene = if self.show_sample {
+                &self.sample
+            } else {
+                &self.game
+            };
+            !scene.reset && !scene.dirty && self.renderer.has_pending_generated_frame()
+        }
+        #[cfg(not(target_os = "macos"))]
+        {
+            false
+        }
+    }
+    /// Present the held real frame paired with the last MetalFX interpolated
+    /// frame without re-running the 3D pipeline. Draws active game UI on top.
+    pub fn present_pending_frame(&mut self, output: &TextureView) -> Result<bool, String> {
+        #[cfg(target_os = "macos")]
+        {
+            if !self.has_pending_generated_frame()
+                || !self
+                    .renderer
+                    .present_pending_frame(&self.device, &self.queue, output)
+            {
+                return Ok(false);
+            }
+            let scene = if self.show_sample {
+                &mut self.sample
+            } else {
+                &mut self.game
+            };
+            self.ui.draw(
+                &self.device,
+                &self.queue,
+                self.format,
+                output,
+                self.size,
+                scene,
+            )?;
+            Ok(true)
+        }
+        #[cfg(not(target_os = "macos"))]
+        {
+            let _ = output;
+            Ok(false)
+        }
+    }
     /// Shared weather clock for repeatable captures. Resizing keeps wind phase.
     pub fn set_sky_time(&mut self, seconds: f32) {
         if seconds.is_finite() && seconds >= 0. {
@@ -629,6 +735,7 @@ impl Engine {
         } else {
             self.game.reset_camera();
         }
+        self.renderer.reset_frame_gen();
     }
     /// Interactive hosts opt in. Offscreen rendering never opens a device.
     pub fn enable_audio(&mut self) {

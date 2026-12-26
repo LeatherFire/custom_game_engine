@@ -1,10 +1,35 @@
 # Luma için teknoloji takibi
 
-26 Aralık 2026 · [İş planı](../ROADMAP.md) · [Unreal karşılaştırması](unreal/README.md) · [Önceki kaynak incelemesi](REFERENCES.md)
+27 Aralık 2026 · [İş planı](../ROADMAP.md) · [Unreal karşılaştırması](unreal/README.md) · [Önceki kaynak incelemesi](REFERENCES.md)
 
 **Öncelik yeni oyun yapabilmek.** [J05](RUST-GAME.md) için Rust ve WebGPU sürümlerini koruduk. [Q03-B](MODEL-CHECK.md) sırasında yalnız geliştirme için ayrı bir Khronos doğrulayıcısı kullandık. Oyuncuya bağımlılık eklenmedi. [AI02-B](DIAGNOSTICS.md) için mevcut TypeScript ve Node araçlarını kullandık.
 
 ## Oyun geliştirme
+
+### J06 · Native proje merkezi
+
+27 Aralık 2026 · [J06-A](PROJECTS.md#j06--c-seçeneği-native-proje-yöneticisi) · [İki dilde deney](../output/project-center/README.md)
+
+- [Unity Hub proje yönetimi](https://docs.unity.com/en-us/hub/project-manage), [şablonlar](https://docs.unity.com/en-us/hub/project-create) ve [Godot’un proje yöneticisi](https://github.com/godotengine/godot-docs/blob/master/tutorials/editor/project_manager.rst) son proje, oluşturma, içe alma ve listeden çıkarma işlemlerini birbirinden ayırıyor. Luma’da aynı editör penceresi, aynı AppKit menüleri ve [J01 araçları](../scripts/projects/) kullanılıyor. Ayrı bir başlatıcı yeni paket, imza, ayar ve güncelleme gerektirirdi. Kurulu editör sürümlerini indirip yönetme kapsam dışında.
+- [VS Code çalışma alanı güveni](https://code.visualstudio.com/docs/editing/workspaces/workspace-trust) klasör açmayla kod çalıştırmayı ayırıyor. Luma mevcut projeyi gösterirken bildirim dosyası okuyor. Güven kararıyla birlikte motor eşleşmesi, kaynak ve çıktı denetimi yapılıyor. [AppKit klasör seçimi](https://developer.apple.com/documentation/AppKit/NSOpenPanel), [Rust süreç grubu](https://doc.rust-lang.org/std/os/unix/process/trait.CommandExt.html) ve [dosya kilidi](https://doc.rust-lang.org/std/fs/struct.File.html#method.try_lock) mevcut araçlarla yeterli oldu.
+- [Cargo](https://doc.rust-lang.org/cargo/guide/cargo-home.html) ve [rustup](https://rust-lang.github.io/rustup/environment-variables.html) varsayılan dizinlerini açık veya örtük verebiliyor. [Kaynak yolu eşlemesi](https://doc.rust-lang.org/rustc/remap-source-paths.html) iki başlatma yolunda aynı sırayı kullanmalı. Aksi hâlde aynı kaynak farklı derleme ve paket özeti veriyor. J06, Mac ve WebGPU çıktılarını J01 kayıtlarındaki dosya özetleriyle karşılaştırıyor.
+- [egui ve egui-winit](https://github.com/emilk/egui) 0.32.3 (MIT veya Apache-2.0), [objc2](https://github.com/objc2/objc2) 0.5.3, objc2-app-kit ve objc2-foundation 0.2.2 (MIT). Cargo kilidindeki sürümler korundu. Ek AppKit sınıfları yalnız editör özelliğine bağlı. macOS [CommonCrypto](https://github.com/apple-oss-distributions/CommonCrypto/blob/main/include/CommonDigest.h) API’si gösterilen AI02 PNG’sinin özetini denetliyor. Apple sistem kitaplıkları uygulamaya kopyalanmıyor.
+
+### H14 · MetalFX ara kareleri
+
+27 Aralık 2026 · [Doğrudan çizim ve ekran ölçümü](../output/metalfx/README.md)
+
+- [Apple’ın MetalFX açıklaması](https://developer.apple.com/documentation/metalfx/interpolating-frames-with-metalfx) ve [WWDC25 oturumu](https://developer.apple.com/videos/play/wwdc2025/211/) ara kare için renk, hareket, derinlik ve ayrı UI ele alıyor. Önceki rengi Luma sağlıyor. [Önceki rengi saklama tercihi](https://developer.apple.com/documentation/metalfx/mtlfxframeinterpolatordescriptor/requiresprevcolortexture) macOS 27 SDK’sında var. 26.6 hedefinde bu yeni özelliğe ihtiyaç yok.
+- [AMD FSR Frame Generation](https://gpuopen.com/amd-fsr-framegeneration/) ayrı bir teknolojidir. Depoda Apple’ın `MTLFXFrameInterpolator` yolunu bulduk. Bağımsız oyuncu onu yeniden kullanıyor. AMD SDK, yükseltici, yeni grafik API’si veya yeniden dağıtılan Apple çerçevesi eklenmedi. [wgpu-hal](https://github.com/gfx-rs/wgpu) 26.0.6 (MIT veya Apache-2.0) ile sistemin Metal kuyruğuna erişiliyor.
+- [Metal presentedTime](https://developer.apple.com/documentation/metal/mtldrawable/presentedtime) gözlemini, oyuncunun `present()` sayacından ayrı tuttuk. Zamanı sıfır veya eksik gelen sunumlar ekran hızına katılmıyor. H14 tek M3 Pro deneyi. M1 hedefini veya girdi gecikmesini doğrulamıyor.
+
+### UI05 ve L08 · Yerleştirme ve yerel ışıklar
+
+27 Aralık 2026 · [Düzenleme](../output/placement/README.md) · [Nokta ve spot](../output/lights/README.md)
+
+- [Unreal nesne yerleştirme](https://dev.epicgames.com/documentation/unreal-engine/placing-actors-in-unreal-engine) içerikten sahneye ekleme için bir kullanım örneğidir. UI03 kayıtları ve tek geri alma sırası, yeni bir seviye biçimi oluşturmadan sabit nesneleri ve ışıkları geri yükledi. Örnek içerik ve görseller Luma’nın mevcut varlıklarından geliyor.
+- [Three.js SpotLight](https://threejs.org/docs/pages/SpotLight.html) ile [Khronos KHR_lights_punctual](https://github.com/KhronosGroup/glTF/blob/main/extensions/2.0/Khronos/KHR_lights_punctual/README.md) koni sınırları ve menzil için incelendi. TS açıyı dereceyle, yumuşak kenarı oranla verir. Luma kendi aydınlatma kodunu ve 64 elemanlı GPU kaydını kullanır. Bu çalışma glTF ışık içe aktarımı veya fotometrik kalibrasyon sağlamaz. Daha çok eşzamanlı ışık ve gölge için maliyeti ayrıca ölçmek gerekiyor.
+- Unity, Unreal, Godot, Three.js, Khronos ve AMD belgeleri davranış karşılaştırması için okundu. Bu kaynaklardan arayüz, oyun içeriği veya çalışma zamanı kodu taşınmadı. Yeni dağıtım bağımlılığı eklenmedi. [Mevcut lisans dökümü](../scripts/projects/notices.mjs) oyuncuyla birlikte üretiliyor.
 
 ### J07 · Geliştirici önizlemesi
 

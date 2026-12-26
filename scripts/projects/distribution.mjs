@@ -2,11 +2,17 @@
 // Geliştirme, sıcak yenileme ve hata ayıklama gerçek konumlarını korur.
 import {readFileSync,realpathSync} from 'node:fs'
 import {homedir} from 'node:os'
-import {basename,isAbsolute} from 'node:path'
+import {basename,isAbsolute,join} from 'node:path'
 
 export function buildPaths(...roots) {
   const paths=new Set()
-  for (const path of [homedir(),process.env.CARGO_HOME,process.env.RUSTUP_HOME,...roots]) {
+  // cargo run/test exports these defaults to the editor. Finder and a plain
+  // node invocation often omit them. Keep the same remaps (and artifact
+  // paths inside binaries) for both ways of launching the project tools.
+  const home=homedir()
+  const cargo=process.env.CARGO_HOME || join(home,'.cargo')
+  const rustup=process.env.RUSTUP_HOME || join(home,'.rustup')
+  for (const path of [home,cargo,rustup,...roots]) {
     if(!path || !isAbsolute(path) || path.length<=3)continue
     if(path.includes('\x1f'))throw Error('Derleme yolunda Cargo ayırıcısı var.')
     paths.add(path)

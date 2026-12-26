@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import {spawnSync} from 'node:child_process'
 import {copyFileSync,mkdirSync,mkdtempSync,readFileSync,rmSync,symlinkSync,writeFileSync} from 'node:fs'
-import {tmpdir} from 'node:os'
+import {homedir,tmpdir} from 'node:os'
 import {dirname,join} from 'node:path'
 import test from 'node:test'
 import {serve} from './projects/serve.mjs'
@@ -35,6 +35,21 @@ test('J07 · iki Mac kaydında kimlik ve oyun aynı olmalı, cihaz ve sıra değ
     [header,a],[header,a,a],[header,b,a,b],[header,b,a.replace(/\t[a-f0-9]{64}\t/, '\t'+'0'.repeat(64)+'\t')],
     [header,b,a.replace('Metal','-')],[header,b,a.replace('\t24\t','\t23\t')],[header,b,a.replace('arm64','x86_64')],
   ])assert.equal(compare(changed).status,1)
+})
+
+test('J06 · Cargo ve Finder varsayılan aynı derleme yollarını kullanır',()=>{
+  const inspect=defaults=>{
+    const env={...process.env}
+    for(const [name,dir] of [['CARGO_HOME','.cargo'],['RUSTUP_HOME','.rustup']]){
+      if(defaults)env[name]=join(homedir(),dir)
+      else delete env[name]
+    }
+    const code="import {buildPaths} from './scripts/projects/distribution.mjs';console.log(JSON.stringify(buildPaths(process.cwd())))"
+    const r=spawnSync(process.execPath,['--input-type=module','-e',code],{env,encoding:'utf8'})
+    assert.equal(r.status,0,r.stderr)
+    return JSON.parse(r.stdout)
+  }
+  assert.deepEqual(inspect(false),inspect(true))
 })
 
 test('J07 · oyun dağıtımında kişisel yolları gizle, Cargo ayarlarını değiştirme',t=>{
@@ -79,7 +94,7 @@ test('J07 · tarayıcı galerisi CSS ve WASM türlerini, betikleri ve yolu doğr
 test('J07 · wasm-bindgen sürümü şablon ve kilitle bire bir uyumlu', t=>{
   const {path,write}=scratch(t)
   const {core,wasm,preview}=versions()
-  assert.equal(preview,core+'-preview.1')
+  assert.equal(preview,core+'-preview.2')
   const guide=readFileSync(new URL('./preview/files/README.md',import.meta.url),'utf8')
   assert(guide.includes('cargo install wasm-bindgen-cli --version '+wasm+' --locked'))
   write('Cargo.toml','version = "'+core+'"')

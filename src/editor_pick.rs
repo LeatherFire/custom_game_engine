@@ -85,6 +85,50 @@ impl Engine {
             .map(|(entity, _)| entity.to_bits().get())
     }
 
+    /// Yeni eklenen bir nesne için 3B yerleştirme noktası. Önce ışın temasıyla
+    /// yüzey arar, boşlukta yatay zemin düzlemini veya kamera önünü seçer.
+    pub fn editor_place_point(&self, x: f32, y: f32) -> Option<[f64; 3]> {
+        let scene = self.editor_source();
+        let aspect = self.size.0 as f32 / self.size.1 as f32;
+        let (ray, far) = Ray::view(scene.camera, aspect, [x, y])?;
+        let origin = ray.origin;
+        let direction = ray.direction;
+        let local = if let Some((_, depth)) = self.editor_trace(ray, far, None) {
+            origin + direction * depth
+        } else {
+            let plane_y = -scene.origin.y;
+            let t = if direction.y.abs() > 1e-4 {
+                (plane_y - origin.y) / direction.y
+            } else {
+                -1.
+            };
+            if t > 0.3 && t < 60. {
+                origin + direction * t
+            } else {
+                origin + direction * 5.
+            }
+        };
+        let world = scene.origin + local;
+        world.is_finite().then_some(world.to_array())
+    }
+
+    /// Nesnenin yerel taban yüksekliğini (pivot → en alt nokta) döndürür.
+    /// Yeni eklenen nesnenin altını doğrudan bırakılan yüzeye oturtmak için kullanılır.
+    pub fn editor_bottom_offset(&self, key: u64) -> Option<f64> {
+        let scene = self.editor_source();
+        let entity = Entity::from_bits(key)?;
+        let object = scene.world.get::<&Object>(entity).ok()?;
+        let meshes = self.assets.meshes.get(&object.shape)?;
+        let basis = Mat3::from_mat4(object.transform).as_dmat3();
+        let vertical = basis.row(1);
+        let bottom = meshes
+            .iter()
+            .filter_map(triangles)
+            .map(|s| s.bottom(vertical))
+            .reduce(f64::min)?;
+        bottom.is_finite().then_some(bottom)
+    }
+
     // `drop` varsa yalnız sabit, bitki olmayan, kendisi dışındaki yüzeylere otur.
     fn editor_trace(&self, view: Ray, depth: f64, drop: Option<Entity>) -> Option<(Entity, f64)> {
         let scene = self.editor_source();
