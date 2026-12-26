@@ -18,6 +18,8 @@
 | --- | --- |
 | ![Son projeler ve şablonlar](final-tr.png) | ![Recent projects and templates](final-en.png) |
 
+[Önizleme 2 deneyi](../preview-2/README.md) editörü arşivden açtı. Türkçe ve İngilizce proje listelerine ek olarak paketteki `Engine` ile beş ayrı proje oluşturdu. Mevcut bir liste bulunursa paket o listeyi korur. Oyun eklemek için `Games` içindeki girişlerden birini **Proje aç** ile seçin.
+
 ## İki oyun, aynı araçlar
 
 Kuzey Işığı TypeScript, Bakır Ada Rust ile hazırlandı. Her ikisinde **İlk Işık** şablonu kullanıldı. Deney, gerçek editör denetleyicisini ve [proje işlerini](../../src/editor/projects/tests.rs) çağırır. Ayrı egui testi şablona, sahneye, güven düğmesine ve son proje satırlarına gerçek işaretçi olayları verir. Sistem klasör seçicisi ve Finder’da elle kullanım bu testin dışında kalır.
@@ -39,6 +41,7 @@ Kuzey Işığı TypeScript, Bakır Ada Rust ile hazırlandı. Her ikisinde **İl
 ## Uyum ve kapsam
 
 - CLI ve editör aynı `Game.json` şemasını kullanır. [Proje testleri](../../scripts/projects/hub.test.mjs) ortak ad ve kimlikle üretilen dosyaları, özel motor yolunu, yanlış sürümü, kaynak değişimini ve şablonların desteklediği dilleri sınar. Yerel tanı ve editör kaynakları oyuncuların dışında kalır.
+- [Fener Rotası](../ui/README.md) da `npm run test:ui` ile yeniden denendi. Dört dağıtım, iki AI02 raporu ve 192 süre örneği doğrulandı. 20 görüntüde TypeScript ve Rust için menü, açık tema, kaydırma, ilerleme ve mola ekranlarını inceledik. Metal’de %150 ve %200 ölçekler, WebGPU’da dar görünüm çalıştı. Bu test MetalFX kapalıyken çalışır.
 - Aynı Rust kurulumunda Cargo’nun açıkça bildirdiği varsayılan yollarla terminalin örtük yolları farklı derleyici seçenekleri üretiyordu. [Dağıtım araçları](../../scripts/projects/distribution.mjs) bu varsayılanları birleştirir. Farklı araç sürümleri veya makineler arasında birebir derleme garantisi yok.
 - Bu sürüm bağımsız oyunun klasörünü yönetir. Kodunuzu `src/main.ts` veya `src/lib.rs` içinde açın. [Yerleştirme](../placement/README.md) ve [dönüşümler](../editing/README.md) hazır editör sahnelerinde saklanır. Genel bir bağımsız sahne yazma biçimi veya motor indirme servisi yok.
 - [J01 komut satırı deneyi](../../scripts/projects/verify.mjs) de bu sürümle tekrarlandı. Sekiz görüntüde iki bağımsız oyunun başlangıç ve hareket karelerini, TypeScript oyununda eksik doku sorunu ile düzeltilmiş modeli Metal ve WebGPU’da inceledik. İki hedefte de `TS2322` hatasından sonra önceki kayıt korundu. Geçerli bir yenileme yeni değeri yazabildi. Rust’ın `E0308` hatası düzeltmeden sonra kalktı. İki imzalı oyuncu da 24 kareyi tamamladı.

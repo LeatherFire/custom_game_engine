@@ -1,0 +1,382 @@
+{
+  "preview": "0.1.0-preview.2",
+  "source": "126333f549d31a21bef7837b2bf84c18a4d5dcb4",
+  "zipBytes": 438605758,
+  "sha256": "058072f6790f72f37d73bc9ee231ca7ae64a09130f4795cfcf9c5b3ee72e960c",
+  "verification": "Luma 0.1.0-preview.2 • 2234 files OK • 4 Mac signatures OK",
+  "macOS": "26.6",
+  "cpu": "Apple M3 Pro",
+  "alteredFileRejected": true,
+  "payload": {
+    "shore": {
+      "macFiles": 30,
+      "webFiles": 28,
+      "matched": 22,
+      "licenses": {
+        "metal": 154,
+        "web": 118
+      },
+      "probes": [],
+      "binary": "f1e3edf83cb56781916d83bd2cf80df0213ce828d19f5a3c45f9863e955f647e",
+      "wasm": "389b96cd373a65c8b10540d4b7782eb77bf758504b56df7c355582bbeaeb71fc"
+    },
+    "ts": {
+      "macFiles": 14,
+      "webFiles": 12,
+      "matched": 6,
+      "licenses": {
+        "metal": 154,
+        "web": 118
+      },
+      "probes": [],
+      "binary": "9366cb6218be31a43827edfffd2207ed96af50bf2a70faec25a5c538f80804b3",
+      "wasm": "389b96cd373a65c8b10540d4b7782eb77bf758504b56df7c355582bbeaeb71fc"
+    },
+    "rust": {
+      "macFiles": 9,
+      "webFiles": 9,
+      "matched": 4,
+      "licenses": {
+        "metal": 154,
+        "web": 118
+      },
+      "probes": [],
+      "binary": "aaf5f7ee9148598c239ba996a8c108d872eea9eeaeca481c03d8ebd3872fc09f",
+      "wasm": "07977a0e6013b15d40af1169417798c2f55ae7a9f22f3e8c02814f672f12c1d8"
+    }
+  },
+  "apps": {
+    "Mac/Luma Editor.app": {
+      "arch": "arm64",
+      "icon": "Luma.icns",
+      "version": "0.1.0",
+      "id": "local.luma.editor",
+      "captures": [
+        "tr",
+        "en"
+      ],
+      "projects": [
+        "tr",
+        "en"
+      ],
+      "launch": "Luma Editor | LaunchServices | Ready | Closed"
+    },
+    "Mac/Kıyı Nöbeti.app": {
+      "arch": "arm64",
+      "icon": "Game.icns",
+      "version": "0.1.0",
+      "id": "local.luma.luma-shore-watch",
+      "smoke": {
+        "index": "1",
+        "utc": "2026-12-26T22:26:27Z",
+        "macOS": "26.6",
+        "arch": "arm64",
+        "cpu": "Apple M3 Pro",
+        "bundle": "local.luma.luma-shore-watch",
+        "language": "ts",
+        "binary_sha256": "f1e3edf83cb56781916d83bd2cf80df0213ce828d19f5a3c45f9863e955f647e",
+        "game_js_sha256": "c0b3d04ed6dc087b5ef11f10781f9cce77d131c8490e4dc6bb942020a0791847",
+        "signature": "ok",
+        "backend": "Metal",
+        "frames": "24",
+        "exit": "0",
+        "status": "ok"
+      },
+      "frameGen": {
+        "rendered": 24,
+        "real": 24,
+        "generated": 21,
+        "submitted": 45,
+        "enabled": true
+      },
+      "backgroundLaunch": 24
+    },
+    "Mac/First Light TS.app": {
+      "arch": "arm64",
+      "icon": "Game.icns",
+      "version": "0.1.0",
+      "id": "local.luma.luma-first-light-ts",
+      "smoke": {
+        "index": "2",
+        "utc": "2026-12-26T22:26:34Z",
+        "macOS": "26.6",
+        "arch": "arm64",
+        "cpu": "Apple M3 Pro",
+        "bundle": "local.luma.luma-first-light-ts",
+        "language": "ts",
+        "binary_sha256": "9366cb6218be31a43827edfffd2207ed96af50bf2a70faec25a5c538f80804b3",
+        "game_js_sha256": "3a9cb4a35201d1a82923c0d2e7ebd7429a76353b491bf4a674c5329ed52c1857",
+        "signature": "ok",
+        "backend": "Metal",
+        "frames": "24",
+        "exit": "0",
+        "status": "ok"
+      },
+      "frameGen": {
+        "rendered": 24,
+        "real": 24,
+        "generated": 21,
+        "submitted": 45,
+        "enabled": true
+      }
+    },
+    "Mac/First Light Rust.app": {
+      "arch": "arm64",
+      "icon": "Game.icns",
+      "version": "0.1.0",
+      "id": "local.luma.luma-first-light-rust",
+      "smoke": {
+        "index": "3",
+        "utc": "2026-12-26T22:26:42Z",
+        "macOS": "26.6",
+        "arch": "arm64",
+        "cpu": "Apple M3 Pro",
+        "bundle": "local.luma.luma-first-light-rust",
+        "language": "rust",
+        "binary_sha256": "aaf5f7ee9148598c239ba996a8c108d872eea9eeaeca481c03d8ebd3872fc09f",
+        "game_js_sha256": "-",
+        "signature": "ok",
+        "backend": "Metal",
+        "frames": "24",
+        "exit": "0",
+        "status": "ok"
+      },
+      "frameGen": {
+        "rendered": 24,
+        "real": 24,
+        "generated": 21,
+        "submitted": 45,
+        "enabled": true
+      }
+    }
+  },
+  "web": {
+    "gallery": {
+      "part": "gallery",
+      "views": [
+        {
+          "lang": "tr",
+          "width": 1440,
+          "height": 900,
+          "links": [
+            "shore/index.html",
+            "ts/index.html",
+            "rust/index.html"
+          ],
+          "title": "Kıyı Nöbeti",
+          "overflow": 0,
+          "warning": false
+        },
+        {
+          "lang": "en",
+          "width": 1440,
+          "height": 900,
+          "links": [
+            "shore/index.html",
+            "ts/index.html",
+            "rust/index.html"
+          ],
+          "title": "Shore Watch",
+          "overflow": 0,
+          "warning": false
+        },
+        {
+          "lang": "en",
+          "width": 900,
+          "height": 780,
+          "links": [
+            "shore/index.html",
+            "ts/index.html",
+            "rust/index.html"
+          ],
+          "title": "Shore Watch",
+          "overflow": 0,
+          "warning": false
+        },
+        {
+          "lang": "tr",
+          "width": 390,
+          "height": 844,
+          "links": [
+            "shore/index.html",
+            "ts/index.html",
+            "rust/index.html"
+          ],
+          "title": "Kıyı Nöbeti",
+          "overflow": 0,
+          "warning": false
+        },
+        {
+          "lang": "en",
+          "width": 320,
+          "height": 640,
+          "links": [
+            "shore/index.html",
+            "ts/index.html",
+            "rust/index.html"
+          ],
+          "title": "Shore Watch",
+          "overflow": 0,
+          "warning": false
+        }
+      ],
+      "requests": 42,
+      "errors": []
+    },
+    "shore": {
+      "part": "shore",
+      "title": "Kıyı Nöbeti",
+      "width": 1120,
+      "height": 700,
+      "format": "bgra8unorm",
+      "chrome": "Chrome/159.0.0.0",
+      "requests": 31,
+      "errors": []
+    },
+    "ts": {
+      "part": "ts",
+      "title": "First Light TS",
+      "width": 1120,
+      "height": 700,
+      "format": "bgra8unorm",
+      "chrome": "Chrome/159.0.0.0",
+      "requests": 12,
+      "errors": []
+    },
+    "rust": {
+      "part": "rust",
+      "title": "First Light Rust",
+      "width": 1120,
+      "height": 700,
+      "format": "bgra8unorm",
+      "chrome": "Chrome/159.0.0.0",
+      "requests": 11,
+      "errors": []
+    },
+    "unavailable": {
+      "part": "unavailable",
+      "disabled": 3,
+      "requests": 7,
+      "errors": []
+    }
+  },
+  "doctor": {
+    "preview": "0.1.0-preview.2",
+    "core": "0.1.0",
+    "system": "darwin-arm64",
+    "node": "25.9.0",
+    "npm": "11.12.1",
+    "rust": "1.93.1",
+    "cargo": "1.93.1",
+    "xcode": true,
+    "target": true,
+    "wasmBindgen": "0.2.114",
+    "requiredBindgen": "0.2.114",
+    "issues": []
+  },
+  "diagnostics": {
+    "shore": {
+      "metal": {
+        "status": "warning",
+        "kind": "frame",
+        "issues": [
+          "WIND_NAME_DEPENDENT",
+          "WIND_NAME_DEPENDENT",
+          "WIND_NAME_DEPENDENT",
+          "WIND_NAME_DEPENDENT"
+        ],
+        "objects": 831,
+        "frame": "702063c80e5ea1cb8b350faae7d9cc3a0c8ec9c4f44b27e2b10d7684ece4a6f3"
+      },
+      "web": {
+        "status": "warning",
+        "kind": "frame",
+        "issues": [
+          "WIND_NAME_DEPENDENT",
+          "WIND_NAME_DEPENDENT",
+          "WIND_NAME_DEPENDENT",
+          "WIND_NAME_DEPENDENT"
+        ],
+        "objects": 831,
+        "frame": "626f4bc46360f50341d606465de54b5713dfc9d1a35444038eb3376b8390d5e1"
+      }
+    },
+    "ts": {
+      "metal": {
+        "status": "ok",
+        "kind": "frame",
+        "issues": [],
+        "objects": 5,
+        "frame": "ef36fbcb8013d05eb7435a5b9d7ded14bd365d20baf99a57ed34e558952452d2"
+      },
+      "web": {
+        "status": "ok",
+        "kind": "frame",
+        "issues": [],
+        "objects": 5,
+        "frame": "93ee38c37a1bc65b48b4ebbb2f60e0e2001ce9fc1ebc1eeb0b881dda104064c6"
+      }
+    },
+    "rust": {
+      "metal": {
+        "status": "ok",
+        "kind": "cargo-check",
+        "issues": []
+      },
+      "web": {
+        "status": "ok",
+        "kind": "cargo-check",
+        "issues": []
+      }
+    }
+  },
+  "starts": {
+    "shore": {
+      "language": "ts",
+      "backend": "Metal",
+      "frames": 24
+    },
+    "ts": {
+      "language": "ts",
+      "backend": "Metal",
+      "frames": 24
+    },
+    "rust": {
+      "language": "rust",
+      "backend": "Metal",
+      "frames": 24
+    }
+  },
+  "templates": [
+    {
+      "template": "island",
+      "language": "ts",
+      "assets": 1,
+      "entry": "5828956c7794136b8610e086c2bbdd387da69acbdd845e43f3dc123806299f3b"
+    },
+    {
+      "template": "island",
+      "language": "rust",
+      "assets": 0,
+      "entry": "9bfe03f6946b362d56b7061c10a3f5a89513c2b2cc80ee156f03cbff80ec99df"
+    },
+    {
+      "template": "lamp",
+      "language": "ts",
+      "assets": 1,
+      "entry": "a92f642daa7477e070c11f7828ed4d3d279ee949c39bed3d48a0c3d7aee8a656"
+    },
+    {
+      "template": "lamp",
+      "language": "rust",
+      "assets": 1,
+      "entry": "c2072fc539f746e289f822a98a8ad7506f08be0d51569ec7407185d144a7e669"
+    },
+    {
+      "template": "shore",
+      "language": "ts",
+      "assets": 16,
+      "entry": "b408b7157dd25814c984f82c8dfe83f47d26e26fedec6919c192ca11a673d74c"
+    }
+  ]
+}

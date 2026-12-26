@@ -121,6 +121,8 @@ Dağıttığın motor sürümünün kaynaklarına alıcının nasıl erişeceği
 
 [Geliştirici önizlemesi 1](../output/preview/README.md) için yerel arşiv açıldı. Dört uygulamanın imzaları, iki editör dili, WebGPU menüsü, üç oyunun kaynakları, altı tanı ve değiştirilmiş dosyanın reddi denetlendi. [Makine kaydı](../output/preview/review.json) ile dağıtımın sürümünü ve ZIP özetini karşılaştırabilirsin.
 
+[Geliştirici önizlemesi 2](../output/preview-2/README.md) için aynı denetimler proje merkezine de uygulandı. Açılan arşivin `Engine` dizininden ayrı klasörlerde beş geçerli şablon ve dil birleşimi oluşturuldu. Üç oyun MetalFX kapalı ve açık çalıştı. [Kabul kaydı](../output/preview-2/review.json) ve [görüntü özetleri](../output/preview-2/screens.json) bu sürüme aittir.
+
 ### Sürümü yerelde hazırlama
 
 ```sh

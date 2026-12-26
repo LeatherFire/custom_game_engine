@@ -36,6 +36,8 @@ AI02 her hedefte aynı TypeScript kaynağını 32 adım çalıştırdı. Güneş
 
 Öncelik kamera odağına uzaklık, eşitlikte ışık kimliği. En çok 64 ışık kullanılır. Kaynaklar dünya koordinatlarında tutulur. Yerel ışıkların gölge haritası yok. L09 için yöntem seçilmedi. Bu deney fiziksel ışık birimlerini, dolaylı sekmenin doğruluğunu veya 64 yoğun ışık altındaki kare süresini ölçmüyor. Görseller Luma temel şekilleriyle üretildi.
 
+[M06-C malzeme deneyini](../scattering/README.md) `npm run test:scattering` ile yeniledik. Eski referanslarla birlikte 28 Metal ve WebGPU çifti denetimden geçti. Kontrol levhasında [16 × 16 pikselin yeşil kanal ortalaması](../../scripts/scattering/shadow.mjs) yaklaşık 207 idi. Arka ışığı engelleyince her iki hedefte de 129,62’ye düştü. `KHR_lights_punctual` uyarısı bitki modelinde korunuyor. L08 oyun veya editör tarafından oluşturulan ışıkları çizer. glTF dosyasına gömülü ışıklar henüz otomatik aktarılmıyor.
+
 ## Tekrarlama
 
 `npm run test:lights` iki tanı oyuncusunu kurar. Bunun için Apple Silicon, WebGPU destekli Chrome, Playwright CLI, wasm-bindgen ve piksel okuma için ffmpeg gerekir. Yeni sonuçlar `.tools/ai02/lights-*/review` ve `.tools/ai02/rust-lights-*/review` altında kalır. Görüntüleri karşılaştırdıktan sonra arşive taşı. `node scripts/diagnostics/verify-lights.mjs --check` mevcut 24 görüntünün özetlerini, sayımları ve ölçüm koşullarını denetler.

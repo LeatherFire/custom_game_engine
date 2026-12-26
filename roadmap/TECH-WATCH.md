@@ -23,6 +23,8 @@
 - [AMD FSR Frame Generation](https://gpuopen.com/amd-fsr-framegeneration/) ayrı bir teknolojidir. Depoda Apple’ın `MTLFXFrameInterpolator` yolunu bulduk. Bağımsız oyuncu onu yeniden kullanıyor. AMD SDK, yükseltici, yeni grafik API’si veya yeniden dağıtılan Apple çerçevesi eklenmedi. [wgpu-hal](https://github.com/gfx-rs/wgpu) 26.0.6 (MIT veya Apache-2.0) ile sistemin Metal kuyruğuna erişiliyor.
 - [Metal presentedTime](https://developer.apple.com/documentation/metal/mtldrawable/presentedtime) gözlemini, oyuncunun `present()` sayacından ayrı tuttuk. Zamanı sıfır veya eksik gelen sunumlar ekran hızına katılmıyor. H14 tek M3 Pro deneyi. M1 hedefini veya girdi gecikmesini doğrulamıyor.
 
+[İkinci turda](../output/metalfx/repeat/README.md) ara kare üretimi hafif sahnede ekran hızını değiştirmedi. Koru’da görüntü sıklığı artarken oyun güncellemeleri seyrekleşti. Oyun başına tercihi ve ayrı sayaçları koru. Gecikme için aynı girdinin fiziksel ekrana varış süresi ayrıca ölçülmeli.
+
 ### UI05 ve L08 · Yerleştirme ve yerel ışıklar
 
 27 Aralık 2026 · [Düzenleme](../output/placement/README.md) · [Nokta ve spot](../output/lights/README.md)

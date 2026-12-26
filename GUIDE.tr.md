@@ -6,7 +6,7 @@ Luma bir çalışma adı. Rust ve wgpu ile yazılan motor, aynı TypeScript oyun
 
 ## Geliştirici önizlemesi 2
 
-[Önizleme 1](output/preview/README.md) önceki paketin ölçümleridir. İkinci sürümde [proje merkezi](#proje-merkezi) ve isteğe bağlı MetalFX eklendi. Elinde [önizleme](scripts/preview/files/README.md) varsa ZIP’in tamamını aç. Mac klasöründeki **Luma Editor** ile proje açabilir veya hazır bir sahneye geçebilirsin. **Kıyı Nöbeti**, **First Light TS** ve **First Light Rust** kendi kaynaklarıyla bağımsız açılır. WebGPU için `Play Web.command` veya `node start.mjs` kullan. Oyunun kaydı için aynı portu kullan. Başka bir önizleme zaten açıksa onu kapat veya farklı bir port seç.
+[Önizleme 2](output/preview-2/README.md) ile [proje merkezi](#proje-merkezi) ve isteğe bağlı MetalFX eklendi. [İlk paketin ölçümleri](output/preview/README.md) ayrı tutuluyor. Elinde [önizleme](scripts/preview/files/README.md) varsa ZIP’in tamamını aç. Mac klasöründeki **Luma Editor** ile proje açabilir veya hazır bir sahneye geçebilirsin. **Kıyı Nöbeti**, **First Light TS** ve **First Light Rust** kendi kaynaklarıyla bağımsız açılır. WebGPU için `Play Web.command` veya `node start.mjs` kullan. Oyunun kaydı için aynı portu kullan. Başka bir önizleme zaten açıksa onu kapat veya farklı bir port seç.
 
 Arşivi üretmek için Apple Silicon üzerinde [geliştirme araçlarını](#geliştirme) ve WebAssembly hedefini kur. Git deposunun kökünden başla.
 
@@ -33,7 +33,7 @@ node luma.mjs run
 
 WASD ile küreyi mavi kareye götür. Esc ile çık. `node luma.mjs run --platform web` yerel tarayıcı adresini verir. `node luma.mjs diagnose --platform both` proje tanılarını, `node luma.mjs package` Mac uygulamasını ve web klasörünü üretir. TS’de `src/main.ts`, Rust’ta `src/lib.rs` dosyasını değiştir. Örnek sahne listesi aynı kalır.
 
-[Proje biçimi, lisanslar ve komutlar](roadmap/PROJECTS.md) · [İki oyun ve dört dağıtımın deneyi](output/projects/README.md) · [Temiz Mac için açık kabul](output/projects/README.md#tekrarlama-ve-temiz-cihaz)
+[Proje biçimi, lisanslar ve komutlar](roadmap/PROJECTS.md) · [İki oyun ve dört dağıtımın deneyi](output/projects/README.md) · [Ertelenen ikinci Mac doğrulaması](output/projects/README.md#tekrarlama-ve-temiz-cihaz)
 
 ## Kıyı Nöbeti
 
@@ -126,7 +126,7 @@ Tab ve Enter ile menüde gezin. WASD ile küreyi sür, üç altın küpü topla.
 4. **İkisi → Tanı al** ile AI02 kayıtlarını açın. TypeScript’in son denemesine ait Metal ve WebGPU karelerine tıklayarak Finder’da gösterin. Rust tanısı derlemeyi kontrol eder. **İkisi → Paketle** Mac uygulaması ve web dizinini projenin `dist/` klasöründe oluşturur. İki hedef birlikte seçiliyken oynatmak Mac’i açar.
 5. **Hazır sahneler** ile editör çalışma alanına geçin. **⌘⇧P** ile merkeze dönün. Merkez açıkken sahne durur. **Esc** ile geri dönebilirsiniz. Sahneye ekledikleriniz düzenleme kaydında saklanır. Bağımsız oyunun kaynağına aktarılmaz.
 
-Paketli önizlemede **Ayarlar → npm bağımlılıklarını kur** ve **Kurulumu denetle** ilk geliştirme adımlarıdır. Editörü taşıdıysanız aynı ekrandan güvenilir motor klasörünü seçin. Oyun projesinin bağlandığı motorla eşleşmesi gerekir. [J06 kararı](roadmap/PROJECTS.md#j06--c-seçeneği-native-proje-yöneticisi) · [Doğrulama](output/project-center/README.md)
+Önizleme, daha önce proje listesi oluşturmamış kullanıcılara üç oyunu ilk açılışta gösterir. Mevcut bir listeniz varsa **Proje aç** ile `Games` içindeki oyunun klasörünü seçin. Paketli önizlemede **Ayarlar → npm bağımlılıklarını kur** ve **Kurulumu denetle** ilk geliştirme adımlarıdır. Editörü taşıdıysanız aynı ekrandan güvenilir motor klasörünü seçin. Oyun projesinin bağlandığı motorla eşleşmesi gerekir. [J06 kararı](roadmap/PROJECTS.md#j06--c-seçeneği-native-proje-yöneticisi) · [Doğrulama](output/project-center/README.md)
 
 ## MetalFX ara kareleri
 
@@ -138,6 +138,8 @@ open -n "dist/İlk Işık.app" --args --frame-gen
 ```
 
 Seçim pakete kaydedilmez. Uygun aygıt bulunmadığında normal çizim devam eder. WebGPU aynı kalite ayarlarıyla kendi karelerini çizer. Ara kareler oyun mantığını ilerletmez. Editörün FPS göstergesine tıklayın. Grafikte yeşil noktalar ara kareleri gösterir. **Gerçek 3B**, **Ara kare** ve **Sunum isteği** saniye başına ayrı sayılır. Çıkıştaki `rendered` 3B çizim, `real` ve `generated` sunuma gönderilen gerçek ve üretilen karelerdir. Ekranda görülenleri [Metal zamanlarıyla](output/metalfx/README.md) ayrıca ölçtük. Hızlı dönüşlerde yapraklara, suya ve açığa çıkan alanlara dikkat edin. Ara görüntü yumuşayabilir.
+
+Ekrandaki hareket yumuşarken oyun daha seyrek güncellenebilir. [M3 Pro’da 1440 × 900 Koru denemesinde](output/metalfx/repeat/README.md) kapalıyken saniyede yaklaşık 60 görüntü ve 60 oyun adımı gördük. Açıkken yaklaşık 80 görüntü ve 40 oyun adımı ölçtük. Küre denemesinde gösterim iki modda da 120’de kaldı. Kendi oyununda sayacın iki değerini ve kontrol hissini birlikte değerlendir. Girdi gecikmesini ölçmedik.
 
 ## Nokta ve spot ışıklar
 

@@ -95,7 +95,7 @@ node luma.mjs run --platform web
 | In your game folder | Result |
 |---|---|
 | `node luma.mjs diagnose --platform both` | TypeScript errors, scene inventory and frame captures. Rust currently checks compilation only. |
-| `node luma.mjs run --frame-gen` | Opt in to [MetalFX frame interpolation](output/metalfx/README.md) on supported Macs. Off by default. |
+| `node luma.mjs run --frame-gen` | Opt in to [MetalFX frame interpolation](output/metalfx/README.md) on supported Macs. Off by default. [Real game updates can slow down.](output/metalfx/repeat/README.md) |
 | `node luma.mjs package` | A locally signed macOS app and a web build. The editor stays separate. |
 
 [Project layout and packaging](roadmap/PROJECTS.md) · [Rust game](games/amber/README.md) · [Playable menu example](output/ui/README.md)
@@ -111,7 +111,7 @@ npm run preview -- "../Luma Releases"
 
 Open the resulting **Luma-0.1.0-preview.2-macos-arm64** folder. Run `node verify.mjs` before editing. Launch **Luma Editor** or **Kıyı Nöbeti** from `Mac`. Run `node start.mjs` to play the three web builds. The editable games in `Games` use the adjacent `Engine` folder. The Mac apps are ad hoc signed and have no Apple notarization.
 
-[Project center tests](output/project-center/README.md) · [Preview 1 archive](output/preview/README.md) · [Setup and controls](scripts/preview/files/README.md) · [Build and verification details](roadmap/PROJECTS.md#j07--geliştirici-önizlemesi)
+[Preview 2 checks and screenshots](output/preview-2/README.md) · [Project center tests](output/project-center/README.md) · [Preview 1 archive](output/preview/README.md) · [Setup and controls](scripts/preview/files/README.md) · [Build and verification details](roadmap/PROJECTS.md#j07--geliştirici-önizlemesi)
 
 ## Inside a frame
 

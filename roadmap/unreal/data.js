@@ -3125,8 +3125,8 @@ globalThis.lumaUnreal = {
        "02",
        "Editörü oyuncu paketinin dışında tut",
        "var",
-       "J07 ayrı bir native editör taşır. Üç oyunun Mac ve WebGPU dosya listeleri, WASM dışa aktarımları ve lisansları denetlendi. Editör oyuncuya eklenmedi.",
-       "output/preview/README.md",
+       "Önizleme 2, proje merkezini ve sahne panelini ayrı Mac editöründe tutar. Üç oyunun Mac ve WebGPU dosya listeleri, WASM dışa aktarımları ve lisansları denetlendi. Editör oyuncuya eklenmedi.",
+       "output/preview-2/README.md",
        "https://dev.epicgames.com/documentation/unreal-engine/unreal-engine-modules"
       ],
       [
@@ -3391,8 +3391,8 @@ globalThis.lumaUnreal = {
        "01",
        "Oyun ve varlıklarını yerel Mac uygulamasına paketle",
        "var",
-       "J07’de arşivden çıkan üç oyun yerel imzayla açıldı. Her biri 24 Metal karesi sundu. Önceki J01 deneyi iki uygulamayı proje klasörleri silindikten sonra da açtı.",
-       "output/preview/README.md"
+       "Önizleme 2 arşivindeki üç oyun yerel imzayla açıldı. MetalFX kapalı ve açık 24 gerçek kare denendi. Önceki J01 deneyi iki uygulamayı proje klasörleri silindikten sonra da açtı.",
+       "output/preview-2/README.md"
       ],
       [
        "02",
@@ -3453,8 +3453,8 @@ globalThis.lumaUnreal = {
        "09",
        "Hazırlanan paketi temiz cihazda yayın koşullarıyla doğrula",
        "belirsiz",
-       "J07 arşivini aynı M3 Pro’da yeni bir dizine açtık. Temiz ikinci Mac, Developer ID, noter onayı ve dış dağıtım doğrulanmadı.",
-       "output/preview/README.md"
+       "İki önizlemeyi aynı M3 Pro’da ayrı dizinlere açtık. Temiz ikinci Mac, Developer ID, noter onayı ve dış dağıtım doğrulanmadı.",
+       "output/preview-2/README.md"
       ]
      ]
     },
@@ -3490,7 +3490,7 @@ globalThis.lumaUnreal = {
        "04",
        "Paketlenmiş uygulamayı açıp otomatik sonuç al",
        "kismi",
-       "J07 aynı arşivin Mac uygulamalarını, WebGPU girişlerini ve tanı sonuçlarını denetliyor. Temiz ikinci Mac kabulü açık.",
+       "J07 aynı arşivin Mac uygulamalarını, WebGPU girişlerini ve tanı sonuçlarını denetliyor. İkinci Mac kabulü ertelendi.",
        "scripts/preview/accept.mjs",
        "https://dev.epicgames.com/documentation/unreal-engine/gauntlet-automation-framework-overview-in-unreal-engine"
       ],
@@ -3561,7 +3561,7 @@ globalThis.lumaUnreal = {
        "Desteklenmeyen GPU özelliğinde davranışı açıkça seç",
        "kismi",
        "Zaman sorgusu yoksa onsuz başlatılır. WebGPU API’si yoksa J07 üç oyun bağlantısını kapatıp nedenini açıklar. Ayrıntılı adaptör ve özellik tablosu eksik.",
-       "output/preview/README.md",
+       "output/preview-2/README.md",
        "https://dev.epicgames.com/documentation/unreal-engine/setting-up-device-profiles-in-unreal-engine"
       ],
       [

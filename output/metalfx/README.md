@@ -6,6 +6,8 @@ Uyumlu Mac’lerde `node luma.mjs run --frame-gen` ile deneyin. [Proje merkezind
 
 Luma sistemdeki [Apple MetalFX](https://developer.apple.com/documentation/metalfx/interpolating-frames-with-metalfx) ile iki tam çözünürlüklü 3B kare arasına bir görüntü hesaplar. AMD FSR veya çözünürlük yükseltme kullanılmıyor. Hareket vektörleri, ters Z derinliği ve önceki renk Luma’dan gelir. Arayüzü en son çizeriz.
 
+[Daha düşük yükte ikinci ölçüm](repeat/README.md) · Koru’da ekrana ulaşan görüntü sayısı yaklaşık 60’tan 80’e çıkarken oyun adımları saniyede yaklaşık 60’tan 40’a indi. Küre’de iki modda da saniyede 120 görüntü gördük. Bu sayfa ilk, değişken yükteki ölçümü de saklıyor.
+
 ## Oyun ve ekran ayrı sayılır
 
 | İşlem | Yeni oyun adımı | Yeni 3B çizim | Pencereye gönderilen |

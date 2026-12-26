@@ -95,7 +95,7 @@ node luma.mjs run --platform web
 | Oyun klasöründe | Sonuç |
 |---|---|
 | `node luma.mjs diagnose --platform both` | TypeScript hataları, sahne envanteri ve kare görüntüleri. Rust’ta şimdilik derleme denetimi yapılır. |
-| `node luma.mjs run --frame-gen` | Uyumlu Mac’lerde [MetalFX ara karelerini](output/metalfx/README.md) açar. Varsayılan kapalıdır. |
+| `node luma.mjs run --frame-gen` | Uyumlu Mac’lerde [MetalFX ara karelerini](output/metalfx/README.md) açar. Varsayılan kapalıdır. [Oyun güncellemeleri seyrekleşebilir.](output/metalfx/repeat/README.md) |
 | `node luma.mjs package` | Yerel imzalı macOS uygulaması ve web paketi. Editör ayrı kalır. |
 
 [Proje yapısı ve paketleme](roadmap/PROJECTS.md) · [Rust oyunu](games/amber/README.md) · [Oynanabilir menü örneği](output/ui/README.md)
@@ -111,7 +111,7 @@ npm run preview -- "../Luma Releases"
 
 **Luma-0.1.0-preview.2-macos-arm64** klasörünü aç. Düzenlemeden önce `node verify.mjs` çalıştır. `Mac` içindeki **Luma Editor** veya **Kıyı Nöbeti** uygulamasını aç. Üç web oyununu denemek için `node start.mjs` kullan. `Games` içindeki düzenlenebilir oyunlar yanlarındaki `Engine` klasörünü kullanır. Mac uygulamaları yerel imzalıdır. Apple noter onayı yoktur.
 
-[Proje merkezi deneyleri](output/project-center/README.md) · [İlk önizleme arşivi](output/preview/README.md) · [Kurulum ve tuşlar](scripts/preview/files/README.md) · [Derleme ve denetim](roadmap/PROJECTS.md#j07--geliştirici-önizlemesi)
+[Önizleme 2 denetimleri ve görüntüleri](output/preview-2/README.md) · [Proje merkezi deneyleri](output/project-center/README.md) · [İlk önizleme arşivi](output/preview/README.md) · [Kurulum ve tuşlar](scripts/preview/files/README.md) · [Derleme ve denetim](roadmap/PROJECTS.md#j07--geliştirici-önizlemesi)
 
 ## Bir kare nasıl oluşur?
 
