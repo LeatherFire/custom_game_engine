@@ -1,6 +1,6 @@
 # AI02-B · Hangi sürümü görüyorum?
 
-20 Aralık 2026 · [Beş denemeyi incele](index.html) · [TypeScript kataloğu](capabilities.json) · [Karar ve AI03](../../roadmap/DIAGNOSTICS.md) · [Yol haritası](../../ROADMAP.md)
+26 Aralık 2026 · [Beş denemeyi incele](index.html) · [TypeScript kataloğu](capabilities.json) · [Karar ve AI03](../../roadmap/DIAGNOSTICS.md) · [Yol haritası](../../ROADMAP.md)
 
 **Tanı raporu her denemede üç soruyu yanıtlıyor.** Hangi kod denendi? Hangi kare gösteriliyor? En son ne zaman bütün modeller yüklendi? Betik hatasında önceki PNG korunuyor ve `stale` işareti geliyor. Tam bir görüntü hiç üretilmediyse `lastGood` boş kalıyor.
 
@@ -18,7 +18,7 @@ npm run --silent diagnose -- game/car.ts --platform both --watch
 - `--platform metal`, `web` veya `both` seç. `--steps 8` varsayılan, 1–120 arası. Her denemede zaman sıfırdan başlar. Başarılı değişiklikler arasında `scene.state` taşınır. Durum sayacı hatalı adayın değişikliklerini devralmaz.
 - `--watch` oturumunda TS veya varlık değişiklikleri yeni bir deneme başlatır. Terminalde Enter yeni rapor ister, Ctrl+C kapatır. Her istek kendi kayıtlarını saklar. Uzun denemelerde disk kullanımına dikkat et.
 - Bu komut kendi geliştirme oturumunu çalıştırır. Açık oyuncuya veya editör penceresine bağlanmaz. Tüm istemciler aynı TS kaynağından derlenir. Metal için Apple Silicon Mac, web için Chrome, WebGPU, WASM hedefi ve projedeki `.tools/wasm-bindgen` gerekir. Node 25 ile sınandı. Cargo bağımlılıkları yerelde olmalı. İlk Playwright CLI çalıştırması internet isteyebilir.
-- `npm run diagnose:api` ile [18 tip, 66 üye ve 20 metodu](capabilities.json) kaynak satırlarıyla yeniden çıkar. Metotlar üye sayısına dahildir. Tip bildirimleri kapsanan oyun API’sini gösterir.
+- `npm run diagnose:api` ile [23 tip, 80 üye ve 23 metodu](capabilities.json) kaynak satırlarıyla yeniden çıkar. Metotlar üye sayısına dahildir. Tip bildirimleri kapsanan oyun API’sini gösterir.
 - `npm run --silent diagnose:rust -- games/amber/Cargo.toml` ayrı bir Cargo denetimi yapar. [Kehribar](../../games/amber/README.md) geçti. [Hatalı Rust örneği](../../scripts/diagnostics/cargo.test.mjs) E0308 için dosya, 2. satır ve 19. sütunu doğruluyor. Derleme denetimi kare üretmez. Rust oyununun çalışma anındaki envanteri bu kapsamın dışında. Yalnız güvendiğin projeleri çalıştır. Cargo derleme betikleri çalışabilir.
 
 ## Deney
@@ -55,10 +55,10 @@ M3 Pro, Quality, 768 × 512, panel kapalı. Adaptör bağlıydı. Güç ve arka 
 
 | İşlem | Metal | Chrome WebGPU |
 |---|---:|---:|
-| Envanter çıkarma | 0,021–0,050 ms | 0,2–1,1 ms |
-| PNG alma | 5,26–13,53 ms | 77–97 ms |
-| Kullanılan dosyaların ve PNG’nin özeti | 7,98–9,45 ms | 9,13–12,07 ms |
-| Çizim isteği ve araçlarla iletişim | 348–1.345 ms | 2.302–2.592 ms |
+| Envanter çıkarma | 0,049–0,091 ms | 0,1–0,9 ms |
+| PNG alma | 5,57–8,24 ms | 79–99 ms |
+| Kullanılan dosyaların ve PNG’nin özeti | 5,73–13,74 ms | 5,09–10,14 ms |
+| Çizim isteği ve araçlarla iletişim | 244–2.359 ms | 1.449–1.930 ms |
 
 İstek, TS derlemesini ve ayrı özet adımını içermez. Metal’de ilk isteğe cihaz kurulumu girebilir. Web’de Playwright komutunun iletişim süresi dahildir. Tarayıcı kurulumu ayrıdır. Oturum her denemede model önbelleğini boşaltır. Sonuçlar oyun FPS’sini ölçmez. M1 ve eşlenmiş UE5 karşılaştırması açık.
 
@@ -79,3 +79,7 @@ npm run check
 ```
 
 İlk iki komuttan sonra geçici dizindeki altı PNG’yi incele. Yalnız kabul edilen koşunun dizinini `DIZIN` yerine kullan. Ölçüm tablosunu yenile. [Kayıt denetimi](../../scripts/diagnostics/report.mjs) dosya ve görüntü özetlerini, kritik tanıları, durum aktarımını ve iki hedefteki nesneleri sınar. Son komut arşivi çevrimdışı okur.
+
+## N03 ile ek denetim
+
+[Gölet deneyi](../../scripts/diagnostics/verify-animator.mjs) aynı kaynaktan iki turna kullanır. Hatalı durum tanımı ve geçersiz elle seçim ayrı ayrı `partial` ve `ANIMATION_CLIP` üretti. Yalnız ikinci nesnenin kimliği verildi. Düzeltilmiş sürümde iki platform da `ok` döndürdü. [Sonuçlar](../animator/diagnostics.txt)

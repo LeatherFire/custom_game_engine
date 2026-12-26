@@ -73,7 +73,11 @@ fn record(dir: &Path) -> Result<()> {
     let mut measurements = Vec::with_capacity(steps.len());
     let mut reflections = Vec::with_capacity(steps.len());
     let mut gi = env::var_os("LUMA_GI_STATS").map(|_| Vec::with_capacity(steps.len()));
+    let profile = env::var("LUMA_SKIN_PROFILE").is_ok_and(|value| value == "1");
     for (frame, (packet, shot)) in steps.iter().enumerate() {
+        if profile && frame == 32 {
+            target.engine.set_gpu_profiling(true);
+        }
         let start = Instant::now();
         target.tick_with_input(packet, input[frame])?;
         target.engine.device.poll(wgpu::PollType::Wait)?;
@@ -91,6 +95,35 @@ fn record(dir: &Path) -> Result<()> {
                 SIZE.1,
                 image::ColorType::Rgba8,
             )?;
+        }
+    }
+    if profile {
+        // WebGPU benchmark_profile ile aynı sütunlar. Okuma için yeni kare çizme.
+        let path = dir.join("metal-gpu.txt");
+        if !target.engine.gpu_profiling_supported() {
+            fs::write(path, "unsupported")?;
+        } else if !target.engine.gpu_profiling() {
+            fs::write(path, "insufficient frames")?;
+        } else {
+            target.engine.finish_gpu_profile()?;
+            let report = target
+                .engine
+                .gpu_profile()
+                .ok_or("Metal GPU zaman damgaları okunamadı")?;
+            let mut rows = Vec::new();
+            writeln!(
+                rows,
+                "{}\t{}\t{:.6}\t{:.6}",
+                report.frames, report.skipped, report.span_ms, report.p95_ms
+            )?;
+            for row in report.rows {
+                writeln!(
+                    rows,
+                    "{}\t{:.6}\t{:.6}\t{:.6}\t{:.6}\t{}",
+                    row.label, row.mean_ms, row.active_ms, row.p95_ms, row.window_ms, row.active
+                )?;
+            }
+            fs::write(path, rows)?;
         }
     }
     let mut results = Vec::new();

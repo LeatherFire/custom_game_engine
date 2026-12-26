@@ -12,6 +12,7 @@
     "diagnose:api": "node scripts/diagnostics/capabilities.mjs",
     "test:diagnostics": "node scripts/diagnostics/verify.mjs",
     "model:check": "cargo run --quiet --locked --release --example model_check --",
+    "test:animator": "node scripts/check-animator.mjs",
     "test:projects": "node scripts/projects/verify.mjs",
     "test:scattering": "node scripts/models/corpus.mjs --verify && node scripts/scattering/run.mjs --scatter && node scripts/scattering/run.mjs && node scripts/scattering/report.mjs --verify && node scripts/scattering/shadow.mjs --verify",
     "test:models": "node scripts/models/run.mjs",

@@ -1,0 +1,5 @@
+mode	platform	distance_m	first_ms	warm_frames	mean_ms	p95_ms
+manual	metal	0	80.320625	146	17.50521003	18.165166
+manual	web	0	601.7	146	25.41369863	50.1
+manual	metal	100000	82.420834	146	23.21480823	37.210208
+manual	web	100000	379.6	146	28.62260274	54.8

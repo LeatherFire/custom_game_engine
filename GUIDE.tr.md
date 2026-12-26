@@ -197,7 +197,7 @@ scene.onUpdate(({ input }) => {
 - Yalnızca `clip` zorunlu. Yukarıdaki diğer üç değer varsayılandır. `start` saniye, `speed` hız çarpanıdır. İkisi de sıfır veya pozitif olmalıdır. `speed: 0` başlangıç anını tutar. `loop: false` son anahtarda durur.
 - Aynı modele farklı hızlar ve başlangıçlar verebilirsiniz. `set` ile tüm nesneyi taşımak klibi başa sarmaz. Başarılı sıcak yenileme modelle birlikte oynatımı yeniden başlatır.
 - `play` hedefi değiştirir. `fade` saniye cinsindendir, varsayılanı 0,35’tir. Sıfır anında değiştirir. Aynı hedefi tekrar istemek klibi başa sarmaz. Modelin hızı ve döngü ayarı korunur. Başlangıç klibi verilmemişse ilk geçiş dosyadaki pozdan başlar.
-- Her köşe en fazla dört eklemden etkilenir. İskeletsiz düğüm animasyonu, yüz şekilleri ve kök hareketini fiziğe aktarma henüz yoktur. [N03 durum makinesi](roadmap/ANIMATION.md#n03--animasyon-durum-makinesi) sonraya kaydedildi.
+- Her köşe en fazla dört eklemden etkilenir. İskeletsiz düğüm animasyonu, yüz şekilleri ve kök hareketini fiziğe aktarma henüz yoktur. [N03 durum makinesi](roadmap/ANIMATION.md#n03--animasyon-durum-makinesi) hız ve etkileşim kurallarını destekliyor. [İskele](game/animator.ts) için `npm run diagnose -- game/animator.ts --platform both --steps 63` çalıştır. [Geçişler, kayıt ve sınırlar](output/animator/README.md).
 
 ### Sahnede ses
 

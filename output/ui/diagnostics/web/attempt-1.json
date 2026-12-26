@@ -3,7 +3,7 @@
   "kind": "scene-diagnostic",
   "project": "Fener Rotası",
   "projectId": "game-255e01cc-5574-4714-ae34-96e20794c98c",
-  "session": "ea92d88a-c613-43e8-9836-0a70ebe47e5b",
+  "session": "55b37cbf-fc24-4d1a-86b0-98ade0c89ecd",
   "platform": "web",
   "scene": "src/main.ts",
   "attempt": {
@@ -15,34 +15,34 @@
       },
       {
         "file": "ts/engine.ts",
-        "sha256": "f4d06d00b4f2eae2aded5074c681ab7f04567e9d6e0bffbf3135c34eab281d27"
+        "sha256": "085ecfa3144cfa492bf62cdcac083b5b7fa0edde4687e2e1a9ac40d57c77ab94"
       }
     ],
-    "sourceSha256": "daa8e8346203866bd555a7e66224f9623f7e08331d782cffb0b45173e64edda8",
-    "bundleSha256": "5c3411cbaea7e7fd7669ba12e4bd76c98e1d455e37f31baff334d83adfdda324",
+    "sourceSha256": "b7638e456aef47f4b5a82afc8b5718a14c62af82a28a7eb9aea2795098beaff4",
+    "bundleSha256": "939286e3db68a4041e7ed12887901ca30dd7b9b36cf5ff44737ccf3481e15765",
     "issues": [],
     "status": "ok",
     "api": {
-      "file": "api-f4d06d00b4f2eae2aded5074c681ab7f04567e9d6e0bffbf3135c34eab281d27.json",
-      "sourceSha256": "f4d06d00b4f2eae2aded5074c681ab7f04567e9d6e0bffbf3135c34eab281d27"
+      "file": "api-085ecfa3144cfa492bf62cdcac083b5b7fa0edde4687e2e1a9ac40d57c77ab94.json",
+      "sourceSha256": "085ecfa3144cfa492bf62cdcac083b5b7fa0edde4687e2e1a9ac40d57c77ab94"
     },
-    "frameId": "ea92d88a-c613-43e8-9836-0a70ebe47e5b/web/1/8"
+    "frameId": "55b37cbf-fc24-4d1a-86b0-98ade0c89ecd/web/1/8"
   },
   "stale": false,
   "displayed": {
-    "id": "ea92d88a-c613-43e8-9836-0a70ebe47e5b/web/1/8",
+    "id": "55b37cbf-fc24-4d1a-86b0-98ade0c89ecd/web/1/8",
     "attempt": 1,
-    "revision": "faf0f0429baae8eddce230195580ff289b848122be139798e824485efa1942b9",
-    "sourceSha256": "daa8e8346203866bd555a7e66224f9623f7e08331d782cffb0b45173e64edda8",
-    "bundleSha256": "5c3411cbaea7e7fd7669ba12e4bd76c98e1d455e37f31baff334d83adfdda324",
+    "revision": "51b80e23510d67a44d947b9a890f8137d1546d782ac8d7aec32a88cdad733efa",
+    "sourceSha256": "b7638e456aef47f4b5a82afc8b5718a14c62af82a28a7eb9aea2795098beaff4",
+    "bundleSha256": "939286e3db68a4041e7ed12887901ca30dd7b9b36cf5ff44737ccf3481e15765",
     "api": {
-      "file": "api-f4d06d00b4f2eae2aded5074c681ab7f04567e9d6e0bffbf3135c34eab281d27.json",
-      "sourceSha256": "f4d06d00b4f2eae2aded5074c681ab7f04567e9d6e0bffbf3135c34eab281d27"
+      "file": "api-085ecfa3144cfa492bf62cdcac083b5b7fa0edde4687e2e1a9ac40d57c77ab94.json",
+      "sourceSha256": "085ecfa3144cfa492bf62cdcac083b5b7fa0edde4687e2e1a9ac40d57c77ab94"
     },
     "steps": 8,
     "loadingRounds": 2,
     "png": "frame-1.png",
-    "sha256": "74a0e7bb11f6d526e7d02e56f931d6719831c0dabe7c7098c7e2e9fab45003ea",
+    "sha256": "b7a44c52ea12bdbcafffe9a2b4188c9f0afc3c1eb6d37ec60e2cf45410fc63c0",
     "inventory": {
       "camera": {
         "fov": 37,
@@ -477,18 +477,18 @@
     }
   },
   "lastGood": {
-    "id": "ea92d88a-c613-43e8-9836-0a70ebe47e5b/web/1/8",
-    "revision": "faf0f0429baae8eddce230195580ff289b848122be139798e824485efa1942b9",
+    "id": "55b37cbf-fc24-4d1a-86b0-98ade0c89ecd/web/1/8",
+    "revision": "51b80e23510d67a44d947b9a890f8137d1546d782ac8d7aec32a88cdad733efa",
     "png": "frame-1.png",
-    "sha256": "74a0e7bb11f6d526e7d02e56f931d6719831c0dabe7c7098c7e2e9fab45003ea",
+    "sha256": "b7a44c52ea12bdbcafffe9a2b4188c9f0afc3c1eb6d37ec60e2cf45410fc63c0",
     "report": "attempt-1.json"
   },
   "timings": {
-    "compileMs": 307.905,
-    "requestMs": 2519.878,
-    "renderMs": 536.2000000476837,
-    "inventoryMs": 1.5,
-    "pngMs": 72,
-    "hashMs": 14.327
+    "compileMs": 270.866,
+    "requestMs": 1780.823,
+    "renderMs": 484.09999990463257,
+    "inventoryMs": 1.2000000476837158,
+    "pngMs": 60,
+    "hashMs": 12.518
   }
 }

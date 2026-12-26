@@ -198,10 +198,11 @@ impl Instance {
         source: &[Geometry],
         playback: Option<&mut Playback>,
         footing: Option<Footing<'_>>,
+        paused: bool,
     ) -> Result<bool, String> {
         let mut playback = playback;
         if let Some(p) = &mut playback {
-            p.prepare(self.palettes.iter().map(|p| p.rig.as_ref()))?;
+            p.prepare_frame(self.palettes.iter().map(|p| p.rig.as_ref()), paused)?;
         }
         let key = playback.as_deref().map(Playback::key).unwrap_or_default();
         self.changed = self.key.as_ref() != Some(&key);
@@ -239,6 +240,7 @@ impl Instance {
 #[derive(Default)]
 pub(crate) struct Poses {
     kernel: Option<ComputePipeline>,
+    paused: bool,
     instances: HashMap<Entity, Instance>,
 }
 
@@ -270,6 +272,7 @@ impl Poses {
     }
 
     pub fn begin(&mut self, scene: &crate::scene::Scene) {
+        self.paused = scene.ui.paused;
         if scene.reset {
             self.instances.clear();
         } else if scene.models_changed {
@@ -311,7 +314,7 @@ impl Poses {
             .instances
             .entry(entity)
             .or_insert_with(|| Instance::new(device, pipeline, meshes));
-        instance.update(queue, meshes, playback, footing)
+        instance.update(queue, meshes, playback, footing, self.paused)
     }
 
     pub fn meshes(&self, entity: Entity) -> Option<&Vec<Geometry>> {

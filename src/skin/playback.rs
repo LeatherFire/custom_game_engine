@@ -1,6 +1,9 @@
 //! Clocks and fades belong to the scene, not a renderer or a GPU buffer.
 //! A resize or a change of world origin can rebuild buffers mid-transition.
-use super::{Local, Rig};
+use super::{
+    AnimationInputs, AnimationMachine, Local, Rig,
+    machine::{Machine, Request},
+};
 use glam::Vec3;
 
 #[derive(Clone)]
@@ -158,11 +161,16 @@ pub(crate) struct Playback {
     // Commands can arrive before the GLB. Validate names against the loaded
     // document before disturbing a working clip. Last request this tick wins.
     pending: Option<(String, f64)>,
+    machine: Option<Box<Machine>>,
     revision: u64,
     // Only the built-in walker owns this distance-driven layer. The
     // ordinary clip transport still owns breathing, in seconds.
     gait: Option<(f32, f32)>,
     pub invalid: bool,
+    // Keep the first failure in this diagnostic attempt even if a later
+    // frame can continue playing the previous clip.
+    #[cfg(feature = "diagnostics")]
+    pub(crate) diagnostic_error: Option<String>,
 }
 
 impl Playback {
@@ -177,10 +185,36 @@ impl Playback {
             },
             fade: None,
             pending: None,
+            machine: None,
             revision: 1,
             gait: None,
             invalid: false,
+            #[cfg(feature = "diagnostics")]
+            diagnostic_error: None,
         }
+    }
+
+    pub fn machine(definition: AnimationMachine) -> Result<Self, String> {
+        let machine = Box::new(Machine::new(definition)?);
+        let mut playback = Self::new(Some(machine.clip().to_owned()), 0., 1., true);
+        playback.machine = Some(machine);
+        Ok(playback)
+    }
+
+    fn animator(&mut self) -> Result<&mut Machine, String> {
+        self.machine
+            .as_deref_mut()
+            .ok_or_else(|| "Model has no animation machine".into())
+    }
+
+    pub fn set_inputs(&mut self, inputs: AnimationInputs) -> Result<(), String> {
+        self.animator()?.set(inputs)
+    }
+
+    pub fn resume(&mut self) -> Result<(), String> {
+        self.animator()?.resume();
+        self.pending = None;
+        Ok(())
     }
 
     pub fn request(&mut self, name: String, fade: f32) {
@@ -215,6 +249,9 @@ impl Playback {
     }
 
     pub fn reset_to_rest(&mut self) {
+        if let Some(machine) = &mut self.machine {
+            machine.disable();
+        }
         self.gait = None;
         self.current.name = None;
         self.current.seconds = 0.;
@@ -228,11 +265,23 @@ impl Playback {
         self.pending.is_some()
     }
 
+    #[cfg(any(test, feature = "audio-check"))]
     pub fn prepare<'a>(
         &mut self,
         rigs: impl Iterator<Item = &'a Rig> + Clone,
     ) -> Result<(), String> {
+        self.prepare_frame(rigs, false)
+    }
+
+    pub fn prepare_frame<'a>(
+        &mut self,
+        rigs: impl Iterator<Item = &'a Rig> + Clone,
+        paused: bool,
+    ) -> Result<(), String> {
         let first = rigs.clone().next().ok_or("Missing animation rig")?;
+        if let Some(machine) = &mut self.machine {
+            machine.check_clips(rigs.clone())?;
+        }
         let duration = |name: &str| {
             first
                 .duration(name)
@@ -242,23 +291,43 @@ impl Playback {
         if let Some(name) = &self.current.name {
             self.current.duration = duration(name)?;
         }
-        let Some((name, seconds)) = self.pending.take() else {
+        if self.machine.is_some() && paused {
             return Ok(());
-        };
+        }
+        let (name, seconds, resume_time, target_duration) =
+            if let Some((name, fade)) = self.pending.take() {
+                // A misspelled manual request must leave automation in control.
+                let target_duration = duration(&name)?;
+                if let Some(machine) = &mut self.machine {
+                    machine.takeover(self.current.seconds);
+                }
+                (name, fade, None, target_duration)
+            } else if let Some(Request {
+                name,
+                fade,
+                resume_time,
+            }) = self.machine.as_deref_mut().and_then(Machine::decide)
+            {
+                let target_duration = duration(&name)?;
+                (name, fade, resume_time, target_duration)
+            } else {
+                return Ok(());
+            };
         if self.current.name.as_ref() == Some(&name) {
             return Ok(());
         }
         let mut target = Clock {
-            duration: duration(&name)?,
+            duration: target_duration,
             name: Some(name),
-            seconds: 0.,
+            seconds: resume_time.unwrap_or_default(),
             speed: self.current.speed,
             repeat: self.current.repeat,
         };
         let origin = if seconds == 0. {
             None
         } else if let Some(fade) = &self.fade {
-            // Reversing a fade resumes the still-moving outgoing clip.
+            // Even on resume, a still-audible source must keep its live
+            // clock. The suspended time applies only after it has faded out.
             if let Some(name) = target.name.as_deref()
                 && let Some((previous, _)) = fade.origin.channel(name)
             {
@@ -368,6 +437,13 @@ impl Playback {
             return;
         }
         let dt = f64::from(dt);
+        if let Some(machine) = &mut self.machine {
+            machine.advance(
+                self.current.seconds,
+                self.current.duration,
+                dt * self.current.speed,
+            );
+        }
         self.current.seconds = self.current.position(dt);
         if let Some(f) = &mut self.fade {
             f.elapsed += dt;

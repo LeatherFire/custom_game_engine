@@ -220,7 +220,7 @@ function difference(a, b, top, bottom, previous) {
     previous?.frame ?? 'NA', previous ? (temporal / channels).toFixed(8) : 'NA']
 }
 
-function compareRuns(root, modes, shots, frames) {
+function compareRuns(root, modes, shots, frames, matrices = 28) {
   const comparisons = [['mode', 'platform', 'distance_m', 'frame', 'mae', 'peak', 'gt3', 'gt10', 'gt32', 'temporal_mae']]
   const summary = [['mode', 'platform', 'distance_m', 'shots', 'mean_mae', 'max_mae', 'peak', 'mean_temporal', 'max_temporal']]
   const timings = [['mode', 'platform', 'distance_m', 'first_ms', 'warm_frames', 'mean_ms', 'p95_ms']]
@@ -243,7 +243,7 @@ function compareRuns(root, modes, shots, frames) {
         const base = join(dir(root, d, mode), p)
         timings.push([mode, p, d, ...timing(base + '.tsv', frames)])
         const skin = JSON.parse(readFileSync(base + '-skin.json', 'utf8'))
-        assert.deepEqual(skin.slice(0, 2), [2, 28], 'İki turna için toplam 28 eklem matrisi bekleniyor')
+        assert.deepEqual(skin.slice(0, 2), [2, matrices], "İki örneğin eklem matrisleri")
         assert.equal(skin.length, 5)
         assert(skin.every(n => Number.isSafeInteger(n) && n > 0))
         if (memory.length > 1) assert.deepEqual(skin, memory[1].slice(3), 'GPU tampon boyutları değişti')

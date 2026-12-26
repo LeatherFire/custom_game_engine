@@ -7,7 +7,7 @@
 
 ## Çam Geçidi
 
-[Geçit](animation/walker.md) özgün bir Luma karakteridir. [Üretici](../scripts/walker.mjs) geometriyi, dört malzemeyi, iskeleti ve iki klibi oluşturur. Dış karakter varlığı veya hareket kaydı kullanılmadı. [Sahne](../game/walk.ts) mevcut [orman](nature/LICENSE.md) ağaç, taş ve eğrelti modellerini kullanır.
+[Geçit](animation/walker.md) özgün bir Luma karakteridir. [Üretici](../scripts/walker.mjs) geometriyi, dört malzemeyi, iskeleti ve üç klibi oluşturur. Dış karakter varlığı veya hareket kaydı kullanılmadı. [Sahne](../game/walk.ts) mevcut [orman](nature/LICENSE.md) ağaç, taş ve eğrelti modellerini kullanır.
 
 ## Turna Göleti
 

@@ -1,0 +1,8 @@
+metal first ok []
+web first ok []
+metal definition partial [ 'ANIMATION_CLIP' ]
+web definition partial [ 'ANIMATION_CLIP' ]
+metal manual partial [ 'ANIMATION_CLIP' ]
+web manual partial [ 'ANIMATION_CLIP' ]
+metal fixed ok []
+web fixed ok []

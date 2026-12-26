@@ -12,8 +12,9 @@ Tek ağ ve 17 eklemli bir iskelet kullanılır. 12.847 köşe, 24.496 üçgen ve
 |---|---:|---:|---|
 | Idle | 4 sn | 81 | Nefes, omuz hareketi ve hafif bakış dönüşü |
 | Walk | 1 sn | 101 | Her biri 0,80 m olan iki adım, yerinde |
+| Wave | 1 sn | 61 | Yerinde sağ elle selam verme |
 
-Her iki klipte de başlangıç ve bitiş anahtarları aynıdır. Gerçek yatay mesafeyi 1,60 m’ye bölüp kesir kısmını alarak yürüyüş fazı elde edilir. Sabit hızda 1,60 m/sn bir çevrime karşılık gelir. Sol botun topuk teması faz 0’da, sağınki 0,5’te başlar. Her bot kendi çevriminin ilk %60’ında destek verir. Topuğun ardından taban oturur, burun itişi başlar ve bacak öne salınır. İki bağlantılı ters kinematik, kalça ve ayak bileği konumundan dizi çözer. Kolun salınımı karşı bacakla eşleşir.
+Üç klipte de başlangıç ve bitiş anahtarları aynıdır. Gerçek yatay mesafeyi 1,60 m’ye bölüp kesir kısmını alarak yürüyüş fazı elde edilir. Sabit hızda 1,60 m/sn bir çevrime karşılık gelir. Sol botun topuk teması faz 0’da, sağınki 0,5’te başlar. Her bot kendi çevriminin ilk %60’ında destek verir. Topuğun ardından taban oturur, burun itişi başlar ve bacak öne salınır. İki bağlantılı ters kinematik, kalça ve ayak bileği konumundan dizi çözer. Kolun salınımı karşı bacakla eşleşir.
 
 [Zemine uyarlama](../../src/skin/footing.rs) bu iskelete özeldir. Kalça, diz ve bot için palet sırası sağda 5, 6, 7 ve solda 11, 12, 13’tür. Bağlama pozunda sağ X −0,093 m, sol X +0,093 m. Kalça, diz ve bilek Y değerleri sırasıyla 0,988 m, 0,544 m ve 0,098 m. Tabanın topuk ucu Z −0,088 m, burun Z +0,192 m. Bot eklemi zemin köküne bağlıdır. Geçiş sırasında burun etrafında dönerek tabanın zemine girmesini sınırlar. İskelet değiştiğinde bu değerleri ve Rust testlerini birlikte güncelle.
 

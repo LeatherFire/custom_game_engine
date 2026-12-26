@@ -1,16 +1,16 @@
-# Luma ve Unreal Engine 5.9 · 2026-12-20
+# Luma ve Unreal Engine 5.9 · 2026-12-26
 
 [Kısa değerlendirme ve öncelikler](README.md) · [Arama ve filtreler](../index.html#sample) · [Yol haritası](../../ROADMAP.md)
 
-58 başlık · 432 iş · 188 Epic kaynağı · 1998 dizin adresi · Luma 3fba798 + M06-C
+58 başlık · 432 iş · 188 Epic kaynağı · 1998 dizin adresi · Luma 439559d + N03-B
 
 | Alan | Başlık | Var | Kısmi | Eksik | Belirsiz | Toplam |
 |---|---:|---:|---:|---:|---:|---:|
 | Grafik ve film | 17 | 25 | 35 | 83 | 4 | 147 |
 | Dünya ve editör | 12 | 30 | 9 | 54 | 0 | 93 |
-| Oyun ve ses | 18 | 23 | 8 | 85 | 0 | 116 |
+| Oyun ve ses | 18 | 24 | 8 | 84 | 0 | 116 |
 | Üretim ve araçlar | 11 | 22 | 17 | 31 | 6 | 76 |
-| **Toplam** | 58 | 100 | 69 | 253 | 10 | 432 |
+| **Toplam** | 58 | 101 | 69 | 252 | 10 | 432 |
 
 Var, dar kapsamda çalışan bir örnek veya kod yolu anlamına gelir. Kısmi, işin bir bölümünü karşılar. Eksik, incelenen arayüzde veya hatta destek bulamadığımızı gösterir. Belirsiz için kanıt yetersiz. Luma bağlantısı mevcut kanıta veya eksikliği incelediğimiz yere gider. Epic bağlantısı karşılaştırılan konuyu açar. Kabul deneylerine Luma’ya özgü koşullar da ekledik. Tüm satırlar iki motorda çalıştırılmış testler değildir.
 
@@ -662,7 +662,7 @@ Unreal tek klip, otomatik durum geçişi ve katmanlı oynatımı ayrı araçlarl
 | CLIP01 | İskeletli modelin klibini adıyla oynatmak | Var | Turnanın 23.912 köşesinde GPU pozu CPU ile karşılaştırıldı, güneş gölgesi değişti. | [Luma](../../output/animation/README.md) · [Epic](https://dev.epicgames.com/documentation/en-us/unreal-engine/animation-sequences-in-unreal-engine) |
 | CLIP02 | Aynı modeli farklı evre ve hızlarda oynatmak | Var | İkinci turna 0,83 saniyeden 0,91 hızla bağımsız oynuyor. | [Luma](../../output/animation/README.md) · [Epic](https://dev.epicgames.com/documentation/en-us/unreal-engine/animation-sequences-in-unreal-engine) |
 | CLIP03 | Klip değişimini yarıda tersine çevirmek | Var | Turnada geri dönüş anında ölçülen kanat ucu sıçraması 0 m. Hız sürekliliği yaklaşık. | [Luma](../../output/transitions/README.md) · [Epic](https://dev.epicgames.com/documentation/en-us/unreal-engine/animation-blueprints-in-unreal-engine) |
-| CLIP04 | Durum kurallarıyla animasyon seçmek | Eksik | N03 bekliyor. Hız eşiğinde duruş ve yürüyüş arasında sürekli geçişi önle. | [Luma](../../roadmap/ANIMATION.md) · [Epic](https://dev.epicgames.com/documentation/en-us/unreal-engine/state-machines-in-unreal-engine) |
+| CLIP04 | Durum kurallarıyla animasyon seçmek | Var | N03-B iki gezginde hız, etkileşim, çıkış fazı, kesinti ve elle devralmayı sınar. Ayrı yürüme ve durma eşikleri var. Ayak sabitleme yok. | [Luma](../../output/animator/README.md) · [Epic](https://dev.epicgames.com/documentation/en-us/unreal-engine/state-machines-in-unreal-engine) |
 | CLIP05 | Hız ve yöne göre birden çok klibi harmanlamak | Eksik | Blend Space gibi iki boyutlu örneklemede çapraz hareketi ve ara hızları dene. | [Luma](../../ts/engine.ts) · [Epic](https://dev.epicgames.com/documentation/en-us/unreal-engine/blend-spaces-in-unreal-engine) |
 | CLIP06 | Klibin belirli anında oyun olayı göndermek | Kısmi | Kanat sesi tüm klibe bağlanıyor. Tek bir ayak temasında genel olay tetikleme yok. | [Luma](../../output/sound/README.md) · [Epic](https://dev.epicgames.com/documentation/en-us/unreal-engine/animation-notifies-in-unreal-engine) |
 | CLIP07 | Yürürken üst gövdede ayrı bir klip oynatmak | Eksik | El sallama sırasında bacakların önceki yürüyüş ritmini koruduğunu doğrula. | [Luma](../../ts/engine.ts) · [Epic](https://dev.epicgames.com/documentation/en-us/unreal-engine/animation-montage-in-unreal-engine) |

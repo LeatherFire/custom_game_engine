@@ -1,0 +1,9 @@
+mode	platform	distance_m	instances	joint_matrices	influence_bytes	palette_bytes	posed_bytes
+manual	metal	0	2	34	411104	2176	1336088
+manual	web	0	2	34	411104	2176	1336088
+manual	metal	100000	2	34	411104	2176	1336088
+manual	web	100000	2	34	411104	2176	1336088
+machine	metal	0	2	34	411104	2176	1336088
+machine	web	0	2	34	411104	2176	1336088
+machine	metal	100000	2	34	411104	2176	1336088
+machine	web	100000	2	34	411104	2176	1336088

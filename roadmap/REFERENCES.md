@@ -29,3 +29,13 @@
 **Öneri.** Rust ve TypeScript ile devam et. [Rattle ışın izleme örneğindeki](https://github.com/anthropics/rattle/blob/main/rattle/examples/ray_tracer/README.md) yalın referans ile hızlı uygulamayı aynı kurala bağlama fikrini al. H12’de boşluk sınamasını, içinde tek yaprak olan bölgeyi ve doluyken boşalan yüzü tam çizimle karşılaştır. Bu deneysel bir doğrulama sağlar. Matematiksel ispat için ayrıca biçimsel model gerekir.
 
 Kaynaklar teknik yazı, herkese açık istemci içeriği ve proje belgeleri üzerinden incelendi. Üçüncü taraf kodu veya varlığı Luma’ya aktarılmadı. Rattle deposunun [Apache 2.0 lisansı](https://github.com/anthropics/rattle/blob/main/LICENSE) için dizinlere özgü ek bildirimler var. Görsel demoların kaynaklarını yeniden kullanmadan önce her birinin izinlerini ayrıca doğrulamak gerekir.
+
+## Ağaçlar · Crysis’te rüzgâr
+
+26 Aralık 2026 · [Habiboi’nin kısa videosu](https://www.youtube.com/shorts/YLddeGqXRb4) · [Tiago Sousa, GPU Gems 3, bölüm 16](https://developer.nvidia.com/gpugems/gpugems3/part-iii-rendering/chapter-16-vegetation-procedural-animation-and-shading-crysis)
+
+Videoda önce gövdenin yüksekliğe göre eğilmesi, ardından boyanmış köşe kanallarıyla farklı zamanlarda hareket eden dallar ve yapraklar gösteriliyor. Son bölümde esintinin ağaçlar arasında ilerlemesi, aynı hareketin tekrarlanmasını önlüyor. Teknik yazı kırmızıyı yaprak kenarı sertliği, yeşili yaprak fazı, maviyi yaprağın genel sertliği için kullanıyor.
+
+Luma’da [F04](../src/wind.rs) kök konumuna göre ilerleyen esintiyi, [köşe programı](../src/shaders/geometry.wgsl) yükseklik ve konumla yerel bükülmeyi zaten hesaplıyor. Eksik olan, sanatçının her dal ve yaprağın esnekliğini belirleyebilmesi. İlk deneyde F04’ü koru. Açıkça belirtilmiş ayrı bir rüzgâr verisini, aynı modelin mevcut yöntemle çizilen sürümüyle karşılaştır. glTF `COLOR_0` temel renge katılabilir. Onu otomatik biçimde rüzgâr olarak yorumlama. [Dosya adı bağımlılığını](../output/models/wind.md) da dene.
+
+Çam ve eğreltiyi yakın ve uzak kamerada, gölge ve yansımasıyla birlikte kaydet. Kök sabitliği, komşu dalların faz farkı, ardışık kareler ve ek köşe belleğini ölç. Bu teknik bir öneri. Videodan ve kitaptan görüntü, kod veya varlık aktarılmadı.

@@ -91,4 +91,14 @@ node scripts/parity.mjs --check --images
 
 Son komut depodaki görüntülerin gerçek PNG dosyaları olmasını zorunlu tutar. Genel kontrollerde Git LFS işaretçileri de kabul edilir. Yeni ölçümü [kayıtlı görüntü farkları](../output/capabilities/frames.tsv) ve [ürün deneyi](../output/capabilities/product.json) ile karşılaştır. Chrome ve Playwright CLI kullanılır. `wasm-bindgen` PATH üzerindeyse son derleme komutunda o yolu kullan.
 
-[Deniz C](SEA.md), [okyanus C](OCEAN.md), [animasyon C](ANIMATION.md) ve [ses kontrolü B](SOUND.md) ileride ayrı değerlendirilecek.
+[Deniz C](SEA.md), [okyanus C](OCEAN.md) ve [ses kontrolü B](SOUND.md) ileride ayrı değerlendirilecek.
+
+## U05 · Orman gezintisi
+
+**Kapsam kararı bekliyor.** Tek bağımsız TypeScript oyununda menü, yürüme, göl kıyısında seçim, animasyon, adım sesi ve kayıttan dönüşü birleştir. Metal ve WebGPU’da onar dakika sürekli oyna. Açılışı, geçişleri ve yükleme sonrası durumu denetle. Kayıt biçimi ve kalıcı dosya erişimi için gerekli yeni oyun API’sini koddan önce kararlaştır.
+
+- **A · Kısa yürüyüş.** Tek kıyıda işaretli bir nesneyi bul ve başlangıç noktasına dön. İlerleme için tek kontrol noktası.
+- **B · Kıyı rotası.** Önerilen kapsam. Menüden başla, üç işareti sırayla bul, gezginin selamıyla görevi tamamla. Son işaretten devam et. U04’ün mesafeye bağlı karakterini, N03’ü ayrı gezginde, mevcut seçim ve sesi kullan. Kayıt ve hızlı yeniden başlatma sınanır.
+- **C · Serbest keşif.** Birden fazla rota, envanter ve birden çok kayıt ekle. İçerik ve veri yönetimi için ayrıca tasarım gerekir.
+
+[İskele deneyi](../output/animator/README.md) dur-kalk sırasında ayak kaymasını ölçüyor. Hareketle eşleme ve genel ayak sabitleme için ayrı bir karar gerekecek.

@@ -91,6 +91,8 @@ node luma.mjs run --platform web
 3. **Rendering** uses [one Rust renderer](src/renderer.rs) and WGSL shaders on both targets. Shadow cascades, probe lighting, screen-space effects and local reflections share the same scene. The Quality profile keeps the requested resolution.
 4. **Diagnostics** let developers and coding agents inspect [API types](output/diagnostics/capabilities.json), [scene reports](output/diagnostics/README.md) and [model issues](output/models/README.md). The MCP server is planned.
 
+**Animation example** · [Two hikers, one rig](game/animator.ts). One hiker interrupts a walk to wave while the other stays idle. [Compare the Metal and WebGPU captures](output/animator/README.md).
+
 ## Help build Luma
 
 Try the starter game on a second Mac, compare the same scene in Chrome, or share a small glTF file that renders incorrectly. Include your hardware, exact command and expected result. Please share only assets you can redistribute.

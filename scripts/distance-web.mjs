@@ -12,7 +12,7 @@ const columns = 'frame ns resident pending near near_missing requested loaded ev
 
 // Her rotanın kendi WebGPU cihazı, WASM belleği ve geçmişi var. Gizli bir
 // yükleme karesi eklemek ilk rüzgâr, TAA ve su örneklerini kaydırır.
-async function prepare({ assets, view, probes }) {
+async function prepare({ assets, view, probes, profile }) {
   const response = await fetch('/packets.bin')
   if (!response.ok) throw Error('Kare paketleri okunamadı')
   const bytes = new DataView(await response.arrayBuffer())
@@ -55,10 +55,12 @@ async function prepare({ assets, view, probes }) {
   }
   const dt = Math.fround(1 / 60)
   const rows = [], gi = []
+  let profiling = false
   globalThis.advance = async () => {
     while (rows.length < packets.length) {
       const index = rows.length
       const { packet, shot } = packets[index]
+      if (profile && index === 32) profiling = engine.set_gpu_profiling(true, false)
       const start = performance.now()
       if (view) engine.tick(packet, view[index*4], view[index*4+1], view[index*4+2], view[index*4+3], dt)
       else engine.tick(packet, 0, 0, 0, 0, dt)
@@ -83,17 +85,36 @@ async function prepare({ assets, view, probes }) {
     }
     return -1
   }
+  async function gpuReport() {
+    if (packets.length <= 32) return 'insufficient frames'
+    if (!profiling) return 'unsupported'
+    // Son sorguların kopyalanmasını bekle. Ekstra bir simülasyon karesi çizme.
+    for (let attempt = 0; attempt < 12; attempt++) {
+      await device.queue.onSubmittedWorkDone()
+      const report = engine.benchmark_profile()
+      if (report) {
+        const [frames, skipped] = report.split('\t', 2).map(Number)
+        // Profiler en fazla son 180 geçerli kareyi tutar.
+        if (frames + skipped === packets.length - 32 || (frames === 180 && attempt >= 2)) {
+          return report + '\n'
+        }
+      }
+      await new Promise(resolve => setTimeout(resolve, 4))
+    }
+    throw Error('WebGPU zaman damgaları eksik')
+  }
   globalThis.finish = async () => {
     await Promise.all(pending.values())
     const skin = [...engine.skin_stats()]
+    const gpu = profile ? await gpuReport() : undefined
     engine.free()
     device.destroy()
     if (errors.length) throw Error(errors.join('\n'))
-    return {rows, skin, gi}
+    return {rows, skin, gi, gpu}
   }
 }
 
-async function replay(page, { origin, assets, out, view, probes }, init) {
+async function replay(page, { origin, assets, out, view, probes, profile }, init) {
   const errors = []
   const onError = e => errors.push(String(e))
   const onConsole = m => { if (m.type() === 'error') errors.push(m.text()) }
@@ -102,7 +123,7 @@ async function replay(page, { origin, assets, out, view, probes }, init) {
   try {
     await page.setViewportSize({ width: 1920, height: 1080 })
     await page.goto(origin + '/distance')
-    await page.evaluate(init, { assets, view, probes })
+    await page.evaluate(init, { assets, view, probes, profile })
     for (;;) {
       const frame = await page.evaluate(() => globalThis.advance())
       if (frame < 0) break
@@ -161,11 +182,13 @@ export async function recordDistances(dirs, build) {
       }
       if (view) assert(view.every(Number.isFinite))
       served.clear()
-      const options = JSON.stringify({ origin, assets: [...new Set(assets)], out, view, probes: !!build })
+      const profile = process.env.LUMA_SKIN_PROFILE === '1'
+      const options = JSON.stringify({ origin, assets: [...new Set(assets)], out, view, probes: !!build, profile })
       const result = await run('run-code', 'page => (' + replay.toString() + ')(page,' + options + ',' + prepare.toString() + ')')
       const encoded = result.match(/B03-(\S+?)-end/)
       if (!encoded) throw Error('Eksik WebGPU ölçümü · ' + result.slice(0, 300))
-      const {rows, skin, gi} = JSON.parse(decodeURIComponent(encoded[1]))
+      const {rows, skin, gi, gpu} = JSON.parse(decodeURIComponent(encoded[1]))
+      if (profile) writeFileSync(join(dir, 'web-gpu.txt'), gpu)
       if (build) {
         assert.equal(served.size, 2, 'Seçilen JS ve WASM birlikte sunulmalı')
         const fields = 'frame moved changed static live record reuse samples bytes'.split(' ')

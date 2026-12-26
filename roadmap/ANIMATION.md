@@ -50,17 +50,7 @@ Varsayılan süre 0,35 saniye. Turna Göleti’nde otomatik geçişe geniş kana
 
 ## N03 · Animasyon durum makinesi
 
-**Kullanıcının sonraya bıraktığı C seçeneği.** Amaç, oyun her karede klip seçmek zorunda kalmadan hareketin koşullara göre değişmesi. Örneğin kuş bir komutla süzülmeye başlar, hız kaybedince kendiliğinden kanat çırpar. Yürüme, koşma ve zıplama gibi durumlarda da aynı mekanizma kullanılabilir.
-
-- Korunacaklar arasında basit `play` çağrısı, nesne başına bağımsız durum, tek TS paketi, N02’nin kesintideki poz ve hız devamlılığı, ortak GPU pozu ve uzak koordinat kararlılığı var.
-- Uygulamadan önce açıkça tanımlanan durumlar ile koddan yönetilen geçişleri karşılaştır. Koşulların önceliğini, çakışan istekleri, döngünün uygun anını beklemeyi ve manuel kontrolün nasıl geri verileceğini örnekle. TS tasarımını ayrıca onaylat.
-- Kabul örneği olarak aynı modeli kullanan iki karakterden yalnız birini hızlandır. Geçişin ortasında komutu değiştir. Klip ve durum sırası, tekrar üretilebilirlik, ayak kayması, gölge ve yansıma ile CPU/GPU maliyetini iki platformda sınayalım. N02 kayıtlarını karşılaştırma için sakla.
-
-Klip olayları, ayak sabitleme ve kök hareketi ayrıca tartışılacak. C henüz uygulanmadı.
-
-### U05 öncesinde N03 için yöntem seçimi
-
-N02’de geleceğe bırakılan C, durum makinesinin kapsamıdır. Aşağıdaki seçenekler N03’ün nasıl uygulanacağı içindir. **Karar bekliyor.** Oyun API’si de koddan önce onaylanmalı.
+**26 Aralık 2026 · N03-B ve B1 onaylandı.** N02’de C adıyla saklanan durum makinesi, her modele kendi kurallarını veriyor. [Çalışan TS örneği](../game/animator.ts) · [İskele deneyi](../output/animator/README.md) · [Teknik düzen](../ARCHITECTURE.md#n03--durum-makinesi)
 
 | Yöntem | Oyunun yapacağı iş | Sınır |
 |---|---|---|
@@ -68,4 +58,32 @@ N02’de geleceğe bırakılan C, durum makinesinin kapsamıdır. Aşağıdaki s
 | **N03-B · Karakter başına durumlar** | Oyun klipleri, geçiş koşullarını ve önceliği bir kez tanımlar. Hareket ve eylem değiştikçe ilgili değerleri yollar. | Koşulların kapsamı ve elle denetimin nasıl devralınacağı açıkça tanımlanmalı. |
 | N03-C · Katmanlı durumlar | Yürüme ve üst gövde eylemleri gibi eşzamanlı hareketler ayrı tanımlanır. | Karışım ve kemik maskeleri ek kapsam gerektirir. |
 
-**Öneri N03-B.** İlk örnekte hız sıfırdan yükselince duruştan yürüyüşe geçilsin. Bir etkileşim isteği yürüyüşü kesebilsin. Hareket tamamlandığında güncel hıza göre uygun klibe dönülsün. Aynı varlığı kullanan ikinci karakter sabit kalsın. Geçiş koşullarını insan ve ajan aynı kayıttan okuyabilsin. N02’nin basit klip kontrolü tek başına çalışmaya devam etsin. Bu öneri yürütme veya API onayı değildir.
+B, oyun koduna özgü koşulları aynı veriyle TS ve Rust tarafında ifade eder. N02'nin süreli geçişini, sesini ve ortak poz yolunu kullanır. Her model kendi durumunu ve klip saatini tutar. N03-C katmanları, kök hareketi, genel klip olayları ve ayak kilidi ayrı tasarım gerektirir.
+
+### B1 · Kuralları bir kez tanımla
+
+```ts
+const model = scene.model('assets/animation/walker.glb')
+const controller = model.animator({
+  initial: 'rest',
+  states: { rest: 'Idle', walk: 'Walk', greet: 'Wave' },
+  transitions: [
+    { from: 'rest', to: 'walk', when: { speed: { gt: 0.12 } } },
+    { from: 'walk', to: 'rest', when: { speed: { lt: 0.05 } } },
+    { from: 'walk', to: 'greet', when: { interacting: true }, priority: 2 },
+    { from: 'greet', to: 'walk', when: { speed: { gt: 0.12 } }, exitTime: 0.9, priority: 1 },
+    { from: 'greet', to: 'rest', when: {}, exitTime: 0.9 },
+  ],
+})
+scene.onUpdate(({ input }) => {
+  controller.set({ speed: Math.hypot(input.move.x, input.move.y), interacting: input.clicked })
+})
+```
+
+- `model.animator` kurulumda bir kez çağrılır. Aynı modelde önceden `animation` veya `play` kullanma. Durum adını oyunda seçersin. Klip adları glTF’deki yazımla eşleşmelidir. İki nesneye aynı tanımı verebilirsin.
+- İlk değerler `speed = 0` ve `interacting = false`. İstersen tek alanı güncelle. Hız geçiş girdisidir. Konumu oyun, klip zamanını motor ilerletir. Hız koşulu negatif olamaz. Karşılaştırma için `gt`, `gte`, `lt` veya `lte` arasından birini seç. Örnekteki iki farklı eşik, hız sınırda değişirken duruş ile yürüyüş arasında gidip gelmeyi engeller.
+- Aynı `when` içindeki tüm koşullar gerekir. Her karede en fazla bir kural işler. Büyük `priority` kazanır, eşitlikte listedeki ilk uygun kural seçilir. Varsayılan öncelik 0, aralık 0–65535. `fade` saniye cinsinden, varsayılanı 0,35. Sıfır doğrudan geçer.
+- `exitTime` 0–1 arasında klip fazıdır. Eşiğin aşıldığı karede koşula bakılır. O sırada sağlanmıyorsa sonraki çevrim beklenir. 0 girişte, 1 tam döngüde değerlendirilir. Boş `when` yalnızca bir çıkış fazıyla kullanılabilir.
+- `model.play('Wave')` geçerli bir kliple elle denetimi alır. `controller.set` son girdileri saklamayı sürdürür. `controller.resume()` son otomatik durumdan güncel koşulu seçer. Uygun geçiş yoksa önceki klip karışımda hâlâ çalıyorsa onun saatine, aksi halde saklanan faza döner. Otomatik denetleyici kurmadan da `play` çalışır.
+- Tanım 64 durum, 256 kural ve UTF-8 olarak 64 KiB ile sınırlı. Her ad en fazla 128 bayt. [AI02](DIAGNOSTICS.md) yüklenmiş modelde bulunmayan klibi nesne kimliğiyle bildirir. Ses takibinde durum adını değil glTF klip adını ver.
+- Rust oyunlarında [Commands](../src/game.rs) üzerinden `animator`, `set_animation_inputs` ve `resume_animation` aynı denetleyiciyi kullanır. [İki giriş yolunun karşılaştırması](../src/scene.rs).

@@ -665,6 +665,17 @@ impl Scene {
                     .unwrap()
                     .request(clip, fade);
             }
+            Command::Animator(id, machine) => {
+                let entity = self.animation_model(id)?;
+                if self.world.satisfies::<&Playback>(entity).unwrap() {
+                    return Err("Model already has animation playback".into());
+                }
+                self.world
+                    .insert_one(entity, Playback::machine(machine)?)
+                    .map_err(|e| e.to_string())?;
+            }
+            Command::AnimationInputs(id, inputs) => self.playback(id)?.set_inputs(inputs)?,
+            Command::ResumeAnimation(id) => self.playback(id)?.resume()?,
             Command::Sound(sound) => self.add_sound(sound)?,
             Command::ClaimMovement => self.wants_movement = true,
             Command::Paint(id, node, color) => self.paint_node(id.get(), node, color)?,
@@ -696,7 +707,7 @@ impl Scene {
         Ok((position, size, matrix))
     }
 
-    fn animation_target(&self, id: game::Id, clip: &str) -> Result<Entity, String> {
+    fn animation_model(&self, id: game::Id) -> Result<Entity, String> {
         let entity = *self.ids.get(&id.get()).ok_or("Missing animation target")?;
         if !matches!(
             self.world.get::<&Object>(entity).unwrap().shape,
@@ -704,6 +715,17 @@ impl Scene {
         ) {
             return Err("Expected a model".into());
         }
+        Ok(entity)
+    }
+
+    fn playback(&self, id: game::Id) -> Result<hecs::RefMut<'_, Playback>, String> {
+        self.world
+            .get::<&mut Playback>(self.animation_model(id)?)
+            .map_err(|_| "Model has no animation playback".into())
+    }
+
+    fn animation_target(&self, id: game::Id, clip: &str) -> Result<Entity, String> {
+        let entity = self.animation_model(id)?;
         if clip.trim().is_empty() {
             return Err("Empty animation name".into());
         }
@@ -1085,6 +1107,162 @@ mod tests {
         let mut packet = animation(id, clip, [fade, 0., 0.]);
         packet[0] = 10.;
         packet
+    }
+
+    const FLIGHT_MACHINE: &str = r#"{
+        "initial":"uç",
+        "states":{"uç":"Flight","süzül":"Glide"},
+        "transitions":[
+            {"from":"uç","to":"süzül","when":{"speed":{"gt":0.5},"interacting":false}},
+            {"from":"süzül","to":"uç","when":{"interacting":true}}
+        ]
+    }"#;
+
+    fn animator(op: u32, id: f32, json: &str) -> Vec<f32> {
+        let mut packet = animation(id, json, [0.; 3]);
+        packet[0] = op as f32;
+        packet
+    }
+
+    #[test]
+    fn animator_wire_checks_headers_json_and_utf8_byte_limit_before_attach() {
+        let mut scene = Scene::default();
+        scene.apply(&model(1.)).unwrap();
+        let valid = animator(36, 1., FLIGHT_MACHINE);
+        for (index, value) in [
+            (0, 52.), // Unsupported precision flag.
+            (1, 0.),
+            (2, 1.),
+            (14, 1.),
+            (15, 0.5),
+            (15, valid[15] + 1.),
+            (16, 123.25),
+            (16, 255.),
+        ] {
+            let mut bad = valid.clone();
+            bad[index] = value;
+            assert!(scene.apply(&bad).is_err());
+        }
+        for bad in [
+            "{",
+            "{}",
+            r#"["uç", {"uç":"Flight"}, []]"#,
+            &FLIGHT_MACHINE.replace("\"to\":\"uç\"", "\"to\":\"eksik\""),
+        ] {
+            assert!(scene.apply(&animator(36, 1., bad)).is_err());
+        }
+        let limit = format!(
+            "{}{}",
+            FLIGHT_MACHINE,
+            " ".repeat(65_536 - FLIGHT_MACHINE.len())
+        );
+        assert!(
+            scene
+                .apply(&animator(36, 1., &format!("{limit} ")))
+                .is_err()
+        );
+        assert!(scene.playback(game::Id(1)).is_err());
+        scene.apply(&animator(36, 1., &limit)).unwrap();
+        for bad in [
+            "{}",
+            "[1,false]",
+            r#"{"speed":-1}"#,
+            r#"{"interacting":0}"#,
+            r#"{"speed":1,"other":true}"#,
+        ] {
+            assert!(scene.apply(&animator(37, 1., bad)).is_err());
+        }
+        assert!(scene.apply(&animator(38, 1., "{}")).is_err());
+    }
+
+    #[test]
+    fn animator_is_exclusive_and_owned_by_one_model_generation() {
+        let mut scene = Scene::default();
+        let attach = animator(36, 1., FLIGHT_MACHINE);
+        let update = animator(37, 1., r#"{"speed":1}"#);
+        let resume = animator(38, 1., "");
+        let initial = animation(1., "Flight", [0., 1., 1.]);
+        assert!(scene.apply(&attach).is_err());
+        scene.apply(&wide(1, DVec3::ZERO, DVec3::ZERO)).unwrap();
+        assert!(scene.apply(&attach).is_err());
+        for prior in [initial.clone(), play(1., "Flight", 0.)] {
+            scene.apply(&[model(1.), prior].concat()).unwrap();
+            for command in [&attach, &update, &resume] {
+                assert!(scene.apply(command).is_err());
+            }
+        }
+        let mut delete = vec![0.; 16];
+        delete[..2].copy_from_slice(&[8., 1.]);
+        for end in [model(1.), delete, vec![0.; 16]] {
+            scene.apply(&[model(1.), attach.clone()].concat()).unwrap();
+            assert!(scene.apply(&initial).is_err());
+            assert!(scene.apply(&attach).is_err());
+            scene.apply(&update).unwrap();
+            scene.apply(&end).unwrap();
+            assert!(scene.apply(&update).is_err());
+            assert!(scene.apply(&resume).is_err());
+        }
+    }
+
+    #[test]
+    fn animator_typed_and_wire_keep_deltas_during_manual_play_on_a_shared_rig() {
+        let path = "assets/animation/crane.glb";
+        let meshes = crate::mesh::load(&std::fs::read(path).unwrap(), |_| None).unwrap();
+        let rig = meshes[0].skin.as_ref().unwrap().rig.as_ref();
+        let mut typed = Scene::default();
+        let mut wire = Scene::default();
+        let mut c = Commands::default();
+        let lead = c.spawn(game::Object::model(path));
+        let other = c.spawn(game::Object::model(path));
+        for id in [lead, other] {
+            c.animator(id, serde_json::from_str(FLIGHT_MACHINE).unwrap());
+            wire.apply(
+                &[
+                    model(id.get() as f32),
+                    animator(36, id.get() as f32, FLIGHT_MACHINE),
+                ]
+                .concat(),
+            )
+            .unwrap();
+        }
+        let check = |typed: &mut Scene, wire: &Scene, commands: &mut Commands, expected: &str| {
+            typed.apply_commands(commands).unwrap();
+            for scene in [&*typed, wire] {
+                for (id, name) in [(lead, expected), (other, "Flight")] {
+                    let mut playback = scene.playback(id).unwrap();
+                    playback.prepare([rig].into_iter()).unwrap();
+                    assert_eq!(playback.target(), Some(name));
+                    playback.advance(1. / 60.);
+                }
+            }
+        };
+        check(&mut typed, &wire, &mut c, "Flight");
+
+        // Even a manual request for the current clip takes control.
+        c.play(lead, "Flight", 0.);
+        c.set_animation_inputs(
+            lead,
+            game::AnimationInputs {
+                speed: Some(1.),
+                interacting: None,
+            },
+        );
+        wire.apply(&[play(1., "Flight", 0.), animator(37, 1., r#"{"speed":1}"#)].concat())
+            .unwrap();
+        check(&mut typed, &wire, &mut c, "Flight");
+        c.resume_animation(lead);
+        wire.apply(&animator(38, 1., "")).unwrap();
+        check(&mut typed, &wire, &mut c, "Glide");
+        c.set_animation_inputs(
+            lead,
+            game::AnimationInputs {
+                speed: None,
+                interacting: Some(true),
+            },
+        );
+        wire.apply(&animator(37, 1., r#"{"interacting":true}"#))
+            .unwrap();
+        check(&mut typed, &wire, &mut c, "Flight");
     }
 
     fn sound(follow: f32, path: &str, clip: &str, looping: bool) -> Vec<f32> {

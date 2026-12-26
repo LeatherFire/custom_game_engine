@@ -3,7 +3,7 @@
 use crate::{
     Engine,
     assets::Assets,
-    scene::{Object, Scene, Shape},
+    scene::{Object, Playback, Scene, Shape},
 };
 use gltf::json::Value;
 use std::collections::BTreeMap;
@@ -22,6 +22,9 @@ impl Engine {
         for scene in [&mut self.game, &mut self.sample] {
             scene.reset = true;
             scene.dirty = true;
+            for (_, playback) in scene.world.query_mut::<&mut Playback>() {
+                playback.diagnostic_error = None;
+            }
         }
     }
 
@@ -72,6 +75,11 @@ fn inventory(scene: &Scene, assets: &Assets) -> Value {
                     _ => "assets/sample.glb",
                 };
                 row["path"] = path.into();
+                if let Ok(playback) = scene.world.get::<&Playback>(entity)
+                    && let Some(message) = playback.diagnostic_error.as_deref()
+                {
+                    row["animationError"] = message.into();
+                }
                 let (_, ids) = models
                     .entry(path)
                     .or_insert_with(|| (assets.meshes.contains_key(&o.shape), Vec::new()));
@@ -117,7 +125,36 @@ fn inventory(scene: &Scene, assets: &Assets) -> Value {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::game::{Commands, Object, Sound};
+    use crate::game::{Animation, Commands, Object, Sound};
+
+    #[test]
+    fn animation_error_belongs_to_the_instance_and_ends_on_removal() {
+        let mut scene = Scene::default();
+        let assets = Assets::default();
+        let mut c = Commands::default();
+        let path = "assets/animation/crane.glb";
+        let a = c.spawn(Object::model(path));
+        let b = c.spawn(Object::model(path));
+        c.animate(a, Animation::new("Flight"));
+        c.animate(b, Animation::new("Missing"));
+        scene.apply_commands(&mut c).unwrap();
+        for (_, playback) in scene.world.query_mut::<&mut Playback>() {
+            if playback.target() == Some("Missing") {
+                playback.diagnostic_error = Some("Unknown glTF clip 'Missing'".into());
+            }
+        }
+        let data = inventory(&scene, &assets);
+        assert!(data["objects"][0].get("animationError").is_none());
+        assert_eq!(
+            data["objects"][1]["animationError"],
+            "Unknown glTF clip 'Missing'"
+        );
+        c.remove(b);
+        scene.apply_commands(&mut c).unwrap();
+        let data = inventory(&scene, &assets);
+        assert_eq!(data["objects"].as_array().unwrap().len(), 1);
+        assert!(data["objects"][0].get("animationError").is_none());
+    }
 
     #[test]
     fn live_inventory_groups_shared_models_and_drops_stale_reports() {

@@ -101,6 +101,10 @@ impl Skin {
 }
 
 pub(crate) mod footing;
+mod machine;
+pub use machine::{
+    AnimationCondition, AnimationInputs, AnimationMachine, AnimationTransition, SpeedCondition,
+};
 mod playback;
 use playback::{Frame, FromPose};
 pub(crate) use playback::{Key, Playback, Pose};
@@ -532,3 +536,6 @@ mod tests;
 
 #[cfg(test)]
 mod transition_tests;
+
+#[cfg(test)]
+mod machine_tests;

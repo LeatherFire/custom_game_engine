@@ -91,6 +91,8 @@ node luma.mjs run --platform web
 3. **Çizim** iki hedefte de [aynı Rust çizicisini](src/renderer.rs) ve WGSL programlarını kullanır. Kademeli gölgeler, dolaylı aydınlatma, ekran uzayındaki efektler ve yerel yansımalar aynı sahneden hesaplanır. Quality profili istenen çözünürlüğü korur.
 4. **Tanı araçları** geliştiricilere ve yapay zekâ ajanlarına [API tiplerini](output/diagnostics/capabilities.json), [sahne raporlarını](output/diagnostics/README.md) ve [model sorunlarını](output/models/README.md) gösterir. MCP sunucusu gelecek planında.
 
+**Animasyon örneği** · [İki gezgin, tek iskelet](game/animator.ts). Gezginlerden biri yürümeyi kesip el sallarken diğeri bekliyor. [Metal ve WebGPU görüntülerini karşılaştır](output/animator/README.md).
+
 ## Katkıda bulun
 
 Başlangıç oyununu farklı bir Mac’te dene, aynı sahneyi Chrome ile karşılaştır veya hatalı çizilen küçük bir glTF örneği paylaş. Donanımını, çalıştırdığın komutu ve beklediğin sonucu belirt. Yalnızca dağıtım hakkına sahip olduğun dosyaları ekle.

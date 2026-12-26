@@ -165,6 +165,28 @@ pub(crate) fn decode(packet: &mut &[f32]) -> Result<Command, String> {
             let json = text(take(packet, c[15] as usize, "Truncated UI command")?)?;
             Command::Ui(serde_json::from_str(&json).map_err(|e| format!("Arayüz komutu · {e}"))?)
         }
+        36 | 37 => {
+            if id.0 == 0
+                || c[2..15].iter().any(|&x| x != 0.)
+                || !uint(c[15])
+                || !(1.0..=65_536.).contains(&c[15])
+            {
+                return Err("Invalid animator header".into());
+            }
+            let json = text(take(packet, c[15] as usize, "Truncated animator command")?)?;
+            // Serde structs also accept positional arrays. The public wire format
+            // always names its fields, even for a one-parameter change.
+            if !json.trim_start().starts_with('{') {
+                return Err("Expected an animator object".into());
+            }
+            let error = |e| format!("Invalid animator command {op} for model {} · {e}", id.get());
+            if op == 36 {
+                Command::Animator(id, serde_json::from_str(&json).map_err(error)?)
+            } else {
+                Command::AnimationInputs(id, serde_json::from_str(&json).map_err(error)?)
+            }
+        }
+        38 if id.0 != 0 && c[2..].iter().all(|&x| x == 0.) => Command::ResumeAnimation(id),
         _ => return Err(format!("Unknown TS opcode {op}")),
     })
 }

@@ -1,7 +1,7 @@
 // npm run roadmap
 globalThis.lumaUnreal = {
- "date": "2026-12-20",
- "revision": "3fba798 + M06-C",
+ "date": "2026-12-26",
+ "revision": "439559d + N03-B",
  "version": "5.9",
  "states": {
   "var": "Var",
@@ -2854,9 +2854,9 @@ globalThis.lumaUnreal = {
       [
        "04",
        "Durum kurallarıyla animasyon seçmek",
-       "eksik",
-       "N03 bekliyor. Hız eşiğinde duruş ve yürüyüş arasında sürekli geçişi önle.",
-       "roadmap/ANIMATION.md",
+       "var",
+       "N03-B iki gezginde hız, etkileşim, çıkış fazı, kesinti ve elle devralmayı sınar. Ayrı yürüme ve durma eşikleri var. Ayak sabitleme yok.",
+       "output/animator/README.md",
        "https://dev.epicgames.com/documentation/en-us/unreal-engine/state-machines-in-unreal-engine"
       ],
       [
@@ -3714,9 +3714,9 @@ globalThis.lumaUnreal = {
   }
  ],
  "totals": [
-  100,
+  101,
   69,
-  253,
+  252,
   10
  ],
  "index": [

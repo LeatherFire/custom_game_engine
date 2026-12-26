@@ -1,6 +1,6 @@
 # AI02 · Hata hangi sürüme ait?
 
-20 Aralık 2026 · B onaylandı ve uygulandı · [Deney](../output/diagnostics/index.html) · [Komutlar ve ölçümler](../output/diagnostics/README.md) · [Yol haritası](../ROADMAP.md)
+26 Aralık 2026 · B onaylandı ve uygulandı · [Deney](../output/diagnostics/index.html) · [Komutlar ve ölçümler](../output/diagnostics/README.md) · [Yol haritası](../ROADMAP.md)
 
 Bir doku eksikken oyun kalan nesneleri çizebilir. Hatalı bir güncellemeden sonra ekrandaki görüntü daha önceki bir denemeden gelebilir. İnsan ve ajan hangi dosya ile hangi görüntünün birbirine ait olduğunu anlayabilmeli.
 
@@ -25,3 +25,7 @@ Kullanıcı ileride C’yi istiyor. AI03 önceki kalıcı kimliğini ve AI02 ile
 2. Önce salt okunur durum, tip ve görüntü erişimini düşün. Bir istekte seçilen kareyi sonraki sorgularda sabitle. Eski ve bulunamayan kareyi açıkça işaretle. Ajanın bildirdiği rastgele bir dosya yolunu okuma. Proje kapsamını ve çıktı sınırlarını doğrula.
 3. Canlı oyuncunun sunum aralığını istek süresinden ayır. Yalnız talep edilen görüntü için GPU okuması yap. Geliştirme bileşenlerini dağıtım dışında tut. Hatalı yeniden yükleme, iki oturumun eşzamanlı değişmesi ve eski kareyle yanıt verme denemelerini kapsa.
 4. MCP sunucusu, SDK, yazma ve düzenleme yetkisi bu aşamada eklenmedi. Geri alınabilen düzenleme AI04’te kalır.
+
+## N03 · Eksik klip
+
+`ANIMATION_CLIP` ile glTF dosyası yüklenmiş olsa bile klip hatası ilgili nesneye bağlanır. Tanı çıktısında `displayed.inventory.objects[].animationError` alanına ve `attempt.issues[].objectIds` listesine bak. Kare kısmi olduğunda `lastGood` korunur. [İki turna deneyi](../scripts/diagnostics/verify-animator.mjs) · [Sonuç](../output/animator/diagnostics.txt)

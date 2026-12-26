@@ -725,6 +725,169 @@ test('invalid play requests leave the packet and the previous target intact', ()
   assert.deepEqual([...commands(tick(0))].map(({ op }) => op), [10])
 })
 
+const machine = () => ({
+  initial: 'bekle',
+  states: { bekle: 'Bekle 🪶', uç: 'Uçuş' },
+  transitions: [
+    { from: 'bekle', to: 'uç', when: { speed: { gt: .1 }, interacting: false }, fade: .35, priority: 2, exitTime: .6 },
+    { from: 'uç', to: 'bekle', when: { speed: { lte: .1 } } },
+  ],
+})
+
+function animationRecords(packet) {
+  return [...commands(packet)].map(({ i, op, path }) => {
+    const size = packet[i + 15]
+    const text = Buffer.from(packet.subarray(path, path + size)).toString()
+    if (op >= 36 && op <= 38) {
+      assert.deepEqual(Array.from(packet.slice(i + 2, i + 15)), Array(13).fill(0))
+      assert.equal(size, Buffer.byteLength(text))
+      if (op === 38) assert.equal(size, 0)
+      else return [op, packet[i + 1], JSON.parse(text)]
+    }
+    if (op === 10) return [op, packet[i + 1], text]
+    return [op, packet[i + 1]]
+  })
+}
+
+test('N03 · Bir kez kurulan tanım ve değişen parametreler her modele ayrı iletilir', () => {
+  let bird, first, second
+  const tick = createScene(scene => {
+    const definition = machine()
+    bird = scene.model('assets/turna.glb', { position: [100000.0005, 0, 0] })
+    first = bird.animator(definition)
+    second = scene.model().animator(definition)
+    definition.states.uç = 'Başka'
+    definition.transitions.length = 0
+    first.set({})
+    first.set({ speed: 0, interacting: false })
+    first.resume()
+    second.set({ speed: 2, interacting: true })
+  }, '{}')
+  assert.deepEqual(animationRecords(tick(0)), [
+    [0, 0], [5, 1], [36, 1, machine()], [5, 2], [36, 2, machine()], [37, 2, { speed: 2, interacting: true }],
+  ])
+  first.set({ speed: 2, interacting: false })
+  first.set({ speed: 2 })
+  second.set({ speed: 2, interacting: false })
+  assert.deepEqual(animationRecords(tick(.1)), [[37, 1, { speed: 2 }], [37, 2, { interacting: false }]])
+  bird.play('Bekle 🪶')
+  bird.play('Bekle 🪶')
+  first.set({ interacting: true })
+  first.set({ speed: 0, interacting: true })
+  first.resume()
+  first.resume()
+  bird.play('Bekle 🪶')
+  assert.deepEqual(animationRecords(tick(.1)), [
+    [10, 1, 'Bekle 🪶'], [37, 1, { interacting: true }], [37, 1, { speed: 0 }], [38, 1], [10, 1, 'Bekle 🪶'],
+  ])
+  first.set({ speed: 0, interacting: true })
+  second.set({ speed: 2 })
+  assert.equal(tick(.1).length, 0)
+  bird.remove()
+  assert.throws(() => first.set({ speed: 1 }), /removed/)
+  assert.throws(() => first.resume(), /removed/)
+  assert.throws(() => bird.animator(machine()), /removed/)
+  assert.deepEqual(animationRecords(tick(.1)), [[8, 1]])
+})
+
+test('N03 · Atılan karedeki parametre ve denetim değişiklikleri yeniden iletilir', () => {
+  const tick = createScene(scene => {
+    const bird = scene.model()
+    const controller = bird.animator(machine())
+    scene.onUpdate(({ time }) => {
+      if (time < 1) return
+      if (time < 3) {
+        controller.set({ speed: 2 })
+        bird.play('Uçuş')
+      } else {
+        controller.resume()
+        controller.set({ speed: 0 })
+        controller.set({ interacting: true })
+      }
+      if (time === 1 || time === 3) throw Error('discard')
+    })
+  }, '{}')
+  tick(0)
+  assert.throws(() => tick(.1, 1), /discard/)
+  assert.deepEqual(animationRecords(tick(.1, 2)), [[37, 1, { speed: 2 }], [10, 1, 'Uçuş']])
+  assert.throws(() => tick(.1, 3), /discard/)
+  assert.deepEqual(animationRecords(tick(.1, 4)), [[38, 1], [37, 1, { speed: 0 }], [37, 1, { interacting: true }]])
+  assert.equal(tick(.1, 5).length, 0)
+})
+
+test('N03 · Çakışan oynatma, geç kurulum ve geçersiz tanım komut üretmez', () => {
+  let late
+  const tick = createScene(scene => {
+    assert.ok(!('animator' in scene.box()))
+    const initial = scene.model(undefined, { animation: { clip: 'Idle' } })
+    const manual = scene.model()
+    manual.play('Idle')
+    for (const model of [initial, manual]) assert.throws(() => model.animator(machine()), /before any playback/)
+    late = scene.model()
+    const bird = scene.model()
+    const definition = machine()
+    const rule = definition.transitions[0]
+    const invalidRule = patch => ({ ...definition, transitions: [{ ...rule, ...patch }] })
+    for (const config of [
+      null, [], {}, { ...definition, unknown: true }, { ...definition, states: {} },
+      { ...definition, states: { bekle: '  ' } }, { ...definition, initial: 'toString' },
+      { ...definition, transitions: null }, { ...definition, transitions: Array(1) },
+      invalidRule({ from: 'unknown' }), invalidRule({ to: 'bekle' }), invalidRule({ from: 'constructor' }),
+      invalidRule({ when: null }), invalidRule({ when: undefined }), invalidRule({ when: {}, exitTime: undefined }),
+      invalidRule({ when: { speed: { gt: .1, lt: 1 } } }), invalidRule({ when: { speed: { eq: 0 } } }),
+      invalidRule({ when: { speed: {} } }), invalidRule({ when: { interacting: 1 } }),
+      invalidRule({ when: { foo: true } }), invalidRule({ name: 'extra' }),
+      invalidRule({ priority: .5 }), invalidRule({ priority: 65536 }), invalidRule({ exitTime: 1.1 }),
+    ]) assert.throws(() => bird.animator(config))
+    const invalid = [-1, NaN, Infinity, 1e40, null, '1']
+    for (const value of invalid) {
+      for (const key of ['priority', 'fade', 'exitTime']) assert.throws(() => bird.animator(invalidRule({ [key]: value })))
+      assert.throws(() => bird.animator(invalidRule({ when: { speed: { lt: value } } })))
+    }
+    const animator = bird.animator(definition)
+    assert.throws(() => bird.animator(definition), /once/)
+    for (const patch of [null, [], { unknown: 1 }, { speed: 1, interacting: 1 }, ...invalid.map(speed => ({ speed }))]) {
+      assert.throws(() => animator.set(patch))
+    }
+    animator.set({ speed: 0, interacting: false })
+  }, '{}')
+  assert.throws(() => late.animator(machine()), /setup/)
+  assert.deepEqual([...commands(tick(0))].map(r => r.op), [0, 1, 5, 9, 5, 10, 5, 5, 36])
+})
+
+test('N03 · Durum, geçiş ve UTF-8 sınırları ayrı doğrulanır', () => {
+  const name = 'ü'.repeat(64)
+  const states = Object.fromEntries(Array.from({ length: 63 }, (_, i) => ['s' + i, 'Clip' + i]))
+  states[name] = name
+  const rule = { from: 's0', to: 's1', when: {}, exitTime: 1, priority: 65535, fade: 0 }
+  const transitions = Array(256).fill(rule)
+  transitions[0] = { ...rule, when: { speed: { gte: 0 } }, exitTime: 0 }
+  transitions[1] = { ...rule, when: { speed: { lt: 1 } } }
+  const definition = { initial: name, states, transitions }
+  const tick = createScene(scene => {
+    const bird = scene.model()
+    for (const patch of [
+      { states: { ...states, extra: 'Clip' } }, { transitions: [...transitions, rule] },
+      { states: { ...states, s0: name + '!' } }, { states: { [name + '!']: 'Clip' } },
+      { states: { ...states, s1: '\ud800' } },
+    ]) assert.throws(() => bird.animator({ ...definition, ...patch }))
+    bird.animator(definition)
+    const second = scene.model()
+    const to = 's'.repeat(22)
+    const long = { ...definition, states: { [name]: name, [to]: 'Clip' },
+      transitions: Array(256).fill({ ...rule, from: name, to, when: { speed: { gt: 0 }, interacting: true } }) }
+    long.states[to] += 'X'.repeat(65536 - Buffer.byteLength(JSON.stringify(long)))
+    assert.ok(JSON.stringify(long).length < 65536)
+    assert.equal(Buffer.byteLength(JSON.stringify(long)), 65536)
+    const overflow = { ...long, states: { ...long.states, [to]: long.states[to] + '!' } }
+    assert.throws(() => second.animator(overflow), /64 KiB/)
+    second.animator(long)
+  }, '{}')
+  const packet = tick(0)
+  assert.equal(packet[[...commands(packet)].at(-1).i + 15], 65536)
+  assert.deepEqual(animationRecords(packet).slice(0, 3), [[0, 0], [5, 1], [36, 1, definition]])
+})
+
 test('sound commands share the packet and separate path and clip by UTF-8 byte count', () => {
   const path = 'assets/gölet/rüzgâr 1.wav', clip = 'Süzülüş 🪶'.repeat(48)
   let bird, box

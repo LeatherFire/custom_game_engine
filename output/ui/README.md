@@ -63,6 +63,8 @@ TS’de Fener Rotası’nın ilk sahne ve ekran paketi 8.892 bayt. Duraklatılm�
 
 [Fener Rotası ikilileri](packages.json) yeni bağımlılıklar ve [yazı tipi bildirimleriyle](../../licenses/ui/THIRD-PARTY.txt) paketlendi. Editör, tanı ve ölçüm özellikleri dağıtıma eklenmedi. [Fener](../../assets/LICENSE.md#lantern) Microsoft ve sbtron, CC0. VoiceOver, kumanda, gerçek M1 ve eşlenmiş UE5 karşılaştırması bu deneyde yok. J01’in temiz Mac koşulu açık.
 
+26 Aralık 2026 · N03-B ile TypeScript kataloğu değişti. Fener Rotası’nın kayıtlı proje kimliğiyle Metal ve WebGPU tanılarını yeniden aldık. İki hedefte de menüde 7 öğe var ve odak Başla düğmesinde. Diğer görüntüler, paket boyutları ve süreler ilk deneyden.
+
 ## Tekrarlama
 
 ```sh

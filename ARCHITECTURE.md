@@ -149,6 +149,15 @@ Modelin içindeki çok büyük yerel köşeler, sınırsız coğrafi mesafeler, 
 - Çizici pozu klip değişim sayacı, örnek zamanı ve geçişte geçen süreyle izler. Saatler ve kesinti pozu sahnede kaldığı için kamera referansı veya GPU kaynakları değişince başa dönmez. Kamera, güneş gölgesi ve su aynı deforme edilmiş köşeleri kullanır.
 - [Göl yüzeyinde](src/shaders/lake.wgsl) piksel ışını ile yatay düzlemi kesiştiriyoruz. Ters Z uzak noktasından yönü homojen koordinatlarda çıkarıyoruz. Neredeyse paralel ışında üçgenin konumu korunur. Bu düzeltme iki platformda büyük su üçgenlerinin kısa dalga fazında ürettiği farkı azalttı. Nehir, deniz ve okyanusun şekli değişmedi.
 
+## N03 · Durum makinesi
+
+[Onaylı B1 arayüzü](roadmap/ANIMATION.md#b1--kuralları-bir-kez-tanımla) · [Deney ve sınırlar](output/animator/README.md)
+
+- [TS](ts/engine.ts) her modele başlangıçta bir kez 36 ile tanımı, 37 ile yalnız değişen hız ve etkileşimi yollar. Başlıkta 15. dizin UTF-8 JSON bayt uzunluğudur. 38 gövdesiz geri dönüş, 10 mevcut elle oynatmadır. Paket atılırsa seçim ve parametre önbelleği geri alınır. [Çözücü](src/game/wire.rs) ve [Rust komutları](src/game.rs) aynı sahne yoluna girer.
+- [Makine](src/skin/machine.rs) adları kurulumda çözer, geçişleri kaynağa göre ayırır ve önceliğe göre kararlı sıralar. Tüm klipler ilk hazır iskeletlerde doğrulanır. Sahnede seçim modele aittir. Geçişler [Playback](src/skin/playback.rs) üzerinde N02'nin saat, karışım, kesinti ve ses geçmişini kullanır. Ek GPU geçişi yoktur.
+- Saat ilerlerken sarılmadan önceki faz aralığı saklanır. Bir sonraki hazır pozdan önce yalnız etkin durumun koşullarına bakılır. Duraklamada görünen pozu koru. Kullanıcı elle devraldığında otomatik saat ve durum saklanır. Hatalı elle klip isteği geçerli otomatiği kesmez. U04'ün mesafeye bağlı karakteri ayrı kalır.
+- Uzunluk ve tür hatalarını paket çözülürken, eksik klibi varlık hazırken bildir. Tanı derlemesi nesne başına ilk hatayı saklar. [AI02](scripts/diagnostics/session.mjs) aynı dosyanın diğer örneklerini etkilemeden ilgili nesneyi `ANIMATION_CLIP` ile işaretler.
+
 ## S01 · Konuma bağlı ses
 
 [Karar ve seçenekler](roadmap/SOUND.md) · [Örnek oyun](game/flight.ts) · [Sesli kayıt ve ölçümler](output/sound/README.md)

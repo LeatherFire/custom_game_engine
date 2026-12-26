@@ -1,0 +1,6 @@
+N03 · 30 vs 60 Hz · max matrix difference 0.00000000
+N03 · pier 60 Hz · max slide within 1 mm of deck 0.638852 m (frames 0..103) · max single step 0.035378 m (frame 28) · max penetration 0.000007 m
+N03 · 200 Hz · 1.60 m/s · support slip 0.00005752 m · vertical error 0.00006864 m · max penetration including fade 0.00000828 m
+N03 · 30 vs 120 Hz · max matrix difference 0.00000000
+N03 · idle · median of 9 × 72000 frames · N02 9.51 ns · N03 14.65 ns · delta +5.14 ns / model / frame
+N03 · 4 changes/180 frames · median of 9 × 72000 frames · N02 41.49 ns · N03 47.03 ns · delta +5.53 ns / model / frame

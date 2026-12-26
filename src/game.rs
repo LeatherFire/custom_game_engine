@@ -10,6 +10,9 @@ use crate::{
 };
 
 pub use crate::play::{FrameInput, Game};
+pub use crate::skin::{
+    AnimationCondition, AnimationInputs, AnimationMachine, AnimationTransition, SpeedCondition,
+};
 
 /// Bir oyun oturumundaki nesne kimliği. Sahne veya oyun değişiminde saklamayın.
 #[derive(Debug, Copy, Clone, Eq, PartialEq, Hash, Ord, PartialOrd)]
@@ -198,6 +201,9 @@ pub(crate) enum Command {
     Camera([f64; 3], [f64; 3], f32),
     Animate(Id, Animation),
     Play(Id, String, f32),
+    Animator(Id, AnimationMachine),
+    AnimationInputs(Id, AnimationInputs),
+    ResumeAnimation(Id),
     Sound(Sound),
     Paint(Id, u32, Option<[f32; 3]>),
     ClaimMovement,
@@ -253,8 +259,21 @@ impl Commands {
     pub fn animate(&mut self, id: Id, animation: Animation) {
         self.pending.push(Command::Animate(id, animation));
     }
+    /// Bir durum makinesi varsa geçerli klip yüklenince elle denetimi devralır.
     pub fn play(&mut self, id: Id, clip: impl Into<String>, fade: f32) {
         self.pending.push(Command::Play(id, clip.into(), fade));
+    }
+    /// Model başına bir kez, `animate` veya `play` ile başlatmadan önce tanımlayın.
+    pub fn animator(&mut self, id: Id, machine: AnimationMachine) {
+        self.pending.push(Command::Animator(id, machine));
+    }
+    /// Yalnız değişen girdileri gönderin. Elle oynatmada da son değerler korunur.
+    pub fn set_animation_inputs(&mut self, id: Id, inputs: AnimationInputs) {
+        self.pending.push(Command::AnimationInputs(id, inputs));
+    }
+    /// Son girdilerle denetimi modelin durum makinesine geri verir.
+    pub fn resume_animation(&mut self, id: Id) {
+        self.pending.push(Command::ResumeAnimation(id));
     }
     pub fn sound(&mut self, sound: Sound) {
         self.pending.push(Command::Sound(sound));

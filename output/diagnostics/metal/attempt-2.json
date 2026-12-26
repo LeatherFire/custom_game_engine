@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "kind": "scene-diagnostic",
-  "session": "4519c0db-ef41-4d2e-aa14-8b3d66a2728b",
+  "session": "f8852f94-d826-425b-9f17-610220158a0b",
   "platform": "metal",
   "scene": "game/room.ts",
   "attempt": {
@@ -13,11 +13,11 @@
       },
       {
         "file": "ts/engine.ts",
-        "sha256": "f4d06d00b4f2eae2aded5074c681ab7f04567e9d6e0bffbf3135c34eab281d27"
+        "sha256": "085ecfa3144cfa492bf62cdcac083b5b7fa0edde4687e2e1a9ac40d57c77ab94"
       }
     ],
-    "sourceSha256": "d456fe96a0a018f03a11ab1e6f06c4b3200d977c94558f7a0957fdb3a348db10",
-    "bundleSha256": "bf867455dd2700f4749354495fd7a96049690121b3ea05f5af9bf6d8eb163e0c",
+    "sourceSha256": "379a31de729fa40b5cda6658ac021c2b8347a121f7c3594e5ff426589d03f217",
+    "bundleSha256": "c47479c9bdc43510c005775ca9e062972af93f09b6af0d5573335698f3afded8",
     "issues": [
       {
         "advice": "URI, büyük/küçük harf ve paket içeriğini kontrol edin. Doku veya tamponu modelin yanına ekleyin.",
@@ -41,26 +41,26 @@
     ],
     "status": "partial",
     "api": {
-      "file": "api-f4d06d00b4f2eae2aded5074c681ab7f04567e9d6e0bffbf3135c34eab281d27.json",
-      "sourceSha256": "f4d06d00b4f2eae2aded5074c681ab7f04567e9d6e0bffbf3135c34eab281d27"
+      "file": "api-085ecfa3144cfa492bf62cdcac083b5b7fa0edde4687e2e1a9ac40d57c77ab94.json",
+      "sourceSha256": "085ecfa3144cfa492bf62cdcac083b5b7fa0edde4687e2e1a9ac40d57c77ab94"
     },
-    "frameId": "4519c0db-ef41-4d2e-aa14-8b3d66a2728b/metal/2/8"
+    "frameId": "f8852f94-d826-425b-9f17-610220158a0b/metal/2/8"
   },
   "stale": false,
   "displayed": {
-    "id": "4519c0db-ef41-4d2e-aa14-8b3d66a2728b/metal/2/8",
+    "id": "f8852f94-d826-425b-9f17-610220158a0b/metal/2/8",
     "attempt": 2,
-    "revision": "4b7fc69932e64b174048f2d13918296dd940a981a0b355894be42b99889f343d",
-    "sourceSha256": "d456fe96a0a018f03a11ab1e6f06c4b3200d977c94558f7a0957fdb3a348db10",
-    "bundleSha256": "bf867455dd2700f4749354495fd7a96049690121b3ea05f5af9bf6d8eb163e0c",
+    "revision": "c1b22e540f4cd3401ec8a1d739540b49b81f586ae6765b3a5ac28bc16d6fa713",
+    "sourceSha256": "379a31de729fa40b5cda6658ac021c2b8347a121f7c3594e5ff426589d03f217",
+    "bundleSha256": "c47479c9bdc43510c005775ca9e062972af93f09b6af0d5573335698f3afded8",
     "api": {
-      "file": "api-f4d06d00b4f2eae2aded5074c681ab7f04567e9d6e0bffbf3135c34eab281d27.json",
-      "sourceSha256": "f4d06d00b4f2eae2aded5074c681ab7f04567e9d6e0bffbf3135c34eab281d27"
+      "file": "api-085ecfa3144cfa492bf62cdcac083b5b7fa0edde4687e2e1a9ac40d57c77ab94.json",
+      "sourceSha256": "085ecfa3144cfa492bf62cdcac083b5b7fa0edde4687e2e1a9ac40d57c77ab94"
     },
     "steps": 8,
     "loadingRounds": 0,
     "png": "frame-2.png",
-    "sha256": "8ba021006613896c1b4e468e7f54fc03342cf7fe4b5c7bbc73bd0040fa6c229c",
+    "sha256": "5fadbe1cdca5793ecf57fded12a83cf39db99f5f01aaa1661be52918e5fb3175",
     "inventory": {
       "camera": {
         "fov": 31,
@@ -209,18 +209,18 @@
     }
   },
   "lastGood": {
-    "id": "4519c0db-ef41-4d2e-aa14-8b3d66a2728b/metal/1/8",
-    "revision": "d4132581222ae72e7a6446dc9dfde46342e3c818acf4a8b57c5d69f04918311b",
+    "id": "f8852f94-d826-425b-9f17-610220158a0b/metal/1/8",
+    "revision": "65ca2d097132e97e532cadbe106d266716d5ba074af554a726bf4f2429a6a761",
     "png": "frame-1.png",
-    "sha256": "7e83eebd57342d6715a61ae04709017a4fd212e3b76f25925815b4f348cf866c",
+    "sha256": "6e361dba648852e5d07f115f84c5fe697914cb7b0fd3f6e305d5764bd8ec7878",
     "report": "attempt-1.json"
   },
   "timings": {
-    "compileMs": 168.247,
-    "requestMs": 347.851,
-    "renderMs": 331.405834,
-    "inventoryMs": 0.023791,
-    "pngMs": 13.530334,
-    "hashMs": 7.979
+    "compileMs": 210.507,
+    "requestMs": 244.182,
+    "renderMs": 234.149833,
+    "inventoryMs": 0.048833,
+    "pngMs": 5.714875,
+    "hashMs": 5.726
   }
 }

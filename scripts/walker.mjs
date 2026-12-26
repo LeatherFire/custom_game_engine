@@ -329,7 +329,7 @@ function target(d, t, walking) {
 
 // İki bağlantılı ters kinematik. Diz, ayak yönünde ve hafif dışa bakar.
 const down = v(0,-1,0)
-function pose(t, walking) {
+function pose(t, walking, greeting) {
   const angle = tau * t
   const weight = sin(angle - .32)
   const twist = cos(angle + .11)
@@ -374,6 +374,15 @@ function pose(t, walking) {
       -.057*d, d*(.101 + .018*swing)))
     rotations.set(elbow,q(-.275 + (walking ? .124*d*cos(angle-.52) : .017*breath),-.056*d,-.047*d))
     rotations.set(wrist,q(-.043 + (walking ? .064*d*cos(angle-.81) : 0),-.08*d,-.039*d))
+    if (greeting && d < 0) {
+      // Bir saniyelik selam. Bilek dönmeye başlamadan önce dirsek kalkar.
+      // Bacaklar Idle ile aynı temasları korur.
+      const raise = smooth(t,0,.32) * (1 - smooth(t,.72,1))
+      const wave = sin(4*PI*(t-.32))
+      rotations.get(arm).slerp(q(-.38,.12,-1.36),raise)
+      rotations.get(elbow).slerp(q(-.32,0,-1.59+.28*wave),raise)
+      rotations.get(wrist).slerp(q(.15,.28,-.17*wave),raise)
+    }
   }
   return { translations, rotations }
 }
@@ -419,7 +428,7 @@ const primitives = groups.map(({xyz, colors, weights, joints, indices},material)
 
 function clip(name,duration,steps) {
   const samplers = [], channels = []
-  const keys = Array.from({length:steps+1}, (_,i) => pose((i%steps)/steps, name === 'Walk'))
+  const keys = Array.from({length:steps+1}, (_,i) => pose((i%steps)/steps, name === 'Walk', name === 'Wave'))
   const input = put(Float32Array.from(keys, (_,i) => duration*i/steps), 'SCALAR',
     undefined,{ min:[0], max:[duration] })
   for (const [source,path,type] of [['translations','translation','VEC3'],['rotations','rotation','VEC4']]) {
@@ -433,7 +442,7 @@ function clip(name,duration,steps) {
   return { name,samplers,channels }
 }
 
-const animations = [clip('Idle',4,80),clip('Walk',1,100)]
+const animations = [clip('Idle',4,80),clip('Walk',1,100),clip('Wave',1,60)]
 const json = JSON.stringify({
   asset:{version:'2.0',generator:'Luma · scripts/walker.mjs'},
   scene:0,scenes:[{nodes:[root,model]}],nodes,animations,
@@ -470,7 +479,7 @@ async function verify() {
   const meshes = []
   scene.traverse(o => { if (o.isSkinnedMesh) meshes.push(o) })
   assert.equal(meshes.length,4)
-  assert.deepEqual(animations.map(a => [a.name,a.duration]),[['Idle',4],['Walk',1]])
+  assert.deepEqual(animations.map(a => [a.name,a.duration]),[['Idle',4],['Walk',1],['Wave',1]])
   for (const clip of animations) for (const track of clip.tracks) {
     const n = track.getValueSize()
     assert.deepEqual(track.values.slice(0,n),track.values.slice(-n))
@@ -498,14 +507,20 @@ async function verify() {
   }
   assert(blended > 0 && soles.length > 0)
   const mixer = new AnimationMixer(scene)
-  const [idle,walk] = animations.map(clip => mixer.clipAction(clip).play())
+  const [idle,walk,greeting] = animations.map(clip => mixer.clipAction(clip).play())
+  idle.setEffectiveWeight(0)
+  walk.setEffectiveWeight(0)
+  mixer.setTime(.5)
+  const hand = meshes[0].skeleton.bones[limbs[0].wrist]
+  assert(hand.getWorldPosition(v()).y > 1.6, 'Selam sırasında bilek omuz hizasını geçmeli')
+  greeting.stop()
   const sample = (t, weight) => {
     idle.setEffectiveWeight(1 - weight)
     walk.setEffectiveWeight(weight)
     mixer.setTime(t)
     scene.updateMatrixWorld(true)
   }
-  for (const [i,clip] of animations.entries()) {
+  for (const [i,clip] of animations.slice(0,2).entries()) {
     const bounds = new Box3(), frame = new Box3()
     let low = Infinity, high = -Infinity
     for (let k = 0; k <= 40; k++) {

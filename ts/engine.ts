@@ -23,6 +23,44 @@ export interface ModelAnimation {
   /** Initial offset into the clip, in seconds. Defaults to 0. */
   start?: number
 }
+/** Compare the speed to exactly one nonnegative threshold. */
+export type SpeedCondition =
+  | { gt: number; gte?: never; lt?: never; lte?: never }
+  | { gte: number; gt?: never; lt?: never; lte?: never }
+  | { lt: number; gt?: never; gte?: never; lte?: never }
+  | { lte: number; gt?: never; gte?: never; lt?: never }
+export interface AnimationTransition {
+  from: string
+  to: string
+  /** All conditions must match. An empty object requires exitTime. */
+  when: { speed?: SpeedCondition; interacting?: boolean }
+  /** Crossfade in seconds. Defaults to 0.35. Zero cuts immediately. */
+  fade?: number
+  /** Higher wins (0–65535, default 0). Ties use declaration order. */
+  priority?: number
+  /** Test when the source crosses this normalized time (0–1) each loop. */
+  exitTime?: number
+}
+export interface AnimatorDefinition {
+  /** Initial state name. */
+  initial: string
+  /** Map up to 64 state names to exact glTF clip names. Each name fits in 128 UTF-8 bytes. */
+  states: Readonly<Record<string, string>>
+  /** Up to 256 ordered rules. The complete definition must fit in 64 KiB of UTF-8 JSON. */
+  transitions: readonly AnimationTransition[]
+}
+export interface AnimatorParameters {
+  /** Nonnegative input for transition tests, initially 0. Does not change playback rate. */
+  speed?: number
+  /** Initially false. */
+  interacting?: boolean
+}
+export interface Animator {
+  /** Send changed values only. Manual playback remembers changes for resume(). */
+  set(parameters: AnimatorParameters): void
+  /** Resume the saved state after play(), evaluating the latest inputs. */
+  resume(): void
+}
 export interface Entity {
   readonly id: number
   /** Dynamic bodies restart at the last authored transform with these edits and zero velocity. */
@@ -31,8 +69,10 @@ export interface Entity {
 }
 export interface Model extends Entity {
   /** Crossfade to a named clip in seconds (default 0.35). Zero cuts immediately.
-   * Requesting the current target again leaves its clock and transition alone. */
+   * Takes manual control until animator.resume(). Repeating a manual target keeps its clock. */
   play(clip: string, options?: { fade?: number }): void
+  /** Attach once during setup, before play() and without a model animation option. */
+  animator(definition: AnimatorDefinition): Animator
 }
 export interface PickHit {
   readonly model: Model
@@ -448,6 +488,84 @@ function animationCommand(op: number, animation: ModelAnimation) {
   return { clip, params, bytes: utf8Bytes(clip) }
 }
 
+function animatorFields(value: object, fields?: readonly string[]) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) {
+    throw new TypeError('Expected an animator object')
+  }
+  if (fields) for (const key of Object.keys(value)) {
+    if (!fields.includes(key)) throw new TypeError(`Unknown animator field ${key}`)
+  }
+}
+
+function animatorNumber(value: number, field: string) {
+  if (!fitsFloat(value) || value < 0) {
+    throw new RangeError(`Animator ${field} must be nonnegative and fit in Float32`)
+  }
+}
+
+function animatorName(name: string) {
+  if (typeof name !== 'string' || !name.trim() || name.length > 128 || utf8Bytes(name).length > 128) {
+    throw new TypeError('Expected a nonempty animator name of at most 128 UTF-8 bytes')
+  }
+}
+
+function animatorCommand(definition: AnimatorDefinition) {
+  animatorFields(definition, ['initial', 'states', 'transitions'])
+  const { initial, states, transitions } = definition
+  animatorFields(states)
+  const names = Object.keys(states)
+  if (!names.length || names.length > 64) throw new RangeError('Expected 1 to 64 animator states')
+  const clips: Record<string, string> = Object.create(null)
+  for (const name of names) {
+    const clip = states[name]!
+    animatorName(name)
+    animatorName(clip)
+    clips[name] = clip
+  }
+  if (typeof initial !== 'string' || !Object.hasOwn(clips, initial)) {
+    throw new TypeError('Unknown initial animator state')
+  }
+  if (!Array.isArray(transitions) || transitions.length > 256) {
+    throw new RangeError('Expected an array of at most 256 animator transitions')
+  }
+  const rules = Array.from(transitions, (rule: AnimationTransition) => {
+    animatorFields(rule, ['from', 'to', 'when', 'fade', 'priority', 'exitTime'])
+    const { from, to, when, fade, priority, exitTime } = rule
+    if (typeof from !== 'string' || typeof to !== 'string' || from === to
+        || !Object.hasOwn(clips, from) || !Object.hasOwn(clips, to)) {
+      throw new TypeError('Animator transition requires two distinct known states')
+    }
+    if (fade !== undefined) animatorNumber(fade, 'fade')
+    if (priority !== undefined && (!Number.isInteger(priority) || priority < 0 || priority > 65535)) {
+      throw new RangeError('Animator priority must be an integer in [0, 65535]')
+    }
+    if (exitTime !== undefined && (!fitsFloat(exitTime) || exitTime < 0 || exitTime > 1)) {
+      throw new RangeError('Animator exitTime must be in [0, 1]')
+    }
+    animatorFields(when, ['speed', 'interacting'])
+    const { speed, interacting } = when
+    if (interacting !== undefined && typeof interacting !== 'boolean') {
+      throw new TypeError('Animator interacting must be a boolean')
+    }
+    if (speed === undefined && interacting === undefined && exitTime === undefined) {
+      throw new TypeError('An empty animator condition requires exitTime')
+    }
+    let comparison
+    if (speed !== undefined) {
+      animatorFields(speed, ['gt', 'gte', 'lt', 'lte'])
+      const tests = Object.entries(speed)
+      if (tests.length !== 1) throw new TypeError('Animator speed requires exactly one comparison')
+      const [key, threshold] = tests[0]!
+      animatorNumber(threshold, 'speed threshold')
+      comparison = { [key]: threshold }
+    }
+    return { from, to, when: { speed: comparison, interacting }, fade, priority, exitTime }
+  })
+  const bytes = utf8Bytes(JSON.stringify({ initial, states: clips, transitions: rules }))
+  if (bytes.length > 65536) throw new RangeError('Animator JSON exceeds 64 KiB')
+  return bytes
+}
+
 export function createScene(setup: (scene: Scene) => void, saved: string) {
   let walker: Vec3 | undefined
   let authoring = true
@@ -461,7 +579,7 @@ export function createScene(setup: (scene: Scene) => void, saved: string) {
   let data = new Float32Array(stride * 32)
   let used = 0
   let batch = 0
-  // Models changed together share one marker. Frames without clip switches do no bookkeeping.
+  // Models changed together share one marker. Unchanged frames do no bookkeeping.
   let playBatch = { id: -1, discarded: false }
   const updates: Array<(frame: Frame) => void> = []
   const move = { x: 0, y: 0 }
@@ -577,8 +695,23 @@ export function createScene(setup: (scene: Scene) => void, saved: string) {
     members.set(entity, { id, model: op === 5 })
     if (op !== 5) return entity
     let target = animation?.clip
-    let previous = target
-    let selection = playBatch
+    let parameters: Required<AnimatorParameters> | undefined
+    let previousTarget = target
+    let previousParameters = parameters
+    let selection: typeof playBatch | undefined
+    // A later update may throw before Rust receives this model's commands.
+    function restore() {
+      if (!selection?.discarded) return
+      target = previousTarget
+      parameters = previousParameters
+    }
+    function snapshot() {
+      if (selection?.id === batch) return
+      previousTarget = target
+      previousParameters = parameters
+      if (playBatch.id !== batch) playBatch = { id: batch, discarded: false }
+      selection = playBatch
+    }
     const play: Model['play'] = (clip, options = {}) => {
       if (!alive) throw new Error(`Entity ${id} has been removed`)
       checkClip(clip)
@@ -589,19 +722,49 @@ export function createScene(setup: (scene: Scene) => void, saved: string) {
       if (!fitsFloat(fade) || fade < 0) {
         throw new RangeError('Animation fade must be nonnegative and fit in Float32')
       }
-      // A later update may have thrown before Rust received this selection.
-      if (selection.discarded) target = previous
+      restore()
       if (clip === target) return
       // Preserve interruption order. Only set() may rewrite a transform in place.
       write(10, id, [fade, 0, 0], origin, 0, origin, 0, 0, 0, utf8Bytes(clip))
-      if (selection.id !== batch) {
-        previous = target
-        if (playBatch.id !== batch) playBatch = { id: batch, discarded: false }
-        selection = playBatch
-      }
+      snapshot()
       target = clip
     }
-    const model = Object.assign(entity, { play })
+    const animator: Model['animator'] = definition => {
+      if (!alive) throw new Error(`Entity ${id} has been removed`)
+      if (!authoring || parameters || target !== undefined) {
+        throw new Error('Call model.animator once during scene setup before any playback')
+      }
+      write(36, id, origin, origin, 0, origin, 0, 0, 0, animatorCommand(definition))
+      parameters = { speed: 0, interacting: false }
+      return {
+        set(values) {
+          if (!alive) throw new Error(`Entity ${id} has been removed`)
+          animatorFields(values, ['speed', 'interacting'])
+          restore()
+          const current = parameters!
+          const { speed = current.speed, interacting = current.interacting } = values
+          animatorNumber(speed, 'speed')
+          if (typeof interacting !== 'boolean') throw new TypeError('Animator interacting must be a boolean')
+          if (speed === current.speed && interacting === current.interacting) return
+          const delta = {
+            speed: speed === current.speed ? undefined : speed,
+            interacting: interacting === current.interacting ? undefined : interacting,
+          }
+          write(37, id, origin, origin, 0, origin, 0, 0, 0, utf8Bytes(JSON.stringify(delta)))
+          snapshot()
+          parameters = { speed, interacting }
+        },
+        resume() {
+          if (!alive) throw new Error(`Entity ${id} has been removed`)
+          restore()
+          if (target === undefined) return
+          write(38, id, origin, origin, 0, origin, 0, 0)
+          snapshot()
+          target = undefined
+        },
+      }
+    }
+    const model = Object.assign(entity, { play, animator })
     models.set(id, model)
     return model
   }

@@ -109,6 +109,11 @@ export function session({root,entry,dir,platforms,steps=8,project}) {
           const {inventory,renderMs,inventoryMs,pngMs,loadingRounds=0}=result
           Object.assign(timings,{renderMs,inventoryMs,pngMs})
           const hashing=clock()
+          // A shared GLB can load correctly while just one instance requests a missing clip.
+          for(const object of inventory.objects) if(object.animationError) {
+            attempt.issues.push({severity:'error',code:'ANIMATION_CLIP',path:object.path,
+              objectIds:[object.id],message:object.animationError})
+          }
           for(const model of inventory.models) {
             model.inputs=[...new Set(model.inputs??[model.path])].map(read)
             for(const issue of model.report?.issues??[]) {

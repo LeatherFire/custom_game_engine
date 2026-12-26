@@ -102,3 +102,13 @@
 ## Güncelleme sıklığı
 
 Her yeni özellik öncesinde ilgili satırın sürüm notunu, açık sorunlarını ve lisansını yeniden kontrol et. Yeni bulgu kararı değiştiriyorsa tarihi, ilgili iş kimliğini, deneyi ve kanıt bağlantısını güncelle. Her yeni depo için iş açma. Bu inceleme elle yenilenir. Uygulama sırası ve onaylar [tek iş listesinde](plan.mjs) kalır.
+
+## N03 · Klip seçimi ve öncelik
+
+26 Aralık 2026 · [B1](ANIMATION.md#n03--animasyon-durum-makinesi) · [Deney](../output/animator/README.md)
+
+[Unreal geçiş kuralları](https://dev.epicgames.com/documentation/en-us/unreal-engine/transition-rules-in-unreal-engine) oyun değişkenlerinden koşul oluşturmayı, [Unity 6](https://docs.unity3d.com/6000.0/Documentation/Manual/class-Transition.html) normalize klip zamanını aşan kareyi, [Godot](https://docs.godotengine.org/en/stable/classes/class_animationnodestatemachinetransition.html) otomatik geçiş, öncelik ve karışımı ayrı ayarlar olarak ele alıyor. Luma’da her kare tek hedef, büyük öncelik değeri ve eşitlikte tanım sırası seçildi. Oyun yalnız değişen parametreleri yollar. Görsel düğüm editörü veya ayrı animasyon çalışma ortamı eklenmedi.
+
+[Godot kaynakları](https://github.com/godotengine/godot/blob/master/LICENSE.txt) MIT koşullarıyla incelenebilir. Epic ve Unity belgeleri davranış karşılaştırması içindir. Kod kopyalanmadı. Yeni çalışma ortamında N02’nin kesinti geçmişi, klip sesi ve ortak GPU pozunu yeniden bağlamak gerekecekti. Mevcut oynatıcıyla [Cargo.lock](../Cargo.lock) içindeki [serde 1.0.230](https://github.com/serde-rs/serde) ve [serde_json 1.0.157](https://github.com/serde-rs/json) kullanıldı. İkisi de MIT veya Apache 2.0 seçeneği sunuyor. Yeni bağımlılık yok. 178 karede el ile seçilen pozla matris eşitliği, CPU ve GPU süreleri, ayak kayması ve iki hedefteki gölge ile yansıma farkları ölçüldü.
+
+[Bitki hareketi notu](REFERENCES.md#ağaçlar--crysiste-rüzgâr) F04’ü genişletme fikrini saklıyor. Yalnız teknik karşılaştırma yapıldı.
