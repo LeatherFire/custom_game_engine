@@ -8,6 +8,10 @@
 /output/Luma.app/
 /output/Luma Editor.app/
 /output/Luma.zip
+/Luma-*-macos-arm64/
+/Luma-*-macos-arm64.zip
+/Luma-*-macos-arm64.zip.sha256
+/.luma-*/
 /output/Luma-UE5.html
 /output/Luma-Mac-*/
 /output/Luma-Mac-*.zip

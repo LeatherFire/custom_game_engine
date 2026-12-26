@@ -19,7 +19,7 @@
 
 Luma’da ilk sahne için bir güneş, zemin, küp ve küre yeterli. Pozlamayı, gölgeleri, dolaylı ışığı ve yansımaları motor hesaplar. Kendi glTF modelini ekleyebilir veya motora dokunmadan ayrı bir klasörde oyun geliştirebilirsin.
 
-**Erken geliştirme aşamasındayız.** Native editör macOS’ta çalışıyor. Tarayıcıda oyunları çalıştırabilirsin. Bağımsız projeler şimdilik komut satırından yönetiliyor. API’ler değişebilir. [Ölçümler](output/live/README.md) kullanılan cihaza özgü. M1 MacBook’ta 1080p60 hâlâ açık bir hedef.
+**[Geliştirici önizlemesi 1](#geliştirici-önizlemesi-1).** Native editör macOS’ta çalışıyor. Tarayıcıda oyunları çalıştırabilirsin. Bağımsız projeler şimdilik komut satırından yönetiliyor. API’ler değişebilir. [Ölçümler](output/live/README.md) kullanılan cihaza özgü. M1 MacBook’ta 1080p60 hâlâ açık bir hedef.
 
 ## Hızlı başlangıç
 
@@ -94,6 +94,19 @@ node luma.mjs run --platform web
 | `node luma.mjs package` | Yerel imzalı macOS uygulaması ve web paketi. Editör ayrı kalır. |
 
 [Proje yapısı ve paketleme](roadmap/PROJECTS.md) · [Rust oyunu](games/amber/README.md) · [Oynanabilir menü örneği](output/ui/README.md)
+
+## Geliştirici önizlemesi 1
+
+[WebGPU araçlarını kurduktan](#webgpu-ile-çalıştır) sonra Git deposunun kökünde çalıştır. Apple Silicon paketi geçerli Git kaydından üretilir. Kaydedilmemiş yerel değişiklikler dışarıda kalır.
+
+```sh
+npm run preview:doctor
+npm run preview -- "../Luma Releases"
+```
+
+**Luma-0.1.0-preview.1-macos-arm64** klasörünü aç. Düzenlemeden önce `node verify.mjs` çalıştır. `Mac` içindeki **Luma Editor** veya **Kıyı Nöbeti** uygulamasını aç. Üç web oyununu denemek için `node start.mjs` kullan. `Games` içindeki düzenlenebilir oyunlar yanlarındaki `Engine` klasörünü kullanır. Mac uygulamaları yerel imzalıdır. Apple noter onayı yoktur.
+
+[Kurulum ve tuşlar](scripts/preview/files/README.md) · [Derleme ve denetim](roadmap/PROJECTS.md#j07--geliştirici-önizlemesi)
 
 ## Bir kare nasıl oluşur?
 

@@ -23,6 +23,8 @@ function titleOf(title) {
   return title.normalize('NFC')
 }
 
+const validId = id => typeof id === 'string' && /^[a-z][a-z0-9-]{0,62}$/.test(id)
+
 export function readProject(source) {
   if (!stat(resolve(source))?.isDirectory()) throw Error('Oyun dizini bulunamadı · ' + source)
   const root = realpathSync(source)
@@ -36,7 +38,7 @@ export function readProject(source) {
   if (legacy && stat(join(root,'Cargo.toml'))?.isFile()) {
     game.language = 'rust'
   } else if (game.schema !== 1 || !['ts','rust'].includes(game.language) ||
-             typeof game.id !== 'string' || !/^[a-z][a-z0-9-]{0,62}$/.test(game.id)) {
+             !validId(game.id)) {
     throw Error('Game.json şema 1, geçerli id ve ts veya rust dili gerekiyor.')
   }
   if (root === engine) throw Error('Motor klasörünü oyun olarak kullanmayın.')
@@ -47,11 +49,11 @@ export function readProject(source) {
   return {root, game}
 }
 
-export function create(source, language, name, {starterCharacter=true}={}) {
+export function create(source, language, name, {starterCharacter=true, id='game-'+randomUUID()}={}) {
   if (!['ts','rust'].includes(language)) throw Error('--lang ts veya --lang rust seçin.')
   const dest = resolve(source)
   const title = titleOf(name ?? basename(dest))
-  const id = 'game-' + randomUUID()
+  if (!validId(id)) throw Error('Geçersiz proje kimliği.')
   if (!stat(dest)) mkdirSync(dest, {recursive:true})
   if (!stat(dest)?.isDirectory() || readdirSync(dest).length) {
     throw Error('Bu dizin boş değil veya bir bağlantı. Mevcut proje korunuyor · ' + dest)

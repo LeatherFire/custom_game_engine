@@ -8,8 +8,8 @@ import { engine, stat, text } from './project.mjs'
 const label = p => p.name + ' v' + p.version
 const registry = 'registry+https://github.com/rust-lang/crates.io-index'
 
-function dependencies(root, target) {
-  const cargo = (...args) => execFileSync('cargo', [...args, '--locked'], {
+function dependencies(root, target, editor) {
+  const cargo = (...args) => execFileSync('cargo', [...args, '--locked', ...(editor ? ['--features', 'editor'] : [])], {
     cwd: root, encoding: 'utf8', maxBuffer: 32 << 20,
     env: { ...process.env, CARGO_TARGET_DIR: join(root, 'target') },
   })
@@ -114,20 +114,37 @@ function uiNotices(active) {
   return {packages, body}
 }
 
-export function writeNotices(root, platform, dir) {
+export function writeNotices(root, platform, dir, {editor=false, bundle=false}={}) {
   const target = platform === 'web' ? 'wasm32-unknown-unknown' : 'aarch64-apple-darwin'
-  const active = dependencies(resolve(root), target)
+  const active = dependencies(resolve(root), target, editor)
   const ui = uiNotices(active)
   // Mevcut ses ve fizik bildirimleri ayrıca taşınıyor. Yalnız sürüm de
   // eşleşiyorsa o belgedeki paket kaydına başvur.
   const existing = new Map()
+  if (editor) {
+    const file = 'Editor-Licenses.txt'
+    const body = text(join(dir, file))
+    for (const [name, revision] of [
+      ['egui-winit v0.32.3', 'af96e0373c18477b77236e2bfc89735af007b1c2'],
+      ['web-time v1.1.0', '2d200ded30bbcab66f6a4bfa277ac546685728db'],
+    ]) {
+      const pkg = active.get(name)
+      if (pkg?.license !== 'MIT OR Apache-2.0' || !body.includes(name + ' · ') ||
+          JSON.parse(text(join(dirname(pkg.manifest_path), '.cargo_vcs_info.json'))).git.sha1 !== revision) {
+        throw Error('Editör bağımlılığını ve lisansını yeniden inceleyin · ' + name)
+      }
+      existing.set(name, name + ' · Apache-2.0 · ' + file)
+    }
+  }
   let mit
   for (const group of ['audio', 'physics']) {
     const file = 'licenses/' + group + '/THIRD-PARTY.txt'
     const contents = text(join(engine, file))
+    const ref = bundle ? 'Luma-' + (group === 'audio' ? 'Audio' : 'Physics') + '-Licenses.txt' : file
+    if (bundle && contents !== text(join(dir, ref))) throw Error('Eksik paket bildirimi · ' + ref)
     mit ??= contents.match(/^=== MIT · block2,.*? ===\n\n([\s\S]+?)\n\n=== /m)?.[1]
     for (const [, name, license] of contents.matchAll(/^([\w-]+ v\S+) · (.+)$/gm)) {
-      existing.set(name, name + ' · ' + license + ' · ' + file)
+      existing.set(name, name + ' · ' + license + ' · ' + ref)
     }
   }
   const rows = [text(join(engine,'NOTICE')).trim(), text(join(engine,'LICENSE')).trim(), 'Luma · ' + target + ' · ' + active.size + ' normal Cargo bağımlılığı']

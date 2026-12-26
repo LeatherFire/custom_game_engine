@@ -19,7 +19,7 @@
 
 Luma starts with a small scene API. Add a sun, a floor and two shapes and the renderer takes care of exposure, shadows, indirect light and reflections. Swap in a glTF model or build a game in a separate folder without editing the engine.
 
-**Early development.** The native editor runs on macOS. The browser runs games. Independent projects use the CLI. APIs may change. [Measurements](output/live/README.md) are hardware-specific, and 1080p60 on an M1 MacBook remains an open target.
+**[Developer Preview 1](#developer-preview-1).** The native editor runs on macOS. The browser runs games. Independent projects use the CLI. APIs may change. [Measurements](output/live/README.md) are hardware-specific, and 1080p60 on an M1 MacBook remains an open target.
 
 ## Quick start
 
@@ -94,6 +94,19 @@ node luma.mjs run --platform web
 | `node luma.mjs package` | A locally signed macOS app and a web build. The editor stays separate. |
 
 [Project layout and packaging](roadmap/PROJECTS.md) · [Rust game](games/amber/README.md) · [Playable menu example](output/ui/README.md)
+
+## Developer Preview 1
+
+Build the Apple Silicon kit from a Git checkout after [setting up WebGPU](#run-on-webgpu). The packager uses the current commit. Local edits stay out of the archive.
+
+```sh
+npm run preview:doctor
+npm run preview -- "../Luma Releases"
+```
+
+Open the resulting **Luma-0.1.0-preview.1-macos-arm64** folder. Run `node verify.mjs` before editing. Launch **Luma Editor** or **Kıyı Nöbeti** from `Mac`. Run `node start.mjs` to play the three web builds. The editable games in `Games` use the adjacent `Engine` folder. The Mac apps are ad hoc signed and have no Apple notarization.
+
+[Setup and controls](scripts/preview/files/README.md) · [Build and verification details](roadmap/PROJECTS.md#j07--geliştirici-önizlemesi)
 
 ## Inside a frame
 

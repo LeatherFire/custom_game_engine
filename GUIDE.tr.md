@@ -4,6 +4,23 @@ Luma bir çalışma adı. Rust ve wgpu ile yazılan motor, aynı TypeScript oyun
 
 [V2 değerlendirmesi](roadmap/V2.md) · [Canlı oynanış süreleri](output/live/index.html) · [Unreal karşılaştırması](roadmap/index.html#sample) · [Durum ve öncelikler](roadmap/unreal/README.md) · [V2 başlangıç ölçümleri](output/v2/README.md) · [Yol haritası](ROADMAP.md) · [Etkileşimli iş ağacı](roadmap/index.html) · [Mac uygulamasını oluşturma](#mac-uygulamasını-oluşturma) · [Karşılaştırma galerisi](output/compare.html) · [Ölçümler](#performans-ve-platform-karşılaştırması)
 
+## İlk geliştirici önizlemesi
+
+Elinde [önizleme](scripts/preview/files/README.md) varsa ZIP’in tamamını aç. Mac klasöründeki **Luma Editor** hazır sahnelerle çalışır. **Kıyı Nöbeti**, **First Light TS** ve **First Light Rust** kendi kaynaklarıyla bağımsız açılır. WebGPU için `Play Web.command` veya `node start.mjs` kullan. Oyunun kaydı için aynı portu kullan. Başka bir önizleme zaten açıksa onu kapat veya farklı bir port seç.
+
+Arşivi üretmek için Apple Silicon üzerinde [geliştirme araçlarını](#geliştirme) ve WebAssembly hedefini kur. Git deposunun kökünden başla.
+
+```sh
+npm run preview:doctor
+npm run preview -- "../Luma Releases"
+cd "../Luma Releases"
+shasum -a 256 -c Luma-0.1.0-preview.1-macos-arm64.zip.sha256
+cd Luma-0.1.0-preview.1-macos-arm64
+node verify.mjs
+```
+
+Kaynak kimliği ve araç sürümleri `VERSION.json` içinde. Klasörü başka yere taşırken Engine ve Games yan yana kalmalı. Yeni kopyada önce `cd Engine` ve `npm ci` çalıştır. Ardından aşağıdaki komutları kullanabilirsin. Örnek projelerdeki değişiklikleri görmek için oyun dizininde `node luma.mjs run` çalıştır. Paketteki hazır uygulamalar kendiliğinden değişmez.
+
 ## Kendi oyununu oluştur
 
 [Geliştirme araçlarını kurduktan](#geliştirme) sonra motor dizininde başla. `--lang rust` aynı başlangıç oyununu Rust ile oluşturur.

@@ -6,6 +6,16 @@
 
 ## Oyun geliştirme
 
+### J07 · Geliştirici önizlemesi
+
+26 Aralık 2026 · [S1](PROJECTS.md#j07--geliştirici-önizlemesi) · [Sürüm araçları](../scripts/preview/doctor.mjs)
+
+- [Unreal paketleme](https://dev.epicgames.com/documentation/en-us/unreal-engine/build-operations-cooking-packaging-deploying-and-running-projects-in-unreal-engine) derleme, içerik hazırlığı, dağıtım ve çalıştırmayı ayırıyor. Luma’nın J01 paketleyicisi varlıkları ve lisansları zaten seçiyor. Onu üç oyun için yeniden kullanıp yerelde hazırlanmış bir sürümü yeniden açarak sınamayı seçtik. Uzak derleme, yeni kurucu, kendi kendini güncelleme veya J06 proje yöneticisi eklenmedi.
+- [Git archive](https://git-scm.com/docs/git-archive) bir commit’i dışa aktarır. [Git LFS](https://docs.github.com/en/repositories/working-with-files/managing-large-files/about-git-large-file-storage) kanıtlarının yer tutucuları pakette kalır. [npm ci](https://docs.npmjs.com/cli/v11/commands/npm-ci/) ve kilitli Cargo sürümleri temiz kaynak üzerinde çalışır. [Node ESM](https://nodejs.org/api/esm.html#importmetamain) giriş denetimi ve [TypeScript desteği](https://nodejs.org/api/typescript.html) için sürüm kontrolü var. Node 25.9.0 ve Rust 1.93.1 ile denendi. İki hedefin kilitli normal bağımlılığı [wide 1.8.0](https://docs.rs/crate/wide/1.8.0/source/Cargo.toml) en az Rust 1.90 istiyor.
+- [Cargo](https://doc.rust-lang.org/cargo/reference/environment-variables.html) ile [rustc kaynak yolu eşleme](https://doc.rust-lang.org/rustc/remap-source-paths.html) Mac ve WASM dosyalarına geliştirme makinesinin ev dizininin yazılmasını önler. Eşleme tek başına yeterli kabul edilmiyor. Önceki J01 ikililerinde Cargo dosya yollarına rastladık. [Ortak denetim](../scripts/projects/distribution.mjs) artık her bağımsız oyunun dağıtım ikilisini tarıyor. J07 ayrıca arşivin tamamını denetliyor.
+- [egui-winit 0.32.3](https://github.com/emilk/egui/tree/af96e0373c18477b77236e2bfc89735af007b1c2/crates/egui-winit) ve [web-time 1.1.0](https://docs.rs/crate/web-time/1.1.0) MIT veya Apache 2.0. Editörün [mevcut bildiriminde](../scripts/mac/Editor-Licenses.txt) Apache 2.0 seçildi. Motor ve değişiklikler için [MPL 2.0 açıklaması](https://www.mozilla.org/en-US/MPL/2.0/FAQ/) ve eşleşen kaynaklar pakette. Yeni ana kütüphane yok.
+- [Apple dağıtım belgeleri](https://developer.apple.com/developer-id/) ve [macOS güvenlik bilgileri](https://support.apple.com/tr-tr/102445) doğrultusunda yerel ad hoc imzayı, Developer ID imzasını ve noter onayını ayrı kaydediyoruz. Web için [WebGPU](https://developer.mozilla.org/en-US/docs/Web/API/WebGPU_API) ve yerel HTTP veya HTTPS gerekiyor.
+
 ### U05 · Küçük kayıt ve karakter
 
 26 Aralık 2026 · [K1, H1](PARITY.md#u05--oyun-apisi) · [Deney](../output/trail/README.md)

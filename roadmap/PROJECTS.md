@@ -76,6 +76,8 @@ Bağımsız TypeScript projesinde [K1 ve H1](../GUIDE.tr.md#ilerlemeyi-kendi-oyu
 4. `node luma.mjs package` iki hedefi birlikte hazırlar. Yalnız bir hedef için `--platform metal` veya `--platform web` kullan. Yerel imzalı `dist/Oyun Adı.app` ve statik `dist/web/` çıkar. Tarayıcıda HTTPS veya localhost üzerinden sun. WASM için `application/wasm`, TS modülü için `blob:` yüklemeye izin veren bir içerik güvenlik politikası gerekir. Dosyayı çift tıklamak yeterli olmaz.
 5. Hazırlık başarısız olursa önceki paket korunur. İçeriği değiştirilen veya başka kimliğe ait bir çıktı otomatik silinmez. `dist/` içindeki gizli özet kayıtlarını sakla. Dağıtıma yalnız uygulamayı veya web klasörünü al. Editör, MCP, AI02 derlemesi ve kaynak klasörü dağıtıma girmez.
 
+Dağıtım sırasında [yerel yollar](../scripts/projects/distribution.mjs) derleyiciye eşlenmiş adlarla verilir. Oluşan Mac ve WASM programları bilinen makine yollarını içeriyorsa yayımlama durur. Kendi oyun kodunu, model bilgilerini, dokuları ve lisans belgelerini ayrıca denetle.
+
 Paketleyici iki hedefin Cargo bildirimlerini ayrı üretir. Motor ve oyun dışındaki yerel veya Git bağımlılıklarında, belirsiz paket kimliğinde ve tanımadığı lisans düzeninde durur. Böyle bir bağımlılığı dağıtmadan önce kaynak ve lisans incelemesini yapıp [bildirim aracını](../scripts/projects/notices.mjs) güncelle.
 
 [Kehribar’ın önceki biçimi](../games/amber/Game.json) tek `NOTICE.md` ve düz varlık listesiyle çalışmaya devam eder. [Teknoloji notu](TECH-WATCH.md) ve [mimari](../ARCHITECTURE.md) lisans, derleme ve sürüm sınırlarını açıklar.
@@ -84,7 +86,7 @@ Paketleyici iki hedefin Cargo bildirimlerini ayrı üretir. Motor ve oyun dış�
 
 - [Doğrulandı](../output/projects/README.md) · Motorun sahne listesini değiştirmeden Kehribar dışında iki proje oluşturuldu. Eksik doku AI02 ile doğru projede bulundu. Türkçe ve boşluklu adlar, üzerine yazma koruması, TS sıcak yenilemesi ve Rust derleme tanısı sınandı.
 - [Doğrulandı](../output/projects/packages.json) · Seçilen varlıklar, yan dosyalar ve lisanslarla hazırlanan dört çıktı oyun kaynakları olmadan açıldı. Tarayıcıda giriş denendi. Editör, MCP, tanı derlemesi ve başka oyunların içeriği çıkmadı.
-- [Açık](../output/projects/README.md#tekrarlama-ve-temiz-cihaz) · İki uygulamanın temiz Mac kurulumu ve ilk açılışı için ayrı kanıt gerekiyor. Geliştirme makinesindeki çalıştırma bu ölçütü karşılamıyor.
+- [Açık](../output/projects/README.md#tekrarlama-ve-temiz-cihaz) · İki uygulamanın temiz Mac kurulumu ve ilk açılışı için ayrı kanıt gerekiyor. Geliştirme makinesindeki çalıştırma bu ölçütü karşılamıyor. İki makinenin `check-mac.sh` çıktılarını [compare-mac.sh](../scripts/projects/compare-mac.sh) ile eşleştir.
 
 ## J06 · C seçeneği, native proje yöneticisi
 
@@ -101,3 +103,17 @@ Dağıttığın motor sürümünün kaynaklarına alıcının nasıl erişeceği
 ## J07 · Geliştirici önizlemesi
 
 26 Aralık 2026 · **S1 onaylandı.** U05’ten sonra temiz bir kaynak kopyasından yerel imzalı Mac editörü, bağımsız TypeScript ve Rust oyunları, oynanabilir Kıyı Nöbeti ve web dağıtımları hazırla. Sürüm, içerik özetleri, kurulum, lisans, imza ve açılış kontrollerini kaydet. Editör ve oyunlar ayrı uygulamalardır. S2’nin J06 native proje yöneticisi ileride yeniden ele alınacak. Aynı bilgisayardaki yeni bir klasör J01’in temiz Mac kabulünü karşılamaz.
+
+### Sürümü yerelde hazırlama
+
+```sh
+npm run preview:doctor
+npm run preview -- "../Luma Releases"
+npm run test:preview -- "../Luma Releases/Luma-0.1.0-preview.1-macos-arm64.zip"
+```
+
+- **Girdi.** Apple Silicon Mac, Git, Xcode komut satırı araçları, Node ve npm, Rust ve Cargo, `wasm32-unknown-unknown` hedefi ve kilitle aynı `wasm-bindgen`. Yerel derleme, eksik npm ve Cargo paketlerini edinebilir. Deney için ayrıca Chrome ve Playwright gerekir. Yalnızca güvendiğin ve kendin hazırladığın bir arşivi çalıştır.
+- **İçerik.** [Derleyici](../scripts/preview/build.mjs) HEAD kaydını okur. Engine içinde Git geçmişi, özel oyun ayarları, node_modules veya derleme önbelleği yok. Arşivlenmiş LFS görüntüleri yer tutucu olarak gelir. Oyunların varlıkları tamdır. Games oyunları iki dilde düzenlemeye açıktır. Mac içinde bağımsız bir editör ve üç uygulama var. Web üç ayrı statik dağıtım içerir. Açmak için [iki dilli yönergeyi](../scripts/preview/files/README.md) izle.
+- **Kimlik.** Kıyı Nöbeti önizlemesinin proje kimliği `luma-shore-watch`. Mac’te paket ve aynı örneğin geliştirme oyuncusu bu kimliği paylaşır. Birden fazla oyuna kopyalarken yeni proje oluşturup kendi kimliğini koru. Tarayıcıda adres ve port da eşleşmeli.
+- **Denetim.** Çıktı dizini, ZIP ve yan özet varsa korunur. `VERSION.json` ile kaynak kimliğini, `SHA256SUMS` ile düzenlemeden önceki dosyaları denetle. Bu kayıtlar dijital yayıncı imzası sağlamaz. ZIP özeti için güvenilir bir kaynağa ihtiyaç var. [Apple güvenlik bilgilerini](https://support.apple.com/tr-tr/102445) izle. Yerel ad hoc imza, dış dağıtım için Developer ID ve noter onayının yerini tutmaz.
+- **Kabul.** [Deney](../scripts/preview/accept.mjs) yeni bir dizine açar, denetimi bozuk bir dosyayla da sınar. Mac imzaları, editör dil seçeneği, üç oyun, arayüzün geniş ve dar web düzeni ile iki dilde tanı doğrulanır. Üç web dağıtımı yüklenmeden önce kaynak dosyaların sunulmadığı denetlenir. Kurulumun sonunda her oyun kendi kaynaklarından da başlatılır. Editör araçları oyunlardan ayrı kalır. İkinci cihaz, yükseltme ve otomatik güncelleyici kapsam dışıdır.

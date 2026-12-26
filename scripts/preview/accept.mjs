@@ -1,0 +1,172 @@
+// Yalnız güvendiğiniz, build.mjs ile yerelde hazırladığınız arşivle çalıştırın.
+// Ana dizindeki oyunlara veya kurulu uygulamalara yazma. Her adım yeni açılan kopyayı kullanır.
+import assert from 'node:assert/strict'
+import {execFileSync,spawnSync} from 'node:child_process'
+import {accessSync,constants,copyFileSync,existsSync,mkdirSync,mkdtempSync,readFileSync,realpathSync,rmSync,statSync,writeFileSync} from 'node:fs'
+import {tmpdir} from 'node:os'
+import {basename,delimiter,dirname,join,resolve} from 'node:path'
+import {engine,json,text} from '../projects/project.mjs'
+import {shaFile} from './build.mjs'
+import {web} from './browser.mjs'
+import {background} from '../projects/background.mjs'
+import {versions} from './doctor.mjs'
+import {evaluate} from './report.mjs'
+import {payload} from './payload.mjs'
+
+const run=(cwd,file,args,extra={})=>execFileSync(file,args,{cwd,encoding:'utf8',stdio:['ignore','pipe','inherit'],...extra}).trim()
+const read=path=>JSON.parse(text(path))
+const node=(cwd,...args)=>run(cwd,process.execPath,args)
+const version=versions()
+function mac(root,out,info) {
+  const apps={}
+  for(const path of info.applications) {
+    const dir=join(root,path,'Contents')
+    const get=key=>run(dir,'plutil',['-extract','CFBundle'+key,'raw','Info.plist'])
+    const binary=join(dir,'MacOS',get('Executable'))
+    const arch=run(dir,'lipo',['-archs',binary])
+    const icon=get('IconFile')
+    const resource=name=>join(dir,'Resources',name)
+    assert(statSync(resource(icon)).size>1000)
+    assert.match(text(resource('licenses/runtime.txt')),/Mozilla Public License/)
+    const meta={arch,icon,version:get('ShortVersionString'),id:get('Identifier')}
+    if(path==='Mac/Luma Editor.app') {
+      const home=join(out,'editor-home')
+      mkdirSync(home)
+      for(const lang of ['tr','en']){
+        const capture=join(out,'editor-'+lang+'.png')
+        run(home,binary,['--scene','car','--panel','--capture',capture],{timeout:120000,
+          env:{PATH:'/usr/bin:/bin:/usr/sbin:/sbin',HOME:home,LUMA_EDITOR_LANG:lang,LUMA_EDITOR_EDITS:join(home,'edits')}})
+        assert(statSync(capture).size>100000)
+      }
+      assert.match(text(resource('Editor-Licenses.txt')),/egui-winit/)
+      meta.captures=['tr','en']
+      const launch=run(home,'swift',[join(engine,'scripts/preview/launch.swift'),join(root,path),home],{timeout:120000})
+      assert.equal(launch,'Luma Editor | LaunchServices | Ready | Closed')
+      meta.launch=launch
+    }
+    apps[path]=meta
+  }
+  const games=Object.values(info.projects).map(p=>p.mac)
+  const smoke=run(root,'/bin/sh',[join(engine,'scripts/projects/check-mac.sh'),...games],{timeout:400000})
+  const [columns,...rows]=smoke.split('\n').map(s=>s.split('\t'))
+  assert.equal(rows.length,3)
+  for(const [i,row] of rows.entries()) {
+    const result=Object.fromEntries(columns.map((k,j)=>[k,row[j]]))
+    const app=apps[games[i]]
+    assert.equal(app.id,result.bundle)
+    app.smoke=result
+  }
+  // LaunchServices üzerinden arka planda açılış istemi. Görünür pencere
+  // gerektirmeden 24 gerçek Metal sunumu tamamlanmalı.
+  const app=info.projects.shore.mac
+  apps[app].backgroundLaunch=background(join(root,app)).frames
+  return apps
+}
+
+async function develop(root,out,info) {
+  const sdk=join(root,'Engine')
+  // Derleme ve kabul, projede kurulu aynı wasm-bindgen aracını bulabilmeli.
+  if(existsSync(join(engine,'.tools/wasm-bindgen')))process.env.PATH=join(engine,'.tools')+delimiter+process.env.PATH
+  const doctor=JSON.parse(node(sdk,'scripts/preview/doctor.mjs'))
+  assert.deepEqual(doctor.issues,[])
+  run(sdk,'npm',['ci','--no-audit','--no-fund'])
+  run(sdk,'cargo',['fetch','--locked','--target','aarch64-apple-darwin','--target','wasm32-unknown-unknown'])
+  const diagnostics={},starts={}
+  for(const [short,project] of Object.entries(info.projects)) {
+    const cwd=join(root,project.path)
+    const game=read(join(cwd,'Game.json'))
+    assert.equal(game.id,project.projectId)
+    assert.equal(game.language,project.language)
+    const log=node(cwd,'luma.mjs','diagnose','--platform','both')
+    const results={}
+    for(const event of log.split('\n').map(row=>JSON.parse(row))) {
+      assert.equal(event.projectId,game.id)
+      const data=read(join(cwd,event.file))
+      const lang=game.language
+      const record={status:event.status,kind:lang==='rust'?'cargo-check':'frame'}
+      if(lang==='rust') {
+        assert.equal(data.kind,'cargo-check')
+        assert.equal(data.frame,null)
+        record.issues=data.issues.map(i=>i.code)
+      } else {
+        assert.equal(data.stale,false)
+        assert.equal(data.attempt.id,data.displayed.attempt)
+        const frame=join(cwd,dirname(event.file),data.displayed.png)
+        assert.equal(await shaFile(frame),data.displayed.sha256)
+        copyFileSync(frame,join(out,'diagnose-'+short+'-'+event.platform+'.png'))
+        record.issues=data.attempt.issues.map(i=>i.code)
+        record.objects=data.displayed.inventory.objects.length
+        record.frame=data.displayed.sha256
+      }
+      results[event.platform]=record
+    }
+    diagnostics[short]=results
+    console.log('SDK · '+project.title+' · '+Object.keys(results).join(' / '))
+  }
+  // Aynı kaynak kopyası, paketlenmiş uygulamalar olmadan da iki dilde çalışmalı.
+  for(const [key,project] of Object.entries(info.projects)) {
+    const result=spawnSync(process.execPath,['luma.mjs','run','--smoke'],{
+      cwd:join(root,project.path),encoding:'utf8',timeout:480000,maxBuffer:8<<20,
+    })
+    const output=result.stdout+'\n'+result.stderr
+    assert.equal(result.status,0,output.slice(-1600))
+    assert.match(output,/^Luma \| Metal \| /m)
+    assert.match(output,/^Luma \| Smoke \| 24$/m)
+    assert.doesNotMatch(output,/Cannot load |RESOURCE_MISSING|MODEL_PREPARE|panicked/)
+    starts[key]={language:project.language,backend:'Metal',frames:24}
+    console.log('CLI · '+project.title+' · 24')
+  }
+  return {doctor,diagnostics,starts}
+}
+
+async function accept(archive) {
+  const name='Luma-'+version.preview+'-macos-arm64'
+  assert.equal(basename(archive),name+'.zip')
+  const digest=await shaFile(archive)
+  assert.equal(text(archive+'.sha256'),digest+'  '+name+'.zip\n')
+  const out=realpathSync(mkdtempSync(join(tmpdir(),'luma-j07-review-')))
+  console.log('J07 · '+out)
+  const work=join(out,'Açılış Örneği')
+  mkdirSync(work)
+  const root=join(work,name)
+  run(work,'ditto',['-x','-k',archive,work])
+  const sdk=join(root,'Engine')
+  for(const dir of ['.git','target','node_modules','.tools','dist'])assert(!existsSync(join(sdk,dir)))
+  accessSync(join(root,'Play Web.command'),constants.X_OK)
+  const verification=node(root,'verify.mjs')
+  console.log(verification)
+  const info=read(join(root,'VERSION.json'))
+  assert.equal(info.preview,version.preview)
+  assert.match(info.source,/^[a-f0-9]{40}$/)
+  assert.equal(run(engine,'git',['rev-parse','--verify',info.source+'^{commit}']),info.source)
+  const gallery=text(join(root,'Web/index.html'))
+  assert(gallery.includes(info.repository))
+  assert(gallery.includes('/blob/'+info.source+'/scripts/trail/src/main.ts'))
+  assert.doesNotMatch(gallery,/__(SOURCE|REPO|VERSION)__/)
+  // Geçici kopyadaki yanlış bir tek baytı algıla.
+  const target=join(root,'Web/gallery.css')
+  const clean=readFileSync(target)
+  const dirty=Buffer.from(clean)
+  dirty[0]^=1
+  writeFileSync(target,dirty)
+  const check=spawnSync(process.execPath,['verify.mjs'],{cwd:root,encoding:'utf8'})
+  assert.equal(check.status,1)
+  assert.match(check.stderr,/Web\/gallery.css/)
+  writeFileSync(target,clean)
+  assert.equal(node(root,'verify.mjs'),verification)
+  const base={preview:info.preview,source:info.source,zipBytes:statSync(archive).size,sha256:digest,verification,
+    macOS:run(root,'sw_vers',['-productVersion']),cpu:run(root,'sysctl',['-n','machdep.cpu.brand_string']),
+    alteredFileRejected:true}
+  base.payload=await payload(root,info)
+  base.apps=mac(root,out,info)
+  base.web=await web(root,out)
+  writeFileSync(join(out,'players.json'),json(base))
+  Object.assign(base,await develop(root,out,info))
+  assert.equal(node(root,'verify.mjs'),verification)
+  writeFileSync(join(out,'review.json'),json(base))
+  await evaluate(out)
+  rmSync(work,{recursive:true,force:true})
+  console.log('J07 · Görüntüleri inceleyin · '+out)
+}
+if(process.argv.length!==3)throw Error('npm run test:preview -- ARŞİV.zip')
+await accept(resolve(process.argv[2]))

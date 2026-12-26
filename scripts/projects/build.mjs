@@ -8,6 +8,7 @@ import {directory, engine, text} from './project.mjs'
 import {file, resources} from './resources.mjs'
 import {writeNotices} from './notices.mjs'
 import {publish} from './publish.mjs'
+import {buildPaths,checkBuildPaths,distribution} from './distribution.mjs'
 
 const wasm = 'wasm32-unknown-unknown'
 const run = (tool, ...args) => execFileSync(tool, args, {stdio:['ignore',2,2]})
@@ -128,6 +129,8 @@ export async function prepare(project, platforms, dev=false) {
   const {root,game} = project
   if (platforms.includes('metal') && process.platform !== 'darwin') throw Error('Metal için macOS gerekiyor.')
   const info = describe(project,platforms)
+  const paths = dev ? [] : buildPaths(engine,info.cwd)
+  if (!dev) info.options.env = distribution(paths,info.options.env)
   if (dev && info.rust && platforms[0] === 'metal') {
     resources(root,game)
     return {dir:root,artifact:build(info,'metal')}
@@ -161,6 +164,10 @@ export async function prepare(project, platforms, dev=false) {
         if (!dev) writeNotices(info.cwd,platform,dest)
         if (web) webPlayer(info,dest,artifact,dev)
         else if (!dev) sign(info,dir,artifact)
+        if (!dev) {
+          const program = web ? join(dest,info.rust ? 'game_bg.wasm' : 'luma_bg.wasm') : join(dir,'Contents/MacOS',info.bin)
+          checkBuildPaths(program,paths)
+        }
         return artifact
       }]
     })

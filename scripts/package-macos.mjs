@@ -3,6 +3,8 @@ import { existsSync, lstatSync } from 'node:fs'
 import { copyFile, cp, mkdir, mkdtemp, rename, rm, writeFile } from 'node:fs/promises'
 import { basename, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { writeNotices } from './projects/notices.mjs'
+import { buildPaths, checkBuildPaths, distribution } from './projects/distribution.mjs'
 
 const editor = process.argv[2] === '--editor'
 const name = editor ? 'Luma Editor' : 'Luma'
@@ -22,8 +24,9 @@ if (existsSync(output)) {
 }
 
 run(process.execPath, 'scripts/bundle.mjs')
-run('cargo', 'build', '--release', '--locked', '--bin', 'luma-engine',
-  ...(editor ? ['--features', 'editor'] : []))
+const paths = buildPaths(process.cwd())
+execFileSync('cargo', ['build', '--release', '--locked', '--bin', 'luma-engine',
+  ...(editor ? ['--features', 'editor'] : [])], { stdio: 'inherit', env: distribution(paths) })
 const metadata = JSON.parse(read('cargo', 'metadata', '--format-version=1', '--locked', '--no-deps'))
 const version = metadata.packages.find(p => p.name === 'luma-engine').version.split(/[-+]/)[0]
 
@@ -39,11 +42,13 @@ try {
   await mkdir(join(contents, 'MacOS'), { recursive: true })
   await mkdir(join(resources, 'dist'), { recursive: true })
   await copyFile(join(metadata.target_directory, 'release/luma-engine'), join(contents, 'MacOS', name))
+  checkBuildPaths(join(contents, 'MacOS', name), paths)
   for (const file of ['LICENSE', 'NOTICE']) await copyFile(file, join(resources, file))
   await copyFile('dist/Luma-Physics-Licenses.txt', join(resources, 'Luma-Physics-Licenses.txt'))
   await copyFile('dist/Luma-UI-Licenses.txt', join(resources, 'Luma-UI-Licenses.txt'))
   if (editor) await copyFile('scripts/mac/Editor-Licenses.txt', join(resources, 'Editor-Licenses.txt'))
   await copyFile('dist/Luma-Audio-Licenses.txt', join(resources, 'Luma-Audio-Licenses.txt'))
+  writeNotices(process.cwd(), 'metal', resources, {editor, bundle:true})
   await copyFile('dist/game.js', join(resources, 'dist/game.js'))
   await cp('assets', join(resources, 'assets'), {
     recursive: true,

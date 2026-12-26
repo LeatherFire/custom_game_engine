@@ -1,0 +1,103 @@
+* { box-sizing:border-box }
+:root {
+  --deep:#081923;
+  --water:#10232d;
+  --mist:#f1f7f8;
+  --mint:#abd2d2;
+  --amber:#ffbd70;
+  --cloud:#c5d2d7;
+  font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  color:var(--mist);
+  background:var(--water);
+}
+html:lang(en) span:lang(tr),html:lang(tr) span:lang(en),[hidden] { display:none }
+body,p,h1,h2 { margin:0 }
+a { color:inherit; text-decoration:none }
+a,button { -webkit-tap-highlight-color:transparent }
+button { font:inherit; color:inherit; cursor:pointer }
+button:focus-visible,a:focus-visible { outline:3px solid var(--amber); outline-offset:4px }
+.band { width:min(88%,1480px); margin-inline:auto }
+header,.brand,nav,.actions,.play,.source,.starter,.languages,footer { display:flex; align-items:center }
+header { gap:1rem; min-height:80px }
+.brand,h1,h2 { font-family:"Avenir Next",Avenir,-apple-system,sans-serif; font-weight:700 }
+.brand { font-size:1.34rem; letter-spacing:-.02em }
+.brand img { margin-inline:-8px 5px }
+.release { font-size:.875rem; color:var(--mint) }
+nav { margin-left:auto; gap:4px }
+nav button { font-size:.84rem; border:0; border-radius:6px; padding:9px 13px; font-weight:650; background:none; color:var(--cloud) }
+nav [aria-pressed=true] { background:#294350; color:white }
+.coast { isolation:isolate; position:relative; overflow:hidden; background:var(--deep); display:grid; align-items:center; min-height:clamp(430px,59vh,750px) }
+.lake,.coast::after { position:absolute; z-index:-1; inset:0; width:100%; height:100% }
+.lake { object-fit:cover; width:86%; object-position:50% 59%; left:21% }
+.coast::after { content:""; background:linear-gradient(90deg,var(--deep) 21%,rgba(8,25,35,.93) 25%,rgba(8,25,35,.75) 36%,rgba(8,25,35,0) 59%) }
+.pitch { padding:clamp(44px,5vw,88px) 0 }
+h1 { font-size:clamp(3.6rem,6.4vw,7.5rem); line-height:1.06; letter-spacing:-.032em }
+html:lang(en) h1 { font-size:clamp(3.2rem,5.7vw,6.3rem) }
+.pitch p { max-width:min(35vw,424px); margin-top:1.1em; font-size:clamp(1.05rem,1.4vw,1.3rem); line-height:1.53; text-wrap:pretty }
+.actions,.languages { gap:1rem }
+.actions { margin-top:2.1rem }
+.play,.source,.languages a { justify-content:center; gap:10px; font-weight:630 }
+.play { background:var(--amber); color:var(--deep); padding:.94rem 1.65rem; border-radius:9px; font-size:1.1rem }
+.source { margin-inline-start:10px; padding:12px 0; font-size:.98rem }
+.pitch .keys { color:var(--cloud); font-size:.91rem; margin-top:1.5rem; line-height:1.65 }
+#warning { color:#ffe1b5; font-size:1rem; margin-top:18px; font-weight:600 }
+a[aria-disabled=true] { cursor:not-allowed; color:var(--cloud); background:#314954 }
+.starter { gap:clamp(24px,3vw,48px); padding:36px 0 }
+.starter img { object-fit:cover; width:clamp(162px,17vw,264px); height:auto; border-radius:8px }
+.about { max-width:470px }
+h2 { font-size:1.8rem; line-height:1.25; letter-spacing:-.025em }
+.about p { margin-top:.45rem; color:var(--cloud); text-wrap:pretty }
+.languages { margin-left:auto; gap:12px }
+.languages a { display:flex; align-items:center; border:1px solid #759398; border-radius:8px; min-width:122px; padding:.74rem 1.1rem }
+.languages a::before { content:""; width:0; height:0; border-left:8px solid var(--mint); border-top:5px solid transparent; border-bottom:5px solid transparent }
+footer { border-top:1px solid #314954; justify-content:space-between; gap:16px; padding:19px 0 28px; font-size:.86rem; color:var(--mint) }
+footer a { color:var(--mist); white-space:nowrap }
+@media (hover:hover) {
+  a.play[href]:hover { background:#ffd59c }
+  .languages a[href]:hover,nav button:hover { background:#335361 }
+  .source:hover,footer a:hover { text-decoration:underline; text-underline-offset:4px }
+}
+@media (min-width:851px) and (max-width:1100px) {
+  .starter { gap:23px }
+  .languages { flex-direction:column; align-items:stretch }
+  .pitch p { max-width:39vw }
+  .coast::after { background:linear-gradient(90deg,var(--deep) 21%,rgba(8,25,35,.88) 33%,transparent 61%) }
+}
+@media (max-width:850px) {
+  header { min-height:68px }
+  .coast { display:block; min-height:0 }
+  .lake { position:relative; left:0; object-position:54% 53%; width:100%; height:clamp(235px,53vw,396px); display:block }
+  .coast::after { height:clamp(235px,53vw,396px); background:linear-gradient(to top,var(--deep),transparent 25%) }
+  .pitch { padding:0 0 32px; margin-top:-6px }
+  h1,html:lang(en) h1 { font-size:clamp(2.65rem,10vw,4.2rem) }
+  .pitch p { margin-top:14px; max-width:36em }
+  .actions { margin-top:1.35rem }
+  .starter { flex-wrap:wrap; gap:18px; padding:28px 0 }
+  .starter img { width:32% }
+  .about { flex:1; max-width:none }
+  .languages { margin:0; flex:0 0 100% }
+  .languages a { flex:1 }
+}
+@media (max-width:560px) {
+  .brand { font-size:1.15rem }
+  .brand img { width:48px; height:auto }
+  header { gap:6px }
+  .release { font-size:.7rem }
+  .pitch p,.about p { font-size:1rem }
+  .actions { gap:14px }
+  .play { padding:14px 19px; font-size:1rem }
+  .source { font-size:.91rem; margin:0 }
+  .pitch .keys { font-size:.85rem; margin-top:18px }
+  .starter img,.about { flex-basis:100% }
+  .starter img { max-height:176px }
+  h2 { font-size:1.6rem }
+  footer { flex-direction:column; align-items:start; gap:9px }
+  nav button { padding:10px }
+}
+@media (max-width:420px) {
+  .release { display:none }
+}
+@media (max-width:360px) {
+  .actions { flex-wrap:wrap }
+  .languages a { min-width:0; padding:12px }
+}

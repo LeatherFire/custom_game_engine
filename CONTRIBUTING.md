@@ -28,8 +28,12 @@ Use [ROADMAP.md](ROADMAP.md) to find related work. Update [the plan](roadmap/pla
 
 Keep fixes general. Leave generated builds, private game projects and unrelated changes out of commits. Contributions to Luma code are under [MPL 2.0](LICENSE). Preserve third-party notices. For questions about sharing changes see the [Mozilla FAQ](https://www.mozilla.org/en-US/MPL/2.0/FAQ/).
 
+For preview changes, [build the kit](README.md#developer-preview-1) from a local commit and run `npm run test:preview -- "/path/to/Luma-0.1.0-preview.1-macos-arm64.zip"` on your own trusted archive. Review the extracted apps, web captures and diagnostics. Submit the evidence and revision ID. Keep the ZIP outside Git.
+
 ## Türkçe katkı rehberi
 
 İlk katkın bir hata raporu, Mac deneyi, Türkçe veya İngilizce belge düzeltmesi olabilir. [İş kaydına](https://github.com/LeatherFire/custom_game_engine/issues/new) komutları, sürümü, donanımı ve beklediğin sonucu ekle. Kişisel verileri ve gizli bilgileri çıkar. Varlıkların kaynağını, lisansını ve değişikliklerini yaz.
+
+Önizleme değiştiğinde [paketi](README.tr.md#geliştirici-önizlemesi-1) yerel bir Git kaydından oluştur. Yukarıdaki `test:preview` komutunu yalnızca güvendiğin arşivde çalıştır. Görüntüleri ve tanıları incele. ZIP dosyasını Git dışında tut.
 
 [Kurulumu](README.tr.md#hızlı-başlangıç) tamamla ve yukarıdaki testleri çalıştır. Çizim değişikliklerini aynı kamera ve kalite ayarlarında iki hedefte incele. Sınayamadığın hedefi belirt. [Çalışma ilkelerini](AGENTS.md) izle. Ana kütüphane, API ve mimari değişikliklerini önce tartış. Özgün Luma koduna katkılar [MPL 2.0](LICENSE) kapsamındadır.
