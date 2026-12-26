@@ -10,7 +10,7 @@
 
 ## İlk oyun
 
-Geliştirme makinesinde [motoru kur](../README.md#geliştirme). Node 25, `npm ci`, Rust 1.93.1, Mac için Apple Silicon ve Xcode komut satırı araçları kullanıldı. Web için `rustup target add wasm32-unknown-unknown` ve `cargo install wasm-bindgen-cli --version 0.2.114 --locked` gerekir. Motorun `.tools/wasm-bindgen` kopyası varsa önceliklidir. AI02 tarayıcı deneyi WebGPU destekli Chrome ve Playwright CLI kullanır. Tanılar Cargo önbelleğini çevrimdışı okuduğundan yeni kurulumda önce ilgili hedefi derle. Yalnız güvendiğin projelerde çalış. Cargo derleme betikleri ve oyun kodu çalışabilir.
+Geliştirme makinesinde [motoru kur](../GUIDE.tr.md#geliştirme). Node 25, `npm ci`, Rust 1.93.1, Mac için Apple Silicon ve Xcode komut satırı araçları kullanıldı. Web için `rustup target add wasm32-unknown-unknown` ve `cargo install wasm-bindgen-cli --version 0.2.114 --locked` gerekir. Motorun `.tools/wasm-bindgen` kopyası varsa önceliklidir. AI02 tarayıcı deneyi WebGPU destekli Chrome ve Playwright CLI kullanır. Tanılar Cargo önbelleğini çevrimdışı okuduğundan yeni kurulumda önce ilgili hedefi derle. Yalnız güvendiğin projelerde çalış. Cargo derleme betikleri ve oyun kodu çalışabilir.
 
 Motor dizininden yeni veya boş bir klasör seç. İkinci kez aynı adı kullanmak kaynakları değiştirmez.
 
@@ -83,3 +83,9 @@ Paketleyici iki hedefin Cargo bildirimlerini ayrı üretir. Motor ve oyun dış�
 Kullanıcı C’yi ileriye bıraktı. J01’in temiz Mac kanıtı geldikten ve bağımsız projeleri açıp değiştirmek için masaüstü akışı gerektiğinde yeniden değerlendir. Hedef macOS üzerinde proje oluşturma, son projeleri açma, dil seçimi, tanılar ve paketlemeyi tek native pencereden yönetmek.
 
 Aynı `Game.json` kimliğini ve şemasını, [proje okuma ve oluşturma](../scripts/projects/project.mjs), [derleme](../scripts/projects/build.mjs), [paket koruması](../scripts/projects/publish.mjs) ve AI02 kayıtlarını kullan. Aynı girdiler için komut satırı ile aynı dosyaları üret. Özel motor yolu, sürüm uyuşmazlığı, güvenilmeyen proje, eşzamanlı düzenleme ve iptal durumlarında kaynakları koru. Kullanıcı onayından önce yönetici, yeni ana kütüphane veya editör API’si ekleme. WebGPU oyunları ve oyuncu paketleri yönetici bileşeni taşımayacak.
+
+## Motoru oyunla dağıtmak
+
+Luma kaynak kodu [MPL 2.0](../LICENSE) kapsamındadır. TS ve Rust oyunlarını paketlerken iki hedefin de `licenses/runtime.txt` dosyasına [motorun kaynak adresi](../NOTICE) ve lisans metni eklenir. Web sayfası bu dosyaya `rel="license"` ile bağlanır. Mac’te uygulamanın `Contents/Resources` klasörüne bak. Örnek oynatıcı ve editör doğrudan `LICENSE` ve `NOTICE` taşır.
+
+Dağıttığın motor sürümünün kaynaklarına alıcının nasıl erişeceğini belirt. Motor dosyalarında değişiklik yaptıysan karşılık gelen kaynakları da sun. Ayrı yazılan, MPL kapsamındaki kodu içermeyen oyun dosyaları farklı lisansla dağıtılabilir. Başlangıç şablonundan alınan kodu ve üçüncü taraf varlıkları ayrıca kontrol et. [Mozilla SSS](https://www.mozilla.org/en-US/MPL/2.0/FAQ/) · [Örnek varlıklar](../assets/LICENSE.md)

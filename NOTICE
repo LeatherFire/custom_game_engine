@@ -1,0 +1,16 @@
+Luma Engine
+
+This Source Code Form is subject to the terms of the Mozilla Public
+License, v. 2.0. If a copy of the MPL was not distributed with this
+file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+Luma engine, editor, tools and sample source code
+https://github.com/LeatherFire/custom_game_engine
+
+Unless otherwise indicated, MPL 2.0 covers the original Luma source code.
+Third-party code, fonts and sample assets retain their own terms. See
+assets/LICENSE.md and licenses/ in the source tree for credits.
+
+When distributing a build, tell recipients how to obtain the corresponding
+MPL-covered source, including your changes. If you distribute a modified
+version, provide the matching source location alongside this notice.

@@ -28,7 +28,7 @@ Konumlar bellekte kalır. Dalga, ağaç ve kaya modelleri bağımsız bölgeler 
 
 ## B03 · Uzak koordinatlarda kararlılık
 
-**B onaylandı ve uygulandı.** [Karşılaştırma](../output/distance/index.html) · [Ölçümler ve kapsam](../output/distance/README.md). Başlangıçtan kilometrelerce uzaklaştığımızda küçük hareketler yuvarlanabilir. Bu, kamera yavaşça ilerlerken taşların, ağaçların veya gölgelerin sıçraması olarak görünebilir. [Ters derinlik](../README.md#yüzey-çakışması-ve-kamera-hareketi) birbirine yakın yüzeyleri ayırmaya yardım eder. Konum hesabında daha önce kaybolmuş hassasiyeti geri getiremez.
+**B onaylandı ve uygulandı.** [Karşılaştırma](../output/distance/index.html) · [Ölçümler ve kapsam](../output/distance/README.md). Başlangıçtan kilometrelerce uzaklaştığımızda küçük hareketler yuvarlanabilir. Bu, kamera yavaşça ilerlerken taşların, ağaçların veya gölgelerin sıçraması olarak görünebilir. [Ters derinlik](../GUIDE.tr.md#yüzey-çakışması-ve-kamera-hareketi) birbirine yakın yüzeyleri ayırmaya yardım eder. Konum hesabında daha önce kaybolmuş hassasiyeti geri getiremez.
 
 | Seçenek | Yaklaşım | Sınır |
 |---|---|---|

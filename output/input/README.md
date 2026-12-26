@@ -34,7 +34,7 @@ Ortalama süre biraz düştü, yavaş kareleri gösteren p95 biraz yükseldi. Te
 
 ## Tekrarlama
 
-[Derleme ve araçlar](../../README.md#doğrulama) hazır olmalı. Video betiği yerel FFmpeg kullanır. Son iki komutta yeni çıktı yolları seç.
+[Derleme ve araçlar](../../GUIDE.tr.md#doğrulama) hazır olmalı. Video betiği yerel FFmpeg kullanır. Son iki komutta yeni çıktı yolları seç.
 
 ```sh
 npm test

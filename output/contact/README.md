@@ -61,7 +61,7 @@ Her sürümde 32 ısınma karesinden sonra 180 karelik iki tam kamera turu ölç
 
 ## Tekrarlama
 
-Depo kökünde Node 25 ve [platform testi araçlarını](../../README.md#doğrulama) kullanın. Önceki sürüm için c0b069d Git kaydı gerekir.
+Depo kökünde Node 25 ve [platform testi araçlarını](../../GUIDE.tr.md#doğrulama) kullanın. Önceki sürüm için c0b069d Git kaydı gerekir.
 
 ```sh
 mkdir -p .tools/a02/base

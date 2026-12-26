@@ -1,0 +1,33 @@
+# Contributing to Luma
+
+English and Turkish reports are welcome. [Open an issue](https://github.com/LeatherFire/custom_game_engine/issues/new) or send a focused pull request. A reproducible bug report is useful even if you cannot fix it.
+
+## A first contribution
+
+- Run the [starter game](README.md#make-a-game) on another Apple Silicon Mac. Record the chip, macOS version and whether the packaged app launched from Finder. [Clean Mac checklist](output/projects/README.md#tekrarlama-ve-temiz-cihaz).
+- Compare a sample scene on Metal and WebGPU. Include the scene name, camera, resolution, browser version, exact commands, expected result and a matching pair of frames.
+- Reduce a model loading problem to the smallest shareable glTF. Run `npm run --silent model:check -- assets/sample.glb` with your model path. Remove private paths and credentials from logs. Include source, license and modifications for every asset.
+- Improve the English or Turkish setup instructions after trying them in a fresh checkout.
+
+## Development
+
+Follow the [setup instructions](README.md#quick-start). The editor is a separate macOS application. For game development use the [project CLI](roadmap/PROJECTS.md). To work on the engine, run these in its root.
+
+```sh
+npm test
+cargo test --locked --release --lib
+git lfs pull
+npm run check
+```
+
+The last check reads archived evidence and generated reports. For visual changes also run the affected [render checks](GUIDE.tr.md#doğrulama), inspect the captures and describe what you could test. Keep the scene, camera, resolution and quality settings fixed when comparing timings. Report frame time and the test hardware. List any untested targets.
+
+Use [ROADMAP.md](ROADMAP.md) to find related work. Update [the plan](roadmap/plan.mjs) and run `npm run roadmap` when evidence or status changes. Keep task IDs stable. Check [AGENTS.md](AGENTS.md) for project conventions. Discuss public API changes, large dependencies and renderer design in an issue before implementing them.
+
+Keep fixes general. Leave generated builds, private game projects and unrelated changes out of commits. Contributions to Luma code are under [MPL 2.0](LICENSE). Preserve third-party notices. For questions about sharing changes see the [Mozilla FAQ](https://www.mozilla.org/en-US/MPL/2.0/FAQ/).
+
+## Türkçe katkı rehberi
+
+İlk katkın bir hata raporu, Mac deneyi, Türkçe veya İngilizce belge düzeltmesi olabilir. [İş kaydına](https://github.com/LeatherFire/custom_game_engine/issues/new) komutları, sürümü, donanımı ve beklediğin sonucu ekle. Kişisel verileri ve gizli bilgileri çıkar. Varlıkların kaynağını, lisansını ve değişikliklerini yaz.
+
+[Kurulumu](README.tr.md#hızlı-başlangıç) tamamla ve yukarıdaki testleri çalıştır. Çizim değişikliklerini aynı kamera ve kalite ayarlarında iki hedefte incele. Sınayamadığın hedefi belirt. [Çalışma ilkelerini](AGENTS.md) izle. Ana kütüphane, API ve mimari değişikliklerini önce tartış. Özgün Luma koduna katkılar [MPL 2.0](LICENSE) kapsamındadır.

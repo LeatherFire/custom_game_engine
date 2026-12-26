@@ -75,7 +75,7 @@ npm test
 
 `npm run parity` iki rapor dosyasını üretir. [Denetim](../scripts/parity.mjs) kimlikleri, kanıt dosyalarını, örneklerin tiplerini, ilk TS komut paketlerini ve görüntü özetlerini sınar. 36 örnek bağımsız kurulur. GPU veya ses sistemi bu kısa örneklerin parçası değildir.
 
-Yeni ölçüm için [Mac ve web araçlarını](../README.md#doğrulama) hazırla. Aşağıdaki komutlar önce ayrı bir klasöre yazar. Sonuçları gözden geçirmeden kayıtlı ölçümlerin üstüne yazma.
+Yeni ölçüm için [Mac ve web araçlarını](../GUIDE.tr.md#doğrulama) hazırla. Aşağıdaki komutlar önce ayrı bir klasöre yazar. Sonuçları gözden geçirmeden kayıtlı ölçümlerin üstüne yazma.
 
 ```sh
 npm run build

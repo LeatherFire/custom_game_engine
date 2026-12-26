@@ -90,6 +90,7 @@ function webPlayer(info, dir, artifact, dev) {
   run(existsSync(cli) ? cli : 'wasm-bindgen','--target','web','--no-typescript',
     '--out-name',ts ? 'luma' : 'game','--out-dir',dir,artifact)
   let html = text(file(base,'index.html')).replaceAll('__GAME_TITLE__',info.game.title)
+  if (!dev) html = html.replace('<title>', '<link rel="license" href="./licenses/runtime.txt">\n<title>')
   if (dev && ts) {
     html = html.replace('<html lang="tr">','<html lang="tr" data-dev>')
     copyFileSync(file(engine,'ts/host.js'),join(dir,'host.js'))

@@ -50,7 +50,7 @@ Ayrıca önceki sürümde bulunan [Orman Gölü’nü aynı kamera turunda](lake
 
 ## Tekrarlama
 
-Proje kökünde Node 25, macOS, Chrome, Rust ve [WebGPU test araçları](../../README.md#doğrulama) ile çalıştırılır. İki arazi dosyası geçici bir çalışma dizininde aynı model yolundan sunulur. Görüntü komutu her çalıştırmada yeni bir çıktı klasörü bekler.
+Proje kökünde Node 25, macOS, Chrome, Rust ve [WebGPU test araçları](../../GUIDE.tr.md#doğrulama) ile çalıştırılır. İki arazi dosyası geçici bir çalışma dizininde aynı model yolundan sunulur. Görüntü komutu her çalıştırmada yeni bir çıktı klasörü bekler.
 
 ```sh
 node scripts/valley-land.mjs

@@ -1,6 +1,6 @@
 # UI04 · Luma Editor
 
-20 Aralık 2026 · Apple M3 Pro · macOS · Metal · Quality · [Kullanım](../../README.md#luma-editor) · [Teknik karar](../../roadmap/UI.md) · [Mimari](../../ARCHITECTURE.md#native-sahne-paneli)
+20 Aralık 2026 · Apple M3 Pro · macOS · Metal · Quality · [Kullanım](../../GUIDE.tr.md#luma-editor) · [Teknik karar](../../roadmap/UI.md) · [Mimari](../../ARCHITECTURE.md#native-sahne-paneli)
 
 Bu kayıt UI04 sürümüne aittir. [UI03-B’de](../editing/README.md) ana menüler macOS’a taşındı ve nesne düzenleme eklendi.
 

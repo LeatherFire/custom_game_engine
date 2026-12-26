@@ -65,7 +65,7 @@ export function create(source, language, name) {
   for (const dir of ['assets','licenses','src']) mkdirSync(join(root,dir))
   const game = {schema:1,id,title,language,assets:[]}
   write('Game.json',json(game))
-  write('NOTICE.md','# ' + title + '\n\nBaşlangıç geometrisi Luma ile üretildi. Ortam, ses, fizik ve bağımlılık bildirimleri licenses/ altında.\n')
+  write('NOTICE.md','# ' + title + '\n\nBaşlangıç geometrisi Luma ile üretildi. Ortam, ses, fizik ve bağımlılık bildirimleri licenses/ altında. Luma motorunun MPL 2.0 lisansı ve kaynak adresi dağıtımda licenses/runtime.txt içindedir. Motoru değiştirdiyseniz dağıtırken değişiklikleriniz dahil ilgili motor kaynaklarına erişim sağlayın.\n')
   write('.gitignore','/.luma/\n/target/\n/dist/\n.DS_Store\n')
   // Çalıştırıcının konumu değişirse yalnız proje içindeki göreli motor yolunu güncelle.
   const entry = rust ? 'src/lib.rs' : 'src/main.ts'

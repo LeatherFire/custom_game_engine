@@ -130,7 +130,7 @@ export function writeNotices(root, platform, dir) {
       existing.set(name, name + ' · ' + license + ' · ' + file)
     }
   }
-  const rows = ['Luma · ' + target + ' · ' + active.size + ' normal Cargo bağımlılığı']
+  const rows = [text(join(engine,'NOTICE')).trim(), text(join(engine,'LICENSE')).trim(), 'Luma · ' + target + ' · ' + active.size + ' normal Cargo bağımlılığı']
   const texts = new Map()
   for (const name of [...active.keys()].sort()) {
     if (ui.packages.has(name)) continue

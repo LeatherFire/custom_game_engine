@@ -1,0 +1,104 @@
+<h1 align="center">Luma Engine</h1>
+
+<p align="center">
+  Apple Silicon ve web için Rust ve wgpu ile geliştirilen 3B oyun motoru.<br>
+  Oyununu TypeScript veya Rust ile yaz, aynı projeyi Metal ve WebGPU üzerinde çalıştır.
+</p>
+
+<p align="center">
+  <a href="#hızlı-başlangıç">Hızlı başlangıç</a> ·
+  <a href="#bir-kare-nasıl-oluşur">Bir kare nasıl oluşur?</a> ·
+  <a href="ROADMAP.md">Yol haritası</a> ·
+  <a href="CONTRIBUTING.md">Katkıda bulun</a> ·
+  <a href="README.md"><strong>English</strong></a>
+</p>
+
+[![Luma ile çizilen cam küreler, yansımalar, seramik ve kumaş](docs/images/glass.jpg)](game/atelier.ts)
+
+*Cam Atölyesi · [Sahne kodu](game/atelier.ts) · [Nasıl üretildi?](assets/LICENSE.md#glass-workshop) · `npm run dev -- --scene atelier-detail` ile aç.*
+
+Luma’da ilk sahne için bir güneş, zemin, küp ve küre yeterli. Pozlamayı, gölgeleri, dolaylı ışığı ve yansımaları motor hesaplar. Kendi glTF modelini ekleyebilir veya motora dokunmadan ayrı bir klasörde oyun geliştirebilirsin.
+
+**Erken geliştirme aşamasındayız.** Native editör macOS’ta çalışıyor. Tarayıcıda oyunları çalıştırabilirsin. Bağımsız projeler şimdilik komut satırından yönetiliyor. API’ler değişebilir. [Ölçümler](output/live/README.md) kullanılan cihaza özgü. M1 MacBook’ta 1080p60 hâlâ açık bir hedef.
+
+## Hızlı başlangıç
+
+Apple Silicon bir Mac’te Xcode komut satırı araçlarını, Git LFS’yi, rustup ile Rust’ı ve npm içeren Node.js’i kur. Rust 1.93.1 ve Node 25.9.0 ile denendi.
+
+```sh
+git lfs install
+GIT_LFS_SKIP_SMUDGE=1 git clone https://github.com/LeatherFire/custom_game_engine.git
+cd custom_game_engine
+npm ci
+npm run editor
+```
+
+Bu komutlar yaklaşık 1,5 GiB tutan doğrulama görsellerini ve videoları atlar. Motor ve örnek sahnelerin varlıkları hazır gelir. Galerinin tamamı ve kanıt denetimleri için `git lfs pull` çalıştır.
+
+[![Native Luma Editor içinde 3B görünüm, sahne ağacı, ayrıntılar ve içerik](docs/images/editor.jpg)](output/editing/README.md)
+
+*Bir nesne seç, eksenlerden birini sürükle ve ⌘Z ile geri al. ⌘↩ ile oynat. [Editör kısayolları](GUIDE.tr.md#luma-editor) · [Uyarlanmış Car Concept](assets/car/LICENSE.md), Eric Chadwick, © 2024 Darmstadt Graphics Group GmbH, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).*
+
+### Kendi oyununu oluştur
+
+Motor klasöründe başla. Ayrı bir Cargo projesi için `--lang rust` kullan.
+
+```sh
+npm run luma -- create "../İlk Işık" --lang ts
+cd "../İlk Işık"
+node luma.mjs run
+```
+
+WASD ile bakır küreyi mavi kareye götür. TypeScript’te `src/main.ts` kaydedildiğinde oyun yenilenir. Rust’ta `src/lib.rs` değişince yeniden derlenir. TypeScript giriş dosyanı şu küçük sahneyle değiştirmeyi dene.
+
+```ts
+import type { Scene } from 'luma'
+
+export default function start(scene: Scene) {
+  scene.sun()
+  scene.ground()
+  scene.box({ position: [-1.28, 0.9, 0], size: 1.8, yaw: -0.57 })
+  scene.sphere({ position: [1.23, 0.98, 0], size: 1.96 })
+}
+```
+
+### WebGPU ile çalıştır
+
+WebAssembly hedefini ve eşleşen komut satırı aracını bir kez kur. Son komutu oyun klasöründe çalıştır ve yerel adresi Chrome gibi WebGPU destekli bir tarayıcıda aç.
+
+```sh
+rustup target add wasm32-unknown-unknown
+cargo install wasm-bindgen-cli --version 0.2.114 --locked
+node luma.mjs run --platform web
+```
+
+| Oyun klasöründe | Sonuç |
+|---|---|
+| `node luma.mjs diagnose --platform both` | TypeScript hataları, sahne envanteri ve kare görüntüleri. Rust’ta şimdilik derleme denetimi yapılır. |
+| `node luma.mjs package` | Yerel imzalı macOS uygulaması ve web paketi. Editör ayrı kalır. |
+
+[Proje yapısı ve paketleme](roadmap/PROJECTS.md) · [Rust oyunu](games/amber/README.md) · [Oynanabilir menü örneği](output/ui/README.md)
+
+## Bir kare nasıl oluşur?
+
+| | | |
+|:---:|:---:|:---:|
+| [![Turnaların gölete yansıması](src/editor/previews/flight.jpg)](game/flight.ts) | [![Gün batımında kayalık koy](src/editor/previews/sea.jpg)](game/sea.ts) | [![Taş merdivendeki gezgin](src/editor/previews/walk.jpg)](game/walk.ts) |
+| [İskelet animasyonu](output/animation/README.md) | [Dalga ve kıyı](output/sea/README.md) | [Karakter hareketi](output/character/README.md) |
+
+1. **Oyun kodu** [TypeScript sahnesini](ts/engine.ts) günceller veya [Rust komutları](src/game.rs) üretir. Mac’te JavaScriptCore ve tarayıcıda JavaScript, değişiklikleri kare başına tek pakette iletir.
+2. **Benzetim** [Rapier fiziğini](output/physics/README.md), animasyonu ve [mekânsal sesi](output/sound/README.md) ilerletir. Aynı modeli kullanan nesneler geometriyi paylaşır. Her birinin animasyon saati ayrıdır.
+3. **Çizim** iki hedefte de [aynı Rust çizicisini](src/renderer.rs) ve WGSL programlarını kullanır. Kademeli gölgeler, dolaylı aydınlatma, ekran uzayındaki efektler ve yerel yansımalar aynı sahneden hesaplanır. Quality profili istenen çözünürlüğü korur.
+4. **Tanı araçları** geliştiricilere ve yapay zekâ ajanlarına [API tiplerini](output/diagnostics/capabilities.json), [sahne raporlarını](output/diagnostics/README.md) ve [model sorunlarını](output/models/README.md) gösterir. MCP sunucusu gelecek planında.
+
+## Katkıda bulun
+
+Başlangıç oyununu farklı bir Mac’te dene, aynı sahneyi Chrome ile karşılaştır veya hatalı çizilen küçük bir glTF örneği paylaş. Donanımını, çalıştırdığın komutu ve beklediğin sonucu belirt. Yalnızca dağıtım hakkına sahip olduğun dosyaları ekle.
+
+[İş kaydı aç](https://github.com/LeatherFire/custom_game_engine/issues/new) · [Katkı rehberi](CONTRIBUTING.md) · [Mimari](ARCHITECTURE.md) · [Ayrıntılı kılavuz](GUIDE.tr.md) · [Özellik karşılaştırması](roadmap/unreal/README.md)
+
+## Lisans
+
+Luma kaynak kodu [MPL 2.0](LICENSE) ile lisanslanır. MPL kapsamındaki kodu içermeyen ayrı oyun dosyaları kendi lisansını koruyabilir. Luma’yı dağıtırken kapsama giren kaynak dosyalarına, değişikliklerinle birlikte erişim sağla. [Bildirim](NOTICE) · [Mozilla’nın açıklamaları](https://www.mozilla.org/en-US/MPL/2.0/FAQ/)
+
+[Örnek varlıklar](assets/LICENSE.md) · [Model kaynakları](output/models/sources.md) · [Malzeme deneyleri](output/scattering/README.md) · [Üçüncü taraf bildirimleri](licenses/) · [AgX atfı](src/screen/display.wgsl)

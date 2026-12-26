@@ -41,7 +41,7 @@ WebGPU testi görünür sekmede her karede TypeScript çağrısını, tuval gör
 
 ## Tekrar üretme
 
-Mac üzerinde depodaki [doğrulama araçlarını](../../README.md#doğrulama) kurduktan sonra proje kökünde çalıştırın.
+Mac üzerinde depodaki [doğrulama araçlarını](../../GUIDE.tr.md#doğrulama) kurduktan sonra proje kökünde çalıştırın.
 
 ```sh
 npm run build

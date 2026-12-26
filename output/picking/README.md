@@ -50,7 +50,7 @@ Eski sürümün ilk açılışı 5,43 saniye sürdü. Bu sıra dışı ölçüm�
 
 ## Tekrarlama
 
-[Derleme araçlarını](../../README.md#doğrulama) hazırlayın. Renk testi FFmpeg kullanır. İlk komutla benzersiz bir deneme klasörü oluşturun.
+[Derleme araçlarını](../../GUIDE.tr.md#doğrulama) hazırlayın. Renk testi FFmpeg kullanır. İlk komutla benzersiz bir deneme klasörü oluşturun.
 
 ```sh
 work=$(mktemp -d)
