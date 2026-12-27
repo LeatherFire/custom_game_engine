@@ -20,7 +20,7 @@ test('generated game runs with no DOM or Node globals', async () => {
 
 test('each demo starts with a reset, survives reload and idles without per-object calls', async () => {
   const start = runInNewContext(await readFile('dist/game.js', 'utf8'))
-  const sceneCount = 22
+  const sceneCount = 26
   const scenes = new Set()
   for (let slot = 0; slot < sceneCount; slot++) {
     const frame = start('{}', slot)

@@ -1,0 +1,134 @@
+{
+  "timings": {
+    "metal": {
+      "loft": {
+        "median": 17.4162,
+        "p95": 35.1024,
+        "max": 71.432
+      },
+      "loft-detail": {
+        "median": 15.0208,
+        "p95": 42.3191,
+        "max": 64.9493
+      },
+      "listening": {
+        "median": 18.5641,
+        "p95": 51.2069,
+        "max": 63.234
+      },
+      "listening-detail": {
+        "median": 12.7264,
+        "p95": 37.2332,
+        "max": 51.6224
+      }
+    },
+    "web": {
+      "loft": {
+        "median": 24.55,
+        "p95": 58.5,
+        "max": 69.1
+      },
+      "loft-detail": {
+        "median": 12.7,
+        "p95": 18.1,
+        "max": 23.8
+      },
+      "listening": {
+        "median": 14.9,
+        "p95": 35.6,
+        "max": 61.6
+      },
+      "listening-detail": {
+        "median": 21.25,
+        "p95": 49.8,
+        "max": 64.4
+      }
+    }
+  },
+  "pairs": {
+    "loft": {
+      "mae": 0.0337,
+      "over32Percent": 0,
+      "left": 123.169,
+      "right": 123.1692
+    },
+    "loft-detail": {
+      "mae": 0.03,
+      "over32Percent": 0,
+      "left": 124.8726,
+      "right": 124.8755
+    },
+    "listening": {
+      "mae": 0.0595,
+      "over32Percent": 0,
+      "left": 49.3389,
+      "right": 49.3363
+    },
+    "listening-detail": {
+      "mae": 0.0653,
+      "over32Percent": 0,
+      "left": 31.7621,
+      "right": 31.754
+    },
+    "listening-off": {
+      "mae": 0.0064,
+      "over32Percent": 0,
+      "left": 4.0938,
+      "right": 4.0928
+    },
+    "listening-detail-off": {
+      "mae": 0.001,
+      "over32Percent": 0,
+      "left": 1.2793,
+      "right": 1.2792
+    }
+  },
+  "light": {
+    "metal-listening": {
+      "mae": 45.2629,
+      "over32Percent": 72.4426,
+      "left": 49.3389,
+      "right": 4.0938
+    },
+    "metal-listening-detail": {
+      "mae": 30.4839,
+      "over32Percent": 68.8973,
+      "left": 31.7621,
+      "right": 1.2793
+    },
+    "web-listening": {
+      "mae": 45.2613,
+      "over32Percent": 72.4024,
+      "left": 49.3363,
+      "right": 4.0928
+    },
+    "web-listening-detail": {
+      "mae": 30.4759,
+      "over32Percent": 68.8462,
+      "left": 31.754,
+      "right": 1.2792
+    }
+  },
+  "sha256": {
+    "inventory.json": "30c8bfd546f51c3e742e0ba995f35c933f7276155dd152802b113663ae8bd2ee",
+    "route.tsv": "4b605f9ecb53d33e8f3bb8fb5b436791b8800dff562701325af346f88f9d3416",
+    "metal.tsv": "f843bd2c1a7630cf9c75b1198bf77e0f8c19dc494c76cfe35c6e688d1961a95e",
+    "web.tsv": "962d222a459a995662d0934fd322ae34bc487c8ab95a42aa94e5d72a911c7f93",
+    "loft-tr.png": "be5287cd0dd8906aebff9ce7ddc8890ac6f567b9aab97b42e13b0c4557fca518",
+    "loft-en.png": "e4cb82e82a010fa1949bebd0ee6788048f77d354dead30c79db2f75d847ab788",
+    "listening-tr.png": "496e1b6a954ac186ff12a9ea5d02e367eb9a15ae31facd977f5eff81fa8dfe98",
+    "listening-en.png": "a7a90f239e660209c283d43b65c48e08f4038dfdb4b40e9197407f6b25a8ed7d",
+    "metal-loft.png": "37e3987ef65761c9f373f9e26c311de0df9b1b5a592ca637f269dc33cdd9787a",
+    "metal-loft-detail.png": "e2bfa146f67c8ce8092397b6428c7f9c066999aa5903425cc3b7bb54ec83be88",
+    "metal-listening.png": "dcda4275561d5a0342dd73d188d0fdc7dcc55f2ab273e1cd98a94e89493c3410",
+    "metal-listening-detail.png": "a17d27867e06aa3240351c19413578d9f3ed1294cb2bb577bdbad6a14cf413d6",
+    "metal-listening-off.png": "d820105693164d8c10c8492b43aee27e8dc8cc96d711e984f38bc51609ed52e6",
+    "metal-listening-detail-off.png": "4db33caa5007e770b89c614c0fc11e000ac315fea37fd6a71ca6cda9d4552579",
+    "web-loft.png": "14277dc3cc86904b4bd52c8a239594652ebc35a7ab330410a6193fa052e667bf",
+    "web-loft-detail.png": "c1e3a6c0a1088e575a14dbd63e4272693d699407c0acb1fc6c78d4afb816f80a",
+    "web-listening.png": "6d8bf793e585f182d65db58fc53a3efe325283698798d47bc6dfc61c25685541",
+    "web-listening-detail.png": "911b84150733d621c53a2fdff1dbc713acd945657689e091d43e2401e4459e91",
+    "web-listening-off.png": "43c6bdaa4327991dc7f00d83f236404d75f7f7303dbc964149a796f8f2677dcd",
+    "web-listening-detail-off.png": "b141dc9fee903eb32adf5739ca486b43399b127cd7d245f86ee46c68ac2b202c"
+  }
+}

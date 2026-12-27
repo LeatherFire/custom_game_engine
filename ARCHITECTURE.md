@@ -595,11 +595,19 @@ Bir defada tek iş başlatılır. Node’a kabuk komutu yerine [bir istek](scrip
 
 [Oturum](src/editor/edit.rs) hareket, ekleme, silme ve ışık düzenlemelerini aynı geri alma sırasında saklar. Nesne kimlikleri, yerel ışık kimlikleri ve karakterin motor içi kimliği ayrıdır. Eski sürüm 1 yan kaydındaki ekleme ve silme alanları isteğe bağlıdır. Yüklemede kaynak parmak izi, kimlikler ve bütün ek modellerin uygunluğu sahneye değişiklik uygulanmadan önce sınanır. [Editör katmanı](src/editor_scene.rs) iskelet, arazi veya su içeren modelleri katı model kabul etmez. Sahne çalıştırılıp durdurulunca kayıtlı durum yeniden kurulur. [Deney](output/placement/README.md)
 
+## I01-B · İç mekânlar ve içerik kartları
+
+[İki oda](game/interiors.ts) 22–25 yuvalarında sıradan TS sahneleridir. Her ikisinde de geniş ve yakın açı yalnız kamerayı değiştirir. Oda kabuğu, mobilya, üstündeki nesne ve armatür ayrı glTF dosyalarıdır. Yayım yapan bir malzeme ve sahneye konan ışık ayrı işler görür. [Yüzey üretimi](scripts/interiors/surfaces.mjs) renk, teğet uzayı normali ve birleşik yüzey haritasını aynı dizine yazar. [Ortak glTF yazıcı](scripts/mesh-kit.mjs) Cam Atölyesi’nde önceki baytları, yeni modellerde açık teğetleri korur. GPU kaynaklarına sahne adına özel ayar eklenmedi.
+
+[Model kartları](scripts/editor-cards.mjs) güvenilen liste üzerinden gerçek model sınırlarını alır. [Metal kaydı](examples/editor_cards.rs) kadrajı sınırlardan kurar. [İçerik tarayıcısı](src/editor/cards.rs) tek resim ve dizin kullanır. İçerik değişimi CI denetiminde GLB ve kullanılan yan dosyaların özetlerinden bulunur. Uygulama içindeki hızlı denetim yalnız yol ve boyuta bakar. Küçük resim üretmek için geliştiricinin oyun kodu çalıştırılmaz.
+
+[Bağımsız proje](scripts/interiors/create.mjs) J01 ile kurulur. Projeye kopyalanan TS ve bildirimi yapılmış varlıklar derlenir. [Kabul deneyi](scripts/interiors/verify.mjs) MCP ile kayıttan aldığı UI sınırlarında, ayrı bir Playwright oturumuyla paketlenmiş oyuna tıklar. MCP bağlantısı salt okunur kalır. [Görüntüler ve tam kalite süreleri](output/interiors/README.md)
+
 ## L08-A1 · Yerel ışıklar
 
 [TypeScript](ts/engine.ts) nokta, spot ve kaldırma için sırasıyla 33, 34, 35 işlemlerini kare paketine yazar. [Rust](src/game.rs) türleri aynı sahne komutlarına gider. Konum f64 olarak korunur. GPU için başlangıç konumu çıkarılır ve kalan fark f32’ye çevrilir. Nokta ve spot, nesnelerden ayrı bir kimlik alanı kullanır. Geçersiz doğrultu veya menzil, önceki ışığı kısmen değiştirmez.
 
-[Ortak liste](src/renderer.rs) pozitif şiddetli ışıklardan kamera odağına en yakın 64 tanesini seçer. Eşit uzaklıkta küçük kimlik önceliklidir. Işık değerlerinin veya seçilen kümenin değişmesi dolaylı ışık ve yerel yansıma yenilemesini tetikler. [GPU kaydı](src/shaders/frame.wgsl) başlık ve ışık başına dört vec4 içerir. Doğrusal renk, şiddet, ters menzil, yön ve koni bilgisi aynı kayıttadır. Noktasal zayıflama menzil sonunda sıfıra iner. Spotun dış ve iç sınırı arasında geçiş yumuşatılır. Doğrudan PBR, prob aydınlatması, yansıma ve su parlaması bu yolu paylaşır. Güneşin gölge kademeleri değişmedi. Yerel gölge haritaları L09 ile ayrıca değerlendirilecek. [Ölçümler](output/lights/README.md)
+[Ortak liste](src/renderer.rs) pozitif şiddetli ışıklardan kamera odağına en yakın 64 tanesini seçer. Eşit uzaklıkta küçük kimlik önceliklidir. Işık değerlerinin veya seçilen kümenin değişmesi dolaylı ışık ve yerel yansıma yenilemesini tetikler. [GPU kaydı](src/shaders/frame.wgsl) başlık ve ışık başına dört vec4 içerir. Doğrusal renk, şiddet, ters menzil, yön ve koni bilgisi aynı kayıttadır. Noktasal zayıflama menzil sonunda sıfıra iner. Spotun dış ve iç sınırı arasında geçiş yumuşatılır. Doğrudan PBR, prob aydınlatması, yansıma ve su parlaması bu yolu paylaşır. Güneşin gölge kademeleri değişmedi. [L09-B ve P1](roadmap/INTERIORS.md) onaylandı. [Ölçümler](output/lights/README.md)
 
 ## H14 · MetalFX kare üretimi
 

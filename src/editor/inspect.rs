@@ -16,6 +16,7 @@ use luma_engine::{
 };
 
 pub(super) enum DetailsEdit {
+    Reveal,
     Object(Change),
     Surface(SurfaceChange),
     Light(LightChange),
@@ -77,6 +78,8 @@ fn lowercase(name: &str) -> String {
         .replace('ğ', "g")
         .replace('ü', "u")
         .replace('ö', "o")
+        .replace('â', "a")
+        .replace('é', "e")
 }
 
 impl<'a> Entry<'a> {
@@ -113,7 +116,15 @@ impl<'a> Entry<'a> {
                     }
                 }
                 Kind::Character => lang.t("Karakter", "Character"),
-                Kind::Model => o.path.as_deref().map(stem).unwrap_or("glTF"),
+                Kind::Model => o
+                    .path
+                    .as_deref()
+                    .map(|path| {
+                        super::cards::lookup(path)
+                            .map(|c| c.label(lang))
+                            .unwrap_or_else(|| stem(path))
+                    })
+                    .unwrap_or("glTF"),
             },
         }
     }
@@ -399,6 +410,11 @@ impl Inspector {
         (engine.editor_inventory(&self.scene), selection)
     }
 
+    pub(super) fn selected_path(&self) -> Option<&str> {
+        self.entries()
+            .find(|e| e.target() == self.selected)
+            .and_then(Entry::path)
+    }
     pub(super) fn selected_key(&self) -> Option<u64> {
         match self.selected {
             Target::Object(key) => Some(key),
@@ -755,6 +771,12 @@ impl Inspector {
                 Entry::Sound(s) => {
                     if section(ui, lang.t("Ses", "Audio"), 3, &mut closed) {
                         value(ui, lang.t("Dosya", "File"), &s.path);
+                        if ui
+                            .link(lang.t("İçerikte bul  ⌘B", "Show in Content  ⌘B"))
+                            .clicked()
+                        {
+                            edit = Some(DetailsEdit::Reveal);
+                        }
                         if let Some(id) = s.follow {
                             value(ui, lang.t("Takip", "Follow"), &format!("#{id:02}"));
                         }
@@ -841,6 +863,12 @@ impl Inspector {
                         value(ui, lang.t("Kimlik", "ID"), &sel.tag(scene, lang));
                         if let Some(path) = &o.path {
                             value(ui, lang.t("Dosya", "File"), path);
+                            if ui
+                                .link(lang.t("İçerikte bul  ⌘B", "Show in Content  ⌘B"))
+                                .clicked()
+                            {
+                                edit = Some(DetailsEdit::Reveal);
+                            }
                             value(
                                 ui,
                                 lang.t("Kaynak", "Asset"),

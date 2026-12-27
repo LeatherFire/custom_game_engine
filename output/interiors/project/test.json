@@ -1,0 +1,146 @@
+{
+  "reports": {
+    "metal": {
+      "counts": {
+        "issues": 1,
+        "ui": 8,
+        "objects": 40,
+        "lights": 0,
+        "models": 16,
+        "sounds": 0
+      },
+      "buttons": {
+        "other": [
+          30,
+          356,
+          134,
+          44
+        ],
+        "angle": [
+          172,
+          356,
+          134,
+          44
+        ],
+        "light": [
+          30,
+          408,
+          134,
+          44
+        ],
+        "reset": [
+          172,
+          408,
+          134,
+          44
+        ]
+      },
+      "frame": 32,
+      "issues": [
+        "WIND_NAME_DEPENDENT"
+      ]
+    },
+    "web": {
+      "counts": {
+        "issues": 1,
+        "ui": 8,
+        "objects": 40,
+        "lights": 0,
+        "models": 16,
+        "sounds": 0
+      },
+      "buttons": {
+        "other": [
+          30,
+          356,
+          134,
+          44
+        ],
+        "angle": [
+          172,
+          356,
+          134,
+          44
+        ],
+        "light": [
+          30,
+          408,
+          134,
+          44
+        ],
+        "reset": [
+          172,
+          408,
+          134,
+          44
+        ]
+      },
+      "frame": 32,
+      "issues": [
+        "WIND_NAME_DEPENDENT"
+      ]
+    }
+  },
+  "packageFiles": {
+    "assets": 29,
+    "files": 68,
+    "images": 33
+  },
+  "images": {
+    "metal": {
+      "scene": 108.932,
+      "panel": 46.769,
+      "sha256": "27b3f96846d34d84c651299a5e76b513b6396d70386b288511ac33110f9c5ef4"
+    },
+    "web": {
+      "scene": 108.933,
+      "panel": 46.769,
+      "sha256": "3ee3887bd3ac4753b3d3cb3f138bcc3cc036219c0a08d16307b7d200a432c8e6"
+    },
+    "first": {
+      "scene": 103.984,
+      "panel": 46.769,
+      "sha256": "02e165c4e5f0009e166521ca2b61911e0b053fe5a3a494f89f3eb9c879c132ca"
+    },
+    "evening": {
+      "scene": 42.414,
+      "panel": 57.426,
+      "sha256": "4690cac73933d889346d7d842f5993cfdaf50649e5876dc9962dd4a145a13cd7"
+    },
+    "detail": {
+      "scene": 36.136,
+      "panel": 58.005,
+      "sha256": "58f0896d4de48248fccbfd241294eab66ea444c82e4d9c5f989f09e31c6d4131"
+    },
+    "dark": {
+      "scene": 0.274,
+      "panel": 57.509,
+      "sha256": "7f59f6856d35f59256f9bf5d2bb882a52d80022b3c59164030eec973ee9b9bf7"
+    },
+    "clean": {
+      "scene": 38.569,
+      "panel": 19.848,
+      "sha256": "92f7f01f14d70a8ef1a96d074108105db1faf2d15c4d2f82744594344c3d4953"
+    },
+    "restored": {
+      "scene": 38.098,
+      "panel": 46.191,
+      "sha256": "082df787482a394a5e7ab7bd410978b74e00f5f4806d75cf14db1fccc051dc5f"
+    },
+    "return": {
+      "scene": 118.703,
+      "panel": 57.647,
+      "sha256": "c9dbac4457ca7a83b56852c2f7d6457e509f6ae079cd7b5c181518ceb650d8ff"
+    },
+    "wide": {
+      "scene": 103.097,
+      "panel": 58.525,
+      "sha256": "a8facafb5335d92b815e4d269c5b510f7ae31ccda88e9859dc12f7a2a83b9612"
+    },
+    "dim": {
+      "scene": 28.861,
+      "panel": 58.257,
+      "sha256": "00945417dd18befbee2ee981c2ffcfe0fd2f22fad691e33c6f88ed27be04665e"
+    }
+  }
+}

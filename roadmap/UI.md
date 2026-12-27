@@ -96,7 +96,11 @@ Kabulde iki dilde dar ve geniş görünüm, klavye odağı, kayıt ve tekrar aç
 
 **⌘D** seçimi çoğaltır. **⌘⌫** siler. **⌘Z** ve **⇧⌘Z** ekleme, silme, ışık ve dönüşüm işlemlerini birlikte izler. **⌘S** UI03 kaydını günceller. Eski sürüm 1 kayıtlarında yeni listelerin bulunmaması normaldir. Sabit içerikte bir varlık eksikse editör önce bunu bildirir. Diğer değişiklikler kısmen uygulanmaz.
 
-**Sınırlar.** Bu araç hazır sahne düzenlemeleri içindir. Dışarıdan dosya bırakmak proje merkezinde oyun klasörü açar. Sahneye sürükleme içerik panelinden yapılır. İskeletli model, arazi ve su yüzeyi bu yolla çoğaltılmaz. Nokta ve spot ışıklarının gölgeleri L09 kararını bekliyor.
+**Sınırlar.** Bu araç hazır sahne düzenlemeleri içindir. Dışarıdan dosya bırakmak proje merkezinde oyun klasörü açar. Sahneye sürükleme içerik panelinden yapılır. İskeletli model, arazi ve su yüzeyi bu yolla çoğaltılmaz. [L09](INTERIORS.md) için B ve P1 seçildi.
+
+### I01 · Nesneden dosyaya
+
+**⌘B** veya **Ayrıntılar → İçerikte bul** aynı dosyanın doğru kartına gider. [İç mekânlar](../output/interiors/README.md) 27 tekrar kullanılabilir parçayı içerik paneline ekler. 11 eski örnekle toplam 38 modelin Metal önizlemesi, metre cinsinden boyutu ve üçgen sayısı var. Bu adım dosyayı gösterir. Düzenlemeler seçili örnekle sınırlı kalır. Yeni sahne kaydetme ve kullanıcı varlıklarını içe aktarma ayrı işlerdir.
 
 ## UI01 · Native masaüstü editörü
 

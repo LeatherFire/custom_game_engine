@@ -6,6 +6,18 @@
 
 ## Oyun geliştirme
 
+### I01 · Paylaşılan modeller ve iç mekân
+
+[Khronos glTF 2.0.1](https://registry.khronos.org/glTF/specs/2.0/glTF-2.0.html#materials) metalik ve pürüzlülük modelinde temel rengi sRGB, yüzey verisini doğrusal yorumlar. I01’de yüzey haritası kırmızıda örtme, yeşilde pürüzlülük ve mavide metalik oranı taşır. [Filament v1.82.0](https://github.com/google/filament/releases/tag/v1.82.0) ve [malzeme notları](https://google.github.io/filament/main/filament.html) Apache 2.0 lisanslı bir motoru inceleme olanağı verdi. [Epic’in fiziksel ışık birimleri](https://dev.epicgames.com/documentation/en-us/unreal-engine/using-physical-lighting-units-in-unreal-engine) ile kıyaslandığında Luma’nın şiddeti kalibre edilmiş lümen ve lüks ölçümü sunmuyor. Bu nedenle iç mekânda sonuç, açık ve kapalı ışıkla alınan görüntüler üzerinden değerlendirildi.
+
+[glTF Transform](https://github.com/donmccurdy/glTF-Transform) 4.5.1 [MIT](https://github.com/donmccurdy/glTF-Transform/blob/main/packages/core/package.json) ile dönüşüm ve paketleme için bir alternatif. Özgün yüzey ve teğet üretimi için mevcut Cam Atölyesi yazıcısını ayırdık. Bu yolla mevcut modelin 22.831.304 baytı sabit kaldı ve 33 harita modeller arasında paylaşılabildi. [Khronos glTF Validator](https://github.com/KhronosGroup/glTF-Validator) 2.0.0-dev.3.10, Apache 2.0, yalnız geliştirme klasöründe. Yeni oyun bağımlılığı yok. [Poly Haven lisansı](https://polyhaven.com/license) ve [kayıtlar](../assets/nature/LICENSE.md) penceredeki çam dokuları için CC0. [Deneyde](../output/interiors/README.md) 29 özgün model ve dört kamera karşılaştırıldı.
+
+### L09 · Nokta ve spot ışığı için gölge bütçesi
+
+[Unity 6 URP](https://docs.unity3d.com/6000.0/Documentation/Manual/urp/shadow-resolution-urp.html) yerel ışıkların gölge alanını paylaşır. [Epic’in sanal gölge haritaları](https://dev.epicgames.com/documentation/en-us/unreal-engine/virtual-shadow-maps-in-unreal-engine) ışık ve nesne hareketinin tekrar kullanım üzerindeki etkilerini anlatıyor. Luma’da saklama birimi bir ışığın bir bakış yüzü olacak. Sanal sayfalama, Nanite veya MegaLights eşdeğerliği iddiası yok. İki ürünün belgeleri karşılaştırma için kullanıldı. Kod, varlık veya kapalı kitaplık alınmadı.
+
+[WebGPU çekirdek sınırında](https://www.w3.org/TR/webgpu/#limits) bir gölgelendirici aşaması için örneklenen doku sayısı 16. Luma’nın saydam yüzey yolunda bu sayı dolu. [WGSL karşılaştırmalı örnekleme](https://www.w3.org/TR/WGSL/#texturesamplecomparelevel) derinlik dizisiyle ve hesaplama aşamasında çalışıyor. Mevcut [wgpu](https://github.com/gfx-rs/wgpu) 26.0.1 ve güneşin derinlik doku bağını kullanarak yeni bir donanım sınırı istemeden nokta ve spot yüzleri örneklenebilir. [Bevy](https://github.com/bevyengine/bevy) ve wgpu kaynaklarında MIT veya Apache 2.0 seçenekleri var. Luma’nın derinlik, bitki ve animasyon yollarını kullanmak ortak davranışı doğrudan sınamayı sağlıyor. [Karar](INTERIORS.md) değişmeyen yüzde yeniden çizim sayısını ve hareketli engelin bıraktığı izi ayrı denetler.
+
 ### UI06 · Kamera, yerleşim ve hassasiyet
 
 - [Unreal 5.9 hizalama](https://dev.epicgames.com/documentation/en-us/unreal-engine/actor-snapping-in-unreal-engine) ve [görünüm kontrolleri](https://dev.epicgames.com/documentation/en-us/unreal-engine/viewport-controls-in-unreal-engine) ile [Unity 6 sahne gezinmesi](https://docs.unity3d.com/6000.0/Documentation/Manual/SceneViewNavigation.html) ve [ızgara](https://docs.unity3d.com/6000.0/Documentation/Manual/GridSnapping.html) örnekleri, hareket, dönme ve ölçeği ayrı adımlarla yönetme ve seçime hızla geri dönme ihtiyacını gösteriyor. Luma metre kullanır. Yalnız etkileşim örneklerini inceledik.

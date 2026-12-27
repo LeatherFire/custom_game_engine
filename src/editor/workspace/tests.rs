@@ -523,3 +523,120 @@ fn snap_two_walls_and_undo_at_one_hundred_kilometres() -> Result<()> {
     fs::remove_dir_all(dir)?;
     Ok(())
 }
+
+#[test]
+#[ignore = "requires Metal and npm run build"]
+fn interior_catalogue_reveals_selected_file_and_keeps_instances_separate() -> Result<()> {
+    use luma_engine::editor_scene::Snapshot;
+    let out = std::env::var_os("LUMA_INTERIOR_CAPTURE").map(std::path::PathBuf::from);
+    let dir = std::env::temp_dir().join(format!("luma-interior-{}", std::process::id()));
+    fs::create_dir(&dir)?;
+    for (scene, focus, pair) in [
+        ("loft", "moss-chair", "olive"),
+        ("listening", "leather-chair", "speaker"),
+    ] {
+        let slot = crate::native::SCENES
+            .iter()
+            .position(|id| *id == scene)
+            .unwrap() as u8;
+        let (w, h) = (2560, 1708);
+        let mut target = support::Capture::new(w, h)?;
+        let engine = &mut target.engine;
+        let mut prev = Preview::new(engine, slot, false, false)?;
+        let script = Script::with_scene(slot)?;
+        let p = &mut prev.gui.panel;
+        p.tools.editing = true;
+        p.tools.tool = Tool::Move;
+        engine.set_editor_viewport(p.layout.physical(w, h, 2.));
+        engine.editor_render(
+            &target.view,
+            &script.editor_first_packet()?,
+            [0.; 4],
+            0.,
+            |e| {
+                p.tools
+                    .doc
+                    .bind(e, scene, &script.editor_revision, &dir, p.layout.lang)
+                    .unwrap();
+            },
+        )?;
+        let mut snap = Snapshot::default();
+        snap.sync(engine);
+        assert!(snap.objects.iter().all(|o| o.loaded));
+        let keys = |id: &str| {
+            let path = format!("assets/interiors/{id}.glb");
+            snap.objects
+                .iter()
+                .filter(|o| o.path.as_deref() == Some(&path))
+                .map(|o| o.key())
+                .collect::<Vec<_>>()
+        };
+        let key = keys(focus)[0];
+        let pair = keys(pair);
+        let (left, right) = (pair[0], pair[1]);
+        let doc = &mut p.tools.doc;
+        let original = doc.target(left).unwrap().1;
+        let other = doc.target(right).unwrap().1;
+        let mut pose = original;
+        pose.position[0] += 0.237;
+        doc.change(
+            engine,
+            left,
+            Change {
+                pose,
+                finished: true,
+            },
+        )?;
+        assert_eq!(doc.target(left).unwrap().1, pose);
+        assert_eq!(doc.target(right).unwrap().1, other);
+        doc.step(engine, false)?;
+        assert!(!doc.dirty());
+        assert_eq!(doc.target(left).unwrap().1, original);
+        p.inspector.sync(engine);
+        p.inspector.select(Some(key));
+        assert_eq!(p.selected_asset(), None);
+        let mut input = egui::RawInput {
+            screen_rect: Some(Rect::from_min_size(
+                Pos2::ZERO,
+                egui::vec2(w as f32, h as f32) * 0.5,
+            )),
+            events: vec![egui::Event::Key {
+                key: Key::B,
+                physical_key: Some(Key::B),
+                pressed: true,
+                repeat: false,
+                modifiers: Modifiers::COMMAND,
+            }],
+            ..Default::default()
+        };
+        input
+            .viewports
+            .get_mut(&input.viewport_id)
+            .unwrap()
+            .native_pixels_per_point = Some(2.);
+        prev.gui.paint(engine, &target.view, slot, input, None)?;
+        let path = format!("assets/interiors/{focus}.glb");
+        assert_eq!(prev.gui.panel.selected_asset(), Some(path.as_str()));
+        for (lang, suffix) in [(Lang::Tr, "tr"), (Lang::En, "en")] {
+            prev.gui.panel.layout.lang = lang;
+            let engine = &mut target.engine;
+            for _ in 0..32 {
+                engine.render(&target.view, &[], [0.; 4], 0.)?;
+                prev.gui.drawn = None;
+                prev.paint(engine, &target.view, false)?;
+            }
+            if let Some(out) = &out {
+                image::save_buffer(
+                    out.join(format!("{scene}-{suffix}.png")),
+                    &target.read()?,
+                    w,
+                    h,
+                    image::ColorType::Rgba8,
+                )?;
+            }
+            assert_eq!(prev.gui.panel.inspector.selected_key(), Some(key));
+        }
+    }
+    fs::remove_dir_all(dir)?;
+    Ok(())
+}

@@ -1,0 +1,534 @@
+{
+  "sha256": "3840c2fd7b6c96a591e0df294eeb001ec7e8bb2d70a621e92e2253e72a298899",
+  "textures": {
+    "assets/interiors/maps/boucle-albedo.png": "fd2641af52c89c388ff3b7fbf2ac7fe51732cec1309a1ee5f8a86e0a63e26826",
+    "assets/interiors/maps/boucle-normal.png": "06d4cd679a2abbd63789b57a18ad06433025c12495f1e1a1e7a691129a565b7c",
+    "assets/interiors/maps/boucle-orm.png": "f8870ed3e2d0f129218aa3a10844455fd2ea1f5f56b8a960d2c9ff3da7dabff2",
+    "assets/interiors/maps/hide-albedo.png": "a120d6241314b8144e038f448bf646da8f5cc99acf0b90674884042401e158ad",
+    "assets/interiors/maps/hide-normal.png": "4f9d5a5cecdbab46ba64cd88ab3c6a053f946a62d4c159ded3279134ffca65b0",
+    "assets/interiors/maps/hide-orm.png": "60f35e0198dedd52d8e4e1987d48f31787c928470b0e8f3940491d019c116c9b",
+    "assets/interiors/maps/kilim-albedo.png": "5138f9aa497c4b0ddce56204ffcde638ab53be6787407a82d47b36ab5e31f0f5",
+    "assets/interiors/maps/kilim-normal.png": "e479caa2009ba0051ac78d5e897a7a5ce03bbd19094c41f0f97cdad678228a14",
+    "assets/interiors/maps/kilim-orm.png": "1fbd12470b4653b53c00fb386ad6b907d73ae7cc78ab8beadbdecbab1883e765",
+    "assets/interiors/maps/latten-albedo.png": "729b42bb51206cce997129d3fbc1e035236cbc511f3c5e029da606b63c8a86bf",
+    "assets/interiors/maps/latten-normal.png": "f73186588e6ca7fc097174617806cd2c990038fdc55fc949ddbffd9a1d5cd895",
+    "assets/interiors/maps/latten-orm.png": "45b33006549147ee6801cf5aea6dbc1b556d4c489915b89ba8ffc58063b962d6",
+    "assets/interiors/maps/lime-albedo.png": "1f645bcc28d651a1072c946f045fdd0ab1ba6c784347e09bf98cf7385c1dad0a",
+    "assets/interiors/maps/lime-normal.png": "7f3e50a4d63bbc1dc087d12614114530d9d934abd5bfb7aad1e3cc73e6949256",
+    "assets/interiors/maps/lime-orm.png": "4868227046497b7716ecb552605b19a89783d2ceeb017863bdb3789e3eb703c6",
+    "assets/interiors/maps/linen-albedo.png": "fefd974ab6b58ed09ce60b87ed99ac130f8dbf9de9f9bdb14124d0b00539e376",
+    "assets/interiors/maps/linen-normal.png": "4a307ced94d1b478f7f853a79600912c7ec6857d3f26de63a27d20ecc8ea1316",
+    "assets/interiors/maps/linen-orm.png": "8b68a3973df94242e6fe415d95995b54a3217eeefe7ee81e5e617e9225ac080b",
+    "assets/interiors/maps/nocturne-albedo.png": "130e7128d01b02ac43ccf617192828389e84e35efdce86b100e15e3bb87bf671",
+    "assets/interiors/maps/nocturne-normal.png": "8b841d8e3e6797dea7fa8f67cb9c6c4c900cc2d3197aa1533f5d6cb3b8aca6d8",
+    "assets/interiors/maps/nocturne-orm.png": "777f7f99072fdeac54564488e03bde8be00bbd0746b3ec6b9aa39bc99f3f28bf",
+    "assets/interiors/maps/oak-albedo.png": "07ffe3e8e303a58b80afcbbb0ff288d1c15885ecd2646ede9a039972814c03b5",
+    "assets/interiors/maps/oak-normal.png": "54f2ed5e14d581906b27a50bb34883d221a496ae2295946db5b38bef03dccc65",
+    "assets/interiors/maps/oak-orm.png": "b222bec41f8487e85ca0ed541768e4d04ce9e964c7b9fbb6a08671d5d4b89bf4",
+    "assets/interiors/maps/print-albedo.png": "d16aca1e62f0e4a90a2f7f654ece7f99041eaf74264d66431d6e480d62fd0375",
+    "assets/interiors/maps/print-normal.png": "c2c077dce09bb1c243ecac849a2ecf6be54bc3f00603ac30dc3eb054cbb33534",
+    "assets/interiors/maps/print-orm.png": "68121435ef55b5fc1244c3ca3563c68b50290eb27f60ffcfb9c7d911fe33a248",
+    "assets/interiors/maps/rug-albedo.png": "7aa8e72f3806e835457cc140e32ee4dcf8380e12c8ccd92f650c735c2ccf2112",
+    "assets/interiors/maps/rug-normal.png": "c78036541b29bf610187f62564eea1e5b3201f74186ea935fe3bd58c3d8a8167",
+    "assets/interiors/maps/rug-orm.png": "011c00e5b3193596b4017ab1ca0e59f538b30f920e1e9e2dd5a78e74e97886b3",
+    "assets/interiors/maps/stone-albedo.png": "ee5484acc50e1260a116929ba0ae0b5396239224516f3a32d391b911b7e0a14e",
+    "assets/interiors/maps/stone-normal.png": "90c76a3da4f120a5f551544e838c589bce812160123d71540a740009c1fd9be7",
+    "assets/interiors/maps/stone-orm.png": "7b6938aa1c138cb70a19de9e4ac242b3fd46a681da21bda934f260be25fe4ff9"
+  },
+  "items": [
+    {
+      "path": "assets/interiors/linen-drape.glb",
+      "en": "Linen drape",
+      "tr": "Keten perde",
+      "size": [
+        0.28466111421585083,
+        3.1539735794067383,
+        1.1411443948745728
+      ],
+      "triangles": 19600,
+      "bytes": 582592,
+      "sha256": "5135ec194ca5633d96f4faeed24a347794b2a25a5deb3a89c31637374439d043"
+    },
+    {
+      "path": "assets/interiors/mineral-print.glb",
+      "en": "Mineral print",
+      "tr": "Mineral baskı",
+      "size": [
+        2.171999931335449,
+        1.3940000534057617,
+        0.07249999791383743
+      ],
+      "triangles": 552,
+      "bytes": 31504,
+      "sha256": "e3b6084ad93d698072bdf6300df36416e97c930973478ad0f0040e11059c88d1"
+    },
+    {
+      "path": "assets/interiors/boucle-sofa.glb",
+      "en": "Bouclé sofa",
+      "tr": "Bukle kanepe",
+      "size": [
+        3.4080708026885986,
+        1.0381981134414673,
+        1.1784539222717285
+      ],
+      "triangles": 88720,
+      "bytes": 3119832,
+      "sha256": "0207041732326f187b2ce7b537afda469fc552714743af57fd611fd8d6f886f2"
+    },
+    {
+      "path": "assets/interiors/leather-chair.glb",
+      "en": "Leather chair",
+      "tr": "Deri koltuk",
+      "size": [
+        0.7971816658973694,
+        0.9384972453117371,
+        0.8077570796012878
+      ],
+      "triangles": 18852,
+      "bytes": 722532,
+      "sha256": "7328d349cc8a7ebcd98e6314b6dcb14c00bc9262c6f3f61f7da6302e931f7147"
+    },
+    {
+      "path": "assets/interiors/moss-chair.glb",
+      "en": "Moss chair",
+      "tr": "Yosun koltuk",
+      "size": [
+        0.7971816658973694,
+        0.9384972453117371,
+        0.8077570796012878
+      ],
+      "triangles": 18852,
+      "bytes": 722528,
+      "sha256": "3e82d0d49fd6e41792a416bebc7a07ffba88b1d0ebe9ff6456bcda0c6db1de8f"
+    },
+    {
+      "path": "assets/interiors/woven-rug.glb",
+      "en": "Woven rug",
+      "tr": "Dokuma halı",
+      "size": [
+        4.185911178588867,
+        0.02199999988079071,
+        2.7699999809265137
+      ],
+      "triangles": 7212,
+      "bytes": 775476,
+      "sha256": "1f87bd19cf796393d51500939a70881d3ad6b982fac02e6195b68b9bf7ce4662"
+    },
+    {
+      "path": "assets/interiors/stone-table.glb",
+      "en": "Travertine table",
+      "tr": "Traverten sehpa",
+      "size": [
+        1.24399995803833,
+        0.3799999952316284,
+        1.24399995803833
+      ],
+      "triangles": 6636,
+      "bytes": 506968,
+      "sha256": "cf0e4751b234ec6e9366fbaee36692e2275ef44db5cfc522678242f3eae2625b"
+    },
+    {
+      "path": "assets/interiors/pedestal.glb",
+      "en": "Side table",
+      "tr": "Yan sehpa",
+      "size": [
+        0.621999979019165,
+        0.6129999756813049,
+        0.621999979019165
+      ],
+      "triangles": 2224,
+      "bytes": 143284,
+      "sha256": "55f5c940691cd941069ea1c9af82862854afa82fb7567d99c96e69fc57dd1ff9"
+    },
+    {
+      "path": "assets/interiors/stack.glb",
+      "en": "Stack of books",
+      "tr": "Üst üste kitaplar",
+      "size": [
+        0.33685001730918884,
+        0.11100000143051147,
+        0.26222532987594604
+      ],
+      "triangles": 1836,
+      "bytes": 117248,
+      "sha256": "b21cbb8ffbfa34e52cff4149512018b3a64feb908c50f1de7436e9e45ad30ec1"
+    },
+    {
+      "path": "assets/interiors/field-vase.glb",
+      "en": "Wildflowers",
+      "tr": "Kır çiçekleri",
+      "size": [
+        0.5217879414558411,
+        0.7246139645576477,
+        0.5588651299476624
+      ],
+      "triangles": 7028,
+      "bytes": 240760,
+      "sha256": "7decdb0b6b8378b9924ed1563bf923c85904bd92129e19d8eff6f65183625da2"
+    },
+    {
+      "path": "assets/interiors/ceramics.glb",
+      "en": "Stoneware",
+      "tr": "Seramikler",
+      "size": [
+        0.5850000381469727,
+        0.4180000126361847,
+        0.49300000071525574
+      ],
+      "triangles": 3296,
+      "bytes": 197384,
+      "sha256": "2181c0f79f82d1693ae029d5bcdfc396544eec3311cd26713bfe404e8ad852bf"
+    },
+    {
+      "path": "assets/interiors/cup.glb",
+      "en": "Tea cup",
+      "tr": "Çay fincanı",
+      "size": [
+        0.17599999904632568,
+        0.08500000089406967,
+        0.17599999904632568
+      ],
+      "triangles": 1560,
+      "bytes": 58780,
+      "sha256": "5a9f2b4aef5d4e2a2bd2c8b8495a57661de5816ddc0ed43b3c9762e033bf6ca8"
+    },
+    {
+      "path": "assets/interiors/olive.glb",
+      "en": "Olive tree",
+      "tr": "Zeytin ağacı",
+      "size": [
+        1.33220636844635,
+        2.4269726276397705,
+        1.288970947265625
+      ],
+      "triangles": 27912,
+      "bytes": 968408,
+      "sha256": "91b90dc6be6aa1e0a69e06474e59bc82387c211b5304ea5c07691e336a1dda72"
+    },
+    {
+      "path": "assets/interiors/kilim.glb",
+      "en": "Evening kilim",
+      "tr": "Akşam kilimi",
+      "size": [
+        4.185911178588867,
+        0.02199999988079071,
+        2.7699999809265137
+      ],
+      "triangles": 7212,
+      "bytes": 775496,
+      "sha256": "709aedd7f8bb3f578b4b47784dc4dfada3595459f6af6d433f799b3e865aed0b"
+    },
+    {
+      "path": "assets/interiors/nocturne.glb",
+      "en": "Nocturne",
+      "tr": "Gece baskısı",
+      "size": [
+        2.171999931335449,
+        1.3940000534057617,
+        0.07249999791383743
+      ],
+      "triangles": 552,
+      "bytes": 31508,
+      "sha256": "b05fe894ccda025c239eaa2d204e4469aa52a8ebf5f1224d7cbe5f84723e8e29"
+    },
+    {
+      "path": "assets/interiors/paper-pendant.glb",
+      "en": "Paper pendant",
+      "tr": "Kâğıt sarkıt",
+      "size": [
+        0.9366456270217896,
+        1.1770445108413696,
+        0.9338042140007019
+      ],
+      "triangles": 16728,
+      "bytes": 700100,
+      "sha256": "00bc213ac124501b9126a4d6f38693da203be16265c06407dcf47ee46184fde5"
+    },
+    {
+      "path": "assets/interiors/brass-knot.glb",
+      "en": "Brass knot",
+      "tr": "Pirinç düğüm",
+      "size": [
+        0.4666590094566345,
+        0.4975166618824005,
+        0.3059999942779541
+      ],
+      "triangles": 6336,
+      "bytes": 234964,
+      "sha256": "f3b7efb8c6c0232afb49986075a6e6e3cba8d1b1a6e13abeec1523ae70b6e113"
+    },
+    {
+      "path": "assets/interiors/floor-lamp.glb",
+      "en": "Reading lamp",
+      "tr": "Okuma lambası",
+      "size": [
+        0.5759999752044678,
+        1.6929999589920044,
+        0.5759999752044678
+      ],
+      "triangles": 6288,
+      "bytes": 325072,
+      "sha256": "bb3c0ef3a3cd62cf2ee1fed3cdbd64e71883a74d3451b1732b6073bf7eba2c7a"
+    },
+    {
+      "path": "assets/interiors/mushroom.glb",
+      "en": "Table lamp",
+      "tr": "Masa lambası",
+      "size": [
+        0.515999972820282,
+        0.5460000038146973,
+        0.515999972820282
+      ],
+      "triangles": 5104,
+      "bytes": 264708,
+      "sha256": "c537ebd07995cad521570caca9f5e8eeb67a62895c8ee16b1128b097e83e24a3"
+    },
+    {
+      "path": "assets/interiors/sconce.glb",
+      "en": "Globe sconce",
+      "tr": "Küre aplik",
+      "size": [
+        0.36399999260902405,
+        0.36399999260902405,
+        0.31769999861717224
+      ],
+      "triangles": 4920,
+      "bytes": 232396,
+      "sha256": "c1255949e2c5d81ca59c2c696998499f74f7317b62898e8bf39b6b6ede960a0a"
+    },
+    {
+      "path": "assets/interiors/bookcase.glb",
+      "en": "Walnut bookcase",
+      "tr": "Ceviz kitaplık",
+      "size": [
+        1.6069999933242798,
+        3.178999900817871,
+        0.5605000257492065
+      ],
+      "triangles": 18192,
+      "bytes": 1078028,
+      "sha256": "e13a8559da940eba049998d83bff5edf6dfb04f34a31a69d50456ee65ec8752e"
+    },
+    {
+      "path": "assets/interiors/volumes.glb",
+      "en": "Books",
+      "tr": "Kitaplar",
+      "size": [
+        0.6442133784294128,
+        0.3029074966907501,
+        0.2586337924003601
+      ],
+      "triangles": 1992,
+      "bytes": 142620,
+      "sha256": "863351c578d997721d66048094a620f94db170e0c0146541c0ace763c28c98a3"
+    },
+    {
+      "path": "assets/interiors/records.glb",
+      "en": "Vinyl collection",
+      "tr": "Plak koleksiyonu",
+      "size": [
+        0.6751686334609985,
+        0.3206515908241272,
+        0.3380461633205414
+      ],
+      "triangles": 2544,
+      "bytes": 144224,
+      "sha256": "ba1c0ded7a7a5d18444e032e9be6d28dd61ef78d922a94e17177b2eed71144c7"
+    },
+    {
+      "path": "assets/interiors/sideboard.glb",
+      "en": "Stereo cabinet",
+      "tr": "Müzik dolabı",
+      "size": [
+        2.056999921798706,
+        0.656000018119812,
+        0.597000002861023
+      ],
+      "triangles": 6528,
+      "bytes": 338012,
+      "sha256": "6a914b4e43142a00be02ea30030954da164dce68430ec47543502a343691d7f1"
+    },
+    {
+      "path": "assets/interiors/deck.glb",
+      "en": "Turntable",
+      "tr": "Pikap",
+      "size": [
+        0.5400000214576721,
+        0.23149999976158142,
+        0.4180000126361847
+      ],
+      "triangles": 12992,
+      "bytes": 517544,
+      "sha256": "18c2e7d71cd2988a251106de2d3424175a6580a18a30a0c631d79d99df5a4c97"
+    },
+    {
+      "path": "assets/interiors/receiver.glb",
+      "en": "Amplifier",
+      "tr": "Amfi",
+      "size": [
+        0.5329999923706055,
+        0.16750000417232513,
+        0.39249998331069946
+      ],
+      "triangles": 6568,
+      "bytes": 270428,
+      "sha256": "e11fd0d923ac44f3089d790f9759025dc31555478d9afc0167f99ab2887353be"
+    },
+    {
+      "path": "assets/interiors/speaker.glb",
+      "en": "Speaker",
+      "tr": "Hoparlör",
+      "size": [
+        0.43700000643730164,
+        1.0865000486373901,
+        0.4620000123977661
+      ],
+      "triangles": 9516,
+      "bytes": 442680,
+      "sha256": "27dc2cd9046b7f5f2ae8ab8d5ce3923ada874bf665f5dab868464ed43fabcd7f"
+    },
+    {
+      "path": "assets/sample.glb",
+      "en": "Lantern",
+      "tr": "Fener",
+      "size": [
+        0.6036107540130615,
+        1,
+        0.18046213686466217
+      ],
+      "triangles": 5394,
+      "bytes": 9564264,
+      "sha256": "a79458c4b02d695187a952f23a63b8bf278e7bc3d316a3c2a314f2d6974181f1"
+    },
+    {
+      "path": "assets/car/concept.glb",
+      "en": "Concept car",
+      "tr": "Konsept otomobil",
+      "size": [
+        2.542320966720581,
+        1.1488960981369019,
+        4.357386112213135
+      ],
+      "triangles": 213347,
+      "bytes": 7052688,
+      "sha256": "feca23e7e22de71aeb407150b0c8b2e2a89b1e4f6bbf260ec691fa6356232d6d"
+    },
+    {
+      "path": "assets/architecture/arcade.glb",
+      "en": "Arcade",
+      "tr": "Revak",
+      "size": [
+        22,
+        7.465961933135986,
+        24
+      ],
+      "triangles": 385728,
+      "bytes": 20794940,
+      "sha256": "45187673354e7dece45ecdba22f9fb4b08d0aa21c145db3409bf090d8098457d"
+    },
+    {
+      "path": "assets/atelier/still-life.glb",
+      "en": "Glass workshop",
+      "tr": "Cam atölyesi",
+      "size": [
+        12,
+        5.739999771118164,
+        12.86299991607666
+      ],
+      "triangles": 256488,
+      "bytes": 22831304,
+      "sha256": "1f604f9dddbb846ef58426bfffa65409059efedf071c5b79a6798c334f73b291"
+    },
+    {
+      "path": "assets/nature/fern.glb",
+      "en": "Fern",
+      "tr": "Eğrelti",
+      "size": [
+        0.9897474050521851,
+        0.427694708108902,
+        0.893689751625061
+      ],
+      "triangles": 3200,
+      "bytes": 1762540,
+      "sha256": "407ce3bc7cb8f195c613fd888852bbb8b60702686ae0c5843b606f5fb7d7bdb5"
+    },
+    {
+      "path": "assets/nature/flower.glb",
+      "en": "Celandine",
+      "tr": "Kırlangıç otu",
+      "size": [
+        0.5432339310646057,
+        0.18585163354873657,
+        0.4182165265083313
+      ],
+      "triangles": 1663,
+      "bytes": 2198236,
+      "sha256": "d71cbc6869fa02a39f72385a357b96baa7873a92704a80d384d87a43b2c3a392"
+    },
+    {
+      "path": "assets/nature/grass.glb",
+      "en": "Meadow grass",
+      "tr": "Çayır otu",
+      "size": [
+        0.390913188457489,
+        0.2584441304206848,
+        0.3243700861930847
+      ],
+      "triangles": 2223,
+      "bytes": 3774844,
+      "sha256": "123071f9e89c0acae00c5cf74a30dc1e3a61d8ce62ca4b7f5b06d6e9e079317c"
+    },
+    {
+      "path": "assets/nature/pine.glb",
+      "en": "Pine",
+      "tr": "Çam",
+      "size": [
+        5.7885637283325195,
+        17.955673217773438,
+        5.448295593261719
+      ],
+      "triangles": 9870,
+      "bytes": 6120412,
+      "sha256": "7036a291bc59f019c448dc1c6d95e7ea94657666cd5c30ef47bf985e50b20dc0"
+    },
+    {
+      "path": "assets/nature/shrub.glb",
+      "en": "Shrub",
+      "tr": "Çalı",
+      "size": [
+        0.9719154834747314,
+        0.7872121334075928,
+        0.8890911340713501
+      ],
+      "triangles": 4938,
+      "bytes": 610688,
+      "sha256": "c27f6a221f0eae9bfd882c483ddb003ddd6abe9405e4b081850985ee8af514f2"
+    },
+    {
+      "path": "assets/nature/stone.glb",
+      "en": "Mossy rocks",
+      "tr": "Yosunlu taşlar",
+      "size": [
+        2.2735514640808105,
+        0.8215456604957581,
+        2.6401689052581787
+      ],
+      "triangles": 33719,
+      "bytes": 1937096,
+      "sha256": "d1c85c85db85239032b2bd324e066d5a09f6d046fce1c36d966086650572c8c7"
+    },
+    {
+      "path": "assets/nature/stump.glb",
+      "en": "Stump",
+      "tr": "Ağaç kütüğü",
+      "size": [
+        1.4255504608154297,
+        0.5726675391197205,
+        1.5903143882751465
+      ],
+      "triangles": 41046,
+      "bytes": 3938592,
+      "sha256": "7d8916cd3090bbbd4b7483754a5425a8af8d3629ace7452abd893708b618f436"
+    }
+  ]
+}

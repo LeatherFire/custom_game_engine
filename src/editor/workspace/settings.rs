@@ -773,6 +773,7 @@ impl Panel {
                     ("Kamerayı sıfırla", "Reset camera", "K"),
                     ("Odak görünümü", "Focus viewport", "U"),
                     ("İçerik ara", "Find content", "⌘ F"),
+                    ("Seçimi içerikte bul", "Show selection in Content", "⌘ B"),
                     ("Çoğalt", "Duplicate", "⌘ D"),
                     ("Sil", "Delete", "⌘ ⌫"),
                     ("Geri al", "Undo", "⌘ Z"),

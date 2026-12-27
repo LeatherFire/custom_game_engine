@@ -2,8 +2,8 @@
 // ornament and maps are original and generated locally in glTF metres.
 import { addCloth } from './atelier-cloth.mjs'
 import { surfaces } from './atelier-surfaces.mjs'
-import { mkdirSync, writeFileSync } from 'node:fs'
-import { crc32, deflateSync } from 'node:zlib'
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { meshFile, noise, hash } from './mesh-kit.mjs'
 
 const { sin, cos, abs, max, min, hypot, atan2, PI, floor } = Math
 const tau = 2 * PI
@@ -16,108 +16,8 @@ const unit = p => mul(p,1/hypot(...p))
 const cross = ([x,y,z],[i,j,k]) => [y*k-z*j,z*i-x*k,x*j-y*i]
 const X = [1,0,0], Y = [0,1,0], Z = [0,0,1]
 
-const batches = []
-const doc = {
-  asset: { version: '2.0', generator: 'Luma • Glass workshop' },
-  scene: 0, scenes: [{ nodes: [0] }], nodes: [{ mesh: 0 }],
-  meshes: [{ primitives: [] }], materials: [], textures: [], images: [],
-  extensionsUsed: ['KHR_materials_ior','KHR_materials_transmission','KHR_materials_volume','KHR_materials_clearcoat'],
-  accessors: [], bufferViews: [], buffers: [],
-}
-const bytes = []
-let length = 0
-function view(data) {
-  const pad = -data.length & 3
-  const ref = { buffer: 0, byteOffset: length, byteLength: data.length }
-  bytes.push(data, Buffer.alloc(pad))
-  length += data.length + pad
-  return doc.bufferViews.push(ref) - 1
-}
-
-function u32(n, big = false) {
-  const b = Buffer.alloc(4)
-  if (big) b.writeUInt32BE(n)
-  else b.writeUInt32LE(n)
-  return b
-}
-function png(n, rgb) {
-  const chunk = (id, content) => {
-    const payload = Buffer.concat([Buffer.from(id), content])
-    return Buffer.concat([u32(content.length, true), payload, u32(crc32(payload), true)])
-  }
-  const header = Buffer.concat([u32(n,true), u32(n,true), Buffer.from([8,2,0,0,0])])
-  const pixels = Buffer.alloc(n*(n*3+1))
-  for (let i=0; i<n; ++i) {
-    const start = i*(n*3+1)
-    pixels[start] = 1 // PNG Sub
-    for (let j=0; j<n*3; ++j) {
-      const k = i*n*3+j
-      pixels[start+j+1] = rgb[k] - (j<3 ? 0 : rgb[k-3])
-    }
-  }
-  const image = Buffer.concat([Buffer.from('89504e470d0a1a0a','hex'),
-    chunk('IHDR',header), chunk('IDAT',deflateSync(pixels,{level:9})), chunk('IEND',Buffer.alloc(0))])
-  const source = doc.images.push({bufferView: view(image), mimeType: 'image/png'})-1
-  return {index: doc.textures.push({source})-1}
-}
-
-function material(name, color, metal, rough, extensions) {
-  const pbr = {baseColorFactor: [...color,1], metallicFactor: metal, roughnessFactor: rough}
-  const material = doc.materials.push({name, pbrMetallicRoughness: pbr, extensions})-1
-  const batch = {material, p: [], n: [], uv: [], idx: []}
-  batches.push(batch)
-  return batch
-}
-
-// Periodic value noise. Repeat identical fields in each PBR channel.
-function hash(x,y) {
-  let m = Math.imul(45289+x,19349663) ^ Math.imul(1523+y,73856093)
-  m = Math.imul(m^(m>>>16),0x45d9f3b)
-  return ((m^(m>>>16))>>>0)/4294967296
-}
-function noise(u,v,w,h=w) {
-  const x = w*(u-floor(u)), y = h*(v-floor(v))
-  const i = floor(x), j = floor(y), k=(i+1)%w, l=(j+1)%h
-  const t = smooth(x-i)
-  return mix(mix(hash(i,j),hash(k,j),t),mix(hash(i,l),hash(k,l),t),smooth(y-j))
-}
-function mapped(name, size, strength, sample) {
-  const batch = material(name,[1,1,1],1,1)
-  const albedo = new Uint8ClampedArray(3*size*size)
-  const orm = new Uint8ClampedArray(albedo.length)
-  const normal = new Uint8ClampedArray(albedo.length)
-  let coat
-  const height = new Float32Array(size*size)
-  for (let i=0; i<height.length; ++i) {
-    const x = i%size, y = floor(i/size)
-    const [rgb,rough,metal,bump,occlusion=1,weight,varnish] = sample(x/size,y/size,hash(x,y))
-    if (weight!==undefined) {
-      coat ??= new Uint8ClampedArray(albedo.length)
-      coat.set([255*weight,255*varnish,0],i*3)
-    }
-    albedo.set(rgb,i*3)
-    orm.set(mul([occlusion,rough,metal],255),i*3)
-    height[i] = bump
-  }
-  const at = (x,y) => height[((y+size)%size)*size + (x+size)%size]
-  for (let i=0; i<height.length; ++i) {
-    const x = i%size, y = floor(i/size)
-    const n = unit([at(x-1,y)-at(x+1,y),at(x,y-1)-at(x,y+1),2/strength])
-    normal.set(n.map(v=>127.5+127.5*v),i*3)
-  }
-  const mat = doc.materials[batch.material]
-  mat.pbrMetallicRoughness.baseColorTexture = png(size,albedo)
-  mat.pbrMetallicRoughness.metallicRoughnessTexture = mat.occlusionTexture = png(size,orm)
-  mat.normalTexture = png(size,normal)
-  if (coat) {
-    const mask = png(size,coat)
-    mat.extensions = {KHR_materials_clearcoat: {
-      clearcoatFactor:1,clearcoatRoughnessFactor:1,
-      clearcoatTexture:mask,clearcoatRoughnessTexture:mask,
-    }}
-  }
-  return batch
-}
+const {batches, mapped, material, encode} = meshFile('Luma • Glass workshop',
+  ['KHR_materials_ior','KHR_materials_transmission','KHR_materials_volume','KHR_materials_clearcoat'])
 
 const {walnut,brass,tile,turquoise,porcelain}=surfaces({mapped,noise,hash})
 const gold = material('Burnished gold',[.79,.53,.217],.94,.24)
@@ -518,46 +418,14 @@ for(let i=0;i<11;++i) {
   }
 }
 
-// Emit one indexed batch per material. Luma reconstructs tangents from UVs.
-function accessor(values,width,bounds=false) {
-  // Reserve the restart index in the glTF index stream.
-  const compact=width===1 && values.every(i=>i<65535)
-  const data=width!==1 ? new Float32Array(values) :
-    compact ? new Uint16Array(values) : new Uint32Array(values)
-  if (!data.every(Number.isFinite)) throw Error('Non-finite vertex')
-  const a={bufferView:view(Buffer.from(data.buffer)), componentType:width!==1?5126:compact?5123:5125,
-    count:data.length/width,type:width===1?'SCALAR':'VEC'+width}
-  if(bounds) {
-    a.min = [Infinity,Infinity,Infinity]
-    a.max = mul(a.min,-1)
-    for(let i=0; i<data.length; ++i) {
-      a.min[i%3]=min(a.min[i%3],data[i])
-      a.max[i%3]=max(a.max[i%3],data[i])
-    }
-  }
-  return doc.accessors.push(a)-1
-}
 addCloth({mapped,point,noise,top})
-
-for (const {material,p,n,uv,idx,tint} of batches) {
-  if (!idx.length || !idx.every(i=>i>=0 && i<p.length/3)) throw Error('Invalid primitive')
-  const attributes={POSITION:accessor(p,3,true),NORMAL:accessor(n,3)}
-  if (doc.materials[material].pbrMetallicRoughness.baseColorTexture) {
-    attributes.TEXCOORD_0=accessor(uv,2)
-  }
-  if(tint){
-    if(tint.length!==p.length/3*4) throw Error('Missing vertex color')
-    attributes.COLOR_0=doc.accessors.push({bufferView:view(Buffer.from(tint)),componentType:5121,
-      normalized:true,count:p.length/3,type:'VEC4'})-1
-  }
-  doc.meshes[0].primitives.push({material,attributes,indices:accessor(idx,1)})
+const glb = encode()
+const out = new URL('../assets/atelier/',import.meta.url)
+const target = new URL('still-life.glb',out)
+if (process.argv.includes('--check')) {
+  if (!glb.equals(readFileSync(target))) throw Error('Glass workshop differs from the committed GLB')
+} else {
+  mkdirSync(out,{recursive:true})
+  writeFileSync(target,glb)
 }
-doc.buffers.push({byteLength:length})
-const json=Buffer.from(JSON.stringify(doc))
-const text=Buffer.concat([json,Buffer.alloc(-json.length&3,32)])
-const glb=Buffer.concat([Buffer.from('glTF'),u32(2),u32(28+length+text.length),
-  u32(text.length),Buffer.from('JSON'),text,u32(length),Buffer.from('BIN\0'),...bytes])
-const out=new URL('../assets/atelier/',import.meta.url)
-mkdirSync(out,{recursive:true})
-writeFileSync(new URL('still-life.glb',out),glb)
 console.log('Atelier',glb.length,'bytes,',batches.reduce((n,b)=>n+b.idx.length/3,0),'triangles')

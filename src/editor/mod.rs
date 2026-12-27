@@ -1,5 +1,6 @@
 //! Optional native editor. The host owns input and scene state. Only the last
 //! color attachment is shared with the panel, never the renderer's histories.
+mod cards;
 mod content;
 mod controller;
 mod dock;

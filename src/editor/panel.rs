@@ -263,6 +263,25 @@ impl Panel {
         self.tab(Tab::Content);
         self.content.focus_scenes();
     }
+    #[cfg(test)]
+    pub(super) fn selected_asset(&self) -> Option<&str> {
+        self.content.selected_path()
+    }
+    pub(super) fn reveal_asset(&mut self) -> bool {
+        if self
+            .inspector
+            .selected_path()
+            .is_some_and(|path| self.content.reveal_path(path))
+        {
+            self.tab(Tab::Content);
+            return true;
+        }
+        self.space.tell(self.layout.lang.t(
+            "Seçimin dosyası içerikte yok",
+            "No file for this selection in Content",
+        ));
+        false
+    }
     pub fn search(&mut self) {
         self.tab(Tab::Content);
         self.content.focus_search();
@@ -310,6 +329,7 @@ impl Panel {
                 let log = &mut self.log;
                 let inspector = &mut self.inspector;
                 let content = &mut self.content;
+                let mut reveal = false;
                 self.layout
                     .panels(ui, g, &mut self.drag, |tab, ui| match tab {
                         Tab::Tree => {
@@ -322,6 +342,7 @@ impl Panel {
                                 inspector.details(ui, lang, tools.selected, tools.selected_light)
                             {
                                 match edit {
+                                    super::inspect::DetailsEdit::Reveal => reveal = true,
                                     super::inspect::DetailsEdit::Object(change) => {
                                         if let Some((key, _)) = tools.selected {
                                             tools.delta = Some((key, change));
@@ -351,6 +372,9 @@ impl Panel {
                     });
                 if let Some(spawn) = content.finish_drag(ctx, g.view, tools.editing, lang) {
                     tools.spawn = Some(spawn);
+                }
+                if reveal {
+                    self.reveal_asset();
                 }
             });
         if self.tools.confirm.is_some() {

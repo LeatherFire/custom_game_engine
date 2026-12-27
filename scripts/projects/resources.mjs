@@ -70,7 +70,7 @@ function usedImages(doc) {
   return images
 }
 
-function sidecars(path, source) {
+export function sidecars(path, source) {
   let bytes = readFileSync(source)
   if (bytes.toString('utf8', 0, 4) === 'glTF') {
     if (bytes.length < 20 || bytes.readUInt32LE(4) !== 2 || bytes.readUInt32LE(8) !== bytes.length ||

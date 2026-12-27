@@ -49,6 +49,10 @@ live-check = []
 editor = ["dep:egui-winit", "dep:objc2", "dep:objc2-app-kit", "dep:objc2-foundation"]
 
 [[example]]
+name = "editor_cards"
+required-features = ["editor"]
+
+[[example]]
 name = "ui_check"
 required-features = ["diagnostics"]
 

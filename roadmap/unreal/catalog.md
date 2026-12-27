@@ -51,7 +51,7 @@ Ucuz sınır testlerini önce yap. Gecikmeli örtülme sonucunu ani dönüşte k
 
 ### LIT · Işık tipleri ve kontrol
 
-Hareketli ışığın gölge ve dolaylı ışık maliyeti de değişir. L08’de iki renkli lamba ve spot konisi iki hedefte ölçüldü. L09 için yerel gölgeler ve yoğun sahne süresi açık. [Epic ↗](https://dev.epicgames.com/documentation/unreal-engine/light-types-and-their-mobility-in-unreal-engine)
+Hareketli ışığın gölge ve dolaylı ışık maliyeti de değişir. L08’de iki renkli lamba ve spot konisi iki hedefte ölçüldü. I01’de 17 lambanın etkisi ayrıldı. L09 için gölge doğruluğu ve güncelleme süresi açık. [Epic ↗](https://dev.epicgames.com/documentation/unreal-engine/light-types-and-their-mobility-in-unreal-engine)
 
 | Kod | İş | Luma | Sınır veya kabul deneyi | İncele |
 |---|---|---|---|---|
@@ -65,7 +65,7 @@ Hareketli ışığın gölge ve dolaylı ışık maliyeti de değişir. L08’de
 | LIT08 | Gerçek armatürün IES dağılımını kullan | Eksik | Profil yönünü döndür ve aydınlık kesitini üreticinin eğrisiyle karşılaştır. | [Luma](../../ts/engine.ts) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/using-ies-light-profiles-in-unreal-engine) |
 | LIT09 | Işığa hareketli desen yansıt | Eksik | Panjur desenini iki farklı derinlikteki yüzeyden geçir. | [Luma](../../ts/engine.ts) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/using-light-functions-in-unreal-engine) |
 | LIT10 | Sadece karakteri aydınlatan bir dolgu ışığı seç | Eksik | Karaktere atanan kanalla duvardaki doğrudan ışığı sabit tut. | [Luma](../../ts/engine.ts) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/light-properties-in-unreal-engine) |
-| LIT11 | Çok sayıda hareketli ve gölgeli yerel ışığı aynı karede yönet | Kısmi | L08 iki hedefte 67 kaynaktan aynı 64 ışığı kullandı. Yerel gölgeler ve kalabalık gece sahnesinde gecikme ölçümü eksik. | [Luma](../../output/lights/README.md) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/megalights-in-unreal-engine) |
+| LIT11 | Çok sayıda hareketli ve gölgeli yerel ışığı aynı karede yönet | Kısmi | L08 iki hedefte 67 kaynaktan aynı 64 ışığı kullandı. I01 iki hedefte 17 sabit ışığı kapattı. Kalabalık gece sahnesi ve yerel gölgeler açık. | [Luma](../../output/interiors/README.md) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/megalights-in-unreal-engine) |
 
 ### SHD · Güneş, yerel ve sanal gölgeler
 

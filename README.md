@@ -45,6 +45,16 @@ This skips roughly 1.5 GiB of reference images and videos. The engine and sample
 
 **[Set up your workspace](output/studio/README.md)** · Press ⌘K to search settings in English or Turkish. Double-click an object in the Outliner to frame it, edit its material in Details and Shift-click another object to align the nearest bounding corners. ⇧⌘1 saves a view, ⌘1 recalls it. These edits stay in the sample workspace.
 
+### Explore two rooms
+
+| Garden Room | Listening Room |
+|---|---|
+| [![Daylight across a woven rug and green armchair](docs/images/loft.jpg)](output/interiors/metal-loft.png) | [![Record console and armchair framed by walnut shelves](docs/images/listening.jpg)](output/interiors/metal-listening.png) |
+
+Run `npm run editor -- --scene loft` or `npm run editor -- --scene listening`. Select a chair and press **⌘B** to find its model in Content. Drag another copy into the scene. Its transform and material settings stay independent.
+
+For an editable TypeScript project, run `npm run room:demo -- "../Two Rooms"`, then `cd "../Two Rooms"` and `node luma.mjs run`. The [sample](scripts/interiors/demo.ts) switches rooms and cameras and lets you change the lighting. [Metal and WebGPU captures](output/interiors/README.md) · [Model sources](scripts/interiors/models.mjs)
+
 ### Play Shore Watch
 
 [![A hiker and a brass pine marker on a timber pier in Luma](docs/images/shore.jpg)](output/trail/README.md)

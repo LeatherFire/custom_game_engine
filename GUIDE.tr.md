@@ -141,6 +141,27 @@ Seçim pakete kaydedilmez. Uygun aygıt bulunmadığında normal çizim devam ed
 
 Ekrandaki hareket yumuşarken oyun daha seyrek güncellenebilir. [M3 Pro’da 1440 × 900 Koru denemesinde](output/metalfx/repeat/README.md) kapalıyken saniyede yaklaşık 60 görüntü ve 60 oyun adımı gördük. Açıkken yaklaşık 80 görüntü ve 40 oyun adımı ölçtük. Küre denemesinde gösterim iki modda da 120’de kaldı. Kendi oyununda sayacın iki değerini ve kontrol hissini birlikte değerlendir. Girdi gecikmesini ölçmedik.
 
+## Bahçe Salonu ve Plak Odası
+
+**Projeler → Hazır sahneler** içinden seçim yapın veya `npm run editor -- --scene loft` çalıştırın. [İki oda](output/interiors/README.md) için geniş açı ve ayrıntı aynı modelleri, ışıkları ve yüzeyleri kullanır. Kısayollar ABD fiziksel tuş konumlarıdır. Diğer klavye düzenlerinde sahne adını seçebilirsiniz.
+
+| Görünüm | Komut satırı ve web `?scene=` değeri | Fiziksel tuş |
+|---|---|---|
+| Bahçe Salonu | `loft` | `-` |
+| Sehpa | `loft-detail` | `=` |
+| Plak Odası | `listening` | `[` |
+| Pikap | `listening-detail` | `]` |
+
+Sahne ağacında koltuğu seçin ve **⌘B** tuşlarına basın. **Ayrıntılar → İçerikte bul** da aynı dosyayı gösterir. Küçük resme gelince metre cinsinden boyut ve üçgen sayısı görünür. Modeli başka bir sahneye sürükleyebilirsiniz. Kaydedilen editör değişiklikleri iki hazır bakışta ayrı tutulur.
+
+```sh
+npm run room:demo -- "../İki Oda"
+cd "../İki Oda"
+node luma.mjs run
+```
+
+Oda değiştirme, açıyı değiştirme ve ışığı denemek için oyun düğmelerini kullanın. Esc arayüzü gizler. Görünüme tıklayarak geri getirin. [Örneğin](scripts/interiors/README.md) `src/rooms.ts` dosyasını düzenleyin. Aynı projede `node luma.mjs diagnose --platform both --steps 32` ve `node luma.mjs package` çalışır. [MCP](scripts/mcp/README.md) seçtiğiniz yerel raporu okur. Doğrudan oyun çalıştırmaz.
+
 ## Nokta ve spot ışıklar
 
 TypeScript’te sahneyi kurarken aydınlatmayı yerleştirin. Işıkların `set` çağrısı verilen alanları değiştirir. Artık gerekmeyen ışığı `remove()` ile kaldırın.
@@ -187,7 +208,7 @@ open "output/Luma Editor.app"
 ![Luma Editor’da sahne ağacı, 3B görünüm ve içerik](output/studio/scene.png)
 
 - **Dil ve düzen** · Üstten **TR** veya **EN** seçin. Sekme başlığını sol, sağ ya da alt kenara sürükleyin. Mavi hedefte bırakın. Panel sınırını sürükleyerek boyutlandırın. Son düzen ve dil bir sonraki açılışta geri gelir. **Pencere → Düzeni sıfırla** dili korur.
-- **Sahne ve içerik** · Üstte sahne adına tıklayın. 22 TS sahnesi ve Fener arasında seçim yapın. **⌘F** etkin içerik klasöründe arar. Modeller ve sesler için dosya yolunu ve boyutunu inceleyin.
+- **Sahne ve içerik** · Üstte sahne adına tıklayın. 26 TS sahnesi ve Fener arasında seçim yapın. **⌘F** etkin içerik klasöründe arar. Modeller ve sesler için dosya yolunu ve boyutunu inceleyin.
 - **İnceleme** · Sahne ağacından nesne, kamera, güneş veya ses seçin. **Ayrıntılar** canlı değerleri gösterir. **Dünya** görüntü ayarlarını, **Çıktı günlüğü** olayları ve hataları, **Performans** ise kare sürelerini gösterir.
 - **Düzenleme** · 3B görünümden bir kutu, küre veya statik model seçin. Eksenlerle taşıyın, döndürün ve ölçekleyin ya da **Ayrıntılar** panelinden değer girin. macOS menü çubuğunda **Düzen → Zemine Oturt** ile yüksekliği ayarlayın. **⌘Z** geri alır, **⇧⌘Z** yineler, **⌘S** kaydeder.
 - **Yerleştirme** · **İçerik → Modeller** bölümünden küp, küre, desteklenen sabit bir GLB, nokta veya spot ışık sürükleyin. ⌘D çoğaltır. ⌘⌫ seçimi siler. Işık rengini, şiddetini ve menzilini **Ayrıntılar** bölümünden değiştirin. [UI05 deneyi](output/placement/README.md)

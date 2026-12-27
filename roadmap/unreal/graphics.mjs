@@ -49,7 +49,7 @@ export default [
     id: 'LIT',
     title: 'Işık tipleri ve kontrol',
     source: epic('light-types-and-their-mobility-in-unreal-engine'),
-    lesson: 'Hareketli ışığın gölge ve dolaylı ışık maliyeti de değişir. L08’de iki renkli lamba ve spot konisi iki hedefte ölçüldü. L09 için yerel gölgeler ve yoğun sahne süresi açık.',
+    lesson: 'Hareketli ışığın gölge ve dolaylı ışık maliyeti de değişir. L08’de iki renkli lamba ve spot konisi iki hedefte ölçüldü. I01’de 17 lambanın etkisi ayrıldı. L09 için gölge doğruluğu ve güncelleme süresi açık.',
     rows: [
       ['01', 'Güneşin yönünü ve şiddetini oyun kodundan ayarla', 'var', 'Atölye örneği tek yönlü kaynağın yönünü ve şiddetini birlikte belirliyor.', 'game/atelier.ts'],
       ['02', 'Gökyüzünden gelen dolgu ışığını hava değişince yenile', 'kismi', 'Gökyüzü ve yansıma değişimi ölçüldü. Haricî ortam küpünü canlı yenileme ayrı bir ihtiyaç.', 'output/sky-check.txt'],
@@ -61,7 +61,7 @@ export default [
       ['08', 'Gerçek armatürün IES dağılımını kullan', 'eksik', 'Profil yönünü döndür ve aydınlık kesitini üreticinin eğrisiyle karşılaştır.', api, epic('using-ies-light-profiles-in-unreal-engine')],
       ['09', 'Işığa hareketli desen yansıt', 'eksik', 'Panjur desenini iki farklı derinlikteki yüzeyden geçir.', api, epic('using-light-functions-in-unreal-engine')],
       ['10', 'Sadece karakteri aydınlatan bir dolgu ışığı seç', 'eksik', 'Karaktere atanan kanalla duvardaki doğrudan ışığı sabit tut.', api, epic('light-properties-in-unreal-engine')],
-      ['11', 'Çok sayıda hareketli ve gölgeli yerel ışığı aynı karede yönet', 'kismi', 'L08 iki hedefte 67 kaynaktan aynı 64 ışığı kullandı. Yerel gölgeler ve kalabalık gece sahnesinde gecikme ölçümü eksik.', 'output/lights/README.md', epic('megalights-in-unreal-engine')],
+      ['11', 'Çok sayıda hareketli ve gölgeli yerel ışığı aynı karede yönet', 'kismi', 'L08 iki hedefte 67 kaynaktan aynı 64 ışığı kullandı. I01 iki hedefte 17 sabit ışığı kapattı. Kalabalık gece sahnesi ve yerel gölgeler açık.', 'output/interiors/README.md', epic('megalights-in-unreal-engine')],
     ],
   },
   {

@@ -1,5 +1,6 @@
 //! Native sahne ve varlık tarayıcısı. Sahne numaraları ts/entry.ts ile aynı
 //! sıradadır. Fener, TS sahnelerinin sonundaki ayrı model görüntüleyicisidir.
+use super::cards;
 use super::theme::{BG, BLUE, FIELD, HOVER, LINE, Lang, MUTED, PANEL, TEXT, WARM, bold};
 use egui::{
     Align, Align2, Color32 as Color, Context, FontId, Painter, Rect, Response, Sense, Stroke,
@@ -49,6 +50,15 @@ scenes![
     ("Turna Göleti", "Crane Pond", "E", "flight"),
     ("Giriş Deneyi", "Input Lab", "Q", "input"),
     ("Çam Geçidi", "Pine Pass", "Boşluk", "walk"),
+    ("Bahçe Salonu", "Garden Room", "-", "loft"),
+    ("Salon · Yakın plan", "Room · Close-up", "=", "loft-detail"),
+    ("Plak Odası", "Listening Room", "[", "listening"),
+    (
+        "Pikap · Yakın plan",
+        "Turntable · Close-up",
+        "]",
+        "listening-detail"
+    ),
     ("Fener", "Lantern", "M", "lantern"),
 ];
 
@@ -102,6 +112,7 @@ struct Asset {
     kind: AssetKind,
     path: String,
     size: String,
+    card: Option<&'static cards::Card>,
 }
 
 impl Asset {
@@ -111,7 +122,10 @@ impl Asset {
             AssetKind::PrimitiveSphere => lang.t("Küre", "Sphere"),
             AssetKind::PrimitivePointLight => lang.t("Nokta Işık", "Point Light"),
             AssetKind::PrimitiveSpotLight => lang.t("Spot Işık", "Spot Light"),
-            AssetKind::File => self.path.rsplit('/').next().unwrap_or(&self.path),
+            AssetKind::File => self
+                .card
+                .map(|c| c.label(lang))
+                .unwrap_or_else(|| self.path.rsplit('/').next().unwrap_or(&self.path)),
         }
     }
     fn place_kind(&self) -> Option<PlaceKind> {
@@ -143,7 +157,12 @@ impl Asset {
             AssetKind::PrimitiveSpotLight => {
                 fold("spot ışık").contains(q) || "spot light".contains(q)
             }
-            AssetKind::File => fold(&self.path).contains(q),
+            AssetKind::File => {
+                fold(&self.path).contains(q)
+                    || self
+                        .card
+                        .is_some_and(|c| fold(&c.tr).contains(q) || fold(&c.en).contains(q))
+            }
         }
     }
 }
@@ -183,6 +202,10 @@ fn scan(directory: &Path, files: &mut Vec<Asset>) {
             files.push(Asset {
                 group,
                 kind: AssetKind::File,
+                card: path
+                    .to_str()
+                    .and_then(cards::lookup)
+                    .filter(|c| c.bytes == bytes),
                 path: path.to_string_lossy().into_owned(),
                 size,
             });
@@ -195,6 +218,8 @@ fn fold(s: &str) -> String {
     s.chars()
         .map(|c| match c {
             'Ç' | 'ç' => 'c',
+            'Â' | 'â' => 'a',
+            'É' | 'é' => 'e',
             'Ğ' | 'ğ' => 'g',
             'İ' | 'ı' => 'i',
             'Ö' | 'ö' => 'o',
@@ -207,6 +232,7 @@ fn fold(s: &str) -> String {
 
 pub(super) struct Content {
     previews: Vec<TextureHandle>,
+    sheet: cards::Sheet,
     files: Vec<Asset>,
     group: Group,
     selected: Option<usize>,
@@ -244,24 +270,28 @@ impl Content {
             Asset {
                 group: Group::Models,
                 kind: AssetKind::PrimitiveBox,
+                card: None,
                 path: "primitive:box".into(),
                 size: "1 × 1 × 1".into(),
             },
             Asset {
                 group: Group::Models,
                 kind: AssetKind::PrimitiveSphere,
+                card: None,
                 path: "primitive:sphere".into(),
                 size: "Ø 1.0".into(),
             },
             Asset {
                 group: Group::Models,
                 kind: AssetKind::PrimitivePointLight,
+                card: None,
                 path: "primitive:point_light".into(),
                 size: "12 m".into(),
             },
             Asset {
                 group: Group::Models,
                 kind: AssetKind::PrimitiveSpotLight,
+                card: None,
                 path: "primitive:spot_light".into(),
                 size: "35°".into(),
             },
@@ -269,6 +299,7 @@ impl Content {
         files.extend(scanned);
         Ok(Self {
             previews,
+            sheet: cards::Sheet::load(ctx)?,
             files,
             group: Group::Scenes,
             selected: None,
@@ -374,6 +405,21 @@ impl Content {
         Some((kind, Some([nx, ny])))
     }
 
+    #[cfg(test)]
+    pub(super) fn selected_path(&self) -> Option<&str> {
+        self.selected.map(|i| self.files[i].path.as_str())
+    }
+    pub(super) fn reveal_path(&mut self, path: &str) -> bool {
+        let Some(i) = self.files.iter().position(|file| file.path == path) else {
+            return false;
+        };
+        self.change_group(self.files[i].group);
+        self.query.clear();
+        self.focus = false;
+        self.selected = Some(i);
+        self.reveal = None;
+        true
+    }
     pub(super) fn focus_scenes(&mut self) {
         self.change_group(Group::Scenes);
         self.focus_search();
@@ -476,7 +522,11 @@ impl Content {
             } else {
                 lang.t("Salt okunur", "Read only")
             };
-            let label = format!("{}   ·   {}   ·   {}", file.title(lang), file.size, hint);
+            let detail = file
+                .card
+                .map(|c| c.dimensions())
+                .unwrap_or_else(|| file.size.clone());
+            let label = format!("{}   ·   {}   ·   {}", file.title(lang), detail, hint);
             line(ui.painter(), foot, &label, MUTED);
         }
 
@@ -568,7 +618,11 @@ impl Content {
                             (label, shortcut(i, lang, movement))
                         } else {
                             let file = &self.files[i];
-                            asset_icon(&p, thumb, self.group, &file.kind);
+                            if let Some(c) = file.card {
+                                self.sheet.show(ui, thumb, c);
+                            } else {
+                                asset_icon(&p, thumb, self.group, &file.kind);
+                            }
                             let ext = match file.kind {
                                 AssetKind::PrimitiveBox | AssetKind::PrimitiveSphere => {
                                     lang.t("Temel", "Shape")
@@ -639,7 +693,25 @@ impl Content {
                             AssetKind::File => format!("{}  ·  {}", file.path, file.size),
                         }
                     };
-                    hit.on_hover_text(tip);
+                    if self.group == Group::Models
+                        && let Some(c) = self.files[i].card
+                    {
+                        hit.on_hover_ui(|ui| {
+                            ui.strong(c.label(lang));
+                            let (rect, _) =
+                                ui.allocate_exact_size(vec2(224., 140.), Sense::hover());
+                            self.sheet.show(ui, rect, c);
+                            ui.label(format!(
+                                "{}  ·  {} {}",
+                                c.dimensions(),
+                                c.triangles,
+                                lang.t("üçgen", "triangles")
+                            ));
+                            ui.weak(tip);
+                        });
+                    } else {
+                        hit.on_hover_text(tip);
+                    }
                 }
             }
         });
@@ -1047,8 +1119,8 @@ mod tests {
     fn catalogue_keeps_native_slots_and_shortcuts() {
         let ctx = Context::default();
         let mut content = Content::new(&ctx).unwrap();
-        assert_eq!(content.previews.len(), 23);
-        assert_eq!(name(22, Lang::En), "Lantern");
+        assert_eq!(content.previews.len(), crate::native::SCENES.len() + 1);
+        assert_eq!(name(crate::native::SCENES.len(), Lang::En), "Lantern");
         assert_eq!(shortcut(16, Lang::En, true), "⇧A");
         assert_eq!(shortcut(15, Lang::Tr, false), "D");
         assert_eq!(shortcut(21, Lang::En, true), "Space");
@@ -1057,7 +1129,9 @@ mod tests {
             ("FOREST LAKE", 13),
             ("agir", usize::MAX),
             ("dag vadisi", 17),
-            ("lantern", 22),
+            ("plak odasi", 24),
+            ("pikap", 25),
+            ("lantern", crate::native::SCENES.len()),
         ] {
             content.query = query.into();
             if slot == usize::MAX {
@@ -1067,8 +1141,26 @@ mod tests {
             }
         }
         content.group = Group::Models;
+        for q in [
+            "kanepe",
+            "sofa",
+            "boucle sofa",
+            "kagit sarkit",
+            "turntable",
+            "pikap",
+        ] {
+            content.query = q.into();
+            assert_eq!(content.matches().len(), 1, "{q}");
+        }
         content.query = "sample.glb".into();
         assert_eq!(content.matches().len(), 1);
+        assert!(content.reveal_path("assets/interiors/stone-table.glb"));
+        let chosen = content.selected.unwrap();
+        assert_eq!(content.files[chosen].title(Lang::Tr), "Traverten sehpa");
+        assert!(content.query.is_empty() && content.matches().contains(&chosen));
+        assert!(!content.reveal_path("assets/unknown.glb"));
+        assert_eq!(content.selected, Some(chosen));
+        content.query = "sample.glb".into();
         content.group = Group::Sounds;
         assert!(content.matches().is_empty());
         content.query = "wings.wav".into();
@@ -1100,7 +1192,7 @@ mod tests {
                     egui::CentralPanel::default()
                         .frame(egui::Frame::NONE)
                         .show(ctx, |ui| {
-                            result = browser.show(ui, Lang::Tr, 22, false);
+                            result = browser.show(ui, Lang::Tr, crate::native::SCENES.len(), false);
                         });
                 });
                 result

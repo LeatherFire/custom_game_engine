@@ -531,7 +531,7 @@ impl Hub {
         } else {
             1
         };
-        for row in [[15, 1, 10, 17], [13, 2, 19, 12]].iter().take(rows) {
+        for row in [[22, 24, 15, 1], [10, 17, 19, 13]].iter().take(rows) {
             ui.horizontal(|ui| {
                 ui.spacing_mut().item_spacing.x = 14.;
                 for &i in row.iter().take(count) {

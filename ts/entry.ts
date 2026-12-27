@@ -13,6 +13,7 @@ import physics from '../game/physics'
 import flight from '../game/flight'
 import playground from '../game/input'
 import walk from '../game/walk'
+import { loft, loftDetail, listening, listeningDetail } from '../game/interiors'
 import studio from '../game/studio'
 import sky from '../game/sky'
 import hall from '../game/hall'
@@ -23,6 +24,7 @@ const scenes = [
   main, car, architecture, nature,
   studio, (scene: Scene) => studio(scene, '#2255ea'),
   chrome, sky, (scene: Scene) => sky(scene, true), hall, atelier, detail, ridge, lake, river, sea, ocean, valley, physics, flight, playground, walk,
+  loft, loftDetail, listening, listeningDetail,
 ]
 
 export default function start(saved: string, slot = 0) {

@@ -107,6 +107,18 @@ export async function recordWeb(dir, scenes = standard, dry = false, staticLod =
 
 export async function captureFrames(out, scenes, steps, { dry = false, staticLod = true, stream = true, handler = serve } = {}) {
   mkdirSync(out)
+  return withChrome(handler, async (command, origin) => {
+    for (const scene of scenes) {
+      const data = JSON.stringify({ origin, scene, steps, out, dry, staticLod, stream })
+      const result = await command('run-code', 'page => (' + capture.toString() + ')(page,' + data + ')')
+      const marker = 'Captured ' + scene + ' ' + steps.length
+      if (!result.includes(marker)) throw Error(result.slice(0, 600))
+      console.log('WebGPU ·', marker)
+    }
+  })
+}
+
+export async function withChrome(handler, visit) {
   const server = createServer(handler)
   server.listen(0, '127.0.0.1')
   await once(server, 'listening')
@@ -120,13 +132,7 @@ export async function captureFrames(out, scenes, steps, { dry = false, staticLod
   }
   try {
     await command('open', 'about:blank', '--browser', 'chrome')
-    for (const scene of scenes) {
-      const data = JSON.stringify({ origin, scene, steps, out, dry, staticLod, stream })
-      const result = await command('run-code', 'page => (' + capture.toString() + ')(page,' + data + ')')
-      const marker = 'Captured ' + scene + ' ' + steps.length
-      if (!result.includes(marker)) throw Error(result.slice(0, 600))
-      console.log('WebGPU ·', marker)
-    }
+    return await visit(command, origin)
   } finally {
     server.close()
     await command('close')

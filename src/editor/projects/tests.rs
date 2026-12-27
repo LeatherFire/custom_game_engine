@@ -237,7 +237,12 @@ fn project_center_reacts_to_pointer_and_renders_in_both_languages() -> Result<()
         };
         save(&mut gui, "welcome")?;
         if w == 2560 {
-            assert_eq!(click(&mut gui, 320., 510.)?, Some(Action::Select(15)));
+            for (x, name) in [(320., "loft"), (590., "listening")] {
+                let Some(Action::Select(slot)) = click(&mut gui, x, 510.)? else {
+                    panic!("Missing welcome card for {name}");
+                };
+                assert_eq!(crate::native::SCENES[slot], name);
+            }
             click(&mut gui, 701., 255.)?;
             assert_eq!(gui.hub.page, Page::Create);
             assert_eq!(gui.hub.template, Template::Lamp);

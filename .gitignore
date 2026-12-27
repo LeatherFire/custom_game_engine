@@ -19,6 +19,7 @@
 /output/*-frames/
 /output/playwright/platform-frames-*/
 /output/playwright/flight-load-*/
+/output/playwright/i01-*/
 .env
 .env.*
 !.env.example

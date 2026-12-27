@@ -83,7 +83,7 @@ impl Workspace {
     pub fn hit(&self, p: Pos2) -> bool {
         self.zones.iter().any(|r| r.contains(p))
     }
-    fn tell(&mut self, line: &str) {
+    pub(super) fn tell(&mut self, line: &str) {
         self.notice = Some((line.into(), std::time::Instant::now()))
     }
     fn bookmark(&mut self, scene: usize, i: usize, save: bool, l: Lang) {
@@ -317,6 +317,10 @@ impl Panel {
                 i.events.len() != before
             })
         };
+        if key(Modifiers::COMMAND, Key::B) {
+            self.reveal_asset();
+            return;
+        }
         if key(Modifiers::COMMAND, Key::K) {
             self.space.search();
             return;
@@ -388,7 +392,7 @@ impl Editor {
         let PhysicalKey::Code(code) = key else {
             return false;
         };
-        if self.command && matches!(code, KeyK | Comma) {
+        if self.command && matches!(code, KeyK | KeyB | Comma) {
             return true;
         }
         if !self.editing() {
