@@ -108,7 +108,10 @@ impl Default for Camera {
 }
 
 impl Camera {
-    pub fn orbit(&mut self, [x, y, z, key]: [f32; 4]) {
+    pub fn orbit(&mut self, input: [f32; 4]) {
+        self.orbit_with_limit(input, 120.);
+    }
+    fn orbit_with_limit(&mut self, [x, y, z, key]: [f32; 4], max: f64) {
         if x == 0. && y == 0. && z == 0. && key == 0. {
             return;
         }
@@ -118,7 +121,7 @@ impl Camera {
         let [x, y, z, key] = [x, y, z, key].map(f64::from);
         let focus = self.focus.as_dvec3();
         let d = self.eye.as_dvec3() - focus;
-        let radius = (d.length() * (z * 0.001).exp()).clamp(0.15, 120.);
+        let radius = (d.length() * (z * 0.001).exp()).clamp(0.15, max);
         let phi = d.x.atan2(d.z) - x * 0.006 - key;
         let theta = (d.y.atan2(d.x.hypot(d.z)) + y * 0.006).clamp(-1.54, 1.54);
         let (az, cz) = phi.sin_cos();
@@ -150,7 +153,9 @@ pub struct Scene {
     anchor: Option<DVec3>,
     // Viewer input moves the live camera, never the pose authored by the scene.
     #[cfg(all(target_os = "macos", feature = "editor"))]
-    camera_home: Camera,
+    camera_home: (Camera, DVec3),
+    #[cfg(all(target_os = "macos", feature = "editor"))]
+    inspect_camera: bool,
     pub sun: Vec3,
     pub power: f32,
     pub reset: bool,
@@ -199,7 +204,9 @@ impl Default for Scene {
             origin: DVec3::ZERO,
             anchor: None,
             #[cfg(all(target_os = "macos", feature = "editor"))]
-            camera_home: Camera::default(),
+            camera_home: (Camera::default(), DVec3::ZERO),
+            #[cfg(all(target_os = "macos", feature = "editor"))]
+            inspect_camera: false,
             sun: Vec3::new(-2.8, 3.3, 3.6).normalize(),
             power: 1.,
             reset: true,
@@ -275,11 +282,6 @@ impl Scene {
         self.origin = next;
         self.camera.eye += delta;
         self.camera.focus += delta;
-        #[cfg(all(target_os = "macos", feature = "editor"))]
-        {
-            self.camera_home.eye += delta;
-            self.camera_home.focus += delta;
-        }
         for (_, o) in self.world.query_mut::<&mut Object>() {
             let stationary = o.previous.w_axis == o.transform.w_axis;
             o.transform.w_axis = (o.position - next).as_vec3().extend(1.);
@@ -294,6 +296,21 @@ impl Scene {
         if !self.lights.is_empty() {
             self.lights_dirty = true;
         }
+    }
+
+    #[cfg(all(target_os = "macos", feature = "editor"))]
+    pub(crate) fn inspect_from(&mut self, eye: DVec3, target: DVec3, fov: f32, cut: bool) {
+        // Rebase before reducing absolute positions to GPU precision. Keep the
+        // camera authored by TS, so K can always return to it.
+        self.center_on(eye);
+        self.camera = Camera {
+            eye: (eye - self.origin).as_vec3(),
+            focus: (target - self.origin).as_vec3(),
+            fov,
+        };
+        self.inspect_camera = true;
+        self.reset |= cut;
+        self.dirty = true;
     }
 
     pub fn follow_viewer(&mut self) {
@@ -375,6 +392,15 @@ impl Scene {
     }
 
     pub fn update_view(&mut self, input: [f32; 4], dt: f32) {
+        #[cfg(all(target_os = "macos", feature = "editor"))]
+        if self.inspect_camera {
+            if dt == 0. {
+                self.camera.orbit_with_limit(input, 400.);
+                self.follow_viewer();
+                return;
+            }
+            self.inspect_camera = false;
+        }
         let Some(player) = &mut self.player else {
             self.camera.orbit(input);
             self.follow_viewer();
@@ -706,11 +732,13 @@ impl Scene {
         self.camera = camera;
         #[cfg(all(target_os = "macos", feature = "editor"))]
         {
-            self.camera_home = camera;
+            self.camera_home = (camera, self.origin);
+            self.inspect_camera = false;
         }
     }
     #[cfg(all(target_os = "macos", feature = "editor"))]
     pub fn reset_camera(&mut self) {
+        self.inspect_camera = false;
         if let Some(player) = &mut self.player
             && let Some(pose) = self.physics.as_ref().and_then(|p| p.character())
         {
@@ -718,8 +746,16 @@ impl Scene {
             self.reset = true;
             return;
         }
-        if self.camera != self.camera_home {
-            self.camera = self.camera_home;
+        // Keep the authored origin separate. A detour of 100 km must not
+        // round the original sub-millimetre eye and focus coordinates.
+        let (mut home, original) = self.camera_home;
+        let eye = original + home.eye.as_dvec3();
+        let focus = original + home.focus.as_dvec3();
+        self.center_on(eye);
+        home.eye = (eye - self.origin).as_vec3();
+        home.focus = (focus - self.origin).as_vec3();
+        if self.camera != home {
+            self.camera = home;
             // Treat this jump as a cut so TAA cannot blend the previous view.
             self.reset = true;
         }

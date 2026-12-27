@@ -1,6 +1,7 @@
 //! Gerçek egui geçişleri. Pencere, GPU veya kullanıcının ayar klasörü gerekmez.
 use super::*;
 use egui::{CentralPanel, Context, Event, Frame, Modifiers, PointerButton, RawInput};
+use std::fs;
 
 struct Fixture {
     ctx: Context,

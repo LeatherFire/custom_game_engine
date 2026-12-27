@@ -52,10 +52,10 @@ impl Editor {
         self.gui.panel.share_frame(output, render, self.paused());
     }
     pub fn share_held(&mut self, engine: &Engine, output: &wgpu::Texture, viewport: [u32; 4]) {
-        if let Some((request, frame)) = self.gui.panel.share.held.take() {
-            if frame.viewport == viewport {
-                frame.finish(request, engine, output)
-            }
+        if let Some((request, frame)) = self.gui.panel.share.held.take()
+            && frame.viewport == viewport
+        {
+            frame.finish(request, engine, output)
         }
     }
 }

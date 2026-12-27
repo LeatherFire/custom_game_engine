@@ -176,6 +176,46 @@ impl Engine {
         Some(corners(object.transform, min, max))
     }
 
+    /// Smallest translation between the eight oriented bounding corners of
+    /// each object. Work in absolute f64, never in the rebased GPU matrices.
+    /// This joins bounds, not arbitrary vertices, unrounded edges or pivots.
+    pub fn editor_corner_offset(&self, source: u64, target: u64) -> Option<[f64; 3]> {
+        if source == target {
+            return None;
+        }
+        let scene = self.editor_source();
+        let points = |key| -> Option<[DVec3; 8]> {
+            let entity = Entity::from_bits(key)?;
+            let object = scene.world.get::<&Object>(entity).ok()?;
+            if matches!(object.shape, crate::scene::Shape::Ground)
+                || scene.controlled_avatar() == Some(entity)
+                || scene.world.satisfies::<&Playback>(entity).unwrap_or(false)
+                || scene.physics.as_ref().is_some_and(|p| p.is_dynamic(entity))
+            {
+                return None;
+            }
+            let (min, max) = bounds(self.assets.meshes.get(&object.shape)?)?;
+            let basis = Mat3::from_mat4(object.transform).as_dmat3();
+            Some(std::array::from_fn(|bits| {
+                let local = Vec3::from_array(std::array::from_fn(|axis| {
+                    if bits & (1 << axis) == 0 {
+                        min[axis]
+                    } else {
+                        max[axis]
+                    }
+                }));
+                object.position + basis * local.as_dvec3()
+            }))
+        };
+        let a = points(source)?;
+        let b = points(target)?;
+        a.iter()
+            .flat_map(|from| b.iter().map(move |to| *to - *from))
+            .filter(|v| v.is_finite())
+            .min_by(|a, b| a.length_squared().total_cmp(&b.length_squared()))
+            .map(|d| d.to_array())
+    }
+
     /// Merkezin altındaki ilk sabit üçgene tabanı getir. Sonuç mutlak
     /// koordinatta yeni Y'dir. Eğimli zeminde bu tek bir temas örneğidir.
     pub fn editor_ground_y(&self, key: u64) -> Option<f64> {

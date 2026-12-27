@@ -39,9 +39,11 @@ This skips roughly 1.5 GiB of reference images and videos. The engine and sample
 
 [![The project center with recent Rust and TypeScript games and three starter templates](docs/images/projects.jpg)](output/project-center/README.md)
 
-[![The native Luma editor with the viewport, outliner, inspector and content browser](docs/images/editor.jpg)](output/editing/README.md)
+[![The native Luma editor with the viewport, outliner, inspector and content browser](docs/images/editor.jpg)](output/studio/README.md)
 
 *In a sample scene, drag a shape, rigid model or [light](output/lights/README.md) from Content → Models. Press ⌘D to duplicate, ⌘Z to undo, ⌘↩ to play and ⌘⇧P to return to Projects. [Editor controls](GUIDE.tr.md#luma-editor) · [Adapted Car Concept](assets/car/LICENSE.md) by Eric Chadwick, © 2024 Darmstadt Graphics Group GmbH, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).*
+
+**[Set up your workspace](output/studio/README.md)** · Press ⌘K to search settings in English or Turkish. Double-click an object in the Outliner to frame it, edit its material in Details and Shift-click another object to align the nearest bounding corners. ⇧⌘1 saves a view, ⌘1 recalls it. These edits stay in the sample workspace.
 
 ### Play Shore Watch
 

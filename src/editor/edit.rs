@@ -1,11 +1,12 @@
 //! UI03 + B1 + A1 · Source objects and lights are immutable. Each undo record
 //! covers one gesture (transform, spawn, delete, or light edit). Only changed
-//! poses, added/deleted objects, and light edits cross the file boundary.
+//! poses, materials, added/deleted objects and light edits cross the file boundary.
+mod surface;
 use super::theme::Lang;
 pub(super) use luma_engine::editor_scene::{LightSpec, Pose, SpawnKind, SpawnSpec};
 use luma_engine::{
     Engine,
-    editor_scene::{Kind, LightInstance, Snapshot, revision},
+    editor_scene::{Kind, LightInstance, Snapshot, Surface, revision},
     game::LightKind,
 };
 use serde::{Deserialize, Serialize};
@@ -15,6 +16,8 @@ use std::{
     io::{self, Write},
     path::{Path, PathBuf},
 };
+pub(super) use surface::SurfaceChange;
+use surface::SurfaceEntry;
 
 #[derive(Debug, Clone, Copy)]
 pub(super) struct Change {
@@ -73,6 +76,8 @@ struct File {
     source: String,
     changes: Vec<Entry>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    surfaces: Vec<SurfaceEntry>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
     added: Vec<AddedEntry>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     deleted: Vec<DeletedEntry>,
@@ -86,6 +91,11 @@ struct File {
 
 #[derive(Clone)]
 enum Step {
+    Surface {
+        id: u32,
+        before: Surface,
+        after: Surface,
+    },
     Transform {
         id: u32,
         before: Pose,
@@ -100,6 +110,7 @@ enum Step {
         spec: SpawnSpec,
         is_base: bool,
         prev_pose: Option<Pose>,
+        prev_surface: Option<Surface>,
     },
     LightEdit {
         id: u32,
@@ -140,7 +151,10 @@ pub(super) struct Session {
     base: Snapshot,
     keys: BTreeMap<u32, u64>,
     poses: BTreeMap<u32, Pose>,
+    surfaces: BTreeMap<u32, Surface>,
     saved: BTreeMap<u32, Pose>,
+    saved_surfaces: BTreeMap<u32, Surface>,
+    surface_preview: Option<surface::Drag>,
     added: BTreeMap<u32, SpawnSpec>,
     saved_added: BTreeMap<u32, SpawnSpec>,
     deleted: BTreeSet<u32>,
@@ -163,6 +177,7 @@ pub(super) struct Session {
 type Result<T> = std::result::Result<T, String>;
 struct Validated {
     poses: BTreeMap<u32, Pose>,
+    surfaces: BTreeMap<u32, Surface>,
     added: BTreeMap<u32, SpawnSpec>,
     deleted: BTreeSet<u32>,
     lights: BTreeMap<u32, LightSpec>,
@@ -193,13 +208,13 @@ pub(super) fn directory() -> PathBuf {
 impl Session {
     pub fn dirty(&self) -> bool {
         self.poses != self.saved
+            || self.surfaces != self.saved_surfaces
             || self.added != self.saved_added
             || self.deleted != self.saved_deleted
             || self.lights != self.saved_lights
             || self.added_lights != self.saved_added_lights
             || self.deleted_lights != self.saved_deleted_lights
-            || self.preview.is_some()
-            || self.light_preview.is_some()
+            || self.pending()
     }
     pub fn can_save(&self) -> bool {
         !self.blocked && self.dirty()
@@ -214,7 +229,7 @@ impl Session {
         self.blocked
     }
     pub fn pending(&self) -> bool {
-        self.preview.is_some() || self.light_preview.is_some()
+        self.preview.is_some() || self.light_preview.is_some() || self.surface_preview.is_some()
     }
     pub fn path(&self) -> &Path {
         &self.path
@@ -307,6 +322,7 @@ impl Session {
     }
     fn validate(&self, file: File) -> Option<Validated> {
         let has_edits = !file.changes.is_empty()
+            || !file.surfaces.is_empty()
             || !file.added.is_empty()
             || !file.deleted.is_empty()
             || !file.light_changes.is_empty()
@@ -348,6 +364,7 @@ impl Session {
                 return None;
             }
         }
+        let surfaces = self.validate_surfaces(file.surfaces, &added, &deleted)?;
         let mut deleted_lights = BTreeSet::new();
         for d in file.deleted_lights {
             let l = self.base_light(d.id)?;
@@ -380,6 +397,7 @@ impl Session {
         }
         Some(Validated {
             poses,
+            surfaces,
             added,
             deleted,
             lights,
@@ -392,6 +410,7 @@ impl Session {
             version: 1,
             scene: self.scene.clone(),
             source: self.source.clone(),
+            surfaces: self.surface_entries(),
             changes: self
                 .poses
                 .iter()
@@ -481,6 +500,7 @@ impl Session {
                 .and_then(|file| self.validate(file))
                 .ok_or_else(|| format!("{} · {}", error, self.path.display()))?;
             self.poses = v.poses;
+            self.surfaces = v.surfaces;
             self.added = v.added;
             self.deleted = v.deleted;
             self.lights = v.lights;
@@ -492,6 +512,7 @@ impl Session {
         let max_added_light = self.added_lights.keys().copied().max().unwrap_or(0);
         self.next_light_id = self.next_light_id.max(max_added_light.saturating_add(1));
         self.saved = self.poses.clone();
+        self.saved_surfaces = self.surfaces.clone();
         self.saved_added = self.added.clone();
         self.saved_deleted = self.deleted.clone();
         self.saved_lights = self.lights.clone();
@@ -543,6 +564,10 @@ impl Session {
             for (id, spec) in added {
                 let key = engine.editor_spawn(generation, id, &spec)?;
                 self.keys.insert(id, key);
+            }
+            for (&id, &surface) in &self.surfaces {
+                let key = *self.keys.get(&id).ok_or("Missing object")?;
+                engine.editor_surface(generation, key, id, surface)?;
             }
             for &id in &self.deleted_lights {
                 engine.editor_remove_light(generation, id)?;
@@ -614,6 +639,7 @@ impl Session {
         write().map_err(|e| format!("{} · {e}", self.path.display()))?;
         self.disk = Some(bytes);
         self.saved = self.poses.clone();
+        self.saved_surfaces = self.surfaces.clone();
         self.saved_added = self.added.clone();
         self.saved_deleted = self.deleted.clone();
         self.saved_lights = self.lights.clone();
@@ -658,6 +684,7 @@ impl Session {
         Ok(())
     }
     pub fn cancel(&mut self, engine: &mut Engine) -> Result<()> {
+        self.cancel_surface(engine)?;
         if let Some(p) = self.preview.take() {
             self.put(engine, p.id, p.before)?;
         }
@@ -668,7 +695,10 @@ impl Session {
     }
     pub fn change(&mut self, engine: &mut Engine, key: u64, change: Change) -> Result<()> {
         let (id, before) = self.target(key).ok_or("Read-only selection")?;
-        if self.preview.is_some_and(|s| s.id != id) || self.light_preview.is_some() {
+        if self.preview.is_some_and(|s| s.id != id)
+            || self.light_preview.is_some()
+            || self.surface_preview.is_some()
+        {
             self.cancel(engine)?;
         }
         let mut change = change;
@@ -705,7 +735,10 @@ impl Session {
         change: LightChange,
     ) -> Result<()> {
         let before = self.light_target(id).ok_or("Read-only light")?;
-        if self.light_preview.is_some_and(|s| s.id != id) || self.preview.is_some() {
+        if self.light_preview.is_some_and(|s| s.id != id)
+            || self.preview.is_some()
+            || self.surface_preview.is_some()
+        {
             self.cancel(engine)?;
         }
         let initial = self.light_preview.map_or(before, |s| s.before);
@@ -770,6 +803,9 @@ impl Session {
         let mut spec = self
             .spawn_spec_for(id)
             .ok_or("Cannot duplicate selection")?;
+        if let Some(surface) = self.surfaces.get(&id) {
+            surface.apply_to(&mut spec);
+        }
         let offset = engine
             .editor_bounds(key)
             .map(|pts| {
@@ -811,6 +847,7 @@ impl Session {
             spec,
             is_base,
             prev_pose,
+            prev_surface: self.surfaces.remove(&id),
         });
         self.redo.clear();
         Ok(())
@@ -898,6 +935,9 @@ impl Session {
         };
         let generation = self.generation.ok_or("Stale scene")?;
         let selected = match &step {
+            Step::Surface { id, before, after } => {
+                Some(self.put_surface(engine, *id, if redo { *after } else { *before })?)
+            }
             Step::Transform { id, before, after } => {
                 let key = self.put(engine, *id, if redo { *after } else { *before })?;
                 Some(key)
@@ -921,11 +961,13 @@ impl Session {
                 spec,
                 is_base,
                 prev_pose,
+                prev_surface,
             } => {
                 if redo {
                     let key = *self.keys.get(id).ok_or("Missing object")?;
                     engine.editor_remove(generation, key, *id)?;
                     self.keys.remove(id);
+                    self.surfaces.remove(id);
                     if *is_base {
                         self.poses.remove(id);
                         self.deleted.insert(*id);
@@ -934,7 +976,14 @@ impl Session {
                     }
                     None
                 } else {
-                    let key = engine.editor_spawn(generation, *id, spec)?;
+                    let mut restored = spec.clone();
+                    if let Some(surface) = prev_surface {
+                        surface.apply_to(&mut restored);
+                    }
+                    let key = engine.editor_spawn(generation, *id, &restored)?;
+                    if let Some(surface) = prev_surface {
+                        self.surfaces.insert(*id, *surface);
+                    }
                     self.keys.insert(*id, key);
                     if *is_base {
                         self.deleted.remove(id);

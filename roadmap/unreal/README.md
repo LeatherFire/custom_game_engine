@@ -1,6 +1,6 @@
 # Luma, Unreal ile karşılaştırıldığında nerede?
 
-27 Aralık 2026 · J06-A, UI05, L08 ve H14 · [Karşılaştırmada ara](../index.html#sample) · [Bütün satırları oku](catalog.md) · [İş planı](../../ROADMAP.md)
+27 Aralık 2026 · AI03, UI06, J06-A, L08 ve H14 · [Karşılaştırmada ara](../index.html#sample) · [Bütün satırları oku](catalog.md) · [İş planı](../../ROADMAP.md)
 
 **İki platformda çalışan, belirli sahnelerde güçlü bir 3B motor çekirdeğimiz var. Bağımsız oyun üretiminde henüz erken aşamadayız.** [J01-B](../../output/projects/README.md) ile TS ve Rust oyunları için motor dışında proje oluşturma ve iki hedefe dağıtım çalışıyor. [UI02-C](../../output/ui/README.md) ile oynanabilir menü, [UI04](../../output/workspace/README.md) ile iki dilli native çalışma alanı ve [UI03-B](../../output/editing/README.md) ile kalıcı nesne düzenleme hazır. [J07-S1](../../output/preview/README.md) ile üç oyun ve editör bir geliştirici önizlemesinde toplandı. Temiz Mac kurulumu ve bağımsız bir geliştiricinin ilk denemesi açık.
 
@@ -8,6 +8,7 @@
 |---|---|
 | İlk hedeflere ne kadar yakınız? | [Dört kabulün ikisi](../../ROADMAP.md#dört-başarı-ölçütü) doğrulandı. Aynı TS ve özgün fener çalışıyor. Eşlenmiş UE karesi ve M1 deneyi ertelendi. |
 | Projeyi nereden açarım? | [J06-A](../../output/project-center/README.md) TypeScript ve Rust projelerini aynı native pencereden açar. [UI05](../../output/placement/README.md) hazır sahnelerde nesne ve ışık yerleştirir. Bağımsız oyun sahnelerini kaynağa yazan bir seviye editörü henüz yok. |
+| Editörde neyi değiştirebilirim? | [UI06-B](../../output/studio/README.md) ile hazır sahnede dönüşüm, nesne malzemesi ve ışık. Kişisel kamera ve yerleşim saklanır. Yeni seviye oluşturma ve bu düzenlemeleri bağımsız oyuna aktarma açık. |
 | Yerel ışıklar ne kadar hazır? | LIT03 ve LIT04 için [iki noktayı hareket ettirdik ve spotun kenarını ölçtük](../../output/lights/README.md). LIT11 kısmi. 64 etkin ışık sınırı var, yerel gölge atlası yok. |
 | Ara kareler 60 FPS hedefine sayılıyor mu? | [H14](../../output/metalfx/README.md) gerçek oyun güncellemelerini, ara kareleri ve ekranda görülenleri ayırır. M1 kabulü gerçek tam kalite çizimle ölçülecek. |
 | Grafik nerede güçlü? | [Kadraj dışı ışık](../../output/gi-check.txt), [yansıma](../../output/reflection-check.txt), [rüzgâr](../../output/wind-check.txt), [su](../../output/water/README.md) ve [uzak koordinat](../../output/distance/README.md) için ayrı kayıtlar var. Otomobil [uyarlandı](../../assets/car/LICENSE.md). Her modelde aynı sonuç ve UE5 yakınlığı açık. |
@@ -16,7 +17,7 @@
 | Rust ile oyun yazabilir miyim? | [Kehribar](../../games/amber/src/lib.rs) bağımsız bir Rust projesi. TypeScript sıcak yenileniyor. Rust kodu değişince oyunu yeniden derleyip başlatmak gerekiyor. İki dil aynı çiziciyi kullanıyor. |
 | Dış modeller nasıl görünüyor? | [12 yeni modelin Metal ve WebGPU ilk karelerinde](../../output/models/index.html) 6 model beklendiği gibi göründü. 2 model eksik özellik uyarısıyla açıldı. Çoklu UV ve zorunlu Draco kullanan 2 dosya tanı ile reddedildi. 2 modelde uyarısız görsel risk var. Tilki soluk, kehribarın içindeki sivrisinek zor seçiliyor. [Ek hata ve ad değiştirme deneyleri](../../output/models/results.json) bu sayıya dahil değil. |
 | Ajan ekranda ne olduğunu anlayabiliyor mu? | [AI02-B](../../output/diagnostics/index.html) yerel tanı oturumundaki sahne, nesne, kaynak, hata ve görüntüyü eşliyor. [AI03](../../output/mcp/README.md) yerel MCP istemcisine açıkça paylaşılan sahneyi, seçimi, kare süresini ve istendiğinde görüntüyü veriyor. |
-| Kaç özellik? | [58 başlık ve 432 iş](catalog.md) içinde **108 var, 68 kısmi, 246 eksik, 10 belirsiz**. Bir menü düğmesiyle bir dünya sistemi aynı emek değildir. Unreal’ın toplam iş sayısı bilinmiyor. Bir yüzde çıkarmak yanıltır. |
+| Kaç özellik? | [58 başlık ve 432 iş](catalog.md) içinde **109 var, 68 kısmi, 245 eksik, 10 belirsiz**. Bir menü düğmesiyle bir dünya sistemi aynı emek değildir. Unreal’ın toplam iş sayısı bilinmiyor. Bir yüzde çıkarmak yanıltır. |
 
 ## Hangi Unreal?
 
@@ -62,9 +63,9 @@ Bunlar belirli kayıtlardaki kusurlar ve tasarım ödünleri. Sürüm notunda d�
 
 20 Aralık güncellemesi · [H12-B](../../output/reflection-contribution/README.md) sonrasında [J05-B](../RUST-GAME.md) Rust oyun yolunu açtı. Blueprint benzeri bir görsel programlama aracı planlanmıyor. BP04 karşılaştırma amacıyla kalıyor. Bağımlılık ve kabul koşullarının tek kaydı [plan.mjs](../plan.mjs). Aşağıdaki sıra bir öneridir.
 
-[UI03-B](../../output/editing/README.md) ile LEDIT03–06 ve LEDIT08–09 güncellendi. Kayıt, sahne ve nesne kimliğiyle derlenmiş kaynak sürümüne bağlıdır. Zemine oturtma, LEDIT07’deki ızgara ve köşe hizalamasını karşılamıyor. Bu sonuçlar UE5 görsel eşleşmesini ölçmez.
+[UI03-B](../../output/editing/README.md) ile LEDIT03–06 ve LEDIT08–09 güncellendi. Kayıt, sahne ve nesne kimliğiyle derlenmiş kaynak sürümüne bağlıdır. [UI06](../../output/studio/README.md) LEDIT05–08 için sayısal malzeme, ızgara ve yönlendirilmiş sınır kutusu köşesi hizalama kanıtı getiriyor. Ağın istenen tepe noktasını seçme hâlâ açık. Bu sonuçlar UE5 görsel eşleşmesini ölçmez.
 
-1. **[UI02-C](../UI.md#ui02--oyun-içi-menü-ve-göstergeler).** [Fener Rotası](../../output/ui/README.md) MENU01–04 için menüyü, göstergeleri, molayı, ölçeği ve odağı gösterir. Kumanda ipuçları, 3B paneller ve arayüz animasyonu açık. J01 için [temiz Mac deneyi](../../output/projects/README.md) geldiğinde kabulü yeniden değerlendir. [J06](../PROJECTS.md) ilerideki native yönetici seçeneği. [M06-C galerisi](../../output/scattering/index.html) hazır. Q07 gelecekteki model dönüştürme seçeneği.
+1. **[UI02-C](../UI.md#ui02--oyun-içi-menü-ve-göstergeler).** [Fener Rotası](../../output/ui/README.md) MENU01–04 için menüyü, göstergeleri, molayı, ölçeği ve odağı gösterir. Kumanda ipuçları, 3B paneller ve arayüz animasyonu açık. J01 için [temiz Mac deneyi](../../output/projects/README.md) geldiğinde kabulü yeniden değerlendir. [J06-A](../../output/project-center/README.md) ile native proje merkezi açılışa eklendi. [M06-C galerisi](../../output/scattering/index.html) hazır. Q07 gelecekteki model dönüştürme seçeneği.
 2. **Q06 ve doğruluk.** İlk görünür karede eksik nesneyi, eski yüzeyi ve gerçek örtülmeyi ayır. Yansıma kodu tekrar değiştiğinde Çam Geçidi ve otomobilde canlı süreleri güncelle. Yeni bir gölge veya GI yöntemi gerekirse ayrıca karar al.
 3. **Q01 → Q02 → Q04.** Açılış, hareket ve iç mekânı kabul testine dönüştür. H13 ve J04 ile ilk kullanım takılmasını ve cihaz farklarını ayır. Eşlenmiş referans geldiğinde D03–04 ve Q05’i, gerçek M1 geldiğinde D06–07’yi aç.
 4. **UI03 ve AI03 → AI04.** Native editörün ilk düzenleme işlemleri hazır. Salt okunur envanter çalışıyor. AI04 onaylanırsa ajan aynı işlemi aynı kimlikle uygulasın. Eşzamanlı kullanıcı düzenlemesini ezmesin. AI01 ve AI05 ile desteklenmeyen iş, süre ve yanlış başarıyı say.

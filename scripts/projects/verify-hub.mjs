@@ -153,7 +153,9 @@ if(import.meta.main) {
     mkdirSync(proof)
     console.log('J06 ·',work)
     const result=run(engine,'cargo',['test','--locked','--release','--features','editor','--bin','luma-engine','projects::tests','--','--include-ignored','--nocapture','--test-threads=1'],
-      {...process.env,LUMA_HUB_E2E:work,LUMA_HUB_CAPTURE:proof,LUMA_EDITOR_PROJECTS:join(proof,'private.json')})
+      {...process.env,LUMA_HUB_E2E:work,LUMA_HUB_CAPTURE:proof,
+        LUMA_EDITOR_LAYOUT:join(work,'layout'),LUMA_EDITOR_EDITS:join(work,'changes'),
+        LUMA_EDITOR_PROJECTS:join(proof,'private.json')})
     writeFileSync(join(work,'hub.log'),result.stdout+result.stderr)
     assert.match(result.stderr,/exclusive create and cancellation OK/)
     console.log('J06 · Native UI and CLI actions OK')

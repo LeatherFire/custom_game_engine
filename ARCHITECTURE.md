@@ -583,6 +583,14 @@ Bir defada tek iş başlatılır. Node’a kabuk komutu yerine [bir istek](scrip
 
 [AI02](roadmap/DIAGNOSTICS.md) olayındaki proje, hedef, deneme ve kare kimliği güncel raporla eşleşmelidir. Başarısız denemenin eski görüntüsü sonuç kartına gelmez. PNG’nin SHA-256 özeti sistemin CommonCrypto işleviyle eşleştirilir. Boyutu ve bellek ihtiyacı sınırlanmış resim egui dokusuna dönüşür. İş veya seçim değişince sonuçlar bırakılır. Rust raporları derleme durumunu taşır.
 
+## UI06-B · Çalışma alanı ve nesne özellikleri
+
+[Editör](src/editor/workspace/mod.rs) kayıtlı bakışı mutlak çift duyarlıkla saklar. Konum önce yerel merkeze taşınır, sonra GPU hassasiyetine çevrilir. Kaynağın kamerası ve başlangıç merkezi ayrı kaldığı için 100 km uzağa gidip döndükten sonra **K** aynı konumu geri yükler. Tek sahne kamerası, görünüm dikdörtgeni ve ters derinlik korunur. Oyun kamerası ayrı bir editör dosyası okumaz. Kılavuzlar homojen kırpma ardından egui ile son görüntüye çizilir. Nokta ışığı küre, spot ışığı menzil küresinin iç ve dış koni ile kesişimiyle gösterilir. İşaretler aydınlatma hesabını değiştirmez.
+
+[Hizalama](src/editor/gizmo.rs) başlangıç dönüşümü ve birikmiş işaretçi hareketinden hesaplanır. Bir kez yuvarlanan değer bir sonraki adımın girdisi olmaz. [Köşe hizalama](src/editor_pick.rs) iki nesnenin sekizer sınır köşesini dünya uzayında karşılaştırır. En küçük öteleme UI03 geçmişine tek işlem olarak girer. [Malzeme](src/editor/edit/surface.rs) de aynı geçmişi kullanır. Nesne rengi doğrusal RGB olarak tutulur. Editör sRGB gösterir. Alanın yalnız değişen kanalı çevrilir. Renk, metaliklik ve pürüzlülük paylaşılan ağ yerine nesneye aittir. Önceki sürüm 1 kayıtlarında isteğe bağlı `surfaces` alanı boş kabul edilir. Kayıt doğrulanmadan canlı dünyaya uygulanmaz.
+
+[Tercih dosyası](src/editor/workspace/prefs.rs) kişisel yerleşimlerle aynı dizindedir. Sürükleme bitince geçici dosya üzerinden güncellenir. Render seçenekleri ve MCP izinleri kişisel şablona girmez. Kaynak uyuşmazlığı, bozuk kayıt ve görüntü doğrulaması için [UI06 deneyine](output/studio/README.md) bak.
+
 ## UI05-B1 · Hazır sahnede düzenleme
 
 [Oturum](src/editor/edit.rs) hareket, ekleme, silme ve ışık düzenlemelerini aynı geri alma sırasında saklar. Nesne kimlikleri, yerel ışık kimlikleri ve karakterin motor içi kimliği ayrıdır. Eski sürüm 1 yan kaydındaki ekleme ve silme alanları isteğe bağlıdır. Yüklemede kaynak parmak izi, kimlikler ve bütün ek modellerin uygunluğu sahneye değişiklik uygulanmadan önce sınanır. [Editör katmanı](src/editor_scene.rs) iskelet, arazi veya su içeren modelleri katı model kabul etmez. Sahne çalıştırılıp durdurulunca kayıtlı durum yeniden kurulur. [Deney](output/placement/README.md)

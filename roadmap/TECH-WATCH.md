@@ -11,6 +11,8 @@
 - [Unreal 5.9 hizalama](https://dev.epicgames.com/documentation/en-us/unreal-engine/actor-snapping-in-unreal-engine) ve [görünüm kontrolleri](https://dev.epicgames.com/documentation/en-us/unreal-engine/viewport-controls-in-unreal-engine) ile [Unity 6 sahne gezinmesi](https://docs.unity3d.com/6000.0/Documentation/Manual/SceneViewNavigation.html) ve [ızgara](https://docs.unity3d.com/6000.0/Documentation/Manual/GridSnapping.html) örnekleri, hareket, dönme ve ölçeği ayrı adımlarla yönetme ve seçime hızla geri dönme ihtiyacını gösteriyor. Luma metre kullanır. Yalnız etkileşim örneklerini inceledik.
 - [Godot düzenleri](https://docs.godotengine.org/en/stable/tutorials/editor/customizing_editor.html) ve [Apple ayarları](https://developer.apple.com/design/human-interface-guidelines/settings) kişisel çalışma alanını oyun verisinden ayırma açısından yararlı. Mevcut egui 0.32.3 ([MIT](https://github.com/emilk/egui/blob/0.32.3/LICENSE-MIT) veya Apache-2.0) ve AppKit köprüsünü genişletmek, UI04 sekmelerini ve UI03 işlem geçmişini koruyor. Yeni pencere çerçevesi veya kaplama kitaplığı eklenmedi.
 
+[UI06 deneyi](../output/studio/README.md) çalışma alanı açıkken 1920×1080 sahneyi korudu. En yakın iki sınır köşesi 100 km uzaklıkta iki yönde bir mikrometrenin altına hizalandı. Gerçek ağ köşesine yapışma hâlâ ayrı bir yetenek.
+
 ### J06 · Native proje merkezi
 
 27 Aralık 2026 · [J06-A](PROJECTS.md#j06--c-seçeneği-native-proje-yöneticisi) · [İki dilde deney](../output/project-center/README.md)

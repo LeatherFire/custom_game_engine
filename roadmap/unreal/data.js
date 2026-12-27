@@ -1910,32 +1910,32 @@ globalThis.lumaUnreal = {
        "05",
        "Seçilen nesnenin özelliklerini sayısal düzenlemek",
        "var",
-       "Ayrıntılar konum, derece ve ölçek alanlarını düzenliyor. Aynı adlı iki kutu ayrı kaldı. Malzeme salt okunur.",
-       "output/editing/README.md",
+       "UI06 ile konum, derece, ölçek ve nesneye özgü malzeme çarpanları düzenleniyor. Ortak GLB kullanan iki nesne ayrı kaldı.",
+       "output/studio/README.md",
        "https://dev.epicgames.com/documentation/unreal-engine/level-editor-details-panel-in-unreal-engine"
       ],
       [
        "06",
        "Nesneyi sahne içinde taşıma, döndürme ve ölçek araçlarıyla düzenlemek",
        "var",
-       "Taşıma ve döndürme dünya veya yerel eksenleri, ölçek yerel eksenleri kullanır. Statik nesnelerle sınırlı.",
-       "output/editing/README.md",
+       "UI06 ile taşıma, dönüş ve ölçek ayrı adımlarla çalışır. Sabit nesnelerde eksenler yerel veya dünya, ölçek yereldir.",
+       "output/studio/README.md",
        "https://dev.epicgames.com/documentation/unreal-engine/unreal-editor-interface"
       ],
       [
        "07",
        "Yapı parçalarını ızgaraya ve köşelere hizalamak",
-       "eksik",
-       "Duvarları önce ızgara adımlarına, ardından ortak köşeye oturt. Aradaki boşluğu ölç.",
-       "src/editor/panel.rs",
+       "var",
+       "UI06’da 100 km’de düz ve dönük duvarları önce ızgaraya sonra en yakın iki sınır köşesine taşıdık. Kalan köşe farkı 0,001 mm altında. Tekil ağ tepe noktası seçimi yok.",
+       "output/studio/README.md",
        "https://dev.epicgames.com/documentation/unreal-engine/actor-snapping-in-unreal-engine"
       ],
       [
        "08",
        "Düzenlemeleri işlem bazında geri almak ve yinelemek",
        "var",
-       "On iki güncelleme tek adımda geri alınıp yinelendi. Geçmiş düzenleme oturumu boyunca tutulur.",
-       "output/editing/README.md",
+       "Dönüşüm, malzeme, ışık ve köşe birleştirmede geri alma oturum içindedir. Tek sürükleme tek adımdır.",
+       "output/studio/README.md",
        "https://dev.epicgames.com/documentation/unreal-engine/multi-user-editing-overview-for-unreal-engine"
       ],
       [
@@ -3714,9 +3714,9 @@ globalThis.lumaUnreal = {
   }
  ],
  "totals": [
-  108,
+  109,
   68,
-  246,
+  245,
   10
  ],
  "index": [

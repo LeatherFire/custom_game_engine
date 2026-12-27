@@ -32,6 +32,7 @@ const STEPS: usize = 72;
 
 #[derive(Default)]
 pub(super) struct Gizmo {
+    pub snap: super::workspace::Snap,
     last: Option<Handles>,
     drag: Option<Drag>,
 }
@@ -278,7 +279,11 @@ struct Drag {
 }
 
 impl Drag {
+    #[cfg(test)]
     fn update(&mut self, point: Pos2) -> (Pose, String) {
+        self.snapped(point, Default::default())
+    }
+    fn snapped(&mut self, point: Pos2, snap: super::workspace::Snap) -> (Pose, String) {
         let h = &self.handles;
         let i = self.hit.axis;
         let mut result = self.initial;
@@ -288,9 +293,9 @@ impl Drag {
                 // Çizgisel ekran farkını perspektif bölmesinden önceki dünya
                 // mesafesine çevir. Ufukta paydanın işaret değiştirmesini önle.
                 let t = cursor.dot(h.slope[i]) / h.slope[i].length_sq();
-                let meters = t / (1. - t * h.depth[i]).max(0.1);
+                let meters = snap.distance(f64::from(t / (1. - t * h.depth[i]).max(0.1)));
                 result.position = (DVec3::from_array(self.initial.position)
-                    + h.axis[i].as_dvec3() * meters as f64)
+                    + h.axis[i].as_dvec3() * meters)
                     .to_array();
                 format!("{meters:+.3} m")
             }
@@ -301,12 +306,13 @@ impl Drag {
                     self.last - h.center,
                     point - h.center,
                 );
-                if self.radians.abs() > 1e-6 {
-                    let q = Quat::from_axis_angle(h.axis[i], self.radians) * rotation(self.initial);
+                let radians = snap.angle(self.radians);
+                if radians.abs() > 1e-6 {
+                    let q = Quat::from_axis_angle(h.axis[i], radians) * rotation(self.initial);
                     let (y, x, z) = q.normalize().to_euler(EulerRot::YXZ);
                     result.rotation = [x, y, z].map(f32::to_degrees);
                 }
-                format!("{:+.1}°", self.radians.to_degrees())
+                format!("{:+.1}°", radians.to_degrees())
             }
             Tool::Scale => {
                 let direction = if i == UNIFORM {
@@ -314,7 +320,7 @@ impl Drag {
                 } else {
                     h.slope[i].normalized()
                 };
-                let factor = (1. + cursor.dot(direction) / h.radius).max(0.001);
+                let factor = snap.factor((1. + cursor.dot(direction) / h.radius).max(0.001));
                 for (j, s) in result.scale.iter_mut().enumerate() {
                     if j == i || i == UNIFORM {
                         *s *= factor;
@@ -405,7 +411,7 @@ impl Gizmo {
             return None;
         }
         let point = pointer.unwrap_or(drag.last);
-        let (pose, text) = drag.update(point);
+        let (pose, text) = drag.snapped(point, self.snap);
         if released {
             self.drag = None;
         } else {

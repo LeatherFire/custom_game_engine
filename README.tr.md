@@ -39,9 +39,11 @@ Bu komutlar yaklaşık 1,5 GiB tutan doğrulama görsellerini ve videoları atla
 
 [![Proje merkezi, son Rust ve TypeScript oyunları ve üç başlangıç şablonu](docs/images/projects.tr.jpg)](output/project-center/README.md)
 
-[![Native Luma Editor içinde 3B görünüm, sahne ağacı, ayrıntılar ve içerik](docs/images/editor.jpg)](output/editing/README.md)
+[![Native Luma Editor içinde 3B görünüm, sahne ağacı, ayrıntılar ve içerik](docs/images/editor.jpg)](output/studio/README.md)
 
 *Hazır sahnede İçerik → Modeller bölümünden şekil, katı model veya [ışık](GUIDE.tr.md#nokta-ve-spot-ışıklar) bırak. ⌘D ile çoğalt, ⌘Z ile geri al, ⌘↩ ile oynat. ⌘⇧P ile projelere dön. [Editör kısayolları](GUIDE.tr.md#luma-editor) · [Uyarlanmış Car Concept](assets/car/LICENSE.md), Eric Chadwick, © 2024 Darmstadt Graphics Group GmbH, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).*
+
+**[Çalışma alanını ayarla](output/studio/README.md)** · ⌘K ile ayarları iki dilde ara. Sahne ağacında bir nesneye çift tıkla, Ayrıntılar’dan malzemesini değiştir. Shift ile başka bir nesneye tıklayarak en yakın sınır köşelerini birleştir. ⇧⌘1 bakışı saklar, ⌘1 geri çağırır. Bu değişiklikler örnek sahne düzeninde kalır.
 
 ### Kıyı Nöbeti’ni oyna
 

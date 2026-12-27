@@ -1,5 +1,7 @@
 //! Sahne ağacı ve özellikler. Sahneye doğrudan yazmadan düzenleme isteği üretir.
-use super::edit::{Change, LightChange, LightSpec, Pose};
+use super::edit::{Change, LightChange, LightSpec, Pose, SurfaceChange};
+mod material;
+mod outliner;
 use super::theme::{BG, BLUE, FIELD, HOVER, LINE, Lang, MUTED, TEXT, bold};
 use egui::{
     Align2, Color32 as Color, FontId, Painter, Pos2, Rect, Response, ScrollArea, Sense, Shape,
@@ -15,6 +17,7 @@ use luma_engine::{
 
 pub(super) enum DetailsEdit {
     Object(Change),
+    Surface(SurfaceChange),
     Light(LightChange),
 }
 
@@ -40,9 +43,11 @@ enum Target {
 #[derive(Default)]
 pub(super) struct Inspector {
     scene: Snapshot,
+    pub precision: usize,
     epoch: u64,
     selected: Target,
     filter: String,
+    scope: outliner::Filter,
     folded: bool,
     reveal: bool,
     closed: u8,
@@ -65,7 +70,13 @@ fn stem(path: &str) -> &str {
 
 fn lowercase(name: &str) -> String {
     // Türkçe "İ" küçük harfe çevrildiğinde iki karaktere ayrılmasın.
-    name.replace('İ', "i").to_lowercase()
+    name.replace(['İ', 'ı'], "i")
+        .to_lowercase()
+        .replace('ç', "c")
+        .replace('ş', "s")
+        .replace('ğ', "g")
+        .replace('ü', "u")
+        .replace('ö', "o")
 }
 
 impl<'a> Entry<'a> {
@@ -104,6 +115,15 @@ impl<'a> Entry<'a> {
                 Kind::Character => lang.t("Karakter", "Character"),
                 Kind::Model => o.path.as_deref().map(stem).unwrap_or("glTF"),
             },
+        }
+    }
+
+    fn label(self, lang: Lang) -> std::borrow::Cow<'a, str> {
+        let name = self.name(lang);
+        if self.path().is_some() && name.contains(['-', '_']) {
+            name.replace(['-', '_'], " ").into()
+        } else {
+            name.into()
         }
     }
 
@@ -250,7 +270,7 @@ fn row(ui: &mut Ui, h: f32) -> Rect {
         .0
 }
 
-fn caption(ui: &Ui, rect: Rect, label: &str, font: FontId, color: Color) {
+pub(super) fn caption(ui: &Ui, rect: Rect, label: &str, font: FontId, color: Color) {
     if rect.width() <= 1. {
         return;
     }
@@ -284,8 +304,10 @@ fn click(ui: &Ui, rect: Rect, key: impl std::hash::Hash, name: &str) -> Response
     r
 }
 
-fn search(ui: &mut Ui, query: &mut String, lang: Lang) {
-    let r = row(ui, 36.).shrink2(vec2(8., 5.));
+fn search(ui: &mut Ui, query: &mut String, lang: Lang, scope: &mut outliner::Filter) {
+    let mut r = row(ui, 36.).shrink2(vec2(8., 5.));
+    scope.toolbar(ui, lang, r);
+    r.max.x -= 60.;
     let p = ui.painter();
     p.rect_filled(r, 4, FIELD);
     let at = r.left_center() + vec2(12., -1.);
@@ -341,6 +363,7 @@ impl Inspector {
             // sürmekte olan tıklamalar başka bir nesneye taşınmasın.
             self.epoch = self.epoch.wrapping_add(1);
             self.filter.clear();
+            self.scope.clear();
             self.folded = false;
             let list = &self.scene.objects;
             self.selected = list
@@ -397,6 +420,7 @@ impl Inspector {
     pub(super) fn select(&mut self, key: Option<u64>) {
         self.selected = key.map_or(Target::World, Target::Object);
         self.filter.clear();
+        self.scope.clear();
         self.folded = false;
         self.reveal = true;
     }
@@ -404,6 +428,7 @@ impl Inspector {
     pub(super) fn select_light(&mut self, id: u32) {
         self.selected = Target::Light(id);
         self.filter.clear();
+        self.scope.clear();
         self.folded = false;
         self.reveal = true;
     }
@@ -420,20 +445,33 @@ impl Inspector {
             .chain(self.scene.sounds.iter().map(Entry::Sound))
     }
 
-    pub(super) fn tree(&mut self, ui: &mut Ui, lang: Lang) {
+    pub(super) fn tree(&mut self, ui: &mut Ui, lang: Lang) -> bool {
         ui.spacing_mut().item_spacing.y = 0.;
         ui.set_clip_rect(ui.max_rect().intersect(ui.clip_rect()));
-        search(ui, &mut self.filter, lang);
+        search(ui, &mut self.filter, lang, &mut self.scope);
         let filter = lowercase(self.filter.trim());
-        let open = !self.folded || !filter.is_empty();
+        let filtered = !filter.is_empty() || self.scope.limited();
+        let open = !self.folded || filtered;
         let reveal = std::mem::take(&mut self.reveal);
-        let rows: Vec<_> = self
+        let mut rows: Vec<_> = self
             .entries()
             .filter(|e| {
-                matches!(e, Entry::World) || (open && e.matches(&filter, &self.scene, lang))
+                matches!(e, Entry::World)
+                    || (open
+                        && self.scope.accepts(*e)
+                        && filter.split_whitespace().all(|word| {
+                            e.matches(word, &self.scene, Lang::Tr)
+                                || e.matches(word, &self.scene, Lang::En)
+                        }))
             })
             .collect();
-        let empty = rows.len() == 1 && !filter.is_empty();
+        if self.scope.by_name && rows.len() > 2 {
+            rows[1..].sort_by_cached_key(|entry| lowercase(&entry.label(lang)));
+        }
+        let count =
+            self.scene.objects.len() + self.scene.sounds.len() + self.scene.lights.len() + 2;
+        let empty = rows.len() == 1 && filtered;
+        let mut frame = false;
         let mut selection = self.selected;
         let mut toggle = false;
         let mut tree = ScrollArea::vertical()
@@ -461,8 +499,15 @@ impl Inspector {
                 let root = matches!(entry, Entry::World);
                 let key = entry.target();
                 let current = self.selected == key;
-                let name = entry.name(lang);
-                let tag = entry.tag(&self.scene, lang);
+                let label = entry.label(lang);
+                let name = label.as_ref();
+                let tag = if root && filtered {
+                    format!("{} / {count}", rows.len() - 1)
+                } else if root {
+                    count.to_string()
+                } else {
+                    entry.tag(&self.scene, lang)
+                };
                 let indent = if root { 24. } else { 39. };
                 let mut hit = r;
                 if root {
@@ -489,7 +534,7 @@ impl Inspector {
                 let left = r.left_center();
                 if root {
                     let area = Rect::from_min_size(r.min, vec2(22., ROW));
-                    if filter.is_empty() {
+                    if !filtered {
                         toggle = click(ui, area, "expand", lang.t("Sahne ağacı", "Scene tree"))
                             .clicked()
                             || res.double_clicked();
@@ -527,6 +572,9 @@ impl Inspector {
                 if res.clicked() {
                     selection = key;
                 }
+                if res.double_clicked() && matches!(key, Target::Object(_) | Target::Light(_)) {
+                    frame = true;
+                }
                 if let Some(path) = entry.path() {
                     res.on_hover_text(path);
                 }
@@ -540,6 +588,7 @@ impl Inspector {
             self.selected = selection;
             ui.ctx().request_repaint();
         }
+        frame
     }
 
     pub(super) fn details(
@@ -565,7 +614,7 @@ impl Inspector {
         let mut name = title;
         name.min.x += 34.;
         name.max.x -= 35.;
-        caption(ui, name, sel.name(lang), bold(14.), TEXT);
+        caption(ui, name, &sel.label(lang), bold(14.), TEXT);
         let at = title.right_center() - vec2(18., 0.);
         let p = ui.painter();
         if editable.is_some() || editable_light.is_some() {
@@ -581,8 +630,8 @@ impl Inspector {
             p.circle_filled(at + vec2(-6., 6.), 1., BLUE);
             ui.interact(title, ui.id().with("editable"), Sense::hover())
                 .on_hover_text(lang.t(
-                    "Dönüşümü düzenlemek için sayıya tıkla veya sürükle",
-                    "Click or drag a number to edit the transform",
+                    "Değeri düzenlemek için sayıya tıkla veya sürükle",
+                    "Click or drag to edit a value",
                 ));
         } else {
             p.rect_stroke(
@@ -732,6 +781,7 @@ impl Inspector {
                                 (self.epoch, key),
                                 pose,
                                 o.fixed && o.kind == Kind::Sphere,
+                                self.precision.max(1),
                             ) {
                                 edit = Some(DetailsEdit::Object(change));
                             }
@@ -749,30 +799,42 @@ impl Inspector {
                         lang.t("Malzeme", "Material")
                     };
                     if section(ui, material, 5, &mut closed) {
-                        let [r, g, b] = o.color.map(egui::ecolor::gamma_u8_from_linear_f32);
-                        let rect = property(ui, lang.t("Renk", "Color"));
-                        let swatch = Rect::from_min_size(rect.min, vec2(28., rect.height()));
-                        ui.painter()
-                            .rect_filled(swatch, 3, Color::from_rgb(r, g, b));
-                        let mut code = rect;
-                        code.min.x += 36.;
-                        caption(
-                            ui,
-                            code,
-                            &format!("#{r:02X}{g:02X}{b:02X}"),
-                            FontId::monospace(11.),
-                            TEXT,
-                        );
-                        value(
-                            ui,
-                            lang.t("Metalik", "Metallic"),
-                            &format!("{:.2}", o.metallic),
-                        );
-                        value(
-                            ui,
-                            lang.t("Pürüzlülük", "Roughness"),
-                            &format!("{:.2}", o.roughness),
-                        );
+                        if let Some((key, _)) = editable {
+                            if let Some(change) = material::controls(
+                                ui,
+                                lang,
+                                (self.epoch, key),
+                                o.surface(),
+                                o.path.is_some(),
+                            ) {
+                                edit = Some(DetailsEdit::Surface(change));
+                            }
+                        } else {
+                            let [r, g, b] = o.color.map(egui::ecolor::gamma_u8_from_linear_f32);
+                            let rect = property(ui, lang.t("Renk", "Color"));
+                            let swatch = Rect::from_min_size(rect.min, vec2(28., rect.height()));
+                            ui.painter()
+                                .rect_filled(swatch, 3, Color::from_rgb(r, g, b));
+                            let mut code = rect;
+                            code.min.x += 36.;
+                            caption(
+                                ui,
+                                code,
+                                &format!("#{r:02X}{g:02X}{b:02X}"),
+                                FontId::monospace(11.),
+                                TEXT,
+                            );
+                            value(
+                                ui,
+                                lang.t("Metalik", "Metallic"),
+                                &format!("{:.2}", o.metallic),
+                            );
+                            value(
+                                ui,
+                                lang.t("Pürüzlülük", "Roughness"),
+                                &format!("{:.2}", o.roughness),
+                            );
+                        }
                         ui.add_space(4.);
                     }
                     if section(ui, lang.t("Nesne", "Object"), 6, &mut closed) {
@@ -791,6 +853,17 @@ impl Inspector {
                             if o.loaded {
                                 value(ui, "LOD", &o.lod.to_string());
                             }
+                        }
+                        if o.batches > 0 {
+                            value(ui, lang.t("Çizim grubu", "Batches"), &o.batches.to_string());
+                            value(
+                                ui,
+                                lang.t("Üçgen · tam", "Full triangles"),
+                                &o.triangles.to_string(),
+                            );
+                        }
+                        if o.fixed {
+                            value(ui, lang.t("Fizik", "Physics"), lang.t("Sabit", "Fixed"));
                         }
                         if o.dynamic {
                             value(ui, lang.t("Fizik", "Physics"), lang.t("Dinamik", "Dynamic"));
@@ -848,15 +921,27 @@ fn scalar_drag(
     let r = child.add(
         egui::DragValue::new(&mut current)
             .range(f64::from(*range.start())..=f64::from(*range.end()))
+            .clamp_existing_to_range(false)
             .speed(speed)
+            .update_while_editing(false)
+            .custom_parser(|s| {
+                s.trim()
+                    .trim_end_matches(['°', 'm', '%'])
+                    .trim()
+                    .replace(',', ".")
+                    .replace('−', "-")
+                    .parse::<f64>()
+                    .ok()
+                    .filter(|x| x.is_finite())
+            })
             .suffix(suffix),
     );
     if r.hovered() || r.has_focus() || r.dragged() {
         ui.painter()
             .rect_stroke(rect, 3, Stroke::new(1., BLUE), StrokeKind::Inside);
     }
-    let next = (current as f32).clamp(*range.start(), *range.end());
-    if next != before {
+    let next = current as f32;
+    if next != before && range.contains(&next) {
         *value = next;
         return Some(!r.dragged());
     }
@@ -895,7 +980,11 @@ fn light_controls(
             style.explanation_tooltips = false;
             let before = spec.position[axis];
             let mut v = before;
-            let r = child.add(egui::DragValue::new(&mut v).speed(0.02));
+            let r = child.add(
+                egui::DragValue::new(&mut v)
+                    .update_while_editing(false)
+                    .speed(0.02),
+            );
             if r.hovered() || r.has_focus() || r.dragged() {
                 ui.painter()
                     .rect_stroke(rect, 3, Stroke::new(1., color), StrokeKind::Inside);
@@ -926,7 +1015,12 @@ fn light_controls(
                 style.explanation_tooltips = false;
                 let before = spec.direction[axis];
                 let mut v = before;
-                let r = child.add(egui::DragValue::new(&mut v).speed(0.02).range(-1.0..=1.0));
+                let r = child.add(
+                    egui::DragValue::new(&mut v)
+                        .update_while_editing(false)
+                        .speed(0.02)
+                        .range(-1.0..=1.0),
+                );
                 if r.hovered() || r.has_focus() || r.dragged() {
                     ui.painter()
                         .rect_stroke(rect, 3, Stroke::new(1., color), StrokeKind::Inside);
@@ -946,37 +1040,19 @@ fn light_controls(
         ui.add_space(4.);
     }
     if section(ui, lang.t("Işık", "Light"), 2, closed) {
-        let color_rect = property(ui, lang.t("Renk", "Color"));
-        if color_rect.width() >= 36. {
-            let mut srgb = spec.color.map(egui::ecolor::gamma_u8_from_linear_f32);
-            let before = srgb;
-            let swatch = Rect::from_min_size(color_rect.min, vec2(38., color_rect.height()));
-            let mut child = ui.new_child(
-                UiBuilder::new()
-                    .id_salt(("light-color", identity))
-                    .max_rect(swatch),
-            );
-            let resp = child.color_edit_button_srgb(&mut srgb);
-            if srgb != before {
-                spec.color = srgb.map(|c| srgb_to_linear(f32::from(c) / 255.));
-                merge(Some(!resp.dragged()));
-            }
-            let mut code = color_rect;
-            code.min.x += 44.;
-            caption(
-                ui,
-                code,
-                &format!("#{:02X}{:02X}{:02X}", srgb[0], srgb[1], srgb[2]),
-                FontId::monospace(11.),
-                TEXT,
-            );
-        }
+        merge(material::color_fields(
+            ui,
+            lang,
+            ("light", identity),
+            &mut spec.color,
+            false,
+        ));
         merge(scalar_drag(
             ui,
             ("light-intensity", identity),
             lang.t("Şiddet", "Intensity"),
             &mut spec.intensity,
-            0.0..=500.0,
+            0.0..=10_000.0,
             0.15,
             "",
         ));
@@ -985,7 +1061,7 @@ fn light_controls(
             ("light-range", identity),
             lang.t("Menzil", "Range"),
             &mut spec.range,
-            0.2..=200.0,
+            0.01..=10_000.0,
             0.1,
             " m",
         ));
@@ -996,11 +1072,13 @@ fn light_controls(
                 ("light-angle", identity),
                 lang.t("Açı °", "Angle °"),
                 &mut deg,
-                2.0..=88.0,
+                0.01_f32.to_degrees()..=(std::f32::consts::FRAC_PI_2 - 0.01).to_degrees(),
                 0.35,
                 "°",
             ) {
-                spec.angle = deg.to_radians();
+                spec.angle = deg
+                    .to_radians()
+                    .clamp(0.01, std::f32::consts::FRAC_PI_2 - 0.01);
                 merge(Some(done));
             }
             merge(scalar_drag(
@@ -1121,6 +1199,7 @@ fn transform(
     identity: (u64, u64),
     mut pose: Pose,
     uniform: bool,
+    precision: usize,
 ) -> Option<Change> {
     let fields = [
         (lang.t("Konum", "Position"), pose.position, 0.01),
@@ -1172,10 +1251,13 @@ fn transform(
                     .custom_formatter(move |v, _| {
                         if editing {
                             v.to_string()
-                        } else if v.abs() < 0.005 {
-                            "0.00".into()
                         } else {
-                            format!("{v:.2}")
+                            let v = if v.abs() < 0.5 * 10_f64.powi(-(precision as i32)) {
+                                0.
+                            } else {
+                                v
+                            };
+                            format!("{v:.precision$}")
                         }
                     }),
             );
@@ -1257,7 +1339,7 @@ mod tests {
                     .frame(egui::Frame::NONE)
                     .show(ctx, |ui| {
                         ui.spacing_mut().item_spacing.y = 0.;
-                        output = transform(ui, Lang::Tr, (1, key), pose, true);
+                        output = transform(ui, Lang::Tr, (1, key), pose, true, 2);
                     });
             });
             if let Some(change) = output {

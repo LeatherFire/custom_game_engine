@@ -79,7 +79,8 @@ impl Share {
             return;
         }
         let mut close = false;
-        let resp=egui::Modal::new("mcp-settings".into()).show(ctx,|ui|{
+        let id = "mcp-settings".into();
+        let resp=egui::Modal::new(id).area(egui::Modal::default_area(id).fade_in(false)).show(ctx,|ui|{
             ui.set_width(420_f32.min(ctx.screen_rect().width()-48.));
             ui.spacing_mut().item_spacing.y=9.;
             ui.horizontal(|ui|{

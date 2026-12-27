@@ -34,9 +34,11 @@ impl Editor {
             Err(error) => panel.error(error),
             Ok(true) => {}
         }
+        panel.space.join = None;
         panel.tools.gizmo.cancel();
         panel.tools.delta = None;
         panel.tools.light_delta = None;
+        panel.tools.surface_delta = None;
         panel.tools.spawn = None;
         panel.tools.selected = None;
         panel.tools.selected_light = None;
@@ -46,7 +48,11 @@ impl Editor {
 
     pub fn pick(&mut self, engine: &Engine, x: f32, y: f32) {
         let p = &mut self.gui.panel;
-        if let Some(light_id) = p.tools.pick_light(x, y, p.inspector.lights()) {
+        if p.tools.editing
+            && (p.space.join.is_some() || (self.mods.shift_key() && p.tools.selected.is_some()))
+        {
+            p.snap_to_object(engine, engine.editor_pick(x, y));
+        } else if let Some(light_id) = p.tools.pick_light(x, y, p.inspector.lights()) {
             p.inspector.select_light(light_id);
         } else {
             let key = engine.editor_pick(x, y);
@@ -293,21 +299,27 @@ impl Editor {
         self.gui.drawn = None;
     }
     pub(super) fn after_paint(&mut self, engine: &mut Engine) -> Option<Action> {
+        if self.gui.panel.apply_view(engine) {
+            self.gui.drawn = None;
+        }
         if let Some((item, at)) = self.gui.panel.tools.spawn.take() {
             self.spawn_item(engine, item, at);
         }
         let p = &mut self.gui.panel;
         let t = &mut p.tools;
-        if t.cancel || t.delta.is_some() || t.light_delta.is_some() {
+        if t.cancel || t.delta.is_some() || t.light_delta.is_some() || t.surface_delta.is_some() {
             let result = if std::mem::take(&mut t.cancel) {
                 t.delta = None;
                 t.light_delta = None;
+                t.surface_delta = None;
                 t.gizmo.cancel();
                 t.doc.cancel(engine)
             } else if let Some((key, change)) = t.delta.take() {
                 t.doc.change(engine, key, change)
             } else if let Some((id, change)) = t.light_delta.take() {
                 t.doc.change_light(engine, id, change)
+            } else if let Some((key, change)) = t.surface_delta.take() {
+                t.doc.change_surface(engine, key, change)
             } else {
                 Ok(())
             };
@@ -379,6 +391,7 @@ impl Editor {
                 Command::Open
                     | Command::Tab(_)
                     | Command::ResetLayout
+                    | Command::Settings
                     | Command::Share
                     | Command::Help
                     | Command::Language(_)
@@ -415,6 +428,7 @@ impl Editor {
             Command::Toggle(key) => return Some(Action::Toggle(key)),
             Command::Tab(tab) => p.tab(tab),
             Command::ResetLayout => p.layout.reset(),
+            Command::Settings => p.space.show(p.space.page),
             Command::Share => p.share.open = true,
             Command::Help => p.help(),
             Command::Language(lang) => p.layout.lang = lang,

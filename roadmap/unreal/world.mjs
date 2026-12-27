@@ -2,6 +2,7 @@
 const epic = slug => 'https://dev.epicgames.com/documentation/unreal-engine/' + slug
 const doc = topic => epic(topic + '-in-unreal-engine')
 const panel = 'src/editor/panel.rs'
+const studio = 'output/studio/README.md'
 const editing = 'output/editing/README.md'
 const editor = 'roadmap/UI.md'
 const api = 'ts/engine.ts'
@@ -167,10 +168,10 @@ export default [
       ['02', 'Sahneyi izlerken rüzgârı, bulutları ve sisi değiştirmek', 'var', 'Yerel panelde üç anahtar ve kamerayı sıfırlama sınandı. Değişiklikleri projeye yazma ayrı bir iş.', 'src/editor/tests.rs'],
       ['03', 'Yeni bir seviyeyi oluşturup kaydetmek ve yeniden açmak', 'kismi', 'Hazır sahnenin değişen dönüşümleri kaydedilip yeniden açılıyor. Yeni bir seviye oluşturma açık.', editing, doc('working-with-levels')],
       ['04', 'Ağaçta ve 3B görünümde aynı nesneyi seçmek', 'var', 'Ağaç ve 3B görünüm aynı kimliği seçer. İki kutu, iki otomobil ve Fener’in farklı parçaları sınandı.', editing, epic('unreal-editor-interface')],
-      ['05', 'Seçilen nesnenin özelliklerini sayısal düzenlemek', 'var', 'Ayrıntılar konum, derece ve ölçek alanlarını düzenliyor. Aynı adlı iki kutu ayrı kaldı. Malzeme salt okunur.', editing, doc('level-editor-details-panel')],
-      ['06', 'Nesneyi sahne içinde taşıma, döndürme ve ölçek araçlarıyla düzenlemek', 'var', 'Taşıma ve döndürme dünya veya yerel eksenleri, ölçek yerel eksenleri kullanır. Statik nesnelerle sınırlı.', editing, epic('unreal-editor-interface')],
-      ['07', 'Yapı parçalarını ızgaraya ve köşelere hizalamak', 'eksik', 'Duvarları önce ızgara adımlarına, ardından ortak köşeye oturt. Aradaki boşluğu ölç.', panel, doc('actor-snapping')],
-      ['08', 'Düzenlemeleri işlem bazında geri almak ve yinelemek', 'var', 'On iki güncelleme tek adımda geri alınıp yinelendi. Geçmiş düzenleme oturumu boyunca tutulur.', editing, multiUser],
+      ['05', 'Seçilen nesnenin özelliklerini sayısal düzenlemek', 'var', 'UI06 ile konum, derece, ölçek ve nesneye özgü malzeme çarpanları düzenleniyor. Ortak GLB kullanan iki nesne ayrı kaldı.', studio, doc('level-editor-details-panel')],
+      ['06', 'Nesneyi sahne içinde taşıma, döndürme ve ölçek araçlarıyla düzenlemek', 'var', 'UI06 ile taşıma, dönüş ve ölçek ayrı adımlarla çalışır. Sabit nesnelerde eksenler yerel veya dünya, ölçek yereldir.', studio, epic('unreal-editor-interface')],
+      ['07', 'Yapı parçalarını ızgaraya ve köşelere hizalamak', 'var', 'UI06’da 100 km’de düz ve dönük duvarları önce ızgaraya sonra en yakın iki sınır köşesine taşıdık. Kalan köşe farkı 0,001 mm altında. Tekil ağ tepe noktası seçimi yok.', studio, doc('actor-snapping')],
+      ['08', 'Düzenlemeleri işlem bazında geri almak ve yinelemek', 'var', 'Dönüşüm, malzeme, ışık ve köşe birleştirmede geri alma oturum içindedir. Tek sürükleme tek adımdır.', studio, multiUser],
       ['09', 'Sahneyi oynatıp durdurunca düzenleme durumuna dönmek', 'var', 'İlk TS sahnesinde kaydedilen konum sekiz oynatma adımında ve durdurma sonrası yeniden kurulumda korundu.', editing, epic('unreal-editor-interface')],
       ['10', 'Editörde bir geometriden diğerini çıkarıp kapı açmak', 'eksik', 'İki kutuyla açıklık kes, çıkan geometrinin yüz yönlerini ve açık kenarlarını denetle.', panel, doc('modeling-tools')],
       ['11', 'Modelin UV adalarını editörde açıp paketlemek', 'eksik', 'Bir modelin dikişlerini seçip UV’leri yeniden yerleştir, denetim dokusuyla taşmayı kontrol et.', panel, doc('modeling-tools')],

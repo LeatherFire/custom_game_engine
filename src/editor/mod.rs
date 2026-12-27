@@ -21,6 +21,7 @@ mod tests;
 mod theme;
 mod timing;
 mod tools;
+mod workspace;
 
 pub use self::dock::Layout;
 use egui_wgpu_backend::{RenderPass, ScreenDescriptor};
@@ -47,6 +48,9 @@ pub struct Editor {
     pointer: Option<winit::dpi::PhysicalPosition<f64>>,
     pressed_in_panel: bool,
     command: bool,
+    mods: winit::keyboard::ModifiersState,
+    saved_preferences: workspace::Preferences,
+    protect_preferences: bool,
     saved: Layout,
     menu: mac_menu::Menu,
     directory: std::path::PathBuf,
@@ -58,6 +62,21 @@ impl Editor {
         let mut gui = Gui::new(engine)?;
         gui.panel.layout = layout.clone();
         gui.panel.tools.editing = true;
+        let prefs = workspace::Preferences::load();
+        let protect_preferences = prefs.is_err();
+        if protect_preferences {
+            gui.panel.error(
+                layout
+                    .lang
+                    .t(
+                        "Tercih kaydı okunamadı. Ayarlar bu oturumda saklanmayacak.",
+                        "Could not read preferences. Changes will stay in this session.",
+                    )
+                    .into(),
+            );
+        }
+        let saved_preferences = prefs.unwrap_or_default();
+        gui.panel.space.prefs = saved_preferences.clone();
         let events = egui_winit::State::new(
             gui.ctx.clone(),
             egui::ViewportId::ROOT,
@@ -72,6 +91,9 @@ impl Editor {
             directory: edit::directory(),
             quit: false,
             command: false,
+            mods: Default::default(),
+            saved_preferences,
+            protect_preferences,
             saved: layout,
             scene,
             gui,
@@ -163,6 +185,7 @@ impl Editor {
     }
     pub fn open_projects(&mut self, returning: bool) {
         self.gui.panel.share.stop();
+        self.gui.panel.space.join = None;
         self.gui.hub.show_projects(returning);
         self.gui.panel.dismiss();
         self.gui.panel.tools.gizmo.cancel();
@@ -238,9 +261,13 @@ impl Editor {
         match event {
             WindowEvent::CursorMoved { position, .. } => self.pointer = Some(*position),
             WindowEvent::CursorLeft { .. } => self.pointer = None,
-            WindowEvent::ModifiersChanged(m) => self.command = m.state().super_key(),
+            WindowEvent::ModifiersChanged(m) => {
+                self.mods = m.state();
+                self.command = self.mods.super_key()
+            }
             WindowEvent::Focused(false) => {
                 self.command = false;
+                self.mods = Default::default();
                 self.gui.panel.tools.cancel = self.gui.panel.tools.doc.pending();
                 self.gui.panel.tools.gizmo.cancel();
                 self.gui.panel.dismiss();
@@ -270,7 +297,9 @@ impl Editor {
         let over = self.gui.panel.modal()
             || self.pointer.is_some_and(|p| {
                 let pos = p.to_logical::<f32>(window.scale_factor());
-                if self.gui.panel.tools.gizmo.hit(egui::pos2(pos.x, pos.y)) {
+                if self.gui.panel.space.hit(egui::pos2(pos.x, pos.y))
+                    || self.gui.panel.tools.gizmo.hit(egui::pos2(pos.x, pos.y))
+                {
                     return true;
                 }
                 let size = window.inner_size();
@@ -315,8 +344,21 @@ impl Editor {
                     self.gui.drawn = None;
                     return true;
                 }
-                if self.command && key == PhysicalKey::Code(KeyCode::KeyF) {
+                if self.workspace_key(key) {
+                    self.gui.drawn = None;
+                    return true;
+                }
+                if self.command
+                    && key == PhysicalKey::Code(KeyCode::KeyF)
+                    && !self.gui.panel.modal()
+                {
                     self.gui.panel.search();
+                    self.gui.drawn = None;
+                    return true;
+                }
+                if key == PhysicalKey::Code(KeyCode::Escape)
+                    && self.gui.panel.space.join.take().is_some()
+                {
                     self.gui.drawn = None;
                     return true;
                 }
@@ -365,6 +407,16 @@ impl Editor {
         let (action, platform) = self.gui.paint(engine, view, self.scene, input, None)?;
         if let Some(platform) = platform {
             self.events.handle_platform_output(window, platform);
+        }
+        if !self.protect_preferences
+            && self.saved_preferences != self.gui.panel.space.prefs
+            && !self.gui.ctx.input(|i| i.pointer.any_down())
+        {
+            self.saved_preferences = self.gui.panel.space.prefs.clone();
+            if let Err(err) = self.saved_preferences.save() {
+                self.error(format!("preferences-v1.json · {err}"));
+            }
+            self.gui.drawn = None;
         }
         if self.saved != self.gui.panel.layout {
             self.saved = self.gui.panel.layout.clone();
@@ -550,6 +602,7 @@ impl Gui {
                 out
             } else {
                 self.panel.inspector.sync(engine);
+                self.panel.sync_preferences(engine);
                 self.panel.tools.refresh(
                     engine,
                     self.panel.inspector.selected_key(),

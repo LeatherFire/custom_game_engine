@@ -2,7 +2,7 @@
 use super::{
     Action,
     content::PlaceKind,
-    edit::{Change, LightChange, LightSpec, Pose, Session},
+    edit::{Change, LightChange, LightSpec, Pose, Session, SurfaceChange},
     gizmo::{Gizmo, Tool},
     theme::*,
 };
@@ -14,11 +14,16 @@ use luma_engine::{Engine, editor_scene::LightInstance, game::LightKind};
 pub(super) struct Tools {
     pub doc: Session,
     pub editing: bool,
+    pub hide_bounds: bool,
+    pub hide_lights: bool,
+    pub light_radius: bool,
+    pub icons_only: bool,
     pub tool: Tool,
     pub gizmo: Gizmo,
     pub local: bool,
     pub delta: Option<(u64, Change)>,
     pub light_delta: Option<(u32, LightChange)>,
+    pub surface_delta: Option<(u64, SurfaceChange)>,
     pub spawn: Option<(PlaceKind, Option<[f32; 2]>)>,
     pub cancel: bool,
     pub confirm: Option<Action>,
@@ -52,6 +57,9 @@ impl Tools {
         self.bounds = selected.and_then(|(k, _)| engine.editor_bounds(k));
         (self.camera, self.origin) = engine.editor_camera();
     }
+    pub fn projection(&self) -> (Mat4, [f64; 3]) {
+        (self.camera, self.origin)
+    }
     fn project(&self, view: Rect, world: [f64; 3]) -> Option<Pos2> {
         let local = Vec3::new(
             (world[0] - self.origin[0]) as f32,
@@ -65,7 +73,7 @@ impl Tools {
     }
     /// Pick a light marker in normalized viewport coordinates `(0..1, 0..1)`.
     pub fn pick_light(&self, x: f32, y: f32, lights: &[LightInstance]) -> Option<u32> {
-        if !self.editing || lights.is_empty() {
+        if !self.editing || self.hide_lights || lights.is_empty() {
             return None;
         }
         let mut best: Option<(f32, u32)> = None;
@@ -93,9 +101,14 @@ impl Tools {
         best.map(|(_, id)| id)
     }
     pub fn overlay(&mut self, ui: &mut Ui, view: Rect, lights: &[LightInstance]) {
-        if self.editing && !lights.is_empty() {
+        if self.editing && !self.hide_lights && !lights.is_empty() {
             let p = ui.painter().with_clip_rect(view);
             let active_id = self.selected_light.map(|(id, _)| id);
+            if self.light_radius
+                && let Some((_, spec)) = self.selected_light
+            {
+                super::workspace::light_volume(&p, view, self.camera, self.origin, spec);
+            }
             for light in lights {
                 let Some(pos) = self.project(view, light.spec.position) else {
                     continue;
@@ -175,7 +188,9 @@ impl Tools {
         let Some((key, pose)) = self.selected else {
             return;
         };
-        if let Some(points) = self.bounds {
+        if !self.hide_bounds
+            && let Some(points) = self.bounds
+        {
             let p = ui.painter().with_clip_rect(view);
             let dots = points.map(|v| {
                 let clip = self.camera * Vec3::from_array(v).extend(1.);
@@ -214,7 +229,7 @@ impl Tools {
     }
     pub fn toolbar(&mut self, ui: &mut Ui, l: Lang, w: f32, out: &mut Option<Action>) {
         let p = ui.painter().clone();
-        let small = w < 905.;
+        let small = w < 970. || self.icons_only;
         let mut x = 108.;
         let y = 17.;
         let mut button = |icon: Icon, text: &str, tip: &str, active: bool, enabled: bool| {
@@ -373,14 +388,14 @@ impl Tools {
             if button(
                 Icon::Delete,
                 "",
-                l.t("Sil · ⌫", "Delete · ⌫"),
+                l.t("Sil · ⌘⌫", "Delete · ⌘⌫"),
                 false,
                 can_any,
             ) {
                 *out = Some(Action::Delete);
             }
         }
-        if w - x > 260. || small {
+        if w - x > 252. {
             let (label, color) = if self.doc.blocked() {
                 (l.t("Çakışma", "Conflict"), WARM)
             } else if self.doc.dirty() {
@@ -392,7 +407,7 @@ impl Tools {
             } else {
                 (l.t("Önizleme", "Preview"), GREEN)
             };
-            let r = Rect::from_min_max(pos2(x + 4., 4.), pos2(w - 103., 30.));
+            let r = Rect::from_min_max(pos2(x + 4., 4.), pos2(w - 145., 30.));
             p.text(
                 r.right_center(),
                 Align2::RIGHT_CENTER,

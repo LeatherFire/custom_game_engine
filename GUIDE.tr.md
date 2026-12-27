@@ -184,7 +184,7 @@ npm run editor:app
 open "output/Luma Editor.app"
 ```
 
-![Luma Editor’da sahne ağacı, 3B görünüm ve içerik](output/editing/move.png)
+![Luma Editor’da sahne ağacı, 3B görünüm ve içerik](output/studio/scene.png)
 
 - **Dil ve düzen** · Üstten **TR** veya **EN** seçin. Sekme başlığını sol, sağ ya da alt kenara sürükleyin. Mavi hedefte bırakın. Panel sınırını sürükleyerek boyutlandırın. Son düzen ve dil bir sonraki açılışta geri gelir. **Pencere → Düzeni sıfırla** dili korur.
 - **Sahne ve içerik** · Üstte sahne adına tıklayın. 22 TS sahnesi ve Fener arasında seçim yapın. **⌘F** etkin içerik klasöründe arar. Modeller ve sesler için dosya yolunu ve boyutunu inceleyin.
@@ -193,9 +193,24 @@ open "output/Luma Editor.app"
 - **Yerleştirme** · **İçerik → Modeller** bölümünden küp, küre, desteklenen sabit bir GLB, nokta veya spot ışık sürükleyin. ⌘D çoğaltır. ⌘⌫ seçimi siler. Işık rengini, şiddetini ve menzilini **Ayrıntılar** bölümünden değiştirin. [UI05 deneyi](output/placement/README.md)
 - **Önizleme** · Hazır sahne düzenleme modunda açılır. **⌘↩** ile oynatın veya kaydedilmiş başlangıç düzenine dönün. Üst çubuktan duraklatın, sürdürün veya yeniden başlatın. Görünümde sürükleyerek kamerayı döndürün, tekerlekle yaklaşın. **K** ilk kadraja döner. **U** panelleri kapatıp açar.
 
-[UI03 deneyleri](output/editing/README.md) · [Düzenleme ve kayıt](roadmap/UI.md#ui03--native-sahne-editörü) · [İngilizce görünüm](output/editing/rotate.png) · [UI04 panel yerleşimi](output/workspace/README.md)
+### Gelişmiş çalışma alanı
 
-Editör, hazır sahnelerin dönüşüm, ışık ve nesne kayıtlarını geliştirmede `.luma/edits/`, uygulamada `~/Library/Application Support/Luma/Editor/Samples/` altında saklar. Kayıtlar yalnız editör ve önizlemede kullanılır. Oyun kodu ve dağıtım paketi değişmez. Bağımsız proje açma ve oluşturma için [J01 komutları](roadmap/PROJECTS.md) kullanılabilir. [J06 merkezi](#proje-merkezi) aynı proje araçlarını kullanır. Paket yerel imzalıdır. Apple noter onayı yoktur.
+**⌘,** editör ayarlarını açar. **⌘K** ile Türkçe veya İngilizce ara. Örneğin `ışık` ya da `light` yazınca ışık işaretlerini ve çizim seçeneklerini birlikte görürsün. Yerleşim sayfasında üç düzen saklanır. Çizim seçenekleri oturuma özeldir.
+
+| İş | Kontrol |
+|---|---|
+| Seçime yaklaş | Sahne ağacında nesneye çift tıkla veya **⇧F** kullan. Sağ tuşla sürüklemek kadrajı kaydırır. |
+| Aynı açıya dön | **⇧⌘1…4** bakışı saklar, **⌘1…4** geri çağırır. Kamera sayfasında konum, hedef ve görüş açısı ayarlanır. |
+| Yerleştir | **⇧1…4** araç, **⇧X** dünya veya yerel eksen seçer. 3B görünümün üstündeki uzunluk, açı ve yüzde düğmeleri adımları açar. |
+| Kesin hizala | **⇧G** dünya konumunu taşıma adımına yuvarlar. **Option + oklar** yatay adım, **Option + Page Up / Down** dikey adım verir. **Shift ile başka nesneye tıklamak** en yakın iki sınır kutusu köşesini birleştirir. |
+| Malzemeyi değiştir | **Ayrıntılar** altında renk kutusuna tıkla, sRGB değerini yaz veya renk seçiciyi sürükle. Metalik ve pürüzlülük seçilen nesneye uygulanır. Katı glTF'de bu değerler malzeme çarpanıdır. |
+| Işığı yerleştir | Spot veya nokta ışığını seç. Menzil ve koni kılavuzları yalnız editörde görünür. Yerel ışık gölgeleri henüz yok. |
+
+![İki yan panel, tür süzgeci ve nesneye özel renk seçimi](output/studio/palette.png)
+
+[UI06 görüntüleri ve sınırlar](output/studio/README.md) · [UI03 deneyleri](output/editing/README.md) · [Düzenleme ve kayıt](roadmap/UI.md#ui03--native-sahne-editörü) · [İngilizce görünüm](output/editing/rotate.png) · [UI04 panel yerleşimi](output/workspace/README.md)
+
+Editör, hazır sahnelerin dönüşüm, malzeme, ışık ve nesne kayıtlarını geliştirmede `.luma/edits/`, uygulamada `~/Library/Application Support/Luma/Editor/Samples/` altında saklar. Kayıtlar yalnız editör ve önizlemede kullanılır. Oyun kodu ve dağıtım paketi değişmez. Bağımsız proje açma ve oluşturma için [J01 komutları](roadmap/PROJECTS.md) kullanılabilir. [J06 merkezi](#proje-merkezi) aynı proje araçlarını kullanır. Paket yerel imzalıdır. Apple noter onayı yoktur.
 
 ## Ajanla salt okunur inceleme
 

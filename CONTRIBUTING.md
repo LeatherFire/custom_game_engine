@@ -30,6 +30,8 @@ Keep fixes general. Leave generated builds, private game projects and unrelated 
 
 For read-only MCP changes run `npm run test:mcp` with Metal, WebGPU Chrome and the same Playwright CLI as AI02. Check the seven images, stale frames and access revocation. Leave local MCP configurations, session keys and private captures out of reports. The input driver is compiled only in the integration harness. [Scope and protocol](scripts/mcp/README.md).
 
+For native workspace changes run `npm run test:studio` on macOS. Review both languages, the compact layout, camera framing, snapping, undo, and per-instance materials. Use a fresh `LUMA_EDITOR_LAYOUT` directory for manual checks. Keep personal preferences and scene edits out of commits.
+
 Use `npm run test:hub` on macOS for project center changes. It builds disposable TS and Rust projects, runs them, checks diagnostic reports and compares packages with the CLI. Keep recents, private project paths and local editor copies out of commits. For local lights use `npm run test:lights` with ffmpeg and WebGPU Chrome. On compatible Macs, `npm run test:frame-gen -- .tools/frames-review` measures real and generated presentation times separately. Include support status, missing presentations and image artifacts in your report.
 
 For preview changes, [build the kit](README.md#developer-preview-2) from a local commit and run `npm run test:preview -- "/path/to/Luma-0.1.0-preview.2-macos-arm64.zip"` on your own trusted archive. Review the extracted apps, web captures and diagnostics. Submit the evidence and revision ID. Keep the ZIP outside Git.

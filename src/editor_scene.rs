@@ -28,6 +28,9 @@ pub struct Instance {
     pub metallic: f32,
     pub roughness: f32,
     pub lod: usize,
+    /// Original asset costs per instance (not the current visibility count).
+    pub batches: usize,
+    pub triangles: u64,
     pub dynamic: bool,
     pub fixed: bool,
     pub animated: bool,
@@ -91,6 +94,8 @@ impl Instance {
             metallic: obj.metallic,
             roughness: obj.roughness,
             lod: obj.lod,
+            batches: 0,
+            triangles: 0,
             dynamic: scene.physics.as_ref().is_some_and(|p| p.is_dynamic(entity)),
             fixed: scene
                 .physics
@@ -323,6 +328,51 @@ impl Engine {
     }
 }
 
+/// Editor-only, absolute positions, independent from a scene's authored camera.
+#[derive(Clone, Copy, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Viewpoint {
+    pub eye: [f64; 3],
+    pub target: [f64; 3],
+    pub fov: f32,
+}
+impl Viewpoint {
+    pub fn valid(self) -> bool {
+        let d = glam::DVec3::from_array(self.eye) - glam::DVec3::from_array(self.target);
+        self.eye
+            .into_iter()
+            .chain(self.target)
+            .all(|v| v.is_finite() && v.abs() <= 1e10)
+            && (0.05..=100000.).contains(&d.length())
+            && (5.0..=120.).contains(&self.fov)
+    }
+}
+impl Engine {
+    pub fn editor_viewpoint(&self) -> Viewpoint {
+        let scene = self.editor_source();
+        Viewpoint {
+            eye: (scene.origin + scene.camera.eye.as_dvec3()).to_array(),
+            target: (scene.origin + scene.camera.focus.as_dvec3()).to_array(),
+            fov: scene.camera.fov,
+        }
+    }
+    pub fn editor_set_viewpoint(&mut self, view: Viewpoint, cut: bool) -> Result<(), String> {
+        if !view.valid() {
+            return Err("Invalid editor camera".into());
+        }
+        let scene = if self.show_sample {
+            &mut self.sample
+        } else {
+            &mut self.game
+        };
+        scene.inspect_from(view.eye.into(), view.target.into(), view.fov, cut);
+        if cut {
+            self.renderer.reset_frame_gen();
+        }
+        Ok(())
+    }
+}
+
 impl Snapshot {
     /// Yeni sahneye geçildiyse eski seçimi bırakmak için true döner.
     pub fn sync(&mut self, engine: &Engine) -> bool {
@@ -362,12 +412,19 @@ impl Snapshot {
             item.position = obj.position.to_array();
             item.transform = obj.transform;
             item.lod = obj.lod;
+            item.color = obj.color.to_array();
+            item.metallic = obj.metallic;
+            item.roughness = obj.roughness;
+            let meshes = assets.meshes.get(&obj.shape);
+            item.batches = meshes.map_or(0, Vec::len);
+            item.triangles = meshes.map_or(0, |parts| {
+                parts.iter().map(|p| u64::from(p.count / 3)).sum()
+            });
             if item.path.is_some() {
                 item.animated = scene
                     .world
                     .satisfies::<&Playback>(item.entity)
                     .unwrap_or(false);
-                let meshes = assets.meshes.get(&obj.shape);
                 item.loaded = meshes.is_some_and(|parts| !parts.is_empty());
                 item.rigid_model = meshes.is_some_and(|parts| rigid_model(parts));
             }
@@ -430,7 +487,36 @@ pub struct SpawnSpec {
     pub fixed: bool,
 }
 
+/// Linear, per-instance material factors. glTF texture and material data
+/// remain immutable. A mesh shared with another instance stays untouched.
+#[derive(Clone, Copy, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Surface {
+    pub color: [f32; 3],
+    pub metallic: f32,
+    pub roughness: f32,
+}
+impl Surface {
+    pub fn valid(self) -> bool {
+        self.color
+            .into_iter()
+            .chain([self.metallic, self.roughness])
+            .all(|v| (0.0..=1.).contains(&v))
+    }
+    pub fn apply_to(self, spec: &mut SpawnSpec) {
+        spec.color = self.color;
+        spec.metallic = self.metallic;
+        spec.roughness = self.roughness;
+    }
+}
 impl SpawnSpec {
+    pub fn surface(&self) -> Surface {
+        Surface {
+            color: self.color,
+            metallic: self.metallic,
+            roughness: self.roughness,
+        }
+    }
     pub fn default_box(position: [f64; 3]) -> Self {
         Self {
             kind: SpawnKind::Box,
@@ -474,14 +560,7 @@ impl SpawnSpec {
         }
     }
     pub fn valid(&self) -> bool {
-        if !self.pose.valid()
-            || !self
-                .color
-                .iter()
-                .all(|c| c.is_finite() && (0. ..=1.).contains(c))
-            || !(0. ..=1.).contains(&self.metallic)
-            || !(0. ..=1.).contains(&self.roughness)
-        {
+        if !self.pose.valid() || !self.surface().valid() {
             return false;
         }
         match &self.kind {
@@ -512,6 +591,13 @@ pub struct Pose {
     pub scale: [f32; 3],
 }
 impl Instance {
+    pub fn surface(&self) -> Surface {
+        Surface {
+            color: self.color,
+            metallic: self.metallic,
+            roughness: self.roughness,
+        }
+    }
     pub fn spawn_spec(&self, pose: Pose) -> Option<SpawnSpec> {
         if !self.editable() {
             return None;
@@ -617,6 +703,34 @@ impl Engine {
             return Err("Invalid revision or transform".into());
         }
         apply_pose(scene, &self.assets, key, id, pose)
+    }
+
+    pub fn editor_surface(
+        &mut self,
+        generation: (bool, u64),
+        key: u64,
+        id: u32,
+        surface: Surface,
+    ) -> Result<(), String> {
+        let scene = if self.show_sample {
+            &mut self.sample
+        } else {
+            &mut self.game
+        };
+        if generation != (self.show_sample, scene.audio_generation) || !surface.valid() {
+            return Err("Invalid revision or material".into());
+        }
+        let entity = editable_entity(scene, &self.assets, key, id)?;
+        let mut o = scene
+            .world
+            .get::<&mut Object>(entity)
+            .map_err(|_| "Stale entity")?;
+        o.color = glam::Vec3::from_array(surface.color);
+        o.metallic = surface.metallic;
+        o.roughness = surface.roughness;
+        scene.dirty = true;
+        scene.models_changed = true;
+        Ok(())
     }
 
     /// Check an entire sidecar's model inputs before removing or moving
@@ -783,13 +897,7 @@ impl Engine {
         scene.editor_remove_light(id)
     }
 }
-fn apply_pose(
-    scene: &mut Scene,
-    assets: &Assets,
-    key: u64,
-    id: u32,
-    pose: Pose,
-) -> Result<(), String> {
+fn editable_entity(scene: &Scene, assets: &Assets, key: u64, id: u32) -> Result<Entity, String> {
     let entity = Entity::from_bits(key).ok_or("Stale entity")?;
     if scene.controlled_avatar() == Some(entity)
         || scene.world.satisfies::<&Playback>(entity).unwrap_or(false)
@@ -797,9 +905,9 @@ fn apply_pose(
     {
         return Err("Object controlled by simulation".into());
     }
-    let mut o = scene
+    let o = scene
         .world
-        .get::<&mut Object>(entity)
+        .get::<&Object>(entity)
         .map_err(|_| "Stale entity")?;
     if o.id != id || matches!(o.shape, Shape::Ground) {
         return Err("Invalid object".into());
@@ -812,6 +920,21 @@ fn apply_pose(
     {
         return Err("Model is unavailable or requires a specialized transform".into());
     }
+    Ok(entity)
+}
+
+fn apply_pose(
+    scene: &mut Scene,
+    assets: &Assets,
+    key: u64,
+    id: u32,
+    pose: Pose,
+) -> Result<(), String> {
+    let entity = editable_entity(scene, assets, key, id)?;
+    let mut o = scene
+        .world
+        .get::<&mut Object>(entity)
+        .map_err(|_| "Stale entity")?;
     let pos = glam::DVec3::from_array(pose.position);
     let size = glam::Vec3::from_array(pose.scale);
     let [x, y, z] = pose.rotation.map(f32::to_radians);

@@ -17,7 +17,7 @@ export async function live(binary,output) {
   const path=join(root,'dist/game.js')
   const source=readFileSync(path)
   const proc=spawn(resolve(binary),['--scene','main'],{
-    cwd:root,env:{...process.env,HOME:root,LUMA_EDITOR_EDITS:join(root,'changes'),
+    cwd:root,env:{...process.env,HOME:root,LUMA_EDITOR_LAYOUT:join(root,'layout'),LUMA_EDITOR_EDITS:join(root,'changes'),
       LUMA_EDITOR_PROJECTS:join(root,'projects.json'),LUMA_ENGINE_ROOT:process.cwd()},
     stdio:['pipe','pipe','inherit'],
   })

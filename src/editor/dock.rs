@@ -3,7 +3,7 @@
 use super::theme::*;
 use egui::{Align2, Color32, CursorIcon, Pos2, Rect, Sense, Stroke, StrokeKind, Ui, pos2, vec2};
 use serde::{Deserialize, Serialize};
-use std::{fs, io, path::PathBuf};
+use std::{io, path::PathBuf};
 
 pub(super) const TOP: f32 = 78.;
 pub(super) const STATUS: f32 = 26.;
@@ -88,13 +88,16 @@ pub(super) struct Geometry {
     body: Rect,
 }
 impl Layout {
-    fn path() -> Option<PathBuf> {
+    pub(super) fn path() -> Option<PathBuf> {
+        if let Some(folder) = std::env::var_os("LUMA_EDITOR_LAYOUT") {
+            return Some(PathBuf::from(folder).join("layout-v1.json"));
+        }
         Some(
             PathBuf::from(std::env::var_os("HOME")?)
                 .join("Library/Application Support/Luma/Editor/layout-v1.json"),
         )
     }
-    fn valid(&self) -> bool {
+    pub(super) fn valid(&self) -> bool {
         let bounded = [self.left, self.right, self.bottom]
             .iter()
             .all(|v| (80.0..=4096.).contains(v))
@@ -117,7 +120,7 @@ impl Layout {
             .unwrap_or_default()
     }
     pub(super) fn load_from(path: &std::path::Path) -> Self {
-        fs::read(path)
+        super::workspace::read_settings(path)
             .ok()
             .and_then(|bytes| serde_json::from_slice::<Self>(&bytes).ok())
             .filter(Self::valid)
@@ -134,10 +137,21 @@ impl Layout {
                 "layout-v1.json",
             ));
         }
-        fs::create_dir_all(path.parent().unwrap())?;
-        let temp = path.with_extension(format!("{}.tmp", std::process::id()));
-        fs::write(&temp, serde_json::to_vec_pretty(self)?)?;
-        fs::rename(temp, path)
+        super::workspace::save_settings(path, self)
+    }
+    pub(super) fn preset(&mut self, i: usize) {
+        self.reset();
+        if i == 1 {
+            self.place(Tab::Tree, LEFT);
+            self.left = 244.;
+            self.right = 332.;
+            self.bottom = 174.;
+        } else if i == 2 {
+            self.groups[BOTTOM].clear();
+            self.active[BOTTOM] = None;
+            self.right = 288.;
+            self.split = 0.36;
+        }
     }
     pub fn reset(&mut self) {
         *self = Self {
@@ -339,8 +353,27 @@ impl Layout {
                 .show(&mut header, |ui| {
                     ui.spacing_mut().item_spacing = egui::Vec2::ZERO;
                     ui.horizontal(|ui| {
+                        let full_width: f32 = self.groups[i]
+                            .iter()
+                            .map(|t| {
+                                ui.painter()
+                                    .layout_no_wrap(t.name(self.lang).into(), bold(12.), TEXT)
+                                    .size()
+                                    .x
+                                    + 42.
+                            })
+                            .sum();
                         for tab in self.groups[i].clone() {
-                            let label = tab.name(self.lang);
+                            let label = if full_width > bar.width() {
+                                match tab {
+                                    Tab::Log => self.lang.t("Günlük", "Log"),
+                                    Tab::Stats => self.lang.t("Ölçüm", "Stats"),
+                                    Tab::Tree => self.lang.t("Sahne", "Scene"),
+                                    _ => tab.name(self.lang),
+                                }
+                            } else {
+                                tab.name(self.lang)
+                            };
                             let selected = active == tab;
                             let w = ui
                                 .painter()

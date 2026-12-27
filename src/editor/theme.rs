@@ -45,6 +45,17 @@ pub(super) fn setup(ctx: &Context) {
             fonts.families.get_mut(&key).unwrap().insert(0, name.into());
         }
     }
+    // Helvetica Neue lacks the macOS modifier and arrow glyphs. Read the
+    // system fallback locally, without redistributing fonts in the app.
+    if let Ok(bytes) = std::fs::read("/System/Library/Fonts/Apple Symbols.ttf") {
+        let name = "Apple Symbols";
+        fonts
+            .font_data
+            .insert(name.into(), egui::FontData::from_owned(bytes).into());
+        for order in fonts.families.values_mut() {
+            order.push(name.into());
+        }
+    }
     ctx.set_fonts(fonts);
     ctx.options_mut(|o| o.zoom_with_keyboard = false);
     ctx.set_visuals(egui::Visuals::dark());

@@ -1153,6 +1153,7 @@ mod native {
             let mut game = input;
             #[cfg(feature = "editor")]
             if self.editor.editing() {
+                self.editor.tune_camera(&mut camera);
                 if extra[3] as u8 & 1 != 0
                     && (self.scene_presented || self.engine.showing_model())
                     && self.editor.visible

@@ -7,10 +7,10 @@
 | Alan | Başlık | Var | Kısmi | Eksik | Belirsiz | Toplam |
 |---|---:|---:|---:|---:|---:|---:|
 | Grafik ve film | 17 | 27 | 36 | 80 | 4 | 147 |
-| Dünya ve editör | 12 | 30 | 9 | 54 | 0 | 93 |
+| Dünya ve editör | 12 | 31 | 9 | 53 | 0 | 93 |
 | Oyun ve ses | 18 | 26 | 8 | 82 | 0 | 116 |
 | Üretim ve araçlar | 11 | 25 | 15 | 30 | 6 | 76 |
-| **Toplam** | 58 | 108 | 68 | 246 | 10 | 432 |
+| **Toplam** | 58 | 109 | 68 | 245 | 10 | 432 |
 
 Var, dar kapsamda çalışan bir örnek veya kod yolu anlamına gelir. Kısmi, işin bir bölümünü karşılar. Eksik, incelenen arayüzde veya hatta destek bulamadığımızı gösterir. Belirsiz için kanıt yetersiz. Luma bağlantısı mevcut kanıta veya eksikliği incelediğimiz yere gider. Epic bağlantısı karşılaştırılan konuyu açar. Kabul deneylerine Luma’ya özgü koşullar da ekledik. Tüm satırlar iki motorda çalıştırılmış testler değildir.
 
@@ -439,10 +439,10 @@ Epic seviye görünümünü, nesne ağacını ve özellik panelini aynı seçime
 | LEDIT02 | Sahneyi izlerken rüzgârı, bulutları ve sisi değiştirmek | Var | Yerel panelde üç anahtar ve kamerayı sıfırlama sınandı. Değişiklikleri projeye yazma ayrı bir iş. | [Luma](../../src/editor/tests.rs) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/level-editor-in-unreal-engine) |
 | LEDIT03 | Yeni bir seviyeyi oluşturup kaydetmek ve yeniden açmak | Kısmi | Hazır sahnenin değişen dönüşümleri kaydedilip yeniden açılıyor. Yeni bir seviye oluşturma açık. | [Luma](../../output/editing/README.md) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/working-with-levels-in-unreal-engine) |
 | LEDIT04 | Ağaçta ve 3B görünümde aynı nesneyi seçmek | Var | Ağaç ve 3B görünüm aynı kimliği seçer. İki kutu, iki otomobil ve Fener’in farklı parçaları sınandı. | [Luma](../../output/editing/README.md) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/unreal-editor-interface) |
-| LEDIT05 | Seçilen nesnenin özelliklerini sayısal düzenlemek | Var | Ayrıntılar konum, derece ve ölçek alanlarını düzenliyor. Aynı adlı iki kutu ayrı kaldı. Malzeme salt okunur. | [Luma](../../output/editing/README.md) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/level-editor-details-panel-in-unreal-engine) |
-| LEDIT06 | Nesneyi sahne içinde taşıma, döndürme ve ölçek araçlarıyla düzenlemek | Var | Taşıma ve döndürme dünya veya yerel eksenleri, ölçek yerel eksenleri kullanır. Statik nesnelerle sınırlı. | [Luma](../../output/editing/README.md) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/unreal-editor-interface) |
-| LEDIT07 | Yapı parçalarını ızgaraya ve köşelere hizalamak | Eksik | Duvarları önce ızgara adımlarına, ardından ortak köşeye oturt. Aradaki boşluğu ölç. | [Luma](../../src/editor/panel.rs) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/actor-snapping-in-unreal-engine) |
-| LEDIT08 | Düzenlemeleri işlem bazında geri almak ve yinelemek | Var | On iki güncelleme tek adımda geri alınıp yinelendi. Geçmiş düzenleme oturumu boyunca tutulur. | [Luma](../../output/editing/README.md) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/multi-user-editing-overview-for-unreal-engine) |
+| LEDIT05 | Seçilen nesnenin özelliklerini sayısal düzenlemek | Var | UI06 ile konum, derece, ölçek ve nesneye özgü malzeme çarpanları düzenleniyor. Ortak GLB kullanan iki nesne ayrı kaldı. | [Luma](../../output/studio/README.md) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/level-editor-details-panel-in-unreal-engine) |
+| LEDIT06 | Nesneyi sahne içinde taşıma, döndürme ve ölçek araçlarıyla düzenlemek | Var | UI06 ile taşıma, dönüş ve ölçek ayrı adımlarla çalışır. Sabit nesnelerde eksenler yerel veya dünya, ölçek yereldir. | [Luma](../../output/studio/README.md) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/unreal-editor-interface) |
+| LEDIT07 | Yapı parçalarını ızgaraya ve köşelere hizalamak | Var | UI06’da 100 km’de düz ve dönük duvarları önce ızgaraya sonra en yakın iki sınır köşesine taşıdık. Kalan köşe farkı 0,001 mm altında. Tekil ağ tepe noktası seçimi yok. | [Luma](../../output/studio/README.md) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/actor-snapping-in-unreal-engine) |
+| LEDIT08 | Düzenlemeleri işlem bazında geri almak ve yinelemek | Var | Dönüşüm, malzeme, ışık ve köşe birleştirmede geri alma oturum içindedir. Tek sürükleme tek adımdır. | [Luma](../../output/studio/README.md) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/multi-user-editing-overview-for-unreal-engine) |
 | LEDIT09 | Sahneyi oynatıp durdurunca düzenleme durumuna dönmek | Var | İlk TS sahnesinde kaydedilen konum sekiz oynatma adımında ve durdurma sonrası yeniden kurulumda korundu. | [Luma](../../output/editing/README.md) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/unreal-editor-interface) |
 | LEDIT10 | Editörde bir geometriden diğerini çıkarıp kapı açmak | Eksik | İki kutuyla açıklık kes, çıkan geometrinin yüz yönlerini ve açık kenarlarını denetle. | [Luma](../../src/editor/panel.rs) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/modeling-tools-in-unreal-engine) |
 | LEDIT11 | Modelin UV adalarını editörde açıp paketlemek | Eksik | Bir modelin dikişlerini seçip UV’leri yeniden yerleştir, denetim dokusuyla taşmayı kontrol et. | [Luma](../../src/editor/panel.rs) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/modeling-tools-in-unreal-engine) |

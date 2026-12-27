@@ -181,12 +181,13 @@ pub(super) struct Panel {
     pub rates: Rates,
     pub inspector: Inspector,
     pub share: super::sharing::Share,
+    pub space: super::workspace::Workspace,
     pub drag: Drag,
     content: Content,
     menu: Option<(Menu, Pos2)>,
     log: std::collections::VecDeque<(std::time::Duration, Entry)>,
     start: std::time::Instant,
-    last: Option<State>,
+    pub last: Option<State>,
 }
 impl Panel {
     pub fn new(ctx: &Context) -> Result<Self, String> {
@@ -197,6 +198,7 @@ impl Panel {
             rates: Rates::default(),
             inspector: Inspector::default(),
             share: Default::default(),
+            space: Default::default(),
             content: Content::new(ctx)?,
             drag: Drag::default(),
             menu: None,
@@ -206,10 +208,11 @@ impl Panel {
         })
     }
     pub fn modal(&self) -> bool {
-        self.share.open || self.menu.is_some() || self.tools.confirm.is_some()
+        self.space.open || self.share.open || self.menu.is_some() || self.tools.confirm.is_some()
     }
     pub fn dismiss(&mut self) {
         self.share.open = false;
+        self.space.open = false;
         self.menu = None;
         self.drag.cancel();
         self.content.cancel_drag();
@@ -272,6 +275,7 @@ impl Panel {
     }
     pub fn show(&mut self, ctx: &Context, s: State) -> Option<Action> {
         self.notify(s);
+        self.shortcuts(ctx, s);
         let g = self.layout.geometry(ctx.screen_rect());
         let mut action = None;
         let lang = self.layout.lang;
@@ -284,7 +288,21 @@ impl Panel {
                 if s.flags[OptionKey::FrameGen as usize] {
                     fg_badge(ui.painter(), g.view);
                 }
-                if !self.modal() && !self.drag.active() && !self.content.dragging() {
+                let blocked = self.modal()
+                    || self.drag.active()
+                    || self.content.dragging()
+                    || self.tools.gizmo.active();
+                self.space.viewport(
+                    ui,
+                    g.view,
+                    lang,
+                    self.tools.editing,
+                    blocked,
+                    self.tools.projection(),
+                );
+                let covered =
+                    ui.input(|i| i.pointer.press_origin().is_some_and(|p| self.space.hit(p)));
+                if !covered && !self.modal() && !self.drag.active() && !self.content.dragging() {
                     self.tools.overlay(ui, g.view, self.inspector.lights());
                 }
                 let tools = &mut self.tools;
@@ -294,7 +312,11 @@ impl Panel {
                 let content = &mut self.content;
                 self.layout
                     .panels(ui, g, &mut self.drag, |tab, ui| match tab {
-                        Tab::Tree => inspector.tree(ui, lang),
+                        Tab::Tree => {
+                            if inspector.tree(ui, lang) && tools.editing {
+                                self.space.frame = true;
+                            }
+                        }
                         Tab::Details => {
                             if let Some(edit) =
                                 inspector.details(ui, lang, tools.selected, tools.selected_light)
@@ -303,6 +325,11 @@ impl Panel {
                                     super::inspect::DetailsEdit::Object(change) => {
                                         if let Some((key, _)) = tools.selected {
                                             tools.delta = Some((key, change));
+                                        }
+                                    }
+                                    super::inspect::DetailsEdit::Surface(change) => {
+                                        if let Some((key, _)) = tools.selected {
+                                            tools.surface_delta = Some((key, change));
                                         }
                                     }
                                     super::inspect::DetailsEdit::Light(change) => {
@@ -329,6 +356,9 @@ impl Panel {
         if self.tools.confirm.is_some() {
             self.tools.confirm_dialog(ctx, lang);
             return None;
+        }
+        if self.space.open {
+            return self.settings_dialog(ctx, s);
         }
         if self.share.open {
             self.share.dialog(ctx, lang, s.scene);
@@ -364,7 +394,34 @@ impl Panel {
         p.rect_filled(rect(0., TOP - 1., w, 1.), 0, LINE);
         icons::logo(&p, pos2(23., 17.));
         p.text(pos2(46., 17.), Align2::LEFT_CENTER, "Luma", bold(16.), TEXT);
+        self.tools.icons_only = !self.space.prefs.labels;
         self.tools.toolbar(ui, l, w, out);
+        let gear = rect(w - 132., 4., 28., 26.);
+        let resp = hit(
+            ui,
+            gear,
+            "preferences",
+            l.t("Editör ayarları", "Editor settings"),
+        );
+        if resp.hovered() {
+            p.rect_filled(gear, 4, HOVER);
+        }
+        for (dx, dy) in [(-3., -5.), (3., 0.), (-2., 5.)] {
+            let c = gear.center() + vec2(0., dy);
+            let color = if resp.hovered() || self.space.open {
+                BLUE
+            } else {
+                MUTED
+            };
+            p.line_segment([c - vec2(8., 0.), c + vec2(8., 0.)], (1.4, color));
+            p.circle(c + vec2(dx, 0.), 2.3, BG, Stroke::new(1.3, color));
+        }
+        if resp
+            .on_hover_text(l.t("Editör ayarları · ⌘,", "Editor settings · ⌘,"))
+            .clicked()
+        {
+            self.space.show(self.space.page);
+        }
         for (i, lang) in [Lang::Tr, Lang::En].into_iter().enumerate() {
             let b = rect(w - 89. + i as f32 * 38., 6., 38., 22.);
             let label = lang.t("TR", "EN");
@@ -396,21 +453,24 @@ impl Panel {
         let y = 56.;
         let count = SCENES.len();
         let name = content::name(s.scene, l);
-        let width = if w > 880. { 194. } else { 156. };
+        let width = if w > 880. { 194. } else { 168. };
         let b = rect(12., 41., width, 30.);
         let r = hit(ui, b, "scene-list", name);
         p.rect_filled(b, 5, if r.hovered() { HOVER } else { FIELD });
         icons::tab(&p, b.left_center() + vec2(16., 0.), Tab::Content, BLUE);
-        p.with_clip_rect(b.shrink2(vec2(28., 0.))).text(
-            b.left_center() + vec2(30., 0.),
-            Align2::LEFT_CENTER,
+        super::inspect::caption(
+            ui,
+            Rect::from_min_max(b.min + vec2(30., 0.), b.max - vec2(24., 0.)),
             name,
             bold(12.5),
             TEXT,
         );
         icons::draw(&p, b.right_center() - vec2(14., 0.), Icon::Down, MUTED);
-        if r.on_hover_text(l.t("Sahnelerde ara", "Search scenes"))
-            .clicked()
+        if r.on_hover_text(format!(
+            "{} · {name}",
+            l.t("Sahnelerde ara", "Search scenes")
+        ))
+        .clicked()
         {
             self.open_scenes();
         }
@@ -746,8 +806,8 @@ impl Panel {
                         "Pick an object in the view. Drag a Move, Rotate or Scale handle, or click a value to type.",
                     ),
                     (
-                        "Modeller klasöründen 3B görünüme sürükle-bırak veya çift tıkla nesne ekle. ⌘D çoğaltır, ⌫ siler.",
-                        "Drag items from Models into the viewport or double-click to add. ⌘D duplicates, ⌫ deletes.",
+                        "Modeller klasöründen 3B görünüme sürükle-bırak veya çift tıkla nesne ekle. ⌘D çoğaltır, ⌘⌫ siler.",
+                        "Drag items from Models into the viewport or double-click to add. ⌘D duplicates, ⌘⌫ deletes.",
                     ),
                     (
                         "⌘S ile kaydet. ⌘Z geri alır, ⇧⌘Z yineler. Oynat ve Durdur için ⌘↩.",

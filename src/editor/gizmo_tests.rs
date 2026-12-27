@@ -209,3 +209,49 @@ fn one_release_finishes_a_drag_even_outside_the_view() {
     gizmo.cancel();
     assert!(frame(&mut gizmo, vec![button(end, false)]).is_none());
 }
+
+#[test]
+fn snapping_is_relative_at_100km_and_does_not_discard_small_motion() {
+    let snap = super::super::workspace::Snap {
+        linear: true,
+        angular: true,
+        scaling: true,
+        ..Default::default()
+    };
+    let origin = [100_000.001_2, 0., 0.];
+    let pose = Pose {
+        position: origin,
+        ..START
+    };
+    let h = Handles::project(
+        view(),
+        camera(Vec3::Z * 5.),
+        origin,
+        pose,
+        Tool::Move,
+        false,
+    )
+    .unwrap();
+    let mut drag = begin(h, h.center + vec2(32., 0.), pose);
+    let result = drag.snapped(drag.start + h.slope[0] * 0.37, snap).0;
+    assert_eq!(result.position, [origin[0] + 0.25, 0., 0.]);
+    let back = drag.snapped(drag.start, snap).0;
+    assert_eq!(back, pose);
+    let h = model(Tool::Rotate);
+    let ring = h.ring(2);
+    let mut drag = begin(h, h.center + ring.point(5), START);
+    for i in 6..=12 {
+        drag.snapped(h.center + ring.point(i), snap);
+    }
+    let angle = drag.snapped(h.center + ring.point(12), snap).0.rotation[2];
+    assert!((angle - 30.).abs() < 0.001);
+    assert!((drag.radians.to_degrees() - 35.).abs() < 0.01);
+    let h = model(Tool::Scale);
+    let mut drag = begin(h, h.center, START);
+    assert_eq!(
+        drag.snapped(h.center + vec2(h.radius * 0.18, 0.), snap)
+            .0
+            .scale,
+        [1.2; 3]
+    );
+}

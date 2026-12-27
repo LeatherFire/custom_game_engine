@@ -882,3 +882,50 @@ fn local_lights_illuminate_dark_scene_and_persist_in_editor() -> Result<()> {
     std::fs::remove_dir_all(dir)?;
     Ok(())
 }
+
+#[test]
+fn studio_shortcuts_distinguish_ansi_separators_and_text_focus() {
+    use super::gizmo::Tool;
+    use super::workspace::Page;
+    use egui::Key;
+    let mut ui = Fixture::new(2., 854.);
+    ui.panel.tools.editing = true;
+    let chord = |key, physical, modifiers| Event::Key {
+        key,
+        physical_key: Some(physical),
+        pressed: true,
+        repeat: false,
+        modifiers,
+    };
+    ui.frame(vec![chord(
+        Key::Exclamationmark,
+        Key::Num1,
+        Modifiers::SHIFT,
+    )]);
+    assert_eq!(ui.panel.tools.tool, Tool::Select);
+    ui.frame(vec![chord(Key::Num3, Key::Num3, Modifiers::SHIFT)]);
+    assert_eq!(ui.panel.tools.tool, Tool::Rotate);
+    ui.frame(vec![chord(Key::X, Key::X, Modifiers::SHIFT)]);
+    assert!(ui.panel.tools.local);
+    ui.frame(vec![chord(Key::K, Key::K, Modifiers::COMMAND)]);
+    assert!(ui.panel.space.open);
+    ui.frame(vec![]);
+    ui.frame(vec![Event::Text("izgara".into())]);
+    assert_eq!(ui.panel.space.find, "izgara");
+    ui.frame(vec![chord(Key::Num4, Key::Num4, Modifiers::SHIFT)]);
+    assert_eq!(ui.panel.tools.tool, Tool::Rotate);
+    // Click the second category, then turn on the actual move snap switch.
+    ui.click(290., 260.);
+    assert_eq!(ui.panel.space.page, Page::Snap);
+    assert!(ui.panel.space.find.is_empty());
+    ui.frame(vec![]);
+    assert!(!ui.panel.space.prefs.snap.linear);
+    ui.click(1008., 249.);
+    assert!(ui.panel.space.prefs.snap.linear);
+    ui.click(986., 690.);
+    assert!(!ui.panel.space.open);
+    ui.frame(vec![]);
+    ui.frame(vec![chord(Key::Comma, Key::Comma, Modifiers::COMMAND)]);
+    assert!(ui.panel.space.open);
+    assert_eq!(ui.panel.space.page, Page::Snap);
+}

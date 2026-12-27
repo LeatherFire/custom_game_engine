@@ -56,7 +56,7 @@ Bu sürüm editördeki hazır sahneleri ve önizlemeyi kapsar. Oyun kodunu veya 
 
 ### Tasarım ve kullanım
 
-Üçüncü bir yatay araç sırası küçük ekranda sahneyi daraltıyor. Sık kullanılan bakış ve hizalama araçları görünümün içinde yer alacak. Düzenler, klavye kısayolları ve ayrıntılı tercihler macOS menüsünden ve araç çubuğundan açılan tek pencerede aranabilecek. Yalnızca sayısal alanlarda eksene göre aynı hizada değerler kullan. Başlıklar, adlar, açıklamalar ve arama sola yaslanır.
+Üçüncü bir yatay araç sırası küçük ekranda sahneyi daraltıyor. Sık kullanılan bakış ve hizalama araçları görünümün içinde yer alıyor. Düzenler, klavye kısayolları ve ayrıntılı tercihler macOS menüsünden ve araç çubuğundan açılan tek pencerede aranıyor. Yalnızca sayısal alanlarda eksene göre aynı hizada değerler kullan. Başlıklar, adlar, açıklamalar ve arama sola yaslanır.
 
 ```text
 macOS     Proje    Düzen    Sahne    Görünüm    Pencere
@@ -76,6 +76,17 @@ Sahne     Bakış               Oynat                   Paneller
 Grafit zemin `#16181C`, panel `#22252B`, alan `#191C21`, metin `#E9ECF2`, etkin araç `#6BB1FF`, uyarı `#FBBF6D`. Helvetica Neue ve kalın yüzü sistemde varsa kullanılır. Başlıklar 15–18 punto, araçlar ve etiketler 12–13 punto, ölçüler için sabit genişlikli rakamlar. Uygulama simgesinin mavi ve kehribar renkleri etkileşim ve değişiklik durumuna ayrılır. X, Y, Z renkleri sahne, tutamaç ve sayısal alanlarda tutarlı kalır.
 
 Kabulde iki dilde dar ve geniş görünüm, klavye odağı, kayıt ve tekrar açma, tek hareketle geri alma, yanlış kimliği reddetme ve gerçek Metal görüntüsü kontrol edilir. Kamera kaydı, görünüm kılavuzu ve hassasiyet kişisel çalışma alanına aittir. Düzenleme kaydını veya `Game.json` dosyasını değiştirmezler.
+
+### Kullanım ve sınırlar
+
+- **⌘,** veya **Pencere → Editör Ayarları** altı sayfayı açar. **⌘K** bütün sayfalarda arar. `ışık`, `isik`, `light` ve `kamera konumu` ile dene. Bir sayı alanı veya arama kutusu odaktayken sahne kısayolları bekler. macOS menülerinin kendi tuşları korunur.
+- **Bakış** · Sağ tuşla kaydır, sol sürüklemeyle dön, tekerlekle yaklaş. Eksen ucuna tıklamak o yönden bakar. Shift tersini seçer. **⇧F** ve ağaçta çift tıklama seçimi kadraja alır. Kameranın dünya konumu, hedefi, dikey görüş açısı, uzaklığı ve giriş duyarlılıkları sayısal ayarlanır. **⇧⌘1…4** bu sahne için bir bakış saklar. **⌘1…4** geri çağırır. **K** kaynak kameraya döner. Bakışlar kişiseldir.
+- **Hizalama** · **⇧1…4** seçme, taşıma, döndürme ve ölçek araçlarını seçer. **⇧X** taşıma ve dönüşte dünya ile yerel eksenleri değiştirir. Üç adımı ayrı aç. Tutamaç ilk değerden itibaren adımlar. Sayı alanına tam değer girebilirsin. **⇧G** konumu dünya eksenlerinde taşıma adımına yuvarlar. **Option + yön tuşları** X ve Z, **Option + Page Up / Down** Y boyunca bir adım taşır. **Shift ile ikinci nesneye tıkla** ya da Hizalama sayfasında **Hedef seç** kullan. En yakın iki yönlendirilmiş sınır kutusu köşesi birleşir. Dönüş ve ölçek değişmez. Pahlı kutu, küre ve eğri yüzeyde gerçek üçgenler hâlâ ayrı olabilir. Modelin istediğin tekil köşesini seçme ve çakışmayı çözme yok.
+- **Görünüm** · Izgaranın yüksekliği ve aralığı bağımsızdır. Kadraj oranı, üçler çizgisi, güvenli alan, merkez işareti, eksenler, ışık işareti, menzil ve seçim sınırları 3B görünüm üzerine çizilir. Derinlik sınamasına girmez. Oyuna ve AI03 görüntüsüne katılmaz. Spot çizgileri dış yarı açıyı ve yumuşak kenarı gösterir. Bir ışığın yüzeye ulaştığını veya gölge ürettiğini kanıtlamaz.
+- **Nesne** · Sahne ağacında türe ve düzenlenebilirliğe göre süz, ada göre sırala. İki dil, dosya yolu ve kimlik birlikte aranır. Ayrıntılarda renk kutusuna tıkla veya sRGB kanallarını düzenle. Metalik ve pürüzlülük 0–1 arasındadır. Katı glTF’de bunlar özgün malzeme ile çarpılır. Bütün örnekleri etkileyen varlık değişikliği yapılmaz. Malzemeyi sıfırlama ile dönüşüm sıfırlama ayrıdır.
+- **Kayıt** · Üç hazır panel düzenini değiştirip üç kişisel yuvaya kaydedebilirsin. Dil, en son yerleşim ve kişisel tercihler `~/Library/Application Support/Luma/Editor` altındadır. Çizim anahtarları oturumluk kalır. Kişisel dosyada geçersiz veya bilinmeyen veri olursa `preferences-v1.json` korunur. Bozuk dosyayı yedekledikten sonra ayrı bir klasörde dene. Kaynak sürümü değişmiş düzenlemeleri incelemeden başka sahneye taşıma.
+
+[Metal doğrulaması](../output/studio/README.md) · [Deney betiği](../scripts/studio.mjs)
 
 ## UI05 · Nesne ve ışık yerleştirme
 

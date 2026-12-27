@@ -32,6 +32,7 @@ pub(super) enum Command {
     Toggle(OptionKey),
     Tab(Tab),
     ResetLayout,
+    Settings,
     Share,
     Help,
     Language(Lang),
@@ -86,6 +87,7 @@ impl Command {
             Hide => l.t("Panelleri Göster", "Show Panels"),
             Toggle(key) => key.label(l).0,
             Tab(tab) => tab.name(l),
+            Settings => l.t("Editör Ayarları…", "Editor Settings…"),
             Share => l.t("Yerel MCP Bağlantısı…", "Local MCP Connection…"),
             ResetLayout => l.t("Düzeni Sıfırla", "Reset Layout"),
             Help => l.t("Luma Editor Yardımı", "Luma Editor Help"),
@@ -123,6 +125,7 @@ impl Command {
 
     fn key(self, typing: bool) -> &'static str {
         match self {
+            Self::Settings => ",",
             Self::Projects => "P",
             Self::NewProject => "n",
             Self::Open => "o",
@@ -265,6 +268,7 @@ impl Menu {
         }
         window.addItem(&NSMenuItem::separatorItem(mtm));
         menu.add(&window, Command::ResetLayout);
+        menu.add(&window, Command::Settings);
         menu.add(&window, Command::Share);
 
         let help = menu.section("Yardım", "Help");
