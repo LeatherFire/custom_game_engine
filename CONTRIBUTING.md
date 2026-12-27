@@ -38,7 +38,7 @@ For native workspace changes run `npm run test:studio` on macOS. Review both lan
 
 Use `npm run test:hub` on macOS for project center changes. It builds disposable TS and Rust projects, runs them, checks diagnostic reports and compares packages with the CLI. Keep recents, private project paths and local editor copies out of commits. For local lights use `npm run test:lights` with ffmpeg and WebGPU Chrome. On compatible Macs, `npm run test:frame-gen -- .tools/frames-review` measures real and generated presentation times separately. Include support status, missing presentations and image artifacts in your report.
 
-For preview changes, [build the kit](README.md#developer-preview-3) from a local commit and run `npm run test:preview -- "/path/to/Luma-0.1.0-preview.3-macos-arm64.zip"` on your own trusted archive. Review the extracted apps, all five web builds and their read-only MCP diagnostics. Test both Two Rooms templates from a fresh folder. Submit the evidence and revision ID. Keep the ZIP outside Git.
+For preview changes, [build the kit](README.md#developer-preview-3) from a local commit and run `npm run test:preview -- "/path/to/Luma-0.1.0-preview.3.1-macos-arm64.zip"` on your own trusted archive. Review the extracted apps, all five web builds and their read-only MCP diagnostics. Test both Two Rooms templates from a fresh folder. Submit the evidence and revision ID. Keep the ZIP outside Git.
 
 ## Türkçe katkı rehberi
 

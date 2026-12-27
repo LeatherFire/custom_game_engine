@@ -7,6 +7,7 @@ import test from 'node:test'
 import {serve} from './projects/serve.mjs'
 import {buildPaths,checkBuildPaths,distribution} from './projects/distribution.mjs'
 import {manifest,destination} from './preview/build.mjs'
+import {evidenceFor} from './preview/report.mjs'
 import {create,readProject} from './projects/project.mjs'
 import {versions,rustCompatible} from './preview/doctor.mjs'
 
@@ -94,13 +95,23 @@ test('J07 · tarayıcı galerisi CSS ve WASM türlerini, betikleri ve yolu doğr
 test('J07 · wasm-bindgen sürümü şablon ve kilitle bire bir uyumlu', t=>{
   const {path,write}=scratch(t)
   const {core,wasm,preview}=versions()
-  assert.equal(preview,core+'-preview.3')
+  assert.equal(preview,core+'-preview.3.1')
   const guide=readFileSync(new URL('./preview/files/README.md',import.meta.url),'utf8')
   assert(guide.includes('cargo install wasm-bindgen-cli --version '+wasm+' --locked'))
   write('Cargo.toml','version = "'+core+'"')
   write('Cargo.lock','name = "wasm-bindgen"\nversion = "'+wasm+'"')
   write('scripts/projects/templates/Cargo.toml.in','wasm-bindgen = "=0.0.1"')
   assert.throws(()=>versions(path()),/farklı wasm-bindgen/)
+})
+
+test('J07 · güncellemeler eski arşivlere yazılmaz',()=>{
+  const {core,preview}=versions()
+  const kits=['1','2','3','3.1'].map(s=>evidenceFor(core+'-preview.'+s))
+  assert.equal(kits.at(-1).version,preview)
+  assert.deepEqual(kits.map(k=>k.path),['preview','preview-2','preview-3','preview-3/update'])
+  assert.equal(new Set(kits.map(k=>k.flag)).size,kits.length)
+  assert.deepEqual(kits.map(k=>k.rooms),[false,false,true,true])
+  assert.throws(()=>evidenceFor(core+'-preview.3.1.1'),/Unknown preview/)
 })
 
 test('J07 · eski Rust araç zincirini derlemeden bildir',()=>{

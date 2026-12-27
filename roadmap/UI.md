@@ -1,6 +1,8 @@
 # Luma arayüzleri
 
-[UI03 · Sahne düzenleme](#ui03--native-sahne-editörü) · [UI04 · Native editör çalışma alanı](#ui04--native-editör-çalışma-alanı) · [UI02 · Oyuncu arayüzü](#ui02--oyun-içi-menü-ve-göstergeler) · [UI01 · Native masaüstü editörü](#ui01--native-masaüstü-editörü)
+[UI06 · Kamera, araçlar ve düzenler](#ui06--gelişmiş-native-çalışma-alanı) · [UI05 · Nesne ve ışık](#ui05--nesne-ve-ışık-yerleştirme) · [UI04 · Çalışma alanı](#ui04--native-editör-çalışma-alanı) · [UI03 · Sahne düzenleme](#ui03--native-sahne-editörü)
+
+[UI02 · Oyuncu arayüzü](#ui02--oyun-içi-menü-ve-göstergeler) · [UI01 · Native masaüstü editörü](#ui01--native-masaüstü-editörü) · [UI07 · Bağımsız proje için seçenekler](#ui07--bağımsız-oyunun-sahnesini-düzenleme)
 
 ## UI04 · Native editör çalışma alanı
 
@@ -50,6 +52,25 @@ Kutu, küre ve desteklenen statik modeller düzenlenir. Sabit fizik küresi her 
 
 Bu sürüm editördeki hazır sahneleri ve önizlemeyi kapsar. Oyun kodunu veya dağıtılan oyuncuyu değiştirmez. Bağımsız projeleri [J06](PROJECTS.md#j06--c-seçeneği-native-proje-yöneticisi) açar. Ajanla yazma [AI04](index.html#AI04) için ayrı karar gerekir.
 
+## UI07 · Bağımsız oyunun sahnesini düzenleme
+
+**Öneri, 27 Aralık 2026.** Kullanıcı henüz yol seçmedi. Genel veri biçimini, oyun API’sini veya paketlemeyi bu kayıtla değiştirme. [UI03-B](#ui03--native-sahne-editörü) hazır sahnede yapılan değişiklikleri saklıyor. [İki Oda](../output/preview-3/rooms/README.md) kullanıcının kendi oyununa dönüştürebileceği bağımsız bir kopya. Örneğin editörde Bahçe Salonu’ndaki koltuğu taşırsan bu değişiklik İki Oda oyununa geçmiyor. Şu anda oyundaki koltuğu taşımak için TypeScript veya Rust kaynağını düzenlemen gerekiyor.
+
+| Seçenek | Geliştiricinin yapacağı iş | Sınır |
+|---|---|---|
+| A · Tek yönlü dışa aktarım | Editörde seçtiği nesneler ve ışıklar için yeni bir TS veya Rust dosyası üretir. Çağrıyı kendi oyununa ekler. | Mevcut çağrılar yeterli. Üretilen kodda sonradan yapılan değişiklikler editöre dönmez. |
+| **B · Projeye ait isteğe bağlı sahne dosyası** | Aynı yerleşimi editörde açar, değişiklikleri görür, kaydeder ve iki dilde aynı veriden yükler. Oyun kaynak dosyalarını kendisi yönetir. | Okuma sözleşmesi, varlık kimliği, geçerli sürüm ve oyun kodundaki çağrı ayrıca onay ister. İlk denemede sabit nesne, kamera, malzeme ve ışıkla sınırlı tutulabilir. |
+| C · Tam sahne belgesi | UI03’te konuşulan tam belgeyle nesneler, üst-alt ilişkileri ve bileşenleri tek yerden yönetir. | Koddan yaratılan nesnelerin ömrü, davranışların bağlanması ve eski projelerin geçişi birlikte tasarlanır. |
+
+**Önerim B.** Önce kullanıcının bağımsız projesinde bir oda döşeyip son halini Mac ve WebGPU’da açabildiğini görelim. Hareketleri ve oyun kurallarını TS veya Rust kodu yönetmeye devam etsin. Kodla oluşturulan eski oyunlar aynı biçimde çalışsın. [Teknik inceleme](TECH-WATCH.md#ui07--düzenleme-ve-oyun-verisi)
+
+### Kabul deneyi önerisi
+
+1. Aynı koltuğu iki kez yerleştir, yalnız birini taşı. İki nesne aynı modeli kullanırken kendi kimliğini korusun. Bir nokta ve bir spot ışığında gölgeyi değiştir. Tek adımda geri al. Kaydet, kapat ve yeniden aç.
+2. Kaydetmeden önce değişecek kayıtları göster. Başka bir program aynı dosyayı değiştirirse üzerine yazma. Adı değişen model, eksik harita, uyumsuz sürüm ve kimlik çakışması anlaşılır bir hata versin. Önceki geçerli dosya kalsın.
+3. Oyunu her iki dilde paketle. Dört pakette dönüşümleri, kamera yönünü, gölgeleri, gerekli haritaları ve lisansları karşılaştır. TS ve Rust kaynaklarının özetleri değişmesin. İkinci deneyi iç mekân dışında yap.
+4. AI02 ile yüklenen kaydı tanımla. Salt okunur AI03 sınırını koru. Ajanın yazması [AI04](index.html#AI04) için ayrı bir karardır.
+
 ## UI06 · Gelişmiş native çalışma alanı
 
 27 Aralık 2026 · B onaylandı. Genişletme hazır sahneler ve editör ayarları için. Harici proje kodu ve oyuncu paketi aynı kalır. Görsel düzenlemeyi bağımsız oyuna geri aktarmak için ayrı bir proje belgesi kararı gerekir.
@@ -83,6 +104,8 @@ Kabulde iki dilde dar ve geniş görünüm, klavye odağı, kayıt ve tekrar aç
 - **Bakış** · Sağ tuşla kaydır, sol sürüklemeyle dön, tekerlekle yaklaş. Eksen ucuna tıklamak o yönden bakar. Shift tersini seçer. **⇧F** ve ağaçta çift tıklama seçimi kadraja alır. Kameranın dünya konumu, hedefi, dikey görüş açısı, uzaklığı ve giriş duyarlılıkları sayısal ayarlanır. **⇧⌘1…4** bu sahne için bir bakış saklar. **⌘1…4** geri çağırır. **K** kaynak kameraya döner. Bakışlar kişiseldir.
 - **Hizalama** · **⇧1…4** seçme, taşıma, döndürme ve ölçek araçlarını seçer. **⇧X** taşıma ve dönüşte dünya ile yerel eksenleri değiştirir. Üç adımı ayrı aç. Tutamaç ilk değerden itibaren adımlar. Sayı alanına tam değer girebilirsin. **⇧G** konumu dünya eksenlerinde taşıma adımına yuvarlar. **Option + yön tuşları** X ve Z, **Option + Page Up / Down** Y boyunca bir adım taşır. **Shift ile ikinci nesneye tıkla** ya da Hizalama sayfasında **Hedef seç** kullan. En yakın iki yönlendirilmiş sınır kutusu köşesi birleşir. Dönüş ve ölçek değişmez. Pahlı kutu, küre ve eğri yüzeyde gerçek üçgenler hâlâ ayrı olabilir. Modelin istediğin tekil köşesini seçme ve çakışmayı çözme yok.
 - **Görünüm** · Izgaranın yüksekliği ve aralığı bağımsızdır. Kadraj oranı, üçler çizgisi, güvenli alan, merkez işareti, eksenler, ışık işareti, menzil ve seçim sınırları 3B görünüm üzerine çizilir. Derinlik sınamasına girmez. Oyuna ve AI03 görüntüsüne katılmaz. Spot çizgileri dış yarı açıyı ve yumuşak kenarı gösterir. Bir ışığın yüzeye ulaştığını veya gölge ürettiğini kanıtlamaz.
+- **Adlandırma** · Düzenlenebilir seçime **F2** ile veya Ayrıntılar başlığındaki kaleme tıklayarak en fazla 64 karakterlik bir ad ver. **Enter** veya onay işareti uygular. **Esc** vazgeçer. Boş ad özgün etikete döner. **⌘S** ile birlikte kaydedilir. Özgün ad ve kimlik aranabilir kalır.
+- **Işık** · [Sahne ağacındaki filtre](../output/studio/outliner/README.md) gölge alan, yer bekleyen, gölgesi kapatılmış ve etkin olmayan ışıkları ayrı gösterir. **6** nokta, **1** spot yüzü sayısıdır. Yeşil, yüzlerin bu karede korunduğunu, mavi, en az birinin yenilendiğini gösterir. **!** için atlas doludur veya kalan alan yetersizdir. **–** o karede aydınlatmaya katılmayan ışığı gösterir.
 - **Nesne** · Sahne ağacında türe ve düzenlenebilirliğe göre süz, ada göre sırala. İki dil, dosya yolu ve kimlik birlikte aranır. Ayrıntılarda renk kutusuna tıkla veya sRGB kanallarını düzenle. Metalik ve pürüzlülük 0–1 arasındadır. Katı glTF’de bunlar özgün malzeme ile çarpılır. Bütün örnekleri etkileyen varlık değişikliği yapılmaz. Malzemeyi sıfırlama ile dönüşüm sıfırlama ayrıdır.
 - **Kayıt** · Üç hazır panel düzenini değiştirip üç kişisel yuvaya kaydedebilirsin. Dil, en son yerleşim ve kişisel tercihler `~/Library/Application Support/Luma/Editor` altındadır. Çizim anahtarları oturumluk kalır. Kişisel dosyada geçersiz veya bilinmeyen veri olursa `preferences-v1.json` korunur. Bozuk dosyayı yedekledikten sonra ayrı bir klasörde dene. Kaynak sürümü değişmiş düzenlemeleri incelemeden başka sahneye taşıma.
 
@@ -104,7 +127,7 @@ Proje merkezindeki dört şablondan [İki Oda](PROJECTS.md#j06--c-seçeneği-nat
 
 ### I01 · Nesneden dosyaya
 
-**⌘B** veya **Ayrıntılar → İçerikte bul** aynı dosyanın doğru kartına gider. [İç mekânlar](../output/interiors/README.md) 27 tekrar kullanılabilir parçayı içerik paneline ekler. 11 eski örnekle toplam 38 modelin Metal önizlemesi, metre cinsinden boyutu ve üçgen sayısı var. Bu adım dosyayı gösterir. Düzenlemeler seçili örnekle sınırlı kalır. Yeni sahne kaydetme ve kullanıcı varlıklarını içe aktarma ayrı işlerdir.
+**⌘B** veya **Ayrıntılar → İçerikte bul** aynı dosyanın doğru kartına gider. [İç mekânlar](../output/interiors/README.md) 27 parçayı ve iki boş odayı içerik paneline ekler. Odaların kartları içeriden çekilir. 11 eski örnekle toplam 40 modelin Metal önizlemesi, metre cinsinden boyutu ve üçgen sayısı var. Bu adım dosyayı gösterir. Düzenlemeler seçili örnekle sınırlı kalır. Yeni sahne kaydetme ve kullanıcı varlıklarını içe aktarma ayrı işlerdir.
 
 ## UI01 · Native masaüstü editörü
 

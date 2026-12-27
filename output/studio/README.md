@@ -4,6 +4,8 @@
 
 ![Sahne ağacı, görünüm, tutamaç, malzeme ve içerik tarayıcısı](scene.png)
 
+[Sahne ağacında F2 ile ad ver ve gölgeli ışıkları bul](outliner/README.md) · [İki Oda’yı oyun olarak aç](../preview-3/rooms/README.md)
+
 **Bir odanın köşesini kurmak için** içerikten iki kutu ekle. Ayrıntılar panelinden boyutlarını ayarla. Taşınacak kutuyu seç, ardından Shift ile diğerine tıkla. ⌘Z bu hareketi tek adımda geri alır. ⇧F kamerayı seçime getirir. ⇧⌘1 ile bakışı kaydet, ⌘1 ile geri çağır. ⌘K ayarları arar. `ışık`, `isik` ve `light` aynı ayarları bulur.
 
 | Çalışma alanı | Ne kontrol edildi? |

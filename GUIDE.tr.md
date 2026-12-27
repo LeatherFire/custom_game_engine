@@ -6,7 +6,7 @@ Luma bir çalışma adı. Rust ve wgpu ile yazılan motor, aynı TypeScript oyun
 
 ## Geliştirici önizlemesi 3
 
-Üçüncü önizleme [İki Oda](#bahçe-salonu-ve-plak-odası), gelişmiş editör ayarları ve [salt okunur MCP](scripts/mcp/README.md) bağlantısını içerir. [İlk paket](output/preview/README.md) ile [proje merkezi ve MetalFX gelen ikinci paket](output/preview-2/README.md) arşivdedir. Elinde [önizleme](scripts/preview/files/README.md) varsa ZIP’in tamamını aç. Mac klasöründeki **Luma Editor** ile proje açabilir veya hazır bir sahneye geçebilirsin. **Kıyı Nöbeti** ile **İki Oda** ve **First Light** oyunlarının TS ve Rust sürümlerini ayrı açabilirsin. WebGPU için `Play Web.command` veya `node start.mjs` kullan. Oyunun kaydı için aynı portu kullan. Başka bir önizleme zaten açıksa onu kapat veya farklı bir port seç.
+[Üçüncü önizleme](output/preview-3/README.md) [İki Oda](#bahçe-salonu-ve-plak-odası), gelişmiş editör ayarları ve [salt okunur MCP](scripts/mcp/README.md) bağlantısını içerir. [İlk paket](output/preview/README.md) ile [proje merkezi ve MetalFX gelen ikinci paket](output/preview-2/README.md) arşivdedir. Elinde [önizleme](scripts/preview/files/README.md) varsa ZIP’in tamamını aç. Mac klasöründeki **Luma Editor** ile proje açabilir veya hazır bir sahneye geçebilirsin. **Kıyı Nöbeti** ile **İki Oda** ve **First Light** oyunlarının TS ve Rust sürümlerini ayrı açabilirsin. WebGPU için `Play Web.command` veya `node start.mjs` kullan. Oyunun kaydı için aynı portu kullan. Başka bir önizleme zaten açıksa onu kapat veya farklı bir port seç.
 
 Arşivi üretmek için Apple Silicon üzerinde [geliştirme araçlarını](#geliştirme) ve WebAssembly hedefini kur. Git deposunun kökünden başla.
 
@@ -14,8 +14,8 @@ Arşivi üretmek için Apple Silicon üzerinde [geliştirme araçlarını](#geli
 npm run preview:doctor
 npm run preview -- "../Luma Releases"
 cd "../Luma Releases"
-shasum -a 256 -c Luma-0.1.0-preview.3-macos-arm64.zip.sha256
-cd Luma-0.1.0-preview.3-macos-arm64
+shasum -a 256 -c Luma-0.1.0-preview.3.1-macos-arm64.zip.sha256
+cd Luma-0.1.0-preview.3.1-macos-arm64
 node verify.mjs
 ```
 
@@ -228,6 +228,8 @@ open "output/Luma Editor.app"
 
 | İş | Kontrol |
 |---|---|
+| Ad ver | Düzenlenebilir bir nesne veya ışık seç. **F2** veya Ayrıntılar’daki kalemle yaz. **Enter** uygular, **Esc** vazgeçer. Boş bırakıp onaylayınca özgün ad geri gelir. **⌘S** ile editör kaydına yaz. |
+| Gölgeyi bul | Sahne ağacında filtreyi açıp **Işık → Gölgeli** seç. Spot için 1, nokta için 6 yüz görürsün. **Sırada** filtresi, gölgeye yer bulamayan etkin lambaları gösterir. [Örnek](output/studio/outliner/README.md) |
 | Seçime yaklaş | Sahne ağacında nesneye çift tıkla veya **⇧F** kullan. Sağ tuşla sürüklemek kadrajı kaydırır. |
 | Aynı açıya dön | **⇧⌘1…4** bakışı saklar, **⌘1…4** geri çağırır. Kamera sayfasında konum, hedef ve görüş açısı ayarlanır. |
 | Yerleştir | **⇧1…4** araç, **⇧X** dünya veya yerel eksen seçer. 3B görünümün üstündeki uzunluk, açı ve yüzde düğmeleri adımları açar. |

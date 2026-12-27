@@ -774,6 +774,7 @@ impl Panel {
                     ("Odak görünümü", "Focus viewport", "U"),
                     ("İçerik ara", "Find content", "⌘ F"),
                     ("Seçimi içerikte bul", "Show selection in Content", "⌘ B"),
+                    ("Yeniden adlandır", "Rename selection", "F2"),
                     ("Çoğalt", "Duplicate", "⌘ D"),
                     ("Sil", "Delete", "⌘ ⌫"),
                     ("Geri al", "Undo", "⌘ Z"),

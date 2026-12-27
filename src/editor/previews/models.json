@@ -1,5 +1,5 @@
 {
-  "sha256": "3840c2fd7b6c96a591e0df294eeb001ec7e8bb2d70a621e92e2253e72a298899",
+  "sha256": "085a4a3eedb17be69aa662b1716431956af95feeca8f9fd069468fca1565c461",
   "textures": {
     "assets/interiors/maps/boucle-albedo.png": "fd2641af52c89c388ff3b7fbf2ac7fe51732cec1309a1ee5f8a86e0a63e26826",
     "assets/interiors/maps/boucle-normal.png": "06d4cd679a2abbd63789b57a18ad06433025c12495f1e1a1e7a691129a565b7c",
@@ -36,6 +36,58 @@
     "assets/interiors/maps/stone-orm.png": "7b6938aa1c138cb70a19de9e4ac242b3fd46a681da21bda934f260be25fe4ff9"
   },
   "items": [
+    {
+      "path": "assets/interiors/garden-room.glb",
+      "en": "Garden room",
+      "tr": "Bahçe salonu",
+      "view": {
+        "position": [
+          2.074,
+          1.462,
+          4.027
+        ],
+        "target": [
+          -0.6,
+          1.283,
+          -1.48
+        ],
+        "fov": 40.2
+      },
+      "size": [
+        50.277000427246094,
+        7.920000076293945,
+        52
+      ],
+      "triangles": 38772,
+      "bytes": 2009640,
+      "sha256": "4f7f820494d952b8d47348b0681e45d57ea57c0ab74432c98b0e65aa2c7c34b6"
+    },
+    {
+      "path": "assets/interiors/listening-room.glb",
+      "en": "Listening room",
+      "tr": "Plak odası",
+      "view": {
+        "position": [
+          1.512,
+          1.27,
+          3.38
+        ],
+        "target": [
+          -0.174,
+          1.127,
+          -1.373
+        ],
+        "fov": 41
+      },
+      "size": [
+        7.446000099182129,
+        3.6679999828338623,
+        8.432000160217285
+      ],
+      "triangles": 40776,
+      "bytes": 2142316,
+      "sha256": "e08cab0e2dd787c73a1f1ce24615648263c88dbb66fef84629d0c2e6f3ba5249"
+    },
     {
       "path": "assets/interiors/linen-drape.glb",
       "en": "Linen drape",

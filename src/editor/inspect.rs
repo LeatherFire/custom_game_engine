@@ -1,6 +1,8 @@
 //! Sahne ağacı ve özellikler. Sahneye doğrudan yazmadan düzenleme isteği üretir.
 use super::edit::{Change, LightChange, LightSpec, Pose, SurfaceChange};
 mod material;
+mod names;
+use super::edit::{MAX_NAME, NameKey, Session};
 mod outliner;
 mod shadows;
 use super::theme::{BG, BLUE, FIELD, HOVER, LINE, Lang, MUTED, TEXT, bold};
@@ -17,6 +19,7 @@ use luma_engine::{
 };
 
 pub(super) enum DetailsEdit {
+    Rename(NameKey, String),
     Reveal,
     Object(Change),
     Surface(SurfaceChange),
@@ -50,6 +53,7 @@ pub(super) struct Inspector {
     selected: Target,
     filter: String,
     scope: outliner::Filter,
+    renaming: names::NameEdit,
     folded: bool,
     reveal: bool,
     closed: u8,
@@ -374,6 +378,7 @@ impl Inspector {
             // Kimlikleri tekrar kullanan yeni bir sahnede önceki kaydırma ve
             // sürmekte olan tıklamalar başka bir nesneye taşınmasın.
             self.epoch = self.epoch.wrapping_add(1);
+            self.cancel_rename();
             self.filter.clear();
             self.scope.clear();
             self.folded = false;
@@ -462,16 +467,15 @@ impl Inspector {
             .chain(self.scene.sounds.iter().map(Entry::Sound))
     }
 
-    pub(super) fn tree(&mut self, ui: &mut Ui, lang: Lang) -> bool {
-        ui.spacing_mut().item_spacing.y = 0.;
-        ui.set_clip_rect(ui.max_rect().intersect(ui.clip_rect()));
-        search(ui, &mut self.filter, lang, &mut self.scope);
-        let filter = lowercase(self.filter.trim());
-        let filtered = !filter.is_empty() || self.scope.limited();
-        let open = !self.folded || filtered;
-        let reveal = std::mem::take(&mut self.reveal);
-        let mut rows: Vec<_> = self
-            .entries()
+    pub(super) fn begin_rename(&mut self) {
+        self.renaming.begin(self.selected);
+    }
+    pub(super) fn cancel_rename(&mut self) {
+        self.renaming = Default::default();
+    }
+
+    fn visible(&self, doc: &Session, filter: &str, open: bool) -> Vec<Entry<'_>> {
+        self.entries()
             .filter(|e| {
                 matches!(e, Entry::World)
                     || (open
@@ -479,125 +483,200 @@ impl Inspector {
                         && filter.split_whitespace().all(|word| {
                             e.matches(word, &self.scene, Lang::Tr)
                                 || e.matches(word, &self.scene, Lang::En)
+                                || e.custom_name(doc)
+                                    .is_some_and(|name| lowercase(name).contains(word))
                         }))
             })
-            .collect();
-        if self.scope.by_name && rows.len() > 2 {
-            rows[1..].sort_by_cached_key(|entry| lowercase(&entry.label(lang)));
+            .collect()
+    }
+
+    #[cfg(test)]
+    pub(super) fn visible_light_ids(&self, doc: &Session) -> Vec<u32> {
+        self.visible(doc, &lowercase(self.filter.trim()), true)
+            .into_iter()
+            .filter_map(|e| {
+                if let Entry::Light(light) = e {
+                    Some(light.id)
+                } else {
+                    None
+                }
+            })
+            .collect()
+    }
+
+    pub(super) fn tree(&mut self, ui: &mut Ui, lang: Lang, doc: &Session) -> bool {
+        ui.spacing_mut().item_spacing.y = 0.;
+        ui.set_clip_rect(ui.max_rect().intersect(ui.clip_rect()));
+        // In a short dock, pinned filters could hide every result. Keep
+        // them in the same scroll area as the rows until both fit.
+        let compact = ui.available_height() < 36. + 3. * 26. + 3. * ROW;
+        if !compact {
+            search(ui, &mut self.filter, lang, &mut self.scope);
         }
-        let count =
-            self.scene.objects.len() + self.scene.sounds.len() + self.scene.lights.len() + 2;
-        let empty = rows.len() == 1 && filtered;
+        let reveal = std::mem::take(&mut self.reveal);
         let mut frame = false;
         let mut selection = self.selected;
         let mut toggle = false;
-        let mut tree = ScrollArea::vertical()
-            .id_salt(("tree", self.epoch))
-            .auto_shrink([false, false]);
-        // Sanallaştırılmış listede seçilen satır henüz oluşturulmamış olabilir.
-        // Yalnız görünüm seçimi değiştiğinde kaydır, sonraki elle gezinmeyi koru.
-        if reveal && let Some(index) = rows.iter().position(|e| e.target() == selection) {
-            let offset = ((index as f32 + 0.5) * ROW - ui.available_height() * 0.5).max(0.);
-            tree = tree.vertical_scroll_offset(offset);
-        }
-        tree.show_rows(ui, ROW, rows.len() + usize::from(empty), |ui, range| {
-            for i in range {
-                let r = row(ui, ROW);
-                let Some(&entry) = rows.get(i) else {
+        ScrollArea::vertical()
+            .id_salt(("tree", self.epoch, compact))
+            .min_scrolled_height(0.)
+            .auto_shrink([false, false])
+            .show_viewport(ui, |ui, viewport| {
+                let top = ui.cursor().top();
+                if compact {
+                    search(ui, &mut self.filter, lang, &mut self.scope);
+                }
+                let header = ui.cursor().top() - top;
+                let filter = lowercase(self.filter.trim());
+                let filtered = !filter.is_empty() || self.scope.limited();
+                let open = !self.folded || filtered;
+                let mut rows = self.visible(doc, &filter, open);
+                if self.scope.by_name && rows.len() > 2 {
+                    rows[1..].sort_by_cached_key(|entry| lowercase(&entry.display(doc, lang)));
+                }
+                let count = self.scene.objects.len()
+                    + self.scene.sounds.len()
+                    + self.scene.lights.len()
+                    + 2;
+                let total = rows.len() + usize::from(rows.len() == 1 && filtered);
+                // egui measures the requested minimum from the cursor. The
+                // toolbar is already behind it and must not add blank rows.
+                ui.set_min_height(total as f32 * ROW);
+                if reveal && let Some(index) = rows.iter().position(|e| e.target() == selection) {
+                    let pos = ui.cursor().min + vec2(0., index as f32 * ROW);
+                    let rect = Rect::from_min_size(pos, vec2(ui.available_width(), ROW));
+                    ui.scroll_to_rect_animation(
+                        rect,
+                        Some(egui::Align::Center),
+                        egui::style::ScrollAnimation::none(),
+                    );
+                }
+                // Only allocate visible rows, including in very large scenes.
+                let first = (((viewport.top() - header) / ROW).floor() as usize).min(total);
+                let end = (((viewport.bottom() - header) / ROW).ceil() as usize + 1).min(total);
+                ui.add_space(first as f32 * ROW);
+                for i in first..end {
+                    let r = row(ui, ROW);
+                    let Some(&entry) = rows.get(i) else {
+                        caption(
+                            ui,
+                            r.shrink2(vec2(10., 0.)),
+                            lang.t("Eşleşme yok", "No results"),
+                            FontId::proportional(12.),
+                            MUTED,
+                        );
+                        break;
+                    };
+                    let root = matches!(entry, Entry::World);
+                    let key = entry.target();
+                    let current = self.selected == key;
+                    let label = entry.display(doc, lang);
+                    let name = label.as_ref();
+                    let tag = if root && filtered {
+                        format!("{} / {count}", rows.len() - 1)
+                    } else if root {
+                        count.to_string()
+                    } else {
+                        entry.tag(&self.scene, lang)
+                    };
+                    let indent = if root { 24. } else { 39. };
+                    let mut hit = r;
+                    if root {
+                        hit.min.x += 22.;
+                    }
+                    let res = click(ui, hit, (self.epoch, key), name);
+                    let p = ui.painter();
+                    if current || res.hovered() || root {
+                        let fill = if current {
+                            ACTIVE
+                        } else if res.hovered() {
+                            HOVER
+                        } else {
+                            FIELD
+                        };
+                        p.rect_filled(r, 0, fill);
+                    }
+                    if res.has_focus() {
+                        p.rect_stroke(r, 0, Stroke::new(1., BLUE), StrokeKind::Inside);
+                    }
+                    if current {
+                        p.rect_filled(Rect::from_min_size(r.min, vec2(2., ROW)), 0, BLUE);
+                    }
+                    let left = r.left_center();
+                    if root {
+                        let area = Rect::from_min_size(r.min, vec2(22., ROW));
+                        if !filtered {
+                            toggle = click(ui, area, "expand", lang.t("Sahne ağacı", "Scene tree"))
+                                .clicked()
+                                || res.double_clicked();
+                        }
+                        arrow(p, area.center(), open);
+                    } else {
+                        let x = left.x + 17.;
+                        let y = left.y;
+                        let end = if i + 1 == rows.len() { y } else { r.bottom() };
+                        p.line_segment([pos2(x, r.top()), pos2(x, end)], Stroke::new(1., LINE));
+                        p.line_segment([pos2(x, y), pos2(x + 9., y)], Stroke::new(1., LINE));
+                    }
+                    entry.icon(p, left + vec2(indent + 6., 0.));
+                    let edge = p.text(
+                        r.right_center() - vec2(12., 0.),
+                        Align2::RIGHT_CENTER,
+                        tag,
+                        FontId::monospace(10.8),
+                        if current { TEXT } else { MUTED },
+                    );
+                    let mut text = r;
+                    text.min.x += indent + 21.;
+                    text.max.x = edge.left() - 6.;
+                    if let Entry::Light(light) = entry {
+                        text.max.x -= outliner::light_badge(p, edge.left_center(), light);
+                    }
                     caption(
                         ui,
-                        r.shrink2(vec2(10., 0.)),
-                        lang.t("Eşleşme yok", "No results"),
-                        FontId::proportional(12.),
-                        MUTED,
+                        text,
+                        name,
+                        if root || current {
+                            bold(12.5)
+                        } else {
+                            FontId::proportional(12.5)
+                        },
+                        TEXT,
                     );
-                    break;
-                };
-                let root = matches!(entry, Entry::World);
-                let key = entry.target();
-                let current = self.selected == key;
-                let label = entry.label(lang);
-                let name = label.as_ref();
-                let tag = if root && filtered {
-                    format!("{} / {count}", rows.len() - 1)
-                } else if root {
-                    count.to_string()
-                } else {
-                    entry.tag(&self.scene, lang)
-                };
-                let indent = if root { 24. } else { 39. };
-                let mut hit = r;
-                if root {
-                    hit.min.x += 22.;
-                }
-                let res = click(ui, hit, (self.epoch, key), name);
-                let p = ui.painter();
-                if current || res.hovered() || root {
-                    let fill = if current {
-                        ACTIVE
-                    } else if res.hovered() {
-                        HOVER
-                    } else {
-                        FIELD
-                    };
-                    p.rect_filled(r, 0, fill);
-                }
-                if res.has_focus() {
-                    p.rect_stroke(r, 0, Stroke::new(1., BLUE), StrokeKind::Inside);
-                }
-                if current {
-                    p.rect_filled(Rect::from_min_size(r.min, vec2(2., ROW)), 0, BLUE);
-                }
-                let left = r.left_center();
-                if root {
-                    let area = Rect::from_min_size(r.min, vec2(22., ROW));
-                    if !filtered {
-                        toggle = click(ui, area, "expand", lang.t("Sahne ağacı", "Scene tree"))
-                            .clicked()
-                            || res.double_clicked();
+                    if res.clicked() {
+                        selection = key;
                     }
-                    arrow(p, area.center(), open);
-                } else {
-                    let x = left.x + 17.;
-                    let y = left.y;
-                    let end = if i + 1 == rows.len() { y } else { r.bottom() };
-                    p.line_segment([pos2(x, r.top()), pos2(x, end)], Stroke::new(1., LINE));
-                    p.line_segment([pos2(x, y), pos2(x + 9., y)], Stroke::new(1., LINE));
+                    if res.double_clicked() && matches!(key, Target::Object(_) | Target::Light(_)) {
+                        frame = true;
+                    }
+                    if let Entry::Light(light) = entry {
+                        let status = outliner::Status::of(light);
+                        let text = if status == outliner::Status::Casting {
+                            format!(
+                                "{} · {} {} · {} {}",
+                                lang.t("Gölge", "Shadow"),
+                                light.shadow_faces,
+                                lang.t("yüz", "faces allocated"),
+                                light.shadow_faces_updated,
+                                lang.t("yenilendi", "updated")
+                            )
+                        } else {
+                            status.help(lang).to_string()
+                        };
+                        let kind = entry.label(lang);
+                        let tag = entry.tag(&self.scene, lang);
+                        if entry.custom_name(doc).is_some() {
+                            res.on_hover_text(format!("{name} · {kind} {tag}\n{text}"));
+                        } else {
+                            res.on_hover_text(format!("{kind} {tag}\n{text}"));
+                        }
+                    } else if let Some(path) = entry.path() {
+                        res.on_hover_text(format!("{name}\n{path}"));
+                    } else if entry.custom_name(doc).is_some() {
+                        res.on_hover_text(format!("{} · {}", name, entry.label(lang)));
+                    }
                 }
-                entry.icon(p, left + vec2(indent + 6., 0.));
-                let edge = p.text(
-                    r.right_center() - vec2(12., 0.),
-                    Align2::RIGHT_CENTER,
-                    tag,
-                    FontId::monospace(10.8),
-                    if current { TEXT } else { MUTED },
-                );
-                let mut text = r;
-                text.min.x += indent + 21.;
-                text.max.x = edge.left() - 6.;
-                caption(
-                    ui,
-                    text,
-                    name,
-                    if root || current {
-                        bold(12.5)
-                    } else {
-                        FontId::proportional(12.5)
-                    },
-                    TEXT,
-                );
-                if res.clicked() {
-                    selection = key;
-                }
-                if res.double_clicked() && matches!(key, Target::Object(_) | Target::Light(_)) {
-                    frame = true;
-                }
-                if let Some(path) = entry.path() {
-                    res.on_hover_text(path);
-                }
-            }
-        });
-        drop(rows);
+            });
         if toggle {
             self.folded = !self.folded;
         }
@@ -614,8 +693,9 @@ impl Inspector {
         lang: Lang,
         editable: Option<(u64, Pose)>,
         editable_light: Option<(u32, LightSpec)>,
+        doc: &Session,
     ) -> Option<DetailsEdit> {
-        let mut edit = None;
+        let mut renaming = std::mem::take(&mut self.renaming);
         let editable = editable.filter(|(key, _)| Some(*key) == self.selected_key());
         let editable_light = editable_light.filter(|(id, _)| Some(*id) == self.selected_light());
         let mut closed = self.closed;
@@ -626,51 +706,13 @@ impl Inspector {
         let scene = &self.scene;
         ui.spacing_mut().item_spacing.y = 0.;
         ui.set_clip_rect(ui.max_rect().intersect(ui.clip_rect()));
-        let title = row(ui, 36.);
-        sel.icon(ui.painter(), title.left_center() + vec2(17., 0.));
-        let mut name = title;
-        name.min.x += 34.;
-        name.max.x -= 35.;
-        caption(ui, name, &sel.label(lang), bold(14.), TEXT);
-        let at = title.right_center() - vec2(18., 0.);
-        let p = ui.painter();
-        if editable.is_some() || editable_light.is_some() {
-            // Kalem, yalnız düzenlenebilir nesnelerde kilidin yerini alır.
-            p.line_segment(
-                [at + vec2(-4., 4.), at + vec2(5., -5.)],
-                Stroke::new(3.5, BLUE),
-            );
-            p.line_segment(
-                [at + vec2(3., -5.), at + vec2(5., -3.)],
-                Stroke::new(1., BG),
-            );
-            p.circle_filled(at + vec2(-6., 6.), 1., BLUE);
-            ui.interact(title, ui.id().with("editable"), Sense::hover())
-                .on_hover_text(lang.t(
-                    "Değeri düzenlemek için sayıya tıkla veya sürükle",
-                    "Click or drag to edit a value",
-                ));
-        } else {
-            p.rect_stroke(
-                Rect::from_center_size(at + vec2(0., 2.), vec2(10., 8.)),
-                2,
-                Stroke::new(1.3, MUTED),
-                StrokeKind::Middle,
-            );
-            p.line(
-                vec![
-                    at + vec2(-3., -2.),
-                    at + vec2(-3., -5.),
-                    at + vec2(-1.4, -6.5),
-                    at + vec2(1.4, -6.5),
-                    at + vec2(3., -5.),
-                    at + vec2(3., -2.),
-                ],
-                Stroke::new(1.3, MUTED),
-            );
-            ui.interact(title, ui.id().with("read-only"), Sense::hover())
-                .on_hover_text(lang.t("Salt okunur · Canlı sahne", "Read only · Live scene"));
-        }
+        let mut edit = renaming.title(
+            ui,
+            sel,
+            doc,
+            lang,
+            editable.is_some() || editable_light.is_some(),
+        );
         ScrollArea::vertical()
             .id_salt(("details", self.epoch, self.selected))
             .auto_shrink([false, false])
@@ -913,6 +955,7 @@ impl Inspector {
                     }
                 }
             });
+        self.renaming = renaming;
         self.closed = closed;
         edit
     }
@@ -1339,6 +1382,104 @@ mod tests {
     use egui::{Event, Modifiers, PointerButton, RawInput};
 
     #[test]
+    fn very_short_outliner_scrolls_past_filters_and_selects_a_light() {
+        use egui::{MouseWheelUnit, Pos2};
+        for height in [50., 84., 139.] {
+            let ctx = egui::Context::default();
+            super::super::theme::setup(&ctx);
+            let mut inspector = Inspector::default();
+            let doc = Session::default();
+            for id in 1..=24 {
+                let mut spec = LightSpec::default_spot([0., 1., 2.]);
+                spec.shadow = id % 2 == 0;
+                inspector.scene.lights.push(LightInstance {
+                    id,
+                    spec,
+                    active: true,
+                    shadow_faces: if spec.shadow { 1 } else { 0 },
+                    shadow_faces_updated: 0,
+                });
+            }
+            let frame = |inspector: &mut Inspector, h, events| {
+                let _ = ctx.run(
+                    RawInput {
+                        screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(224., h))),
+                        events,
+                        ..Default::default()
+                    },
+                    |ctx| {
+                        egui::CentralPanel::default()
+                            .frame(egui::Frame::NONE)
+                            .show(ctx, |ui| {
+                                inspector.tree(ui, Lang::Tr, &doc);
+                            });
+                    },
+                );
+            };
+            let click = |inspector: &mut Inspector, h, x, y| {
+                frame(inspector, h, vec![]);
+                let pos = pos2(x, y);
+                for pressed in [true, false] {
+                    frame(
+                        inspector,
+                        h,
+                        vec![
+                            Event::PointerMoved(pos),
+                            Event::PointerButton {
+                                pos,
+                                button: PointerButton::Primary,
+                                pressed,
+                                modifiers: Modifiers::NONE,
+                            },
+                        ],
+                    );
+                }
+            };
+            click(&mut inspector, 139., 174., 18.);
+            click(&mut inspector, 139., 154., 49.);
+            click(&mut inspector, 139., 71., 74.);
+            assert_eq!(
+                inspector.visible_light_ids(&doc),
+                (1..=12).map(|i| 2 * i).collect::<Vec<_>>()
+            );
+            frame(
+                &mut inspector,
+                height,
+                vec![
+                    Event::PointerMoved(pos2(100., height - 8.)),
+                    Event::MouseWheel {
+                        unit: MouseWheelUnit::Point,
+                        delta: vec2(0., -500.),
+                        modifiers: Modifiers::NONE,
+                    },
+                ],
+            );
+            for _ in 0..25 {
+                frame(&mut inspector, height, vec![]);
+            }
+            click(&mut inspector, height, 96., height - 9.);
+            assert_eq!(inspector.selected_light(), Some(24), "height {height}");
+            // Scroll back to the toolbar. Removing the type filter restores
+            // the rows without dropping the selection.
+            frame(
+                &mut inspector,
+                height,
+                vec![Event::MouseWheel {
+                    unit: MouseWheelUnit::Point,
+                    delta: vec2(0., 600.),
+                    modifiers: Modifiers::NONE,
+                }],
+            );
+            for _ in 0..25 {
+                frame(&mut inspector, height, vec![]);
+            }
+            click(&mut inspector, height, 174., 18.);
+            assert_eq!(inspector.visible_light_ids(&doc).len(), 24);
+            assert_eq!(inspector.selected_light(), Some(24));
+        }
+    }
+
+    #[test]
     fn localized_filter_uses_actual_asset_paths() {
         let scene = Snapshot::default();
         let sound = Sound {
@@ -1459,12 +1600,12 @@ mod tests {
                             UiBuilder::new()
                                 .max_rect(Rect::from_min_max(Pos2::ZERO, pos2(240., 200.))),
                         );
-                        inspector.tree(&mut tree, Lang::Tr);
+                        inspector.tree(&mut tree, Lang::Tr, &Session::default());
                         let mut details = ui.new_child(
                             UiBuilder::new()
                                 .max_rect(Rect::from_min_max(pos2(240., 0.), pos2(480., 200.))),
                         );
-                        inspector.details(&mut details, Lang::En, None, None);
+                        inspector.details(&mut details, Lang::En, None, None, &Session::default());
                     });
             });
         };

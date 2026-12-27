@@ -6,6 +6,19 @@ import {join,resolve} from 'node:path'
 import {engine,json,text} from '../projects/project.mjs'
 import {shaFile} from './build.mjs'
 
+// Select archived evidence by the complete version. A patch number must
+// never redirect an updated kit to a previous preview's directory.
+const versions=[
+  {version:'0.1.0-preview.1',flag:'--preview-1',path:'preview',hub:false,rooms:false},
+  {version:'0.1.0-preview.2',flag:'--preview-2',path:'preview-2',hub:true,rooms:false},
+  {version:'0.1.0-preview.3',flag:'--preview-3',path:'preview-3',hub:true,rooms:true},
+  {version:'0.1.0-preview.3.1',flag:'--preview-3-1',path:'preview-3/update',hub:true,rooms:true},
+]
+export function evidenceFor(version) {
+  const kit=versions.find(k=>k.version===version)
+  assert(kit,'Unknown preview version')
+  return kit
+}
 const originals=['gallery-tr-1440','gallery-en-1440','gallery-tr-390','gallery-en-320','no-gpu','editor-tr','editor-en',
   'shore-start','shore-move','ts-start','ts-move','rust-start','rust-move',
   'diagnose-shore-metal','diagnose-shore-web','diagnose-ts-metal','diagnose-ts-web']
@@ -18,9 +31,8 @@ export async function evaluate(dir) {
   const sha=/^[0-9a-f]{64}$/
   assert.match(r.source,/^[0-9a-f]{40}$/)
   assert.equal(r.preview,r.doctor.preview)
-  assert(['0.1.0-preview.1','0.1.0-preview.2','0.1.0-preview.3'].includes(r.preview))
-  const hub=!r.preview.endsWith('preview.1')
-  const rooms=r.preview.endsWith('preview.3')
+  const {hub,rooms}=evidenceFor(r.preview)
+  if(r.preview==='0.1.0-preview.3.1')assert.equal(r.cards,40)
   const keys=rooms?Object.keys(games):['shore','ts','rust']
   const images=hub?[...originals,'projects-tr','projects-en']:originals
   if(rooms)images.push('gallery-en-900','rooms-start','rooms-move','roomsRust-start','roomsRust-move',
@@ -150,11 +162,12 @@ export async function evaluate(dir) {
 if(import.meta.main) {
   const publish=process.argv[2]==='--reviewed'
   if(publish && !process.argv[3])throw Error('İncelenmiş kanıt dizinini belirtin.')
-  const version=publish?JSON.parse(text(join(resolve(process.argv[3]),'review.json'))).preview:
-    process.argv.includes('--preview-3')?'0.1.0-preview.3':
-    process.argv.includes('--preview-2')?'0.1.0-preview.2':'0.1.0-preview.1'
-  assert.match(version,/^0\.1\.0-preview\.[123]$/)
-  const archive=join(engine,'output/preview'+(version.endsWith('.1')?'':'-'+version.at(-1)))
+  const flag=process.argv[2]??'--preview-1'
+  const kit=publish?evidenceFor(JSON.parse(text(join(resolve(process.argv[3]),'review.json'))).preview)
+    :versions.find(k=>k.flag===flag)
+  assert(kit,'Unknown preview selection')
+  const {version,rooms}=kit
+  const archive=join(engine,'output',kit.path)
   const dir=publish?resolve(process.argv[3]):archive
   assert.equal(JSON.parse(text(join(dir,'review.json'))).preview,version)
   const hashes=await evaluate(dir)
@@ -163,13 +176,13 @@ if(import.meta.main) {
   if(publish) {
     mkdirSync(archive,{recursive:true})
     for(const name of ['review.json',...images.map(i=>i+'.png')])copyFileSync(join(dir,name),join(archive,name))
-    if(version.endsWith('.3')){
+    if(rooms){
       mkdirSync(join(archive,'route'),{recursive:true})
       for(const name of ['metal.json','web.json'])
         copyFileSync(join(dir,'route',name),join(archive,'route',name))
     }
     writeFileSync(file,json(hashes))
   } else assert.deepEqual(JSON.parse(text(file)),hashes)
-  const n=version.endsWith('.3')?5:3
+  const n=rooms?5:3
   console.log('J07 · '+(n+1)+' Mac uygulaması, '+n+' WebGPU oyunu, '+n+' CLI açılışı, '+2*n+' tanı, '+images.length+' kare')
 }

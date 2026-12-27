@@ -43,7 +43,7 @@ This skips roughly 1.7 GiB of reference images and videos. The engine and sample
 
 *In a sample scene, drag a shape, rigid model or [light](output/lights/README.md) from Content → Models. Press ⌘D to duplicate, ⌘Z to undo, ⌘↩ to play and ⌘⇧P to return to Projects. [Editor controls](GUIDE.tr.md#luma-editor) · [Adapted Car Concept](assets/car/LICENSE.md) by Eric Chadwick, © 2024 Darmstadt Graphics Group GmbH, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).*
 
-**[Set up your workspace](output/studio/README.md)** · Press ⌘K to search settings in English or Turkish. Double-click an object in the Outliner to frame it, edit its material in Details and Shift-click another object to align the nearest bounding corners. ⇧⌘1 saves a view, ⌘1 recalls it. These edits stay in the sample workspace.
+**[Set up your workspace](output/studio/README.md)** · Press ⌘K to search settings in English or Turkish. Double-click an object in the Outliner to frame it, edit its material in Details and Shift-click another object to align the nearest bounding corners. ⇧⌘1 saves a view, ⌘1 recalls it. Press F2 to name a selection, then [filter lights by shadow status](output/studio/outliner/README.md). These edits stay in the sample workspace.
 
 ### Explore two rooms
 
@@ -125,9 +125,9 @@ npm run preview:doctor
 npm run preview -- "../Luma Releases"
 ```
 
-Open the resulting **Luma-0.1.0-preview.3-macos-arm64** folder. Run `node verify.mjs` before editing. Launch **Luma Editor** or **Kıyı Nöbeti** from `Mac`. Run `node start.mjs` to try the five web builds. The editable games in `Games` use the adjacent `Engine` folder. The Mac apps are ad hoc signed and have no Apple notarization.
+Open the resulting **Luma-0.1.0-preview.3.1-macos-arm64** folder. Run `node verify.mjs` before editing. Launch **Luma Editor** or **Kıyı Nöbeti** from `Mac`. Run `node start.mjs` to try the five web builds. The editable games in `Games` use the adjacent `Engine` folder. The Mac apps are ad hoc signed and have no Apple notarization.
 
-[Preview 2 archive](output/preview-2/README.md) · [Project center tests](output/project-center/README.md) · [Preview 1 archive](output/preview/README.md) · [Setup and controls](scripts/preview/files/README.md) · [Build and verification details](roadmap/PROJECTS.md#j07--geliştirici-önizlemesi)
+[Preview 3 tests](output/preview-3/README.md) · [Preview 2 archive](output/preview-2/README.md) · [Project center tests](output/project-center/README.md) · [Preview 1 archive](output/preview/README.md) · [Setup and controls](scripts/preview/files/README.md) · [Build and verification details](roadmap/PROJECTS.md#j07--geliştirici-önizlemesi)
 
 ## Inside a frame
 

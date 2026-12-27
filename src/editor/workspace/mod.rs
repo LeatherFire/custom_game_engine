@@ -333,6 +333,19 @@ impl Panel {
             return;
         }
         let l = self.layout.lang;
+        if key(Modifiers::NONE, Key::F2) {
+            if self.tools.selected.is_some() || self.tools.selected_light.is_some() {
+                self.tab(super::dock::Tab::Details);
+                self.inspector.begin_rename();
+                ctx.request_repaint();
+            } else {
+                self.space.tell(l.t(
+                    "Düzenlenebilir bir nesne veya ışık seç",
+                    "Select an editable object or light",
+                ));
+            }
+            return;
+        }
         let shift = Modifiers::SHIFT;
         let command = Modifiers::COMMAND;
         for (i, num) in [Key::Num1, Key::Num2, Key::Num3, Key::Num4]
@@ -398,8 +411,9 @@ impl Editor {
         if !self.editing() {
             return false;
         }
-        ((self.command || self.mods.shift_key())
-            && matches!(code, Digit1 | Digit2 | Digit3 | Digit4))
+        code == F2
+            || ((self.command || self.mods.shift_key())
+                && matches!(code, Digit1 | Digit2 | Digit3 | Digit4))
             || (self.mods.shift_key() && matches!(code, KeyF | KeyG | KeyX))
             || (self.mods.alt_key()
                 && matches!(

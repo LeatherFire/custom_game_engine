@@ -7,6 +7,7 @@ import {copyFileSync,mkdirSync,mkdtempSync,readFileSync,statSync,writeFileSync} 
 import {join,resolve} from 'node:path'
 import {sidecars} from './projects/resources.mjs'
 import {models} from './interiors/models.mjs'
+import {views} from '../game/interiors.ts'
 
 const previews='src/editor/previews'
 const examples=[
@@ -22,9 +23,11 @@ const examples=[
   ['nature/stone','Mossy rocks','Yosunlu taşlar'],
   ['nature/stump','Stump','Ağaç kütüğü'],
 ]
-const pieces=Object.entries(models).filter(([id])=>!id.endsWith('-room'))
-  .map(([id,[en,,tr]])=>['interiors/'+id,en,tr])
-const list=[...pieces,...examples].map(([id,en,tr])=>({path:'assets/'+id+'.glb',en,tr}))
+// Enclosed spaces have an authored point of view. Showing the outside
+// of the ceiling would hide the walls and floor that the artist is looking for.
+const interiorViews={'garden-room':views.loft,'listening-room':views.listening}
+const pieces=Object.entries(models).map(([id,[en,,tr]])=>['interiors/'+id,en,tr,interiorViews[id]])
+const list=[...pieces,...examples].map(([id,en,tr,view])=>({path:'assets/'+id+'.glb',en,tr,view}))
 const hash=p=>createHash('sha256').update(readFileSync(p)).digest('hex')
 const target=join(previews,'models.json')
 function textures(){
@@ -38,6 +41,7 @@ function verify(dir) {
   assert.deepEqual(data.textures,textures())
   for(const [i,item] of data.items.entries()){
     for(const key of ['path','en','tr'])assert.equal(item[key],list[i][key])
+    assert.deepEqual(item.view,list[i].view)
     assert.equal(item.bytes,statSync(item.path).size)
     assert.equal(item.sha256,hash(item.path),item.path)
     assert.equal(item.size.length,3)
@@ -51,7 +55,7 @@ else {
   mkdirSync('.tools/interiors',{recursive:true})
   const out=mkdtempSync(resolve('.tools/interiors/cards-'))
   console.log(out)
-  writeFileSync(join(out,'list.json'),JSON.stringify(list.map(d=>d.path)))
+  writeFileSync(join(out,'list.json'),JSON.stringify(list))
   execFileSync('cargo',['run','--quiet','--locked','--release','--features','editor',
     '--example','editor_cards','--',out],{stdio:'inherit'})
   const metrics=JSON.parse(readFileSync(join(out,'sizes.json')))

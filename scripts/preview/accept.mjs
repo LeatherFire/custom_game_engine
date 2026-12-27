@@ -12,7 +12,7 @@ import {shaFile} from './build.mjs'
 import {web} from './browser.mjs'
 import {background} from '../projects/background.mjs'
 import {versions} from './doctor.mjs'
-import {evaluate} from './report.mjs'
+import {evaluate,evidenceFor} from './report.mjs'
 import {payload} from './payload.mjs'
 
 const run=(cwd,file,args,extra={})=>execFileSync(file,args,{cwd,encoding:'utf8',stdio:['ignore','pipe','inherit'],...extra}).trim()
@@ -220,8 +220,10 @@ async function route(root,out,game) {
 }
 
 async function accept(archive) {
-  const name='Luma-'+version.preview+'-macos-arm64'
-  assert.equal(basename(archive),name+'.zip')
+  const candidate=basename(archive).match(/^Luma-(.+)-macos-arm64\.zip$/)?.[1]
+  const kit=evidenceFor(candidate)
+  assert(kit.rooms&&candidate.startsWith(version.core+'-preview.'),'Use the matching preview acceptance script')
+  const name='Luma-'+candidate+'-macos-arm64'
   const digest=await shaFile(archive)
   assert.equal(text(archive+'.sha256'),digest+'  '+name+'.zip\n')
   const out=realpathSync(mkdtempSync(join(tmpdir(),'luma-j07-review-')))
@@ -236,7 +238,7 @@ async function accept(archive) {
   const verification=node(root,'verify.mjs')
   console.log(verification)
   const info=read(join(root,'VERSION.json'))
-  assert.equal(info.preview,version.preview)
+  assert.equal(info.preview,kit.version)
   assert.match(info.source,/^[a-f0-9]{40}$/)
   assert.equal(run(engine,'git',['rev-parse','--verify',info.source+'^{commit}']),info.source)
   const guide=text(join(root,'README.md'))
@@ -260,6 +262,14 @@ async function accept(archive) {
   const base={preview:info.preview,source:info.source,zipBytes:statSync(archive).size,sha256:digest,verification,
     macOS:run(root,'sw_vers',['-productVersion']),cpu:run(root,'sysctl',['-n','machdep.cpu.brand_string']),
     alteredFileRejected:true}
+  const catalogue=read(join(sdk,'src/editor/previews/models.json'))
+  node(sdk,'scripts/editor-cards.mjs','--check')
+  base.cards=catalogue.items.length
+  if(kit.version==='0.1.0-preview.3.1'){
+    const rooms=catalogue.items.filter(item=>item.view)
+    assert.deepEqual(rooms.map(r=>r.path).sort(),['garden-room','listening-room'].map(id=>'assets/interiors/'+id+'.glb'))
+    for(const room of rooms)assert(room.tr&&room.en&&room.view.fov>0)
+  }
   base.payload=await payload(root,info)
   base.apps=mac(root,out,info)
   base.web=await web(root,out)

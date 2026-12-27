@@ -43,7 +43,7 @@ Bu komutlar yaklaşık 1,7 GiB tutan doğrulama görsellerini ve videoları atla
 
 *Hazır sahnede İçerik → Modeller bölümünden şekil, katı model veya [ışık](GUIDE.tr.md#nokta-ve-spot-ışıklar) bırak. ⌘D ile çoğalt, ⌘Z ile geri al, ⌘↩ ile oynat. ⌘⇧P ile projelere dön. [Editör kısayolları](GUIDE.tr.md#luma-editor) · [Uyarlanmış Car Concept](assets/car/LICENSE.md), Eric Chadwick, © 2024 Darmstadt Graphics Group GmbH, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).*
 
-**[Çalışma alanını ayarla](output/studio/README.md)** · ⌘K ile ayarları iki dilde ara. Sahne ağacında bir nesneye çift tıkla, Ayrıntılar’dan malzemesini değiştir. Shift ile başka bir nesneye tıklayarak en yakın sınır köşelerini birleştir. ⇧⌘1 bakışı saklar, ⌘1 geri çağırır. Bu değişiklikler örnek sahne düzeninde kalır.
+**[Çalışma alanını ayarla](output/studio/README.md)** · ⌘K ile ayarları iki dilde ara. Sahne ağacında bir nesneye çift tıkla, Ayrıntılar’dan malzemesini değiştir. Shift ile başka bir nesneye tıklayarak en yakın sınır köşelerini birleştir. ⇧⌘1 bakışı saklar, ⌘1 geri çağırır. F2 ile seçime ad ver, [ışıkları gölge durumuna göre süz](output/studio/outliner/README.md). Bu değişiklikler örnek sahne düzeninde kalır.
 
 ### İki odayı keşfet
 
@@ -125,9 +125,9 @@ npm run preview:doctor
 npm run preview -- "../Luma Releases"
 ```
 
-**Luma-0.1.0-preview.3-macos-arm64** klasörünü aç. Düzenlemeden önce `node verify.mjs` çalıştır. `Mac` içindeki **Luma Editor** veya **Kıyı Nöbeti** uygulamasını aç. Beş web sürümünü denemek için `node start.mjs` kullan. `Games` içindeki düzenlenebilir oyunlar yanlarındaki `Engine` klasörünü kullanır. Mac uygulamaları yerel imzalıdır. Apple noter onayı yoktur.
+**Luma-0.1.0-preview.3.1-macos-arm64** klasörünü aç. Düzenlemeden önce `node verify.mjs` çalıştır. `Mac` içindeki **Luma Editor** veya **Kıyı Nöbeti** uygulamasını aç. Beş web sürümünü denemek için `node start.mjs` kullan. `Games` içindeki düzenlenebilir oyunlar yanlarındaki `Engine` klasörünü kullanır. Mac uygulamaları yerel imzalıdır. Apple noter onayı yoktur.
 
-[Önizleme 2 arşivi](output/preview-2/README.md) · [Proje merkezi deneyleri](output/project-center/README.md) · [İlk önizleme arşivi](output/preview/README.md) · [Kurulum ve tuşlar](scripts/preview/files/README.md) · [Derleme ve denetim](roadmap/PROJECTS.md#j07--geliştirici-önizlemesi)
+[Önizleme 3 deneyleri](output/preview-3/README.md) · [Önizleme 2 arşivi](output/preview-2/README.md) · [Proje merkezi deneyleri](output/project-center/README.md) · [İlk önizleme arşivi](output/preview/README.md) · [Kurulum ve tuşlar](scripts/preview/files/README.md) · [Derleme ve denetim](roadmap/PROJECTS.md#j07--geliştirici-önizlemesi)
 
 ## Bir kare nasıl oluşur?
 

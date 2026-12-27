@@ -589,6 +589,10 @@ Bir defada tek iş başlatılır. Node’a kabuk komutu yerine [bir istek](scrip
 
 [Hizalama](src/editor/gizmo.rs) başlangıç dönüşümü ve birikmiş işaretçi hareketinden hesaplanır. Bir kez yuvarlanan değer bir sonraki adımın girdisi olmaz. [Köşe hizalama](src/editor_pick.rs) iki nesnenin sekizer sınır köşesini dünya uzayında karşılaştırır. En küçük öteleme UI03 geçmişine tek işlem olarak girer. [Malzeme](src/editor/edit/surface.rs) de aynı geçmişi kullanır. Nesne rengi doğrusal RGB olarak tutulur. Editör sRGB gösterir. Alanın yalnız değişen kanalı çevrilir. Renk, metaliklik ve pürüzlülük paylaşılan ağ yerine nesneye aittir. Önceki sürüm 1 kayıtlarında isteğe bağlı `surfaces` alanı boş kabul edilir. Kayıt doğrulanmadan canlı dünyaya uygulanmaz.
 
+[Görünen ad](src/editor/edit/names.rs) için düzenleme dosyasının isteğe bağlı `names` dizisi nesne ve lamba kimliklerini ayrı tutar. Önceden var olan hedefin kaynak özellikleri doğrulanır. Yeni hedef aynı dosyada yer almalıdır. Hatalı veya tekrarlanan kimlik bütün kaydın uygulanmasını önler. F2 ile adlandırma ve silinen adın geri alınması UI03 geçmişindedir. Görünen ad dosya yolunu, oyun kimliğini veya MCP’nin paylaştığı nesneleri değiştirmez.
+
+[Sahne ağacı](src/editor/inspect/outliner.rs) lambanın etkinliğini, gölge isteğini ve ayrılan yüz sayısını aynı kareden okur. Süzgeç değişince seçim sabit kimlikte kalır. Yalnız o anda görünen satırlar çizilir. Kısa panelde başlık da satırlarla kayar. [Kayıt ve Metal deneyi](output/studio/outliner/README.md) eski dosyayı, kimlik çakışmasını ve 16 yüzün dolup boşalmasını kapsar.
+
 [Tercih dosyası](src/editor/workspace/prefs.rs) kişisel yerleşimlerle aynı dizindedir. Sürükleme bitince geçici dosya üzerinden güncellenir. Render seçenekleri ve MCP izinleri kişisel şablona girmez. Kaynak uyuşmazlığı, bozuk kayıt ve görüntü doğrulaması için [UI06 deneyine](output/studio/README.md) bak.
 
 ## UI05-B1 · Hazır sahnede düzenleme

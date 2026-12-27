@@ -12,11 +12,22 @@ fn main() -> support::Result<()> {
     use image::{RgbaImage, codecs::jpeg::JpegEncoder, imageops};
     use luma_engine::{
         editor_scene::Snapshot,
-        game::{Commands, Object},
+        game::{Commands, Light, Object},
     };
     use std::{env, fs, path::PathBuf};
     let dir = PathBuf::from(env::args_os().nth(1).ok_or("Expected staging directory")?);
-    let files: Vec<String> = serde_json::from_slice(&fs::read(dir.join("list.json"))?)?;
+    #[derive(serde::Deserialize)]
+    struct Camera {
+        position: [f64; 3],
+        target: [f64; 3],
+        fov: f32,
+    }
+    #[derive(serde::Deserialize)]
+    struct Model {
+        path: String,
+        view: Option<Camera>,
+    }
+    let files: Vec<Model> = serde_json::from_slice(&fs::read(dir.join("list.json"))?)?;
     const W: u32 = 256;
     const H: u32 = 160;
     const COLS: u32 = 6;
@@ -25,7 +36,7 @@ fn main() -> support::Result<()> {
     let mut metrics = vec![];
     let mut capture = support::Capture::new(W * 2, H * 2)?;
     capture.engine.set_wind(false);
-    for (i, path) in files.iter().enumerate() {
+    for (i, Model { path, view }) in files.iter().enumerate() {
         let object = Object::model(path);
         let mut cmd = Commands::default();
         cmd.reset();
@@ -46,38 +57,55 @@ fn main() -> support::Result<()> {
         let low = points.into_iter().reduce(Vec3::min).unwrap();
         let high = points.into_iter().reduce(Vec3::max).unwrap();
         let span = high - low;
-        let scale = 2.0 / span.max_element();
-        let shift = Vec3::new(-(low.x + high.x) * 0.5, -low.y, -(low.z + high.z) * 0.5) * scale;
-        if !scale.is_finite() || scale <= 0. || !shift.is_finite() {
-            return Err(format!("Invalid extents · {path}").into());
-        }
-        // The same physical framing for every mesh. Raise the eye for flatter
-        // objects and fit all corners, including those closest to the camera.
-        let flat = (span.y / span.x.max(span.z)).clamp(0., 1.);
-        let back = Vec3::new(0.47, 0.31 + 0.76 * (1. - flat).powi(2), 1.).normalize();
-        let right = Vec3::Y.cross(back).normalize();
-        let up = back.cross(right);
-        let center = Vec3::Y * span.y * scale * 0.5;
-        let fov = 28_f32;
-        let slope = (0.5 * fov.to_radians()).tan();
-        let dist = points
-            .into_iter()
-            .map(|p| {
-                let v = p * scale + shift - center;
-                v.dot(back)
-                    + 1.11 * (v.dot(right).abs() * (H as f32 / W as f32)).max(v.dot(up).abs())
-                        / slope
-            })
-            .fold(0.1, f32::max);
         cmd.reset();
-        cmd.spawn(Object::ground().color([108, 118, 133]).surface(0., 0.86));
-        cmd.spawn(object.size([scale; 3]).at(shift.as_dvec3().to_array()));
-        cmd.sun([-1.55, 2.3, 1.18], 1.18);
-        cmd.camera(
-            (center + back * dist).as_dvec3().to_array(),
-            center.as_dvec3().to_array(),
-            fov,
-        );
+        if let Some(view) = view {
+            // An empty interior, separately lit for this asset browser.
+            // Only the selected GLB is present, no furniture or scene code.
+            cmd.spawn(object);
+            let middle = (low + high) * 0.5;
+            let radius = span.length().max(1.);
+            cmd.spawn_light(
+                Light::point()
+                    .at(middle.as_dvec3().to_array())
+                    .color([255, 230, 198])
+                    .range(radius)
+                    .intensity(radius * 0.9),
+            );
+            cmd.sun([-1., 0.48, 0.64], 1.2);
+            cmd.camera(view.position, view.target, view.fov);
+        } else {
+            let scale = 2.0 / span.max_element();
+            let shift = Vec3::new(-(low.x + high.x) * 0.5, -low.y, -(low.z + high.z) * 0.5) * scale;
+            if !scale.is_finite() || scale <= 0. || !shift.is_finite() {
+                return Err(format!("Invalid extents · {path}").into());
+            }
+            // The same physical framing for exterior views. Raise the eye for flatter
+            // objects and fit all corners, including those closest to the camera.
+            let flat = (span.y / span.x.max(span.z)).clamp(0., 1.);
+            let back = Vec3::new(0.47, 0.31 + 0.76 * (1. - flat).powi(2), 1.).normalize();
+            let right = Vec3::Y.cross(back).normalize();
+            let up = back.cross(right);
+            let center = Vec3::Y * span.y * scale * 0.5;
+            let fov = 28_f32;
+            let slope = (0.5 * fov.to_radians()).tan();
+            let dist = points
+                .into_iter()
+                .map(|p| {
+                    let v = p * scale + shift - center;
+                    v.dot(back)
+                        + 1.11 * (v.dot(right).abs() * (H as f32 / W as f32)).max(v.dot(up).abs())
+                            / slope
+                })
+                .fold(0.1, f32::max);
+            cmd.spawn(Object::ground().color([108, 118, 133]).surface(0., 0.86));
+            cmd.spawn(object.size([scale; 3]).at(shift.as_dvec3().to_array()));
+            cmd.sun([-1.55, 2.3, 1.18], 1.18);
+            cmd.camera(
+                (center + back * dist).as_dvec3().to_array(),
+                center.as_dvec3().to_array(),
+                fov,
+            );
+        }
         capture.engine.apply_commands(&mut cmd)?;
         capture.settle(&[])?;
         let pixels =

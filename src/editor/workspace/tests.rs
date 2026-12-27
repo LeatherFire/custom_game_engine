@@ -674,3 +674,5 @@ fn interior_catalogue_reveals_selected_file_and_keeps_instances_separate() -> Re
     fs::remove_dir_all(dir)?;
     Ok(())
 }
+
+mod outliner;

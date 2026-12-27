@@ -1874,14 +1874,14 @@ globalThis.lumaUnreal = {
      "id": "LEDIT",
      "title": "Yerel sahne editörü ve modelleme",
      "source": "https://dev.epicgames.com/documentation/unreal-engine/level-editor-in-unreal-engine",
-     "lesson": "Epic seviye görünümünü, nesne ağacını ve özellik panelini aynı seçime bağlar. Luma’da aynı seçim ve ayrı değişiklik kaydı hazır örneklerde çalışıyor. Sıfırdan seviye oluşturma ve bağımsız proje açma açık.",
+     "lesson": "Epic seviye görünümünü, nesne ağacını ve özellik panelini aynı seçime bağlar. Luma’da aynı seçim ve ayrı değişiklik kaydı hazır örneklerde çalışıyor. Bağımsız proje açılabiliyor. Sıfırdan seviye oluşturma ve düzenlemeyi bağımsız oyuna aktarma UI07’de görüşülecek.",
      "rows": [
       [
        "01",
        "Masaüstü panelinden hazır sahneler arasında geçmek",
        "var",
-       "UI04’te 22 TS sahnesi ve Fener var. İki dilde arama, sekme taşıma ve yeniden açma sınandı.",
-       "output/workspace/README.md"
+       "26 TS sahnesi ve Fener var. UI04’te arama ve sekme taşıma, UI06’da iki dilde iç mekânlar sınandı.",
+       "output/preview-3/README.md"
       ],
       [
        "02",
@@ -1902,8 +1902,8 @@ globalThis.lumaUnreal = {
        "04",
        "Ağaçta ve 3B görünümde aynı nesneyi seçmek",
        "var",
-       "Ağaç ve 3B görünüm aynı kimliği seçer. İki kutu, iki otomobil ve Fener’in farklı parçaları sınandı.",
-       "output/editing/README.md",
+       "Ağaç ve 3B görünüm aynı kimliği seçer. Plak Odası’nda #L14 adla ve ışık filtresiyle bulundu. Bekleme listesinden çıkan #L19 seçili kaldı.",
+       "output/studio/outliner/README.md",
        "https://dev.epicgames.com/documentation/unreal-engine/unreal-editor-interface"
       ],
       [
@@ -1934,7 +1934,7 @@ globalThis.lumaUnreal = {
        "08",
        "Düzenlemeleri işlem bazında geri almak ve yinelemek",
        "var",
-       "Dönüşüm, malzeme, ışık ve köşe birleştirmede geri alma oturum içindedir. Tek sürükleme tek adımdır.",
+       "Dönüşüm, ad, malzeme, ışık ve köşe birleştirmede geri alma oturum içindedir. Tek sürükleme tek adımdır.",
        "output/studio/README.md",
        "https://dev.epicgames.com/documentation/unreal-engine/multi-user-editing-overview-for-unreal-engine"
       ],
@@ -3125,8 +3125,8 @@ globalThis.lumaUnreal = {
        "02",
        "Editörü oyuncu paketinin dışında tut",
        "var",
-       "Önizleme 2, proje merkezini ve sahne panelini ayrı Mac editöründe tutar. Üç oyunun Mac ve WebGPU dosya listeleri, WASM dışa aktarımları ve lisansları denetlendi. Editör oyuncuya eklenmedi.",
-       "output/preview-2/README.md",
+       "Önizleme 3 ile beş oyunun Mac ve WebGPU dosyaları, WASM dışa aktarımları ve lisansları denetlendi. Proje merkezi, sahne paneli ve MCP oyuncuların dışında.",
+       "output/preview-3/README.md",
        "https://dev.epicgames.com/documentation/unreal-engine/unreal-engine-modules"
       ],
       [
@@ -3391,8 +3391,8 @@ globalThis.lumaUnreal = {
        "01",
        "Oyun ve varlıklarını yerel Mac uygulamasına paketle",
        "var",
-       "Önizleme 2 arşivindeki üç oyun yerel imzayla açıldı. MetalFX kapalı ve açık 24 gerçek kare denendi. Önceki J01 deneyi iki uygulamayı proje klasörleri silindikten sonra da açtı.",
-       "output/preview-2/README.md"
+       "Önizleme 3 arşivindeki beş oyun yerel imzayla açıldı. MetalFX kapalı ve açık 24 gerçek kare denendi. Önceki J01 deneyi iki uygulamayı proje klasörleri silindikten sonra da açtı.",
+       "output/preview-3/README.md"
       ],
       [
        "02",
@@ -3437,7 +3437,7 @@ globalThis.lumaUnreal = {
        "07",
        "Derlemeyi komutla tekrarla ve hedeflere ayır",
        "var",
-       "J07 tek Git kaydından editörü ve üç oyunu oluşturuyor. J01’in Metal ve WebGPU hedef seçimi korunur. Sürüm, imza ve dosya özetleri doğrulanır. Aynı baytların tekrar üretilmesi ölçülmedi.",
+       "J07 tek Git kaydından editörü ve beş oyunu oluşturuyor. J01’in Metal ve WebGPU hedef seçimi korunur. Sürüm, imza ve dosya özetleri doğrulanır. Aynı baytların tekrar üretilmesi ölçülmedi.",
        "scripts/preview/build.mjs",
        "https://dev.epicgames.com/documentation/unreal-engine/unreal-automation-tool-overview-for-unreal-engine"
       ],
@@ -3453,8 +3453,8 @@ globalThis.lumaUnreal = {
        "09",
        "Hazırlanan paketi temiz cihazda yayın koşullarıyla doğrula",
        "belirsiz",
-       "İki önizlemeyi aynı M3 Pro’da ayrı dizinlere açtık. Temiz ikinci Mac, Developer ID, noter onayı ve dış dağıtım doğrulanmadı.",
-       "output/preview-2/README.md"
+       "Üç önizlemeyi aynı M3 Pro’da ayrı dizinlere açtık. Temiz ikinci Mac, Developer ID, noter onayı ve dış dağıtım doğrulanmadı.",
+       "output/preview-3/README.md"
       ]
      ]
     },
@@ -3560,8 +3560,8 @@ globalThis.lumaUnreal = {
        "05",
        "Desteklenmeyen GPU özelliğinde davranışı açıkça seç",
        "kismi",
-       "Zaman sorgusu yoksa onsuz başlatılır. WebGPU API’si yoksa J07 üç oyun bağlantısını kapatıp nedenini açıklar. Ayrıntılı adaptör ve özellik tablosu eksik.",
-       "output/preview-2/README.md",
+       "Zaman sorgusu yoksa onsuz başlatılır. WebGPU API’si yoksa J07 beş oyun bağlantısını kapatıp nedenini açıklar. Ayrıntılı adaptör ve özellik tablosu eksik.",
+       "output/preview-3/README.md",
        "https://dev.epicgames.com/documentation/unreal-engine/setting-up-device-profiles-in-unreal-engine"
       ],
       [

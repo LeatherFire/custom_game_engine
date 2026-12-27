@@ -11,6 +11,8 @@
 | ![WebGPU, pikap](rooms/web-listening-detail-plain.png) | ![WebGPU, pikap ayaklarının gölgesi](rooms/web-listening-detail-on.png) |
 | [Metal · Yakın plan](rooms/metal-listening-detail-plain.png) | [Metal · Yakın plan](rooms/metal-listening-detail-on.png) |
 
+[Editördeki ışık filtresiyle](../studio/outliner/README.md) altı gölgeli ışığı bir arada bulabilir, atlas dolduğunda yer bekleyen bir lambanın nasıl etkinleştiğini görebilirsin.
+
 ## Kendi sahnende dene
 
 ```sh

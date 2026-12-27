@@ -211,6 +211,7 @@ impl Panel {
         self.space.open || self.share.open || self.menu.is_some() || self.tools.confirm.is_some()
     }
     pub fn dismiss(&mut self) {
+        self.inspector.cancel_rename();
         self.share.open = false;
         self.space.open = false;
         self.menu = None;
@@ -335,18 +336,26 @@ impl Panel {
                 let inspector = &mut self.inspector;
                 let content = &mut self.content;
                 let mut reveal = false;
+                let mut rename = None;
                 self.layout
                     .panels(ui, g, &mut self.drag, |tab, ui| match tab {
                         Tab::Tree => {
-                            if inspector.tree(ui, lang) && tools.editing {
+                            if inspector.tree(ui, lang, &tools.doc) && tools.editing {
                                 self.space.frame = true;
                             }
                         }
                         Tab::Details => {
-                            if let Some(edit) =
-                                inspector.details(ui, lang, tools.selected, tools.selected_light)
-                            {
+                            if let Some(edit) = inspector.details(
+                                ui,
+                                lang,
+                                tools.selected,
+                                tools.selected_light,
+                                &tools.doc,
+                            ) {
                                 match edit {
+                                    super::inspect::DetailsEdit::Rename(id, name) => {
+                                        rename = Some((id, name))
+                                    }
                                     super::inspect::DetailsEdit::Reveal => reveal = true,
                                     super::inspect::DetailsEdit::Object(change) => {
                                         if let Some((key, _)) = tools.selected {
@@ -377,6 +386,12 @@ impl Panel {
                     });
                 if let Some(spawn) = content.finish_drag(ctx, g.view, tools.editing, lang) {
                     tools.spawn = Some(spawn);
+                }
+                if let Some((key, name)) = rename {
+                    if let Err(message) = tools.doc.rename(key, &name, lang) {
+                        self.error(message);
+                    }
+                    ctx.request_repaint();
                 }
                 if reveal {
                     self.reveal_asset();

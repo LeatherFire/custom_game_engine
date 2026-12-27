@@ -124,12 +124,14 @@ Dağıttığın motor sürümünün kaynaklarına alıcının nasıl erişeceği
 
 [Geliştirici önizlemesi 2](../output/preview-2/README.md) için aynı denetimler proje merkezine de uygulandı. Açılan arşivin `Engine` dizininden ayrı klasörlerde beş geçerli şablon ve dil birleşimi oluşturuldu. Üç oyun MetalFX kapalı ve açık çalıştı. [Kabul kaydı](../output/preview-2/review.json) ve [görüntü özetleri](../output/preview-2/screens.json) bu sürüme aittir.
 
+[Geliştirici önizlemesi 3](../output/preview-3/README.md) ile İki Oda’nın TS ve Rust sürümleri eklendi. Yedi şablon ve dil birleşimi oluşturuldu. Beş oyunu Metal ve WebGPU’da açtık. AI03 ile on AI02 raporunu okuduk. [İlk arşivin kaydı](../output/preview-3/review.json) ve [26 görüntü](../output/preview-3/screens.json) o sürüme ait. 3.1 sürümü [editörde adlandırma ve ışık filtrelerini](../output/studio/outliner/README.md) ekler. Her arşiv kendi adında kalır.
+
 ### Sürümü yerelde hazırlama
 
 ```sh
 npm run preview:doctor
 npm run preview -- "../Luma Releases"
-npm run test:preview -- "../Luma Releases/Luma-0.1.0-preview.3-macos-arm64.zip"
+npm run test:preview -- "../Luma Releases/Luma-0.1.0-preview.3.1-macos-arm64.zip"
 ```
 
 - **Girdi.** Apple Silicon Mac, Git, Xcode komut satırı araçları, Node ve npm, Rust ve Cargo, `wasm32-unknown-unknown` hedefi ve kilitle aynı `wasm-bindgen`. Yerel derleme, eksik npm ve Cargo paketlerini edinebilir. Deney için ayrıca Chrome ve Playwright gerekir. Yalnızca güvendiğin ve kendin hazırladığın bir arşivi çalıştır.

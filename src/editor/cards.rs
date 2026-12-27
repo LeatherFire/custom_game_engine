@@ -93,6 +93,14 @@ mod tests {
             assert!(c.triangles > 0 && c.bytes > 0);
             assert!(c.size.iter().all(|v| v.is_finite() && *v > 0.));
         }
+        for (path, tr, en) in [
+            ("garden-room", "Bahçe salonu", "Garden room"),
+            ("listening-room", "Plak odası", "Listening room"),
+        ] {
+            let room = lookup(&format!("assets/interiors/{path}.glb")).unwrap();
+            assert_eq!(room.label(Lang::Tr), tr);
+            assert_eq!(room.label(Lang::En), en);
+        }
         let sofa = lookup("assets/interiors/boucle-sofa.glb").unwrap();
         assert_eq!(sofa.label(Lang::Tr), "Bukle kanepe");
         assert!(sofa.size[0] > 3.3 && sofa.size[0] < 3.5);

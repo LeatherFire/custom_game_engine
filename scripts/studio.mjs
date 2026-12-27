@@ -9,14 +9,18 @@ import {parseArgs} from 'node:util'
 
 const {values:{check,before}}=parseArgs({options:{check:{type:'boolean'},before:{type:'string'}}})
 const pictures=['scene','grid','camera','snap','find','palette','light','compact','compact-settings']
+const outliner=['rename','casting','search','waiting','admitted']
 const series=['before-hidden','after-hidden','before-panel','after-panel']
-const pngs=dir=>Object.fromEntries(pictures.map(name=>{
+const pngs=(dir,list=pictures)=>Object.fromEntries(list.map(name=>{
   const data=readFileSync(join(dir,name+'.png'))
   assert.equal(data.subarray(0,8).toString('hex'),'89504e470d0a1a0a',name)
   const size=[data.readUInt32BE(16),data.readUInt32BE(20)]
   assert.deepEqual(size,name.startsWith('compact')?[1280,760]:[2560,1708])
   return [name,createHash('sha256').update(data).digest('hex')]
 }))
+function record(dir,list) {
+  writeFileSync(join(dir,'images.json'),JSON.stringify(pngs(dir,list),null,2)+'\n')
+}
 function compareTargets(dir) {
   const [header,...rows]=readFileSync(join(dir,'platform.tsv'),'utf8').trim().split('\n')
   const scenes=['main','lantern','nature','atelier']
@@ -38,10 +42,10 @@ function compareTargets(dir) {
     console.log('UI06 · '+id+' · RGB '+(errors/frames.length).toFixed(6)+' · >32 '+outliers)
   }
 }
-function inspect(dir,paired) {
-  const hashes=pngs(dir)
+function inspect(dir,paired,list=pictures) {
+  const hashes=pngs(dir,list)
   assert.deepEqual(hashes,JSON.parse(readFileSync(join(dir,'images.json'))))
-  assert.equal(new Set(Object.values(hashes)).size,pictures.length)
+  assert.equal(new Set(Object.values(hashes)).size,list.length)
   if(paired) for(const name of check?['frames','repeat']:['frames']) {
     const [header,...samples]=readFileSync(join(dir,name+'.tsv'),'utf8').trim().split('\n')
     assert.equal(header,'source\tpanel\tround\tframe\tns')
@@ -71,16 +75,18 @@ function inspect(dir,paired) {
       console.log('UI06 · '+name+' · '+key+' · '+(mean/1e6).toFixed(3)+' ms / median '+(median/1e6).toFixed(3)+' ms / p95 '+(p95/1e6).toFixed(3)+' ms')
     }
   }
-  console.log('UI06 · '+pictures.length+' görüntü · '+dir)
+  console.log('UI06 · '+list.length+' görüntü · '+dir)
 }
 if(check) {
   compareTargets('output/studio')
+  inspect('output/studio/outliner',true,outliner)
   inspect('output/studio',true)
 } else {
   assert.equal(process.platform,'darwin','Metal ve macOS gerekir')
   mkdirSync('.tools/ui06',{recursive:true})
   const dir=mkdtempSync(resolve('.tools/ui06/work-'))
   const env={...process.env,LUMA_UI06_CAPTURE:dir,LUMA_UI06_SCENE:'main',
+    LUMA_OUTLINER_CAPTURE:join(dir,'outliner'),
     LUMA_EDITOR_LANG:'tr', LUMA_EDITOR_EDITS:join(dir,'edits'),
     LUMA_EDITOR_LAYOUT:join(dir,'layout'), LUMA_EDITOR_PROJECTS:join(dir,'projects')}
   for(const key of ['LUMA_EDIT_CAPTURE','LUMA_WORKSPACE_CAPTURE','LUMA_HUB_E2E','LUMA_HUB_CAPTURE']) delete env[key]
@@ -91,7 +97,9 @@ if(check) {
   run('cargo','test',...build,'--bin','luma-engine','--','--include-ignored',serial,'--nocapture','--skip','project_jobs_use_real_cli_and_keep_sources')
   run('cargo','test',...build,'--lib','editor_pick','--','--include-ignored',serial,'--nocapture')
   run('cargo','test',...build,'--test','editor','--','--ignored',serial,'--nocapture')
-  writeFileSync(join(dir,'images.json'),JSON.stringify(pngs(dir),null,2)+'\n')
+  record(join(dir,'outliner'),outliner)
+  inspect(join(dir,'outliner'),false,outliner)
+  record(dir,pictures)
   if(before) {
     run('cargo','build',...build,'--bin','luma-engine')
     const metadata=JSON.parse(execFileSync('cargo',['metadata','--locked','--format-version=1','--no-deps']))
