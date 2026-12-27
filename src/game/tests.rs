@@ -211,7 +211,7 @@ fn clip_sound_and_paint_are_owned_by_the_model() {
 
 #[test]
 fn typed_and_wire_lights_agree_at_origin_and_100km() {
-    for offset in [0., 100_000.] {
+    for (offset, shadow) in [(0., false), (0., true), (100_000., false), (100_000., true)] {
         let mut typed = Scene::default();
         let mut wire = Scene::default();
         let mut c = Commands::default();
@@ -221,7 +221,8 @@ fn typed_and_wire_lights_agree_at_origin_and_100km() {
                 .at(pos)
                 .color([255, 128, 64])
                 .intensity(12.)
-                .range(15.),
+                .range(15.)
+                .shadow(shadow),
         );
         let s_id = c.spawn_light(
             Light::spot()
@@ -231,11 +232,12 @@ fn typed_and_wire_lights_agree_at_origin_and_100km() {
                 .intensity(25.)
                 .range(20.)
                 .angle_deg(30.)
-                .penumbra(0.4),
+                .penumbra(0.4)
+                .shadow(shadow),
         );
 
         let mut p_wire = [0.; 16];
-        p_wire[0] = (33 + 16) as f32;
+        p_wire[0] = if shadow { 57. } else { 49. };
         p_wire[1] = 1.;
         p_wire[2..5].copy_from_slice(&[offset as f32, 2.5, -1.]);
         p_wire[5..8].copy_from_slice(&[0., -1., 0.]);
@@ -245,7 +247,7 @@ fn typed_and_wire_lights_agree_at_origin_and_100km() {
 
         let dir = glam::DVec3::new(0., -4., -2.).normalize().as_vec3();
         let mut s_wire = [0.; 16];
-        s_wire[0] = 34.;
+        s_wire[0] = if shadow { 42. } else { 34. };
         s_wire[1] = 2.;
         s_wire[2..5].copy_from_slice(&[offset as f32, 4., 2.]);
         s_wire[5..8].copy_from_slice(&dir.to_array());
@@ -265,12 +267,14 @@ fn typed_and_wire_lights_agree_at_origin_and_100km() {
         assert_eq!(World(&wire).light_count(), 2);
         assert_eq!(World(&typed).light_position(p_id), Some(pos));
         assert_eq!(typed.lights, wire.lights);
+        assert!(typed.lights.iter().all(|l| l.shadow == shadow));
 
         c.set_light(p_id, Light::point().at(pos).intensity(4.).range(8.));
         c.remove_light(s_id);
         typed.apply_commands(&mut c).unwrap();
         assert_eq!(World(&typed).light_count(), 1);
         assert_eq!(typed.light(p_id.get()).unwrap().intensity, 4.);
+        assert!(!typed.light(p_id.get()).unwrap().shadow);
 
         // Invalid light parameters must be rejected cleanly.
         for bad in [

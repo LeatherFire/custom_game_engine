@@ -49,9 +49,11 @@ Bu komutlar yaklaşık 1,5 GiB tutan doğrulama görsellerini ve videoları atla
 
 | Bahçe Salonu | Plak Odası |
 |---|---|
-| [![Dokuma halıya ve yeşil koltuğa düşen gün ışığı](docs/images/loft.jpg)](output/interiors/metal-loft.png) | [![Ceviz kitaplıkların arasında pikap ve deri koltuk](docs/images/listening.jpg)](output/interiors/metal-listening.png) |
+| [![Dokuma halıya ve yeşil koltuğa düşen gün ışığı](docs/images/loft.jpg)](output/interiors/metal-loft.png) | [![Ceviz kitaplıkların arasında pikap ve deri koltuk](docs/images/listening.jpg)](output/local-shadows/rooms/metal-listening-on.png) |
 
 `npm run editor -- --scene loft` veya `npm run editor -- --scene listening` ile başla. Koltuğu seç, **⌘B** ile dosyasını İçerik’te bul. Bir kopya daha sürükle. İkisinin dönüşüm ve malzeme ayarlarını ayrı ayrı değiştirebilirsin.
+
+Plak Odası’nda **Nokta ışık #L14** satırını seç, **Gölge üret** seçeneğini kapatıp aç. Koltuğun halıya düşen gölgesini izle. Ayrıntılar panelinde ışığın kullandığı yüz sayısını görebilirsin. Oyununda TypeScript ile `shadow: true`, Rust ile `.shadow(true)` kullan. [İki hedefte yan yana incele](output/local-shadows/README.md)
 
 Bağımsız bir TypeScript projesi için `npm run room:demo -- "../İki Oda"`, ardından `cd "../İki Oda"` ve `node luma.mjs run` çalıştır. [Örnekte](scripts/interiors/demo.ts) oda, kamera ve ışığı değiştir. [Metal ve WebGPU görüntüleri](output/interiors/README.md) · [Model kaynakları](scripts/interiors/models.mjs)
 

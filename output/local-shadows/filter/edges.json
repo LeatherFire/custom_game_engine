@@ -1,0 +1,188 @@
+[
+  {
+    "platform": "metal",
+    "scene": "nz",
+    "filter": "four",
+    "sha256": "77ca8761ef13c2961bdb3a06c15ae60c057f0d3884535eecfad9c4ad068e82c0",
+    "metrics": {
+      "edgeRms": 0.0393,
+      "width": 3.2156
+    }
+  },
+  {
+    "platform": "metal",
+    "scene": "nz",
+    "filter": "nine",
+    "sha256": "380cf3cdcc1f72b5912a897276b7d7703a2cce43d68bf8423b8a2a2d2a8bb35d",
+    "metrics": {
+      "edgeRms": 0.0288,
+      "width": 5.4375
+    }
+  },
+  {
+    "platform": "metal",
+    "scene": "nz",
+    "filter": "slope",
+    "sha256": "7e34c0087feaf6c768eb95d161e4d012c533690fb460d2377bcd2d7302861c35",
+    "metrics": {
+      "edgeRms": 0.0305,
+      "width": 5.4375
+    }
+  },
+  {
+    "platform": "metal",
+    "scene": "seam",
+    "filter": "four",
+    "sha256": "f60a7a9694fa1fc2035304c780802b677a1429a7003345031c9e474f5dd23152",
+    "metrics": {
+      "edgeRms": 0.4422,
+      "width": 3.7702,
+      "stripeRms": 0.0738
+    }
+  },
+  {
+    "platform": "metal",
+    "scene": "seam",
+    "filter": "nine",
+    "sha256": "ad20217a488e42db5f8c56d1b113bd5657e1b082ac568ae5800b9d23644005eb",
+    "metrics": {
+      "edgeRms": 0.1586,
+      "width": 6.1639,
+      "stripeRms": 2.7247
+    }
+  },
+  {
+    "platform": "metal",
+    "scene": "seam",
+    "filter": "slope",
+    "sha256": "438c8c7d3dc6d6a4137282a3b113d49648042898487836b1eebe8118c0cc9629",
+    "metrics": {
+      "edgeRms": 0.1556,
+      "width": 6.1436,
+      "stripeRms": 0.0781
+    }
+  },
+  {
+    "platform": "metal",
+    "scene": "spot",
+    "filter": "four",
+    "sha256": "a6070d34b77be3206e151a99381a1c819f471168608a243db68b5a5e486e7348",
+    "metrics": {
+      "edgeRms": 0.1584,
+      "width": 2.162
+    }
+  },
+  {
+    "platform": "metal",
+    "scene": "spot",
+    "filter": "nine",
+    "sha256": "a2c785fbea0bcc3042aaca6165762dbae3f08aa983d0bcc9894eb71e270fe62b",
+    "metrics": {
+      "edgeRms": 0.0815,
+      "width": 3.5088
+    }
+  },
+  {
+    "platform": "metal",
+    "scene": "spot",
+    "filter": "slope",
+    "sha256": "6280eed6e8d7cf836d1a63ee29e535298917073443a0dc91ef14d4fc7bd791c3",
+    "metrics": {
+      "edgeRms": 0.0815,
+      "width": 3.5088
+    }
+  },
+  {
+    "platform": "web",
+    "scene": "nz",
+    "filter": "four",
+    "sha256": "6d71f97e77f142d8cce6998979a56a019eb81901c799b5d0162be7e4f2bbaa12",
+    "metrics": {
+      "edgeRms": 0.0394,
+      "width": 3.2156
+    }
+  },
+  {
+    "platform": "web",
+    "scene": "nz",
+    "filter": "nine",
+    "sha256": "93ec15078538fcf6b12cc5dcdac13fb72764138bd283d77e6f725873dd7d59e4",
+    "metrics": {
+      "edgeRms": 0.0304,
+      "width": 5.4354
+    }
+  },
+  {
+    "platform": "web",
+    "scene": "nz",
+    "filter": "slope",
+    "sha256": "35a916f9625e654a76f21de5b6564e6b0e6fa1fa87f10f889baa0026cc46ccdc",
+    "metrics": {
+      "edgeRms": 0.0325,
+      "width": 5.4362
+    }
+  },
+  {
+    "platform": "web",
+    "scene": "seam",
+    "filter": "four",
+    "sha256": "897eae907d328925d9d0199eae3624a743e0ee8c2cd1f933e7d8af0a93f22b0e",
+    "metrics": {
+      "edgeRms": 0.4426,
+      "width": 3.7693,
+      "stripeRms": 0.0715
+    }
+  },
+  {
+    "platform": "web",
+    "scene": "seam",
+    "filter": "nine",
+    "sha256": "7ba9a5a76b6abcf6c4d083ae0d222cc7b772a5477a02284e7efac8925fd2524c",
+    "metrics": {
+      "edgeRms": 0.1597,
+      "width": 6.1645,
+      "stripeRms": 2.7302
+    }
+  },
+  {
+    "platform": "web",
+    "scene": "seam",
+    "filter": "slope",
+    "sha256": "60dcd03ccdcc6af9e33d1b60878ef3f15c71a8a82ff8a143f49b59517ab6133d",
+    "metrics": {
+      "edgeRms": 0.1564,
+      "width": 6.1415,
+      "stripeRms": 0.0771
+    }
+  },
+  {
+    "platform": "web",
+    "scene": "spot",
+    "filter": "four",
+    "sha256": "2b0432a0ffe415ec7448565650f7b45967f2c4be907c0205dbdb69647a82a4ed",
+    "metrics": {
+      "edgeRms": 0.1583,
+      "width": 2.1631
+    }
+  },
+  {
+    "platform": "web",
+    "scene": "spot",
+    "filter": "nine",
+    "sha256": "680826f5280809317f536ba5118efe659991fb71ce4e4adceee5726578e1147d",
+    "metrics": {
+      "edgeRms": 0.0811,
+      "width": 3.5091
+    }
+  },
+  {
+    "platform": "web",
+    "scene": "spot",
+    "filter": "slope",
+    "sha256": "d0d5628acecd7cb84c61cdbba15c962c864d4d8c7089df340e75915293c9c6b7",
+    "metrics": {
+      "edgeRms": 0.0812,
+      "width": 3.5091
+    }
+  }
+]

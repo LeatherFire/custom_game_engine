@@ -34,15 +34,40 @@ pub struct Fog {
     size: Extent3d,
 }
 
+use crate::renderer::shadow_maps::DepthSource;
+fn bindings(
+    device: &Device,
+    integrate: &ComputePipeline,
+    camera: &Buffer,
+    volume: &TextureView,
+    source: DepthSource<'_>,
+) -> BindGroup {
+    let DepthSource {
+        atlas,
+        compare,
+        clouds,
+        linear,
+        ..
+    } = source;
+    bind(
+        device,
+        &integrate.get_bind_group_layout(0),
+        &[
+            camera.as_entire_binding(),
+            R::TextureView(atlas),
+            R::Sampler(compare),
+            R::TextureView(clouds),
+            R::Sampler(linear),
+            R::TextureView(volume),
+        ],
+    )
+}
 impl Fog {
-    pub fn new(
-        device: &Device,
-        viewport: [u32; 2],
-        atlas: &TextureView,
-        compare: &Sampler,
-        clouds: &TextureView,
-        linear: &Sampler,
-    ) -> Self {
+    pub(crate) fn bind_atlas(&mut self, device: &Device, source: DepthSource<'_>) {
+        self.inputs = bindings(device, &self.integrate, &self.camera, &self.volume, source);
+    }
+
+    pub fn new(device: &Device, viewport: [u32; 2], source: DepthSource<'_>) -> Self {
         let size = extent(viewport[0], viewport[1]);
         let volume = device
             .create_texture(&TextureDescriptor {
@@ -74,18 +99,7 @@ impl Fog {
             usage: BufferUsages::UNIFORM | BufferUsages::COPY_DST,
             mapped_at_creation: false,
         });
-        let inputs = bind(
-            device,
-            &integrate.get_bind_group_layout(0),
-            &[
-                camera.as_entire_binding(),
-                R::TextureView(atlas),
-                R::Sampler(compare),
-                R::TextureView(clouds),
-                R::Sampler(linear),
-                R::TextureView(&volume),
-            ],
-        );
+        let inputs = bindings(device, &integrate, &camera, &volume, source);
         Self {
             volume,
             active: true,

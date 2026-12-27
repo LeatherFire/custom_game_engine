@@ -173,6 +173,16 @@ impl Frame {
                     json!({"severity":"warning","code":"LOCAL_LIGHT_LIMIT","lightIds":excluded}),
                 )
             }
+            let missing: Vec<_> = lights
+                .iter()
+                .filter(|l| l["active"] == true && l["shadow"] == true && l["shadowFaces"] == 0)
+                .map(|l| &l["id"])
+                .collect();
+            if !missing.is_empty() {
+                issues.push(
+                    json!({"severity":"warning","code":"LOCAL_SHADOW_LIMIT","lightIds":missing}),
+                )
+            }
         }
         let status = if stale {
             "error"

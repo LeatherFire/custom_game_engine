@@ -337,14 +337,14 @@ scene.sun({ direction: [-1, .45, .41], intensity: 1.53 })
 
 #### U01/F17 · Noktasal ve konik ışık eklemek — Hazır
 
-- [Mac](../../output/lights/README.md) — Nokta ve spot ışıklar hareket ediyor. Yerel gölge haritası yok.
-- [Web](../../output/lights/pixels.json) — WebGPU aynı 64 ışık sınırını ve koni ayarlarını kullanır.
+- [Mac](../../output/local-shadows/README.md) — Nokta ve spot ışıklar hareket eder. Seçili ışıklar 16 gölge yüzünü paylaşır.
+- [Web](../../output/local-shadows/cases/cases.json) — WebGPU aynı 64 ışık sınırını, koni ve gölge ayarlarını kullanır.
 - [Three.js](https://threejs.org/docs/pages/SpotLight.html) — PointLight çevresini, SpotLight bir koniyi aydınlatır.
 - Önerilen deney — Bir odada iki farklı renkli lambayı ayrı hareket ettir.
 
 ```ts
 scene.pointLight({ color: "#ff6633" })
-scene.spotLight({ angle: 28, target: [1,0,0] })
+scene.spotLight({ angle: 28, target: [1,0,0], shadow: true })
 ```
 
 #### U01/F18 · Güneş gölgesi ve yüzey teması — Hazır

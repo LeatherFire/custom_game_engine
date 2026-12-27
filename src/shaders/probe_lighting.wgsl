@@ -43,10 +43,15 @@ fn light_sample(sample:SurfaceSample) {
     var lit=solar_flux(frame.sunlight)*(nl*vis/PI)*cloud_sun(sample.world);
     let light_count=local_lights.count.x;
     for(var li=0u;li<light_count;li++){
-        let hit=eval_local_light(local_lights.items[li],sample.world);
+        let source=local_lights.items[li];
+        var hit=eval_local_light(source,sample.world);
         if all(hit.radiance==vec3f(0.)) {continue;}
         let c_l=dot(n,hit.dir);
         let l_nl=select(max(0.,c_l),abs(c_l)*.65,thin);
+        if l_nl<=0. {continue;}
+        if source.cone_pad.y>0. {
+            hit.radiance*=local_visibility(source,sample.world,n,hit.dir,cascades,shadow_filter);
+        }
         lit+=hit.radiance*(l_nl/PI);
     }
     let sky_uv=vec2f(atan2(n.x,n.z+.0000001)/(2.*PI)+frame.panorama.x,.5-asin(clamp(n.y,-1.,1.))/PI);

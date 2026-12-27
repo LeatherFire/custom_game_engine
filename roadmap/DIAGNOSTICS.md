@@ -25,9 +25,15 @@ Bir doku eksikken oyun kalan nesneleri çizebilir. Hatalı bir güncellemeden so
 
 [İki hedefteki deney](../output/lights/README.md) için sahne envanterinde `lights` ve `lightLimit` alanlarını incele. Işık yokken bu iki alan atlanır. Her kaynak kimliğini, dünya konumunu, doğrusal rengini, şiddetini, menzilini ve `active` bilgisini verir. Spot için yön, dış yarı açı (derece) ve kenar oranı da vardır. `LOCAL_LIGHT_LIMIT` uyarısının `lightIds` listesi yalnız seçilen 64 kaynağın dışında kalmış pozitif şiddetli ışıkları içerir. Sıfır şiddet bilinçli olarak kapatılmıştır.
 
+## L09 · Gölge kapasitesi
+
+Işık içeren envanterde `shadowFaceLimit` ortak atlasın 16 yüzünü bildirir. Her lambada `shadow` oyun veya editördeki tercihtir. `shadowFaces` fiilen ayrılan yüz sayısıdır. Kapalı veya yer ayrılmayan ışık 0, spot 1, nokta 6 yüz kullanır. `shadowFacesUpdated` yalnızca bu çizimde güncellenen yüzleri sayar. Bir yüz boşaldığında eski derinliği temizlemek de güncellemedir. Aynı değerler MCP’nin `luma_snapshot` ve `luma_items` araçlarında okunur. Eski raporlarda alan bulunmayabilir.
+
+`LOCAL_SHADOW_LIMIT` yalnızca seçilmiş ve gölge isteyen fakat atlas kapasitesini aşan ışıkları döndürür. Bunların doğrudan ışığı sürer. `LOCAL_LIGHT_LIMIT` ile kimlikler kesişmez. [İki hedefte deneme](../output/local-shadows/README.md) aynı kare için iki raporu ve SDK istemcisini karşılaştırır.
+
 ## AI03 · C seçeneği ve yerel paylaşım
 
-Kullanıcı A ve S1’i seçti. AI03 önceki kalıcı kimliğini ve AI02 ile P02 bağımlılıklarını koruyor. Resmî TypeScript SDK’sı yerel stdio üzerinden tek bir kaynağı okuyacak. Açıkça paylaşılan editör oturumu canlı, komut satırından seçilen bağımsız projenin AI02 kaydı çevrimdışı olacak. Yalnız rapor okuyan B ve özel protokol uygulayan S2 seçilmedi.
+Kullanıcı A ve S1’i seçti. AI03 önceki kalıcı kimliğini ve AI02 ile P02 bağımlılıklarını koruyor. Resmî TypeScript SDK’sı yerel stdio üzerinden tek bir kaynağı okur. Açıkça paylaşılan editör oturumu canlı, komut satırından seçilen bağımsız projenin AI02 kaydı çevrimdışıdır. Yalnız rapor okuyan B ve özel protokol uygulayan S2 seçilmedi.
 
 1. [Kaynak olarak sunulabilecek](https://modelcontextprotocol.io/specification/latest/server/resources) kayıtlar için şema sürümünü, oturumu, platformu, deneme numarasını ve kare kimliğini birlikte kullan. Kimlikler farklıysa envanter ve görüntüyü birleştirme. `revision` içerik anahtarıdır. Hareketli veya farklı durumdaki kareleri ayırmak için `id` gerekir.
 2. Önce salt okunur durum, tip ve görüntü erişimini düşün. Bir istekte seçilen kareyi sonraki sorgularda sabitle. Eski ve bulunamayan kareyi açıkça işaretle. Ajanın bildirdiği rastgele bir dosya yolunu okuma. Proje kapsamını ve çıktı sınırlarını doğrula.

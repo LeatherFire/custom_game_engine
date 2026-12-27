@@ -7,7 +7,7 @@ import {withChrome} from '../check-platform.mjs'
 import {serve} from '../dev.mjs'
 import {count} from './inspect.mjs'
 
-async function capture(page,{origin,name,out,count,lights}){
+async function capture(page,{origin,name,out,count,lights,label,plain}){
   const errors=[]
   const failure=m=>{if(m.type()==='error')errors.push(m.text())}
   const fail=e=>errors.push(String(e))
@@ -18,6 +18,23 @@ async function capture(page,{origin,name,out,count,lights}){
     await page.addInitScript(()=>{
       if(!globalThis.GPUAdapter||globalThis.lumaObserve)return
       globalThis.lumaObserve=true
+      const skip=new URLSearchParams(location.search).get('plain')
+      if(skip)Object.defineProperty(globalThis,'engineFrame',{configurable:true,set(frame){
+        // Capture restarts the scene after each round of asset discovery.
+        // Apply exactly the same change to every setup packet, never to ticks.
+        Object.defineProperty(globalThis,'engineFrame',{writable:true,configurable:true,value:(...args)=>{
+          const packet=frame(...args)
+          if(!packet.length||packet[0]!==0)return packet
+          const base=packet.slice()
+          for(const at of skip.split(',').map(Number)){
+            if(![41,42].includes(base[at]&~16))throw Error('Expected shadow command at '+at)
+            base[at]-=8
+          }
+          globalThis.skipped=skip
+          globalThis.shadowSetups=(globalThis.shadowSetups??0)+1
+          return base
+        }})
+      }})
       const request=GPUAdapter.prototype.requestDevice
       GPUAdapter.prototype.requestDevice=async function(...options){
         const device=await request.apply(this,options)
@@ -26,7 +43,7 @@ async function capture(page,{origin,name,out,count,lights}){
         return device
       }
     })
-    await page.goto(origin+'/?capture=1&step=1&scene='+name)
+    await page.goto(origin+'/?capture=1&step=1&scene='+name+(plain.length?'&plain='+plain.join(','):''))
     await page.waitForSelector('body[data-capture-frame="32"]',{timeout:45000})
     const meta=await page.evaluate(name=>{
       const c=document.querySelector('canvas')
@@ -38,7 +55,9 @@ async function capture(page,{origin,name,out,count,lights}){
         Object.entries(expected).some(([k,v])=>d[k]!==v))throw Error('Unexpected settings '+JSON.stringify(d))
       return {chrome:navigator.userAgent.match(/Chrome\/[\d.]+/)?.[0],architecture:globalThis.testAdapter}
     },name)
-    const snap=suffix=>page.screenshot({path:out+'/web-'+name+suffix+'.png'})
+    if((await page.evaluate(()=>globalThis.skipped??''))!==plain.join(','))throw Error('Unpaired shadow test')
+    if(plain.length&&!(await page.evaluate(()=>globalThis.shadowSetups>=2)))throw Error('Missing post-load setup')
+    const snap=suffix=>page.screenshot({path:out+'/web-'+label+suffix+'.png'})
     await snap('')
     const timings=await page.evaluate(async({count,lights})=>{
       const queue=globalThis.testQueue
@@ -89,8 +108,8 @@ export async function browser(out,views){
   const rows=['scene\tframe\tms']
   let web
   await withChrome(serve,async(run,origin)=>{
-    for(const {name,lights} of views){
-      const args={name,out,origin,lights,count}
+    for(const {name,lights,label=name,plain=[]} of views){
+      const args={name,out,origin,lights,count,label,plain}
       const result=await run('run-code','page=>('+capture.toString()+')(page,'+JSON.stringify(args)+')')
       const match=/I01_RESULT (%7B[\w%.-]+)/.exec(result)
       if(!match)throw Error(result.slice(0,700))
@@ -98,8 +117,8 @@ export async function browser(out,views){
       assert.equal(timings.length,count)
       web??=meta
       assert.deepEqual(web,meta)
-      for(const [i,v] of timings.entries())rows.push([name,i+33,v].join('\t'))
-      console.log('WebGPU ·',name,timings.length,meta)
+      for(const [i,v] of timings.entries())rows.push([label,i+33,v].join('\t'))
+      console.log('WebGPU ·',label,timings.length,meta)
     }
   })
   writeFileSync(join(out,'web.tsv'),rows.join('\n')+'\n')

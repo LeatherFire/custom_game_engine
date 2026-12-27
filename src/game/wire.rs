@@ -40,7 +40,7 @@ pub(crate) fn decode(packet: &mut &[f32]) -> Result<Command, String> {
     let size = Vec3::from_slice(&c[5..]);
     let mut target = size.as_dvec3();
     if tag != op {
-        if !matches!(op, 1 | 2 | 3 | 5 | 6 | 7 | 14 | 39 | 33 | 34) {
+        if !matches!(op, 1 | 2 | 3 | 5 | 6 | 7 | 14 | 39 | 33 | 34 | 41 | 42) {
             return Err("Invalid precision flag".into());
         }
         let low = take(
@@ -168,10 +168,10 @@ pub(crate) fn decode(packet: &mut &[f32]) -> Result<Command, String> {
             let json = text(take(packet, c[15] as usize, "Truncated UI command")?)?;
             Command::Ui(serde_json::from_str(&json).map_err(|e| format!("Arayüz komutu · {e}"))?)
         }
-        33 | 34 if c[15] == 0. => Command::SpawnLight(
+        33 | 34 | 41 | 42 if c[15] == 0. => Command::SpawnLight(
             LightId(id.0),
             Light {
-                kind: if op == 33 {
+                kind: if matches!(op, 33 | 41) {
                     LightKind::Point
                 } else {
                     LightKind::Spot
@@ -183,7 +183,8 @@ pub(crate) fn decode(packet: &mut &[f32]) -> Result<Command, String> {
                 range: c[8],
                 angle: c[13],
                 penumbra: c[14],
-            },
+            }
+            .shadow(matches!(op, 41 | 42)),
         ),
         35 if c[2..].iter().all(|v| *v == 0.) => Command::RemoveLight(LightId(id.0)),
         36 | 37 => {

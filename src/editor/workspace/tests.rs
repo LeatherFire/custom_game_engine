@@ -636,6 +636,40 @@ fn interior_catalogue_reveals_selected_file_and_keeps_instances_separate() -> Re
             }
             assert_eq!(prev.gui.panel.inspector.selected_key(), Some(key));
         }
+        if scene == "listening" {
+            let engine = &mut target.engine;
+            snap.sync(engine);
+            assert_eq!(snap.lights.iter().map(|l| l.shadow_faces).sum::<u32>(), 16);
+            assert!(snap.lights.iter().all(|l| l.shadow_faces_updated == 0));
+            for (lang, suffix, faces) in [(Lang::Tr, "point-tr", 6), (Lang::En, "spot-en", 1)] {
+                let id = snap
+                    .lights
+                    .iter()
+                    .find(|l| l.shadow_faces == faces)
+                    .unwrap()
+                    .id;
+                let panel = &mut prev.gui.panel;
+                panel.layout.lang = lang;
+                panel.inspector.select_light(id);
+                assert!(panel.tools.doc.light_target(id).unwrap().shadow);
+                for _ in 0..3 {
+                    let engine = &mut target.engine;
+                    engine.render(&target.view, &[], [0.; 4], 0.)?;
+                    prev.gui.drawn = None;
+                    prev.paint(engine, &target.view, false)?;
+                }
+                assert_eq!(prev.gui.panel.inspector.selected_light(), Some(id));
+                if let Some(out) = &out {
+                    image::save_buffer(
+                        out.join(format!("shadow-{suffix}.png")),
+                        &target.read()?,
+                        w,
+                        h,
+                        image::ColorType::Rgba8,
+                    )?;
+                }
+            }
+        }
     }
     fs::remove_dir_all(dir)?;
     Ok(())

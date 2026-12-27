@@ -1,0 +1,212 @@
+{
+  "timings": {
+    "metal": {
+      "listening-plain": {
+        "median": 15.9971,
+        "p95": 24.0457,
+        "max": 31.3411
+      },
+      "listening-on": {
+        "median": 24.0223,
+        "p95": 44.5874,
+        "max": 56.569
+      },
+      "listening-on2": {
+        "median": 16.0263,
+        "p95": 27.5063,
+        "max": 81.5561
+      },
+      "listening-plain2": {
+        "median": 22.9331,
+        "p95": 42.425,
+        "max": 74.697
+      },
+      "listening-detail-plain": {
+        "median": 12.5317,
+        "p95": 19.9778,
+        "max": 26.8285
+      },
+      "listening-detail-on": {
+        "median": 14.3576,
+        "p95": 19.4568,
+        "max": 30.2692
+      },
+      "listening-detail-on2": {
+        "median": 14.8747,
+        "p95": 17.7028,
+        "max": 49.0311
+      },
+      "listening-detail-plain2": {
+        "median": 14.5918,
+        "p95": 40.4449,
+        "max": 67.2197
+      }
+    },
+    "web": {
+      "listening-plain": {
+        "median": 14.3,
+        "p95": 26.4,
+        "max": 73.6
+      },
+      "listening-on": {
+        "median": 18.1,
+        "p95": 41.6,
+        "max": 75.4
+      },
+      "listening-on2": {
+        "median": 18.1,
+        "p95": 41.4,
+        "max": 82.7
+      },
+      "listening-plain2": {
+        "median": 14.1,
+        "p95": 15.1,
+        "max": 20.8
+      },
+      "listening-detail-plain": {
+        "median": 12.5,
+        "p95": 13.9,
+        "max": 21.4
+      },
+      "listening-detail-on": {
+        "median": 14.1,
+        "p95": 37.7,
+        "max": 45.9
+      },
+      "listening-detail-on2": {
+        "median": 13.1,
+        "p95": 23.2,
+        "max": 83.8
+      },
+      "listening-detail-plain2": {
+        "median": 14.2,
+        "p95": 35.6,
+        "max": 72.9
+      }
+    }
+  },
+  "pairs": {
+    "listening-plain": {
+      "mae": 0.0586,
+      "over32Percent": 0,
+      "left": 52.8598,
+      "right": 52.8584
+    },
+    "listening-on": {
+      "mae": 0.0583,
+      "over32Percent": 0,
+      "left": 47.9438,
+      "right": 47.9416
+    },
+    "listening-on2": {
+      "mae": 0.0583,
+      "over32Percent": 0,
+      "left": 47.9437,
+      "right": 47.9417
+    },
+    "listening-plain2": {
+      "mae": 0.0583,
+      "over32Percent": 0,
+      "left": 52.8599,
+      "right": 52.8584
+    },
+    "listening-detail-plain": {
+      "mae": 0.0691,
+      "over32Percent": 0,
+      "left": 40.2411,
+      "right": 40.2404
+    },
+    "listening-detail-on": {
+      "mae": 0.0688,
+      "over32Percent": 0,
+      "left": 37.5525,
+      "right": 37.5521
+    },
+    "listening-detail-on2": {
+      "mae": 0.0688,
+      "over32Percent": 0,
+      "left": 37.5525,
+      "right": 37.5521
+    },
+    "listening-detail-plain2": {
+      "mae": 0.0691,
+      "over32Percent": 0,
+      "left": 40.2411,
+      "right": 40.2404
+    }
+  },
+  "light": {
+    "metal-listening": {
+      "mae": 4.9652,
+      "over32Percent": 3.8523,
+      "left": 52.8598,
+      "right": 47.9438
+    },
+    "metal-listening2": {
+      "mae": 4.9651,
+      "over32Percent": 3.8524,
+      "left": 52.8599,
+      "right": 47.9437
+    },
+    "metal-listening-detail": {
+      "mae": 2.6912,
+      "over32Percent": 2.6186,
+      "left": 40.2411,
+      "right": 37.5525
+    },
+    "metal-listening-detail2": {
+      "mae": 2.6912,
+      "over32Percent": 2.6186,
+      "left": 40.2411,
+      "right": 37.5525
+    },
+    "web-listening": {
+      "mae": 4.9658,
+      "over32Percent": 3.8522,
+      "left": 52.8584,
+      "right": 47.9416
+    },
+    "web-listening2": {
+      "mae": 4.9657,
+      "over32Percent": 3.8523,
+      "left": 52.8584,
+      "right": 47.9417
+    },
+    "web-listening-detail": {
+      "mae": 2.6909,
+      "over32Percent": 2.6201,
+      "left": 40.2404,
+      "right": 37.5521
+    },
+    "web-listening-detail2": {
+      "mae": 2.6909,
+      "over32Percent": 2.6201,
+      "left": 40.2404,
+      "right": 37.5521
+    }
+  },
+  "sha256": {
+    "inventory.json": "96430a37b09c9e01d2968f61f3811e08d2e6d8473b9d6e09f00b0267c73a4cbf",
+    "route.tsv": "933049bbbd74fb4e66bf62400331675e0481f2c4bbdf7b5f63935285b9235ec7",
+    "metal.tsv": "c1e86cd125f89918218ba6d010058c3e9346eb1ef6f70b3b2e61ff510033f727",
+    "web.tsv": "5199f9fcbdcced8c58cb9b93b01116bf37daa1db96133e16ed433140659514aa",
+    "shadow-point-tr.png": "518a3adef64781c9481017b3304a8e7cf5cc814aeff698b3e4e7bf2150a1cdb4",
+    "shadow-spot-en.png": "d6740387f149810bce17ab1841b0132a3530606bbac32ec3cea76d9c48c48954",
+    "metal-listening-plain.png": "3a989ffd8bba0937585218c410f598e0446bde61717c24e7c12d2e2ff5264dfb",
+    "metal-listening-on.png": "02e9d6588e3fb88f4e6c34e4dca33b033db1ba19899cca6622e5f93addefdfbc",
+    "metal-listening-on2.png": "92a46e93dad3fa8a3009f400dd4c38e3728c88848c8f43232657842d3852731a",
+    "metal-listening-plain2.png": "7444b8e92b33dc3dba22717ef8a5cb6d8a0770f2bb78b7edda61c221cc1002c6",
+    "metal-listening-detail-plain.png": "db46b252f71c1933e5ddf11c45bbc81a9d1f8156fe94a01c1b24d44fcc856a4b",
+    "metal-listening-detail-on.png": "872be15d9bf3c24a0f4875fbc6da9ef81361d70b68e59a05a94f333a557810f8",
+    "metal-listening-detail-on2.png": "f79d40c1030607369158518ab3c74586d7ac4e7788da1f038122fddda11ec90a",
+    "metal-listening-detail-plain2.png": "0b5653341e8470ed9daba4a3206a10e4717fc3e4b25f5058561e45058e65294a",
+    "web-listening-plain.png": "74632c2dafdef5683228601788ad51dd86816cd7b73129f4cf56d3bfeaf875bf",
+    "web-listening-on.png": "3efcb0f37b99cd577415893fa89cf443153139f71c0a5ab6697c97e74879d1ea",
+    "web-listening-on2.png": "5b50ed6e9dbfbb0cb898908dae50870a4e412ac6861158809545b9393343f233",
+    "web-listening-plain2.png": "e9cadacb39f943cc9322034c76123406a8e36be20c66f7575674b075ed5d4719",
+    "web-listening-detail-plain.png": "83f2b29c1896f5dbbb6386a917a0379cc920b9ae8fd1378f4e193013d0882139",
+    "web-listening-detail-on.png": "3171642664f834e2b3bc02593e03545b1c4e3ee5bc255afffcb4066b1fa2d8f3",
+    "web-listening-detail-on2.png": "60df6c4fd309506095a6e71f6f2d3d06ed340f41d5bd53e53e325e66ff43c63a",
+    "web-listening-detail-plain2.png": "83f2b29c1896f5dbbb6386a917a0379cc920b9ae8fd1378f4e193013d0882139"
+  }
+}

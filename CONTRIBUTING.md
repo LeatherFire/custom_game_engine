@@ -30,6 +30,8 @@ Keep fixes general. Leave generated builds, private game projects and unrelated 
 
 For read-only MCP changes run `npm run test:mcp` with Metal, WebGPU Chrome and the same Playwright CLI as AI02. Check the seven images, stale frames and access revocation. Leave local MCP configurations, session keys and private captures out of reports. The input driver is compiled only in the integration harness. [Scope and protocol](scripts/mcp/README.md).
 
+For lighting changes run `npm run test:lights`, `npm run test:shadows` and `npm run test:shadow-room` on macOS, one at a time. Include the unchanged sun layers, cached and redrawn faces, cube edges, and the frame in which a blocker leaves. [Local shadow evidence](output/local-shadows/README.md) includes the offscreen Metal tests and how to review the paired WebGPU frames.
+
 For room or model changes use Node 25 and run `node scripts/interiors/make.mjs --check`, `node scripts/atelier.mjs --check`, `npm run test:interiors` and `npm run test:room`. Keep each model portable, keep material maps relative and check both cameras in both renderers. Regenerate trusted model previews with `npm run editor:cards`. Do not include personal projects or machine settings in review images. See [the lighting controls and test conditions](output/interiors/README.md).
 
 For native workspace changes run `npm run test:studio` on macOS. Review both languages, the compact layout, camera framing, snapping, undo, and per-instance materials. Use a fresh `LUMA_EDITOR_LAYOUT` directory for manual checks. Keep personal preferences and scene edits out of commits.

@@ -49,11 +49,14 @@ impl Engine {
         let mut data = inventory(scene, &self.assets);
         if !scene.lights.is_empty() {
             data["lightLimit"] = crate::scene::MAX_LIGHTS.into();
+            data["shadowFaceLimit"] = crate::renderer::SHADOW_FACES.into();
             data["lights"] = scene
                 .lights
                 .iter()
                 .map(|lamp| {
+                    let (faces, drawn) = self.renderer.shadow_usage(lamp.id);
                     let mut item = serde_json::json!({
+                        "shadow":lamp.shadow,"shadowFaces":faces,"shadowFacesUpdated":drawn,
                         "id":lamp.id,"kind":lamp.kind,"position":lamp.position.to_array(),
                         "linearColor":lamp.color.to_array(),"intensity":lamp.intensity,
                         "range":lamp.range,"active":self.renderer.last_lights.contains(&lamp.id),

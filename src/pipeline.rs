@@ -69,6 +69,8 @@ macro_rules! light_source {
             "\n",
             include_str!("shaders/cloud_sample.wgsl"),
             "\n",
+            include_str!("shaders/local_shadow.wgsl"),
+            "\n",
             include_str!("shaders/lighting.wgsl")
         )
     };

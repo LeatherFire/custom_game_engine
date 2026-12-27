@@ -41,6 +41,7 @@ pub struct LocalLight {
     pub outer_angle: f32,
     /// Soft cone edge ratio in [0, 1].
     pub penumbra: f32,
+    pub shadow: bool,
 }
 
 pub(crate) use crate::skin::Playback;
@@ -583,9 +584,10 @@ impl Scene {
         &mut self,
         source: CommandSource,
         id: u32,
-        light: game::Light,
+        settings: game::LightSettings,
         is_spawn: bool,
     ) -> Result<(), String> {
+        let game::LightSettings { light, shadow } = settings;
         if !(1..=0xff_ffff).contains(&id) {
             return Err("Invalid light ID".into());
         }
@@ -640,6 +642,7 @@ impl Scene {
             range: light.range,
             outer_angle,
             penumbra,
+            shadow,
         };
         if let Some(idx) = existing {
             if self.lights[idx] != entry {

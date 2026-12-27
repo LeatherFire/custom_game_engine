@@ -116,6 +116,12 @@ export function session({root,entry,dir,platforms,steps=8,project}) {
               lightIds:excluded.map(l=>l.id),
               message:'Yalnızca kamera odağına en yakın '+inventory.lightLimit+' etkin ışık çizildi.'})
           }
+          const missing=inventory.lights?.filter(l=>l.active && l.shadow && l.shadowFaces===0)??[]
+          if(missing.length) {
+            attempt.issues.push({severity:'warning',code:'LOCAL_SHADOW_LIMIT',
+              lightIds:missing.map(l=>l.id),
+              message:'Gölge atlasında yeterli yer kalmadı. Bu ışıklar gölgesiz çizildi. '+inventory.shadowFaceLimit+' yüzün her spot için biri, her nokta ışığı için altısı gerekir.'})
+          }
           for(const object of inventory.objects) if(object.animationError) {
             attempt.issues.push({severity:'error',code:'ANIMATION_CLIP',path:object.path,
               objectIds:[object.id],message:object.animationError})

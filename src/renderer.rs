@@ -18,6 +18,19 @@ pub(crate) mod impostor;
 mod lake;
 pub(crate) mod lake_ranges;
 pub(crate) mod lake_view;
+mod local_shadow;
+#[cfg(any(feature = "editor", feature = "diagnostics"))]
+pub(crate) const SHADOW_FACES: usize = local_shadow::CAPACITY;
+
+#[cfg(any(feature = "editor", feature = "diagnostics"))]
+impl Renderer {
+    pub(crate) fn shadow_usage(&self, id: u32) -> (u32, u32) {
+        self.local_shadow
+            .as_ref()
+            .and_then(|atlas| atlas.records.iter().find(|record| record.id == id))
+            .map_or((0, 0), |record| (record.faces, record.drawn))
+    }
+}
 pub(crate) mod occlusion;
 pub(crate) mod ocean;
 pub(crate) mod poses;
@@ -27,6 +40,7 @@ pub(crate) mod river;
 pub(crate) mod sea;
 #[cfg(test)]
 mod sea_test;
+pub(crate) mod shadow_maps;
 mod surface_list;
 mod terrain;
 pub(crate) mod terrain_tiles;
@@ -84,6 +98,7 @@ pub(crate) struct GpuLight {
 pub(crate) struct GpuLights {
     count: [u32; 4],
     items: [GpuLight; crate::scene::MAX_LIGHTS],
+    shadow_clip: [local_shadow::Projection; local_shadow::CAPACITY],
 }
 
 fn active_lights(scene: &Scene, focus: Vec3) -> Vec<&crate::scene::LocalLight> {
@@ -146,6 +161,7 @@ struct Buffers {
     instances: Buffer,
     lights: Buffer,
     views: [(Buffer, BindGroup); MIRROR + 1],
+    shadow_views: Vec<(Buffer, BindGroup)>,
 }
 impl Buffers {
     fn new(device: &Device, pipes: &Pipelines, capacity: usize, sea: Option<&sea::Sea>) -> Self {
@@ -159,28 +175,54 @@ impl Buffers {
         };
         let instances = create(size_of::<InstanceData>() * capacity, BufferUsages::STORAGE);
         let lights = create(size_of::<GpuLights>(), BufferUsages::UNIFORM);
-        let views = std::array::from_fn(|_| {
-            let uniform = create(size_of::<Frame>(), BufferUsages::UNIFORM);
-            let group = bind(
-                device,
-                &pipes.frame,
-                &[
-                    uniform.as_entire_binding(),
-                    instances.as_entire_binding(),
-                    // Without a coast the shader takes no samples.
-                    sea.and_then(|s| s.coast.as_ref())
-                        .map_or(&instances, |c| &c.state)
-                        .as_entire_binding(),
-                    lights.as_entire_binding(),
-                ],
-            );
-            (uniform, group)
-        });
+        let views = std::array::from_fn(|_| Self::view(device, pipes, &instances, &lights, sea));
         Self {
             capacity,
             instances,
             lights,
             views,
+            shadow_views: Vec::new(),
+        }
+    }
+
+    fn view(
+        device: &Device,
+        pipes: &Pipelines,
+        instances: &Buffer,
+        lights: &Buffer,
+        sea: Option<&sea::Sea>,
+    ) -> (Buffer, BindGroup) {
+        let uniform = device.create_buffer(&BufferDescriptor {
+            label: Some("Frame uniforms"),
+            size: size_of::<Frame>() as u64,
+            usage: BufferUsages::COPY_DST | BufferUsages::UNIFORM,
+            mapped_at_creation: false,
+        });
+        let group = bind(
+            device,
+            &pipes.frame,
+            &[
+                uniform.as_entire_binding(),
+                instances.as_entire_binding(),
+                // The depth-only shaders never sample the coast.
+                sea.and_then(|s| s.coast.as_ref())
+                    .map_or(instances, |c| &c.state)
+                    .as_entire_binding(),
+                lights.as_entire_binding(),
+            ],
+        );
+        (uniform, group)
+    }
+
+    fn reserve_shadow_views(&mut self, device: &Device, pipes: &Pipelines, count: usize) {
+        while self.shadow_views.len() < count {
+            self.shadow_views.push(Self::view(
+                device,
+                pipes,
+                &self.instances,
+                &self.lights,
+                None,
+            ));
         }
     }
 }
@@ -203,6 +245,8 @@ pub struct Renderer {
     gbuffer: BindGroup,
     env: BindGroup,
     shadows: [TextureView; 4],
+    maps: shadow_maps::Maps,
+    local_shadow: Option<local_shadow::Atlas>,
     ambient: ambient::Bounds,
     sky: TextureView,
     pub clouds: crate::clouds::Clouds,
@@ -671,34 +715,13 @@ impl Renderer {
                 R::TextureView(&coat),
             ],
         );
-        let atlas = copyable_target(
-            device,
-            "Cascades",
-            MAP_SIZE,
-            MAP_SIZE,
-            4,
-            DEPTH,
-            if cfg!(test) {
-                TextureUsages::COPY_SRC
-            } else {
-                TextureUsages::empty()
-            },
-        );
-        let shadows = std::array::from_fn(|i| {
-            atlas.create_view(&TextureViewDescriptor {
-                dimension: Some(TextureViewDimension::D2),
-                base_array_layer: i as u32,
-                array_layer_count: Some(1),
-                ..Default::default()
-            })
-        });
+        let (atlas_view, shadows) = shadow_maps::depth(device, false);
         let sky = target(device, "Atmosphere", 512, 256, 1, HDR).create_view(&Default::default());
         let linear = SamplerDescriptor {
             mag_filter: FilterMode::Linear,
             min_filter: FilterMode::Linear,
             ..Default::default()
         };
-        let atlas_view = atlas.create_view(&Default::default());
         let compare = device.create_sampler(&SamplerDescriptor {
             compare: Some(CompareFunction::LessEqual),
             ..linear.clone()
@@ -709,44 +732,27 @@ impl Renderer {
             ..linear
         });
         let clouds = crate::clouds::Clouds::new(device, &environment.cloud_noise, &env_sampler);
-        let fog = crate::fog::Fog::new(
-            device,
-            [width, height],
-            &atlas_view,
-            &compare,
-            &clouds.view,
-            &env_sampler,
-        );
-        let probes = crate::probes::Probes::new(
-            device,
-            &pipes,
-            &atlas_view,
-            &compare,
-            &environment.view,
-            &env_sampler,
-            &clouds.view,
-        );
+        let source = shadow_maps::DepthSource {
+            atlas: &atlas_view,
+            compare: &compare,
+            linear: &env_sampler,
+            panorama: &environment.view,
+            clouds: &clouds.view,
+        };
+        let fog = crate::fog::Fog::new(device, [width, height], source);
+        let probes = crate::probes::Probes::new(device, &pipes, source);
         let reflections = Reflections::new(device, &env_sampler, &pipes.gbuffer);
         let ambient = ambient::Bounds::new(device, &shadows[3]);
-        let mut lighting = vec![
-            R::TextureView(&atlas_view),
-            R::Sampler(&compare),
-            R::TextureView(&sky),
-            R::Sampler(&env_sampler),
-            R::TextureView(&environment.view),
-            R::TextureView(&probes.irradiance),
-            R::TextureView(&probes.distances),
-            R::TextureView(&clouds.view),
-            ambient.ranges.as_entire_binding(),
-        ];
-        let reflection_env = bind(device, &pipes.capture_env, &lighting);
-        lighting.extend([
-            R::TextureView(&reflections.color),
-            R::TextureView(&reflections.planes),
-            R::Sampler(&reflections.nearest),
-            R::TextureView(&fog.volume),
-        ]);
-        let env = bind(device, &pipes.env, &lighting);
+        let maps = shadow_maps::Maps {
+            compare,
+            linear: env_sampler,
+            panorama: environment.view.clone(),
+            sky: sky.clone(),
+            clouds: clouds.view.clone(),
+            fog: fog.volume.clone(),
+        };
+        let (env, reflection_env) =
+            maps.lighting(device, &pipes, &atlas_view, &ambient, &probes, &reflections);
         Self {
             pipes,
             buffers,
@@ -763,6 +769,8 @@ impl Renderer {
             gbuffer,
             env,
             shadows,
+            maps,
+            local_shadow: None,
             ambient,
             sky,
             clouds,
@@ -1225,19 +1233,28 @@ impl Renderer {
         let sunlight = scene.sun.extend(scene.power);
         // A new paint factor affects GI and reflections but cannot change
         // the caster's alpha coverage, position or silhouette.
-        let casters_changed = self.frame == 0 || scene.dirty;
-        let geometry_changed = casters_changed || scene.repainted;
         // Even with fixed lamps, moving the camera can change the closest 64.
         // Invalidate probes and reflection captures when that subset changes.
         let lights = active_lights(scene, camera.focus);
+        // Expanding the sampled array invalidates the four original layers once.
+        let expand = self.local_shadow.is_none() && lights.iter().any(|l| l.shadow);
+        if expand {
+            self.add_local_layer(device);
+        }
+        let casters_changed = self.frame == 0 || scene.dirty || expand;
+        let geometry_changed = casters_changed || scene.repainted;
         let lights_changed = scene.lights_dirty
             || self
                 .last_lights
                 .iter()
                 .copied()
                 .ne(lights.iter().map(|l| l.id));
-        let gpu_lights =
+        let mut gpu_lights =
             (!lights.is_empty() || lights_changed).then(|| pack_lights(scene, &lights));
+        let local_plan = match (&mut self.local_shadow, &mut gpu_lights) {
+            (Some(atlas), Some(gpu)) => atlas.assign(&lights, gpu),
+            _ => local_shadow::Plan::default(),
+        };
         self.last_lights.clear();
         self.last_lights.extend(lights.iter().map(|l| l.id));
         let lighting_changed = geometry_changed || sunlight != self.last_sun || lights_changed;
@@ -2092,6 +2109,20 @@ impl Renderer {
             .collect();
         #[cfg(target_os = "macos")]
         crate::load::finish_atlases(device)?;
+        let local_work = if let Some(atlas) = self.local_shadow.as_mut() {
+            atlas.prepare(
+                local_plan,
+                objects
+                    .iter()
+                    .take_while(|(mesh, ..)| !forward(mesh))
+                    .map(|&(mesh, item, _, _)| (mesh, item)),
+                &mut instances,
+                casters_changed || reset || rebased,
+                self.wind,
+            )
+        } else {
+            local_shadow::Work::default()
+        };
         if coast_changed || instances.len() > self.buffers.capacity {
             self.buffers = Buffers::new(
                 device,
@@ -2100,6 +2131,9 @@ impl Renderer {
                 self.sea.as_ref(),
             );
         }
+        self.buffers
+            .reserve_shadow_views(device, &self.pipes, local_work.view_count());
+        local_work.upload(queue, &self.buffers.shadow_views, &frame);
         if !instances.is_empty() {
             queue.write_buffer(&self.buffers.instances, 0, cast_slice(&instances));
         }
@@ -2184,6 +2218,15 @@ impl Renderer {
                 Inputs::Mask,
                 &self.pipes.masked_shadow,
                 &self.pipes.leaf_shadow,
+            );
+        }
+        if let Some(atlas) = &self.local_shadow {
+            atlas.draw(
+                &mut encoder,
+                &mut timings,
+                &self.pipes,
+                &self.buffers.shadow_views,
+                &local_work,
             );
         }
         self.ambient.update(
@@ -2756,6 +2799,7 @@ mod tests {
                 range: 1.,
                 outer_angle: 0.,
                 penumbra: 0.,
+                shadow: false,
             });
         }
         let selected = active_lights(&scene, Vec3::ZERO);

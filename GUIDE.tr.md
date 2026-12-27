@@ -168,14 +168,14 @@ TypeScript’te sahneyi kurarken aydınlatmayı yerleştirin. Işıkların `set`
 
 ```ts
 const lamp = scene.pointLight({
-  position: [-1.7, 1.8, 1.2], color: '#ff7040', intensity: 10, range: 3.2
+  position: [-1.7, 1.8, 1.2], color: '#ff7040', intensity: 10, range: 3.2, shadow: true
 })
 const beam = scene.spotLight({
   position: [1.5, 3, 1.3], target: [1.5, 0.8, 0],
   color: '#447aff', intensity: 22, range: 8, angle: 20, penumbra: 0.35
 })
 lamp.set({ intensity: 6 })
-beam.set({ target: [1, 0, 0] })
+beam.set({ target: [1, 0, 0], shadow: true })
 ```
 
 Rust’ta `Commands` üzerinden aynı iki türü oluşturun. Kimlik daha sonra `set_light` ve `remove_light` çağrılarına gider.
@@ -185,14 +185,20 @@ use luma_engine::game::Light;
 
 let lamp = Light::point().at([-1.7, 1.8, 1.2]).color([255, 112, 64])
     .intensity(10.).range(3.2);
-let id = scene.spawn_light(lamp);
-scene.set_light(id, lamp.intensity(6.));
+let id = scene.spawn_light(lamp.shadow(true));
+scene.set_light(id, lamp.intensity(6.).shadow(true));
 let beam = Light::spot().at([1.5, 3., 1.3]).aim_at([1.5, 0.8, 0.])
     .color([68, 122, 255]).intensity(22.).range(8.).angle_deg(20.).penumbra(0.35);
-let _spot = scene.spawn_light(beam);
+let _spot = scene.spawn_light(beam.shadow(true));
 ```
 
-`range` metre, `angle` ve `angle_deg` koninin dış yarı açısını derece olarak alır (1–89). `penumbra` 0–1 arasında kenarı yumuşatır. `target` yönü o andaki konumdan hesaplar. Hedef bir nesneye bağlıysa yeni konumu tekrar verin. 64 etkin ışığın üzerinde kamera odağına en yakın 64 ışık seçilir. [Işık deneyi](output/lights/README.md) ve AI02 raporu seçimi gösterir. Yerel ışıklar henüz gölge düşürmez.
+`range` metre, `angle` ve `angle_deg` koninin dış yarı açısını derece olarak alır (1–89). `penumbra` 0–1 arasında kenarı yumuşatır. `target` yönü o andaki konumdan hesaplar. Hedef bir nesneye bağlıysa yeni konumu tekrar verin. 64 etkin ışığın üzerinde kamera odağına en yakın 64 ışık seçilir. [Işık deneyi](output/lights/README.md) ve AI02 raporu seçimi gösterir.
+
+Gölge varsayılan olarak kapalıdır. TypeScript’te `lamp.set({ shadow: false })` gölgeyi kapatır. Yalnızca şiddeti değiştirirseniz gölge seçimi korunur. Rust’ta `set_light` ışığın bütün özelliklerini yeniler. Gölgeyi korumak için son çağrı olarak `.shadow(true)` ekleyin. Çıplak `Light` eski gölgesiz davranışı korur.
+
+**Gölge atlası** aynı anda 16 yüz saklar. Bir spot 1, nokta ışığı 6 yüz kullanır. Etkin ışıklar içinden gölge isteyenlere küçük kimlikten başlayarak yer verilir. Altı yüz birden sığmıyorsa nokta ışığı gölgesiz yanar. Kalan alanı daha sonraki bir spot kullanabilir. AI02 ve MCP içinde `LOCAL_SHADOW_LIMIT` ilgili kimlikleri bildirir. `shadowFacesUpdated` sıfırken `shadowFaces` pozitifse önceki yüzler kullanılmıştır.
+
+[Plak Odası’nda](output/local-shadows/README.md) iki nokta ve dört spot 16 yüzü dolduruyor. Bir ışığı tamamen opak lamba gövdesinin içine koyarsanız gövde ışığı keser. Işık kaynağını açıklığa taşıyın. Cam ve alfa karışımlı yüzeyler gölge haritasına yazılmaz. Yaprak gibi alfa eşikli yüzeylerde maskenin saydam yerleri açık kalır.
 
 ## Luma Editor
 
@@ -225,7 +231,7 @@ open "output/Luma Editor.app"
 | Yerleştir | **⇧1…4** araç, **⇧X** dünya veya yerel eksen seçer. 3B görünümün üstündeki uzunluk, açı ve yüzde düğmeleri adımları açar. |
 | Kesin hizala | **⇧G** dünya konumunu taşıma adımına yuvarlar. **Option + oklar** yatay adım, **Option + Page Up / Down** dikey adım verir. **Shift ile başka nesneye tıklamak** en yakın iki sınır kutusu köşesini birleştirir. |
 | Malzemeyi değiştir | **Ayrıntılar** altında renk kutusuna tıkla, sRGB değerini yaz veya renk seçiciyi sürükle. Metalik ve pürüzlülük seçilen nesneye uygulanır. Katı glTF'de bu değerler malzeme çarpanıdır. |
-| Işığı yerleştir | Spot veya nokta ışığını seç. Menzil ve koni kılavuzları yalnız editörde görünür. Yerel ışık gölgeleri henüz yok. |
+| Işığı yerleştir | Spot veya nokta ışığını seç. Menzil ve koni kılavuzları yalnız editörde görünür. **Ayrıntılar → Işık → Gölge üret** ile seçili ışığın gölgesini aç veya kapat. **Bu kare** ve **Atlas** gerçek kullanımı gösterir. |
 
 ![İki yan panel, tür süzgeci ve nesneye özel renk seçimi](output/studio/palette.png)
 
@@ -647,7 +653,7 @@ Oyun kodunu DOM ve Node API'lerinden bağımsız tutun. Geliştirme sunucusu yer
 | Sahne | hecs, görünürlük kontrolü, aynı geometri için toplu çizim |
 | Atmosfer | Tekli Rayleigh ve Mie saçılması, hareketli hacimsel bulutlar, bulut gölgeleri ve 64 katmanlı hacimsel sis |
 | Işık | GGX, pürüzlülüğe göre filtrelenmiş çevre ışığı, altı yönden yerel HDR yansıma haritası ve 20 metreye uzanan ekran uzayı yansımaları |
-| Gölge | Üç sabitlenmiş kademe, yakında PCSS, uzakta PCF, dördüncü katmanda zemin teması veya gökyüzü kapanması |
+| Gölge | Üç sabitlenmiş kademe, yakında PCSS, uzakta PCF, dördüncü katmanda zemin teması veya gökyüzü kapanması, isteğe bağlı beşinci katmanda 16 yerel gölge yüzü |
 | Geometri | Reversed-Z, opak ve alfa maskeli yüzeyler için ayrı geçişler, sıralı saydamlık, hareket vektörleri |
 | Cam | Ön ve arka yüzeyde ışık kırılması, renk soğurması ve pürüzlülüğe bağlı bulanıklık |
 | Dolaylı ışık | Yerel DDGI, sabit sahnede ikinci ışık sekmesi, yakın yüzeylerde SSGI ve AO |

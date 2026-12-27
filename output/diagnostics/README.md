@@ -1,6 +1,6 @@
 # AI02-B · Hangi sürümü görüyorum?
 
-26 Aralık 2026 · [Beş denemeyi incele](index.html) · [TypeScript kataloğu](capabilities.json) · [Karar ve AI03](../../roadmap/DIAGNOSTICS.md) · [Yol haritası](../../ROADMAP.md)
+27 Aralık 2026 · [Beş denemeyi incele](index.html) · [TypeScript kataloğu](capabilities.json) · [Karar ve AI03](../../roadmap/DIAGNOSTICS.md) · [Yol haritası](../../ROADMAP.md)
 
 **Tanı raporu her denemede üç soruyu yanıtlıyor.** Hangi kod denendi? Hangi kare gösteriliyor? En son ne zaman bütün modeller yüklendi? Betik hatasında önceki PNG korunuyor ve `stale` işareti geliyor. Tam bir görüntü hiç üretilmediyse `lastGood` boş kalıyor.
 
@@ -53,14 +53,14 @@ Her iki hedefte 8 × 1/60 saniyelik simülasyon sonunda düşen kürenin merkez 
 
 ## Ölçüm
 
-M3 Pro, Quality, 768 × 512, panel kapalı. Adaptör bağlıydı. Güç ve arka plan yükü sabitlenmedi. Hedef başına üç yeni görüntü var. Aşağıdaki süreler yalnız bu üç gözlemin aralığıdır.
+M3 Pro, Quality, 768 × 512, panel kapalı. Adaptör bağlıydı. Blender açıktı. Güç ve arka plan yükü sabitlenmedi. Hedef başına üç yeni görüntü var. Aşağıdaki süreler yalnız bu üç gözlemin aralığıdır.
 
 | İşlem | Metal | Chrome WebGPU |
 |---|---:|---:|
-| Envanter çıkarma | 0,049–0,091 ms | 0,1–0,9 ms |
-| PNG alma | 5,57–8,24 ms | 79–99 ms |
-| Kullanılan dosyaların ve PNG’nin özeti | 5,73–13,74 ms | 5,09–10,14 ms |
-| Çizim isteği ve araçlarla iletişim | 244–2.359 ms | 1.449–1.930 ms |
+| Envanter çıkarma | 0,027–0,093 ms | 0,1–0,9 ms |
+| PNG alma | 4,78–7,10 ms | 86–143 ms |
+| Kullanılan dosyaların ve PNG’nin özeti | 5,42–12,59 ms | 5,85–11,84 ms |
+| Çizim isteği ve araçlarla iletişim | 156–1.278 ms | 1.805–2.574 ms |
 
 İstek, TS derlemesini ve ayrı özet adımını içermez. Metal’de ilk isteğe cihaz kurulumu girebilir. Web’de Playwright komutunun iletişim süresi dahildir. Tarayıcı kurulumu ayrıdır. Oturum her denemede model önbelleğini boşaltır. Sonuçlar oyun FPS’sini ölçmez. M1 ve eşlenmiş UE5 karşılaştırması açık.
 

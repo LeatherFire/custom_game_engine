@@ -25,11 +25,16 @@ struct LocalLight {
     pos_inv_range: vec4f, // xyz local position (m), w = 1/range
     color_kind: vec4f,    // rgb linear color * intensity, w = 0 point / 1 spot
     dir_outer: vec4f,     // xyz normalized spot dir, w = cos(outer_angle)
-    cone_pad: vec4f,      // x = 1 / max(1e-4, cos(inner) - cos(outer))
+    cone_pad: vec4f,      // x inverse cosine span, y first shadow face + 1, z texel pitch
+};
+struct LocalProjection {
+    matrix: mat4x4f,
+    tile: vec4f,
 };
 struct LocalLights {
     count: vec4u,
     items: array<LocalLight, 64>,
+    shadow_clip: array<LocalProjection, 16>,
 };
 @group(0) @binding(3) var<uniform> local_lights: LocalLights;
 const PI = 3.14159265;

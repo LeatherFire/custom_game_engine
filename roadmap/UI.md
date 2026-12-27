@@ -96,7 +96,7 @@ Kabulde iki dilde dar ve geniş görünüm, klavye odağı, kayıt ve tekrar aç
 
 **⌘D** seçimi çoğaltır. **⌘⌫** siler. **⌘Z** ve **⇧⌘Z** ekleme, silme, ışık ve dönüşüm işlemlerini birlikte izler. **⌘S** UI03 kaydını günceller. Eski sürüm 1 kayıtlarında yeni listelerin bulunmaması normaldir. Sabit içerikte bir varlık eksikse editör önce bunu bildirir. Diğer değişiklikler kısmen uygulanmaz.
 
-**Sınırlar.** Bu araç hazır sahne düzenlemeleri içindir. Dışarıdan dosya bırakmak proje merkezinde oyun klasörü açar. Sahneye sürükleme içerik panelinden yapılır. İskeletli model, arazi ve su yüzeyi bu yolla çoğaltılmaz. [L09](INTERIORS.md) için B ve P1 seçildi.
+**Sınırlar.** Bu araç hazır sahne düzenlemeleri içindir. Dışarıdan dosya bırakmak proje merkezinde oyun klasörü açar. Sahneye sürükleme içerik panelinden yapılır. İskeletli model, arazi ve su yüzeyi bu yolla çoğaltılmaz. [L09](INTERIORS.md) ile ayrıntılar panelinde **Gölge üret** sunulur. Seçilen ışığın etkinliği, saklanan veya yenilenen yüz sayısı ve 16 yüzün toplam kullanımı son çizimden okunur. Spot yönü seçildiğinde veya imleç işaretine geldiğinde gösterilir. [İki dilde kayıt](../output/local-shadows/README.md) yerleşimi gösterir.
 
 ### I01 · Nesneden dosyaya
 

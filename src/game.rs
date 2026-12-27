@@ -51,7 +51,29 @@ pub struct Light {
     pub penumbra: f32,
 }
 
+/// Gölge seçimini ışık değerinden ayrı tutarak eski Light yapılarını korur.
+#[derive(Debug, Clone, Copy, PartialEq)]
+#[must_use]
+pub struct LightSettings {
+    pub light: Light,
+    pub shadow: bool,
+}
+
+impl From<Light> for LightSettings {
+    fn from(light: Light) -> Self {
+        light.shadow(false)
+    }
+}
+
 impl Light {
+    /// Kurulumu bu çağrıyla bitirin. Nokta ışığı altı, spot bir yüz kullanır.
+    pub fn shadow(self, shadow: bool) -> LightSettings {
+        LightSettings {
+            light: self,
+            shadow,
+        }
+    }
+
     pub fn point() -> Self {
         Self {
             kind: LightKind::Point,
@@ -301,8 +323,8 @@ pub(crate) enum Command {
     ResetCharacter([f64; 3]),
     Checkpoint(String),
     Drive([f32; 2]),
-    SpawnLight(LightId, Light),
-    SetLight(LightId, Light),
+    SpawnLight(LightId, LightSettings),
+    SetLight(LightId, LightSettings),
     RemoveLight(LightId),
     Ui(Box<crate::ui::Edit>),
 }
@@ -388,14 +410,14 @@ impl Commands {
     pub fn drive(&mut self, movement: [f32; 2]) {
         self.pending.push(Command::Drive(movement));
     }
-    pub fn spawn_light(&mut self, light: Light) -> LightId {
+    pub fn spawn_light(&mut self, light: impl Into<LightSettings>) -> LightId {
         self.last_light_id = self.last_light_id.saturating_add(1);
         let id = LightId(self.last_light_id);
-        self.pending.push(Command::SpawnLight(id, light));
+        self.pending.push(Command::SpawnLight(id, light.into()));
         id
     }
-    pub fn set_light(&mut self, id: LightId, light: Light) {
-        self.pending.push(Command::SetLight(id, light));
+    pub fn set_light(&mut self, id: LightId, light: impl Into<LightSettings>) {
+        self.pending.push(Command::SetLight(id, light.into()));
     }
     pub fn remove_light(&mut self, id: LightId) {
         self.pending.push(Command::RemoveLight(id));

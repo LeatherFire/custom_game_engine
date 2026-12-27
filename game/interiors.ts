@@ -71,11 +71,11 @@ function recordRoom(scene: Scene) {
     if (s < 0) put('ceramics', [-2.145, 1.231, -2.994], 0, .801)
     else put('brass-knot', [2.85, 1.231, -2.994], .277, .714)
     put('stack', [s * 2.47 - .273, 2.692, -2.923], -.1)
-    scene.pointLight({ position: [s * 1.079, 1.954, -2.862], color: '#ffcb8e', range: 2.86, intensity: .683 })
+    scene.pointLight({ position: [s * 1.079, 1.954, -2.862], color: '#ffcb8e', range: 2.86, intensity: .95 })
     for (let i = 0; i < 5; i++) {
       const y = 1.154 + i * .487
       scene.spotLight({ position: [s * 2.5, y, -2.792], direction: [0, -1, -.315],
-        color: '#ffd7a6', intensity: .337, range: .797, angle: 73, penumbra: .656 })
+        color: '#ffd7a6', intensity: .466, range: .797, angle: 73, penumbra: .656, shadow: i === 0 })
     }
   }
   put('kilim', [0, 0, -.188], .023, 1.118)
@@ -87,13 +87,17 @@ function recordRoom(scene: Scene) {
   put('olive', [2.812, 0, -1.434], -.12)
   put('pedestal', [1.836, .024596, -.47])
   put('mushroom', [1.836, .637596, -.47])
-  scene.pointLight({ position: [-2.621, 1.55, -.527], color: '#ffd7a4', range: 4.67, intensity: 4.24 })
-  scene.pointLight({ position: [1.836, .982, -.47], color: '#ffc589', range: 3.73, intensity: 2.49 })
-  scene.spotLight({ position: [-.032, 3.061, 1.878], target: [-1.066, .57, -.352],
-    color: '#ffe6c7', intensity: 15.21, range: 5.738, angle: 27, penumbra: .84 })
-  scene.pointLight({ position: [.783, 2.568, 1.376], color: '#b3cfff', range: 6.183, intensity: 3.27 })
-  scene.spotLight({ position: [.048, 3.147, -1.071], target: [0, 1.031, -2.812],
-    color: '#ffe3be', intensity: 8.27, range: 4.77, angle: 37, penumbra: .72 })
+  // Silk diffuses light sideways. The second part of the same floor lamp
+  // emits beneath the shade. Like the ceiling fixtures, its opening sits
+  // outside the opaque housing so the occluders can cast real shadows.
+  scene.pointLight({ position: [-2.621, 1.55, -.527], color: '#ffcc8a', range: 3.23, intensity: 2.112 })
+  scene.pointLight({ position: [-2.442, 1.293, -.6], color: '#ffd7a4', range: 4.59, intensity: 1.92, shadow: true })
+  scene.pointLight({ position: [1.836, .982, -.47], color: '#ffc589', range: 3.73, intensity: 1.991 })
+  scene.spotLight({ position: [-.032, 3.014, 1.878], target: [-1.066, .57, -.352],
+    color: '#ffe6c7', intensity: 15.21, range: 5.738, angle: 27, penumbra: .84, shadow: true })
+  scene.pointLight({ position: [.783, 2.524, 1.376], color: '#dde5ff', range: 6.183, intensity: 5.02, shadow: true })
+  scene.spotLight({ position: [.048, 3.111, -1.071], target: [0, 1.031, -2.812],
+    color: '#ffe3be', intensity: 9.842, range: 5.15, angle: 40, penumbra: .72, shadow: true })
 }
 
 export function listening(scene: Scene) {

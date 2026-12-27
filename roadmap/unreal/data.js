@@ -155,7 +155,7 @@ globalThis.lumaUnreal = {
      "id": "LIT",
      "title": "Işık tipleri ve kontrol",
      "source": "https://dev.epicgames.com/documentation/unreal-engine/light-types-and-their-mobility-in-unreal-engine",
-     "lesson": "Hareketli ışığın gölge ve dolaylı ışık maliyeti de değişir. L08’de iki renkli lamba ve spot konisi iki hedefte ölçüldü. I01’de 17 lambanın etkisi ayrıldı. L09 için gölge doğruluğu ve güncelleme süresi açık.",
+     "lesson": "Hareketli ışığın gölge ve dolaylı ışık maliyeti de değişir. L08’de iki renkli lamba ve spot konisi iki hedefte ölçüldü. I01’de 17 lambanın etkisi ayrıldı. L09’da iki nokta ve dört spot aynı karede gölge üretti. Işık sayısından ayrı olarak yenilenen yüzleri izle.",
      "rows": [
       [
        "01",
@@ -236,8 +236,8 @@ globalThis.lumaUnreal = {
        "11",
        "Çok sayıda hareketli ve gölgeli yerel ışığı aynı karede yönet",
        "kismi",
-       "L08 iki hedefte 67 kaynaktan aynı 64 ışığı kullandı. I01 iki hedefte 17 sabit ışığı kapattı. Kalabalık gece sahnesi ve yerel gölgeler açık.",
-       "output/interiors/README.md",
+       "L08 iki hedefte 67 kaynaktan aynı 64 ışığı kullandı. L09’da 18 ışıktan altısı atlasın 16 yüzünü doldurdu. Çok sayıda hareketli gölgeli kaynağı henüz ölçmedik.",
+       "output/local-shadows/README.md",
        "https://dev.epicgames.com/documentation/unreal-engine/megalights-in-unreal-engine"
       ]
      ]
@@ -268,8 +268,8 @@ globalThis.lumaUnreal = {
        "03",
        "Değişmeyen gölge işini tekrar kullan",
        "kismi",
-       "Rüzgâr altında gölge işi ölçüldü. Önbellek tek tek sanal sayfalara ayrılmıyor.",
-       "output/shadow-work.txt"
+       "L09’da engel oynadığında nokta ışığının altı yüzünden biri yenilendi. Renk değiştiğinde altısı da korundu. Sanal sayfa yok.",
+       "output/local-shadows/README.md"
       ],
       [
        "04",
@@ -295,9 +295,9 @@ globalThis.lumaUnreal = {
       [
        "07",
        "Nokta ışığının her yönde engellenmesini sağla",
-       "eksik",
-       "Oda ortasındaki lambanın çevresinde bir kutu döndür. Yüz birleşimlerinde sızıntı ara.",
-       "ts/engine.ts",
+       "var",
+       "L09 ile altı yön ve iki yüzün birleşimi Metal ve WebGPU’da ayrı görüntülerle doğrulandı. 100 km ve spot dönüşümü de sınandı.",
+       "output/local-shadows/README.md",
        "https://dev.epicgames.com/documentation/unreal-engine/shadowing-in-unreal-engine"
       ],
       [
@@ -3714,9 +3714,9 @@ globalThis.lumaUnreal = {
   }
  ],
  "totals": [
-  109,
+  110,
   68,
-  245,
+  244,
   10
  ],
  "index": [

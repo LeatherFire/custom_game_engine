@@ -33,6 +33,7 @@ pub(super) struct Tools {
     pub selected_light: Option<(u32, LightSpec)>,
     pub saved: bool,
     pub blocked_message: Option<String>,
+    light_view: Vec2,
     camera: Mat4,
     origin: [f64; 3],
     bounds: Option<[[f32; 3]; 8]>,
@@ -76,31 +77,28 @@ impl Tools {
         if !self.editing || self.hide_lights || lights.is_empty() {
             return None;
         }
-        let mut best: Option<(f32, u32)> = None;
-        for light in lights {
-            let local = Vec3::new(
-                (light.spec.position[0] - self.origin[0]) as f32,
-                (light.spec.position[1] - self.origin[1]) as f32,
-                (light.spec.position[2] - self.origin[2]) as f32,
-            );
-            let clip = self.camera * local.extend(1.);
-            if clip.w <= 0. {
-                continue;
-            }
-            let ndc = clip.truncate() / clip.w;
-            if !(0. ..=1.).contains(&ndc.z) {
-                continue;
-            }
-            let nx = ndc.x * 0.5 + 0.5;
-            let ny = 0.5 - ndc.y * 0.5;
-            let d = (nx - x).hypot(ny - y);
-            if d < 0.025 && best.is_none_or(|(bd, _)| d < bd) {
-                best = Some((d, light.id));
-            }
+        // Hit-test in logical pixels, using the same projection as the marker.
+        // A normalized radius grows into an ellipse in a wide viewport.
+        let view = Rect::from_min_size(Pos2::ZERO, self.light_view);
+        if !view.is_positive() {
+            return None;
         }
-        best.map(|(_, id)| id)
+        self.marker_at(view, pos2(x * view.width(), y * view.height()), lights)
+    }
+
+    fn marker_at(&self, view: Rect, pointer: Pos2, lights: &[LightInstance]) -> Option<u32> {
+        lights
+            .iter()
+            .filter_map(|light| {
+                let pos = self.project(view, light.spec.position)?;
+                let d = pointer.distance(pos);
+                (view.contains(pos) && d <= 12.).then_some((d, light.id))
+            })
+            .min_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)))
+            .map(|(_, id)| id)
     }
     pub fn overlay(&mut self, ui: &mut Ui, view: Rect, lights: &[LightInstance]) {
+        self.light_view = view.size();
         if self.editing && !self.hide_lights && !lights.is_empty() {
             let p = ui.painter().with_clip_rect(view);
             let active_id = self.selected_light.map(|(id, _)| id);
@@ -109,41 +107,66 @@ impl Tools {
             {
                 super::workspace::light_volume(&p, view, self.camera, self.origin, spec);
             }
+            let hover = ui
+                .input(|i| i.pointer.hover_pos())
+                .filter(|pos| view.contains(*pos))
+                .and_then(|pos| self.marker_at(view, pos, lights));
             for light in lights {
                 let Some(pos) = self.project(view, light.spec.position) else {
                     continue;
                 };
-                let [r, g, b] = light.spec.color.map(egui::ecolor::gamma_u8_from_linear_f32);
-                let tint = Color32::from_rgb(r.max(120), g.max(120), b.max(120));
                 let active = active_id == Some(light.id);
-                if light.spec.kind == LightKind::Spot {
-                    let tip = [
-                        light.spec.position[0] + f64::from(light.spec.direction[0]) * 1.35,
-                        light.spec.position[1] + f64::from(light.spec.direction[1]) * 1.35,
-                        light.spec.position[2] + f64::from(light.spec.direction[2]) * 1.35,
-                    ];
+                let focus = active || hover == Some(light.id);
+                if !focus && !view.contains(pos) {
+                    continue;
+                }
+                let [r, g, b] = light.spec.color.map(egui::ecolor::gamma_u8_from_linear_f32);
+                let tint = if light.active {
+                    Color32::from_rgb(r.max(120), g.max(120), b.max(120))
+                } else {
+                    MUTED
+                };
+                let radius = if focus { 10. } else { 6. };
+                let spot = light.spec.kind == LightKind::Spot;
+                // Only a selected or hovered cone needs a direction line.
+                // In dense rooms the remaining fixtures use compact silhouettes.
+                if spot && focus {
+                    let distance = light.spec.range.min(1.35) as f64;
+                    let tip = std::array::from_fn(|i| {
+                        light.spec.position[i] + f64::from(light.spec.direction[i]) * distance
+                    });
                     if let Some(end) = self.project(view, tip) {
-                        p.line_segment(
-                            [pos, end],
-                            Stroke::new(if active { 2. } else { 1.3 }, tint.gamma_multiply(0.85)),
-                        );
-                        p.circle_filled(end, if active { 3. } else { 2.2 }, tint);
+                        p.line_segment([pos, end], Stroke::new(1.6, tint.gamma_multiply(0.85)));
+                        p.circle_filled(end, 2.8, tint);
                     }
                 }
                 p.circle_filled(
                     pos,
-                    if active { 11. } else { 8.5 },
-                    Color32::from_rgba_unmultiplied(16, 19, 25, 165),
+                    radius,
+                    Color32::from_rgba_unmultiplied(16, 19, 25, 183),
                 );
                 p.circle_stroke(
                     pos,
-                    if active { 11. } else { 8.5 },
+                    radius,
                     Stroke::new(
-                        if active { 2. } else { 1.3 },
+                        if focus { 1.8 } else { 1. },
                         if active { BLUE } else { tint },
                     ),
                 );
-                p.circle_filled(pos, if active { 4.2 } else { 3.4 }, tint);
+                if spot {
+                    let h = radius * 0.51;
+                    p.add(egui::Shape::convex_polygon(
+                        vec![
+                            pos + vec2(0., -h),
+                            pos + vec2(h, h * 0.7),
+                            pos + vec2(-h, h * 0.7),
+                        ],
+                        tint,
+                        Stroke::NONE,
+                    ));
+                } else {
+                    p.circle_filled(pos, radius * 0.42, tint);
+                }
             }
         }
         if let Some((id, spec)) = self.selected_light {
@@ -600,5 +623,43 @@ impl Icon {
                 line(&[(1.5, -1.5), (1.5, 4.)]);
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn local_shadow_picking_is_round_and_independent_of_zoom_and_width() {
+        let mut tools = Tools {
+            editing: true,
+            camera: Mat4::IDENTITY,
+            ..Default::default()
+        };
+        let lamp = |id, x| LightInstance {
+            id,
+            spec: LightSpec::default_spot([x, 0., 0.5]),
+            active: true,
+            shadow_faces: 0,
+            shadow_faces_updated: 0,
+        };
+        let lamps = [lamp(2, 0.), lamp(1, 0.)];
+        for size in [vec2(1800., 420.), vec2(350., 900.)] {
+            tools.light_view = size;
+            for offset in [vec2(11., 0.), vec2(0., -11.)] {
+                let hit = |scale: f32| {
+                    tools.pick_light(
+                        0.5 + offset.x * scale / size.x,
+                        0.5 + offset.y * scale / size.y,
+                        &lamps,
+                    )
+                };
+                assert_eq!(hit(1.), Some(1));
+                assert_eq!(hit(1.2), None);
+            }
+        }
+        tools.hide_lights = true;
+        assert_eq!(tools.pick_light(0.5, 0.5, &lamps), None);
     }
 }

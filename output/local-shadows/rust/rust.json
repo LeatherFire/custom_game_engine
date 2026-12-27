@@ -1,0 +1,83 @@
+{
+  "source": "80c7f46ea1b4c5777b2e99d6c665c7cc355994dbb7c6f1f8eb7758c94a7d6624",
+  "frames": [
+    {
+      "name": "plain",
+      "side": "metal",
+      "center": 164.849,
+      "peak": 165.667,
+      "around": [
+        159.157,
+        203.735,
+        148.764,
+        148.171
+      ],
+      "sha256": "165cd804efb45403ce0df2a3479a6fca46c92a2e7af64987ab57ae40939e360a"
+    },
+    {
+      "name": "plain",
+      "side": "web",
+      "center": 164.846,
+      "peak": 165.667,
+      "around": [
+        159.132,
+        203.782,
+        148.757,
+        148.159
+      ],
+      "sha256": "f6c95d52cd4cfbafd40352fa97feaaf29d272779d389296ff0eca593dc552943"
+    },
+    {
+      "name": "point",
+      "side": "metal",
+      "center": 0,
+      "peak": 0,
+      "around": [
+        168.868,
+        212.132,
+        158.655,
+        158.052
+      ],
+      "sha256": "75b44c1ec93a5aa3da005fbd424978bee84030b9fc7d3ef5341374deea800649"
+    },
+    {
+      "name": "point",
+      "side": "web",
+      "center": 0,
+      "peak": 0,
+      "around": [
+        170.25,
+        213.126,
+        160.143,
+        159.593
+      ],
+      "sha256": "056805997c36b4bae454eec884001e48bf1224ddaf6a6e28f4bd4d3daabcf672"
+    },
+    {
+      "name": "spot",
+      "side": "metal",
+      "center": 0,
+      "peak": 0,
+      "around": [
+        119.318,
+        228.037,
+        177.928,
+        177.432
+      ],
+      "sha256": "ce40f489f6a2343a66f40d47b7ccf94afa99c1ed5835b2ba63dbf4825a7c18a6"
+    },
+    {
+      "name": "spot",
+      "side": "web",
+      "center": 0,
+      "peak": 0,
+      "around": [
+        121.519,
+        229.692,
+        179.954,
+        179.447
+      ],
+      "sha256": "d982af8f993e718ff194479fb51ff66c9ea85874dfd7cd98332eb70b32b65475"
+    }
+  ]
+}

@@ -1,0 +1,70 @@
+[
+  {
+    "image": "metal-loft.png",
+    "before": {
+      "sha256": "37e3987ef65761c9f373f9e26c311de0df9b1b5a592ca637f269dc33cdd9787a",
+      "median": 17.4162,
+      "p95": 35.1024,
+      "max": 71.432
+    },
+    "after": {
+      "sha256": "c1fa2c4cb01603e4c7f71b321403b0632a62df8e89caa1aeaf5f64ee49f40bc2",
+      "median": 16.4302,
+      "p95": 20.705,
+      "max": 23.8878
+    },
+    "mae": 0.0010066229423868313,
+    "peak": 2
+  },
+  {
+    "image": "metal-loft-detail.png",
+    "before": {
+      "sha256": "e2bfa146f67c8ce8092397b6428c7f9c066999aa5903425cc3b7bb54ec83be88",
+      "median": 15.0208,
+      "p95": 42.3191,
+      "max": 64.9493
+    },
+    "after": {
+      "sha256": "aef42736499bc0ebdf49eadea3268c02106bd368b3acf0fd021593343f74431d",
+      "median": 16.197,
+      "p95": 42.9692,
+      "max": 82.3775
+    },
+    "mae": 0.0028983410493827163,
+    "peak": 3
+  },
+  {
+    "image": "web-loft.png",
+    "before": {
+      "sha256": "14277dc3cc86904b4bd52c8a239594652ebc35a7ab330410a6193fa052e667bf",
+      "median": 24.55,
+      "p95": 58.5,
+      "max": 69.1
+    },
+    "after": {
+      "sha256": "c79d0c959de5126aee201fccd41f18597f9ff5a1430513307b7b06ccabd25e44",
+      "median": 23.75,
+      "p95": 73.6,
+      "max": 96.8
+    },
+    "mae": 0.000004822530864197531,
+    "peak": 1
+  },
+  {
+    "image": "web-loft-detail.png",
+    "before": {
+      "sha256": "c1e3a6c0a1088e575a14dbd63e4272693d699407c0acb1fc6c78d4afb816f80a",
+      "median": 12.7,
+      "p95": 18.1,
+      "max": 23.8
+    },
+    "after": {
+      "sha256": "9c0e2b216b89da52f707cf803e504a05d37103537d2e4a916b8d9d3966dca1b0",
+      "median": 12.6,
+      "p95": 17.1,
+      "max": 23.5
+    },
+    "mae": 0.0030706661522633743,
+    "peak": 3
+  }
+]

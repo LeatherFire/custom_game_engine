@@ -14,6 +14,37 @@ function check(command,args,cwd=engine) {
   return execFileSync(command,args,{cwd,encoding:'utf8',stdio:['ignore','pipe','inherit']})
 }
 
+function recordDiagnostics(ts,proof) {
+  const diagnosis=check(process.execPath,['luma.mjs','diagnose','--platform','both'],ts)
+  for(const event of diagnosis.trim().split('\n').map(row=>JSON.parse(row))) {
+    assert.equal(event.status,'ok')
+    const path=join(ts,event.file)
+    const data=JSON.parse(text(path))
+    const out=join(proof,'diagnostics',event.platform)
+    mkdirSync(out,{recursive:true})
+    copyFileSync(path,join(out,'attempt-1.json'))
+    for(const f of [data.attempt.api.file,data.displayed.png]) copyFileSync(join(dirname(path),f),join(out,f))
+  }
+}
+
+// A TypeScript API change also requires a new catalogue and two fresh
+// reports for the archived UI fixture. Keep historical package timings.
+function refresh(work) {
+  const {ts:{id}}=JSON.parse(text('output/ui/packages.json'))
+  const ts=demo(join(work,'TS'),'ts','Fener Rotası',id)
+  const proof=join(work,'proof')
+  recordDiagnostics(ts,proof)
+  for(const platform of ['metal','web']) {
+    const dir=join(proof,'diagnostics',platform)
+    const r=JSON.parse(text(join(dir,'attempt-1.json')))
+    assert.equal(r.projectId,id)
+    assert.equal(r.attempt.api.sourceSha256,JSON.parse(text('output/diagnostics/capabilities.json')).sha256)
+    assert.equal(r.displayed.inventory.ui.focus,'play')
+    assert.equal(r.displayed.sha256,sha(readFileSync(join(dir,r.displayed.png))))
+  }
+  console.log('UI02 · İki tanı kaydını ve görüntüleri incele · '+join(proof,'diagnostics'))
+}
+
 export async function exercise(work) {
   const proof = join(work,'proof')
   const apps = []
@@ -47,16 +78,7 @@ export async function exercise(work) {
   writeFileSync(join(proof,'packages.json'),json(files))
   writeFileSync(join(proof,'mac.tsv'),check('/bin/sh',['scripts/projects/check-mac.sh',...apps]))
   const ts=join(work,'TS')
-  const diagnosis=check(process.execPath,['luma.mjs','diagnose','--platform','both'],ts)
-  for(const event of diagnosis.trim().split('\n').map(row=>JSON.parse(row))) {
-    assert.equal(event.status,'ok')
-    const path=join(ts,event.file)
-    const data=JSON.parse(text(path))
-    const out=join(proof,'diagnostics',event.platform)
-    mkdirSync(out,{recursive:true})
-    copyFileSync(path,join(out,'attempt-1.json'))
-    for(const f of [data.attempt.api.file,data.displayed.png]) copyFileSync(join(dirname(path),f),join(out,f))
-  }
+  recordDiagnostics(ts,proof)
   check('cargo',['build','--release','--locked','--example','ui_check','--features','diagnostics'])
   console.log(check(join(engine,'target/release/examples/ui_check'),[proof],ts))
   for(const lang of ['ts','rust']) {
@@ -75,6 +97,10 @@ if (import.meta.main) {
   process.chdir(engine)
   const work=realpathSync(mkdtempSync(join(tmpdir(),'luma-ui02-')))
   console.log('UI02 · '+work)
+  if (process.argv[2]==='--diagnostics-only') {
+    refresh(work)
+    process.exit(0)
+  }
   const proof=join(work,'proof')
   mkdirSync(proof)
   demo(join(work,'TS'),'ts')

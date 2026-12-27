@@ -38,6 +38,8 @@ args = ["/path/to/Luma/scripts/mcp/server.mjs", "--project", "/path/to/My Game"]
 
 ## Queries
 
+When the frame has lights, check `shadowFaceLimit` in the snapshot and request the `lights` group. Each light reports the requested `shadow` setting, allocated `shadowFaces` and newly rendered `shadowFacesUpdated`. An active light can still have zero faces when `LOCAL_SHADOW_LIMIT` lists its ID. Earlier reports may omit these fields.
+
 Read `luma://session/status` for the current scope. All four tools are read-only. The client chooses a platform and query fields, never a path. A typical request might be “Which models are missing, and do the issues belong to the displayed frame?”
 
 | Tool | Arguments | Result |

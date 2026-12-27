@@ -1036,14 +1036,14 @@ globalThis.lumaParity = {
       "id": "F17",
       "title": "Noktasal ve konik ışık eklemek",
       "scope": "ready",
-      "ts": "scene.pointLight({ color: \"#ff6633\" })\nscene.spotLight({ angle: 28, target: [1,0,0] })",
+      "ts": "scene.pointLight({ color: \"#ff6633\" })\nscene.spotLight({ angle: 28, target: [1,0,0], shadow: true })",
       "mac": [
-        "Nokta ve spot ışıklar hareket ediyor. Yerel gölge haritası yok.",
-        "output/lights/README.md"
+        "Nokta ve spot ışıklar hareket eder. Seçili ışıklar 16 gölge yüzünü paylaşır.",
+        "output/local-shadows/README.md"
       ],
       "web": [
-        "WebGPU aynı 64 ışık sınırını ve koni ayarlarını kullanır.",
-        "output/lights/pixels.json"
+        "WebGPU aynı 64 ışık sınırını, koni ve gölge ayarlarını kullanır.",
+        "output/local-shadows/cases/cases.json"
       ],
       "three": [
         "PointLight çevresini, SpotLight bir koniyi aydınlatır.",

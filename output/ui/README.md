@@ -65,6 +65,8 @@ TS’de Fener Rotası’nın ilk sahne ve ekran paketi 8.892 bayt. Duraklatılm�
 
 26 Aralık 2026 · N03-B ve U05-B ile TypeScript kataloğu değişti. Fener Rotası’nın kayıtlı proje kimliğiyle Metal ve WebGPU tanılarını yeniden aldık. İki hedefte de menüde 7 öğe var ve odak Başla düğmesinde. Yukarıdaki görüntüler, paket boyutları ve süreler ilk deneyden.
 
+27 Aralık 2026 · L09’daki isteğe bağlı gölge alanıyla aynı oyun kimliğini yeniden denedik. `npm run test:ui -- --diagnostics-only` iki hedef için geçici bir klasörde yeni tanı ve görüntü üretiyor. Ekranlarda Başla seçili. İlk dağıtım ve maliyet arşivi korundu.
+
 ### U05 ile yeniden deneme
 
 [Mac açılışları](u05/mac.tsv) · [İkili dosyalar](u05/packages.json) · [Metal süreleri](u05/cost.tsv) · [WebGPU süreleri](u05/web-cost.tsv)

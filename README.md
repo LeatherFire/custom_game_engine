@@ -49,9 +49,11 @@ This skips roughly 1.5 GiB of reference images and videos. The engine and sample
 
 | Garden Room | Listening Room |
 |---|---|
-| [![Daylight across a woven rug and green armchair](docs/images/loft.jpg)](output/interiors/metal-loft.png) | [![Record console and armchair framed by walnut shelves](docs/images/listening.jpg)](output/interiors/metal-listening.png) |
+| [![Daylight across a woven rug and green armchair](docs/images/loft.jpg)](output/interiors/metal-loft.png) | [![Record console and armchair framed by walnut shelves](docs/images/listening.jpg)](output/local-shadows/rooms/metal-listening-on.png) |
 
 Run `npm run editor -- --scene loft` or `npm run editor -- --scene listening`. Select a chair and press **⌘B** to find its model in Content. Drag another copy into the scene. Its transform and material settings stay independent.
+
+To see how lighting changes the room, select **Point light #L14** and switch **Cast shadows** off and on. The chair casts a shadow on the rug. The inspector shows how many atlas faces the light uses. Games opt in with `shadow: true` in TypeScript or `.shadow(true)` in Rust. [Compare both renderers](output/local-shadows/README.md)
 
 For an editable TypeScript project, run `npm run room:demo -- "../Two Rooms"`, then `cd "../Two Rooms"` and `node luma.mjs run`. The [sample](scripts/interiors/demo.ts) switches rooms and cameras and lets you change the lighting. [Metal and WebGPU captures](output/interiors/README.md) · [Model sources](scripts/interiors/models.mjs)
 

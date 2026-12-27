@@ -447,13 +447,17 @@ fn shade_surface(p:vec3f,base:vec4f,nr:vec4f,packed_em:vec4f,packed_coat:vec2f,p
     var leaf_local=vec3f(0.);
     let light_count=local_lights.count.x;
     for(var li=0u;li<light_count;li++){
-        let hit=eval_local_light(local_lights.items[li],p);
+        let source=local_lights.items[li];
+        var hit=eval_local_light(source,p);
         if all(hit.radiance==vec3f(0.)) {continue;}
         let ll=hit.dir;
         let cos_l=dot(n,ll);
         let l_nl=max(0.,cos_l);
         let l_through=select(0.,saturate(-cos_l),thin || layer);
         if l_nl+l_through<=0. {continue;}
+        if source.cone_pad.y>0. {
+            hit.radiance*=local_visibility(source,p,n,hit.dir,atlas,compare);
+        }
         if l_nl>0. {
             let hs=v+ll;
             let lh=hs*inverseSqrt(max(dot(hs,hs),1e-8));
@@ -549,10 +553,14 @@ fn water_local_glint(p:vec3f,n:vec3f,eye:vec3f,a2:f32,eye_dot:f32,cap:f32)->vec3
     var glint=vec3f(0.);
     let count=local_lights.count.x;
     for(var li=0u;li<count;li++){
-        let hit=eval_local_light(local_lights.items[li],p);
+        let source=local_lights.items[li];
+        var hit=eval_local_light(source,p);
         if all(hit.radiance==vec3f(0.)) {continue;}
         let nl=max(0.,dot(n,hit.dir));
         if nl<=0. {continue;}
+        if source.cone_pad.y>0. {
+            hit.radiance*=local_visibility(source,p,n,hit.dir,atlas,compare);
+        }
         let h=normalize(eye+hit.dir+vec3f(.000001));
         let nh=saturate(dot(n,h));
         let d=1.-nh*nh*(1.-a2);

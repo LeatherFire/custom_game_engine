@@ -6,11 +6,11 @@
 
 | Alan | Başlık | Var | Kısmi | Eksik | Belirsiz | Toplam |
 |---|---:|---:|---:|---:|---:|---:|
-| Grafik ve film | 17 | 27 | 36 | 80 | 4 | 147 |
+| Grafik ve film | 17 | 28 | 36 | 79 | 4 | 147 |
 | Dünya ve editör | 12 | 31 | 9 | 53 | 0 | 93 |
 | Oyun ve ses | 18 | 26 | 8 | 82 | 0 | 116 |
 | Üretim ve araçlar | 11 | 25 | 15 | 30 | 6 | 76 |
-| **Toplam** | 58 | 109 | 68 | 245 | 10 | 432 |
+| **Toplam** | 58 | 110 | 68 | 244 | 10 | 432 |
 
 Var, dar kapsamda çalışan bir örnek veya kod yolu anlamına gelir. Kısmi, işin bir bölümünü karşılar. Eksik, incelenen arayüzde veya hatta destek bulamadığımızı gösterir. Belirsiz için kanıt yetersiz. Luma bağlantısı mevcut kanıta veya eksikliği incelediğimiz yere gider. Epic bağlantısı karşılaştırılan konuyu açar. Kabul deneylerine Luma’ya özgü koşullar da ekledik. Tüm satırlar iki motorda çalıştırılmış testler değildir.
 
@@ -51,7 +51,7 @@ Ucuz sınır testlerini önce yap. Gecikmeli örtülme sonucunu ani dönüşte k
 
 ### LIT · Işık tipleri ve kontrol
 
-Hareketli ışığın gölge ve dolaylı ışık maliyeti de değişir. L08’de iki renkli lamba ve spot konisi iki hedefte ölçüldü. I01’de 17 lambanın etkisi ayrıldı. L09 için gölge doğruluğu ve güncelleme süresi açık. [Epic ↗](https://dev.epicgames.com/documentation/unreal-engine/light-types-and-their-mobility-in-unreal-engine)
+Hareketli ışığın gölge ve dolaylı ışık maliyeti de değişir. L08’de iki renkli lamba ve spot konisi iki hedefte ölçüldü. I01’de 17 lambanın etkisi ayrıldı. L09’da iki nokta ve dört spot aynı karede gölge üretti. Işık sayısından ayrı olarak yenilenen yüzleri izle. [Epic ↗](https://dev.epicgames.com/documentation/unreal-engine/light-types-and-their-mobility-in-unreal-engine)
 
 | Kod | İş | Luma | Sınır veya kabul deneyi | İncele |
 |---|---|---|---|---|
@@ -65,7 +65,7 @@ Hareketli ışığın gölge ve dolaylı ışık maliyeti de değişir. L08’de
 | LIT08 | Gerçek armatürün IES dağılımını kullan | Eksik | Profil yönünü döndür ve aydınlık kesitini üreticinin eğrisiyle karşılaştır. | [Luma](../../ts/engine.ts) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/using-ies-light-profiles-in-unreal-engine) |
 | LIT09 | Işığa hareketli desen yansıt | Eksik | Panjur desenini iki farklı derinlikteki yüzeyden geçir. | [Luma](../../ts/engine.ts) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/using-light-functions-in-unreal-engine) |
 | LIT10 | Sadece karakteri aydınlatan bir dolgu ışığı seç | Eksik | Karaktere atanan kanalla duvardaki doğrudan ışığı sabit tut. | [Luma](../../ts/engine.ts) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/light-properties-in-unreal-engine) |
-| LIT11 | Çok sayıda hareketli ve gölgeli yerel ışığı aynı karede yönet | Kısmi | L08 iki hedefte 67 kaynaktan aynı 64 ışığı kullandı. I01 iki hedefte 17 sabit ışığı kapattı. Kalabalık gece sahnesi ve yerel gölgeler açık. | [Luma](../../output/interiors/README.md) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/megalights-in-unreal-engine) |
+| LIT11 | Çok sayıda hareketli ve gölgeli yerel ışığı aynı karede yönet | Kısmi | L08 iki hedefte 67 kaynaktan aynı 64 ışığı kullandı. L09’da 18 ışıktan altısı atlasın 16 yüzünü doldurdu. Çok sayıda hareketli gölgeli kaynağı henüz ölçmedik. | [Luma](../../output/local-shadows/README.md) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/megalights-in-unreal-engine) |
 
 ### SHD · Güneş, yerel ve sanal gölgeler
 
@@ -75,11 +75,11 @@ Sanal gölge haritasında sayfa önbelleği ışık hareketi veya geniş nesne s
 |---|---|---|---|---|
 | SHD01 | Yakından uzağa güneş gölgesini kademelendir | Kısmi | Üç kademe kullanılıyor. Geçiş çizgisini yanal yürüyüşte farklı kamera açılarıyla kontrol et. | [Luma](../../src/shaders/lighting.wgsl) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/shadowing-in-unreal-engine) |
 | SHD02 | Engel uzaklaştıkça gölge kenarını yumuşat | Kısmi | Yakın gölgede PCSS var. Farklı engel yüksekliklerinde yarı gölge genişliğini ayrıca ölç. | [Luma](../../src/shaders/lighting.wgsl) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/shadowing-in-unreal-engine) |
-| SHD03 | Değişmeyen gölge işini tekrar kullan | Kısmi | Rüzgâr altında gölge işi ölçüldü. Önbellek tek tek sanal sayfalara ayrılmıyor. | [Luma](../../output/shadow-work.txt) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/virtual-shadow-maps-in-unreal-engine) |
+| SHD03 | Değişmeyen gölge işini tekrar kullan | Kısmi | L09’da engel oynadığında nokta ışığının altı yüzünden biri yenilendi. Renk değiştiğinde altısı da korundu. Sanal sayfa yok. | [Luma](../../output/local-shadows/README.md) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/virtual-shadow-maps-in-unreal-engine) |
 | SHD04 | Yalnız görünen yüzeylerin gerektirdiği gölge sayfalarını ayır | Eksik | Yakın plan ve boş alan arasındaki fiziksel sayfa sayısını bellek sınırında izle. | [Luma](../../src/renderer.rs) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/virtual-shadow-maps-in-unreal-engine) |
 | SHD05 | Hangi hareketin hangi gölge sayfasını geçersiz kıldığını izle | Eksik | Bir kol oynadığında tüm binanın gölgesinin yeniden çizilip çizilmediğini görselleştir. | [Luma](../../output/editor.md) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/virtual-shadow-maps-in-unreal-engine) |
 | SHD06 | Güneş açısı değişince gölgede eski iz bırakma | Belirsiz | Güneşi döndür ve her kareyi sıfırdan üretilen gölgeyle karşılaştır. | [Luma](../../game/sky.ts) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/virtual-shadow-maps-in-unreal-engine) |
-| SHD07 | Nokta ışığının her yönde engellenmesini sağla | Eksik | Oda ortasındaki lambanın çevresinde bir kutu döndür. Yüz birleşimlerinde sızıntı ara. | [Luma](../../ts/engine.ts) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/shadowing-in-unreal-engine) |
+| SHD07 | Nokta ışığının her yönde engellenmesini sağla | Var | L09 ile altı yön ve iki yüzün birleşimi Metal ve WebGPU’da ayrı görüntülerle doğrulandı. 100 km ve spot dönüşümü de sınandı. | [Luma](../../output/local-shadows/README.md) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/shadowing-in-unreal-engine) |
 | SHD08 | İnce ayrıntıya ekran uzayında ışık yönüne bağlı temas gölgesi ekle | Eksik | Pimli yüzeyde ışık yönüne bağlı dar gölgeyi AO’dan ayrı incele. | [Luma](../../src/screen/indirect.wgsl) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/shadowing-in-unreal-engine) |
 | SHD09 | Uzakta mesafe alanıyla güneş gölgesi üret | Eksik | Kademelerin ötesinde kule gölgesinin sürekliliğini yakın bir ölçümle karşılaştır. | [Luma](../../src/renderer.rs) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/shadowing-in-unreal-engine) |
 

@@ -130,6 +130,8 @@ pub struct LightSpec {
     pub angle: f32,
     /// Spot soft edge ratio in [0, 1].
     pub penumbra: f32,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub shadow: bool,
 }
 
 fn srgb_to_linear(c: f32) -> f32 {
@@ -151,6 +153,7 @@ impl LightSpec {
             range: 12.,
             angle: 0.,
             penumbra: 0.,
+            shadow: false,
         }
     }
     pub fn default_spot(position: [f64; 3]) -> Self {
@@ -163,6 +166,7 @@ impl LightSpec {
             range: 16.,
             angle: 35_f32.to_radians(),
             penumbra: 0.35,
+            shadow: false,
         }
     }
     pub fn from_local(l: &LocalLight) -> Self {
@@ -175,6 +179,7 @@ impl LightSpec {
             range: l.range,
             angle: l.outer_angle,
             penumbra: l.penumbra,
+            shadow: l.shadow,
         }
     }
     pub fn valid(&self) -> bool {
@@ -232,12 +237,14 @@ impl LightSpec {
             range: self.range,
             outer_angle,
             penumbra,
+            shadow: self.shadow,
         })
     }
     pub fn fingerprint(&self) -> String {
         revision(
             format!(
-                "{:?}|{:?}|{:?}|{:?}|{}|{}|{}|{}",
+                // Old non-shadowed lights keep the exact stored fingerprint.
+                "{:?}|{:?}|{:?}|{:?}|{}|{}|{}|{}{}",
                 self.kind,
                 self.position,
                 self.direction,
@@ -245,17 +252,22 @@ impl LightSpec {
                 self.intensity,
                 self.range,
                 self.angle,
-                self.penumbra
+                self.penumbra,
+                if self.shadow { "|shadow" } else { "" }
             )
             .as_bytes(),
         )
     }
 }
 
+pub const SHADOW_FACE_LIMIT: usize = crate::renderer::SHADOW_FACES;
 #[derive(Clone, Copy, Debug)]
 pub struct LightInstance {
     pub id: u32,
     pub spec: LightSpec,
+    pub active: bool,
+    pub shadow_faces: u32,
+    pub shadow_faces_updated: u32,
 }
 
 #[derive(Default)]
@@ -376,7 +388,14 @@ impl Engine {
 impl Snapshot {
     /// Yeni sahneye geçildiyse eski seçimi bırakmak için true döner.
     pub fn sync(&mut self, engine: &Engine) -> bool {
-        self.read(engine.editor_source(), engine.show_sample, &engine.assets)
+        let changed = self.read(engine.editor_source(), engine.show_sample, &engine.assets);
+        for l in &mut self.lights {
+            l.active = engine.renderer.last_lights.contains(&l.id);
+            if l.spec.shadow {
+                (l.shadow_faces, l.shadow_faces_updated) = engine.renderer.shadow_usage(l.id);
+            }
+        }
+        changed
     }
 
     fn read(&mut self, scene: &Scene, sample: bool, assets: &Assets) -> bool {
@@ -434,6 +453,9 @@ impl Snapshot {
             .extend(scene.lights.iter().map(|l| LightInstance {
                 id: l.id,
                 spec: LightSpec::from_local(l),
+                active: false,
+                shadow_faces: 0,
+                shadow_faces_updated: 0,
             }));
         self.lights.sort_unstable_by_key(|l| l.id);
         self.sounds.clear();

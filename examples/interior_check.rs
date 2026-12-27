@@ -24,7 +24,14 @@ fn main() -> support::Result<()> {
         let mut script = Script::with_scene(fields.next().ok_or("slot")?.parse()?)?;
         let count: usize = fields.next().ok_or("count")?.parse()?;
         let mut off = Vec::new();
+        let mut unshadow = Vec::new();
         for id in fields {
+            // Test route only. Leave light IDs, poses, powers, colours and
+            // the wide position bit intact. Compare the same frame 32.
+            if let Some(offset) = id.strip_prefix("plain@") {
+                unshadow.push(offset.parse::<usize>()?);
+                continue;
+            }
             let mut packet = [0.; 16];
             packet[0] = 35.;
             packet[1] = id.parse()?;
@@ -43,7 +50,15 @@ fn main() -> support::Result<()> {
         };
         let dt = 1. / 60.;
         for i in 0..32 {
-            target.tick(&script.frame(dt, i as f32 * dt, [0.; 4])?)?;
+            let mut packet = script.frame(dt, i as f32 * dt, [0.; 4])?;
+            if i == 0 {
+                for &offset in &unshadow {
+                    let op = packet.get_mut(offset).ok_or("missing light command")?;
+                    assert!(matches!((*op as u32) & !16, 41 | 42));
+                    *op -= 8.;
+                }
+            }
+            target.tick(&packet)?;
         }
         save(&target, "")?;
         for i in 32..(32 + count) {

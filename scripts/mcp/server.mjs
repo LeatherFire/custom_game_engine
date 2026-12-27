@@ -38,7 +38,7 @@ function result(data, image) {
 
 const fields={
   objects:'id kind path position rotationDegrees scale linearColor metallic roughness fixed dynamic editable animated internal animationError',
-  lights:'id kind position direction linearColor intensity range angleDegrees penumbra active',
+  lights:'id kind position direction linearColor intensity range angleDegrees penumbra active shadow shadowFaces shadowFacesUpdated',
   sounds:'id path clip follow loop',
   ui:'id role text value enabled bounds',
   issues:'severity code message file path resource line column objectIds lightIds advice pointer node material texture',
@@ -65,7 +65,8 @@ function summarize(data,id) {
       camera:clean(inventory.camera),sun:clean(inventory.sun),selection:clean(f.selection),
       frameMs:f.frameMs??null,measurement:f.measurement??(f.frameMs==null?null:'last diagnostic render step including GPU wait'),
       updateIntervalMs:f.updateIntervalMs,viewport:f.viewport,editing:f.editing,paused:f.paused,
-      dirty:f.dirty,lightLimit:inventory.lightLimit,sha256:f.sha256,image:image?pick(image,'width height sha256'):null,
+      dirty:f.dirty,lightLimit:inventory.lightLimit,shadowFaceLimit:inventory.shadowFaceLimit,
+      sha256:f.sha256,image:image?pick(image,'width height sha256'):null,
       typeHash:data.typeHash??null}:null}
 }
 

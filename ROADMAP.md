@@ -4,9 +4,9 @@
 
 Küp, küre, zemin ve güneş ilk karede sinematik görünsün. Kaliteli bir glTF modeli ek ayar istemesin. Aynı sade TypeScript kodunu önce Mac’te, sonra tarayıcıda çalıştır. Kendi simülasyonunu yazmak isteyenlere Rust seçeneği sun. İnsanlar ve ajanlar değişiklikleri kolayca yapıp doğrulayabilsin.
 
-**2/4 başarı ölçütü doğrulandı. 98/128 iş tamamlandı.** 2026-12-27
+**2/4 başarı ölçütü doğrulandı. 99/128 iş tamamlandı.** 2026-12-27
 
-MVP **30/34** · Destekleyici işler **20/20** · MVP sonrası **25/28** · V2 araştırma ve geliştirme **23/46**
+MVP **30/34** · Destekleyici işler **20/20** · MVP sonrası **25/28** · V2 araştırma ve geliştirme **24/46**
 
 Sayılar kayıtlı sonuçları gösterir. İş yükleri farklıdır. Kapsam büyüdükçe toplam değişir. Bir test koşusu ayrı bir iş sayılmaz.
 
@@ -14,9 +14,7 @@ Sayılar kayıtlı sonuçları gösterir. İş yükleri farklıdır. Kapsam büy
 
 ## Sıradaki iş
 
-L09 · Yerel ışık gölgeleri. B ve P1 onaylandı. Mevcut güneş gölgelerini koru. TS, Rust ve editörde isteğe bağlı nokta ve spot gölgeleri, ortak atlas ve değişmeyen yüzleri saklama. Işık hareketi, örtücü değişimi ve maliyeti iki hedefte ölç.
-
-Şimdi uygulanabilir işler öncelik sırasıyla L09.
+Sonraki aşamanın seçeneklerini kullanıcıyla değerlendir.
 
 **Sonraya bırakılan doğrulamalar**
 
@@ -42,7 +40,7 @@ L09 · Yerel ışık gölgeleri. B ve P1 onaylandı. Mevcut güneş gölgelerini
 
 ## Yeni sohbette devam
 
-> Luma projesinde devam edelim. AGENTS.md ve ROADMAP.md dosyalarını oku, git durumunu ve npm run roadmap:next çıktısını kontrol et. Eski bir devam metniyle güncel kayıt çelişirse güncel sırayı izle. Bu kayıt hazırlanırken sıradaki iş L09 · Yerel ışık gölgeleri. B ve P1 onaylandı. Mevcut güneş gölgelerini koru. TS, Rust ve editörde isteğe bağlı nokta ve spot gölgeleri, ortak atlas ve değişmeyen yüzleri saklama. Işık hareketi, örtücü değişimi ve maliyeti iki hedefte ölç. Kullanıcı D03 (Eşleşen UE5 referans karesi), D06 (M1 MacBook temel ölçümü) ve J01 (Bağımsız oyun projesi ve paket) işlerini erteledi. Yeni kanıt veya yönlendirme gelene kadar bu işleri açık tut ve sıradaki işe devam et. İleride tekrar görüşülecek seçenekler W08 (Deniz C · Kıvrılıp devrilen dalgalar), W09 (Okyanus C · Yerel dalga etkileşimi), U06 (Giriş A2 · Adlandırılmış eylemler), Q07 (Model dönüştürme C · Özgün dosyayı koruyan ayrı sürüm), U07 (Seçim B · GPU ile parça kimliği), U08 (Karakter B · Dinamik gövde). Bunları yeni onayla ele al. V2 için roadmap/V2.md ve roadmap/unreal/README.md dosyalarını oku. Öneriler uygulama onayı değildir. Kaliteyi koru. Kapsam, mimari, ana kütüphane, TS API, GI veya gölge tekniği değişirse önce seçenek sun ve onayımı bekle. Test sonuçlarını ve sıradaki adımı yol haritasına işle.
+> Luma projesinde devam edelim. AGENTS.md ve ROADMAP.md dosyalarını oku, git durumunu ve npm run roadmap:next çıktısını kontrol et. Eski bir devam metniyle güncel kayıt çelişirse güncel sırayı izle. Sonraki aşamanın seçeneklerini kullanıcıyla değerlendir. Kullanıcı D03 (Eşleşen UE5 referans karesi), D06 (M1 MacBook temel ölçümü) ve J01 (Bağımsız oyun projesi ve paket) işlerini erteledi. Yeni kanıt veya yönlendirme gelene kadar bu işleri açık tut ve sıradaki işe devam et. İleride tekrar görüşülecek seçenekler W08 (Deniz C · Kıvrılıp devrilen dalgalar), W09 (Okyanus C · Yerel dalga etkileşimi), U06 (Giriş A2 · Adlandırılmış eylemler), Q07 (Model dönüştürme C · Özgün dosyayı koruyan ayrı sürüm), U07 (Seçim B · GPU ile parça kimliği), U08 (Karakter B · Dinamik gövde). Bunları yeni onayla ele al. V2 için roadmap/V2.md ve roadmap/unreal/README.md dosyalarını oku. Öneriler uygulama onayı değildir. Kaliteyi koru. Kapsam, mimari, ana kütüphane, TS API, GI veya gölge tekniği değişirse önce seçenek sun ve onayımı bekle. Test sonuçlarını ve sıradaki adımı yol haritasına işle.
 
 Aynı proje klasörünü aç. Bu dosya [plan.mjs](roadmap/plan.mjs) üzerinden üretilir. Düzenlemelerden sonra `npm run roadmap` ve `npm run check` çalıştır.
 
@@ -69,8 +67,8 @@ flowchart LR
   PHYS --> ANIM["Animasyon · 3/3"]
   ANIM --> SOUND["Ses · 2/2"]
   SOUND --> PARITY["Uzun vadeli Three.js kapsamı · 2/3"]
-  Luma --> v2["V2 araştırma ve geliştirme · 23/46"]
-  v2 --> VQUALITY["İlk kare ve hareket kalitesi · 5/12"]
+  Luma --> v2["V2 araştırma ve geliştirme · 24/46"]
+  v2 --> VQUALITY["İlk kare ve hareket kalitesi · 6/12"]
   v2 --> VBUDGET["Sabit kalitede kare bütçesi · 8/14"]
   v2 --> VAGENT["İnsanlar ve yapay zekâ ajanları · 2/5"]
   v2 --> VPRODUCT["Oyun ve proje üretimi · 8/15"]
@@ -216,7 +214,7 @@ MVP sonrası oklar görüşme sırasını gösterir. Teknik bağımlılıklar il
 
 ## V2 araştırma ve geliştirme
 
-### İlk kare ve hareket kalitesi · 5/12
+### İlk kare ve hareket kalitesi · 6/12
 
 - [x] **UE01 Unreal karşılaştırması ve Luma eksikleri** · UE 5.9 için dört alanda kullanıcı işleri, Epic kaynakları, Luma kanıtları ve açık kabul deneyleri arama ve süzme ile incelenebiliyor. UE6 hedefleri, belge dizini ve ilk 30 iş ayrı tutuldu. İnceleme tek bir teslimattır. Ön koşullar U01, H11. [README.md](roadmap/unreal/README.md) · [catalog.md](roadmap/unreal/catalog.md) · [index.html](roadmap/index.html) · [graphics.mjs](roadmap/unreal/graphics.mjs) · [world.mjs](roadmap/unreal/world.mjs) · [game.mjs](roadmap/unreal/game.mjs) · [production.mjs](roadmap/unreal/production.mjs) · [epic.txt](roadmap/unreal/epic.txt) · [view.js](roadmap/unreal/view.js) · [unreal.mjs](scripts/unreal.mjs) · [unreal-index.mjs](scripts/unreal-index.mjs)
 - [ ] **Q01 İlk görünen kareden oturmuş görüntüye** · Öneri · Küp, fener, otomobil, göl ve iç mekânda ilk görünen kareyi ve 2, 8, 32, 120. kareleri Mac ve web’de al. Aynı sabit pozda pozlama, yansıma ve kenar hatalarını ayır. Boş ve eksik kareleri say. Ön koşullar P03, U01.
@@ -225,7 +223,7 @@ MVP sonrası oklar görüşme sırasını gösterir. Teknik bağımlılıklar il
 - [ ] **Q07 Model dönüştürme C · Özgün dosyayı koruyan ayrı sürüm** · Öneri · Q03’ün kaynak özetlerini, lisansı ve tanılarını doğrula. Desteklenmeyen içerik için yalnız izinli bir kopya üret. Kalite, boyut, süre ve geri dönüşü iki hedefte ölç. Yeni kütüphane ve dönüşüm yöntemi için onay al. Ön koşullar Q03. [MODEL-CHECK.md](roadmap/MODEL-CHECK.md)
 - [x] **M06 Renkli ışığın ince malzemeden geçişi** · C ile glTF miktarı, rengi ve dokuları mandalina ve yaprakta iki hedefte çalıştı. Sıfır, gölge ve kalınlık karşılaştırıldı. 36 sayısal durumda saçılma araştırıldı. İki akı yaklaşımı dokuz durumda fazla ışık geçirdi ve ayrı deneyde kaldı. Ön koşullar Q03, M04. [MODEL-CHECK.md](roadmap/MODEL-CHECK.md) · [TECH-WATCH.md](roadmap/TECH-WATCH.md) · [README.md](output/scattering/README.md) · [index.html](output/scattering/index.html) · [measurements.json](output/scattering/measurements.json) · [shadow.json](output/scattering/shadow.json) · [reference.tsv](output/scattering/reference.tsv) · [two-flux.tsv](output/scattering/two-flux.tsv) · [frames.tsv](output/scattering/frames.tsv) · [timing.json](output/scattering/timing.json) · [platform.tsv](output/scattering/platform.tsv) · [glass.txt](output/scattering/glass.txt) · [leaf.txt](output/scattering/leaf.txt) · [run.mjs](scripts/scattering/run.mjs) · [report.mjs](scripts/scattering/report.mjs) · [shadow.mjs](scripts/scattering/shadow.mjs) · [timing.mjs](scripts/scattering/timing.mjs) · [reference.mjs](scripts/scattering/reference.mjs) · [two-flux.mjs](scripts/scattering/two-flux.mjs) · [diffuse.rs](src/mesh/diffuse.rs) · [material.rs](src/model_check/material.rs) · [geometry.wgsl](src/shaders/geometry.wgsl) · [lighting.wgsl](src/shaders/lighting.wgsl)
 - [x] **L08 Nokta ve spot ışıkları** · A1 ile iki dilde nokta ve spot ışıkları taşınıp silindi. Metal ve Chrome’da 100 km konumu ve 64 ışık sınırı sınandı. AI02, 67 kaynaktan dışarıda kalan üç kimliği bildirdi. Yerel gölgeler L09’da. Ön koşullar L03, L06. [README.md](output/lights/README.md) · [pixels.json](output/lights/pixels.json) · [rust.json](output/lights/rust.json) · [verify-lights.mjs](scripts/diagnostics/verify-lights.mjs)
-- [ ] **L09 Yerel ışık gölgeleri** · Sürüyor · B ve P1 onaylandı. Mevcut güneş gölgelerini koru. TS, Rust ve editörde isteğe bağlı nokta ve spot gölgeleri, ortak atlas ve değişmeyen yüzleri saklama. Işık hareketi, örtücü değişimi ve maliyeti iki hedefte ölç. Ön koşullar L08.
+- [x] **L09 Yerel ışık gölgeleri** · B ve P1 ile nokta ve spot ışıklarına TS, Rust ve editörden gölge eklendi. 16 yüzün saklanması, hareket, silme ve 100 km iki hedefte doğrulandı. Metal’de güneş ve kapanma derinliği korundu. Plak Odası’nda eş ayarlı iki açı ölçüldü. Süreler arka plan yüküne duyarlı. Ön koşullar L08. [README.md](output/local-shadows/README.md) · [index.html](output/local-shadows/index.html) · [cases.json](output/local-shadows/cases/cases.json) · [rust.json](output/local-shadows/rust/rust.json) · [results.json](output/local-shadows/rooms/results.json) · [edges.json](output/local-shadows/filter/edges.json) · [local_shadow.rs](src/renderer/local_shadow.rs) · [local.rs](src/renderer/shadow_test/local.rs) · [local_shadow.wgsl](src/shaders/local_shadow.wgsl) · [INTERIORS.md](roadmap/INTERIORS.md)
 - [x] **I01 İki ışık koşulunda iç mekânlar** · B uygulandı. Bahçe Salonu ve Plak Odası dört kamerada Metal ve WebGPU ile ölçüldü. 29 özgün GLB, 32 temas yüksekliği, 17 ışığı kapatma ve aynı dosyanın iki örneğini düzenleme denendi. Bağımsız TS örneğinde MCP tanıları ve iki paket doğrulandı. L09 öncesi kayıt. Ön koşullar L08, L03, L06. [INTERIORS.md](roadmap/INTERIORS.md) · [README.md](output/interiors/README.md) · [results.json](output/interiors/results.json) · [test.json](output/interiors/project/test.json) · [interiors.ts](game/interiors.ts) · [check.mjs](scripts/interiors/check.mjs) · [verify.mjs](scripts/interiors/verify.mjs) · [LICENSE.md](assets/interiors/LICENSE.md)
 - [ ] **Q04 İç mekân ışığı ve yansıma sınırları** · Öneri · İnce bölme, odadan dışarı geçiş ve iki hareketli parlak nesnede ışık sızıntısı, yansıma konum hatası ve toparlanma süresini ölç. GI ve gölge tekniği değişecekse seçenekleri sun. Ön koşullar L03, L06, Q02.
 - [ ] **Q06 İlk görünür karede kayıp nesne ve eski yüzey denetimi** · Öneri · Ani dönüş, duvar açılması, aynı karede iki değişiklik ve vadi sayfası geldiğinde ana kamera, güneş ve altı yansıma yüzünü elemeyi kapatan güncel referansla karşılaştır. Kapı eşiğini iki yönde çok yakın kamera konumlarıyla, değişen ıslak kıyıyı sabit kamerayla da sına. H12 otomobil turundaki duvar geçişinde gerçek örtülmeyi kayıp nesne hatasından ayır. Geciken ilk kareyi ve gereksiz çizimi ayrı say. Ön koşullar UE01, H11.

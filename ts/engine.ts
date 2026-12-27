@@ -181,6 +181,8 @@ export interface GameSave {
 }
 
 export interface PointLightOptions {
+  /** Request a shadow. Off by default. A point light uses six atlas faces, a spot uses one. */
+  shadow?: boolean
   position?: Vec3
   /** sRGB #rrggbb light color. Defaults to warm white '#fff1dc'. */
   color?: `#${string}`
@@ -714,7 +716,7 @@ export function createScene(setup: (scene: Scene) => void, saved: string, checkp
     // Only object transforms, lights and cameras carry world positions. For transform edits
     // the body mode guides packing only. Rust already owns that binding.
     const transform = (op >= 1 && op <= 3) || op === 5 || op === 7
-    const lightOp = op === 33 || op === 34
+    const lightOp = op === 33 || op === 34 || op === 41 || op === 42
     const wide = op === 14 || op === 39 ? precisePosition(p, 1)
       : op === 6 ? distant(p) || distant(s)
       : lightOp ? precisePosition(p, 1)
@@ -898,6 +900,7 @@ export function createScene(setup: (scene: Scene) => void, saved: string, checkp
     let range = spot ? 14 : 10
     let angle = spot ? 35 : 0
     let penumbra = spot ? 0.35 : 0
+    let shadow = false
 
     function point(v: Vec3): Vec3 {
       if (!Array.isArray(v) || v.length !== 3 || !fitsFloat(v[0]) || !fitsFloat(v[1]) || !fitsFloat(v[2])) {
@@ -914,6 +917,8 @@ export function createScene(setup: (scene: Scene) => void, saved: string, checkp
       const c = next.color === undefined ? colorRgb : rgb(next.color)
       const power = next.intensity === undefined ? intensity : next.intensity
       const r = next.range === undefined ? range : next.range
+      const cast = next.shadow === undefined ? shadow : next.shadow
+      if (typeof cast !== 'boolean') throw new TypeError('Light shadow must be a boolean')
       if (!fitsFloat(power) || power < 0) {
         throw new RangeError('Light intensity must be finite and nonnegative')
       }
@@ -941,7 +946,9 @@ export function createScene(setup: (scene: Scene) => void, saved: string, checkp
           throw new RangeError('Spot light penumbra must be in [0, 1]')
         }
       }
-      write(op, id, p, d, r, c, power, degrees * Math.PI / 180, edge)
+      // The original 33/34 packet remains byte-identical when shadows are off.
+      write(cast ? op + 8 : op, id, p, d, r, c, power, degrees * Math.PI / 180, edge)
+      shadow = cast
       pos = p
       dir = d
       range = r

@@ -27,13 +27,13 @@ function contents(setup,slot) {
   const rows=[]
   for(let i=0;i<data.length;){
     const wide=(data[i]&16)!==0, op=data[i] & ~16
-    assert([0,4,5,6,33,34].includes(op))
+    assert([0,4,5,6,33,34,41,42].includes(op))
     const start=i+16+(wide?op===6?6:3:0)
     const next=start+data[i+15]
     assert(next<=data.length)
     const row=Array.from(data.slice(i,next))
     const position=row.slice(2,5).map((v,d)=>v+(wide?row[16+d]:0))
-    rows.push({op,row,position,size:row[6],id:row[1],
+    rows.push({op:op===41||op===42?op-8:op,shadow:op===41||op===42,offset:i,row,position,size:row[6],id:row[1],
       path:Buffer.from(data.slice(start,next)).toString()})
     i=next
   }
@@ -115,12 +115,14 @@ export async function inspect(exe){
     const sun=rows.find(r=>r.op===4).row[14]
     const objectsPlaced=rows.filter(r=>r.op===5).length
     assert.equal(sun===0,i>=2)
-    assert.deepEqual([points,spots],i<2?[0,0]:[5,12])
+    const shadows=rows.filter(r=>r.shadow).map(r=>({id:r.id,faces:r.op===33?6:1,offset:r.offset}))
+    assert.deepEqual([points,spots],i<2?[0,0]:[6,12])
+    assert.deepEqual(shadows.map(s=>s.faces),i<2?[]:[1,1,6,1,6,1])
     assert.equal(new Set(lights).size,lights.length)
     const camera=rows.filter(r=>r.op===6)
     assert.equal(camera.length,1)
     const checks=i%2?[]:contacts(rows,objects)
-    return {name,slot:22+i,objectsPlaced,lights,points,spots,sun,camera:camera[0].row,checks}
+    return {name,slot:22+i,objectsPlaced,lights,points,spots,shadows,sun,camera:camera[0].row,checks}
   })
   files.add('assets/nature/pine.glb')
   return {objects,views,assets:Object.fromEntries([...files].sort().map(p=>[p,hash(p)]))}

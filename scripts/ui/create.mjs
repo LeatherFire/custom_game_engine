@@ -5,8 +5,8 @@ import {parseArgs} from 'node:util'
 import {create,engine} from '../projects/project.mjs'
 import {installLamp} from '../projects/fixture.mjs'
 
-export function demo(dir,lang,title='Fener Rotası') {
-  const {root} = create(dir,lang,title,{starterCharacter:false})
+export function demo(dir,lang,title='Fener Rotası',id) {
+  const {root} = create(dir,lang,title,{starterCharacter:false,id})
   installLamp(root)
   const entry = lang==='ts' ? 'src/main.ts' : 'src/lib.rs'
   copyFileSync(join(engine,'scripts/ui',lang==='ts'?'demo.ts':'demo.rs'),join(root,entry))

@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="tr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="../../docs/images/luma.png">
+<title>Luma · Yerel gölgeler</title>
+<style>
+*{box-sizing:border-box}
+:root{background:#101216;color:#f2f4f8;font:15px/1.45 system-ui,sans-serif;--edge:#303640;--dim:#aeb8c6;--blue:#8acbff}
+body{margin:0 auto;padding:0 clamp(14px,3vw,48px) 26px;max-width:1550px}
+header,nav,.bar,.foot,.tabs,.choices{display:flex;align-items:center;gap:12px}
+header{height:68px;border-bottom:1px solid var(--edge);margin-bottom:24px}
+header img{width:36px}strong{font-size:17px}header span{color:var(--dim);font-size:13px}
+.right{margin-inline-start:auto}
+nav{gap:16px;flex-wrap:wrap;justify-content:space-between;margin-bottom:20px}
+h1{font-size:clamp(23px,2.1vw,32px);letter-spacing:-.035em;margin:0;font-weight:620}
+button,a{color:inherit;font:inherit;cursor:pointer}
+a{color:var(--blue);text-decoration:none}a:hover{text-decoration:underline}
+button{background:none;border:1px solid transparent;border-radius:5px;padding:6px 14px;font-size:14px}
+button:hover{background:#262c34}
+button[aria-pressed=true]{color:#e3f4ff;background:#233d56;border-color:#365d82}
+button:focus-visible,a:focus-visible,#pair:has(input:focus-visible){outline:3px solid var(--blue);outline-offset:3px}
+.tabs{padding:3px;background:#191c22;border:1px solid var(--edge);gap:2px;border-radius:8px}
+main{display:grid;grid-template-columns:minmax(0,1fr) 252px;gap:26px}
+figure{margin:0;min-width:0}
+#pair{position:relative;aspect-ratio:16/9;isolation:isolate;overflow:hidden;user-select:none;border-radius:6px;background:#080a0c}
+#pair img,#pair input{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block}
+#before{clip-path:inset(0 calc(100% - var(--split)) 0 0)}
+#pair input{margin:0;opacity:0;cursor:ew-resize;touch-action:pan-y}
+.divider{position:absolute;top:0;bottom:0;left:var(--split);width:2px;background:white;box-shadow:0 0 4px #0007;transform:translateX(-1px)}
+.divider:after{content:'‹  ›';white-space:pre;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);line-height:34px;width:34px;border-radius:50%;background:white;text-align:center;color:#111720;font-weight:700;font-size:20px;box-shadow:0 2px 12px #0006}
+.legend{position:absolute;top:14px;left:14px;padding:5px 11px;color:white;background:#0b0e13e6;border-radius:4px;font-size:13px;font-weight:560}
+.legend.on{left:auto;right:14px}
+#pair[aria-busy=true] img{visibility:hidden}
+#pair p{position:absolute;inset:32% 10% auto;text-align:center;line-height:1.8;background:#121923;padding:14px}
+.bar,.foot{font-size:13px;color:var(--dim);flex-wrap:wrap}
+.bar{margin:14px 0;gap:10px 18px}
+.bar button{padding:6px 10px;background:#1d2128}
+.bar button:hover{background:#303946}
+.bar a{white-space:nowrap}
+.choices{flex-direction:column;align-items:stretch;gap:6px}
+.choices button{display:flex;align-items:center;text-align:left;gap:12px;padding:7px}
+.choices img{width:84px;aspect-ratio:1.55;object-fit:cover;border-radius:3px}
+.choices span{font-weight:560;line-height:1.25}
+h2{font-size:16px;margin:20px 0 8px;border-top:1px solid var(--edge);padding-top:16px}
+aside p{font-size:14px;line-height:1.6;color:#cad3de;margin:0 0 16px}
+.foot{margin-top:14px;border-top:1px solid var(--edge);padding-top:18px}
+#resolution{font-variant-numeric:tabular-nums}
+@media(max-width:970px){
+  main{display:flex;flex-direction:column;gap:6px}
+  .choices{display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}
+  .choices button{display:block;padding:5px;font-size:13px}
+  .choices img{width:100%;aspect-ratio:2;margin-bottom:3px}
+}
+@media(max-width:630px){
+  header{height:56px;margin-bottom:14px;gap:7px}
+  nav{gap:10px;margin-bottom:12px}
+  .choices{display:flex;flex-flow:row wrap;gap:4px}
+  .choices img{display:none}
+  .choices button{padding:7px 9px;border:1px solid var(--edge)}
+  button{padding:5px 10px}
+  .legend{font-size:12px;top:8px;left:8px;padding:4px 7px}
+  .legend.on{right:8px}
+  .bar{gap:10px;font-size:12px}
+  #resolution{width:100%;order:1}
+  h2{margin-top:14px}
+}
+</style>
+<header>
+  <img src="../../docs/images/luma.png" alt=""><strong>Luma</strong><span>／</span><span>L09</span>
+  <div class="tabs right" id="lang" role="group" aria-label="Dil / Language">
+    <button lang="tr">TR</button><button lang="en">EN</button>
+  </div>
+</header>
+<nav>
+  <h1>Yerel gölgeler</h1>
+  <div id="api" class="tabs" role="group" aria-label="GPU"><button>Metal</button><button>WebGPU</button></div>
+</nav>
+<main>
+  <figure>
+    <div id="pair" style="--split:42%">
+      <img id="after" alt=""><img id="before" alt="">
+      <div class="divider"></div><span class="legend"></span><span class="legend on"></span>
+      <input type="range" min="0" max="100" value="42" aria-describedby="help">
+      <p role="alert" hidden></p>
+    </div>
+    <figcaption class="bar">
+      <span id="resolution"></span>
+      <button id="reset" class="right">50 / 50</button>
+      <a id="off" target="_blank" rel="noopener"></a><a id="on" target="_blank" rel="noopener"></a>
+    </figcaption>
+  </figure>
+  <aside>
+    <div class="choices" role="group"></div>
+    <div aria-live="polite"><h2></h2><p id="note"></p></div>
+  </aside>
+</main>
+<div class="foot"><span id="help"></span><a class="right" href="rooms/results.json" id="results"></a></div>
+<script>
+const views = [
+  ['rooms/listening-plain','rooms/listening-on','Plak Odası','Listening Room',
+   'Koltuğun ayaklarına ve halının üzerine bak. İki nokta ışığı ve dört spot, aynı 18 kaynaklı odada gölge üretiyor.',
+   'Look under the chair and across the rug. Two point lights and four spots cast shadows in this room with 18 lights.'],
+  ['rooms/listening-detail-plain','rooms/listening-detail-on','Pikap','Turntable',
+   'Pikabın ayakları ve amplifikatör, ceviz yüzeye ışığın ulaşmasını engelliyor.',
+   'Watch the feet of the turntable and the amplifier block light on the walnut cabinet.'],
+  ['cases/plain','cases/nz','Nokta ışığı','Point light',
+   'Duvardaki gölge, mavi kutunun ışık ile duvar arasında kalan siluetini izliyor.',
+   'The shadow follows the silhouette of the blue box between the light and the wall.'],
+  ['cases/spot-plain','cases/spot','Spot ışık','Spotlight',
+   'Spotun aydınlattığı koni aynı kalıyor. Kutunun arkasına doğrudan ışık ulaşmıyor.',
+   'The spotlight cone stays the same. The box cuts off direct light behind it.'],
+  ['cases/seam-plain','cases/seam','Yüz birleşimi','Cube seam',
+   'Gölge iki yüzün birleşiminden geçiyor. Gölgenin üst kenarını ve kutunun aydınlık yüzünü incele.',
+   'The shadow crosses the boundary between two cube faces. Check the top edge and the lit side of the box.']
+]
+const $ = s => document.querySelector(s)
+const split = $('input')
+const scene = $('.choices')
+const pair = $('#pair')
+let current = 0, platform = 0, lang = location.hash === '#en' ? 1 : 0, generation = 0
+function path(id) {
+  const [folder,name] = id.split('/')
+  return folder+'/'+['metal','web'][platform]+'-'+name+'.png'
+}
+function bind(group, change) {
+  Array.from(group.children).forEach((b,i) => b.onclick = () => { change(i); show() })
+}
+function mark(group,index) {
+  Array.from(group.children).forEach((b,i) => b.setAttribute('aria-pressed',i === index))
+}
+function slide() {
+  const v = +split.value
+  pair.style.setProperty('--split',v+'%')
+  $('.legend').hidden = v < 24
+  $('.on').hidden = v > 76
+  split.setAttribute('aria-valuetext',lang ? v+'% shadows off' : '%'+v+' gölgesiz')
+}
+function show() {
+  const tr = (a,b) => lang ? b : a
+  document.documentElement.lang = lang ? 'en' : 'tr'
+  $('h1').textContent = tr('Yerel gölgeler','Local shadows')
+  document.title = 'Luma · '+$('h1').textContent
+  mark($('#api'),platform)
+  mark($('#lang'),lang)
+  mark(scene,current)
+  scene.setAttribute('aria-label',tr('Kamera','View'))
+  Array.from(scene.children).forEach((b,i) => {
+    b.firstChild.src = path(views[i][1])
+    b.lastChild.textContent = views[i][2+lang]
+  })
+  const v = views[current], first = path(v[0]), last = path(v[1])
+  $('#off').href = first
+  $('#on').href = last
+  const off = tr('Gölge kapalı','Shadows off'), on = tr('Gölge açık','Shadows on')
+  $('#off').textContent = off+' ↗'
+  $('#on').textContent = on+' ↗'
+  $('.legend').textContent = off
+  $('.on').textContent = on
+  $('#help').textContent = tr('Çizgiyi sürükle veya ok tuşlarını kullan.','Drag the divider or use the arrow keys.')
+  $('#results').textContent = tr('Ölçümler ↗','Measurements ↗')
+  $('#results').href = current < 2 ? 'rooms/results.json' : 'cases/cases.json'
+  $('#reset').setAttribute('aria-label',tr('Ortala','Center divider'))
+  $('h2').textContent = v[2+lang]
+  $('#note').textContent = v[4+lang]
+  split.setAttribute('aria-label',tr('Gölgesiz alan','Unshadowed area'))
+  pair.setAttribute('aria-busy','true')
+  $('#pair p').hidden = true
+  $('#resolution').textContent = '…'
+  const seq = ++generation
+  const images = [$('#before'),$('#after')]
+  images[0].src = first
+  images[1].src = last
+  images[0].alt = v[2+lang]+' · '+off
+  images[1].alt = v[2+lang]+' · '+on
+  Promise.all(images.map(image => image.decode())).then(() => {
+    if(seq !== generation)return
+    const w = images[0].naturalWidth, h = images[0].naturalHeight
+    $('#resolution').textContent = ['Metal','WebGPU'][platform]+'  ·  '+w+' × '+h
+    pair.style.aspectRatio = w+' / '+h
+    pair.setAttribute('aria-busy','false')
+  }).catch(() => {
+    if(seq !== generation)return
+    $('#pair p').textContent = tr('Görüntüler bulunamadı. Depoda git lfs pull çalıştır.','Images unavailable. Run git lfs pull in the repository.')
+    $('#pair p').hidden = false
+  })
+  slide()
+}
+for(const _ of views){
+  const button = document.createElement('button')
+  const img = new Image()
+  img.alt = ''
+  button.append(img,document.createElement('span'))
+  scene.append(button)
+}
+bind(scene,i => current=i)
+bind($('#api'),i => platform=i)
+bind($('#lang'),i => {lang=i;location.hash=lang?'en':'tr'})
+split.oninput = slide
+$('#reset').onclick = () => {split.value=50;slide()}
+show()
+</script>
+</html>

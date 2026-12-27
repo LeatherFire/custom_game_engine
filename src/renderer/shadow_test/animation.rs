@@ -18,7 +18,7 @@ fn command(op: f32, payload: &str) -> Vec<f32> {
 
 const CRANE: &str = "assets/animation/crane.glb";
 
-fn bird(clip: Option<&str>) -> Vec<f32> {
+pub(super) fn bird(clip: Option<&str>) -> Vec<f32> {
     let mut model = command(5., CRANE);
     model[2..5].copy_from_slice(&[60_000., 1., -80_000.]);
     model[5..8].fill(1.);

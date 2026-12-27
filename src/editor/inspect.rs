@@ -2,6 +2,7 @@
 use super::edit::{Change, LightChange, LightSpec, Pose, SurfaceChange};
 mod material;
 mod outliner;
+mod shadows;
 use super::theme::{BG, BLUE, FIELD, HOVER, LINE, Lang, MUTED, TEXT, bold};
 use egui::{
     Align2, Color32 as Color, FontId, Painter, Pos2, Rect, Response, ScrollArea, Sense, Shape,
@@ -11,7 +12,7 @@ use egui::{
 };
 use luma_engine::{
     Engine,
-    editor_scene::{Instance, Kind, LightInstance, Snapshot, Sound},
+    editor_scene::{Instance, Kind, LightInstance, SHADOW_FACE_LIMIT, Snapshot, Sound},
     game::LightKind,
 };
 
@@ -696,6 +697,9 @@ impl Inspector {
                             lang.t("Yerel ışıklar", "Local lights"),
                             &scene.lights.len().to_string(),
                         );
+                        if scene.lights.iter().any(|l| l.spec.shadow) {
+                            shadows::atlas_usage(ui, lang, scene);
+                        }
                         value(
                             ui,
                             lang.t("Sesler", "Sounds"),
@@ -745,6 +749,9 @@ impl Inspector {
                                 );
                             }
                         }
+                    }
+                    if closed & (1 << 2) == 0 {
+                        shadows::details(ui, lang, l, scene, editable_light.is_some());
                     }
                 }
                 Entry::Camera => {
@@ -1068,6 +1075,9 @@ fn light_controls(
         ui.add_space(4.);
     }
     if section(ui, lang.t("Işık", "Light"), 2, closed) {
+        if shadows::toggle(ui, lang, identity, &mut spec) {
+            merge(Some(true));
+        }
         merge(material::color_fields(
             ui,
             lang,

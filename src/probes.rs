@@ -17,6 +17,8 @@ macro_rules! surface_shader {
             "\n",
             include_str!("shaders/cloud_sample.wgsl"),
             "\n",
+            include_str!("shaders/local_shadow.wgsl"),
+            "\n",
             include_str!("shaders/probe_lighting.wgsl"),
             "\n",
             include_str!($path)
@@ -143,16 +145,54 @@ impl Schedule {
     }
 }
 
+use crate::renderer::shadow_maps::DepthSource;
+fn lighting(
+    device: &Device,
+    layout: &BindGroupLayout,
+    cells: &Buffer,
+    renewal: &Buffer,
+    irradiance: &TextureView,
+    distances: &TextureView,
+    source: DepthSource<'_>,
+) -> BindGroup {
+    let DepthSource {
+        atlas,
+        compare,
+        linear,
+        panorama,
+        clouds,
+    } = source;
+    bind(
+        device,
+        layout,
+        &[
+            cells.as_entire_binding(),
+            R::TextureView(atlas),
+            R::Sampler(compare),
+            R::Sampler(linear),
+            R::TextureView(panorama),
+            R::TextureView(irradiance),
+            R::TextureView(distances),
+            R::TextureView(clouds),
+            renewal.as_entire_binding(),
+        ],
+    )
+}
+
 impl Probes {
-    pub fn new(
-        device: &Device,
-        pipes: &Pipelines,
-        shadows: &TextureView,
-        compare: &Sampler,
-        panorama: &TextureView,
-        linear: &Sampler,
-        clouds: &TextureView,
-    ) -> Self {
+    pub(crate) fn bind_atlas(&mut self, device: &Device, source: DepthSource<'_>) {
+        self.raster_bindings = lighting(
+            device,
+            &self.relight.get_bind_group_layout(2),
+            &self.cells,
+            &self.renewal,
+            &self.irradiance,
+            &self.distances,
+            source,
+        );
+    }
+
+    pub fn new(device: &Device, pipes: &Pipelines, source: DepthSource<'_>) -> Self {
         let volume = u64::from(GRID.iter().product::<u32>());
         let extent = Extent3d {
             width: GRID[0] * GRID[1] * TILE,
@@ -280,20 +320,14 @@ impl Probes {
                 ),
             ],
         );
-        let raster_bindings = bind(
+        let raster_bindings = lighting(
             device,
             &layout,
-            &[
-                cells.as_entire_binding(),
-                R::TextureView(shadows),
-                R::Sampler(compare),
-                R::Sampler(linear),
-                R::TextureView(panorama),
-                R::TextureView(&irradiance),
-                R::TextureView(&distances),
-                R::TextureView(clouds),
-                renewal.as_entire_binding(),
-            ],
+            &cells,
+            &renewal,
+            &irradiance,
+            &distances,
+            source,
         );
         let samples = samples::Samples::new(device);
         let relight_layout = device.create_pipeline_layout(&PipelineLayoutDescriptor {

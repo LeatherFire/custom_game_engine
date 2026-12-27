@@ -846,7 +846,9 @@ fn local_lights_illuminate_dark_scene_and_persist_in_editor() -> Result<()> {
 
     // Edit, duplicate, delete, undo/redo, save, and reload into a fresh scene.
     let mut edited = blue_spot;
+    assert!(!edited.shadow);
     edited.intensity = 30.0;
+    edited.shadow = true;
     doc.change_light(
         &mut target.engine,
         s_id,
@@ -855,6 +857,10 @@ fn local_lights_illuminate_dark_scene_and_persist_in_editor() -> Result<()> {
             finished: true,
         },
     )?;
+    doc.step(&mut target.engine, false)?;
+    assert!(!doc.light_target(s_id).unwrap().shadow);
+    doc.step(&mut target.engine, true)?;
+    assert!(doc.light_target(s_id).unwrap().shadow);
     let dup_id = doc.duplicate_light(&mut target.engine, p_id)?;
     doc.delete_light(&mut target.engine, dup_id)?;
     assert!(doc.light_target(dup_id).is_none());
@@ -877,6 +883,31 @@ fn local_lights_illuminate_dark_scene_and_persist_in_editor() -> Result<()> {
     assert_eq!(snap.lights.len(), 2);
     assert_eq!(snap.lights[0].spec.kind, LightKind::Point);
     assert_eq!(snap.lights[1].spec.kind, LightKind::Spot);
+    assert!(!snap.lights[0].spec.shadow && snap.lights[1].spec.shadow);
+    assert!(
+        serde_json::to_value(snap.lights[0].spec)?
+            .get("shadow")
+            .is_none()
+    );
+    target.engine.render(&target.view, &[], [0.; 4], 1. / 60.)?;
+    snap.sync(&target.engine);
+    assert!(snap.lights[1].active);
+    assert_eq!(
+        (
+            snap.lights[1].shadow_faces,
+            snap.lights[1].shadow_faces_updated
+        ),
+        (1, 1)
+    );
+    target.engine.render(&target.view, &[], [0.; 4], 1. / 60.)?;
+    snap.sync(&target.engine);
+    assert_eq!(
+        (
+            snap.lights[1].shadow_faces,
+            snap.lights[1].shadow_faces_updated
+        ),
+        (1, 0)
+    );
     assert!((snap.lights[1].spec.intensity - 30.0).abs() < 1e-4);
 
     std::fs::remove_dir_all(dir)?;

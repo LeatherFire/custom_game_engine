@@ -6,6 +6,8 @@ Gün ışığındaki Bahçe Salonu ile lambalarla aydınlatılan Plak Odası ara
 - `node luma.mjs diagnose --platform both --steps 32` iki hedefte ilk açılışı denetler.
 - `node luma.mjs package` Mac uygulamasını ve statik web dağıtımını hazırlar.
 
+Plak Odası’nda 18 ışık kaynağının altısı gölge üretiyor. `src/rooms.ts` içinde `shadow: true` alanını kaldırırsan ışık yanmaya devam eder. Bir spot bir, bir nokta ışığı altı yüz kullanır. Ortak atlasta 16 yüz vardır. Bir gölge sığmazsa tanı raporunda `LOCAL_SHADOW_LIMIT` ve ışığın kimliğini bulabilirsin.
+
 `src/rooms.ts` sahneleri, ışıkları, metre cinsinden konumları ve dört kamera açısını içerir. İlk odadaki `moss-chair` satırının son sayısı koltuğun ölçeğidir. `src/main.ts` geçişte eski nesneleri ve ışıkları kaldırır. Malzeme haritaları GLB dosyaları arasında paylaşılır. Bir parçayı başka projeye taşırken bağlı `maps/` dosyalarını ve lisans kaydını koru.
 
 Editörde kaydettiğin değişiklikler bu bağımsız kopyaya otomatik uygulanmaz. Bu örneğin pikabı sessiz bir 3B nesnedir.

@@ -14,14 +14,14 @@ const source='scripts/diagnostics/lights.rs'
 const platforms=['metal','web']
 const path=(dir,side,name)=>join(dir,'rust-'+side+'-'+name+'.png')
 
-async function capture(page,url,dir) {
+async function capture(page,url,dir,steps) {
   const errors=[]
   page.on('pageerror',e=>errors.push(String(e)))
   page.on('console',m=>{if(m.type()==='error')errors.push(m.text())})
   await page.setViewportSize({width:768,height:512})
   await page.goto(url)
   await page.waitForFunction(()=>document.querySelector('#status').hidden)
-  for(const [action,key] of [['far',null],['swapped','d'],['removed','a']]){
+  for(const [action,key] of steps){
     if(key)await page.keyboard.down(key)
     await page.evaluate(async()=>{
       const gpu=document.querySelector('canvas').getContext('webgpu').getConfiguration()
@@ -36,32 +36,34 @@ async function capture(page,url,dir) {
   return 'RustLightsOK'
 }
 
-async function run(analyze) {
+export async function captureLights(analyze,{file=source,names=cases,target='lights',id='L08'}={}) {
   mkdirSync('.tools/ai02',{recursive:true})
-  const work=mkdtempSync(resolve('.tools/ai02/rust-lights-'))
+  const work=mkdtempSync(resolve('.tools/ai02/rust-'+target+'-'))
   const dir=join(work,'review')
   const game=join(work,'Oda')
-  console.log('L08 · Rust ·',dir)
+  console.log(id+' · Rust ·',dir)
   mkdirSync(dir)
-  execFileSync('cargo',['test','--locked','--release','--test','lights','--','--ignored','--nocapture'],
+  execFileSync('cargo',['test','--locked','--release','--test',target,'--','--ignored','--nocapture'],
     {stdio:'inherit',env:{...process.env,LUMA_LIGHT_CAPTURE:dir}})
   create(game,'rust','Oda')
-  copyFileSync(source,join(game,'src/lib.rs'))
+  copyFileSync(file,join(game,'src/lib.rs'))
   execFileSync(process.execPath,['luma.mjs','package','--platform','web'],{cwd:game,stdio:'inherit'})
   const server=await serve(join(game,'dist/web'))
   try {
     const url='http://127.0.0.1:'+server.address().port+'/'
-    const result=await chrome(run=>run('run-code','page=>('+capture.toString()+')(page,'+JSON.stringify(url)+','+JSON.stringify(dir)+')'))
+    const steps=names.map((name,i)=>[name,[null,'d','a'][i]])
+    const result=await chrome(run=>run('run-code','page=>('+capture.toString()+')(page,'+
+      [url,dir,steps].map(arg=>JSON.stringify(arg)).join(',')+')'))
     assert.match(result,/RustLightsOK/)
   } finally {server.close()}
-  const frames=cases.flatMap(name=>platforms.map(side=>({name,side,...analyze(path(dir,side,name))})))
-  const report={source:sha(readFileSync(source)),frames}
+  const frames=names.flatMap(name=>platforms.map(side=>({name,side,...analyze(path(dir,side,name))})))
+  const report={source:sha(readFileSync(file)),frames}
   writeFileSync(join(dir,'rust.json'),JSON.stringify(report,null,2)+'\n')
   return dir
 }
 
 export async function rustLights(check,analyze) {
-  const dir=check?'output/lights':await run(analyze)
+  const dir=check?'output/lights':await captureLights(analyze)
   const {source:hash,frames}=JSON.parse(readFileSync(join(dir,'rust.json')))
   assert.equal(hash,sha(readFileSync(source)))
   assert.equal(frames.length,cases.length*platforms.length)
