@@ -8,7 +8,7 @@ const h11 = 'output/reflection-cost/README.md'
 const h12b = 'output/reflection-contribution/README.md'
 const project = 'scripts/package-macos.mjs'
 const projects = 'output/project-center/README.md'
-const preview = 'output/preview-3/README.md'
+const preview = 'output/preview-3/update/README.md'
 const player = 'src/script.rs'
 const render = 'src/renderer.rs'
 const plan = 'roadmap/V2.md'
@@ -39,7 +39,7 @@ export default [
     lesson:'J06-A native proje merkezinde J01-B araçlarını kullanır. TS ve Rust kendi girişlerinden aynı şemayla çalışır. Motor sürümleri arasında taşıma ve eklenti uyumu açık.',
     rows:[
       ['01','Motor dosyasına dokunmadan ikinci oyun oluştur','var','J06 ile ayrı TS ve Rust oyunları oluşturuldu. Motorun hazır sahneleri değişmeden Mac ve web hedeflerinde çalıştılar.',projects,epic('unreal-engine-directory-structure')],
-      ['02','Editörü oyuncu paketinin dışında tut','var','Önizleme 3 ile beş oyunun Mac ve WebGPU dosyaları, WASM dışa aktarımları ve lisansları denetlendi. Proje merkezi, sahne paneli ve MCP oyuncuların dışında.',preview,epic('unreal-engine-modules')],
+      ['02','Editörü oyuncu paketinin dışında tut','var','3.1 güncellemesi 191 proje dosyasını korudu. Beş Mac ve beş WebGPU oyuncusunun dosya ve lisansları denetlendi. Editör ve MCP araçları oyuncuların dışında.',preview,epic('unreal-engine-modules')],
       ['03','Derleme sırasında oyun modüllerinin bağımlılıklarını ayır','var','Kehribar kendi Cargo.toml ve Cargo.lock dosyalarını kullanıyor. WASM bağımlılıkları ve macOS test araçları ayrı tanımlı.','games/amber/Cargo.toml',epic('unreal-engine-modules')],
       ['04','Bileşeni eklentiyle ekle ve sürüm uyumunu denetle','eksik','Oyun için sürümlü eklenti tanımı ve açılışta uyum denetimi yok.',api],
       ['05','Bir oyun özelliğini yükle, etkinleştir ve kaldır','eksik','Sahne değiştirme bağımlılıklarıyla yüklenebilen bir oyun özelliği sunmuyor.','src/scene.rs',epic('API/Plugins/GameFeatures/UGameFeaturesSubsystem')],
@@ -105,7 +105,7 @@ export default [
     source:doc('build-operations-cooking-packaging-deploying-and-running-projects'),
     lesson:'İki dilin paketleyicisi açık varlık listesi, glTF yan dosyaları ve lisans bildirimlerini birleştirir. Tüm oyun durumlarının kullandığı ana varlıkları otomatik bulma ve temiz cihaz deneyi açık.',
     rows:[
-      ['01','Oyun ve varlıklarını yerel Mac uygulamasına paketle','var','Önizleme 3 arşivindeki beş oyun yerel imzayla açıldı. MetalFX kapalı ve açık 24 gerçek kare denendi. Önceki J01 deneyi iki uygulamayı proje klasörleri silindikten sonra da açtı.',preview],
+      ['01','Oyun ve varlıklarını yerel Mac uygulamasına paketle','var','Önizleme 3.1 arşivindeki beş oyun yerel imzayla açıldı. MetalFX kapalı ve açık 24 gerçek kare denendi. Önceki J01 deneyi iki uygulamayı proje klasörleri silindikten sonra da açtı.',preview],
       ['02','Seçilen sahnelerin bağımlılığındaki varlıkları paketle','kismi','J01-B Game.json listesinden kullanılan glTF tamponlarını ve dokuları buluyor. TS tanısı gözlenen eksik seçimi bildirir. Oyun dalları için ana varlıklar elle seçilir.','scripts/projects/resources.mjs',epic('packaging-your-project')],
       ['03','Hedefe göre içerik dönüştür ve tekrar üret','kismi','Vadi gibi örneklerin özel üreticileri var. Q03-B özgün model ve yan dosyaları özetleriyle denetliyor. Q07’deki genel dönüştürme yolu henüz öneri.','output/models/sources.md'],
       ['04','Türetilmiş içeriği değişiklik anahtarıyla ekipçe paylaş','eksik','Sürüm ve girdilerle yönetilen ortak içerik önbelleği yok.',bundle,doc('using-derived-data-cache')],
@@ -113,7 +113,7 @@ export default [
       ['06','Yalnız değişen parçalarla güncelleme yayımla','eksik','Taban sürümden fark paketi ve geri dönüş sınanmadı.',project,doc('how-to-create-a-patch')],
       ['07','Derlemeyi komutla tekrarla ve hedeflere ayır','var','J07 tek Git kaydından editörü ve beş oyunu oluşturuyor. J01’in Metal ve WebGPU hedef seçimi korunur. Sürüm, imza ve dosya özetleri doğrulanır. Aynı baytların tekrar üretilmesi ölçülmedi.','scripts/preview/build.mjs',epic('unreal-automation-tool-overview-for-unreal-engine')],
       ['08','İşleri bağımlılıklarına göre dağıtılmış derleme makinelerine gönder','eksik','Yeniden başlatılabilir uzak iş grafiği yok.',commands,epic('buildgraph-for-unreal-engine')],
-      ['09','Hazırlanan paketi temiz cihazda yayın koşullarıyla doğrula','belirsiz','Üç önizlemeyi aynı M3 Pro’da ayrı dizinlere açtık. Temiz ikinci Mac, Developer ID, noter onayı ve dış dağıtım doğrulanmadı.',preview],
+      ['09','Hazırlanan paketi temiz cihazda yayın koşullarıyla doğrula','belirsiz','Üç önizlemeyi ve 3.1 güncellemesini aynı M3 Pro’da ayrı dizinlere açtık. Temiz ikinci Mac, Developer ID, noter onayı ve dış dağıtım doğrulanmadı.',preview],
     ],
   },
   {

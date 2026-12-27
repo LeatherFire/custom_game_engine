@@ -8,8 +8,34 @@ import {serve} from './projects/serve.mjs'
 import {buildPaths,checkBuildPaths,distribution} from './projects/distribution.mjs'
 import {manifest,destination} from './preview/build.mjs'
 import {evidenceFor} from './preview/report.mjs'
+import {inventory,differences} from './preview/compare.mjs'
 import {create,readProject} from './projects/project.mjs'
 import {versions,rustCompatible} from './preview/doctor.mjs'
+
+test('J07 · dosya karşılaştırması editörü ayırır, ada ve içeriğe bakar',()=>{
+  const a='a'.repeat(64)+'  ',b='b'.repeat(64)+'  '
+  const docs=a+'Engine/README.md'
+  const room='Games/İki Oda/Model.glb'
+  const mac='Mac/İki Oda.app/Contents/MacOS/game'
+  const editor='Mac/Luma Editor.app/Contents/MacOS/Luma Editor'
+  const prev=inventory([a+room,a+mac,a+editor,a+'Web/a',a+'Web/b',docs].join('\n')+'\n')
+  const next=inventory([b+'Web/b',b+editor,a+'Web/c',a+mac,a+room.normalize('NFD')].join('\n'))
+  for(const group of ['Games','Mac']){
+    const result=differences(prev[group],next[group])
+    assert.equal(result.unchanged,1)
+    assert.equal(result.before,result.after)
+  }
+  const app=differences(prev.Editor,next.Editor)
+  assert.deepEqual(app.changed,[editor])
+  assert.notEqual(app.before,app.after)
+  const web=differences(prev.Web,next.Web)
+  assert.deepEqual(web.removed,['Web/a'])
+  assert.deepEqual(web.changed,['Web/b'])
+  assert.deepEqual(web.added,['Web/c'])
+  assert.equal(web.unchanged,0)
+  assert.throws(()=>inventory(a+room+'\n'+a+room.normalize('NFD')))
+  for(const bad of ['wrong','',a+'Web/../Mac/game',a+'Mac//app'])assert.throws(()=>inventory(bad))
+})
 
 function scratch(t) {
   const base=mkdtempSync(join(tmpdir(),'luma-j07-'))

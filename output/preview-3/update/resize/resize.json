@@ -1,0 +1,246 @@
+{
+  "preview": "0.1.0-preview.3.1",
+  "source": "e08a68d57765c594687c0b8e8009b2a9bb4799f1",
+  "rooms": {
+    "column": {
+      "width": 320,
+      "height": 640,
+      "dpr": 1,
+      "pixels": [
+        320,
+        640
+      ],
+      "format": "bgra8unorm",
+      "overflow": [
+        0,
+        0
+      ],
+      "chrome": "Chrome/159.0.0.0",
+      "sha256": "0468fb26179772bbf0110f5eda2710846909300538af3f616d16fcd0d036c936",
+      "mean": 125.424
+    },
+    "portrait": {
+      "width": 390,
+      "height": 844,
+      "dpr": 1,
+      "pixels": [
+        390,
+        844
+      ],
+      "format": "bgra8unorm",
+      "overflow": [
+        0,
+        0
+      ],
+      "chrome": "Chrome/159.0.0.0",
+      "sha256": "af6587d6cf4ed4371a9979393b44cb1025bf4b2e8c717da26275b3cfa6aab2f4",
+      "mean": 49.511
+    },
+    "shadows": {
+      "width": 844,
+      "height": 390,
+      "dpr": 1,
+      "pixels": [
+        844,
+        390
+      ],
+      "format": "bgra8unorm",
+      "overflow": [
+        0,
+        0
+      ],
+      "chrome": "Chrome/159.0.0.0",
+      "sha256": "44556fc51c2e47afa6f836a1424e11257a575778e6960bd7f5f576e5ffc24b7f",
+      "mean": 42.772
+    },
+    "plain": {
+      "width": 844,
+      "height": 390,
+      "dpr": 1,
+      "pixels": [
+        844,
+        390
+      ],
+      "format": "bgra8unorm",
+      "overflow": [
+        0,
+        0
+      ],
+      "chrome": "Chrome/159.0.0.0",
+      "sha256": "f247d5cedc7eebe2b878f0d7871e7ac1d4b56e2e4d2eb672419ff5e611fc21b3",
+      "mean": 45.11
+    },
+    "hidden": {
+      "width": 640,
+      "height": 360,
+      "dpr": 1,
+      "pixels": [
+        640,
+        360
+      ],
+      "format": "bgra8unorm",
+      "overflow": [
+        0,
+        0
+      ],
+      "chrome": "Chrome/159.0.0.0",
+      "sha256": "689528e767ecb7c0d5bd6b4251e343aec3c37098e514e04cf6525eb2e4ad3eb0",
+      "mean": 44.794
+    },
+    "restored": {
+      "width": 640,
+      "height": 360,
+      "dpr": 1,
+      "pixels": [
+        640,
+        360
+      ],
+      "format": "bgra8unorm",
+      "overflow": [
+        0,
+        0
+      ],
+      "chrome": "Chrome/159.0.0.0",
+      "sha256": "e5f5c39f6511df87b98ad0d518c2eb94861f85d03e25607086de8b79e5ba2a80",
+      "mean": 44.937
+    },
+    "return": {
+      "width": 320,
+      "height": 640,
+      "dpr": 1,
+      "pixels": [
+        320,
+        640
+      ],
+      "format": "bgra8unorm",
+      "overflow": [
+        0,
+        0
+      ],
+      "chrome": "Chrome/159.0.0.0",
+      "sha256": "90baa27fa1918f61dfd55025e0776711f18eb34cddaf4ab3c53c12acd9a9f38f",
+      "mean": 126.078
+    }
+  },
+  "roomsRust": {
+    "column": {
+      "width": 320,
+      "height": 640,
+      "dpr": 1,
+      "pixels": [
+        320,
+        640
+      ],
+      "format": "bgra8unorm",
+      "overflow": [
+        0,
+        0
+      ],
+      "chrome": "Chrome/159.0.0.0",
+      "sha256": "bd33f40a8892bfc515b310624cebbb42c0b63d75e353aa9b14b746895acad85b",
+      "mean": 125.812
+    },
+    "portrait": {
+      "width": 390,
+      "height": 844,
+      "dpr": 1,
+      "pixels": [
+        390,
+        844
+      ],
+      "format": "bgra8unorm",
+      "overflow": [
+        0,
+        0
+      ],
+      "chrome": "Chrome/159.0.0.0",
+      "sha256": "94ac64ed177c424554bf219956d592f4bb5cb35203a8d4f4cde3ce99f8e0acc5",
+      "mean": 49.511
+    },
+    "shadows": {
+      "width": 844,
+      "height": 390,
+      "dpr": 1,
+      "pixels": [
+        844,
+        390
+      ],
+      "format": "bgra8unorm",
+      "overflow": [
+        0,
+        0
+      ],
+      "chrome": "Chrome/159.0.0.0",
+      "sha256": "7670854ad3a3e2676d866978850f326f9a2ca002db8473794eaaa16c0664d4d3",
+      "mean": 42.832
+    },
+    "plain": {
+      "width": 844,
+      "height": 390,
+      "dpr": 1,
+      "pixels": [
+        844,
+        390
+      ],
+      "format": "bgra8unorm",
+      "overflow": [
+        0,
+        0
+      ],
+      "chrome": "Chrome/159.0.0.0",
+      "sha256": "4dad159a04f219fef6f811f36c72d15e1be3894b77f4e18c3909dd6cb61813d4",
+      "mean": 45.189
+    },
+    "hidden": {
+      "width": 640,
+      "height": 360,
+      "dpr": 1,
+      "pixels": [
+        640,
+        360
+      ],
+      "format": "bgra8unorm",
+      "overflow": [
+        0,
+        0
+      ],
+      "chrome": "Chrome/159.0.0.0",
+      "sha256": "5fd5aaa8732e96a082106cbca3ac168e6995e1a4068192ea3abd3195c2d533ec",
+      "mean": 44.821
+    },
+    "restored": {
+      "width": 640,
+      "height": 360,
+      "dpr": 1,
+      "pixels": [
+        640,
+        360
+      ],
+      "format": "bgra8unorm",
+      "overflow": [
+        0,
+        0
+      ],
+      "chrome": "Chrome/159.0.0.0",
+      "sha256": "ae91d54e8bf9f4dbf835b95fd5c1002af2bd65fc5799ded43fc7c2d1179cd8dc",
+      "mean": 44.864
+    },
+    "return": {
+      "width": 320,
+      "height": 640,
+      "dpr": 1,
+      "pixels": [
+        320,
+        640
+      ],
+      "format": "bgra8unorm",
+      "overflow": [
+        0,
+        0
+      ],
+      "chrome": "Chrome/159.0.0.0",
+      "sha256": "8a270246d5b77203b2827b7444690c3e7fbe731fa8db3d9b71bffba39fd69e63",
+      "mean": 126.002
+    }
+  }
+}

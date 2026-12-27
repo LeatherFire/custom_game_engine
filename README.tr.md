@@ -19,7 +19,7 @@
 
 Luma’da ilk sahne için bir güneş, zemin, küp ve küre yeterli. Pozlamayı, gölgeleri, dolaylı ışığı ve yansımaları motor hesaplar. Kendi glTF modelini ekleyebilir veya motora dokunmadan ayrı bir klasörde oyun geliştirebilirsin.
 
-**[Geliştirici önizlemesi 3](#geliştirici-önizlemesi-3).** Native editör macOS’ta çalışıyor. Tarayıcıda oyunları çalıştırabilirsin. Bağımsız oyunlarını editörde veya aynı komut satırı araçlarıyla oluşturabilir, çalıştırabilir, denetleyebilir ve paketleyebilirsin. API’ler değişebilir. [Ölçümler](output/live/README.md) kullanılan cihaza özgü. M1 MacBook’ta 1080p60 hâlâ açık bir hedef.
+**[Geliştirici önizlemesi 3.1](#geliştirici-önizlemesi-3).** Native editör macOS’ta çalışıyor. Tarayıcıda oyunları çalıştırabilirsin. Bağımsız oyunlarını editörde veya aynı komut satırı araçlarıyla oluşturabilir, çalıştırabilir, denetleyebilir ve paketleyebilirsin. API’ler değişebilir. [Ölçümler](output/live/README.md) kullanılan cihaza özgü. M1 MacBook’ta 1080p60 hâlâ açık bir hedef.
 
 ## Hızlı başlangıç
 
@@ -117,6 +117,8 @@ node luma.mjs run --platform web
 [Proje yapısı ve paketleme](roadmap/PROJECTS.md) · [Rust oyunu](games/amber/README.md) · [Oynanabilir menü örneği](output/ui/README.md)
 
 ## Geliştirici önizlemesi 3
+
+**[3.1 sürüm notları](output/preview-3/update/README.md)** · Editör, her lambanın gölge durumunu ve mobilyasız iki odanın içeriden önizlemesini gösterir. Beş oyunun kaynak dosyaları aynı kaldı.
 
 [WebGPU araçlarını kurduktan](#webgpu-ile-çalıştır) sonra Git deposunun kökünde çalıştır. Apple Silicon paketi geçerli Git kaydından üretilir. Kaydedilmemiş yerel değişiklikler dışarıda kalır.
 

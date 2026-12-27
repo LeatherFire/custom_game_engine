@@ -2,6 +2,8 @@
 
 27 Aralık 2026 · Apple M3 Pro · macOS 26.6 · Chrome 159 · [Kurulum ve kullanım](../../scripts/preview/files/README.md) · [İki Oda](rooms/README.md) · [Önizleme 2](../preview-2/README.md)
 
+**[Güncel paket · 3.1](update/README.md)** ile F2, gölgeli ışıkları süzme ve iki boş odanın içeriden önizlemesi geldi. Aşağıdaki ölçümler üçüncü önizlemenin ilk arşivini anlatır.
+
 [![Klasörler ve dört şablonla açılan proje merkezi](projects-tr.png)](projects-tr.png)
 
 **İki Oda TS** veya **İki Oda Rust** ile başla. Güneşi döndür, odayı değiştir, gölgeleri kapatıp aç. **Esc** arayüzü gizler, tıklamak geri getirir. Kendi kopyan için **Yeni proje → İki Oda** ile dil seç. Hazır sahnelerdeki editör değişiklikleri bağımsız oyuna yazılmaz. [Ayrıntılı karşılaştırma](rooms/README.md) iki oyunu aynı benzetim adımında sınar.

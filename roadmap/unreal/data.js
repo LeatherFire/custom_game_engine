@@ -3125,8 +3125,8 @@ globalThis.lumaUnreal = {
        "02",
        "Editörü oyuncu paketinin dışında tut",
        "var",
-       "Önizleme 3 ile beş oyunun Mac ve WebGPU dosyaları, WASM dışa aktarımları ve lisansları denetlendi. Proje merkezi, sahne paneli ve MCP oyuncuların dışında.",
-       "output/preview-3/README.md",
+       "3.1 güncellemesi 191 proje dosyasını korudu. Beş Mac ve beş WebGPU oyuncusunun dosya ve lisansları denetlendi. Editör ve MCP araçları oyuncuların dışında.",
+       "output/preview-3/update/README.md",
        "https://dev.epicgames.com/documentation/unreal-engine/unreal-engine-modules"
       ],
       [
@@ -3391,8 +3391,8 @@ globalThis.lumaUnreal = {
        "01",
        "Oyun ve varlıklarını yerel Mac uygulamasına paketle",
        "var",
-       "Önizleme 3 arşivindeki beş oyun yerel imzayla açıldı. MetalFX kapalı ve açık 24 gerçek kare denendi. Önceki J01 deneyi iki uygulamayı proje klasörleri silindikten sonra da açtı.",
-       "output/preview-3/README.md"
+       "Önizleme 3.1 arşivindeki beş oyun yerel imzayla açıldı. MetalFX kapalı ve açık 24 gerçek kare denendi. Önceki J01 deneyi iki uygulamayı proje klasörleri silindikten sonra da açtı.",
+       "output/preview-3/update/README.md"
       ],
       [
        "02",
@@ -3453,8 +3453,8 @@ globalThis.lumaUnreal = {
        "09",
        "Hazırlanan paketi temiz cihazda yayın koşullarıyla doğrula",
        "belirsiz",
-       "Üç önizlemeyi aynı M3 Pro’da ayrı dizinlere açtık. Temiz ikinci Mac, Developer ID, noter onayı ve dış dağıtım doğrulanmadı.",
-       "output/preview-3/README.md"
+       "Üç önizlemeyi ve 3.1 güncellemesini aynı M3 Pro’da ayrı dizinlere açtık. Temiz ikinci Mac, Developer ID, noter onayı ve dış dağıtım doğrulanmadı.",
+       "output/preview-3/update/README.md"
       ]
      ]
     },
@@ -3561,7 +3561,7 @@ globalThis.lumaUnreal = {
        "Desteklenmeyen GPU özelliğinde davranışı açıkça seç",
        "kismi",
        "Zaman sorgusu yoksa onsuz başlatılır. WebGPU API’si yoksa J07 beş oyun bağlantısını kapatıp nedenini açıklar. Ayrıntılı adaptör ve özellik tablosu eksik.",
-       "output/preview-3/README.md",
+       "output/preview-3/update/README.md",
        "https://dev.epicgames.com/documentation/unreal-engine/setting-up-device-profiles-in-unreal-engine"
       ],
       [

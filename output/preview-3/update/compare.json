@@ -1,0 +1,89 @@
+{
+  "previous": {
+    "preview": "0.1.0-preview.3",
+    "source": "66a25837478b08383dc7b5dbf4b041e8002ce244",
+    "sha256": "fb68bc4e1d42b9e972ac852b187ecc0983f3e3887cbeafb2a8619594b5ff4b3d"
+  },
+  "current": {
+    "preview": "0.1.0-preview.3.1",
+    "source": "e08a68d57765c594687c0b8e8009b2a9bb4799f1",
+    "sha256": "dd285c0bd1022736ec630c69551e82a5fe243336aff0fa65ac36f7f9f430eea5"
+  },
+  "files": {
+    "Games": {
+      "unchanged": 191,
+      "changed": [],
+      "added": [],
+      "removed": [],
+      "before": "9c5e3cb5dc83d024ca4774107cd2f3ced508a1ccdeeeb727b0b5e6667016cba8",
+      "after": "9c5e3cb5dc83d024ca4774107cd2f3ced508a1ccdeeeb727b0b5e6667016cba8"
+    },
+    "Mac": {
+      "unchanged": 200,
+      "changed": [
+        "Mac/First Light Rust.app/Contents/MacOS/luma-first-light-rust",
+        "Mac/İki Oda Rust.app/Contents/MacOS/luma-two-rooms-rust"
+      ],
+      "added": [],
+      "removed": [],
+      "before": "834eb0244f448f97efda8936bee4683932d49e2a2282e269a443656c0be77108",
+      "after": "e1186eab2bc4fa2281a075636fe126295143ea471beba7299b89871b8fb6e085"
+    },
+    "Web": {
+      "unchanged": 201,
+      "changed": [
+        "Web/index.html",
+        "Web/roomsRust/game_bg.wasm",
+        "Web/rust/game_bg.wasm"
+      ],
+      "added": [],
+      "removed": [],
+      "before": "386d19b6756f35762a93b37293e4902b42f464a6ee1bb274b417f8521cdaa196",
+      "after": "a6657fb7cf141eacabdbb86c948df6f2e072ed3a034e63a61f39cc0d38bff282"
+    },
+    "Editor": {
+      "unchanged": 170,
+      "changed": [
+        "Mac/Luma Editor.app/Contents/MacOS/Luma Editor"
+      ],
+      "added": [],
+      "removed": [],
+      "before": "c917b865cf0633ec4b01b40540c686b7e8098a4524354f3bf46baf81b321b168",
+      "after": "72587df35427cb246fc4a96e3c59c46280c97e685c4d58d0396fb9e52916368b"
+    }
+  },
+  "modules": {
+    "roomsRust": {
+      "before": {
+        "sha256": "75ebcdabf21e3990351b69add857c7abb3bf9cd40745514beefa09f03f958726",
+        "bytes": 14503546,
+        "imports": 341,
+        "exports": 79,
+        "namesAndKinds": "4e54cf2df2c622e50fa23550f5afac95800af0d8a5551c61dfd97afbe5b9a07a"
+      },
+      "after": {
+        "sha256": "25b459446eefaf35c4f4122d971c5dd561f8049023c981a75909731e32561ed7",
+        "bytes": 14516416,
+        "imports": 341,
+        "exports": 79,
+        "namesAndKinds": "4e54cf2df2c622e50fa23550f5afac95800af0d8a5551c61dfd97afbe5b9a07a"
+      }
+    },
+    "rust": {
+      "before": {
+        "sha256": "971887789be4d9cc1be23f88956857162bf55ae221623bd54098007b26622dc3",
+        "bytes": 14481826,
+        "imports": 341,
+        "exports": 79,
+        "namesAndKinds": "4e54cf2df2c622e50fa23550f5afac95800af0d8a5551c61dfd97afbe5b9a07a"
+      },
+      "after": {
+        "sha256": "a531940aa34b98b826b42f07208c762ff8be0f102409ea627224bd3fe4454ced",
+        "bytes": 14483230,
+        "imports": 341,
+        "exports": 79,
+        "namesAndKinds": "4e54cf2df2c622e50fa23550f5afac95800af0d8a5551c61dfd97afbe5b9a07a"
+      }
+    }
+  }
+}

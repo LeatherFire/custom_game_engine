@@ -19,7 +19,7 @@
 
 Luma starts with a small scene API. Add a sun, a floor and two shapes and the renderer takes care of exposure, shadows, indirect light and reflections. Swap in a glTF model or build a game in a separate folder without editing the engine.
 
-**[Developer Preview 3](#developer-preview-3).** The native editor runs on macOS. The browser runs games. Create, run, inspect and package independent projects in the editor or with the same CLI. APIs may change. [Measurements](output/live/README.md) are hardware-specific, and 1080p60 on an M1 MacBook remains an open target.
+**[Developer Preview 3.1](#developer-preview-3).** The native editor runs on macOS. The browser runs games. Create, run, inspect and package independent projects in the editor or with the same CLI. APIs may change. [Measurements](output/live/README.md) are hardware-specific, and 1080p60 on an M1 MacBook remains an open target.
 
 ## Quick start
 
@@ -117,6 +117,8 @@ node luma.mjs run --platform web
 [Project layout and packaging](roadmap/PROJECTS.md) · [Rust game](games/amber/README.md) · [Playable menu example](output/ui/README.md)
 
 ## Developer Preview 3
+
+**[3.1 release notes](output/preview-3/update/README.md)** · The editor now shows shadow allocation beside each light and interior previews for both unfurnished rooms. The five game projects keep the same sources.
 
 Build the Apple Silicon kit from a Git checkout after [setting up WebGPU](#run-on-webgpu). The packager uses the current commit. Local edits stay out of the archive.
 
