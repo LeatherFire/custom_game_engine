@@ -169,7 +169,7 @@ pub(crate) struct Playback {
     pub invalid: bool,
     // Keep the first failure in this diagnostic attempt even if a later
     // frame can continue playing the previous clip.
-    #[cfg(feature = "diagnostics")]
+    #[cfg(any(feature = "diagnostics", all(feature = "editor", target_os = "macos")))]
     pub(crate) diagnostic_error: Option<String>,
 }
 
@@ -189,7 +189,7 @@ impl Playback {
             revision: 1,
             gait: None,
             invalid: false,
-            #[cfg(feature = "diagnostics")]
+            #[cfg(any(feature = "diagnostics", all(feature = "editor", target_os = "macos")))]
             diagnostic_error: None,
         }
     }

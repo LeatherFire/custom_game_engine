@@ -268,7 +268,7 @@ impl Assets {
                 return Ok(None);
             }
         }
-        #[cfg(feature = "diagnostics")]
+        #[cfg(any(feature = "diagnostics", all(feature = "editor", target_os = "macos")))]
         self.model_inputs.insert(
             path.into(),
             std::iter::once(path.to_string())

@@ -10,6 +10,8 @@ mod inspect;
 mod mac_menu;
 mod panel;
 mod projects;
+mod sharing;
+pub(crate) use sharing::Rendered;
 #[cfg(test)]
 #[allow(dead_code)]
 #[path = "../../examples/support/mod.rs"]
@@ -108,6 +110,9 @@ impl Editor {
         self.gui.drawn = None;
     }
     pub fn selected(&mut self, slot: Option<u8>) {
+        if slot != Some(self.scene) {
+            self.gui.panel.share.stop();
+        }
         if let Some(slot) = slot {
             self.scene = slot;
         }
@@ -120,6 +125,9 @@ impl Editor {
 
     pub fn toggle(&mut self, window: &Window) {
         self.visible = !self.visible;
+        if !self.visible {
+            self.gui.panel.share.stop();
+        }
         self.gui.panel.tools.gizmo.cancel();
         self.gui.panel.tools.cancel = self.gui.panel.tools.doc.pending();
         self.gui.panel.dismiss();
@@ -154,6 +162,7 @@ impl Editor {
         self.gui.hub.active
     }
     pub fn open_projects(&mut self, returning: bool) {
+        self.gui.panel.share.stop();
         self.gui.hub.show_projects(returning);
         self.gui.panel.dismiss();
         self.gui.panel.tools.gizmo.cancel();

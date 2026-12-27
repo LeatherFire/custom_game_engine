@@ -19,7 +19,7 @@ use wgpu::{
 
 #[derive(Default)]
 pub struct Assets {
-    #[cfg(feature = "diagnostics")]
+    #[cfg(any(feature = "diagnostics", all(feature = "editor", target_os = "macos")))]
     pub model_inputs: HashMap<String, Vec<String>>,
     pub reports: HashMap<String, gltf::json::Value>,
     #[cfg(target_arch = "wasm32")]

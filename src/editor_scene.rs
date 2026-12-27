@@ -299,6 +299,30 @@ impl Engine {
     }
 }
 
+impl Engine {
+    /// Called only for authenticated reads. Share AI02's model, light and sound
+    /// records, with the same world transforms that drive the inspector.
+    pub fn editor_inventory(&self, scene: &Snapshot) -> serde_json::Value {
+        let mut data = self.diagnostic_data();
+        if let Some(rows) = data["objects"].as_array_mut() {
+            for (row, obj) in rows.iter_mut().zip(&scene.objects) {
+                debug_assert_eq!(row["id"], obj.id);
+                let (rotation, scale) = obj.rotation_and_scale();
+                row["rotationDegrees"] = rotation.into();
+                row["scale"] = scale.into();
+                row["linearColor"] = obj.color.into();
+                row["metallic"] = obj.metallic.into();
+                row["roughness"] = obj.roughness.into();
+                row["fixed"] = obj.fixed.into();
+                row["dynamic"] = obj.dynamic.into();
+                row["editable"] = obj.editable().into();
+                row["animated"] = obj.animated.into();
+            }
+        }
+        data
+    }
+}
+
 impl Snapshot {
     /// Yeni sahneye geçildiyse eski seçimi bırakmak için true döner.
     pub fn sync(&mut self, engine: &Engine) -> bool {

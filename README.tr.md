@@ -123,7 +123,7 @@ npm run preview -- "../Luma Releases"
 1. **Oyun kodu** [TypeScript sahnesini](ts/engine.ts) günceller veya [Rust komutları](src/game.rs) üretir. Mac’te JavaScriptCore ve tarayıcıda JavaScript, değişiklikleri kare başına tek pakette iletir.
 2. **Benzetim** [Rapier fiziğini](output/physics/README.md), animasyonu ve [mekânsal sesi](output/sound/README.md) ilerletir. Aynı modeli kullanan nesneler geometriyi paylaşır. Her birinin animasyon saati ayrıdır.
 3. **Çizim** iki hedefte de [aynı Rust çizicisini](src/renderer.rs) ve WGSL programlarını kullanır. Kademeli gölgeler, dolaylı aydınlatma, ekran uzayındaki efektler ve yerel yansımalar aynı sahneden hesaplanır. Quality profili istenen çözünürlüğü korur.
-4. **Tanı araçları** geliştiricilere ve yapay zekâ ajanlarına [API tiplerini](output/diagnostics/capabilities.json), [sahne raporlarını](output/diagnostics/README.md) ve [model sorunlarını](output/models/README.md) gösterir. MCP sunucusu gelecek planında.
+4. **Tanı araçları** geliştiricilere ve yapay zekâ ajanlarına [API tiplerini](output/diagnostics/capabilities.json), [sahne raporlarını](output/diagnostics/README.md) ve [model sorunlarını](output/models/README.md) gösterir. [Salt okunur MCP](scripts/mcp/README.md) yalnız paylaştığın editör sahnesine veya tek projenin mevcut raporlarına bağlanır. Görüntü ayrıca istenir.
 
 **Animasyon örneği** · [İki gezgin, tek iskelet](game/animator.ts). Gezginlerden biri yürümeyi kesip el sallarken diğeri bekliyor. [Metal ve WebGPU görüntülerini karşılaştır](output/animator/README.md).
 

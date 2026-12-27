@@ -322,7 +322,7 @@ impl Runtime {
         }
         modal || captured || covered
     }
-    #[cfg(feature = "diagnostics")]
+    #[cfg(any(feature = "diagnostics", all(feature = "editor", target_os = "macos")))]
     pub(crate) fn inventory(&self, state: &State) -> serde_json::Value {
         let rows: Vec<_> = self
             .areas

@@ -38,8 +38,26 @@ fn main() -> support::Result<()> {
         let mut result = Value::Null;
         let start = Instant::now();
         view.engine.diagnostic_begin();
+        let mut index = 0;
+        let mut frame_ms = 0.;
         let rendered = script.attempt(source, slot, steps, |packet| {
-            view.tick(packet).map_err(|e| e.to_string())?;
+            index += 1;
+            // Yalnız gösterilen son adım. Önceki kareler ve PNG kopyası süreye girmez.
+            if index == steps {
+                view.engine
+                    .device
+                    .poll(wgpu::PollType::Wait)
+                    .map_err(|e| e.to_string())?;
+                let frame = Instant::now();
+                view.tick(packet).map_err(|e| e.to_string())?;
+                view.engine
+                    .device
+                    .poll(wgpu::PollType::Wait)
+                    .map_err(|e| e.to_string())?;
+                frame_ms = frame.elapsed().as_secs_f64() * 1000.;
+            } else {
+                view.tick(packet).map_err(|e| e.to_string())?;
+            }
             Ok(view.engine.character_frame())
         });
         if let Err(message) = rendered {
@@ -47,6 +65,7 @@ fn main() -> support::Result<()> {
         } else {
             view.engine.queue.submit([]);
             view.engine.device.poll(wgpu::PollType::Wait)?;
+            result["frameMs"] = frame_ms.into();
             result["renderMs"] = (start.elapsed().as_secs_f64() * 1000.).into();
             let report = Instant::now();
             // Keep native f64 coordinates identical to the WebGPU JSON path.

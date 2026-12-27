@@ -197,6 +197,12 @@ open "output/Luma Editor.app"
 
 Editör, hazır sahnelerin dönüşüm, ışık ve nesne kayıtlarını geliştirmede `.luma/edits/`, uygulamada `~/Library/Application Support/Luma/Editor/Samples/` altında saklar. Kayıtlar yalnız editör ve önizlemede kullanılır. Oyun kodu ve dağıtım paketi değişmez. Bağımsız proje açma ve oluşturma için [J01 komutları](roadmap/PROJECTS.md) kullanılabilir. [J06 merkezi](#proje-merkezi) aynı proje araçlarını kullanır. Paket yerel imzalıdır. Apple noter onayı yoktur.
 
+## Ajanla salt okunur inceleme
+
+`npm ci` sonrasında `npm run editor -- --scene main` ile çalışma alanını aç. **Pencere → Yerel MCP Bağlantısı** veya alt çubuktaki **MCP** ile paylaşımı başlat. Görüntü izni başlangıçta kapalıdır. Yalnız güvendiğin istemciye kopyaladığın ayarı ver. **Paylaşımı durdur** eski anahtarı geçersiz kılar. Başka sahneye veya proje merkezine geçmek de erişimi kapatır. Aynı sahnede yeniden başlatma ve oynatmada paylaşım sürebilir.
+
+Bağımsız proje için önce kendi klasöründe `node luma.mjs diagnose --platform both` çalıştır. İstemcide [motorun yerel MCP aracını](scripts/mcp/README.md) `--project` ile bu klasöre bağla. Ajan yeni bir tanı veya oyun başlatamaz. Örnek istek olarak “WebGPU raporunda son deneme başarılı mı, hangi nesnelerin dokusu eksik, gösterilen kare güncel mi?” sorusunu kullan. Görüntüyü ve raporu bağlamak için aynı `pin` gerekir. Bir istemci aldığı veriyi dışarı iletebilir. Anahtarı bir depoya veya hata kaydına ekleme.
+
 ## Mac uygulamasını oluşturma
 
 Kaynak dosyalar, oyun örnekleri, GLB modelleri ve gökyüzü depoda yer alır. Karşılaştırma görselleri ve videoları Git LFS ile saklanır. Galeriyi kullanacaksanız Git LFS kurulumundan sonra proje dizininde `git lfs pull` çalıştırın. Motorun kendisi bu görüntülere ihtiyaç duymaz.

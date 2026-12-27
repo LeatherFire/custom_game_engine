@@ -149,13 +149,13 @@ export default [
   {
     id:'MCP', title:'Ajanlar ve editör otomasyonu · Unreal MCP',
     source:epic('unreal-mcp-in-unreal-editor'),
-    lesson:'Epic 5.9 deneysel MCP araçları sunuyor. Luma’da önce salt okunur, aynı revizyondaki sahne ve ölçüm, sonra geri alınabilen değişiklik sınanmalı.',
+    lesson:'Epic 5.9 deneysel MCP araçları sunuyor. Luma’da aynı kareyi salt okunur inceleme çalışıyor. Geri alınabilen değişiklik AI04 kararı gerektiriyor.',
     rows:[
       ['01','Desteklenen oyun tarifini kodla üret ve doğrula','kismi','Üç ajan beşer örnekte beklenen paketi üretti. Serbest görev ve ilk görüntüye kadar süre açık.','output/v2/README.md',doc('run-external-ai-agents-in-the-unreal-assistant-panel')],
       ['02','Editörde dış ajanla çalışma oturumu aç','eksik','Panelde istemci veya konuşma oturumu yok.',editor,doc('run-external-ai-agents-in-the-unreal-assistant-panel')],
-      ['03','Yerel MCP istemcisinden sunulan araçları keşfet','eksik','AI03 öneri. Geliştirme ve oyuncu paketini ayır.',plan],
-      ['04','Canlı sahnenin nesnelerini ajanla sorgula','kismi','AI02-B ayrı geliştirme oturumunda aynı kareye ait canlı nesne kimliklerini, model bağlarını ve konumları JSON ile sunuyor. Açık editöre bağlanan MCP aracı yok.','output/diagnostics/README.md'],
-      ['05','Ajanla görüntü ve kare süresi iste','kismi','AI02-B tek istekte aynı sürümün PNG ve envanterini yazıyor. İstek maliyeti ölçüldü. Canlı sunum aralığını aynı kareyle veren MCP aracı eksik.','output/diagnostics/index.html'],
+      ['03','Yerel MCP istemcisinden sunulan araçları keşfet','var','Resmî stdio istemcisi dört salt okunur araç ve oturum kaynağı buldu. Eski initialize bağlantısı da sınandı.','scripts/mcp/scope.test.mjs'],
+      ['04','Canlı sahnenin nesnelerini ajanla sorgula','var','AI03 tek paylaşımda küpten küreye değişen seçimi, nesne kimliklerini, model girdilerini ve hataları okudu. Önceki kare ve oturum ayrıldı.','output/mcp/README.md'],
+      ['05','Ajanla görüntü ve kare süresi iste','var','İsteğe bağlı Metal görünümü ile aynı karenin CPU gönderim süresi ve gerçek güncelleme aralığı okundu. İki hedefin AI02 kayıtlarında son çizim ve istek ayrı ölçüldü.','output/mcp/review.json'],
       ['06','Oyun girdisini ajan aracından gönderip sonucu izle','kismi','Önceden belirlenmiş test tekrarları var. Etkileşimli ajan aracı eksik.','scripts/replay-picking.mjs'],
       ['07','Özel bir araç grubunu editöre kaydet','eksik','Yerel araca tür, yetki ve sonuç tanımı verme yolu yok.',editor],
       ['08','Editörden bir varlık grubunu betikle değiştir','eksik','Dışarıdan editör oturumuna bağlanan toplu düzenleme aracı yok.',editor,epic('scripting-the-unreal-editor-using-python')],

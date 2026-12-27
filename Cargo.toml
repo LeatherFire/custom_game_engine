@@ -72,8 +72,8 @@ required-features = ["physics-check"]
 egui-winit = { version = "=0.32.3", default-features = false, optional = true }
 # winit ile aynı AppKit bağları. Yalnız native menüler ve klasör seçici.
 objc2 = { version = "=0.5.3", optional = true }
-objc2-app-kit = { version = "=0.2.2", optional = true, features = ["NSApplication", "NSMenu", "NSMenuItem", "NSEvent", "NSResponder", "NSWindow", "NSPanel", "NSSavePanel", "NSOpenPanel"] }
+objc2-app-kit = { version = "=0.2.2", optional = true, features = ["NSApplication", "NSMenu", "NSMenuItem", "NSEvent", "NSResponder", "NSWindow", "NSPanel", "NSSavePanel", "NSOpenPanel", "NSPasteboard"] }
 objc2-foundation = { version = "=0.2.2", optional = true, features = ["NSObject", "NSString", "NSURL"] }
 
 [lints.rust]
-unexpected_cfgs = { level = "warn", check-cfg = ["cfg(luma_presented)"] }
+unexpected_cfgs = { level = "warn", check-cfg = ["cfg(luma_presented)", "cfg(luma_editor_check)"] }

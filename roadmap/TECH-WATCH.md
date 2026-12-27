@@ -6,6 +6,11 @@
 
 ## Oyun geliştirme
 
+### UI06 · Kamera, yerleşim ve hassasiyet
+
+- [Unreal 5.9 hizalama](https://dev.epicgames.com/documentation/en-us/unreal-engine/actor-snapping-in-unreal-engine) ve [görünüm kontrolleri](https://dev.epicgames.com/documentation/en-us/unreal-engine/viewport-controls-in-unreal-engine) ile [Unity 6 sahne gezinmesi](https://docs.unity3d.com/6000.0/Documentation/Manual/SceneViewNavigation.html) ve [ızgara](https://docs.unity3d.com/6000.0/Documentation/Manual/GridSnapping.html) örnekleri, hareket, dönme ve ölçeği ayrı adımlarla yönetme ve seçime hızla geri dönme ihtiyacını gösteriyor. Luma metre kullanır. Yalnız etkileşim örneklerini inceledik.
+- [Godot düzenleri](https://docs.godotengine.org/en/stable/tutorials/editor/customizing_editor.html) ve [Apple ayarları](https://developer.apple.com/design/human-interface-guidelines/settings) kişisel çalışma alanını oyun verisinden ayırma açısından yararlı. Mevcut egui 0.32.3 ([MIT](https://github.com/emilk/egui/blob/0.32.3/LICENSE-MIT) veya Apache-2.0) ve AppKit köprüsünü genişletmek, UI04 sekmelerini ve UI03 işlem geçmişini koruyor. Yeni pencere çerçevesi veya kaplama kitaplığı eklenmedi.
+
 ### J06 · Native proje merkezi
 
 27 Aralık 2026 · [J06-A](PROJECTS.md#j06--c-seçeneği-native-proje-yöneticisi) · [İki dilde deney](../output/project-center/README.md)
@@ -124,7 +129,9 @@
 
 [Cargo JSON](https://doc.rust-lang.org/cargo/reference/external-tools.html) içindeki `compiler-message` kaydını dosya, satır ve denenen kaynak özetiyle ilişkilendirdik. TypeScript 5.9.3 ve esbuild 0.28.2 projede zaten vardı. [Node SourceMap](https://nodejs.org/api/module.html#sourcemapfindentrylineoffset-columnoffset) ile JSC ve Chrome hataları oyun dosyasına eşlendi. Canlı sorgular gerektiğinde [resmî Rust MCP SDK’sı rmcp 3.16.0](https://github.com/modelcontextprotocol/rust-sdk/blob/rmcp-v3.16.0/README.md) yerel standart girdi ve çıktı üzerinden iletişim sunuyor. [Lisans geçişi](https://github.com/modelcontextprotocol/rust-sdk/blob/rmcp-v3.16.0/LICENSE) nedeniyle MIT ve Apache 2.0 kapsamındaki katkıların bildirimlerini kontrol et.
 
-[AI02-B deneyi](../output/diagnostics/README.md) iki hedefte başarılı yükleme, eksik doku, hatalı derleme, çalışma zamanı hatası ve düzeltmeyi ayırdı. AI03 için [MCP kaynakları](https://modelcontextprotocol.io/specification/latest/server/resources) üzerinden sürümlü ve salt okunur görünüm değerlendirilebilir. Önce şema ile erişim sınırlarını netleştir. Yeni sunucu veya SDK eklenmedi.
+[AI02-B deneyi](../output/diagnostics/README.md) iki hedefte başarılı yükleme, eksik doku, hatalı derleme, çalışma zamanı hatası ve düzeltmeyi ayırdı. AI03 için kullanıcı A ve S1’i seçti. [Resmî TypeScript SDK 2.6.0](https://github.com/modelcontextprotocol/typescript-sdk/releases/tag/2.6.0), [stdio](https://ts.sdk.modelcontextprotocol.io/v2/serving/stdio), [kaynaklar](https://modelcontextprotocol.io/specification/2026-07-28/server/resources) ve [araçlar](https://modelcontextprotocol.io/specification/2026-07-28/server/tools) kullanıldı. [Epic’in deneysel editör bağlantısını](https://dev.epicgames.com/documentation/unreal-engine/unreal-mcp-in-unreal-editor) kıyas için inceledik. Luma yalnız dört okuma aracı sunuyor. Özel bir JSON-RPC katmanı yazma yerine resmî sunucu ve sınamada resmî istemci kullanmak eski ve yeni bağlantıların aynı araçlarla denenmesini sağladı.
+
+SDK paketlerinde Apache-2.0 beyanı var. [Geçişteki eski katkıların MIT şartları](https://github.com/modelcontextprotocol/typescript-sdk/blob/main/LICENSE) korunuyor. Şema doğrulamada [Zod 4.6.7](https://github.com/colinhacks/zod/blob/main/LICENSE) MIT. Kilit dosyasındaki npm bağımlılıkları geliştirme içindir. Mac ve web oyunlarına, Rust çalıştırıcısına veya editör ikilisine Node paketi gömülmez. AppKit panosu mevcut objc2 bağlarına dahildir. Ajan ortamına ya da proje klasörüne bağlantı ayarı yazılmaz.
 
 ## Görüntü ve büyük dünyalar
 

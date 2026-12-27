@@ -4,9 +4,9 @@
 
 Küp, küre, zemin ve güneş ilk karede sinematik görünsün. Kaliteli bir glTF modeli ek ayar istemesin. Aynı sade TypeScript kodunu önce Mac’te, sonra tarayıcıda çalıştır. Kendi simülasyonunu yazmak isteyenlere Rust seçeneği sun. İnsanlar ve ajanlar değişiklikleri kolayca yapıp doğrulayabilsin.
 
-**2/4 başarı ölçütü doğrulandı. 95/126 iş tamamlandı.** 2026-12-27
+**2/4 başarı ölçütü doğrulandı. 96/128 iş tamamlandı.** 2026-12-27
 
-MVP **30/34** · Destekleyici işler **20/20** · MVP sonrası **25/28** · V2 araştırma ve geliştirme **20/44**
+MVP **30/34** · Destekleyici işler **20/20** · MVP sonrası **25/28** · V2 araştırma ve geliştirme **21/46**
 
 Sayılar kayıtlı sonuçları gösterir. İş yükleri farklıdır. Kapsam büyüdükçe toplam değişir. Bir test koşusu ayrı bir iş sayılmaz.
 
@@ -14,7 +14,9 @@ Sayılar kayıtlı sonuçları gösterir. İş yükleri farklıdır. Kapsam büy
 
 ## Sıradaki iş
 
-Sonraki aşamanın seçeneklerini kullanıcıyla değerlendir.
+UI06 · Gelişmiş native çalışma alanı. B seçildi. İki dilde aranan ayarlar, kamera araçları, hassas hizalama, sahne ağacı, ayrıntılar ve kısayollar çalışsın. Düzen ve tercihler yeniden açılışta korunsun.
+
+Şimdi uygulanabilir işler öncelik sırasıyla UI06, I01.
 
 **Sonraya bırakılan doğrulamalar**
 
@@ -28,7 +30,6 @@ Sonraki aşamanın seçeneklerini kullanıcıyla değerlendir.
 - [W09 · Okyanus C · Yerel dalga etkileşimi](roadmap/OCEAN.md)
 - [U06 · Giriş A2 · Adlandırılmış eylemler](roadmap/PARITY.md)
 - [Q07 · Model dönüştürme C · Özgün dosyayı koruyan ayrı sürüm](roadmap/MODEL-CHECK.md)
-- [AI03 · Ajan C · Salt okunur yerel MCP](roadmap/DIAGNOSTICS.md)
 - [U07 · Seçim B · GPU ile parça kimliği](roadmap/PARITY.md)
 - [U08 · Karakter B · Dinamik gövde](roadmap/PHYSICS.md)
 
@@ -41,7 +42,7 @@ Sonraki aşamanın seçeneklerini kullanıcıyla değerlendir.
 
 ## Yeni sohbette devam
 
-> Luma projesinde devam edelim. AGENTS.md ve ROADMAP.md dosyalarını oku, git durumunu ve npm run roadmap:next çıktısını kontrol et. Eski bir devam metniyle güncel kayıt çelişirse güncel sırayı izle. Sonraki aşamanın seçeneklerini kullanıcıyla değerlendir. Kullanıcı D03 (Eşleşen UE5 referans karesi), D06 (M1 MacBook temel ölçümü) ve J01 (Bağımsız oyun projesi ve paket) işlerini erteledi. Yeni kanıt veya yönlendirme gelene kadar bu işleri açık tut ve sıradaki işe devam et. İleride tekrar görüşülecek seçenekler W08 (Deniz C · Kıvrılıp devrilen dalgalar), W09 (Okyanus C · Yerel dalga etkileşimi), U06 (Giriş A2 · Adlandırılmış eylemler), Q07 (Model dönüştürme C · Özgün dosyayı koruyan ayrı sürüm), AI03 (Ajan C · Salt okunur yerel MCP), U07 (Seçim B · GPU ile parça kimliği), U08 (Karakter B · Dinamik gövde). Bunları yeni onayla ele al. V2 için roadmap/V2.md ve roadmap/unreal/README.md dosyalarını oku. Öneriler uygulama onayı değildir. Kaliteyi koru. Kapsam, mimari, ana kütüphane, TS API, GI veya gölge tekniği değişirse önce seçenek sun ve onayımı bekle. Test sonuçlarını ve sıradaki adımı yol haritasına işle.
+> Luma projesinde devam edelim. AGENTS.md ve ROADMAP.md dosyalarını oku, git durumunu ve npm run roadmap:next çıktısını kontrol et. Eski bir devam metniyle güncel kayıt çelişirse güncel sırayı izle. Bu kayıt hazırlanırken sıradaki iş UI06 · Gelişmiş native çalışma alanı. B seçildi. İki dilde aranan ayarlar, kamera araçları, hassas hizalama, sahne ağacı, ayrıntılar ve kısayollar çalışsın. Düzen ve tercihler yeniden açılışta korunsun. Kullanıcı D03 (Eşleşen UE5 referans karesi), D06 (M1 MacBook temel ölçümü) ve J01 (Bağımsız oyun projesi ve paket) işlerini erteledi. Yeni kanıt veya yönlendirme gelene kadar bu işleri açık tut ve sıradaki işe devam et. İleride tekrar görüşülecek seçenekler W08 (Deniz C · Kıvrılıp devrilen dalgalar), W09 (Okyanus C · Yerel dalga etkileşimi), U06 (Giriş A2 · Adlandırılmış eylemler), Q07 (Model dönüştürme C · Özgün dosyayı koruyan ayrı sürüm), U07 (Seçim B · GPU ile parça kimliği), U08 (Karakter B · Dinamik gövde). Bunları yeni onayla ele al. V2 için roadmap/V2.md ve roadmap/unreal/README.md dosyalarını oku. Öneriler uygulama onayı değildir. Kaliteyi koru. Kapsam, mimari, ana kütüphane, TS API, GI veya gölge tekniği değişirse önce seçenek sun ve onayımı bekle. Test sonuçlarını ve sıradaki adımı yol haritasına işle.
 
 Aynı proje klasörünü aç. Bu dosya [plan.mjs](roadmap/plan.mjs) üzerinden üretilir. Düzenlemelerden sonra `npm run roadmap` ve `npm run check` çalıştır.
 
@@ -68,11 +69,11 @@ flowchart LR
   PHYS --> ANIM["Animasyon · 3/3"]
   ANIM --> SOUND["Ses · 2/2"]
   SOUND --> PARITY["Uzun vadeli Three.js kapsamı · 2/3"]
-  Luma --> v2["V2 araştırma ve geliştirme · 20/44"]
-  v2 --> VQUALITY["İlk kare ve hareket kalitesi · 4/11"]
+  Luma --> v2["V2 araştırma ve geliştirme · 21/46"]
+  v2 --> VQUALITY["İlk kare ve hareket kalitesi · 4/12"]
   v2 --> VBUDGET["Sabit kalitede kare bütçesi · 8/14"]
-  v2 --> VAGENT["İnsanlar ve yapay zekâ ajanları · 1/5"]
-  v2 --> VPRODUCT["Oyun ve proje üretimi · 7/14"]
+  v2 --> VAGENT["İnsanlar ve yapay zekâ ajanları · 2/5"]
+  v2 --> VPRODUCT["Oyun ve proje üretimi · 7/15"]
 ```
 
 MVP sonrası oklar görüşme sırasını gösterir. Teknik bağımlılıklar ilgili işte belirtilir.
@@ -215,7 +216,7 @@ MVP sonrası oklar görüşme sırasını gösterir. Teknik bağımlılıklar il
 
 ## V2 araştırma ve geliştirme
 
-### İlk kare ve hareket kalitesi · 4/11
+### İlk kare ve hareket kalitesi · 4/12
 
 - [x] **UE01 Unreal karşılaştırması ve Luma eksikleri** · UE 5.9 için dört alanda kullanıcı işleri, Epic kaynakları, Luma kanıtları ve açık kabul deneyleri arama ve süzme ile incelenebiliyor. UE6 hedefleri, belge dizini ve ilk 30 iş ayrı tutuldu. İnceleme tek bir teslimattır. Ön koşullar U01, H11. [README.md](roadmap/unreal/README.md) · [catalog.md](roadmap/unreal/catalog.md) · [index.html](roadmap/index.html) · [graphics.mjs](roadmap/unreal/graphics.mjs) · [world.mjs](roadmap/unreal/world.mjs) · [game.mjs](roadmap/unreal/game.mjs) · [production.mjs](roadmap/unreal/production.mjs) · [epic.txt](roadmap/unreal/epic.txt) · [view.js](roadmap/unreal/view.js) · [unreal.mjs](scripts/unreal.mjs) · [unreal-index.mjs](scripts/unreal-index.mjs)
 - [ ] **Q01 İlk görünen kareden oturmuş görüntüye** · Öneri · Küp, fener, otomobil, göl ve iç mekânda ilk görünen kareyi ve 2, 8, 32, 120. kareleri Mac ve web’de al. Aynı sabit pozda pozlama, yansıma ve kenar hatalarını ayır. Boş ve eksik kareleri say. Ön koşullar P03, U01.
@@ -225,6 +226,7 @@ MVP sonrası oklar görüşme sırasını gösterir. Teknik bağımlılıklar il
 - [x] **M06 Renkli ışığın ince malzemeden geçişi** · C ile glTF miktarı, rengi ve dokuları mandalina ve yaprakta iki hedefte çalıştı. Sıfır, gölge ve kalınlık karşılaştırıldı. 36 sayısal durumda saçılma araştırıldı. İki akı yaklaşımı dokuz durumda fazla ışık geçirdi ve ayrı deneyde kaldı. Ön koşullar Q03, M04. [MODEL-CHECK.md](roadmap/MODEL-CHECK.md) · [TECH-WATCH.md](roadmap/TECH-WATCH.md) · [README.md](output/scattering/README.md) · [index.html](output/scattering/index.html) · [measurements.json](output/scattering/measurements.json) · [shadow.json](output/scattering/shadow.json) · [reference.tsv](output/scattering/reference.tsv) · [two-flux.tsv](output/scattering/two-flux.tsv) · [frames.tsv](output/scattering/frames.tsv) · [timing.json](output/scattering/timing.json) · [platform.tsv](output/scattering/platform.tsv) · [glass.txt](output/scattering/glass.txt) · [leaf.txt](output/scattering/leaf.txt) · [run.mjs](scripts/scattering/run.mjs) · [report.mjs](scripts/scattering/report.mjs) · [shadow.mjs](scripts/scattering/shadow.mjs) · [timing.mjs](scripts/scattering/timing.mjs) · [reference.mjs](scripts/scattering/reference.mjs) · [two-flux.mjs](scripts/scattering/two-flux.mjs) · [diffuse.rs](src/mesh/diffuse.rs) · [material.rs](src/model_check/material.rs) · [geometry.wgsl](src/shaders/geometry.wgsl) · [lighting.wgsl](src/shaders/lighting.wgsl)
 - [x] **L08 Nokta ve spot ışıkları** · A1 ile iki dilde nokta ve spot ışıkları taşınıp silindi. Metal ve Chrome’da 100 km konumu ve 64 ışık sınırı sınandı. AI02, 67 kaynaktan dışarıda kalan üç kimliği bildirdi. Yerel gölgeler L09’da. Ön koşullar L03, L06. [README.md](output/lights/README.md) · [pixels.json](output/lights/pixels.json) · [rust.json](output/lights/rust.json) · [verify-lights.mjs](scripts/diagnostics/verify-lights.mjs)
 - [ ] **L09 Yerel ışık gölgeleri** · Öneri · A2 önerisi. Güneş kademelerini koruyarak seçili spot ve nokta ışıkları için gölge doğruluğunu, güncelleme maliyetini ve iki hedefi kıyasla. Yöntem onayı gerekir. Ön koşullar L08.
+- [ ] **I01 İki ışık koşulunda iç mekânlar** · Hazır · B seçildi. Özgün bir gündüz yaşam alanı ile sıcak yerel ışıklı ikinci mekânı ortak malzemelerle kur. Metal ve WebGPU’da yakın ve geniş açıları, ışık sınırlarını ve tam kalite sürelerini karşılaştır. Ön koşullar L08, L03, L06.
 - [ ] **Q04 İç mekân ışığı ve yansıma sınırları** · Öneri · İnce bölme, odadan dışarı geçiş ve iki hareketli parlak nesnede ışık sızıntısı, yansıma konum hatası ve toparlanma süresini ölç. GI ve gölge tekniği değişecekse seçenekleri sun. Ön koşullar L03, L06, Q02.
 - [ ] **Q06 İlk görünür karede kayıp nesne ve eski yüzey denetimi** · Öneri · Ani dönüş, duvar açılması, aynı karede iki değişiklik ve vadi sayfası geldiğinde ana kamera, güneş ve altı yansıma yüzünü elemeyi kapatan güncel referansla karşılaştır. Kapı eşiğini iki yönde çok yakın kamera konumlarıyla, değişen ıslak kıyıyı sabit kamerayla da sına. H12 otomobil turundaki duvar geçişinde gerçek örtülmeyi kayıp nesne hatasından ayır. Geciken ilk kareyi ve gereksiz çizimi ayrı say. Ön koşullar UE01, H11.
 - [ ] **Q05 Eş koşullarda görsel tercih** · Öneri · D03 gelince ayarsız deneyle aynı içerik ve ışık deneyini ayır. Sabit kare ile hareketi kör ve rastgele sırada değerlendir. Görsel ödünleri, katılımcı sayısını, beraberlikleri ve kare sürelerini yayımla. Ön koşullar D03, Q02, Q03.
@@ -246,15 +248,15 @@ MVP sonrası oklar görüşme sırasını gösterir. Teknik bağımlılıklar il
 - [ ] **H04 Model yükleme ve bellek sınırı** · Öneri · Soğuk ve sıcak açılışta dosya, çözme, GPU yükü ve bekleme zamanını ayır. Vadide iki yönde 10 tur sonrası bellek büyümesi, iptal edilen istekler ve en uzun durmayı kaydet. Ön koşullar H01, B02, P07.
 - [ ] **H05 Eşit görüntü maliyeti** · Öneri · Aynı cihaz, çözünürlük, malzeme, kamera, yük ve güç altında karşılıklı kalite ve maliyet eğrileri çıkar. Yeniden ölçekleme, ışın izleme ve kare üretimini kaydet. Eşleşmeyen koşullarda üstünlük ilan etme. Ön koşullar Q05, H01.
 
-### İnsanlar ve yapay zekâ ajanları · 1/5
+### İnsanlar ve yapay zekâ ajanları · 2/5
 
 - [ ] **AI01 Yardımsız görev karşılaştırması** · Öneri · Yeni görevlerde Luma ve Three.js için ilk çalışan kare, süre, düzeltme ve yan etkiyi ölç. İnsanları ve ajanları ayrı raporla. Desteksiz görevi başardık sayma. Aynı görevleri uygun UE5 aracı olduğunda tekrarla. Ön koşullar U01, U02.
-- [x] **AI02 Sürümlü tanılar ve sahne envanteri** · B uygulandı. Ayrı geliştirme oturumunda son deneme, görünen kare ve son eksiksiz kare ayrılıyor. İki hedefte nesne kimlikleri, model ve doku özetleri, hatalı TS ve çalışma zamanı değişikliği ile düzeltme sınandı. Tip kataloğu ve kare üretmeyen Cargo denetimi var. Canlı MCP açık kaldı. Ön koşullar T02, S02, Q03. [DIAGNOSTICS.md](roadmap/DIAGNOSTICS.md) · [README.md](output/diagnostics/README.md) · [index.html](output/diagnostics/index.html) · [capabilities.json](output/diagnostics/capabilities.json) · [attempt-4.json](output/diagnostics/metal/attempt-4.json) · [attempt-4.json](output/diagnostics/web/attempt-4.json) · [diagnostics.rs](src/diagnostics.rs) · [diagnose.rs](examples/diagnose.rs) · [session.mjs](scripts/diagnostics/session.mjs) · [cargo.mjs](scripts/diagnostics/cargo.mjs) · [report.mjs](scripts/diagnostics/report.mjs)
-- [ ] **AI03 Ajan C · Salt okunur yerel MCP** · Öneri · AI02 raporunu koruyarak geliştirme oturumunun sahnesini, eksik varlıkları, son hatayı, görüntüyü ve ölçülmüş kare süresini aynı revizyondan sun. Eski veriyi işaretle. Oyuncuya sunucu ekleme. Mimari, izinler ve ana kütüphane için yeniden onay al. Ön koşullar AI02, P02. [DIAGNOSTICS.md](roadmap/DIAGNOSTICS.md)
+- [x] **AI02 Sürümlü tanılar ve sahne envanteri** · B uygulandı. Ayrı geliştirme oturumunda son deneme, görünen kare ve son eksiksiz kare ayrılıyor. İki hedefte nesne kimlikleri, model ve doku özetleri, hatalı TS ve çalışma zamanı değişikliği ile düzeltme sınandı. Tip kataloğu ve kare üretmeyen Cargo denetimi var. Canlı sorgu AI03’te. Ön koşullar T02, S02, Q03. [DIAGNOSTICS.md](roadmap/DIAGNOSTICS.md) · [README.md](output/diagnostics/README.md) · [index.html](output/diagnostics/index.html) · [capabilities.json](output/diagnostics/capabilities.json) · [attempt-4.json](output/diagnostics/metal/attempt-4.json) · [attempt-4.json](output/diagnostics/web/attempt-4.json) · [diagnostics.rs](src/diagnostics.rs) · [diagnose.rs](examples/diagnose.rs) · [session.mjs](scripts/diagnostics/session.mjs) · [cargo.mjs](scripts/diagnostics/cargo.mjs) · [report.mjs](scripts/diagnostics/report.mjs)
+- [x] **AI03 Ajan C · Salt okunur yerel MCP** · A ve S1 uygulandı. Tek editör oturumunda seçim, tanı, gerçek kare aralığı ve isteğe bağlı görüntü eşleşti. İki hedefte TS ve Rust raporları, eski kare, oturum sınırları ve paylaşımı kesme doğrulandı. Yazma yok. Ön koşullar AI02, P02. [DIAGNOSTICS.md](roadmap/DIAGNOSTICS.md) · [README.md](scripts/mcp/README.md) · [server.mjs](scripts/mcp/server.mjs) · [scope.mjs](scripts/mcp/scope.mjs) · [verify.mjs](scripts/mcp/verify.mjs) · [mod.rs](src/editor/sharing/mod.rs) · [README.md](output/mcp/README.md) · [review.json](output/mcp/review.json) · [viewport.png](output/mcp/viewport.png)
 - [ ] **AI04 Geri alınabilen ajan düzenlemesi** · Öneri · Editörle ortak kimlikler kullan. Önizleme, onaylı değişiklik ve geri alma sırasında kullanıcı düzenini koru. Eski revizyonu reddet, yinelenen isteği bir kez uygula. Başarısız denemede sahne ve dosya aynı kalmalı. Ön koşullar AI03, UI03.
 - [ ] **AI05 Ajanın sonucu kendisinin doğrulaması** · Öneri · Yeni oturumda hata bulma, değişiklik, görüntü ve süre kıyası, gerekirse geri alma döngüsünü MCP açık ve kapalı sına. Kullanıcı müdahalesi, maliyet ve yanlış başarı bildirimlerini say. Ön koşullar AI01, AI04, Q02, H01.
 
-### Oyun ve proje üretimi · 7/14
+### Oyun ve proje üretimi · 7/15
 
 - [x] **U03 B · Ürün parçası seçimi ve boya** · CPU ışın testi ve scene.pick() ile kaput, ön cam, kapı ve boşluk ayırt edildi. Sürüklemede boya yok. Ortak malzemeyi kullanan kapı ile ikinci otomobil kırmızı kaldı. Metal ve WebGPU’da geri alma, altı eşlenmiş kare, çizim, bellek ve yükleme kaydedildi. Ön koşullar U02, M01. [README.md](output/picking/README.md) · [pair.png](output/picking/pair.png) · [web.png](output/picking/web.png) · [browser.json](output/picking/browser.json) · [parity.tsv](output/picking/parity.tsv) · [stats.tsv](output/picking/stats.tsv) · [colors.tsv](output/picking/colors.tsv) · [clicks.tsv](output/picking/clicks.tsv) · [bench.tsv](output/picking/bench.tsv) · [car.ts](game/car.ts) · [picking.rs](src/picking.rs) · [renderer.rs](src/renderer.rs) · [scene.rs](src/scene.rs) · [engine.ts](ts/engine.ts) · [picking_check.rs](examples/picking_check.rs) · [check-picking.mjs](scripts/check-picking.mjs) · [replay-picking.mjs](scripts/replay-picking.mjs) · [PARITY.md](roadmap/PARITY.md)
 - [ ] **U07 Seçim B · GPU ile parça kimliği** · Öneri · Aynı model ve glTF düğümü kimliğini kullan. Kesikli saydamlık, hareketli model, uzak LOD ve cam seçimini CPU ile karşılaştır. Okuma gecikmesini ve sahne değişiminde eski sonucu atmayı ölç. Yöntem ve olası TS değişimi için ayrı onay al. Ön koşullar U03. [PARITY.md](roadmap/PARITY.md)
@@ -264,6 +266,7 @@ MVP sonrası oklar görüşme sırasını gösterir. Teknik bağımlılıklar il
 - [x] **J07 İlk geliştirici önizlemesi** · S1 ile yerel 0.1.0-preview.1 arşivinden iki dilli Mac editörü, üç uygulama ve üç WebGPU oyunu açıldı. İki dilde altı AI02 tanısı, üç kaynak açılışı, lisanslar, dört imza ve bozuk dosya denetimi geçti. İkinci Mac ve Finder kabulü J01’de açık. Ön koşullar U05. [PROJECTS.md](roadmap/PROJECTS.md) · [build.mjs](scripts/preview/build.mjs) · [doctor.mjs](scripts/preview/doctor.mjs) · [accept.mjs](scripts/preview/accept.mjs) · [launch.swift](scripts/preview/launch.swift) · [payload.mjs](scripts/preview/payload.mjs) · [README.md](scripts/preview/files/README.md) · [README.md](output/preview/README.md) · [review.json](output/preview/review.json) · [screens.json](output/preview/screens.json) · [editor-tr.png](output/preview/editor-tr.png) · [gallery-tr-1440.png](output/preview/gallery-tr-1440.png) · [shore-move.png](output/preview/shore-move.png) · [metal.json](output/preview/route/metal.json) · [web.json](output/preview/route/web.json)
 - [ ] **J01 Bağımsız oyun projesi ve paket** · Sonraya bırakıldı · B uygulandı. İki dilde dış proje, AI02, TS sıcak yenileme, ortak lisans ve yan dosya denetimi çalıştı. Kaynaklar silinince iki Mac uygulaması ve iki web paketi açıldı. Kullanıcı yalnız temiz ikinci Mac ve Finder kabulünü erteledi. Ön koşullar C04, AI02. [PROJECTS.md](roadmap/PROJECTS.md) · [README.md](output/projects/README.md) · [packages.json](output/projects/packages.json) · [mac.tsv](output/projects/mac.tsv) · [hot.json](output/projects/hot.json) · [luma.mjs](scripts/luma.mjs) · [project.mjs](scripts/projects/project.mjs) · [build.mjs](scripts/projects/build.mjs) · [verify.mjs](scripts/projects/verify.mjs) · [check-mac.sh](scripts/projects/check-mac.sh) · [compare-mac.sh](scripts/projects/compare-mac.sh) · [distribution.mjs](scripts/projects/distribution.mjs) · [packages.json](output/projects/j07/packages.json) · [mac.tsv](output/projects/j07/mac.tsv) · [unpack.tsv](output/projects/j07/unpack.tsv)
 - [x] **J06 Proje C · Native proje yöneticisi** · J01’in C seçeneği A düzeniyle uygulandı. Editör son projeleri, üç şablonu ve hazır sahneleri açıyor. TS ve Rust oyunları çalıştı. Dört AI02 raporu alındı. İki dil ve iki hedefte editör ile CLI paketleri eşleşti. Ön koşullar J07, UI03. [PROJECTS.md](roadmap/PROJECTS.md) · [README.md](output/project-center/README.md) · [review.json](output/project-center/review.json) · [README.md](output/preview-2/README.md) · [review.json](output/preview-2/review.json) · [verify-hub.mjs](scripts/projects/verify-hub.mjs)
+- [ ] **UI06 Gelişmiş native çalışma alanı** · Sürüyor · B seçildi. İki dilde aranan ayarlar, kamera araçları, hassas hizalama, sahne ağacı, ayrıntılar ve kısayollar çalışsın. Düzen ve tercihler yeniden açılışta korunsun. Ön koşullar UI05, UI03.
 - [x] **UI05 Nesne ve ışık yerleştirme** · B1 ile hazır sahneye şekil, katı model, nokta ve spot ışığı eklendi. Çoğaltma, silme, geri alma, yeniden açılış, eski kayıtlar ve eksik model denetimi çalıştı. Ön koşullar UI03. [UI.md](roadmap/UI.md) · [README.md](output/placement/README.md) · [tests.rs](src/editor/tests.rs)
 - [x] **J05 Bağımsız Rust oyun projesi** · B uygulandı. Kehribar kendi Cargo projesinden Mac ve web için paketleniyor. Ortak sahne işlemleri, toplu sorgular ve özel oyun döngüsü hazır. TS karşılığıyla iki hedefte 0 ve 100 km’de 256 adım ve 24 görüntü çifti kontrol edildi. Rust değişince yeniden derlenir. J01-B aynı yolu yeni projelere açtı. Ön koşullar C02, C03, C04, T04, U02, S01. [RUST-GAME.md](roadmap/RUST-GAME.md) · [README.md](games/amber/README.md) · [Cargo.toml](games/amber/Cargo.toml) · [lib.rs](games/amber/src/lib.rs) · [reference.ts](games/amber/verify/reference.ts) · [game.rs](src/game.rs) · [wire.rs](src/game/wire.rs) · [tests.rs](src/game/tests.rs) · [play.rs](src/play.rs) · [game_native.rs](src/game_native.rs) · [web.rs](src/web.rs) · [player.js](web/rust/player.js) · [package-rust.mjs](scripts/package-rust.mjs) · [README.md](output/rust-game/README.md) · [pixels.tsv](output/rust-game/pixels.tsv) · [web-play.png](output/rust-game/web-play.png) · [report.mjs](games/amber/verify/report.mjs)
 - [ ] **J02 Özel davranış ve görsel genişletme** · Öneri · Çekirdeği çatallamadan bir yerel ışık, bir özel malzeme ve bir parçacık efekti kullanan dış örnek oluştur. Kararlı sınırları, desteklenmeyen cihazları ve performans etkisini tanımla. Mimari ve TS kararı önce gelir. Ön koşullar J01, Q04.

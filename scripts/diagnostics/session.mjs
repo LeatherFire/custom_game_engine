@@ -147,7 +147,7 @@ export function session({root,entry,dir,platforms,steps=8,project}) {
           const sha256=sha(readFileSync(join(folder,png)))
           const revision=sha(JSON.stringify([entry,sourceSha256,bundleSha256,inventory.models.map(m=>m.inputs)]))
           timings.hashMs=ms(hashing)
-          frame={id:sessionId+'/'+platform+'/'+id+'/'+steps,attempt:id,revision,sourceSha256,
+          frame={frameMs:result.frameMs,id:sessionId+'/'+platform+'/'+id+'/'+steps,attempt:id,revision,sourceSha256,
             bundleSha256,api:attempt.api,steps,loadingRounds,png,sha256,inventory}
           attempt.status=attempt.issues.some(i=>i.severity==='error')?'partial':attempt.issues.length?'warning':'ok'
         }

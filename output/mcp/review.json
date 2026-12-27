@@ -1,0 +1,191 @@
+{
+  "records": {
+    "metal": [
+      {
+        "status": "ok",
+        "stale": false,
+        "attempt": 1,
+        "displayed": 1,
+        "lastGood": 1,
+        "issues": [],
+        "revision": "137a6e9b32591d2a8b0bce505c86e8f7047b3d59f8b54addaaba7379806dbf58",
+        "sha256": "6e361dba648852e5d07f115f84c5fe697914cb7b0fd3f6e305d5764bd8ec7878",
+        "frameMs": 12.01,
+        "requestMs": 1509.33,
+        "readMs": 3.977
+      },
+      {
+        "status": "partial",
+        "stale": false,
+        "attempt": 2,
+        "displayed": 2,
+        "lastGood": 1,
+        "issues": [
+          "RESOURCE_MISSING"
+        ],
+        "revision": "9b807a09fc2a62f110b42cf10c064462c4547be0719ec90e769449c17a560c87",
+        "sha256": "5fadbe1cdca5793ecf57fded12a83cf39db99f5f01aaa1661be52918e5fb3175",
+        "frameMs": 12.539791999999998,
+        "requestMs": 228.389,
+        "readMs": 3.451
+      },
+      {
+        "status": "error",
+        "stale": true,
+        "attempt": 3,
+        "displayed": 2,
+        "lastGood": 1,
+        "issues": [
+          "TS2322"
+        ],
+        "revision": "9b807a09fc2a62f110b42cf10c064462c4547be0719ec90e769449c17a560c87",
+        "sha256": "5fadbe1cdca5793ecf57fded12a83cf39db99f5f01aaa1661be52918e5fb3175",
+        "frameMs": 12.539791999999998,
+        "requestMs": null,
+        "readMs": 1.291
+      },
+      {
+        "status": "error",
+        "stale": true,
+        "attempt": 4,
+        "displayed": 2,
+        "lastGood": 1,
+        "issues": [
+          "SCRIPT"
+        ],
+        "revision": "9b807a09fc2a62f110b42cf10c064462c4547be0719ec90e769449c17a560c87",
+        "sha256": "5fadbe1cdca5793ecf57fded12a83cf39db99f5f01aaa1661be52918e5fb3175",
+        "frameMs": 12.539791999999998,
+        "requestMs": 9.18,
+        "readMs": 2.808
+      },
+      {
+        "status": "ok",
+        "stale": false,
+        "attempt": 5,
+        "displayed": 5,
+        "lastGood": 5,
+        "issues": [],
+        "revision": "b0e006e0313e5d16cf386f8b296fd341d32f6b76cec5dd4b9ed46ca06e43d278",
+        "sha256": "c9d2d7949be333cab489a233c06db284d934801ce65ae0d22fa7c1e05ea74222",
+        "frameMs": 9.5965,
+        "requestMs": 209.255,
+        "readMs": 1.869
+      }
+    ],
+    "web": [
+      {
+        "status": "ok",
+        "stale": false,
+        "attempt": 1,
+        "displayed": 1,
+        "lastGood": 1,
+        "issues": [],
+        "revision": "137a6e9b32591d2a8b0bce505c86e8f7047b3d59f8b54addaaba7379806dbf58",
+        "sha256": "0b6ca0246bc1cbac6490ec5b6cff846039962535d7f4dc1bf5bd39d642044063",
+        "frameMs": 9.900000095367432,
+        "requestMs": 2064.33,
+        "readMs": 1.186
+      },
+      {
+        "status": "partial",
+        "stale": false,
+        "attempt": 2,
+        "displayed": 2,
+        "lastGood": 1,
+        "issues": [
+          "RESOURCE_MISSING"
+        ],
+        "revision": "9b807a09fc2a62f110b42cf10c064462c4547be0719ec90e769449c17a560c87",
+        "sha256": "0ae7181d6e952676419f5f3d5e1de3a629bee227a25fbfa05b54b24fbd010e40",
+        "frameMs": 7.400000095367432,
+        "requestMs": 1577.7,
+        "readMs": 2.581
+      },
+      {
+        "status": "error",
+        "stale": true,
+        "attempt": 3,
+        "displayed": 2,
+        "lastGood": 1,
+        "issues": [
+          "TS2322"
+        ],
+        "revision": "9b807a09fc2a62f110b42cf10c064462c4547be0719ec90e769449c17a560c87",
+        "sha256": "0ae7181d6e952676419f5f3d5e1de3a629bee227a25fbfa05b54b24fbd010e40",
+        "frameMs": 7.400000095367432,
+        "requestMs": null,
+        "readMs": 2.338
+      },
+      {
+        "status": "error",
+        "stale": true,
+        "attempt": 4,
+        "displayed": 2,
+        "lastGood": 1,
+        "issues": [
+          "SCRIPT"
+        ],
+        "revision": "9b807a09fc2a62f110b42cf10c064462c4547be0719ec90e769449c17a560c87",
+        "sha256": "0ae7181d6e952676419f5f3d5e1de3a629bee227a25fbfa05b54b24fbd010e40",
+        "frameMs": 7.400000095367432,
+        "requestMs": 1371.322,
+        "readMs": 2.301
+      },
+      {
+        "status": "ok",
+        "stale": false,
+        "attempt": 5,
+        "displayed": 5,
+        "lastGood": 5,
+        "issues": [],
+        "revision": "b0e006e0313e5d16cf386f8b296fd341d32f6b76cec5dd4b9ed46ca06e43d278",
+        "sha256": "026d935329ddca6e954def2601ee71343bdfd5fc4c343e41f6a568353de8259f",
+        "frameMs": 9.599999904632568,
+        "requestMs": 1899.328,
+        "readMs": 0.849
+      }
+    ]
+  },
+  "cargo": {
+    "metal": {
+      "frame": null,
+      "status": "ok"
+    },
+    "web": {
+      "frame": null,
+      "status": "ok"
+    }
+  },
+  "editor": {
+    "scene": "main",
+    "viewport": [
+      1920,
+      972
+    ],
+    "image": {
+      "width": 1440,
+      "height": 729,
+      "sha256": "621167edfe6909979c1af979ecd22450f0d4c4235891f3818c1a53f5f5b26329"
+    },
+    "frameMs": 0.425542,
+    "updateIntervalMs": 8.267874829471111,
+    "readMs": 30.401,
+    "withoutImageMs": 7.822,
+    "measurement": "CPU from surface acquisition to real scene submission, excluding panel, MCP and GPU completion",
+    "selected": [
+      2,
+      3
+    ],
+    "previousKind": "box",
+    "revisionPreserved": true,
+    "reload": [
+      "ok",
+      "RELOAD",
+      "ok"
+    ],
+    "deniedImage": true,
+    "revokedAfterStop": true,
+    "revokedAfterSwitch": true
+  }
+}

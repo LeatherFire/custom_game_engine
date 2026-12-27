@@ -11,7 +11,7 @@ pub use audio::sound_trace;
 #[cfg(target_os = "macos")]
 mod checkpoint;
 mod clouds;
-#[cfg(feature = "diagnostics")]
+#[cfg(any(feature = "diagnostics", all(feature = "editor", target_os = "macos")))]
 mod diagnostics;
 mod environment;
 mod fog;
@@ -77,6 +77,10 @@ pub struct Engine {
     sample: Scene,
     show_sample: bool,
     probe_gi: bool,
+    #[cfg(all(feature = "editor", target_os = "macos"))]
+    editor_can_copy: bool,
+    #[cfg(all(feature = "editor", target_os = "macos"))]
+    editor_copy: bool,
 }
 impl Engine {
     /// Snapshot of the last resolved capsule in absolute world metres.
@@ -161,6 +165,14 @@ impl Engine {
             sample: Scene::sample(),
             show_sample: false,
             probe_gi: true,
+            #[cfg(all(feature = "editor", target_os = "macos"))]
+            editor_can_copy: surface.is_some_and(|s| {
+                s.get_capabilities(&adapter)
+                    .usages
+                    .contains(TextureUsages::COPY_SRC)
+            }),
+            #[cfg(all(feature = "editor", target_os = "macos"))]
+            editor_copy: false,
         };
         if let Some(s) = surface {
             engine.configure(s, width, height);
@@ -200,12 +212,38 @@ impl Engine {
         self.renderer.editor_origin = [x, y];
     }
 
+    /// Only the editor can request a readable surface, and only while an image
+    /// grant is active. Reconfigure between drawables, never during a frame.
+    #[cfg(all(feature = "editor", target_os = "macos"))]
+    pub fn editor_copy_access(
+        &mut self,
+        surface: &Surface<'_>,
+        width: u32,
+        height: u32,
+        enable: bool,
+    ) {
+        let enable = enable && self.editor_can_copy;
+        if enable != self.editor_copy && width > 0 && height > 0 {
+            self.editor_copy = enable;
+            self.configure_surface(surface, width, height);
+        }
+    }
+
     fn configure_surface(&self, surface: &Surface<'_>, width: u32, height: u32) {
         let config = SurfaceConfiguration {
             width,
             height,
             format: self.format,
-            usage: TextureUsages::RENDER_ATTACHMENT,
+            usage: {
+                let usage = TextureUsages::RENDER_ATTACHMENT;
+                #[cfg(all(feature = "editor", target_os = "macos"))]
+                let usage = if self.editor_copy {
+                    usage | TextureUsages::COPY_SRC
+                } else {
+                    usage
+                };
+                usage
+            },
             present_mode: PresentMode::Fifo,
             desired_maximum_frame_latency: 2,
             alpha_mode: CompositeAlphaMode::Auto,

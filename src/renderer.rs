@@ -1010,7 +1010,10 @@ impl Renderer {
                             "Using the rest pose"
                         };
                         let warning = format!("{:?}: {e}. {fallback}.", o.shape);
-                        #[cfg(feature = "diagnostics")]
+                        #[cfg(any(
+                            feature = "diagnostics",
+                            all(feature = "editor", target_os = "macos")
+                        ))]
                         playback.diagnostic_error.get_or_insert(e);
                         #[cfg(target_arch = "wasm32")]
                         web_sys::console::warn_1(&warning.into());

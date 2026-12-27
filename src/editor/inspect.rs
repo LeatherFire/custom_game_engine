@@ -353,6 +353,29 @@ impl Inspector {
         }
     }
 
+    pub(super) fn shared_view(
+        &mut self,
+        engine: &Engine,
+    ) -> (serde_json::Value, serde_json::Value) {
+        use serde_json::json;
+        self.sync(engine);
+        let selection = match self.selected {
+            Target::Object(key) => self
+                .scene
+                .objects
+                .iter()
+                .find(|obj| obj.key() == key)
+                .map(|obj| json!({"kind":"object","id":obj.id}))
+                .unwrap_or_default(),
+            Target::Camera => json!({"kind":"camera"}),
+            Target::Sun => json!({"kind":"sun"}),
+            Target::World => json!({"kind":"world"}),
+            Target::Light(id) => json!({"kind":"light","id":id}),
+            Target::Sound(id) => json!({"kind":"sound","id":id}),
+        };
+        (engine.editor_inventory(&self.scene), selection)
+    }
+
     pub(super) fn selected_key(&self) -> Option<u64> {
         match self.selected {
             Target::Object(key) => Some(key),

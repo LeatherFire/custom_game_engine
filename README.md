@@ -123,7 +123,7 @@ Open the resulting **Luma-0.1.0-preview.2-macos-arm64** folder. Run `node verify
 1. **Game code** updates a [TypeScript scene](ts/engine.ts) or issues [Rust commands](src/game.rs). JavaScriptCore on macOS and JavaScript in the browser send changes in one packet per frame.
 2. **Simulation** advances [Rapier physics](output/physics/README.md), animation and [spatial audio](output/sound/README.md). The engine shares mesh data across instances and keeps separate animation clocks.
 3. **Rendering** uses [one Rust renderer](src/renderer.rs) and WGSL shaders on both targets. Shadow cascades, probe lighting, screen-space effects and local reflections share the same scene. The Quality profile keeps the requested resolution.
-4. **Diagnostics** let developers and coding agents inspect [API types](output/diagnostics/capabilities.json), [scene reports](output/diagnostics/README.md) and [model issues](output/models/README.md). The MCP server is planned.
+4. **Diagnostics** let developers and coding agents inspect [API types](output/diagnostics/capabilities.json), [scene reports](output/diagnostics/README.md) and [model issues](output/models/README.md). [Read-only MCP](scripts/mcp/README.md) connects to one explicitly shared editor scene or one project's existing reports. Images require a separate request.
 
 **Animation example** · [Two hikers, one rig](game/animator.ts). One hiker interrupts a walk to wave while the other stays idle. [Compare the Metal and WebGPU captures](output/animator/README.md).
 

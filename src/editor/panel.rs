@@ -180,6 +180,7 @@ pub(super) struct Panel {
     pub layout: Layout,
     pub rates: Rates,
     pub inspector: Inspector,
+    pub share: super::sharing::Share,
     pub drag: Drag,
     content: Content,
     menu: Option<(Menu, Pos2)>,
@@ -195,6 +196,7 @@ impl Panel {
             layout: Layout::default(),
             rates: Rates::default(),
             inspector: Inspector::default(),
+            share: Default::default(),
             content: Content::new(ctx)?,
             drag: Drag::default(),
             menu: None,
@@ -204,9 +206,10 @@ impl Panel {
         })
     }
     pub fn modal(&self) -> bool {
-        self.menu.is_some() || self.tools.confirm.is_some()
+        self.share.open || self.menu.is_some() || self.tools.confirm.is_some()
     }
     pub fn dismiss(&mut self) {
+        self.share.open = false;
         self.menu = None;
         self.drag.cancel();
         self.content.cancel_drag();
@@ -325,6 +328,10 @@ impl Panel {
             });
         if self.tools.confirm.is_some() {
             self.tools.confirm_dialog(ctx, lang);
+            return None;
+        }
+        if self.share.open {
+            self.share.dialog(ctx, lang, s.scene);
             return None;
         }
         if let Some((menu, at)) = self.menu {
@@ -656,6 +663,8 @@ impl Panel {
                 MUTED,
             );
         }
+        self.share
+            .status(ui, if w > 850. { x + 156. } else { x }, y, l);
         let rate = self
             .rates
             .average()
@@ -672,7 +681,7 @@ impl Panel {
         p.text(
             pos2(w - 110., y),
             Align2::RIGHT_CENTER,
-            status,
+            if w > 684. { status } else { String::new() },
             FontId::proportional(11.5),
             MUTED,
         );

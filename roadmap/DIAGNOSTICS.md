@@ -25,14 +25,16 @@ Bir doku eksikken oyun kalan nesneleri çizebilir. Hatalı bir güncellemeden so
 
 [İki hedefteki deney](../output/lights/README.md) için sahne envanterinde `lights` ve `lightLimit` alanlarını incele. Işık yokken bu iki alan atlanır. Her kaynak kimliğini, dünya konumunu, doğrusal rengini, şiddetini, menzilini ve `active` bilgisini verir. Spot için yön, dış yarı açı (derece) ve kenar oranı da vardır. `LOCAL_LIGHT_LIMIT` uyarısının `lightIds` listesi yalnız seçilen 64 kaynağın dışında kalmış pozitif şiddetli ışıkları içerir. Sıfır şiddet bilinçli olarak kapatılmıştır.
 
-## AI03 · C seçeneğine nasıl genişleyeceğiz?
+## AI03 · C seçeneği ve yerel paylaşım
 
-Kullanıcı ileride C’yi istiyor. AI03 önceki kalıcı kimliğini ve AI02 ile P02 bağımlılıklarını koruyor. J01-B’de ikinci proje aynı raporu kullandı. Açık editöre doğrudan sorgu gerektiğinde mimariyi, erişim sınırlarını ve ana kütüphaneyi yeniden karara sun.
+Kullanıcı A ve S1’i seçti. AI03 önceki kalıcı kimliğini ve AI02 ile P02 bağımlılıklarını koruyor. Resmî TypeScript SDK’sı yerel stdio üzerinden tek bir kaynağı okuyacak. Açıkça paylaşılan editör oturumu canlı, komut satırından seçilen bağımsız projenin AI02 kaydı çevrimdışı olacak. Yalnız rapor okuyan B ve özel protokol uygulayan S2 seçilmedi.
 
 1. [Kaynak olarak sunulabilecek](https://modelcontextprotocol.io/specification/latest/server/resources) kayıtlar için şema sürümünü, oturumu, platformu, deneme numarasını ve kare kimliğini birlikte kullan. Kimlikler farklıysa envanter ve görüntüyü birleştirme. `revision` içerik anahtarıdır. Hareketli veya farklı durumdaki kareleri ayırmak için `id` gerekir.
 2. Önce salt okunur durum, tip ve görüntü erişimini düşün. Bir istekte seçilen kareyi sonraki sorgularda sabitle. Eski ve bulunamayan kareyi açıkça işaretle. Ajanın bildirdiği rastgele bir dosya yolunu okuma. Proje kapsamını ve çıktı sınırlarını doğrula.
 3. Canlı oyuncunun sunum aralığını istek süresinden ayır. Yalnız talep edilen görüntü için GPU okuması yap. Geliştirme bileşenlerini dağıtım dışında tut. Hatalı yeniden yükleme, iki oturumun eşzamanlı değişmesi ve eski kareyle yanıt verme denemelerini kapsa.
-4. MCP sunucusu, SDK, yazma ve düzenleme yetkisi bu aşamada eklenmedi. Geri alınabilen düzenleme AI04’te kalır.
+4. MCP istemcisi bir komut, klasör, betik, ağ adresi veya düzenleme gönderemez. Geri alınabilen düzenleme AI04’te kalır.
+
+[AI03 deneyi](../output/mcp/README.md) canlı editörü ve iki bağımsız projeyi kapsar. [Kurulum ve sorgular](../scripts/mcp/README.md) içinde izin, veri sınırı ve eksik kare davranışı anlatılıyor.
 
 ## N03 · Eksik klip
 

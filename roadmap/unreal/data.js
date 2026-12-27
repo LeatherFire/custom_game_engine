@@ -3602,7 +3602,7 @@ globalThis.lumaUnreal = {
      "id": "MCP",
      "title": "Ajanlar ve editör otomasyonu · Unreal MCP",
      "source": "https://dev.epicgames.com/documentation/unreal-engine/unreal-mcp-in-unreal-editor",
-     "lesson": "Epic 5.9 deneysel MCP araçları sunuyor. Luma’da önce salt okunur, aynı revizyondaki sahne ve ölçüm, sonra geri alınabilen değişiklik sınanmalı.",
+     "lesson": "Epic 5.9 deneysel MCP araçları sunuyor. Luma’da aynı kareyi salt okunur inceleme çalışıyor. Geri alınabilen değişiklik AI04 kararı gerektiriyor.",
      "rows": [
       [
        "01",
@@ -3623,23 +3623,23 @@ globalThis.lumaUnreal = {
       [
        "03",
        "Yerel MCP istemcisinden sunulan araçları keşfet",
-       "eksik",
-       "AI03 öneri. Geliştirme ve oyuncu paketini ayır.",
-       "roadmap/V2.md"
+       "var",
+       "Resmî stdio istemcisi dört salt okunur araç ve oturum kaynağı buldu. Eski initialize bağlantısı da sınandı.",
+       "scripts/mcp/scope.test.mjs"
       ],
       [
        "04",
        "Canlı sahnenin nesnelerini ajanla sorgula",
-       "kismi",
-       "AI02-B ayrı geliştirme oturumunda aynı kareye ait canlı nesne kimliklerini, model bağlarını ve konumları JSON ile sunuyor. Açık editöre bağlanan MCP aracı yok.",
-       "output/diagnostics/README.md"
+       "var",
+       "AI03 tek paylaşımda küpten küreye değişen seçimi, nesne kimliklerini, model girdilerini ve hataları okudu. Önceki kare ve oturum ayrıldı.",
+       "output/mcp/README.md"
       ],
       [
        "05",
        "Ajanla görüntü ve kare süresi iste",
-       "kismi",
-       "AI02-B tek istekte aynı sürümün PNG ve envanterini yazıyor. İstek maliyeti ölçüldü. Canlı sunum aralığını aynı kareyle veren MCP aracı eksik.",
-       "output/diagnostics/index.html"
+       "var",
+       "İsteğe bağlı Metal görünümü ile aynı karenin CPU gönderim süresi ve gerçek güncelleme aralığı okundu. İki hedefin AI02 kayıtlarında son çizim ve istek ayrı ölçüldü.",
+       "output/mcp/review.json"
       ],
       [
        "06",
@@ -3714,9 +3714,9 @@ globalThis.lumaUnreal = {
   }
  ],
  "totals": [
-  105,
-  70,
-  247,
+  108,
+  68,
+  246,
   10
  ],
  "index": [

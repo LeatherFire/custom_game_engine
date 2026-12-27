@@ -367,6 +367,10 @@ mod native {
         #[cfg(feature = "editor")]
         fn about_to_wait(&mut self, events: &ActiveEventLoop) {
             if let Some(live) = self.state.as_mut() {
+                #[cfg(luma_editor_check)]
+                if let Some(action) = live.editor.check_session(&live.engine) {
+                    live.action(action)
+                }
                 let before = live.editor.viewport(&live.window);
                 if let Some(action) = live.editor.native_action(&live.window, &live.engine) {
                     live.action(action);
@@ -1014,6 +1018,16 @@ mod native {
         }
 
         fn draw(&mut self) -> Result<()> {
+            #[cfg(feature = "editor")]
+            {
+                let s = self.window.inner_size();
+                self.engine.editor_copy_access(
+                    &self.surface,
+                    s.width,
+                    s.height,
+                    self.editor.share_images(),
+                );
+            }
             #[cfg(luma_presented)]
             let begin = crate::live::now();
             let frame = match self.surface.get_current_texture() {
@@ -1086,6 +1100,9 @@ mod native {
                 if ready && self.engine.has_pending_generated_frame() {
                     let view = frame.texture.create_view(&Default::default());
                     if self.engine.present_pending_frame(&view)? {
+                        #[cfg(feature = "editor")]
+                        self.editor
+                            .share_held(&self.engine, &frame.texture, viewport);
                         #[cfg(feature = "editor")]
                         let action = self.editor.draw(
                             &self.window,
@@ -1233,6 +1250,19 @@ mod native {
             } else {
                 Presentation::Direct
             };
+            #[cfg(feature = "editor")]
+            self.editor.share_render(
+                &frame.texture,
+                editor::Rendered {
+                    engine: &self.engine,
+                    script: &self.script,
+                    error: self.script_error.as_deref(),
+                    viewport,
+                    update_interval: step,
+                    cpu_ms: now.elapsed().as_secs_f64() * 1000.,
+                    kind,
+                },
+            );
             #[cfg(feature = "editor")]
             let action = self
                 .editor

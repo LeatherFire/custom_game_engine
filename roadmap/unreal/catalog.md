@@ -9,8 +9,8 @@
 | Grafik ve film | 17 | 27 | 36 | 80 | 4 | 147 |
 | Dünya ve editör | 12 | 30 | 9 | 54 | 0 | 93 |
 | Oyun ve ses | 18 | 26 | 8 | 82 | 0 | 116 |
-| Üretim ve araçlar | 11 | 22 | 17 | 31 | 6 | 76 |
-| **Toplam** | 58 | 105 | 70 | 247 | 10 | 432 |
+| Üretim ve araçlar | 11 | 25 | 15 | 30 | 6 | 76 |
+| **Toplam** | 58 | 108 | 68 | 246 | 10 | 432 |
 
 Var, dar kapsamda çalışan bir örnek veya kod yolu anlamına gelir. Kısmi, işin bir bölümünü karşılar. Eksik, incelenen arayüzde veya hatta destek bulamadığımızı gösterir. Belirsiz için kanıt yetersiz. Luma bağlantısı mevcut kanıta veya eksikliği incelediğimiz yere gider. Epic bağlantısı karşılaştırılan konuyu açar. Kabul deneylerine Luma’ya özgü koşullar da ekledik. Tüm satırlar iki motorda çalıştırılmış testler değildir.
 
@@ -837,15 +837,15 @@ Epic’in Mac özellik tablosu cihaz ve olgunluğa göre değişir. 5.9 web hede
 
 ### MCP · Ajanlar ve editör otomasyonu · Unreal MCP
 
-Epic 5.9 deneysel MCP araçları sunuyor. Luma’da önce salt okunur, aynı revizyondaki sahne ve ölçüm, sonra geri alınabilen değişiklik sınanmalı. [Epic ↗](https://dev.epicgames.com/documentation/unreal-engine/unreal-mcp-in-unreal-editor)
+Epic 5.9 deneysel MCP araçları sunuyor. Luma’da aynı kareyi salt okunur inceleme çalışıyor. Geri alınabilen değişiklik AI04 kararı gerektiriyor. [Epic ↗](https://dev.epicgames.com/documentation/unreal-engine/unreal-mcp-in-unreal-editor)
 
 | Kod | İş | Luma | Sınır veya kabul deneyi | İncele |
 |---|---|---|---|---|
 | MCP01 | Desteklenen oyun tarifini kodla üret ve doğrula | Kısmi | Üç ajan beşer örnekte beklenen paketi üretti. Serbest görev ve ilk görüntüye kadar süre açık. | [Luma](../../output/v2/README.md) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/run-external-ai-agents-in-the-unreal-assistant-panel-in-unreal-engine) |
 | MCP02 | Editörde dış ajanla çalışma oturumu aç | Eksik | Panelde istemci veya konuşma oturumu yok. | [Luma](../../roadmap/UI.md) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/run-external-ai-agents-in-the-unreal-assistant-panel-in-unreal-engine) |
-| MCP03 | Yerel MCP istemcisinden sunulan araçları keşfet | Eksik | AI03 öneri. Geliştirme ve oyuncu paketini ayır. | [Luma](../../roadmap/V2.md) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/unreal-mcp-in-unreal-editor) |
-| MCP04 | Canlı sahnenin nesnelerini ajanla sorgula | Kısmi | AI02-B ayrı geliştirme oturumunda aynı kareye ait canlı nesne kimliklerini, model bağlarını ve konumları JSON ile sunuyor. Açık editöre bağlanan MCP aracı yok. | [Luma](../../output/diagnostics/README.md) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/unreal-mcp-in-unreal-editor) |
-| MCP05 | Ajanla görüntü ve kare süresi iste | Kısmi | AI02-B tek istekte aynı sürümün PNG ve envanterini yazıyor. İstek maliyeti ölçüldü. Canlı sunum aralığını aynı kareyle veren MCP aracı eksik. | [Luma](../../output/diagnostics/index.html) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/unreal-mcp-in-unreal-editor) |
+| MCP03 | Yerel MCP istemcisinden sunulan araçları keşfet | Var | Resmî stdio istemcisi dört salt okunur araç ve oturum kaynağı buldu. Eski initialize bağlantısı da sınandı. | [Luma](../../scripts/mcp/scope.test.mjs) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/unreal-mcp-in-unreal-editor) |
+| MCP04 | Canlı sahnenin nesnelerini ajanla sorgula | Var | AI03 tek paylaşımda küpten küreye değişen seçimi, nesne kimliklerini, model girdilerini ve hataları okudu. Önceki kare ve oturum ayrıldı. | [Luma](../../output/mcp/README.md) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/unreal-mcp-in-unreal-editor) |
+| MCP05 | Ajanla görüntü ve kare süresi iste | Var | İsteğe bağlı Metal görünümü ile aynı karenin CPU gönderim süresi ve gerçek güncelleme aralığı okundu. İki hedefin AI02 kayıtlarında son çizim ve istek ayrı ölçüldü. | [Luma](../../output/mcp/review.json) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/unreal-mcp-in-unreal-editor) |
 | MCP06 | Oyun girdisini ajan aracından gönderip sonucu izle | Kısmi | Önceden belirlenmiş test tekrarları var. Etkileşimli ajan aracı eksik. | [Luma](../../scripts/replay-picking.mjs) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/unreal-mcp-in-unreal-editor) |
 | MCP07 | Özel bir araç grubunu editöre kaydet | Eksik | Yerel araca tür, yetki ve sonuç tanımı verme yolu yok. | [Luma](../../roadmap/UI.md) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/unreal-mcp-in-unreal-editor) |
 | MCP08 | Editörden bir varlık grubunu betikle değiştir | Eksik | Dışarıdan editör oturumuna bağlanan toplu düzenleme aracı yok. | [Luma](../../roadmap/UI.md) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/scripting-the-unreal-editor-using-python) |

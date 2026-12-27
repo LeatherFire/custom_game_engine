@@ -11,6 +11,7 @@ use std::collections::BTreeMap;
 impl Engine {
     /// Yeni denemeden önce çağrılır. Aynı yoldaki değişen veya artık bulunmayan
     /// doku önceki GPU verisiyle örtülmesin. Oyun paketinin ayarlarını koru.
+    #[cfg(feature = "diagnostics")]
     pub fn diagnostic_begin(&mut self) {
         let full_valley = self.assets.full_valley;
         let skip_static_lod = self.assets.skip_static_lod;
@@ -29,11 +30,17 @@ impl Engine {
     }
 
     /// One-shot sounds may have stopped by the time an inventory is taken.
+    #[cfg(feature = "diagnostics")]
     pub fn diagnostic_sound_count(&self) -> u32 {
         self.game.last_sound_id
     }
 
+    #[cfg(feature = "diagnostics")]
     pub fn diagnostic_inventory(&self) -> String {
+        self.diagnostic_data().to_string()
+    }
+
+    pub(crate) fn diagnostic_data(&self) -> Value {
         let scene = if self.show_sample {
             &self.sample
         } else {
@@ -63,7 +70,7 @@ impl Engine {
         if self.ui_active() {
             data["ui"] = self.ui.inventory(&scene.ui);
         }
-        data.to_string()
+        data
     }
 }
 

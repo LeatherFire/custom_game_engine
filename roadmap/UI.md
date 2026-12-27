@@ -50,6 +50,33 @@ Kutu, küre ve desteklenen statik modeller düzenlenir. Sabit fizik küresi her 
 
 Bu sürüm editördeki hazır sahneleri ve önizlemeyi kapsar. Oyun kodunu veya dağıtılan oyuncuyu değiştirmez. Bağımsız projeleri [J06](PROJECTS.md#j06--c-seçeneği-native-proje-yöneticisi) açar. Ajanla yazma [AI04](index.html#AI04) için ayrı karar gerekir.
 
+## UI06 · Gelişmiş native çalışma alanı
+
+27 Aralık 2026 · B onaylandı. Genişletme hazır sahneler ve editör ayarları için. Harici proje kodu ve oyuncu paketi aynı kalır. Görsel düzenlemeyi bağımsız oyuna geri aktarmak için ayrı bir proje belgesi kararı gerekir.
+
+### Tasarım ve kullanım
+
+Üçüncü bir yatay araç sırası küçük ekranda sahneyi daraltıyor. Sık kullanılan bakış ve hizalama araçları görünümün içinde yer alacak. Düzenler, klavye kısayolları ve ayrıntılı tercihler macOS menüsünden ve araç çubuğundan açılan tek pencerede aranabilecek. Yalnızca sayısal alanlarda eksene göre aynı hizada değerler kullan. Başlıklar, adlar, açıklamalar ve arama sola yaslanır.
+
+```text
+macOS     Proje    Düzen    Sahne    Görünüm    Pencere
+Luma      Seçim ve dönüşüm     Geri al     Kaydet     Ayarlar
+Sahne     Bakış               Oynat                   Paneller
+┌────────────────────────────────────────────┬──────────────┐
+│ Kamera ve hizalama                Eksenler │ Sahne ağacı  │
+│                                            │ Arama, tür   │
+│              Canlı Metal sahnesi           ├──────────────┤
+│                                            │ Ayrıntılar   │
+├────────────────────────────────────────────┤ Dönüşüm      │
+│ İçerik      Çıktı günlüğü      Performans  │ Özellikler   │
+└────────────────────────────────────────────┴──────────────┘
+Çalışma modu       MCP paylaşım durumu         Ölçü ve süre
+```
+
+Grafit zemin `#16181C`, panel `#22252B`, alan `#191C21`, metin `#E9ECF2`, etkin araç `#6BB1FF`, uyarı `#FBBF6D`. Helvetica Neue ve kalın yüzü sistemde varsa kullanılır. Başlıklar 15–18 punto, araçlar ve etiketler 12–13 punto, ölçüler için sabit genişlikli rakamlar. Uygulama simgesinin mavi ve kehribar renkleri etkileşim ve değişiklik durumuna ayrılır. X, Y, Z renkleri sahne, tutamaç ve sayısal alanlarda tutarlı kalır.
+
+Kabulde iki dilde dar ve geniş görünüm, klavye odağı, kayıt ve tekrar açma, tek hareketle geri alma, yanlış kimliği reddetme ve gerçek Metal görüntüsü kontrol edilir. Kamera kaydı, görünüm kılavuzu ve hassasiyet kişisel çalışma alanına aittir. Düzenleme kaydını veya `Game.json` dosyasını değiştirmezler.
+
 ## UI05 · Nesne ve ışık yerleştirme
 
 27 Aralık 2026 · B1 · [Yerleştirme ve kayıt deneyi](../output/placement/README.md)

@@ -18,6 +18,9 @@ pub struct Script {
     watch: bool,
     #[cfg(feature = "editor")]
     pub editor_revision: String,
+    /// Rejected candidate digest and error, distinct from the VM still on screen.
+    #[cfg(feature = "editor")]
+    pub editor_rejected: Option<(String, String)>,
 }
 
 impl Script {
@@ -59,6 +62,8 @@ impl Script {
             modified,
             last_check: Instant::now(),
             watch: true,
+            #[cfg(feature = "editor")]
+            editor_rejected: None,
             #[cfg(feature = "editor")]
             editor_revision: crate::editor_scene::revision(source.as_bytes()),
         })
@@ -169,12 +174,31 @@ impl Script {
                 if crate::editor_scene::revision(source.as_bytes()) != self.editor_revision {
                     return self.reload(&source, [0., 0., 0., 0., 0., 0., 0., -1., -1., 0.]);
                 }
+                self.editor_rejected = None;
             }
         }
         Ok(Vec::new())
     }
 
     fn reload<const N: usize>(&mut self, source: &str, args: [f32; N]) -> Result<Vec<f32>, String> {
+        let result = self.try_reload(source, args);
+        #[cfg(feature = "editor")]
+        {
+            self.editor_rejected = result.as_ref().err().map(|error| {
+                (
+                    crate::editor_scene::revision(source.as_bytes()),
+                    error.clone(),
+                )
+            });
+        }
+        result
+    }
+
+    fn try_reload<const N: usize>(
+        &mut self,
+        source: &str,
+        args: [f32; N],
+    ) -> Result<Vec<f32>, String> {
         // Give the candidate its own VM, including its own mutable state.
         let candidate = Vm::with_save(
             source,
@@ -510,6 +534,8 @@ mod tests {
             last_check: Instant::now(),
             watch: false,
             #[cfg(feature = "editor")]
+            editor_rejected: None,
+            #[cfg(feature = "editor")]
             editor_revision: crate::editor_scene::revision(source.as_bytes()),
         };
         let frame = |s: &mut Script| {
@@ -547,6 +573,8 @@ mod tests {
         ])"#;
         let mut script = Script {
             #[cfg(feature = "editor")]
+            editor_rejected: None,
+            #[cfg(feature = "editor")]
             editor_revision: String::new(),
             current: Vm::start(source, "{}", 0).unwrap(),
             slot: 0,
@@ -583,6 +611,8 @@ mod tests {
             modified: SystemTime::now(),
             last_check: Instant::now(),
             watch: true,
+            #[cfg(feature = "editor")]
+            editor_rejected: None,
             #[cfg(feature = "editor")]
             editor_revision: crate::editor_scene::revision(source.as_bytes()),
         };
@@ -801,6 +831,8 @@ mod tests {
                 modified: SystemTime::now(),
                 last_check: Instant::now(),
                 watch: false,
+                editor_rejected: None,
+                #[cfg(feature = "editor")]
                 editor_revision: crate::editor_scene::revision(source.as_bytes()),
             };
             assert!(candidate.editor_first_packet().is_err());
@@ -824,6 +856,8 @@ mod tests {
             modified: SystemTime::now(),
             last_check: Instant::now(),
             watch: true,
+            #[cfg(feature = "editor")]
+            editor_rejected: None,
             #[cfg(feature = "editor")]
             editor_revision: crate::editor_scene::revision(source.as_bytes()),
         };

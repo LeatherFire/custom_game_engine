@@ -62,7 +62,7 @@ async function install(page,url) {
       const blob=URL.createObjectURL(new Blob([source,'\nexport default __diagnosticFactory'],{type:'text/javascript'}))
       const start=performance.now()
       const dt=Math.fround(1/60)
-      let candidate,loadingRounds=0
+      let candidate,loadingRounds=0,frameMs
       engine.diagnostic_begin()
       try {
         const {default:factory}=await import(blob)
@@ -84,7 +84,14 @@ async function install(page,url) {
             }))
             engine.diagnostic_stage(new Float32Array())
           }
-          engine.tick(new Float32Array(),0,0,0,0,dt)
+          // Son adımın başında önceki GPU işlerini ayır. HTTP, TS ve PNG dahil değil.
+          if(n===steps-1) {
+            await device.queue.onSubmittedWorkDone()
+            const frame=performance.now()
+            engine.tick(new Float32Array(),0,0,0,0,dt)
+            await device.queue.onSubmittedWorkDone()
+            frameMs=performance.now()-frame
+          } else engine.tick(new Float32Array(),0,0,0,0,dt)
         }
       } catch(e) {
         return {error:String(e)}
@@ -94,7 +101,7 @@ async function install(page,url) {
       current=candidate
       const t=performance.now()
       const inventory=JSON.parse(engine.diagnostic_inventory())
-      return {inventory,loadingRounds,renderMs:t-start,inventoryMs:performance.now()-t}
+      return {inventory,loadingRounds,frameMs,renderMs:t-start,inventoryMs:performance.now()-t}
     }
   })
   return 'LUMA_READY'

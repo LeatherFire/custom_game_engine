@@ -379,6 +379,7 @@ impl Editor {
                 Command::Open
                     | Command::Tab(_)
                     | Command::ResetLayout
+                    | Command::Share
                     | Command::Help
                     | Command::Language(_)
             )
@@ -414,6 +415,7 @@ impl Editor {
             Command::Toggle(key) => return Some(Action::Toggle(key)),
             Command::Tab(tab) => p.tab(tab),
             Command::ResetLayout => p.layout.reset(),
+            Command::Share => p.share.open = true,
             Command::Help => p.help(),
             Command::Language(lang) => p.layout.lang = lang,
         }

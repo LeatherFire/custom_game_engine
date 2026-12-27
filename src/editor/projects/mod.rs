@@ -7,6 +7,10 @@ mod tests;
 mod view;
 
 use super::{Action, theme::Lang};
+pub(super) fn mcp_path() -> Option<PathBuf> {
+    let server = catalog::engine()?.join("scripts/mcp/server.mjs");
+    server.is_file().then_some(server)
+}
 use catalog::{Catalog, Project};
 use jobs::{Job, Platform, Request, Task};
 use objc2_app_kit::{NSModalResponseOK, NSOpenPanel};
