@@ -1,5 +1,6 @@
 // J07 ve J06 · Önizlemelerin sürüm kanıtları. Yalnız elle incelenmiş bir koşuyu arşive ekle.
 import assert from 'node:assert/strict'
+import {checkWalk} from '../trail/report.mjs'
 import {copyFileSync,mkdirSync,readFileSync,writeFileSync} from 'node:fs'
 import {join,resolve} from 'node:path'
 import {engine,json,text} from '../projects/project.mjs'
@@ -8,32 +9,49 @@ import {shaFile} from './build.mjs'
 const originals=['gallery-tr-1440','gallery-en-1440','gallery-tr-390','gallery-en-320','no-gpu','editor-tr','editor-en',
   'shore-start','shore-move','ts-start','ts-move','rust-start','rust-move',
   'diagnose-shore-metal','diagnose-shore-web','diagnose-ts-metal','diagnose-ts-web']
-const keys=['shore','ts','rust']
+const games={
+  shore:'Kıyı Nöbeti',rooms:'İki Oda TS',roomsRust:'İki Oda Rust',ts:'First Light TS',rust:'First Light Rust',
+}
+const rustGame=key=>key==='rust'||key==='roomsRust'
 export async function evaluate(dir) {
   const r=JSON.parse(text(join(dir,'review.json')))
   const sha=/^[0-9a-f]{64}$/
   assert.match(r.source,/^[0-9a-f]{40}$/)
   assert.equal(r.preview,r.doctor.preview)
-  assert(['0.1.0-preview.1','0.1.0-preview.2'].includes(r.preview))
-  const hub=r.preview.endsWith('preview.2')
+  assert(['0.1.0-preview.1','0.1.0-preview.2','0.1.0-preview.3'].includes(r.preview))
+  const hub=!r.preview.endsWith('preview.1')
+  const rooms=r.preview.endsWith('preview.3')
+  const keys=rooms?Object.keys(games):['shore','ts','rust']
   const images=hub?[...originals,'projects-tr','projects-en']:originals
+  if(rooms)images.push('gallery-en-900','rooms-start','rooms-move','roomsRust-start','roomsRust-move',
+    'diagnose-rooms-metal','diagnose-rooms-web')
+  if(rooms)for(const platform of ['metal','web']){
+    const trace=JSON.parse(text(join(dir,'route',platform+'.json')))
+    const run=checkWalk(trace,platform==='web',0)
+    assert.equal(run.rounds,1)
+    assert.deepEqual(run,r.route[platform])
+  }
   if(hub){
     assert.deepEqual(r.apps['Mac/Luma Editor.app'].projects,['tr','en'])
     assert.deepEqual(r.templates.map(t=>t.template+'-'+t.language),
-      ['island-ts','island-rust','lamp-ts','lamp-rust','shore-ts'])
+      ['island-ts','island-rust','lamp-ts','lamp-rust','shore-ts',...(rooms?['rooms-ts','rooms-rust']:[])])
     for(const t of r.templates){
       assert.match(t.entry,sha)
+      if(t.template==='rooms'){
+        assert.equal(t.assets,29)
+        assert.match(t.layout,sha)
+      }
       assert(Number.isInteger(t.assets) && t.assets>=0)
       if(t.template!=='island')assert(t.assets>0)
     }
-    assert.equal(new Set(r.templates.map(t=>t.entry)).size,5)
+    assert.equal(new Set(r.templates.map(t=>t.entry)).size,r.templates.length)
   }
   assert.deepEqual(r.doctor.issues,[])
   assert.equal(r.doctor.requiredBindgen,r.doctor.wasmBindgen)
   assert.match(r.sha256,sha)
   assert(r.zipBytes>10000000 && r.alteredFileRejected)
-  assert.match(r.verification,/\d+ files OK • 4 Mac signatures OK$/)
-  assert.equal(Object.keys(r.apps).length,4)
+  assert.match(r.verification,new RegExp('[0-9]+ files OK • '+(keys.length+1)+' Mac signatures OK$'))
+  assert.equal(Object.keys(r.apps).length,keys.length+1)
   assert.deepEqual(r.apps['Mac/Luma Editor.app'].captures,['tr','en'])
   assert.equal(r.apps['Mac/Luma Editor.app'].launch,'Luma Editor | LaunchServices | Ready | Closed')
   const ids=new Set()
@@ -60,9 +78,9 @@ export async function evaluate(dir) {
     assert.equal(s.cpu,r.cpu)
     assert.equal(s.macOS,r.macOS)
   }
-  assert.equal(ids.size,4)
+  assert.equal(ids.size,keys.length+1)
   assert.equal(r.apps['Mac/Kıyı Nöbeti.app'].backgroundLaunch,24)
-  assert.deepEqual(Object.values(r.apps).map(a=>a.smoke?.language).filter(Boolean).sort(),['rust','ts','ts'])
+  assert.deepEqual(Object.values(r.apps).map(a=>a.smoke?.language).filter(Boolean).sort(),keys.map(k=>rustGame(k)?'rust':'ts').sort())
   for(const entry of Object.values(r.web)){
     assert.deepEqual(entry.errors,[])
     assert(entry.requests>0)
@@ -74,9 +92,10 @@ export async function evaluate(dir) {
     assert(!view.warning && !view.overflow)
     assert.deepEqual(view.links,keys.map(k=>k+'/index.html'))
   }
-  assert.equal(r.web.unavailable.disabled,3)
-  for(const [i,k] of keys.entries()){
-    assert.deepEqual(r.starts[k],{language:k==='rust'?'rust':'ts',backend:'Metal',frames:24})
+  assert.equal(r.web.unavailable.disabled,keys.length)
+  for(const k of keys){
+    const rust=rustGame(k)
+    assert.deepEqual(r.starts[k],{language:rust?'rust':'ts',backend:'Metal',frames:24})
     const files=r.payload[k]
     const name=r.web[k].title
     assert.match(files.wasm,sha)
@@ -84,16 +103,23 @@ export async function evaluate(dir) {
     assert.deepEqual(files.probes,[])
     assert(files.licenses.metal>0 && files.licenses.web>0)
     assert(files.matched>=4)
-    assert.equal(files.macFiles,files.matched+(k==='rust'?5:8))
-    assert.equal(files.webFiles,files.matched+(k==='rust'?5:6))
-    assert.equal(r.web[k].title,['Kıyı Nöbeti','First Light TS','First Light Rust'][i])
+    assert.equal(files.macFiles,files.matched+(rust?5:8))
+    assert.equal(files.webFiles,files.matched+(rust?5:6))
+    assert.equal(r.web[k].title,games[k])
+    if(k.startsWith('rooms')){
+      assert.equal(files.matched,68)
+      assert.deepEqual(r.web[k].rooms,['garden-room','listening-room'])
+    }
     assert.match(r.web[k].format,/^(bgra|rgba)8unorm$/)
     assert.match(r.web[k].chrome,/^Chrome\//)
     for(const platform of ['metal','web']){
       const info=r.diagnostics[k][platform]
-      assert.equal(info.status,k==='shore'?'warning':'ok')
-      assert.deepEqual(info.issues,k==='shore'?Array(4).fill('WIND_NAME_DEPENDENT'):[])
-      if(k==='rust') assert.equal(info.kind,'cargo-check')
+      const trees=k==='shore'?4:k==='rooms'?1:0
+      assert.equal(info.status,trees?'warning':'ok')
+      assert.deepEqual(info.issues,Array(trees).fill('WIND_NAME_DEPENDENT'))
+      if(rooms)assert.equal(info.mcp,rust?'cargo-check':'frame')
+      if(k==='rooms')assert.equal(info.objects,40)
+      if(rust) assert.equal(info.kind,'cargo-check')
       else {
         assert(info.objects>0)
         assert.match(info.frame,sha)
@@ -125,8 +151,10 @@ if(import.meta.main) {
   const publish=process.argv[2]==='--reviewed'
   if(publish && !process.argv[3])throw Error('İncelenmiş kanıt dizinini belirtin.')
   const version=publish?JSON.parse(text(join(resolve(process.argv[3]),'review.json'))).preview:
+    process.argv.includes('--preview-3')?'0.1.0-preview.3':
     process.argv.includes('--preview-2')?'0.1.0-preview.2':'0.1.0-preview.1'
-  const archive=join(engine,version==='0.1.0-preview.2'?'output/preview-2':'output/preview')
+  assert.match(version,/^0\.1\.0-preview\.[123]$/)
+  const archive=join(engine,'output/preview'+(version.endsWith('.1')?'':'-'+version.at(-1)))
   const dir=publish?resolve(process.argv[3]):archive
   assert.equal(JSON.parse(text(join(dir,'review.json'))).preview,version)
   const hashes=await evaluate(dir)
@@ -135,7 +163,13 @@ if(import.meta.main) {
   if(publish) {
     mkdirSync(archive,{recursive:true})
     for(const name of ['review.json',...images.map(i=>i+'.png')])copyFileSync(join(dir,name),join(archive,name))
+    if(version.endsWith('.3')){
+      mkdirSync(join(archive,'route'),{recursive:true})
+      for(const name of ['metal.json','web.json'])
+        copyFileSync(join(dir,'route',name),join(archive,'route',name))
+    }
     writeFileSync(file,json(hashes))
   } else assert.deepEqual(JSON.parse(text(file)),hashes)
-  console.log('J07 · 4 Mac uygulaması, 3 WebGPU oyunu, 3 CLI açılışı, 6 tanı, '+images.length+' kare')
+  const n=version.endsWith('.3')?5:3
+  console.log('J07 · '+(n+1)+' Mac uygulaması, '+n+' WebGPU oyunu, '+n+' CLI açılışı, '+2*n+' tanı, '+images.length+' kare')
 }

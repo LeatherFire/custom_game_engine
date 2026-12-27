@@ -98,6 +98,10 @@ Kabulde iki dilde dar ve geniş görünüm, klavye odağı, kayıt ve tekrar aç
 
 **Sınırlar.** Bu araç hazır sahne düzenlemeleri içindir. Dışarıdan dosya bırakmak proje merkezinde oyun klasörü açar. Sahneye sürükleme içerik panelinden yapılır. İskeletli model, arazi ve su yüzeyi bu yolla çoğaltılmaz. [L09](INTERIORS.md) ile ayrıntılar panelinde **Gölge üret** sunulur. Seçilen ışığın etkinliği, saklanan veya yenilenen yüz sayısı ve 16 yüzün toplam kullanımı son çizimden okunur. Spot yönü seçildiğinde veya imleç işaretine geldiğinde gösterilir. [İki dilde kayıt](../output/local-shadows/README.md) yerleşimi gösterir.
 
+### J06 · İki Oda şablonu
+
+Proje merkezindeki dört şablondan [İki Oda](PROJECTS.md#j06--c-seçeneği-native-proje-yöneticisi) ile TypeScript veya Rust oyunu başlat. 640 mantıksal piksel genişliğinde bile dört kart tek sıraya sığar. Dar alanda kartın açıklaması üzerine gelince görünür. [Küçük pencerede](../output/preview-3/rooms/README.md) oyun adını ve klasörü aynı formda kaydırmadan değiştirebilirsin. **Hazır sahneler** içinden açılan odalar editörün kendi düzenleme kayıtlarını kullanmaya devam eder. Bağımsız projede hangi dosyaları değiştireceğini oyun klasöründeki iki dilli kılavuz gösterir.
+
 ### I01 · Nesneden dosyaya
 
 **⌘B** veya **Ayrıntılar → İçerikte bul** aynı dosyanın doğru kartına gider. [İç mekânlar](../output/interiors/README.md) 27 tekrar kullanılabilir parçayı içerik paneline ekler. 11 eski örnekle toplam 38 modelin Metal önizlemesi, metre cinsinden boyutu ve üçgen sayısı var. Bu adım dosyayı gösterir. Düzenlemeler seçili örnekle sınırlı kalır. Yeni sahne kaydetme ve kullanıcı varlıklarını içe aktarma ayrı işlerdir.

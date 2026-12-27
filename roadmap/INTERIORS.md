@@ -4,6 +4,12 @@
 
 Kullanıcı B’yi seçti. Gün ışığı alan bir yaşam alanını ve bağımsız armatürlerin aydınlattığı ikinci bir odayı kur. Her odaya iki kamerayla bak. Aynı nesnelerin farklı konumları, gün ışığında ve lamba ışığında aynı malzemeler çalışmalı. Kaynaklar ve üretim kodu depoda kalmalı. Yerleşimi, ışığı ve malzemeyi incelemek için motorun normal yollarını kullan. Model yerleştirme ve tek adımda geri alma editörde de çalışmalı.
 
+## İki Oda · Bağımsız proje
+
+[Proje merkezinde](PROJECTS.md#j06--c-seçeneği-native-proje-yöneticisi) veya `npm run room:demo -- "../İki Oda" --lang rust` ile oluştur. TypeScript için `--lang ts` kullan. [Şablon](../scripts/interiors/create.mjs) iki odanın 64 model yerleşimini, dört kamerasını ve 18 ışığını projeye taşır. Her iki oyunda da yönü değişen güneş, lamba gücü ve gölge ayrı denenebilir. Bir sonraki oda yüklenirken önceki odanın modelleri ve ışıkları kaldırılır. Hazır sahne düzenlemeleri bu oyuna yazılmaz.
+
+`npm run test:room -- --both` ile [deneyi](../scripts/interiors/verify.mjs) tekrarla. TypeScript için MCP’den okunan iki tanı karesini, Rust için Cargo derlemesini ve her iki dilde üretilen gerçek Mac ve WebGPU oyuncularını ayrı denetle. [İki dilde Metal karşılaştırması](../output/preview-3/rooms/README.md) için aynı oyuna on iki adımda aynı girişleri ver. Işıkların silindiğini ve gölge atlasında doğru yüzlerin tutulduğunu iki dilde karşılaştır.
+
 ## L09 · Yerel ışık gölgeleri
 
 İlk Plak Odası denemesinde ışıklar mobilyaları aydınlattı. L08’de lambayla yüzey arasına giren nesne ışığı kesmiyordu. Bu nedenle kullanıcı L09 için **B** ve oyun API’si için **P1** seçti.

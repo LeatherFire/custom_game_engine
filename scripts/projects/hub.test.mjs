@@ -85,9 +85,9 @@ test('J06 · Başka bir düzenleyicide değişen kaynak yarım paket yayımlamaz
   assert.deepEqual(readdirSync(dist).sort(),['.web.luma.json','web'])
 })
 
-test('J06 · İki oyun şablonu ve dili kendi kaynakları ve lisanslarıyla kurulabilir',async t=>{
+test('J06 · Hazır oyunlar geçerli dil, yerel kaynak ve lisanslarıyla kurulabilir',async t=>{
   const base=scratch(t)
-  for(const [template,language] of [['lamp','ts'],['lamp','rust'],['shore','ts']]){
+  for(const [template,language] of [['lamp','ts'],['lamp','rust'],['shore','ts'],['rooms','ts'],['rooms','rust']]){
     const path=join(base,template+' '+language)
     const title='Yolcu '+language
     await dispatch({version,task:'create',template,project:{language,path,title}})
@@ -96,6 +96,21 @@ test('J06 · İki oyun şablonu ve dili kendi kaynakları ve lisanslarıyla kuru
     assert.equal(game.language,language)
     assert(game.assets.length)
     for(const row of game.assets) assert(readFileSync(join(path,row.license)).length>30)
+    if(template==='rooms'){
+      const rust=language==='rust'
+      const code=readFileSync(join(path,rust?'src/rooms.rs':'src/rooms.ts'),'utf8')
+      assert.equal(game.assets.length,29)
+      assert.match(code,/listening-room/)
+      assert.doesNotMatch(code,/\.\.\/ts\/engine/)
+      const help=readFileSync(join(path,'README.md'),'utf8')
+      assert(help.includes(rust?'src/lib.rs':'src/main.ts'))
+      assert(!help.includes(rust?'src/main.ts':'src/lib.rs'))
+      if(rust){
+        assert.equal(code.match(/scene\.place\(/g).length,64)
+        assert.equal(code.match(/scene\.lamp\(/g).length,18)
+        assert.equal(code.match(/\.shadow\(true\)/g).length,6)
+      }
+    }
   }
   await assert.rejects(dispatch({version,task:'create',template:'shore',project:{language:'rust',path:join(base,'bad'),title:'Invalid'}}),/template/)
 })

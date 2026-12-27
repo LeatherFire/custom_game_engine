@@ -32,18 +32,18 @@ For read-only MCP changes run `npm run test:mcp` with Metal, WebGPU Chrome and t
 
 For lighting changes run `npm run test:lights`, `npm run test:shadows` and `npm run test:shadow-room` on macOS, one at a time. Include the unchanged sun layers, cached and redrawn faces, cube edges, and the frame in which a blocker leaves. [Local shadow evidence](output/local-shadows/README.md) includes the offscreen Metal tests and how to review the paired WebGPU frames.
 
-For room or model changes use Node 25 and run `node scripts/interiors/make.mjs --check`, `node scripts/atelier.mjs --check`, `npm run test:interiors` and `npm run test:room`. Keep each model portable, keep material maps relative and check both cameras in both renderers. Regenerate trusted model previews with `npm run editor:cards`. Do not include personal projects or machine settings in review images. See [the lighting controls and test conditions](output/interiors/README.md).
+For room or model changes use Node 25 and run `node scripts/interiors/make.mjs --check`, `node scripts/atelier.mjs --check`, `npm run test:interiors` and `npm run test:room -- --both`. Keep each model portable, keep material maps relative and check both cameras in both renderers. Regenerate trusted model previews with `npm run editor:cards`. Do not include personal projects or machine settings in review images. See [the lighting controls and test conditions](output/interiors/README.md).
 
 For native workspace changes run `npm run test:studio` on macOS. Review both languages, the compact layout, camera framing, snapping, undo, and per-instance materials. Use a fresh `LUMA_EDITOR_LAYOUT` directory for manual checks. Keep personal preferences and scene edits out of commits.
 
 Use `npm run test:hub` on macOS for project center changes. It builds disposable TS and Rust projects, runs them, checks diagnostic reports and compares packages with the CLI. Keep recents, private project paths and local editor copies out of commits. For local lights use `npm run test:lights` with ffmpeg and WebGPU Chrome. On compatible Macs, `npm run test:frame-gen -- .tools/frames-review` measures real and generated presentation times separately. Include support status, missing presentations and image artifacts in your report.
 
-For preview changes, [build the kit](README.md#developer-preview-2) from a local commit and run `npm run test:preview -- "/path/to/Luma-0.1.0-preview.2-macos-arm64.zip"` on your own trusted archive. Review the extracted apps, web captures and diagnostics. Submit the evidence and revision ID. Keep the ZIP outside Git.
+For preview changes, [build the kit](README.md#developer-preview-3) from a local commit and run `npm run test:preview -- "/path/to/Luma-0.1.0-preview.3-macos-arm64.zip"` on your own trusted archive. Review the extracted apps, all five web builds and their read-only MCP diagnostics. Test both Two Rooms templates from a fresh folder. Submit the evidence and revision ID. Keep the ZIP outside Git.
 
 ## Türkçe katkı rehberi
 
 İlk katkın bir hata raporu, Mac deneyi, Türkçe veya İngilizce belge düzeltmesi olabilir. [İş kaydına](https://github.com/LeatherFire/custom_game_engine/issues/new) komutları, sürümü, donanımı ve beklediğin sonucu ekle. Kişisel verileri ve gizli bilgileri çıkar. Varlıkların kaynağını, lisansını ve değişikliklerini yaz.
 
-Önizleme değiştiğinde [paketi](README.tr.md#geliştirici-önizlemesi-2) yerel bir Git kaydından oluştur. Yukarıdaki `test:preview` komutunu yalnızca güvendiğin arşivde çalıştır. Görüntüleri ve tanıları incele. ZIP dosyasını Git dışında tut.
+Önizleme değiştiğinde [paketi](README.tr.md#geliştirici-önizlemesi-3) yerel bir Git kaydından oluştur. Yukarıdaki `test:preview` komutunu yalnızca güvendiğin arşivde çalıştır. Görüntüleri ve tanıları incele. ZIP dosyasını Git dışında tut.
 
 [Kurulumu](README.tr.md#hızlı-başlangıç) tamamla ve yukarıdaki testleri çalıştır. Çizim değişikliklerini aynı kamera ve kalite ayarlarında iki hedefte incele. Sınayamadığın hedefi belirt. [Çalışma ilkelerini](AGENTS.md) izle. Ana kütüphane, API ve mimari değişikliklerini önce tartış. Özgün Luma koduna katkılar [MPL 2.0](LICENSE) kapsamındadır.

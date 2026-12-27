@@ -19,7 +19,7 @@
 
 Luma starts with a small scene API. Add a sun, a floor and two shapes and the renderer takes care of exposure, shadows, indirect light and reflections. Swap in a glTF model or build a game in a separate folder without editing the engine.
 
-**[Developer Preview 2](#developer-preview-2).** The native editor runs on macOS. The browser runs games. Create, run, inspect and package independent projects in the editor or with the same CLI. APIs may change. [Measurements](output/live/README.md) are hardware-specific, and 1080p60 on an M1 MacBook remains an open target.
+**[Developer Preview 3](#developer-preview-3).** The native editor runs on macOS. The browser runs games. Create, run, inspect and package independent projects in the editor or with the same CLI. APIs may change. [Measurements](output/live/README.md) are hardware-specific, and 1080p60 on an M1 MacBook remains an open target.
 
 ## Quick start
 
@@ -33,11 +33,11 @@ npm ci
 npm run editor
 ```
 
-This skips roughly 1.5 GiB of reference images and videos. The engine and sample assets are included. Run `git lfs pull` for the full gallery and evidence checks.
+This skips roughly 1.7 GiB of reference images and videos. The engine and sample assets are included. Run `git lfs pull` for the full gallery and evidence checks.
 
 **Projects** opens first. Start from a template, drop a folder with `Game.json` or choose **Sample scenes**. Select **Mac** or **WebGPU** to play. **Both → Diagnose** checks both targets and shows the latest TypeScript frames side by side.
 
-[![The project center with recent Rust and TypeScript games and three starter templates](docs/images/projects.jpg)](output/project-center/README.md)
+[![The Luma project center with four starter templates and eight sample scenes](docs/images/projects.jpg)](output/project-center/README.md)
 
 [![The native Luma editor with the viewport, outliner, inspector and content browser](docs/images/editor.jpg)](output/studio/README.md)
 
@@ -55,7 +55,9 @@ Run `npm run editor -- --scene loft` or `npm run editor -- --scene listening`. S
 
 To see how lighting changes the room, select **Point light #L14** and switch **Cast shadows** off and on. The chair casts a shadow on the rug. The inspector shows how many atlas faces the light uses. Games opt in with `shadow: true` in TypeScript or `.shadow(true)` in Rust. [Compare both renderers](output/local-shadows/README.md)
 
-For an editable TypeScript project, run `npm run room:demo -- "../Two Rooms"`, then `cd "../Two Rooms"` and `node luma.mjs run`. The [sample](scripts/interiors/demo.ts) switches rooms and cameras and lets you change the lighting. [Metal and WebGPU captures](output/interiors/README.md) · [Model sources](scripts/interiors/models.mjs)
+Choose **New project → Two Rooms** or run `npm run room:demo -- "../Two Rooms" --lang ts`. Use `--lang rust` for Rust. From the new folder, run `node luma.mjs run` and choose **English**. Turn the sun, switch rooms and toggle shadows. Press Esc to hide the controls and click to bring them back.
+
+[TypeScript](scripts/interiors/demo.ts) · [Rust](scripts/interiors/demo.rs) · [Playtest](output/preview-3/rooms/README.md) · [Metal and WebGPU captures](output/interiors/README.md) · [Model sources](scripts/interiors/models.mjs)
 
 ### Play Shore Watch
 
@@ -114,7 +116,7 @@ node luma.mjs run --platform web
 
 [Project layout and packaging](roadmap/PROJECTS.md) · [Rust game](games/amber/README.md) · [Playable menu example](output/ui/README.md)
 
-## Developer Preview 2
+## Developer Preview 3
 
 Build the Apple Silicon kit from a Git checkout after [setting up WebGPU](#run-on-webgpu). The packager uses the current commit. Local edits stay out of the archive.
 
@@ -123,9 +125,9 @@ npm run preview:doctor
 npm run preview -- "../Luma Releases"
 ```
 
-Open the resulting **Luma-0.1.0-preview.2-macos-arm64** folder. Run `node verify.mjs` before editing. Launch **Luma Editor** or **Kıyı Nöbeti** from `Mac`. Run `node start.mjs` to play the three web builds. The editable games in `Games` use the adjacent `Engine` folder. The Mac apps are ad hoc signed and have no Apple notarization.
+Open the resulting **Luma-0.1.0-preview.3-macos-arm64** folder. Run `node verify.mjs` before editing. Launch **Luma Editor** or **Kıyı Nöbeti** from `Mac`. Run `node start.mjs` to try the five web builds. The editable games in `Games` use the adjacent `Engine` folder. The Mac apps are ad hoc signed and have no Apple notarization.
 
-[Preview 2 checks and screenshots](output/preview-2/README.md) · [Project center tests](output/project-center/README.md) · [Preview 1 archive](output/preview/README.md) · [Setup and controls](scripts/preview/files/README.md) · [Build and verification details](roadmap/PROJECTS.md#j07--geliştirici-önizlemesi)
+[Preview 2 archive](output/preview-2/README.md) · [Project center tests](output/project-center/README.md) · [Preview 1 archive](output/preview/README.md) · [Setup and controls](scripts/preview/files/README.md) · [Build and verification details](roadmap/PROJECTS.md#j07--geliştirici-önizlemesi)
 
 ## Inside a frame
 

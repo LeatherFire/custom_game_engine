@@ -1,5 +1,5 @@
 // Örnek oyunların Finder simgeleri. Kıyıda pirinç levha, iki başlangıç
-// oyununda aynı bakır küre ve dil kısaltmasını çizen özgün vektörler.
+// oyununda bakır küre, odalarda plak ve dil kısaltması.
 import CoreGraphics
 import Foundation
 import ImageIO
@@ -56,11 +56,26 @@ func draw(_ n:Int) -> CGImage {
             path([point(512-w,y+w*0.78),point(512,y),point(512+w,y+w*0.78)],38,ivory)
         }
     } else {
-        let colors=game=="ts" ? [0x3a96ba,0x174d6d,0x102a45] : [0xbd6649,0x702a26,0x401626]
-        gradient(tile,colors,point(300,60),point(724,882))
-        gradient(circle(512,378,207),[0xfff6dc,0xfcb85f,0xd25d22,0x75162a],point(456,232),point(532,548))
+        let ts = game=="ts" || game=="rooms"
+        let colors=ts ? [0x3a96ba,0x174d6d,0x102a45] : [0xbd6649,0x702a26,0x401626]
+        if game.hasPrefix("rooms") {
+            let walnut=ts ? [0x428177,0x185250,0x062226] : [0xcf774b,0x883e2c,0x411d1b]
+            gradient(tile,walnut,point(238,124),point(700,894))
+            gradient(circle(502,383,222),[0x141118,0x544441,0x131316,0x242226],point(372,216),point(624,578))
+            ctx.setStrokeColor(color(0xf6dfa9,0.26))
+            ctx.setLineWidth(4)
+            for r:CGFloat in [114,134,159,185,203] {ctx.addPath(circle(502,383,r));ctx.strokePath()}
+            gradient(circle(502,383,86),[0xffdd82,0xe77631],point(457,301),point(550,463))
+            ctx.addPath(circle(502,383,16));ctx.setFillColor(color(0x1e181b));ctx.fillPath()
+            ctx.setLineCap(.round)
+            path([point(762,224),point(762,412),point(661,502)],22,0xf8deab)
+            path([point(680,487),point(642,521)],39,0xffdd82)
+        } else {
+            gradient(tile,colors,point(300,60),point(724,882))
+            gradient(circle(512,378,207),[0xfff6dc,0xfcb85f,0xd25d22,0x75162a],point(456,232),point(532,548))
+        }
         let ivory=0xeef9ff
-        if game=="ts"{
+        if ts{
             path([point(335,661),point(471,661)],37,ivory)
             path([point(403,661),point(403,811)],37,ivory)
         } else {

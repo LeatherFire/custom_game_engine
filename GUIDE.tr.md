@@ -4,9 +4,9 @@ Luma bir çalışma adı. Rust ve wgpu ile yazılan motor, aynı TypeScript oyun
 
 [V2 değerlendirmesi](roadmap/V2.md) · [Canlı oynanış süreleri](output/live/index.html) · [Unreal karşılaştırması](roadmap/index.html#sample) · [Durum ve öncelikler](roadmap/unreal/README.md) · [V2 başlangıç ölçümleri](output/v2/README.md) · [Yol haritası](ROADMAP.md) · [Etkileşimli iş ağacı](roadmap/index.html) · [Mac uygulamasını oluşturma](#mac-uygulamasını-oluşturma) · [Karşılaştırma galerisi](output/compare.html) · [Ölçümler](#performans-ve-platform-karşılaştırması)
 
-## Geliştirici önizlemesi 2
+## Geliştirici önizlemesi 3
 
-[Önizleme 2](output/preview-2/README.md) ile [proje merkezi](#proje-merkezi) ve isteğe bağlı MetalFX eklendi. [İlk paketin ölçümleri](output/preview/README.md) ayrı tutuluyor. Elinde [önizleme](scripts/preview/files/README.md) varsa ZIP’in tamamını aç. Mac klasöründeki **Luma Editor** ile proje açabilir veya hazır bir sahneye geçebilirsin. **Kıyı Nöbeti**, **First Light TS** ve **First Light Rust** kendi kaynaklarıyla bağımsız açılır. WebGPU için `Play Web.command` veya `node start.mjs` kullan. Oyunun kaydı için aynı portu kullan. Başka bir önizleme zaten açıksa onu kapat veya farklı bir port seç.
+Üçüncü önizleme [İki Oda](#bahçe-salonu-ve-plak-odası), gelişmiş editör ayarları ve [salt okunur MCP](scripts/mcp/README.md) bağlantısını içerir. [İlk paket](output/preview/README.md) ile [proje merkezi ve MetalFX gelen ikinci paket](output/preview-2/README.md) arşivdedir. Elinde [önizleme](scripts/preview/files/README.md) varsa ZIP’in tamamını aç. Mac klasöründeki **Luma Editor** ile proje açabilir veya hazır bir sahneye geçebilirsin. **Kıyı Nöbeti** ile **İki Oda** ve **First Light** oyunlarının TS ve Rust sürümlerini ayrı açabilirsin. WebGPU için `Play Web.command` veya `node start.mjs` kullan. Oyunun kaydı için aynı portu kullan. Başka bir önizleme zaten açıksa onu kapat veya farklı bir port seç.
 
 Arşivi üretmek için Apple Silicon üzerinde [geliştirme araçlarını](#geliştirme) ve WebAssembly hedefini kur. Git deposunun kökünden başla.
 
@@ -14,8 +14,8 @@ Arşivi üretmek için Apple Silicon üzerinde [geliştirme araçlarını](#geli
 npm run preview:doctor
 npm run preview -- "../Luma Releases"
 cd "../Luma Releases"
-shasum -a 256 -c Luma-0.1.0-preview.2-macos-arm64.zip.sha256
-cd Luma-0.1.0-preview.2-macos-arm64
+shasum -a 256 -c Luma-0.1.0-preview.3-macos-arm64.zip.sha256
+cd Luma-0.1.0-preview.3-macos-arm64
 node verify.mjs
 ```
 
@@ -118,7 +118,7 @@ Tab ve Enter ile menüde gezin. WASD ile küreyi sür, üç altın küpü topla.
 
 ## Proje merkezi
 
-`npm run editor` ya da **Luma Editor.app** ile açın. **Yeni proje** (⌘N) için bir şablon, dil, ad ve üst klasör seçin. **İlk Işık** ile hareket eden bir küre, **Fener Rotası** ile görevler ve menü gelir. İkisi de TypeScript ve Rust destekler. **Kıyı Nöbeti** karakter, ses ve kayıt içeren bir TypeScript oyunudur. Klasör zaten varsa editör durur ve içindekileri korur.
+`npm run editor` ya da **Luma Editor.app** ile açın. **Yeni proje** (⌘N) için bir şablon, dil, ad ve üst klasör seçin. **İlk Işık** ile hareket eden bir küre, **Fener Rotası** ile görevler ve menü gelir. **İki Oda** ile kamerayı, güneşi ve lambaları kontrol edebilirsiniz. Üçü de TypeScript ve Rust destekler. **Kıyı Nöbeti** karakter, ses ve kayıt içeren bir TypeScript oyunudur. Klasör zaten varsa editör durur ve içindekileri korur.
 
 1. **Proje aç** (⌘O) ile `Game.json` içeren klasörü seçin veya pencereye bırakın. Son projeleri arayabilir, sabitleyebilir ya da dosyaları koruyarak listeden çıkarabilirsiniz. Taşınan klasörü aynı oyun kimliğiyle yeniden bulun.
 2. Kaynağını bildiğiniz projelere oturum için güvenin. Oyun kodu ve Cargo betikleri Mac üzerinde çalışır. Projeyi listede görmek kodu çalıştırmaz.
@@ -126,7 +126,7 @@ Tab ve Enter ile menüde gezin. WASD ile küreyi sür, üç altın küpü topla.
 4. **İkisi → Tanı al** ile AI02 kayıtlarını açın. TypeScript’in son denemesine ait Metal ve WebGPU karelerine tıklayarak Finder’da gösterin. Rust tanısı derlemeyi kontrol eder. **İkisi → Paketle** Mac uygulaması ve web dizinini projenin `dist/` klasöründe oluşturur. İki hedef birlikte seçiliyken oynatmak Mac’i açar.
 5. **Hazır sahneler** ile editör çalışma alanına geçin. **⌘⇧P** ile merkeze dönün. Merkez açıkken sahne durur. **Esc** ile geri dönebilirsiniz. Sahneye ekledikleriniz düzenleme kaydında saklanır. Bağımsız oyunun kaynağına aktarılmaz.
 
-Önizleme, daha önce proje listesi oluşturmamış kullanıcılara üç oyunu ilk açılışta gösterir. Mevcut bir listeniz varsa **Proje aç** ile `Games` içindeki oyunun klasörünü seçin. Paketli önizlemede **Ayarlar → npm bağımlılıklarını kur** ve **Kurulumu denetle** ilk geliştirme adımlarıdır. Editörü taşıdıysanız aynı ekrandan güvenilir motor klasörünü seçin. Oyun projesinin bağlandığı motorla eşleşmesi gerekir. [J06 kararı](roadmap/PROJECTS.md#j06--c-seçeneği-native-proje-yöneticisi) · [Doğrulama](output/project-center/README.md)
+Önizleme, daha önce proje listesi oluşturmamış kullanıcılara beş örneği ilk açılışta gösterir. Mevcut bir listeniz varsa **Proje aç** ile `Games` içindeki oyunun klasörünü seçin. Paketli önizlemede **Ayarlar → npm bağımlılıklarını kur** ve **Kurulumu denetle** ilk geliştirme adımlarıdır. Editörü taşıdıysanız aynı ekrandan güvenilir motor klasörünü seçin. Oyun projesinin bağlandığı motorla eşleşmesi gerekir. [J06 kararı](roadmap/PROJECTS.md#j06--c-seçeneği-native-proje-yöneticisi) · [Doğrulama](output/project-center/README.md)
 
 ## MetalFX ara kareleri
 
@@ -155,12 +155,14 @@ Ekrandaki hareket yumuşarken oyun daha seyrek güncellenebilir. [M3 Pro’da 14
 Sahne ağacında koltuğu seçin ve **⌘B** tuşlarına basın. **Ayrıntılar → İçerikte bul** da aynı dosyayı gösterir. Küçük resme gelince metre cinsinden boyut ve üçgen sayısı görünür. Modeli başka bir sahneye sürükleyebilirsiniz. Kaydedilen editör değişiklikleri iki hazır bakışta ayrı tutulur.
 
 ```sh
-npm run room:demo -- "../İki Oda"
+npm run room:demo -- "../İki Oda" --lang ts
 cd "../İki Oda"
 node luma.mjs run
 ```
 
-Oda değiştirme, açıyı değiştirme ve ışığı denemek için oyun düğmelerini kullanın. Esc arayüzü gizler. Görünüme tıklayarak geri getirin. [Örneğin](scripts/interiors/README.md) `src/rooms.ts` dosyasını düzenleyin. Aynı projede `node luma.mjs diagnose --platform both --steps 32` ve `node luma.mjs package` çalışır. [MCP](scripts/mcp/README.md) seçtiğiniz yerel raporu okur. Doğrudan oyun çalıştırmaz.
+**Güneşi çevir** ile duvardaki gölgeyi izleyin. **Oda değiştir** ve **Gölgeyi kapat** ile aynı lambaların halıya etkisini karşılaştırın. Esc arayüzü gizler. Görünüme tıklayarak geri getirin.
+
+[Örneğin](scripts/interiors/README.md) `src/rooms.ts` dosyasını düzenleyin. İki hedefte kare almak için `node luma.mjs diagnose --platform both --steps 32` kullanın. Rust için motor dizininde `npm run room:demo -- "../İki Oda Rust" --lang rust` çalıştırın. `src/rooms.rs` içindeki konumları değiştirin. Rust’ta `node luma.mjs diagnose --platform both` derlemeyi kontrol eder. İki dilde de `node luma.mjs package` ile dağıtımı hazırlayın. [MCP](scripts/mcp/README.md) seçtiğiniz yerel raporu okur. Doğrudan oyun çalıştırmaz.
 
 ## Nokta ve spot ışıklar
 
@@ -241,7 +243,7 @@ Editör, hazır sahnelerin dönüşüm, malzeme, ışık ve nesne kayıtlarını
 
 ## Ajanla salt okunur inceleme
 
-`npm ci` sonrasında `npm run editor -- --scene main` ile çalışma alanını aç. **Pencere → Yerel MCP Bağlantısı** veya alt çubuktaki **MCP** ile paylaşımı başlat. Görüntü izni başlangıçta kapalıdır. Yalnız güvendiğin istemciye kopyaladığın ayarı ver. **Paylaşımı durdur** eski anahtarı geçersiz kılar. Başka sahneye veya proje merkezine geçmek de erişimi kapatır. Aynı sahnede yeniden başlatma ve oynatmada paylaşım sürebilir.
+`npm ci` sonrasında `npm run editor -- --scene main` ile çalışma alanını aç. Uygulamayı taşıdıysan **Projeler → Ayarlar** içinde güvenilir motor klasörünü seç. MCP ayarını kopyalarken editör bu oturumda seçtiğin klasörü kullanır. Araç eksikse uyarı verir. **Pencere → Yerel MCP Bağlantısı** veya alt çubuktaki **MCP** ile paylaşımı başlat. Görüntü izni başlangıçta kapalıdır. Yalnız güvendiğin istemciye kopyaladığın ayarı ver. **Paylaşımı durdur** eski anahtarı geçersiz kılar. Başka sahneye veya proje merkezine geçmek de erişimi kapatır. Aynı sahnede yeniden başlatma ve oynatmada paylaşım sürebilir.
 
 Bağımsız proje için önce kendi klasöründe `node luma.mjs diagnose --platform both` çalıştır. İstemcide [motorun yerel MCP aracını](scripts/mcp/README.md) `--project` ile bu klasöre bağla. Ajan yeni bir tanı veya oyun başlatamaz. Örnek istek olarak “WebGPU raporunda son deneme başarılı mı, hangi nesnelerin dokusu eksik, gösterilen kare güncel mi?” sorusunu kullan. Görüntüyü ve raporu bağlamak için aynı `pin` gerekir. Bir istemci aldığı veriyi dışarı iletebilir. Anahtarı bir depoya veya hata kaydına ekleme.
 

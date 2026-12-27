@@ -1,4 +1,4 @@
-# Luma Engine · Developer Preview 2
+# Luma Engine · Developer Preview 3
 
 [English](#english) · [Türkçe](#türkçe) · [Source and license](#source-and-license)
 
@@ -7,7 +7,9 @@
 **Mac’te hemen oyna.** Arşivin tamamını bir klasöre çıkar. `Mac` içindeki **Kıyı Nöbeti** uygulamasını aç. **Yola çık** ile başla. WASD ile yürü, bakmak için sürükle. Çam, Dalga ve Güneş levhalarına yaklaş ve tıkla. Esc ile mola ver. Son ziyaretin uygulamayı kapatınca korunur.
 
 - **Luma Editor** proje merkezinde açılır. **Hazır sahneler** ile hemen düzenleme yap. Nesne bırak, ⌘D ile çoğalt, ⌘Z ile geri al, ⌘↩ ile oynat. ⌘⇧P ile projelere dön. Sahne kayıtları oyunlarından ayrı kalır.
-- **Projeler** ekranında paketteki üç oyunu seçebilir veya bir şablondan kendi oyununu oluşturabilirsin. Önce aşağıdaki denetimi yap. **Ayarlar** üzerinden npm bağımlılıklarını kur ve araçları denetle. Yalnız tanıdığın projelere güven. Mac ve WebGPU için oynat, tanı al ve paketle. Uyumlu Mac’lerde **MetalFX ara kareleri** isteğe bağlı ve başlangıçta kapalıdır.
+- **Projeler** ekranında paketteki beş oyunu seçebilir veya bir şablondan kendi oyununu oluşturabilirsin. Önce aşağıdaki denetimi yap. **Ayarlar** üzerinden npm bağımlılıklarını kur ve araçları denetle. Yalnız tanıdığın projelere güven. Mac ve WebGPU için oynat, tanı al ve paketle. Uyumlu Mac’lerde **MetalFX ara kareleri** isteğe bağlı ve başlangıçta kapalıdır.
+- **İki Oda TS** ve **İki Oda Rust** ile Bahçe Salonu’nda güneşi çevir. **Oda değiştir** ile Plak Odası’na geç. Gölgeyi kapatıp aç. Esc ile menüyü gizle, tıklayarak geri getir. Kaynaklar `Games` dizininde.
+- Editörde ⌘K ile kamera, hizalama ve çizim ayarlarını ara. **MCP** ile açıkça paylaştığın bir editör oturumunu salt okunur inceleyebilirsin. Görüntü ayrıca izin ister. [MCP kılavuzu](../../mcp/README.md)
 - **First Light TS** ve **First Light Rust** aynı başlangıç oyunudur. Bakır küreyi WASD ile mavi karenin üzerine götür. Bir sürümü diğerinden bağımsız düzenleyebilirsin.
 - Bu paket Apple Silicon içindir. Uygulamalar yerel olarak imzalandı. Apple noter onayı yok. Sistem açılışı engellerse doğrulanmış kaynakları kullanarak yerelde derle. [Apple güvenlik bilgileri](https://support.apple.com/tr-tr/102445)
 
@@ -20,7 +22,9 @@
 **Play on Mac.** Extract the entire archive. In `Mac`, open **Kıyı Nöbeti** (Shore Watch). Select **English**, then **Start walk**. Walk with WASD, drag to look and click the Pine, Wave and Sun signs in order. Esc pauses. The last sign survives a restart.
 
 - **Luma Editor** opens the project center. Choose **Sample scenes** to start editing immediately. Drop an object, duplicate with ⌘D, undo with ⌘Z and play with ⌘↩. Return to projects with ⌘⇧P. Scene edits stay separate from game sources.
-- **Projects** lists the three bundled games and templates for your own projects. Verify the archive first. Use **Settings** to install npm dependencies and check developer tools. Only trust projects you recognize. Run, diagnose and package for Mac or WebGPU. On compatible Macs, **MetalFX frame generation** is opt-in and off by default.
+- **Projects** lists the five bundled games and templates for your own projects. Verify the archive first. Use **Settings** to install npm dependencies and check developer tools. Only trust projects you recognize. Run, diagnose and package for Mac or WebGPU. On compatible Macs, **MetalFX frame generation** is opt-in and off by default.
+- **İki Oda TS** and **İki Oda Rust** are the two versions of Two Rooms. Choose **English** in the game. Turn the sun, switch rooms and toggle shadows. Press Esc for a clean view and click to restore the controls. Edit the copies in `Games`.
+- In the editor, press ⌘K to search camera, snapping and rendering settings. **MCP** offers read-only inspection of one explicitly shared session. Images require separate permission. [MCP guide](../../mcp/README.md)
 - **First Light TS** and **First Light Rust** are independent versions of the same starter. Move the copper ball to the blue square with WASD.
 - These Apple Silicon apps are ad hoc signed and have no Apple notarization. If macOS blocks launch, build locally from trusted source. [Apple security information](https://support.apple.com/en-us/102445)
 
@@ -67,6 +71,7 @@ Yeni oyun için Engine klasöründe çalıştır. / Create a new game from the E
 
 ```sh
 npm run luma -- create "../Games/My Game" --lang ts
+npm run room:demo -- "../Games/Studio" --lang rust
 ```
 
 Kendi oyununu oluştururken yeni proje kimliğini koru. Kıyı Nöbeti’nin kaynak sürümü ve Mac uygulaması aynı ilerleme kaydını kullanır. / Keep the new project ID when making your own game. The supplied Shore Watch source and Mac app share one save.

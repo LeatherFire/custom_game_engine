@@ -1,0 +1,278 @@
+[
+  {
+    "first": {
+      "active": 0,
+      "enabled": true,
+      "faces": 0,
+      "lights": 0,
+      "objects": 40,
+      "owners": 0,
+      "room": "Bahçe Salonu",
+      "updated": 0
+    },
+    "last": {
+      "active": 0,
+      "enabled": true,
+      "faces": 0,
+      "lights": 0,
+      "objects": 40,
+      "owners": 0,
+      "room": "Bahçe Salonu",
+      "updated": 0
+    },
+    "name": "first"
+  },
+  {
+    "first": {
+      "active": 0,
+      "enabled": true,
+      "faces": 0,
+      "lights": 0,
+      "objects": 40,
+      "owners": 0,
+      "room": "Garden Room",
+      "updated": 0
+    },
+    "last": {
+      "active": 0,
+      "enabled": true,
+      "faces": 0,
+      "lights": 0,
+      "objects": 40,
+      "owners": 0,
+      "room": "Garden Room",
+      "updated": 0
+    },
+    "name": "english"
+  },
+  {
+    "first": {
+      "active": 0,
+      "enabled": true,
+      "faces": 0,
+      "lights": 0,
+      "objects": 40,
+      "owners": 0,
+      "room": "Garden Room",
+      "updated": 0
+    },
+    "last": {
+      "active": 0,
+      "enabled": true,
+      "faces": 0,
+      "lights": 0,
+      "objects": 40,
+      "owners": 0,
+      "room": "Garden Room",
+      "updated": 0
+    },
+    "name": "turned"
+  },
+  {
+    "first": {
+      "active": 18,
+      "enabled": true,
+      "faces": 16,
+      "lights": 18,
+      "objects": 24,
+      "owners": 6,
+      "room": "Listening Room",
+      "updated": 16
+    },
+    "last": {
+      "active": 18,
+      "enabled": true,
+      "faces": 16,
+      "lights": 18,
+      "objects": 24,
+      "owners": 6,
+      "room": "Listening Room",
+      "updated": 0
+    },
+    "name": "evening"
+  },
+  {
+    "first": {
+      "active": 18,
+      "enabled": true,
+      "faces": 0,
+      "lights": 18,
+      "objects": 24,
+      "owners": 0,
+      "room": "Listening Room",
+      "updated": 0
+    },
+    "last": {
+      "active": 18,
+      "enabled": true,
+      "faces": 0,
+      "lights": 18,
+      "objects": 24,
+      "owners": 0,
+      "room": "Listening Room",
+      "updated": 0
+    },
+    "name": "plain"
+  },
+  {
+    "first": {
+      "active": 18,
+      "enabled": true,
+      "faces": 16,
+      "lights": 18,
+      "objects": 24,
+      "owners": 6,
+      "room": "Listening Room",
+      "updated": 16
+    },
+    "last": {
+      "active": 18,
+      "enabled": true,
+      "faces": 16,
+      "lights": 18,
+      "objects": 24,
+      "owners": 6,
+      "room": "Listening Room",
+      "updated": 0
+    },
+    "name": "shadows"
+  },
+  {
+    "first": {
+      "active": 18,
+      "enabled": true,
+      "faces": 16,
+      "lights": 18,
+      "objects": 24,
+      "owners": 6,
+      "room": "Listening Room",
+      "updated": 0
+    },
+    "last": {
+      "active": 18,
+      "enabled": true,
+      "faces": 16,
+      "lights": 18,
+      "objects": 24,
+      "owners": 6,
+      "room": "Listening Room",
+      "updated": 0
+    },
+    "name": "detail"
+  },
+  {
+    "first": {
+      "active": 0,
+      "enabled": false,
+      "faces": 0,
+      "lights": 18,
+      "objects": 24,
+      "owners": 0,
+      "room": "Listening Room",
+      "updated": 0
+    },
+    "last": {
+      "active": 0,
+      "enabled": false,
+      "faces": 0,
+      "lights": 18,
+      "objects": 24,
+      "owners": 0,
+      "room": "Listening Room",
+      "updated": 0
+    },
+    "name": "dark"
+  },
+  {
+    "first": {
+      "active": 0,
+      "enabled": false,
+      "faces": 0,
+      "lights": 18,
+      "objects": 24,
+      "owners": 0,
+      "room": "Listening Room",
+      "updated": 0
+    },
+    "last": {
+      "active": 0,
+      "enabled": false,
+      "faces": 0,
+      "lights": 18,
+      "objects": 24,
+      "owners": 0,
+      "room": "Listening Room",
+      "updated": 0
+    },
+    "name": "disabled"
+  },
+  {
+    "first": {
+      "active": 18,
+      "enabled": true,
+      "faces": 16,
+      "lights": 18,
+      "objects": 24,
+      "owners": 6,
+      "room": "Listening Room",
+      "updated": 16
+    },
+    "last": {
+      "active": 18,
+      "enabled": true,
+      "faces": 16,
+      "lights": 18,
+      "objects": 24,
+      "owners": 6,
+      "room": "Listening Room",
+      "updated": 0
+    },
+    "name": "relit"
+  },
+  {
+    "first": {
+      "active": 0,
+      "enabled": true,
+      "faces": 0,
+      "lights": 0,
+      "objects": 40,
+      "owners": 0,
+      "room": "Garden Room",
+      "updated": 0
+    },
+    "last": {
+      "active": 0,
+      "enabled": true,
+      "faces": 0,
+      "lights": 0,
+      "objects": 40,
+      "owners": 0,
+      "room": "Garden Room",
+      "updated": 0
+    },
+    "name": "return"
+  },
+  {
+    "first": {
+      "active": 0,
+      "enabled": true,
+      "faces": 0,
+      "lights": 0,
+      "objects": 40,
+      "owners": 0,
+      "room": "Garden Room",
+      "updated": 0
+    },
+    "last": {
+      "active": 0,
+      "enabled": true,
+      "faces": 0,
+      "lights": 0,
+      "objects": 40,
+      "owners": 0,
+      "room": "Garden Room",
+      "updated": 0
+    },
+    "name": "wide"
+  }
+]

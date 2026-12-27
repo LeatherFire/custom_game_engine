@@ -94,7 +94,7 @@ test('J07 · tarayıcı galerisi CSS ve WASM türlerini, betikleri ve yolu doğr
 test('J07 · wasm-bindgen sürümü şablon ve kilitle bire bir uyumlu', t=>{
   const {path,write}=scratch(t)
   const {core,wasm,preview}=versions()
-  assert.equal(preview,core+'-preview.2')
+  assert.equal(preview,core+'-preview.3')
   const guide=readFileSync(new URL('./preview/files/README.md',import.meta.url),'utf8')
   assert(guide.includes('cargo install wasm-bindgen-cli --version '+wasm+' --locked'))
   write('Cargo.toml','version = "'+core+'"')

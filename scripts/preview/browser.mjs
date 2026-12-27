@@ -1,4 +1,4 @@
-// Gerçek önizlemenin menüsü ve üç WebGPU dağıtımı. Teste özel modülü oyuncuya katma.
+// Gerçek önizlemenin menüsü ve beş WebGPU dağıtımı. Teste özel modülü oyuncuya katma.
 import assert from 'node:assert/strict'
 import {spawn} from 'node:child_process'
 import {once} from 'node:events'
@@ -13,7 +13,7 @@ async function visit(page,url,out,part) {
   const log=msg=>{if(msg.type()==='error') error(msg.text())}
   const record=r=>{
     // Web oyuncusu, bu sunucudan gelen TS oyununu bellekte bir modül olarak açar.
-    const localScript=(part==='ts' || part==='shore') && r.url().startsWith('blob:'+url)
+    const localScript=['ts','shore','rooms'].includes(part) && r.url().startsWith('blob:'+url)
     if(!r.ok() || (!r.url().startsWith(url) && !localScript)) error(r.status()+' '+r.url())
     else if(!localScript) requests.push(r.url().slice(url.length))
   }
@@ -44,14 +44,14 @@ async function visit(page,url,out,part) {
             title:document.querySelector('h1').innerText.trim(),overflow:document.documentElement.scrollWidth-innerWidth,
             warning:!document.querySelector('#warning').hidden}
         })
-        check(state.lang===lang && !state.warning && state.overflow===0 && state.links.length===3 &&
+        check(state.lang===lang && !state.warning && state.overflow===0 && state.links.length===5 &&
           state.title===(lang==='tr'?'Kıyı Nöbeti':'Shore Watch'),JSON.stringify(state))
         result.views.push(state)
         await shot('gallery-'+lang+'-'+width)
       }
     } else if(part==='unavailable') {
       const disabled=await page.locator('main a[aria-disabled=true]:not([href])').count()
-      check(disabled===3 && await page.locator('#warning').isVisible(),'WebGPU uyarısı eksik')
+      check(disabled===5 && await page.locator('#warning').isVisible(),'WebGPU uyarısı eksik')
       result.disabled=disabled
       await shot('no-gpu')
     } else {
@@ -67,18 +67,32 @@ async function visit(page,url,out,part) {
         return {title:document.title,width:canvas.width,height:canvas.height,format:gpu.format,
           chrome:navigator.userAgent.match(/Chrome\/[\d.]+/)?.[0]}
       },ms)
-      if(part==='shore') await page.waitForFunction(()=>document.body.dataset.ready==='true')
-      Object.assign(result,await wait(550))
+      const rooms=part==='rooms'||part==='roomsRust'
+      if(part==='shore'||part==='rooms') await page.waitForFunction(()=>document.body.dataset.ready==='true')
+      const loaded=name=>page.waitForFunction(name=>performance.getEntriesByType('resource').some(r=>
+        r.name.endsWith('/assets/interiors/'+name+'.glb')),name)
+      if(rooms)await loaded('garden-room')
+      Object.assign(result,await wait(rooms?3150:550))
       await shot(part+'-start')
-      if(part==='shore') {
-        await page.keyboard.press('Enter')
-        await wait(300)
+      if(rooms){
+        // Centres of the two buttons as measured in the 304px bottom-left HUD.
+        await page.mouse.click(239,700-82) // English
+        await wait(260)
+        await page.mouse.click(97,700-186) // Switch room
+        await loaded('listening-room')
+        await wait(3150)
+        result.rooms=['garden-room','listening-room']
+      }else{
+        if(part==='shore') {
+          await page.keyboard.press('Enter')
+          await wait(300)
+        }
+        const key=part==='shore'?'w':'d'
+        await page.keyboard.down(key)
+        await wait(part==='shore'?2400:650)
+        await page.keyboard.up(key)
+        await wait(220)
       }
-      const key=part==='shore'?'w':'d'
-      await page.keyboard.down(key)
-      await wait(part==='shore'?2400:650)
-      await page.keyboard.up(key)
-      await wait(220)
       await shot(part+'-move')
       check(requests.some(p=>p.startsWith(part+'/') && p.endsWith('.wasm')),'WASM isteği eksik')
     }
@@ -91,7 +105,7 @@ async function visit(page,url,out,part) {
   }
 }
 
-export async function web(root,out,parts=['gallery','shore','ts','rust','unavailable']){
+export async function web(root,out,parts=['gallery','shore','rooms','roomsRust','ts','rust','unavailable']){
   const server=spawn(process.execPath,['start.mjs','--port','0'],{cwd:root,stdio:['ignore','pipe','inherit']})
   const closed=once(server,'exit')
   try {

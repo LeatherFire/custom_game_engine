@@ -16,7 +16,7 @@ export function versions(root=engine) {
   const wasm=match('Cargo.lock',/^name = "wasm-bindgen"\s+version = "([^"]+)"/m)
   const template=match('scripts/projects/templates/Cargo.toml.in',/^wasm-bindgen = "=([^"]+)"/m)
   if(template!==wasm) throw Error('Rust örneği ve motor farklı wasm-bindgen sürümleri kullanıyor.')
-  return {core,wasm,preview:core+'-preview.2'}
+  return {core,wasm,preview:core+'-preview.3'}
 }
 // Cargo.lock'taki wide 1.8.0, iki hedefte de en az 1.90 istiyor.
 export function rustCompatible(version) {

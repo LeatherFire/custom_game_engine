@@ -16,7 +16,13 @@ config.hides = true
 config.addsToRecentItems = false
 config.createsNewApplicationInstance = true
 config.promptsUserIfNeeded = false
-config.environment = ["HOME": home, "LUMA_EDITOR_EDITS": home+"/edits", "LUMA_EDITOR_LANG": "tr"]
+config.environment = [
+    "HOME": home,
+    "LUMA_EDITOR_EDITS": home+"/edits",
+    "LUMA_EDITOR_LAYOUT": home+"/layout",
+    "LUMA_EDITOR_PROJECTS": home+"/recents.json",
+    "LUMA_EDITOR_LANG": "tr"
+]
 
 let started = Date()
 var instance: NSRunningApplication?

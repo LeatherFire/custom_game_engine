@@ -19,7 +19,7 @@
 
 Luma’da ilk sahne için bir güneş, zemin, küp ve küre yeterli. Pozlamayı, gölgeleri, dolaylı ışığı ve yansımaları motor hesaplar. Kendi glTF modelini ekleyebilir veya motora dokunmadan ayrı bir klasörde oyun geliştirebilirsin.
 
-**[Geliştirici önizlemesi 2](#geliştirici-önizlemesi-2).** Native editör macOS’ta çalışıyor. Tarayıcıda oyunları çalıştırabilirsin. Bağımsız oyunlarını editörde veya aynı komut satırı araçlarıyla oluşturabilir, çalıştırabilir, denetleyebilir ve paketleyebilirsin. API’ler değişebilir. [Ölçümler](output/live/README.md) kullanılan cihaza özgü. M1 MacBook’ta 1080p60 hâlâ açık bir hedef.
+**[Geliştirici önizlemesi 3](#geliştirici-önizlemesi-3).** Native editör macOS’ta çalışıyor. Tarayıcıda oyunları çalıştırabilirsin. Bağımsız oyunlarını editörde veya aynı komut satırı araçlarıyla oluşturabilir, çalıştırabilir, denetleyebilir ve paketleyebilirsin. API’ler değişebilir. [Ölçümler](output/live/README.md) kullanılan cihaza özgü. M1 MacBook’ta 1080p60 hâlâ açık bir hedef.
 
 ## Hızlı başlangıç
 
@@ -33,11 +33,11 @@ npm ci
 npm run editor
 ```
 
-Bu komutlar yaklaşık 1,5 GiB tutan doğrulama görsellerini ve videoları atlar. Motor ve örnek sahnelerin varlıkları hazır gelir. Galerinin tamamı ve kanıt denetimleri için `git lfs pull` çalıştır.
+Bu komutlar yaklaşık 1,7 GiB tutan doğrulama görsellerini ve videoları atlar. Motor ve örnek sahnelerin varlıkları hazır gelir. Galerinin tamamı ve kanıt denetimleri için `git lfs pull` çalıştır.
 
 İlk açılışta **Projeler** ekranı gelir. Bir şablon seç, `Game.json` içeren klasörü bırak veya **Hazır sahneler** bölümüne geç. Oyunu başlatmak için **Mac** ya da **WebGPU** seç. **İkisi → Tanı al** iki hedefi denetler ve TypeScript’in son karelerini yan yana gösterir.
 
-[![Proje merkezi, son Rust ve TypeScript oyunları ve üç başlangıç şablonu](docs/images/projects.tr.jpg)](output/project-center/README.md)
+[![Proje merkezinde dört başlangıç şablonu ve sekiz hazır sahne](docs/images/projects.tr.jpg)](output/project-center/README.md)
 
 [![Native Luma Editor içinde 3B görünüm, sahne ağacı, ayrıntılar ve içerik](docs/images/editor.tr.jpg)](output/studio/README.md)
 
@@ -55,7 +55,9 @@ Bu komutlar yaklaşık 1,5 GiB tutan doğrulama görsellerini ve videoları atla
 
 Plak Odası’nda **Nokta ışık #L14** satırını seç, **Gölge üret** seçeneğini kapatıp aç. Koltuğun halıya düşen gölgesini izle. Ayrıntılar panelinde ışığın kullandığı yüz sayısını görebilirsin. Oyununda TypeScript ile `shadow: true`, Rust ile `.shadow(true)` kullan. [İki hedefte yan yana incele](output/local-shadows/README.md)
 
-Bağımsız bir TypeScript projesi için `npm run room:demo -- "../İki Oda"`, ardından `cd "../İki Oda"` ve `node luma.mjs run` çalıştır. [Örnekte](scripts/interiors/demo.ts) oda, kamera ve ışığı değiştir. [Metal ve WebGPU görüntüleri](output/interiors/README.md) · [Model kaynakları](scripts/interiors/models.mjs)
+**Yeni proje → İki Oda** yolunu izle veya `npm run room:demo -- "../İki Oda" --lang ts` çalıştır. Rust için `--lang rust` kullan. Yeni klasörde `node luma.mjs run` ile oyunu aç. Güneşi çevir, oda değiştir ve gölgeyi açıp kapat. Esc ile düğmeleri gizle, tıklayarak geri getir.
+
+[TypeScript](scripts/interiors/demo.ts) · [Rust](scripts/interiors/demo.rs) · [Oyun deneyi](output/preview-3/rooms/README.md) · [Metal ve WebGPU görüntüleri](output/interiors/README.md) · [Model kaynakları](scripts/interiors/models.mjs)
 
 ### Kıyı Nöbeti’ni oyna
 
@@ -114,7 +116,7 @@ node luma.mjs run --platform web
 
 [Proje yapısı ve paketleme](roadmap/PROJECTS.md) · [Rust oyunu](games/amber/README.md) · [Oynanabilir menü örneği](output/ui/README.md)
 
-## Geliştirici önizlemesi 2
+## Geliştirici önizlemesi 3
 
 [WebGPU araçlarını kurduktan](#webgpu-ile-çalıştır) sonra Git deposunun kökünde çalıştır. Apple Silicon paketi geçerli Git kaydından üretilir. Kaydedilmemiş yerel değişiklikler dışarıda kalır.
 
@@ -123,9 +125,9 @@ npm run preview:doctor
 npm run preview -- "../Luma Releases"
 ```
 
-**Luma-0.1.0-preview.2-macos-arm64** klasörünü aç. Düzenlemeden önce `node verify.mjs` çalıştır. `Mac` içindeki **Luma Editor** veya **Kıyı Nöbeti** uygulamasını aç. Üç web oyununu denemek için `node start.mjs` kullan. `Games` içindeki düzenlenebilir oyunlar yanlarındaki `Engine` klasörünü kullanır. Mac uygulamaları yerel imzalıdır. Apple noter onayı yoktur.
+**Luma-0.1.0-preview.3-macos-arm64** klasörünü aç. Düzenlemeden önce `node verify.mjs` çalıştır. `Mac` içindeki **Luma Editor** veya **Kıyı Nöbeti** uygulamasını aç. Beş web sürümünü denemek için `node start.mjs` kullan. `Games` içindeki düzenlenebilir oyunlar yanlarındaki `Engine` klasörünü kullanır. Mac uygulamaları yerel imzalıdır. Apple noter onayı yoktur.
 
-[Önizleme 2 denetimleri ve görüntüleri](output/preview-2/README.md) · [Proje merkezi deneyleri](output/project-center/README.md) · [İlk önizleme arşivi](output/preview/README.md) · [Kurulum ve tuşlar](scripts/preview/files/README.md) · [Derleme ve denetim](roadmap/PROJECTS.md#j07--geliştirici-önizlemesi)
+[Önizleme 2 arşivi](output/preview-2/README.md) · [Proje merkezi deneyleri](output/project-center/README.md) · [İlk önizleme arşivi](output/preview/README.md) · [Kurulum ve tuşlar](scripts/preview/files/README.md) · [Derleme ve denetim](roadmap/PROJECTS.md#j07--geliştirici-önizlemesi)
 
 ## Bir kare nasıl oluşur?
 

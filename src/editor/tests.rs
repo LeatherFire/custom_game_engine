@@ -42,6 +42,7 @@ impl Fixture {
                     frame_gen_supported: true,
                     ..Default::default()
                 },
+                std::path::Path::new(env!("CARGO_MANIFEST_DIR")),
             );
         });
         assert_eq!(output.pixels_per_point, self.scale);

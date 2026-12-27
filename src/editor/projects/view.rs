@@ -418,7 +418,7 @@ impl Hub {
             },
         );
         let area = Rect::from_min_size(r.min, vec2(w, h));
-        let uv = if matches!(key, "lamp" | "shore" | "island") {
+        let uv = if matches!(key, "lamp" | "shore" | "island" | "rooms") {
             Rect::from_min_max(Pos2::ZERO, pos2(1., 1.))
         } else {
             crop(tex.size(), area)
@@ -462,7 +462,9 @@ impl Hub {
     }
 
     fn templates(&mut self, ui: &mut Ui, l: Lang, choose: bool) {
-        let columns = 3;
+        // A 640 pt window still fits four 117 pt cards beside the icon rail.
+        // Leave shorter captions on screen and keep descriptions in tooltips.
+        let columns = if ui.available_width() >= 510. { 4 } else { 2 };
         let width = ((ui.available_width() - 14. * (columns - 1) as f32) / columns as f32).floor();
         for group in Template::ALL.chunks(columns) {
             ui.horizontal(|ui| {
@@ -573,8 +575,9 @@ impl Hub {
 
     fn create(&mut self, ui: &mut Ui, l: Lang) {
         ui.add_enabled_ui(!self.busy(), |ui| {
+            let compact = ui.ctx().screen_rect().height() < 500. && ui.available_width() >= 510.;
             self.templates(ui, l, true);
-            ui.add_space(12.);
+            ui.add_space(if compact { 2. } else { 12. });
             let label = if self.template == Template::Shore {
                 l.t(
                     "Bu şablon TypeScript kullanır.",
@@ -583,8 +586,18 @@ impl Hub {
             } else {
                 l.t("Oyun dili", "Game language")
             };
+            let inline_label = |ui: &mut Ui, text| {
+                ui.scope(|ui| {
+                    ui.set_min_width(105.);
+                    title(ui, text, 14.);
+                });
+            };
             ui.horizontal_wrapped(|ui| {
-                note(ui, label);
+                if compact && self.template != Template::Shore {
+                    inline_label(ui, label);
+                } else {
+                    note(ui, label);
+                }
                 if choice(ui, "TypeScript", !self.rust) {
                     self.rust = false;
                 }
@@ -592,42 +605,78 @@ impl Hub {
                     self.rust = true;
                 }
             });
-            ui.add_space(8.);
-            title(ui, l.t("Proje adı", "Project name"), 14.);
-            let response = ui.add_sized(
-                [ui.available_width().min(530.), 36.],
-                TextEdit::singleline(&mut self.title)
-                    .margin(egui::Margin::same(9))
-                    .hint_text(l.t("Yeni oyunum", "My new game")),
-            );
-            title(ui, l.t("Üst klasör", "Parent folder"), 14.);
-            ui.horizontal(|ui| {
+            let name_label = l.t("Proje adı", "Project name");
+            let parent_label = l.t("Üst klasör", "Parent folder");
+            let mut name = |ui: &mut Ui| {
+                ui.add_sized(
+                    [ui.available_width().min(530.), 36.],
+                    TextEdit::singleline(&mut self.title)
+                        .margin(egui::Margin::same(9))
+                        .hint_text(l.t("Yeni oyunum", "My new game")),
+                )
+            };
+            let mut parent = |ui: &mut Ui| {
                 if button(ui, l.t("Klasör seç…", "Choose folder…"), false).clicked()
                     && let Some(dir) = folder(l.t("Burada oluştur", "Create here"), true)
                 {
                     self.parent = dir;
                 }
                 path_label(ui, &self.parent);
-            });
-            let ok = catalog::valid_name(&self.title);
-            if ok {
-                path_label(ui, &self.parent.join(&self.title));
+            };
+            let response = if compact {
+                let field = ui
+                    .horizontal(|ui| {
+                        inline_label(ui, name_label);
+                        name(ui)
+                    })
+                    .inner;
+                ui.horizontal(|ui| {
+                    inline_label(ui, parent_label);
+                    parent(ui);
+                });
+                field
             } else {
-                note(
-                    ui,
-                    l.t(
-                        "Harf, sayı, boşluk, alt çizgi veya tire kullanın.",
-                        "Use letters, numbers, spaces, underscores or hyphens.",
-                    ),
-                );
-            }
-            ui.add_space(8.);
-            if ui
-                .add_enabled_ui(ok, |ui| {
+                ui.add_space(8.);
+                title(ui, name_label, 14.);
+                let field = name(ui);
+                title(ui, parent_label, 14.);
+                ui.horizontal(parent);
+                field
+            };
+            let ok = catalog::valid_name(&self.title);
+            let destination = |ui: &mut Ui| {
+                if ok {
+                    path_label(ui, &self.parent.join(&self.title));
+                } else {
+                    note(
+                        ui,
+                        l.t(
+                            "Harf, sayı, boşluk, alt çizgi veya tire kullanın.",
+                            "Use letters, numbers, spaces, underscores or hyphens.",
+                        ),
+                    );
+                }
+            };
+            let submit = |ui: &mut Ui| {
+                ui.add_enabled_ui(ok, |ui| {
                     button(ui, l.t("Proje oluştur", "Create project"), true)
                 })
                 .inner
                 .clicked()
+            };
+            let clicked = if compact {
+                ui.horizontal(|ui| {
+                    let clicked = submit(ui);
+                    destination(ui);
+                    clicked
+                })
+                .inner
+            } else {
+                destination(ui);
+                ui.add_space(8.);
+                submit(ui)
+            };
+            if clicked
                 || (response.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)) && ok)
             {
                 self.start(Task::Create, l);

@@ -292,7 +292,12 @@ impl Panel {
             .frame(egui::Frame::NONE)
             .show(ctx, |ui| fg_badge(ui.painter(), view));
     }
-    pub fn show(&mut self, ctx: &Context, s: State) -> Option<Action> {
+    pub fn show(
+        &mut self,
+        ctx: &Context,
+        s: State,
+        engine_dir: &std::path::Path,
+    ) -> Option<Action> {
         self.notify(s);
         self.shortcuts(ctx, s);
         let g = self.layout.geometry(ctx.screen_rect());
@@ -385,7 +390,7 @@ impl Panel {
             return self.settings_dialog(ctx, s);
         }
         if self.share.open {
-            self.share.dialog(ctx, lang, s.scene);
+            self.share.dialog(ctx, lang, s.scene, engine_dir);
             return None;
         }
         if let Some((menu, at)) = self.menu {

@@ -7,6 +7,7 @@ use crate::editor::{
 use egui::{Align2, Context, FontId, RichText, Ui, pos2, vec2};
 use objc2_app_kit::{NSPasteboard, NSPasteboardTypeString};
 use objc2_foundation::NSString;
+use std::path::Path;
 
 fn copy(text: &str) -> bool {
     // SAFETY: only called by the user's button on AppKit's main thread.
@@ -17,8 +18,7 @@ fn copy(text: &str) -> bool {
     }
 }
 
-fn config(token: &str, codex: bool) -> Option<String> {
-    let server = projects::mcp_path()?;
+fn config(server: &Path, token: &str, codex: bool) -> Option<String> {
     let node = ["/opt/homebrew/bin/node", "/usr/local/bin/node"]
         .into_iter()
         .find(|p| std::path::Path::new(p).is_file())
@@ -74,7 +74,7 @@ impl Share {
             self.open = true
         }
     }
-    pub fn dialog(&mut self, ctx: &Context, l: Lang, scene: usize) {
+    pub fn dialog(&mut self, ctx: &Context, l: Lang, scene: usize, engine_dir: &Path) {
         if !self.open {
             return;
         }
@@ -103,9 +103,18 @@ impl Share {
                 ui.horizontal_wrapped(|ui|{
                     for (codex,caption) in [(true,l.t("Codex ayarını kopyala","Copy Codex config")),(false,l.t("MCP JSON kopyala","Copy MCP JSON"))] {
                         if ui.button(caption).clicked(){
-                            self.note=Some(if config(&session.token,codex).is_some_and(|s|copy(&s)) {
-                                l.t("Panoya kopyalandı. Bu ayar tek oturum için geçerli.","Copied. This configuration is only valid for this session.")
-                            }else{l.t("Motor klasörü veya pano kullanılamıyor.","Engine directory or clipboard unavailable.")}.to_string());
+                            self.note=Some(match projects::mcp_path(engine_dir, l) {
+                                Err(message) => message,
+                                Ok(server) if config(&server, &session.token, codex).is_some_and(|s|copy(&s)) => {
+                                    if projects::mcp_installed(engine_dir) {
+                                        l.t("Panoya kopyalandı. Bu ayar tek oturum için geçerli.","Copied. This configuration is only valid for this session.")
+                                    } else {
+                                        l.t("Kopyalandı. Yerel MCP bağımlılıkları bulunamadı. Gerekirse motor klasöründe npm ci çalıştır.",
+                                            "Copied. Local MCP dependencies were not found. Run npm ci in the engine folder if needed.")
+                                    }.to_owned()
+                                },
+                                Ok(_) => l.t("Motor yolu veya pano kullanılamıyor.","Engine path or clipboard unavailable.").to_owned(),
+                            });
                         }
                     }
                 });
@@ -130,4 +139,21 @@ impl Share {
             self.note = None;
         }
     }
+}
+
+#[test]
+fn settings_keep_the_selected_engine_path_and_put_the_session_key_in_env() {
+    let server = Path::new("/Çalışma alanı/\"Studio\"/Engine/scripts/mcp/server.mjs");
+    let key = "fake-in-memory-test-value";
+    let data: serde_json::Value =
+        serde_json::from_str(&config(server, key, false).unwrap()).unwrap();
+    let options = &data["mcpServers"]["luma"];
+    let args = serde_json::json!([server, "--editor"]);
+    assert_eq!(options["args"], args);
+    assert_eq!(options["env"]["LUMA_MCP_SESSION"], key);
+    let toml = config(server, key, true).unwrap();
+    let (command, env) = toml.split_once("[mcp_servers.luma.env]").unwrap();
+    assert!(command.contains(&format!("args = {args}")));
+    assert!(!command.contains(key));
+    assert!(env.contains(&format!("LUMA_MCP_SESSION = {key:?}")));
 }

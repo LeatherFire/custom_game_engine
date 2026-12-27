@@ -28,6 +28,43 @@ pub(super) fn root(tag: &str) -> PathBuf {
 }
 
 #[test]
+fn mcp_follows_the_selected_sdk_and_never_falls_back_to_the_working_directory() {
+    let base = root("mcp-path");
+    let sdk = base.join("İkinci Motor");
+    let mut hub = Hub::new();
+    hub.engine = sdk.clone();
+    hub.candidate = Some(base.join("unconfirmed"));
+    assert!(mcp_path(hub.engine_dir(), Lang::En).is_err());
+    for file in ["Cargo.lock", "scripts/luma.mjs", "scripts/projects/hub.mjs"] {
+        let path = sdk.join(file);
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        fs::write(path, "").unwrap();
+    }
+    fs::copy(
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("Cargo.toml"),
+        sdk.join("Cargo.toml"),
+    )
+    .unwrap();
+    assert!(
+        mcp_path(hub.engine_dir(), Lang::Tr)
+            .unwrap_err()
+            .contains("MCP")
+    );
+    let js = sdk.join("scripts/mcp/server.mjs");
+    fs::create_dir_all(js.parent().unwrap()).unwrap();
+    fs::write(&js, "").unwrap();
+    assert_eq!(mcp_path(hub.engine_dir(), Lang::Tr).unwrap(), js);
+    assert!(!mcp_installed(hub.engine_dir()));
+    for package in ["@modelcontextprotocol/server", "zod"] {
+        let path = sdk.join("node_modules").join(package);
+        fs::create_dir_all(&path).unwrap();
+        fs::write(path.join("package.json"), "{}").unwrap();
+    }
+    assert!(mcp_installed(hub.engine_dir()));
+    fs::remove_dir_all(base).unwrap();
+}
+
+#[test]
 fn engine_lookup_only_uses_known_app_layouts() {
     let package = Path::new("/Studio/My Kit/Mac/Luma Editor.app/Contents/Resources");
     assert_eq!(
@@ -246,14 +283,37 @@ fn project_center_reacts_to_pointer_and_renders_in_both_languages() -> Result<()
             click(&mut gui, 701., 255.)?;
             assert_eq!(gui.hub.page, Page::Create);
             assert_eq!(gui.hub.template, Template::Lamp);
-        } else {
-            gui.hub.create_form(Template::Lamp);
         }
+        // Reach the fourth template without scrolling, from the first-launch
+        // page on the smaller display and from the creation form on the larger.
+        for _ in 0..3 {
+            draw(&mut gui, vec![])?;
+        }
+        let (x, y) = if w == 2560 {
+            (1115., 186.)
+        } else {
+            (551., 167.)
+        };
+        click(&mut gui, x, y)?;
+        assert_eq!(gui.hub.page, Page::Create);
+        assert_eq!(gui.hub.template, Template::Rooms);
         gui.hub.title = "Gece Yolculuğu".into();
         gui.hub.parent = catalog::home().join("Games");
         gui.hub.rust = true;
         save(&mut gui, "create")?;
         gui.panel.layout.lang = Lang::En;
+        save(&mut gui, "create-en")?;
+        if w == 1280 {
+            // The language choices stay above the fold in both locales.
+            click(&mut gui, 234., 210.)?;
+            assert!(!gui.hub.rust);
+            click(&mut gui, 330., 210.)?;
+            assert!(gui.hub.rust);
+            gui.hub.title.clear();
+            save(&mut gui, "empty-name")?;
+            click(&mut gui, 132., 333.)?;
+            assert!(!gui.hub.busy());
+        }
         gui.hub.page = Page::Scenes;
         save(&mut gui, "scenes")?;
         gui.hub.page = Page::Settings;

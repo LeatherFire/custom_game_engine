@@ -70,12 +70,16 @@ export function diagnostics(root,out) {
 }
 
 export function metal(root,out,seconds) {
+  const {title}=JSON.parse(text(join(root,'Game.json')))
+  metalResources(join(root,'dist',title+'.app','Contents/Resources'),out,seconds)
+}
+
+// J07 exercises the resources of an already packaged game from its own kit.
+export function metalResources(cwd,out,seconds) {
   const args=['--release','--locked','--example','trail_check','--features','diagnostics,audio-check']
   execFileSync('cargo',['build',...args],{cwd:engine,stdio:'inherit'})
   const target=JSON.parse(execFileSync('cargo',['metadata','--format-version=1','--no-deps','--locked'],{cwd:engine})).target_directory
   const exe=join(target,'release/examples/trail_check')
-  const {title}=JSON.parse(text(join(root,'Game.json')))
-  const cwd=join(root,'dist',title+'.app','Contents/Resources')
   execFileSync(exe,[resolve(out),String(seconds)],{cwd,stdio:'inherit',timeout:(2*seconds+360)*1000})
 }
 

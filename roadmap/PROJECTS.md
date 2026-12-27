@@ -99,6 +99,7 @@ Luma Editor aynı macOS penceresinde proje merkeziyle açılır. `npm run editor
 | İlk Işık | TS veya Rust | Hareket, hedef ve temel şekiller |
 | Fener Rotası | TS veya Rust | UI02 menü, görevler ve duraklatma |
 | Kıyı Nöbeti | TS | U05 karakter, ses ve proje kaydı |
+| İki Oda | TS veya Rust | I01 sahne geçişi, kameralar, L09 ışık ve gölgeler |
 
 [Proje oluşturma](../scripts/projects/project.mjs), [çalıştırma](../scripts/projects/run.mjs), [derleme](../scripts/projects/build.mjs), [paket koruması](../scripts/projects/publish.mjs) ve AI02 aynı `Game.json` kimliğini kullanır. [Native denetleyici](../src/editor/projects/mod.rs) tek bir arka plan işi açar. [Ortak araç](../scripts/projects/hub.mjs) kurulu SDK içinden çağrılır. Oyun klasöründeki `luma.mjs` içe aktarılmaz. CLI ile çalışan eski projeler aynı şemayla açılır.
 
@@ -128,11 +129,11 @@ Dağıttığın motor sürümünün kaynaklarına alıcının nasıl erişeceği
 ```sh
 npm run preview:doctor
 npm run preview -- "../Luma Releases"
-npm run test:preview -- "../Luma Releases/Luma-0.1.0-preview.2-macos-arm64.zip"
+npm run test:preview -- "../Luma Releases/Luma-0.1.0-preview.3-macos-arm64.zip"
 ```
 
 - **Girdi.** Apple Silicon Mac, Git, Xcode komut satırı araçları, Node ve npm, Rust ve Cargo, `wasm32-unknown-unknown` hedefi ve kilitle aynı `wasm-bindgen`. Yerel derleme, eksik npm ve Cargo paketlerini edinebilir. Deney için ayrıca Chrome ve Playwright gerekir. Yalnızca güvendiğin ve kendin hazırladığın bir arşivi çalıştır.
-- **İçerik.** [Derleyici](../scripts/preview/build.mjs) HEAD kaydını okur. Engine içinde Git geçmişi, özel oyun ayarları, node_modules veya derleme önbelleği yok. Arşivlenmiş LFS görüntüleri yer tutucu olarak gelir. Oyunların varlıkları tamdır. Games oyunları iki dilde düzenlemeye açıktır. Mac içinde bağımsız bir editör ve üç uygulama var. Web üç ayrı statik dağıtım içerir. Açmak için [iki dilli yönergeyi](../scripts/preview/files/README.md) izle.
+- **İçerik.** [Derleyici](../scripts/preview/build.mjs) HEAD kaydını okur. Engine içinde Git geçmişi, özel oyun ayarları, node_modules veya derleme önbelleği yok. Arşivlenmiş LFS görüntüleri yer tutucu olarak gelir. Oyunların varlıkları tamdır. Games oyunları iki dilde düzenlemeye açıktır. Mac içinde bağımsız bir editör ve beş oyun var. Web beş ayrı statik dağıtım içerir. Açmak için [iki dilli yönergeyi](../scripts/preview/files/README.md) izle.
 - **Kimlik.** Kıyı Nöbeti önizlemesinin proje kimliği `luma-shore-watch`. Mac’te paket ve aynı örneğin geliştirme oyuncusu bu kimliği paylaşır. Birden fazla oyuna kopyalarken yeni proje oluşturup kendi kimliğini koru. Tarayıcıda adres ve port da eşleşmeli.
 - **Denetim.** Çıktı dizini, ZIP ve yan özet varsa korunur. `VERSION.json` ile kaynak kimliğini, `SHA256SUMS` ile düzenlemeden önceki dosyaları denetle. Bu kayıtlar dijital yayıncı imzası sağlamaz. ZIP özeti için güvenilir bir kaynağa ihtiyaç var. [Apple güvenlik bilgilerini](https://support.apple.com/tr-tr/102445) izle. Yerel ad hoc imza, dış dağıtım için Developer ID ve noter onayının yerini tutmaz.
-- **Kabul.** [Deney](../scripts/preview/accept.mjs) yeni bir dizine açar, denetimi bozuk bir dosyayla da sınar. Mac imzaları, editör dil seçeneği, üç oyun, arayüzün geniş ve dar web düzeni ile iki dilde tanı doğrulanır. Üç web dağıtımı yüklenmeden önce kaynak dosyaların sunulmadığı denetlenir. Kurulumun sonunda her oyun kendi kaynaklarından da başlatılır. Editör araçları oyunlardan ayrı kalır. İkinci cihaz, yükseltme ve otomatik güncelleyici kapsam dışıdır.
+- **Kabul.** [Deney](../scripts/preview/accept.mjs) yeni bir dizine açar, denetimi bozuk bir dosyayla da sınar. Mac imzaları, editör dil seçeneği, beş oyun, arayüzün geniş ve dar web düzeni ile iki dilde tanı doğrulanır. AI03, AI02 sonuçlarını her oyun klasöründe salt okunur alır. Beş web dağıtımı yüklenmeden önce kaynak dosyaların sunulmadığı denetlenir. Kurulumun sonunda her oyun kendi kaynaklarından da başlatılır. `test:preview` arşivden çıkan Kıyı Nöbeti ile iki hedefte birer kısa tur oynatır. Metal deneyi uygulamanın kaynaklarını ayrı ölçüm programında, WebGPU deneyi gerçek web dağıtımını ayrı Chrome oturumunda kullanır. Editör araçları oyunlardan ayrı kalır. İkinci cihaz, yükseltme ve otomatik güncelleyici kapsam dışıdır.

@@ -609,8 +609,9 @@ impl Gui {
                     self.panel.inspector.selected_key(),
                     self.panel.inspector.selected_light(),
                 );
-                self.ctx
-                    .run(input, |ctx| action = self.panel.show(ctx, state))
+                self.ctx.run(input, |ctx| {
+                    action = self.panel.show(ctx, state, self.hub.engine_dir())
+                })
             };
 
             self.jobs = self.ctx.tessellate(output.shapes, output.pixels_per_point);

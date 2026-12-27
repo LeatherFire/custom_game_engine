@@ -7,10 +7,6 @@ mod tests;
 mod view;
 
 use super::{Action, theme::Lang};
-pub(super) fn mcp_path() -> Option<PathBuf> {
-    let server = catalog::engine()?.join("scripts/mcp/server.mjs");
-    server.is_file().then_some(server)
-}
 use catalog::{Catalog, Project};
 use jobs::{Job, Platform, Request, Task};
 use objc2_app_kit::{NSModalResponseOK, NSOpenPanel};
@@ -21,6 +17,33 @@ use std::{
     process::Command,
     time::Duration,
 };
+
+// Resolve only the engine the project center is using in this session. An
+// unconfirmed candidate, a game folder and the launch directory are not fallbacks.
+pub(super) fn mcp_path(root: &Path, lang: Lang) -> Result<PathBuf, String> {
+    catalog::validate_engine(root, lang)?;
+    let server = root.join("scripts/mcp/server.mjs");
+    if !server.is_file() {
+        return Err(lang
+            .t(
+                "Seçilen motorda MCP aracı yok. Ayarlardan motor klasörünü denetle.",
+                "The selected engine has no MCP server. Check the engine folder in Settings.",
+            )
+            .to_owned());
+    }
+    Ok(server)
+}
+
+pub(super) fn mcp_installed(root: &Path) -> bool {
+    ["@modelcontextprotocol/server", "zod"]
+        .iter()
+        .all(|package| {
+            root.join("node_modules")
+                .join(package)
+                .join("package.json")
+                .is_file()
+        })
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Page {
@@ -35,14 +58,16 @@ enum Template {
     Island,
     Lamp,
     Shore,
+    Rooms,
 }
 impl Template {
-    const ALL: [Self; 3] = [Self::Island, Self::Lamp, Self::Shore];
+    const ALL: [Self; 4] = [Self::Island, Self::Lamp, Self::Shore, Self::Rooms];
     fn key(self) -> &'static str {
         match self {
             Self::Island => "island",
             Self::Lamp => "lamp",
             Self::Shore => "shore",
+            Self::Rooms => "rooms",
         }
     }
     fn name(self, l: Lang) -> &'static str {
@@ -50,6 +75,7 @@ impl Template {
             Self::Island => l.t("İlk Işık", "First Light"),
             Self::Lamp => l.t("Fener Rotası", "Lantern Trail"),
             Self::Shore => l.t("Kıyı Nöbeti", "Shore Watch"),
+            Self::Rooms => l.t("İki Oda", "Two Rooms"),
         }
     }
     fn about(self, l: Lang) -> &'static str {
@@ -57,6 +83,7 @@ impl Template {
             Self::Island => l.t("Hareket ve temel şekiller", "Movement and primitives"),
             Self::Lamp => l.t("Görevler ve oyun içi menü", "Objectives and in-game menus"),
             Self::Shore => l.t("Karakter, ses ve kayıt", "Character, audio and saves"),
+            Self::Rooms => l.t("Mobilya, ışık ve gölge", "Furniture, lights and shadows"),
         }
     }
     fn image(self) -> &'static [u8] {
@@ -64,6 +91,7 @@ impl Template {
             Self::Island => include_bytes!("../../../docs/images/first.jpg"),
             Self::Lamp => include_bytes!("../previews/lamp-project.jpg"),
             Self::Shore => include_bytes!("../previews/shore-project.jpg"),
+            Self::Rooms => include_bytes!("../previews/loft-detail.jpg"),
         }
     }
 }
@@ -204,14 +232,20 @@ impl Hub {
     pub fn new() -> Self {
         let engine = catalog::engine().unwrap_or_default();
         let mut catalog = Catalog::new();
-        // Seed the preview's three examples only on first launch. An explicitly
+        // Seed the preview's examples only on first launch. An explicitly
         // emptied project list stays empty.
         if engine.ends_with("Engine")
             && let Some(kit) = engine.parent()
             && kit.join("VERSION.json").is_file()
             && catalog.first_launch()
         {
-            for name in ["First Light Rust", "First Light TS", "Kıyı Nöbeti"] {
+            for name in [
+                "First Light Rust",
+                "First Light TS",
+                "Kıyı Nöbeti",
+                "İki Oda Rust",
+                "İki Oda TS",
+            ] {
                 if let Ok(p) = Project::open(&kit.join("Games").join(name), Lang::Tr) {
                     catalog.add(p)
                 }
@@ -239,6 +273,10 @@ impl Hub {
             next_paint: None,
             closing: false,
         }
+    }
+
+    pub fn engine_dir(&self) -> &Path {
+        &self.engine
     }
 
     pub fn busy(&self) -> bool {

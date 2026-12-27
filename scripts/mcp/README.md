@@ -6,6 +6,8 @@ Run `npm ci` once in the engine checkout. Use the Node executable and the **engi
 
 ## Live scene on macOS
 
+If the editor was moved, open **Projects → Settings** and select your trusted Engine folder. Copying a configuration uses the engine selected for this session. A missing server is reported before copying. If dependencies are missing, run `npm ci` there before connecting.
+
 1. Open a scene in Luma Editor, then **Window → Local MCP Connection** or **MCP** in the status bar.
 2. Choose whether to allow viewport images. Click **Share this scene**. Data access and images both start off.
 3. Copy the Codex TOML or MCP JSON configuration into a trusted local client and reconnect it. The private environment value belongs to the current session. Keep it out of project files and logs. The editor never installs tools or changes client configuration.
