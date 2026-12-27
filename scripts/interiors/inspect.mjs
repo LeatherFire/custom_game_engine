@@ -14,7 +14,7 @@ export const names=['loft','loft-detail','listening','listening-detail']
 export const count=120
 const folder='assets/interiors'
 const validator='.tools/q03/validator'
-function ensureValidator(){
+export function ensureValidator(){
   if(existsSync(validator+'/node_modules/gltf-validator/module.mjs'))return
   mkdirSync(validator,{recursive:true})
   for(const file of ['package.json','package-lock.json'])

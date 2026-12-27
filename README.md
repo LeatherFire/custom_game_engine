@@ -45,6 +45,20 @@ This skips roughly 1.7 GiB of reference images and videos. The engine and sample
 
 **[Set up your workspace](output/studio/README.md)** · Press ⌘K to search settings in English or Turkish. Double-click an object in the Outliner to frame it, edit its material in Details and Shift-click another object to align the nearest bounding corners. ⇧⌘1 saves a view, ⌘1 recalls it. Press F2 to name a selection, then [filter lights by shadow status](output/studio/outliner/README.md). These edits stay in the sample workspace.
 
+### Night Shift · Room 16
+
+[![Night Shift rendered by Luma. The city lights a rain-streaked porthole, a bed and a workstation beside a suit of armour.](docs/images/night.jpg)](output/night/README.md)
+
+Open **[Project Center → Sample scenes → Night Shift 16](output/night/editor-en.png)**. The first card opens the room in edit mode. Select the armour in the Outliner, move it or adjust a light. To open the scene directly from the source tree, run the following command.
+
+```sh
+npm run editor -- --scene night
+```
+
+Press **⌘↩** to preview the scene. Walk with **WASD**, drag to look around and click objects to use them. Find four views and a camera tour under **Content → Scenes**. Preview 3.1 predates this scene.
+
+[48-second Metal film](output/night/night.mp4) · [Metal and WebGPU frames](output/night/README.md) · [Camera and focus pulls](game/night-camera.ts) · [Models, cloth and lighting](scripts/night/README.md) · [Asset credits](assets/night/LICENSE.md)
+
 ### Explore two rooms
 
 | Garden Room | Listening Room |

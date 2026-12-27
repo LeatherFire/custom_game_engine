@@ -9,9 +9,9 @@ Hazır, belirtilen işin mevcut sınırlar içinde yapılabildiğini gösterir. 
 | Ürün görüntüleyici | 5 | 2 | 1 | 8 | Otomobilde bir parçayı seçip boyayabiliyoruz. Adıyla parça bulma ve otomatik kadraj henüz yok. |
 | Oynanabilir karakter | 6 | 3 | 0 | 9 | scene.character() sahneye tek bir yerleşik karakter ve takip kamerası ekler. Sabit engeller için fizik gövdesi gerekir. Koşma, adım sesi ve özel iskeletlerde otomatik klip seçimi eksik. |
 | Doğa gezintisi | 6 | 2 | 2 | 10 | Su, rüzgâr ve sis birlikte çalışıyor. Serbest yürüyüş ve aynı sahnede gölle nehri birleştirme eksik. |
-| Özellik kataloğu | 29 | 13 | 16 | 58 | Yedi başlıkta üç senaryonun adımları ve ek özellikler var. Her satır bir kez sayılıyor. |
+| Özellik kataloğu | 30 | 12 | 16 | 58 | Yedi başlıkta üç senaryonun adımları ve ek özellikler var. Her satır bir kez sayılıyor. |
 
-Katalog ilk üç satırı içerir. Toplamlar yol haritası işi veya tüm Three.js özelliklerinin tamamlanma oranı değildir. 39 kod örneği ayrı ayrı tip kontrolünden ve ilk TS komut paketinin üretiminden geçti. Örnekler yalnızca ilgili çağrıyı gösterir. Her biri tam sahne çizimi anlamına gelmez.
+Katalog ilk üç satırı içerir. Toplamlar yol haritası işi veya tüm Three.js özelliklerinin tamamlanma oranı değildir. 40 kod örneği ayrı ayrı tip kontrolünden ve ilk TS komut paketinin üretiminden geçti. Örnekler yalnızca ilgili çağrıyı gösterir. Her biri tam sahne çizimi anlamına gelmez.
 
 ## Luma’da aynı kameradan iki görüntü
 
@@ -393,12 +393,16 @@ scene.sphere({ metallic: 1, roughness: .1 })
 scene.sun()
 ```
 
-#### U01/F22 · Alan derinliğini ayarlamak — Kısmi
+#### U01/F22 · Alan derinliğini ayarlamak — Hazır
 
-- [Mac](../../src/main.rs) — B tuşu alan derinliğini açar. TS odak mesafesi sunmuyor.
-- [Web](../../output/optics-parity.txt) — Aynı etki tarayıcıda dof seçeneğiyle ölçüldü.
+- [Mac](../../output/night/optics/results.json) — Metal’de 0,75 ve 2,6 metredeki iki odak noktası ile f/1,5 ve f/16 ölçüldü.
+- [Web](../../output/night/optics/web-pull.png) — Aynı netlik geçişi WebGPU’da sınandı.
 - [Three.js](https://threejs.org/docs/pages/RenderPipeline.html) — WebGPU işlem hattında odak etkisi ayrıca kurulur.
 - Önerilen deney — Odak noktasını öndeki camdan arkadaki modele taşı ve iki bölgenin keskinliğini ölç.
+
+```ts
+scene.camera({ position: [0, 0, 2.8], target: [0, 0, 0], fov: 39, focusDistance: 0.75, fStop: 1.5 })
+```
 
 #### U01/F23 · İkinci kamerayı dokuya çizmek — Eksik
 

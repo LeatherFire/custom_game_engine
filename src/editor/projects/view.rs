@@ -6,6 +6,9 @@ use egui::{
     pos2, vec2,
 };
 
+// Keep scene IDs stable for shortcuts, saved edits and the player. Only
+// the project center puts the featured room at the front of both lists.
+const FEATURED: usize = 26;
 const SURFACE: Color = Color::from_rgb(27, 30, 36);
 const RAIL: Color = Color::from_rgb(18, 21, 26);
 const ACCENT: Color = Color::from_rgb(122, 181, 251);
@@ -533,7 +536,7 @@ impl Hub {
         } else {
             1
         };
-        for row in [[22, 24, 15, 1], [10, 17, 19, 13]].iter().take(rows) {
+        for row in [[FEATURED, 22, 24, 15], [1, 10, 17, 19]].iter().take(rows) {
             ui.horizontal(|ui| {
                 ui.spacing_mut().item_spacing.x = 14.;
                 for &i in row.iter().take(count) {
@@ -553,7 +556,8 @@ impl Hub {
         ui.add_space(7.);
         let cols = (ui.available_width() / 230.).floor().clamp(2., 5.) as usize;
         let w = ((ui.available_width() - 14. * (cols - 1) as f32) / cols as f32).floor();
-        let list: Vec<_> = (0..content::SCENES.len())
+        let list: Vec<_> = std::iter::once(FEATURED)
+            .chain((0..content::SCENES.len()).filter(|&i| i != FEATURED))
             .filter(|i| {
                 let (tr, en, _, _) = content::SCENES[*i];
                 matches_text(tr, &self.search) || matches_text(en, &self.search)

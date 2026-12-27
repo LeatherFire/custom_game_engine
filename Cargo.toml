@@ -65,6 +65,10 @@ name = "diagnose"
 required-features = ["diagnostics"]
 
 [[example]]
+name = "night_check"
+required-features = ["audio-check"]
+
+[[example]]
 name = "sound_check"
 required-features = ["audio-check"]
 

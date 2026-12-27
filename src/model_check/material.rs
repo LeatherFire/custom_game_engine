@@ -2,11 +2,12 @@ use super::{Report, Value, list};
 use crate::mesh::diffuse;
 use std::collections::BTreeSet;
 
-// mesh::material_uv_set bir malzemenin bütün haritaları için yalnız tek UV
-// kümesi taşır. Taban, emisyon ve yayınık geçirgenlik renkleri sRGB'dir.
+// Malzeme haritaları bir ortak UV kümesi kullanır. Sabit aydınlatma için
+// TEXCOORD_1 ayrı bir tamponla gelir ve diğer kanallarla karıştırılmaz.
 const MAPS: &[(&str, bool)] = &[
     ("/pbrMetallicRoughness/baseColorTexture", true),
     ("/emissiveTexture", true),
+    ("/extensions/LUMA_lightmap/texture", true),
     ("/pbrMetallicRoughness/metallicRoughnessTexture", false),
     ("/occlusionTexture", false),
     ("/normalTexture", false),
@@ -173,6 +174,7 @@ pub(super) fn scan(out: &mut Report, root: &Value, active: &[bool]) -> Vec<Optio
     let mut linear = BTreeSet::new();
     let mut normal_maps = 0;
     let mut diffuse_materials = Vec::new();
+    let mut baked_materials = Vec::new();
     for (i, mat) in list(&root["materials"]).iter().enumerate() {
         let path = format!("/materials/{i}");
         let first_issue = out.issues.len();
@@ -201,6 +203,16 @@ pub(super) fn scan(out: &mut Report, root: &Value, active: &[bool]) -> Vec<Optio
             );
         }
         normal_maps += usize::from(mat.get("normalTexture").is_some());
+        if let Some(ext) = mat["extensions"].get(crate::mesh::lightmap::NAME)
+            && let Err(field) = crate::mesh::lightmap::settings(ext)
+        {
+            out.error(
+                "INVALID_LIGHTMAP",
+                &format!("{path}/extensions/LUMA_lightmap/{field}"),
+                "Sabit ışık haritasının yerleşimi geçersiz.",
+                "Doku, ikinci UV, ışık aralığı ve dünya matrisini denetleyin.",
+            );
+        }
         let mut set = None;
         for &(key, color) in MAPS {
             if !map_enabled(key, coated, translucent) {
@@ -251,6 +263,9 @@ pub(super) fn scan(out: &mut Report, root: &Value, active: &[bool]) -> Vec<Optio
                     }
                 },
             };
+            if key == "/extensions/LUMA_lightmap/texture" {
+                continue;
+            }
             if active[i] && set.is_some_and(|s| s != uv) {
                 out.error(
                     "UNSUPPORTED_UV_SETS",
@@ -260,6 +275,32 @@ pub(super) fn scan(out: &mut Report, root: &Value, active: &[bool]) -> Vec<Optio
                 );
             } else {
                 set = Some(uv);
+            }
+        }
+        if active[i] && mat["extensions"].get(crate::mesh::lightmap::NAME).is_some() {
+            baked_materials.push(i);
+            if set == Some(1) {
+                out.error(
+                    "SHARED_LIGHTMAP_UV",
+                    &path,
+                    "Aydınlatma ile malzeme aynı UV kümesini kullanıyor.",
+                    "Malzeme haritalarını başka bir kümeye alın. TEXCOORD_1 sabit ışığa ayrılır.",
+                );
+            }
+            if mode != "OPAQUE"
+                || translucent
+                || mat.get("emissiveTexture").is_some()
+                || has_emission(mat)
+                || mat["extensions"]["KHR_materials_transmission"]["transmissionFactor"]
+                    .as_f64()
+                    .is_some_and(|n| n > 0.)
+            {
+                out.error(
+                    "INCOMPATIBLE_LIGHTMAP",
+                    &path,
+                    "Sabit ışık haritası saydam, geçirgen veya ışık yayan yüzeye atanmış.",
+                    "Uzantıyı yalnız opak, ışık yaymayan bir malzemede kullanın.",
+                );
             }
         }
         for issue in &mut out.issues[first_issue..] {
@@ -274,6 +315,9 @@ pub(super) fn scan(out: &mut Report, root: &Value, active: &[bool]) -> Vec<Optio
     out.features["normalMaps"] = normal_maps.into();
     out.features["srgbTextures"] = srgb.into_iter().collect();
     out.features["linearTextures"] = linear.into_iter().collect();
+    if !baked_materials.is_empty() {
+        out.features["lightmapMaterials"] = baked_materials.into();
+    }
     if !diffuse_materials.is_empty() {
         out.features["diffuseTransmissionMaterials"] = diffuse_materials.into();
     }

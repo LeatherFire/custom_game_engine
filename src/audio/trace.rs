@@ -28,6 +28,43 @@ impl Mixer<Sink> {
     }
 }
 
+/// Record the live game scene without a device. No extra mixer, file reads
+/// or sample buffers exist in player builds. For offline checks, supply one
+/// stereo buffer per render, at 48 kHz (1600 floats for a 1/60 second step).
+#[cfg(all(feature = "audio-check", target_os = "macos"))]
+pub(super) struct Recording(Mixer<Sink>);
+
+#[cfg(all(feature = "audio-check", target_os = "macos"))]
+impl crate::Engine {
+    pub fn enable_offline_audio(&mut self) {
+        self.audio.offline = Some(Recording(Mixer::offline()));
+    }
+
+    pub fn mix_offline_audio(&mut self, stereo: &mut [f32]) -> Result<(), String> {
+        if !stereo.len().is_multiple_of(2) || stereo.is_empty() {
+            return Err("Expected interleaved stereo".into());
+        }
+        let Recording(mixer) = self.audio.offline.as_mut().ok_or("No recording")?;
+        let scene = &mut self.game;
+        mixer.pause(self.audio.paused || self.show_sample || scene.ui.paused);
+        mixer.library.sync(scene);
+        // The frame clock is stopped during disk I/O. No simulated latency.
+        for sound in &scene.sounds {
+            let file = &sound.path;
+            if !mixer.library.files.contains_key(file) {
+                let data = wav::read(file).map_err(|e| format!("{file}: {e}"))?;
+                mixer
+                    .library
+                    .files
+                    .insert(file.clone(), Asset::Ready(Box::new(data)));
+            }
+        }
+        mixer.update(scene);
+        mixer.write(stereo);
+        Ok(())
+    }
+}
+
 /// Test-only crane fixture. Each packet advances 1/60 s and emits 800 stereo frames.
 #[cfg(feature = "audio-check")]
 #[cfg_attr(target_arch = "wasm32", wasm_bindgen::prelude::wasm_bindgen)]

@@ -1,7 +1,7 @@
 // npm run roadmap
 globalThis.lumaUnreal = {
- "date": "2026-12-26",
- "revision": "79412f5 + J07-S1",
+ "date": "2026-12-27",
+ "revision": "0fce310 + I02",
  "version": "5.9",
  "states": {
   "var": "Var",
@@ -343,8 +343,8 @@ globalThis.lumaUnreal = {
        "03",
        "İkinci odada birden çok yüzeyden seken ışığı göster",
        "kismi",
-       "Sondalarda dolaylı katkı yaklaşık. İki köşeli koridoru yüksek örnekli referansla karşılaştır.",
-       "ARCHITECTURE.md",
+       "I02’de sabit yüzeylere Cycles ile dört sekmeye kadar ışık işlendi. Hareketli sahnede iki köşeli koridor deneyi açık.",
+       "scripts/bake/cycles.py",
        "https://dev.epicgames.com/documentation/unreal-engine/lumen-global-illumination-and-reflections-in-unreal-engine"
       ],
       [
@@ -401,9 +401,9 @@ globalThis.lumaUnreal = {
       [
        "11",
        "Sabit yapının dolaylı ışığını önceden dokuya işle",
-       "eksik",
-       "Işık haritası UV’siyle oda üret. Çalışma anında dikiş ve bellek maliyetini denetle.",
-       "ARCHITECTURE.md",
+       "var",
+       "I02’de ikinci UV kümesinde doğrudan ve seken yayınık ışık saklanıyor. Yer değiştiren örnek canlı ışığa dönüyor. Çevrede bıraktığı sabit gölge tekrar hesaplanmalı.",
+       "output/night/README.md",
        "https://dev.epicgames.com/documentation/unreal-engine/gpu-lightmass-global-illumination-in-unreal-engine"
       ],
       [
@@ -597,8 +597,8 @@ globalThis.lumaUnreal = {
        "07",
        "Cam kalınlığına göre arka planı renklendir ve kır",
        "var",
-       "Renkli cam testinde tek çıkış ve opak arka plan kullanıldı. Q03-B’de kehribar içindeki sivrisinek zor seçiliyor. Kamera ve iç yüzey kırılması ayrı sınanmalı.",
-       "output/glass-check.txt",
+       "Tek çıkış ve opak arka plan kullanılıyor. I02’de 16 m gerideki desenin çizgileri eğimli camda 1–5 piksel kaydı. Q03’te kehribar içindeki sivrisinek zor seçiliyor.",
+       "output/night/optics/results.json",
        "https://dev.epicgames.com/documentation/unreal-engine/shading-models-in-unreal-engine"
       ],
       [
@@ -839,21 +839,21 @@ globalThis.lumaUnreal = {
        "04",
        "HDR aydınlatmayı ekrana tonla",
        "kismi",
-       "Luma AgX kullanıyor. Nötr gri ve doygun parlak renklerin geçişlerini referansla kıyasla.",
+       "AgX ile standart ve doğal görünüm, kameraya bağlı EV telafisi var. Nötr gri ve doygun parlak geçişlerin referansla kıyası açık.",
        "src/screen/display.wgsl"
       ],
       [
        "05",
        "Parlak yüzeyin çevresine yumuşak ışık yay",
        "kismi",
-       "Üç ölçekte bloom var. Küçük ışığın hareketinde parlamanın kararlılığını ölç.",
+       "Üç ölçekte bloom ve pozlama telafisi var. Küçük ışığın hareketinde parlamanın kararlılığını ölç.",
        "src/screen/display.wgsl"
       ],
       [
        "06",
        "Mercek kenarlarını hafifçe koyulaştır",
        "kismi",
-       "Kenar kararması görüntü geçişine sabit bağlı. Kare köşelerinin kazancını doğrula.",
+       "İki görünümde sabit katsayılar kullanılıyor. Doğal görünüm kenarları daha az koyulaştırıyor. Serbest katsayı ayarı yok.",
        "src/screen/display.wgsl"
       ],
       [
@@ -961,30 +961,30 @@ globalThis.lumaUnreal = {
        "03",
        "Odaklanan nesneyi net tutarken arka planı bulanıklaştır",
        "var",
-       "Heykelin ve arka planın keskinlik değişimleri ayrı ölçüldü.",
-       "output/optics-check.txt",
+       "Heykel deneyine ek olarak 0,75 m ve 2,6 m netleme mesafelerinde ön ve arka plan keskinliği ayrı ölçüldü.",
+       "output/night/optics/results.json",
        "https://dev.epicgames.com/documentation/unreal-engine/post-process-effects-in-unreal-engine"
       ],
       [
        "04",
        "Sensör ölçüsü ve lens odak uzaklığıyla kadraj kur",
        "kismi",
-       "Görüş açısı ve sabit optik varsayımlar var. Kullanıcı lens profili seçemiyor.",
+       "Dikey görüş açısı ve 36 mm sabit sensör yüksekliği kullanılıyor. Kullanıcı sensörü veya lens profilini seçemiyor.",
        "src/screen.rs"
       ],
       [
        "05",
        "Diyaframla bulanıklığı kontrol et",
-       "kismi",
-       "Alan derinliği için sabit açıklık kullanılıyor. Aynı kadrajda iki f değeri uygulanamıyor.",
-       "src/screen.rs"
+       "var",
+       "I02’de aynı kadraj ve 0,75 m netleme mesafesinde f/1,5 ve f/16 arka plan keskinliği iki hedefte ölçüldü.",
+       "output/night/optics/results.json"
       ],
       [
        "06",
        "İki oyuncu arasında süreli netlik geçişi yap",
-       "eksik",
-       "Bakış yönünü sabit bırakıp netliği önden arkaya taşı.",
-       "ts/engine.ts"
+       "kismi",
+       "I02’de iki nesne arasında sabit bakışla 32 adımda netlik değişti. İki hareketli oyuncunun takibi ayrıca sınanmalı.",
+       "scripts/night/lens.mjs"
       ],
       [
        "07",
@@ -3714,9 +3714,9 @@ globalThis.lumaUnreal = {
   }
  ],
  "totals": [
-  110,
+  112,
   68,
-  244,
+  242,
   10
  ],
  "index": [

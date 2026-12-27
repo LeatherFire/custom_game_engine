@@ -1130,15 +1130,15 @@ globalThis.lumaParity = {
     {
       "id": "F22",
       "title": "Alan derinliğini ayarlamak",
-      "scope": "limited",
-      "ts": "",
+      "scope": "ready",
+      "ts": "scene.camera({ position: [0, 0, 2.8], target: [0, 0, 0], fov: 39, focusDistance: 0.75, fStop: 1.5 })",
       "mac": [
-        "B tuşu alan derinliğini açar. TS odak mesafesi sunmuyor.",
-        "src/main.rs"
+        "Metal’de 0,75 ve 2,6 metredeki iki odak noktası ile f/1,5 ve f/16 ölçüldü.",
+        "output/night/optics/results.json"
       ],
       "web": [
-        "Aynı etki tarayıcıda dof seçeneğiyle ölçüldü.",
-        "output/optics-parity.txt"
+        "Aynı netlik geçişi WebGPU’da sınandı.",
+        "output/night/optics/web-pull.png"
       ],
       "three": [
         "WebGPU işlem hattında odak etkisi ayrıca kurulur.",

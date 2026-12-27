@@ -18,14 +18,16 @@ export function png(n, rgb) {
     const payload = Buffer.concat([Buffer.from(id), content])
     return Buffer.concat([u32(content.length, true), payload, u32(crc32(payload), true)])
   }
-  const header = Buffer.concat([u32(n,true), u32(n,true), Buffer.from([8,2,0,0,0])])
-  const pixels = Buffer.alloc(n*(n*3+1))
+  const channels = rgb.length/(n*n)
+  if(channels!==3&&channels!==4) throw Error('Expected 8-bit RGB or RGBA pixels')
+  const header = Buffer.concat([u32(n,true), u32(n,true), Buffer.from([8,channels===3?2:6,0,0,0])])
+  const pixels = Buffer.alloc(n*(n*channels+1))
   for (let i=0; i<n; ++i) {
-    const start = i*(n*3+1)
+    const start = i*(n*channels+1)
     pixels[start] = 1 // PNG Sub
-    for (let j=0; j<n*3; ++j) {
-      const k = i*n*3+j
-      pixels[start+j+1] = rgb[k] - (j<3 ? 0 : rgb[k-3])
+    for (let j=0; j<n*channels; ++j) {
+      const k = i*n*channels+j
+      pixels[start+j+1] = rgb[k] - (j<channels ? 0 : rgb[k-channels])
     }
   }
   return Buffer.concat([Buffer.from('89504e470d0a1a0a','hex'),
@@ -179,12 +181,8 @@ export function meshFile(generator, extensionsUsed) {
     }
     return doc.accessors.push(a)-1
   }
-  function encode({explicit=false}={}) {
+  function encode({explicit=false,finish}={}) {
     if (doc.buffers.length || !batches.length) throw Error('Expected a new nonempty mesh')
-    if (!doc.images.length) {
-      delete doc.images
-      delete doc.textures
-    }
     for (const {material,p,n,uv,idx,tint} of batches) {
       if (!idx.length || idx.length%3 || p.length%3 || n.length!==p.length ||
           !idx.every(i=>Number.isInteger(i) && i>=0 && i<p.length/3)) throw Error('Invalid primitive')
@@ -204,6 +202,11 @@ export function meshFile(generator, extensionsUsed) {
     }
     if(explicit) for(const a of doc.accessors)
       doc.bufferViews[a.bufferView].target=a.type==='SCALAR'?34963:34962
+    finish?.({doc,view,batches,texture})
+    if (!doc.images.length) {
+      delete doc.images
+      delete doc.textures
+    }
     doc.buffers.push({byteLength:length})
     const json=Buffer.from(JSON.stringify(doc))
     const text=Buffer.concat([json,Buffer.alloc(-json.length&3,32)])

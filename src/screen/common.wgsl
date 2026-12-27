@@ -6,6 +6,7 @@ struct View {
     eye_focal: vec4f, // world eye position and vertical focal length in pixels
     options: vec4f,   // temporal sequence, elapsed seconds, encode sRGB, reset
     lens: vec4f,      // focus distance, far blur radius, radius cap, camera cut
+    grade: vec4f,     // exposure compensation multiplier, natural look, reserved
 }
 
 struct Pixel {

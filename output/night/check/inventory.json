@@ -1,0 +1,738 @@
+{
+  "total": 121,
+  "filesByPath": {
+    "assets/night/bed.glb": {
+      "status": "ok",
+      "errors": 0,
+      "warnings": 0,
+      "notes": [
+        "IMAGE_NPOT_DIMENSIONS",
+        "UNSUPPORTED_EXTENSION",
+        "UNUSED_OBJECT",
+        "URI_GLB"
+      ]
+    },
+    "assets/night/board.glb": {
+      "status": "ok",
+      "errors": 0,
+      "warnings": 0,
+      "notes": [
+        "IMAGE_NPOT_DIMENSIONS",
+        "UNSUPPORTED_EXTENSION",
+        "UNUSED_OBJECT",
+        "URI_GLB"
+      ]
+    },
+    "assets/night/boots.glb": {
+      "status": "ok",
+      "errors": 0,
+      "warnings": 0,
+      "notes": [
+        "IMAGE_NPOT_DIMENSIONS",
+        "URI_GLB"
+      ]
+    },
+    "assets/night/bottle.glb": {
+      "status": "ok",
+      "errors": 0,
+      "warnings": 0,
+      "notes": [
+        "IMAGE_NPOT_DIMENSIONS",
+        "URI_GLB"
+      ]
+    },
+    "assets/night/bulkhead.glb": {
+      "status": "ok",
+      "errors": 0,
+      "warnings": 0,
+      "notes": [
+        "IMAGE_NPOT_DIMENSIONS",
+        "UNSUPPORTED_EXTENSION",
+        "UNUSED_OBJECT",
+        "URI_GLB"
+      ]
+    },
+    "assets/night/cab.glb": {
+      "status": "ok",
+      "errors": 0,
+      "warnings": 0,
+      "notes": [
+        "IMAGE_NPOT_DIMENSIONS",
+        "URI_GLB"
+      ]
+    },
+    "assets/night/capsule.glb": {
+      "status": "ok",
+      "errors": 0,
+      "warnings": 0,
+      "notes": [
+        "IMAGE_NPOT_DIMENSIONS",
+        "UNSUPPORTED_EXTENSION",
+        "UNUSED_OBJECT",
+        "URI_GLB"
+      ]
+    },
+    "assets/night/case.glb": {
+      "status": "ok",
+      "errors": 0,
+      "warnings": 0,
+      "notes": [
+        "IMAGE_NPOT_DIMENSIONS",
+        "URI_GLB"
+      ]
+    },
+    "assets/night/chair.glb": {
+      "status": "ok",
+      "errors": 0,
+      "warnings": 0,
+      "notes": [
+        "IMAGE_NPOT_DIMENSIONS",
+        "UNSUPPORTED_EXTENSION",
+        "UNUSED_OBJECT",
+        "URI_GLB"
+      ]
+    },
+    "assets/night/chart.glb": {
+      "status": "ok",
+      "errors": 0,
+      "warnings": 0,
+      "notes": [
+        "IMAGE_NPOT_DIMENSIONS",
+        "UNSUPPORTED_EXTENSION",
+        "UNUSED_OBJECT",
+        "URI_GLB"
+      ]
+    },
+    "assets/night/console.glb": {
+      "status": "ok",
+      "errors": 0,
+      "warnings": 0,
+      "notes": [
+        "IMAGE_NPOT_DIMENSIONS",
+        "UNSUPPORTED_EXTENSION",
+        "UNUSED_OBJECT",
+        "URI_GLB"
+      ]
+    },
+    "assets/night/cup.glb": {
+      "status": "ok",
+      "errors": 0,
+      "warnings": 0,
+      "notes": [
+        "IMAGE_NPOT_DIMENSIONS",
+        "UNSUPPORTED_EXTENSION",
+        "UNUSED_OBJECT",
+        "URI_GLB"
+      ]
+    },
+    "assets/night/cursor.glb": {
+      "status": "ok",
+      "errors": 0,
+      "warnings": 0,
+      "notes": []
+    },
+    "assets/night/cushion.glb": {
+      "status": "ok",
+      "errors": 0,
+      "warnings": 0,
+      "notes": [
+        "IMAGE_NPOT_DIMENSIONS",
+        "UNSUPPORTED_EXTENSION",
+        "UNUSED_OBJECT",
+        "URI_GLB"
+      ]
+    },
+    "assets/night/digit.glb": {
+      "status": "ok",
+      "errors": 0,
+      "warnings": 0,
+      "notes": [
+        "IMAGE_NPOT_DIMENSIONS",
+        "URI_GLB"
+      ]
+    },
+    "assets/night/district.glb": {
+      "status": "ok",
+      "errors": 0,
+      "warnings": 0,
+      "notes": [
+        "IMAGE_NPOT_DIMENSIONS",
+        "URI_GLB"
+      ]
+    },
+    "assets/night/dock.glb": {
+      "status": "ok",
+      "errors": 0,
+      "warnings": 0,
+      "notes": [
+        "IMAGE_NPOT_DIMENSIONS",
+        "UNSUPPORTED_EXTENSION",
+        "UNUSED_OBJECT",
+        "URI_GLB"
+      ]
+    },
+    "assets/night/forms.glb": {
+      "status": "ok",
+      "errors": 0,
+      "warnings": 0,
+      "notes": [
+        "IMAGE_NPOT_DIMENSIONS",
+        "URI_GLB"
+      ]
+    },
+    "assets/night/grille.glb": {
+      "status": "ok",
+      "errors": 0,
+      "warnings": 0,
+      "notes": [
+        "IMAGE_NPOT_DIMENSIONS",
+        "UNSUPPORTED_EXTENSION",
+        "UNUSED_OBJECT",
+        "URI_GLB"
+      ]
+    },
+    "assets/night/hatch.glb": {
+      "status": "ok",
+      "errors": 0,
+      "warnings": 0,
+      "notes": [
+        "IMAGE_NPOT_DIMENSIONS",
+        "URI_GLB"
+      ]
+    },
+    "assets/night/hold.glb": {
+      "status": "ok",
+      "errors": 0,
+      "warnings": 0,
+      "notes": [
+        "IMAGE_NPOT_DIMENSIONS",
+        "URI_GLB"
+      ]
+    },
+    "assets/night/locked.glb": {
+      "status": "ok",
+      "errors": 0,
+      "warnings": 0,
+      "notes": []
+    },
+    "assets/night/locker.glb": {
+      "status": "ok",
+      "errors": 0,
+      "warnings": 0,
+      "notes": [
+        "IMAGE_NPOT_DIMENSIONS",
+        "UNSUPPORTED_EXTENSION",
+        "UNUSED_OBJECT",
+        "URI_GLB"
+      ]
+    },
+    "assets/night/logbook.glb": {
+      "status": "ok",
+      "errors": 0,
+      "warnings": 0,
+      "notes": [
+        "IMAGE_NPOT_DIMENSIONS",
+        "URI_GLB"
+      ]
+    },
+    "assets/night/manuals.glb": {
+      "status": "ok",
+      "errors": 0,
+      "warnings": 0,
+      "notes": [
+        "IMAGE_NPOT_DIMENSIONS",
+        "UNSUPPORTED_EXTENSION",
+        "UNUSED_OBJECT",
+        "URI_GLB"
+      ]
+    },
+    "assets/night/online.glb": {
+      "status": "ok",
+      "errors": 0,
+      "warnings": 0,
+      "notes": [
+        "IMAGE_NPOT_DIMENSIONS",
+        "URI_GLB"
+      ]
+    },
+    "assets/night/operator.glb": {
+      "status": "ok",
+      "errors": 0,
+      "warnings": 0,
+      "notes": [
+        "IMAGE_NPOT_DIMENSIONS",
+        "UNSUPPORTED_EXTENSION",
+        "UNUSED_OBJECT",
+        "URI_GLB"
+      ]
+    },
+    "assets/night/pane.glb": {
+      "status": "ok",
+      "errors": 0,
+      "warnings": 0,
+      "notes": [
+        "URI_GLB"
+      ]
+    },
+    "assets/night/pass.glb": {
+      "status": "ok",
+      "errors": 0,
+      "warnings": 0,
+      "notes": [
+        "IMAGE_NPOT_DIMENSIONS",
+        "URI_GLB"
+      ]
+    },
+    "assets/night/pedestal.glb": {
+      "status": "ok",
+      "errors": 0,
+      "warnings": 0,
+      "notes": [
+        "IMAGE_NPOT_DIMENSIONS",
+        "UNSUPPORTED_EXTENSION",
+        "UNUSED_OBJECT",
+        "URI_GLB"
+      ]
+    },
+    "assets/night/plant.glb": {
+      "status": "ok",
+      "errors": 0,
+      "warnings": 0,
+      "notes": [
+        "URI_GLB"
+      ]
+    },
+    "assets/night/radio.glb": {
+      "status": "ok",
+      "errors": 0,
+      "warnings": 0,
+      "notes": [
+        "IMAGE_NPOT_DIMENSIONS",
+        "UNSUPPORTED_EXTENSION",
+        "UNUSED_OBJECT",
+        "URI_GLB"
+      ]
+    },
+    "assets/night/rain.glb": {
+      "status": "ok",
+      "errors": 0,
+      "warnings": 0,
+      "notes": []
+    },
+    "assets/night/ready.glb": {
+      "status": "ok",
+      "errors": 0,
+      "warnings": 0,
+      "notes": []
+    },
+    "assets/night/remote.glb": {
+      "status": "ok",
+      "errors": 0,
+      "warnings": 0,
+      "notes": [
+        "IMAGE_NPOT_DIMENSIONS",
+        "UNSUPPORTED_EXTENSION",
+        "UNUSED_OBJECT",
+        "URI_GLB"
+      ]
+    },
+    "assets/night/rotor.glb": {
+      "status": "ok",
+      "errors": 0,
+      "warnings": 0,
+      "notes": []
+    },
+    "assets/night/sentinel.glb": {
+      "status": "ok",
+      "errors": 0,
+      "warnings": 0,
+      "notes": [
+        "IMAGE_NPOT_DIMENSIONS",
+        "URI_GLB"
+      ]
+    },
+    "assets/night/shell.glb": {
+      "status": "ok",
+      "errors": 0,
+      "warnings": 0,
+      "notes": [
+        "IMAGE_NPOT_DIMENSIONS",
+        "UNSUPPORTED_EXTENSION",
+        "UNUSED_OBJECT",
+        "URI_GLB"
+      ]
+    },
+    "assets/night/shots.glb": {
+      "status": "ok",
+      "errors": 0,
+      "warnings": 0,
+      "notes": [
+        "IMAGE_NPOT_DIMENSIONS",
+        "UNSUPPORTED_EXTENSION",
+        "UNUSED_OBJECT",
+        "URI_GLB"
+      ]
+    },
+    "assets/night/sofa.glb": {
+      "status": "ok",
+      "errors": 0,
+      "warnings": 0,
+      "notes": [
+        "IMAGE_NPOT_DIMENSIONS",
+        "UNSUPPORTED_EXTENSION",
+        "UNUSED_OBJECT",
+        "URI_GLB"
+      ]
+    },
+    "assets/night/strips.glb": {
+      "status": "ok",
+      "errors": 0,
+      "warnings": 0,
+      "notes": []
+    },
+    "assets/night/table.glb": {
+      "status": "ok",
+      "errors": 0,
+      "warnings": 0,
+      "notes": [
+        "IMAGE_NPOT_DIMENSIONS",
+        "UNSUPPORTED_EXTENSION",
+        "UNUSED_OBJECT",
+        "URI_GLB"
+      ]
+    },
+    "assets/night/towel.glb": {
+      "status": "ok",
+      "errors": 0,
+      "warnings": 0,
+      "notes": [
+        "IMAGE_NPOT_DIMENSIONS",
+        "UNSUPPORTED_EXTENSION",
+        "UNUSED_OBJECT",
+        "URI_GLB"
+      ]
+    },
+    "assets/night/trickle.glb": {
+      "status": "ok",
+      "errors": 0,
+      "warnings": 0,
+      "notes": []
+    },
+    "assets/night/unlit.glb": {
+      "status": "ok",
+      "errors": 0,
+      "warnings": 0,
+      "notes": []
+    }
+  },
+  "web": {
+    "chrome": "Chrome/159.0.0.0",
+    "architecture": "metal-3"
+  },
+  "initMs": 259.994,
+  "renderMs": 1458.088,
+  "gpu": {
+    "assets/night/bed.glb": {
+      "geometryBytes": 3544148,
+      "lightmapUvBytes": 162728,
+      "sharedTextureBytes": 54525852,
+      "textureBytes": 92274676,
+      "triangles": 75908,
+      "wind": "off"
+    },
+    "assets/night/board.glb": {
+      "geometryBytes": 168216,
+      "lightmapUvBytes": 8144,
+      "sharedTextureBytes": 76546008,
+      "textureBytes": 93645400,
+      "triangles": 2036,
+      "wind": "off"
+    },
+    "assets/night/boots.glb": {
+      "geometryBytes": 1467016,
+      "textureBytes": 9437168,
+      "triangles": 28064,
+      "wind": "off"
+    },
+    "assets/night/bottle.glb": {
+      "geometryBytes": 304356,
+      "sharedTextureBytes": 16777212,
+      "textureBytes": 19923016,
+      "triangles": 4524,
+      "wind": "off"
+    },
+    "assets/night/bulkhead.glb": {
+      "geometryBytes": 1290592,
+      "lightmapUvBytes": 71656,
+      "sharedTextureBytes": 26214372,
+      "textureBytes": 26214452,
+      "triangles": 19492,
+      "wind": "off"
+    },
+    "assets/night/cab.glb": {
+      "geometryBytes": 216288,
+      "sharedTextureBytes": 26214372,
+      "textureBytes": 26214588,
+      "triangles": 4016,
+      "wind": "off"
+    },
+    "assets/night/capsule.glb": {
+      "geometryBytes": 489868,
+      "lightmapUvBytes": 25936,
+      "sharedTextureBytes": 59768796,
+      "textureBytes": 98304108,
+      "triangles": 6834,
+      "wind": "off"
+    },
+    "assets/night/case.glb": {
+      "geometryBytes": 206160,
+      "sharedTextureBytes": 26214372,
+      "textureBytes": 26214468,
+      "triangles": 3576,
+      "wind": "off"
+    },
+    "assets/night/chair.glb": {
+      "geometryBytes": 380808,
+      "lightmapUvBytes": 16812,
+      "textureBytes": 16777216,
+      "triangles": 6148,
+      "wind": "off"
+    },
+    "assets/night/chart.glb": {
+      "geometryBytes": 26464,
+      "lightmapUvBytes": 736,
+      "sharedTextureBytes": 16662300,
+      "textureBytes": 19808128,
+      "triangles": 320,
+      "wind": "off"
+    },
+    "assets/night/console.glb": {
+      "geometryBytes": 844756,
+      "lightmapUvBytes": 34816,
+      "sharedTextureBytes": 42991584,
+      "textureBytes": 42991800,
+      "triangles": 12280,
+      "wind": "off"
+    },
+    "assets/night/cup.glb": {
+      "geometryBytes": 348064,
+      "lightmapUvBytes": 12664,
+      "textureBytes": 56,
+      "triangles": 4910,
+      "wind": "off"
+    },
+    "assets/night/cursor.glb": {
+      "geometryBytes": 2640,
+      "textureBytes": 40,
+      "triangles": 24,
+      "wind": "off"
+    },
+    "assets/night/cushion.glb": {
+      "geometryBytes": 316372,
+      "lightmapUvBytes": 13480,
+      "textureBytes": 18874348,
+      "triangles": 6362,
+      "wind": "off"
+    },
+    "assets/night/digit.glb": {
+      "geometryBytes": 2200,
+      "sharedTextureBytes": 786424,
+      "textureBytes": 1572860,
+      "triangles": 20,
+      "wind": "off"
+    },
+    "assets/night/district.glb": {
+      "geometryBytes": 2325896,
+      "sharedTextureBytes": 114294700,
+      "textureBytes": 143655088,
+      "triangles": 21500,
+      "wind": "off"
+    },
+    "assets/night/dock.glb": {
+      "geometryBytes": 533952,
+      "lightmapUvBytes": 28176,
+      "sharedTextureBytes": 111149004,
+      "textureBytes": 127926436,
+      "triangles": 9276,
+      "wind": "off"
+    },
+    "assets/night/forms.glb": {
+      "geometryBytes": 31460,
+      "sharedTextureBytes": 16662300,
+      "textureBytes": 16662396,
+      "triangles": 286,
+      "wind": "off"
+    },
+    "assets/night/grille.glb": {
+      "geometryBytes": 437228,
+      "lightmapUvBytes": 9744,
+      "sharedTextureBytes": 9437160,
+      "textureBytes": 9437232,
+      "triangles": 9388,
+      "wind": "off"
+    },
+    "assets/night/hatch.glb": {
+      "geometryBytes": 103488,
+      "sharedTextureBytes": 26214372,
+      "textureBytes": 26214428,
+      "triangles": 1752,
+      "wind": "off"
+    },
+    "assets/night/locked.glb": {
+      "geometryBytes": 33840,
+      "textureBytes": 40,
+      "triangles": 648,
+      "wind": "off"
+    },
+    "assets/night/locker.glb": {
+      "geometryBytes": 593112,
+      "lightmapUvBytes": 36216,
+      "sharedTextureBytes": 42991584,
+      "textureBytes": 43341236,
+      "triangles": 13624,
+      "wind": "off"
+    },
+    "assets/night/logbook.glb": {
+      "geometryBytes": 396340,
+      "textureBytes": 9437168,
+      "triangles": 9021,
+      "wind": "off"
+    },
+    "assets/night/manuals.glb": {
+      "geometryBytes": 386308,
+      "lightmapUvBytes": 19312,
+      "sharedTextureBytes": 9437160,
+      "textureBytes": 10223656,
+      "triangles": 6422,
+      "wind": "off"
+    },
+    "assets/night/online.glb": {
+      "geometryBytes": 880,
+      "sharedTextureBytes": 12582904,
+      "textureBytes": 25165820,
+      "triangles": 8,
+      "wind": "off"
+    },
+    "assets/night/operator.glb": {
+      "geometryBytes": 1533228,
+      "lightmapUvBytes": 54848,
+      "sharedTextureBytes": 19922892,
+      "textureBytes": 29360180,
+      "triangles": 27028,
+      "wind": "off"
+    },
+    "assets/night/pane.glb": {
+      "geometryBytes": 48696,
+      "textureBytes": 16777220,
+      "triangles": 576,
+      "wind": "off"
+    },
+    "assets/night/pass.glb": {
+      "geometryBytes": 12460,
+      "sharedTextureBytes": 19922932,
+      "textureBytes": 19923016,
+      "triangles": 170,
+      "wind": "off"
+    },
+    "assets/night/pedestal.glb": {
+      "geometryBytes": 61800,
+      "lightmapUvBytes": 768,
+      "sharedTextureBytes": 10485732,
+      "textureBytes": 10485780,
+      "triangles": 732,
+      "wind": "off"
+    },
+    "assets/night/plant.glb": {
+      "geometryBytes": 357336,
+      "sharedTextureBytes": 349524,
+      "textureBytes": 349620,
+      "triangles": 8388,
+      "wind": "off"
+    },
+    "assets/night/radio.glb": {
+      "geometryBytes": 890568,
+      "lightmapUvBytes": 62028,
+      "textureBytes": 16777216,
+      "triangles": 14034,
+      "wind": "off"
+    },
+    "assets/night/rain.glb": {
+      "geometryBytes": 105600,
+      "textureBytes": 20,
+      "triangles": 960,
+      "wind": "off"
+    },
+    "assets/night/remote.glb": {
+      "geometryBytes": 573872,
+      "lightmapUvBytes": 13880,
+      "sharedTextureBytes": 33554424,
+      "textureBytes": 33554672,
+      "triangles": 9516,
+      "wind": "off"
+    },
+    "assets/night/rotor.glb": {
+      "geometryBytes": 75624,
+      "textureBytes": 40,
+      "triangles": 1944,
+      "wind": "off"
+    },
+    "assets/night/sentinel.glb": {
+      "geometryBytes": 6940396,
+      "sharedTextureBytes": 57671532,
+      "textureBytes": 67108916,
+      "triangles": 121188,
+      "wind": "off"
+    },
+    "assets/night/shell.glb": {
+      "geometryBytes": 4845640,
+      "lightmapUvBytes": 233520,
+      "sharedTextureBytes": 78643152,
+      "textureBytes": 248425260,
+      "triangles": 76748,
+      "wind": "off"
+    },
+    "assets/night/shots.glb": {
+      "geometryBytes": 182200,
+      "lightmapUvBytes": 2296,
+      "textureBytes": 156,
+      "triangles": 2616,
+      "wind": "off"
+    },
+    "assets/night/sofa.glb": {
+      "geometryBytes": 1213776,
+      "lightmapUvBytes": 77568,
+      "sharedTextureBytes": 18874320,
+      "textureBytes": 18874364,
+      "triangles": 33400,
+      "wind": "off"
+    },
+    "assets/night/strips.glb": {
+      "geometryBytes": 14064,
+      "textureBytes": 20,
+      "triangles": 160,
+      "wind": "off"
+    },
+    "assets/night/table.glb": {
+      "geometryBytes": 83352,
+      "lightmapUvBytes": 4896,
+      "sharedTextureBytes": 9437160,
+      "textureBytes": 26214432,
+      "triangles": 1412,
+      "wind": "off"
+    },
+    "assets/night/towel.glb": {
+      "geometryBytes": 338692,
+      "lightmapUvBytes": 21460,
+      "sharedTextureBytes": 9437160,
+      "textureBytes": 9437164,
+      "triangles": 9952,
+      "wind": "off"
+    },
+    "assets/night/trickle.glb": {
+      "geometryBytes": 125224,
+      "textureBytes": 40,
+      "triangles": 2948,
+      "wind": "off"
+    }
+  }
+}

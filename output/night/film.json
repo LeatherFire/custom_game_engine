@@ -1,0 +1,20 @@
+[
+  {
+    "file": "night.mp4",
+    "bytes": 429954769,
+    "width": 3840,
+    "height": 2160,
+    "fps": 60,
+    "frames": 2880,
+    "seconds": 48
+  },
+  {
+    "file": "night-1080.mp4",
+    "bytes": 80268297,
+    "width": 1920,
+    "height": 1080,
+    "fps": 30,
+    "frames": 1440,
+    "seconds": 48
+  }
+]

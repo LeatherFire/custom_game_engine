@@ -1,0 +1,143 @@
+{
+  "frames": 16,
+  "w": 192,
+  "h": 128,
+  "tiles": [
+    [
+      686,
+      746
+    ],
+    [
+      1430,
+      240
+    ],
+    [
+      1414,
+      461
+    ],
+    [
+      1172,
+      322
+    ]
+  ],
+  "offsets": {
+    "table": [
+      769,
+      780,
+      81,
+      35
+    ],
+    "mug": [
+      709,
+      764,
+      63,
+      69
+    ],
+    "pass": [
+      812,
+      837,
+      54,
+      26
+    ],
+    "wall": [
+      1506,
+      254,
+      85,
+      102
+    ],
+    "armour": [
+      1460,
+      472,
+      114,
+      109
+    ],
+    "plan": [
+      1180,
+      331,
+      162,
+      104
+    ]
+  },
+  "before": {
+    "sha256": "96ce6da5fe85a9272b70f3628a7f7fc4e6f903aa2e5e3c20cfdb0bc6977148b9",
+    "regions": {
+      "table": {
+        "average": 103.8555,
+        "peaks": 878,
+        "gradient": 11.6687,
+        "temporal": 4.1347
+      },
+      "mug": {
+        "average": 100.715,
+        "peaks": 447,
+        "gradient": 12.3596,
+        "temporal": 3.506
+      },
+      "pass": {
+        "average": 84.6834,
+        "peaks": 382,
+        "gradient": 13.3444,
+        "temporal": 3.931
+      },
+      "wall": {
+        "average": 40.1631,
+        "peaks": 734,
+        "gradient": 2.2903,
+        "temporal": 1.7497
+      },
+      "armour": {
+        "average": 37.2904,
+        "peaks": 1847,
+        "gradient": 17.111,
+        "temporal": 3.4658
+      },
+      "plan": {
+        "average": 113.1664,
+        "peaks": 376,
+        "gradient": 12.2838,
+        "temporal": 1.1744
+      }
+    }
+  },
+  "after": {
+    "sha256": "d5c00f25b98ceb083ff0fc68fd0986331d8fb121285d9fbf5dac0df59e8de3d4",
+    "regions": {
+      "table": {
+        "average": 102.9087,
+        "peaks": 63,
+        "gradient": 10.0818,
+        "temporal": 2.0887
+      },
+      "mug": {
+        "average": 100.5096,
+        "peaks": 122,
+        "gradient": 12.0594,
+        "temporal": 3.0741
+      },
+      "pass": {
+        "average": 84.0937,
+        "peaks": 36,
+        "gradient": 12.2005,
+        "temporal": 2.0207
+      },
+      "wall": {
+        "average": 40.1033,
+        "peaks": 0,
+        "gradient": 1.2458,
+        "temporal": 0.6586
+      },
+      "armour": {
+        "average": 36.9984,
+        "peaks": 1281,
+        "gradient": 16.3387,
+        "temporal": 2.9743
+      },
+      "plan": {
+        "average": 113.1503,
+        "peaks": 309,
+        "gradient": 12.2535,
+        "temporal": 1.0241
+      }
+    }
+  }
+}

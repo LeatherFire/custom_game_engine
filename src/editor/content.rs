@@ -59,6 +59,11 @@ scenes![
         "]",
         "listening-detail"
     ),
+    ("Gece Vardiyası 16", "Night Shift 16", ";", "night"),
+    ("16 · Konsol", "16 · Console", "'", "night-desk"),
+    ("16 · Pencere", "16 · Window", ",", "night-window"),
+    ("16 · Plan", "16 · Floor plan", ".", "night-plan"),
+    ("16 · Kamera turu", "16 · Camera tour", "/", "night-tour"),
     ("Fener", "Lantern", "M", "lantern"),
 ];
 
@@ -113,6 +118,7 @@ struct Asset {
     path: String,
     size: String,
     card: Option<&'static cards::Card>,
+    label: Option<&'static cards::Label>,
 }
 
 impl Asset {
@@ -125,6 +131,7 @@ impl Asset {
             AssetKind::File => self
                 .card
                 .map(|c| c.label(lang))
+                .or_else(|| self.label.map(|part| part.title(lang)))
                 .unwrap_or_else(|| self.path.rsplit('/').next().unwrap_or(&self.path)),
         }
     }
@@ -159,9 +166,10 @@ impl Asset {
             }
             AssetKind::File => {
                 fold(&self.path).contains(q)
-                    || self
-                        .card
-                        .is_some_and(|c| fold(&c.tr).contains(q) || fold(&c.en).contains(q))
+                    || (self.card.is_some() || self.label.is_some())
+                        && [Lang::Tr, Lang::En]
+                            .iter()
+                            .any(|&lang| fold(self.title(lang)).contains(q))
             }
         }
     }
@@ -202,6 +210,10 @@ fn scan(directory: &Path, files: &mut Vec<Asset>) {
             files.push(Asset {
                 group,
                 kind: AssetKind::File,
+                label: path
+                    .to_str()
+                    .and_then(cards::label)
+                    .filter(|label| label.bytes == bytes),
                 card: path
                     .to_str()
                     .and_then(cards::lookup)
@@ -270,6 +282,7 @@ impl Content {
             Asset {
                 group: Group::Models,
                 kind: AssetKind::PrimitiveBox,
+                label: None,
                 card: None,
                 path: "primitive:box".into(),
                 size: "1 × 1 × 1".into(),
@@ -277,6 +290,7 @@ impl Content {
             Asset {
                 group: Group::Models,
                 kind: AssetKind::PrimitiveSphere,
+                label: None,
                 card: None,
                 path: "primitive:sphere".into(),
                 size: "Ø 1.0".into(),
@@ -284,6 +298,7 @@ impl Content {
             Asset {
                 group: Group::Models,
                 kind: AssetKind::PrimitivePointLight,
+                label: None,
                 card: None,
                 path: "primitive:point_light".into(),
                 size: "12 m".into(),
@@ -291,6 +306,7 @@ impl Content {
             Asset {
                 group: Group::Models,
                 kind: AssetKind::PrimitiveSpotLight,
+                label: None,
                 card: None,
                 path: "primitive:spot_light".into(),
                 size: "35°".into(),
@@ -1131,6 +1147,12 @@ mod tests {
             ("dag vadisi", 17),
             ("plak odasi", 24),
             ("pikap", 25),
+            ("gece vardiyasi", 26),
+            ("night shift", 26),
+            ("16 · konsol", 27),
+            ("16 · pencere", 28),
+            ("16 · plan", 29),
+            ("kamera turu", 30),
             ("lantern", crate::native::SCENES.len()),
         ] {
             content.query = query.into();
@@ -1141,9 +1163,27 @@ mod tests {
             }
         }
         content.group = Group::Models;
+        for q in ["kanepe", "sofa"] {
+            content.query = q.into();
+            let mut paths: Vec<_> = content
+                .matches()
+                .into_iter()
+                .map(|i| content.files[i].path.as_str())
+                .collect();
+            paths.sort_unstable();
+            assert_eq!(
+                paths,
+                ["assets/interiors/boucle-sofa.glb", "assets/night/sofa.glb"]
+            );
+        }
         for q in [
-            "kanepe",
-            "sofa",
+            "bukle kanepe",
+            "vardiya kanepesi",
+            "islak cam",
+            "clock wheel",
+            "ekranlar · aktif",
+            "samuray zirhi",
+            "night shift sofa",
             "boucle sofa",
             "kagit sarkit",
             "turntable",
@@ -1163,6 +1203,10 @@ mod tests {
         content.query = "sample.glb".into();
         content.group = Group::Sounds;
         assert!(content.matches().is_empty());
+        for q in ["oda ugultusu", "extractor hum", "vent.wav"] {
+            content.query = q.into();
+            assert_eq!(content.matches().len(), 1, "{q}");
+        }
         content.query = "wings.wav".into();
         assert_eq!(content.matches().len(), 1);
     }

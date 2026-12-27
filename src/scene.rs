@@ -149,6 +149,7 @@ pub struct Scene {
     pub(crate) checkpoint: Option<String>,
     pub(crate) hidden_avatar: Option<Entity>,
     pub camera: Camera,
+    pub(crate) camera_settings: game::CameraSettings,
     pub origin: DVec3,
     // Fixed reference for wind, lighting and material phase during a visit.
     anchor: Option<DVec3>,
@@ -202,6 +203,7 @@ impl Default for Scene {
             checkpoint: None,
             hidden_avatar: None,
             camera: Camera::default(),
+            camera_settings: game::CameraSettings::default(),
             origin: DVec3::ZERO,
             anchor: None,
             #[cfg(all(target_os = "macos", feature = "editor"))]
@@ -297,6 +299,12 @@ impl Scene {
         if !self.lights.is_empty() {
             self.lights_dirty = true;
         }
+    }
+
+    #[cfg(all(target_os = "macos", feature = "editor"))]
+    pub(crate) fn inspect_manual_camera(&mut self) {
+        // Only the frozen native editor may orbit a game-owned camera.
+        self.inspect_camera |= self.camera_settings.manual;
     }
 
     #[cfg(all(target_os = "macos", feature = "editor"))]
@@ -403,7 +411,9 @@ impl Scene {
             self.inspect_camera = false;
         }
         let Some(player) = &mut self.player else {
-            self.camera.orbit(input);
+            if !self.camera_settings.manual {
+                self.camera.orbit(input);
+            }
             self.follow_viewer();
             self.advance_physics(dt);
             return;
@@ -798,7 +808,8 @@ impl Scene {
         for item in commands {
             self.execute(source, item?, &mut pose)?;
         }
-        if let Some((eye, focus, fov)) = pose {
+        if let Some((eye, focus, fov, settings)) = pose {
+            self.camera_settings = settings;
             self.center_on(eye);
             self.set_camera(Camera {
                 eye: (eye - self.origin).as_vec3(),
@@ -812,7 +823,7 @@ impl Scene {
         &mut self,
         source: CommandSource,
         command: Command,
-        pose: &mut Option<(DVec3, DVec3, f32)>,
+        pose: &mut Option<(DVec3, DVec3, f32, game::CameraSettings)>,
     ) -> Result<(), String> {
         match command {
             Command::Ui(edit) => self.ui.apply(*edit)?,
@@ -895,13 +906,16 @@ impl Scene {
                 self.sun = direction;
                 self.power = power;
             }
-            Command::Camera(eye, target, fov) => {
+            Command::Camera(eye, target, fov, settings) => {
                 let eye = point(eye)?;
                 let target = point(target)?;
                 if eye == target || !(5.0..=120.).contains(&fov) {
                     return Err("Invalid camera".into());
                 }
-                *pose = Some((eye, target, fov));
+                if !settings.valid() {
+                    return Err("Invalid camera settings".into());
+                }
+                *pose = Some((eye, target, fov, settings));
             }
             Command::Set(id, transform) => {
                 let Some(&entity) = self.ids.get(&id.get()) else {

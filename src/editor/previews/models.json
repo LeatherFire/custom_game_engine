@@ -1,5 +1,5 @@
 {
-  "sha256": "085a4a3eedb17be69aa662b1716431956af95feeca8f9fd069468fca1565c461",
+  "sha256": "a90bd024645494381b6b425a4223a53ab4138c021f9cf97d6ac43f37e89b1cf8",
   "textures": {
     "assets/interiors/maps/boucle-albedo.png": "fd2641af52c89c388ff3b7fbf2ac7fe51732cec1309a1ee5f8a86e0a63e26826",
     "assets/interiors/maps/boucle-normal.png": "06d4cd679a2abbd63789b57a18ad06433025c12495f1e1a1e7a691129a565b7c",
@@ -33,7 +33,67 @@
     "assets/interiors/maps/rug-orm.png": "011c00e5b3193596b4017ab1ca0e59f538b30f920e1e9e2dd5a78e74e97886b3",
     "assets/interiors/maps/stone-albedo.png": "ee5484acc50e1260a116929ba0ae0b5396239224516f3a32d391b911b7e0a14e",
     "assets/interiors/maps/stone-normal.png": "90c76a3da4f120a5f551544e838c589bce812160123d71540a740009c1fd9be7",
-    "assets/interiors/maps/stone-orm.png": "7b6938aa1c138cb70a19de9e4ac242b3fd46a681da21bda934f260be25fe4ff9"
+    "assets/interiors/maps/stone-orm.png": "7b6938aa1c138cb70a19de9e4ac242b3fd46a681da21bda934f260be25fe4ff9",
+    "assets/night/maps/ash-albedo.png": "0f456ae6487867c84ceb0bbd673415afbb1dc7d8363e87045acf88d883b3a65e",
+    "assets/night/maps/ash-normal.png": "36e7a7ac40e028c1d6798f78623757a8587c3534940d6a8188d98de0ad975573",
+    "assets/night/maps/ash-orm.png": "cd24385e9630acf5572813e23aabcc9083268a31d641d482e87c6bbe38ec3694",
+    "assets/night/maps/assembly.png": "09423457e37d4c46bd96c963f9a2cb431594865737365fd54595ab0ca6298f20",
+    "assets/night/maps/atlas.png": "27a1738ad41e94a20adfa971383ccf41b03614ac39bf7e52c5628250c98c024e",
+    "assets/night/maps/blueprint.png": "f191fce5c56c9e04e059f031a65dde6eba76cbc53bf0355cb1ebb989db618585",
+    "assets/night/maps/boots-albedo.jpg": "92f31ac04309528419c0b2e81a0c53700282f325a3d91a44c9a110ba3b584c1f",
+    "assets/night/maps/boots-normal.jpg": "078e8920c5ce1fd598f0b0fbb734b090a8a55030157677b2f6604048a7241ee6",
+    "assets/night/maps/boots-orm.jpg": "9d0752d0e4c7a3432d84919d253d2ef58844ff9833db43b208d0a7a47449967c",
+    "assets/night/maps/brush-albedo.png": "f1e0776726a694afe803768ad473563b6a473c4e36d1214590246d3aeb0c7c89",
+    "assets/night/maps/brush-normal.png": "d0ebe1cbfb03dbda144945d24693e05789d38f8599c726894c91b04e148e2894",
+    "assets/night/maps/brush-orm.png": "18be9dd3bd55c20649d3d76043262098f39b44125e3cd2dc0245e94d8412a636",
+    "assets/night/maps/brushed-albedo.jpg": "90ba536073e73ac6fbaa7fb2b3c6aca8d3daa04bcdceed4d0a05c21c9d9a68f3",
+    "assets/night/maps/brushed-normal.jpg": "53b463c6336e45265519cffffdcae5dc495cac859eea9c26845b4b67522db893",
+    "assets/night/maps/brushed-orm.jpg": "77e08a23c8910cf06b5fd96dd0c8ea86805501666d2264bb37fefcc37d6db94a",
+    "assets/night/maps/canopy.png": "8d81009d8dbc66289256dd97bc8cd8e3515c90a47b840a0c04c2dcf6eb740d91",
+    "assets/night/maps/cast-albedo.jpg": "be74b59210adee5c6cf1d0e50844c946c4c93e0ae47b15f68baf66fefbcb510e",
+    "assets/night/maps/cast-normal.jpg": "85ca0a9bc9a1e1bfbd1fac591a85f5c308e4a0f60595ce86664228b6836579ff",
+    "assets/night/maps/cast-orm.jpg": "2aff042eb8ab97e3bb13ed8c7377fa1af7d5a4d1955df6267eb6a3d1f6d470c7",
+    "assets/night/maps/chair-albedo.jpg": "4b3097075ec855ffa7d80a18ead54bfb3ad040bb36b17af8c36b7553502e561c",
+    "assets/night/maps/chair-normal.jpg": "4bb4b325e4478f5d9063e4e061cf34bc6ccc3067abda608c1548c4a367f50397",
+    "assets/night/maps/chair-orm.jpg": "9fa5fa4af5306576a3a27886767feec5431f41d94df9119f2ccced8f0b024f1a",
+    "assets/night/maps/coating-albedo.jpg": "0a826674d5fc5a527aff8d1ac393ac7fe1d04af55de236c2a6fb373ea72ea27a",
+    "assets/night/maps/coating-normal.jpg": "0495829f4a28d1e542760383b0b1d296719203def0e19c6d469bef3b22187901",
+    "assets/night/maps/coating-orm.jpg": "575374034943319c50df497bed0fb56946128cdcaede75fff8a804a7f7e86ce6",
+    "assets/night/maps/cushion-albedo.jpg": "031a7b429848be17ac9825c03c20385fd9612eb509458734e3c94cd545628ac2",
+    "assets/night/maps/cushion-normal.jpg": "a2493330d6ddd3eed51d38a6f46f2a96bcc6a92601a5f5f96a62cafdb3d6540f",
+    "assets/night/maps/cushion-orm.jpg": "1003f914b36f6980c7dbec95ccb41521a9a40b7b85896772e2505049b4ebf335",
+    "assets/night/maps/fixtures-light.png": "b7047a6629988eb2644df84edfdbbcf36d05009471700652f852abd367282e0d",
+    "assets/night/maps/grid.png": "c63035a0f37e28e1c336d387e506137cb51111ead8c10ed87a3258bb86bad007",
+    "assets/night/maps/hide-albedo.jpg": "5ddd2482cd01657d1c25d2e861aae8a7e99587b7db839e2fab3dee8a5dbeeb7d",
+    "assets/night/maps/hide-normal.jpg": "d7d02a8775bf19ea214e0423e1ae85761599df002f96687e24a097a9b9771d58",
+    "assets/night/maps/hide-orm.jpg": "be4c6afaff9fca93b60236c246aabcb3e616f4e9a634df1c2a480161054f7011",
+    "assets/night/maps/logbook-albedo.jpg": "650767ee3ffd25a7e6a162a3f6e310d294a00faa3dbb04eb01223574adcfbaf2",
+    "assets/night/maps/logbook-normal.jpg": "87a25dcbc539a10f5fa1b699fa5caf8663c8631c4b90d4faafe45e2f3f01b821",
+    "assets/night/maps/logbook-orm.jpg": "2e73dc1f7987ff75e0b743eb3d2043568d323164e0e963e970b4407632044632",
+    "assets/night/maps/manual.png": "08b57c0de5a5a48f50af745fa68b172e2bef87500abd4a129866c49aa1bce9e2",
+    "assets/night/maps/mark.png": "2e536adc938fa76164e49add46ddb5e4c1ecfdef6f5825b83e6bd4885cf40dea",
+    "assets/night/maps/personal.png": "7979aac43ded0b2cf6b2cd1ad11fadd8f00eb7e1cae3651ccd1cc2abace78c31",
+    "assets/night/maps/plate.png": "87a1513d3f135730736d035564b0373727756ea60313ff646913d3239d325f39",
+    "assets/night/maps/props-light.png": "27356c767f7dfcd115ebdfef3401fd50bb0b2cea96c0697041adf8d5b0ccc90b",
+    "assets/night/maps/radio-albedo.jpg": "64028dd0997f106e600461b1ef2872c4a85c0e99fdba02d7750aab805436dc57",
+    "assets/night/maps/radio-normal.jpg": "2f8136500d3a82cdab92efb12f6871656b4f6f920aa85f639156ba22c97b2ce4",
+    "assets/night/maps/radio-orm.jpg": "86e404440f9ccea0d6d554810bb5d98d4d7c6052271a97c82180238f1d0b6450",
+    "assets/night/maps/seal-albedo.jpg": "b7042bfb052a9fa2d019e691bbe4eadb814a56294c804fe7cc590419a02ce3cf",
+    "assets/night/maps/seal-normal.jpg": "547d00efa3208cfc7566ab16ee40114df4697138e96632d939b2d257ccee5984",
+    "assets/night/maps/seal-orm.jpg": "0cd741df379aeea562ddbb097b82aff71e91af4ae52d26b8816b04236949d17f",
+    "assets/night/maps/service.png": "a2a9515416d28c9640312ece4b967922c66f45311317a4590e54a9ba73c1f5ea",
+    "assets/night/maps/slate-albedo.jpg": "3bfbc528752ef6cf00f24f20faa7415afacccad9ad5ea2ceca0f5610c8728506",
+    "assets/night/maps/slate-normal.jpg": "82c10814b5c13207ee7ea6e1a08b15d6e1f32e3ee0c1ec4c42656a6751d8b58d",
+    "assets/night/maps/slate-orm.jpg": "aee5a378d25d941223a98079e7e08ae570f5d77c12d7e152b9ceb281986cc66b",
+    "assets/night/maps/soft-light.png": "bb70ad0d57343ad15e3301b0808d9242037e0d6440fd64dff67b17d28d372f48",
+    "assets/night/maps/soundings.png": "b225fda7b4ec8235cd91be9e9203d51361f33ca0d2d468640758822ba7774a01",
+    "assets/night/maps/terry-albedo.jpg": "3f989a0a44685b69ef745a09783956aea5364726e716d8e5153c8215d5799de1",
+    "assets/night/maps/terry-normal.jpg": "8f6e9dc92765ef088b224aa9c9aad0d64cc9250ef3aec8fdc672dbb1af7a216e",
+    "assets/night/maps/terry-orm.jpg": "a23e313fc1d6f7346b5977e4bd1edd6ab318c4238b8d7f62ce9656081e2b0aa6",
+    "assets/night/maps/twill-albedo.jpg": "c14a245057491a03ed882acae8aea8b909366b439ca83881362c319beed67d1d",
+    "assets/night/maps/twill-normal.jpg": "f5724dbd9c691fa326b9cf33e255bfb2bd1f177f73606714c798ce72d7f67cc2",
+    "assets/night/maps/twill-orm.jpg": "40cd81763775c42b9d95c85db3240e9cf1e6c0b49c107dc72d3d16e1f3dced49",
+    "assets/night/maps/unit-light.png": "7c3c5cd019810d6249b804acd5d1c80d1fcbb3e8dbe379f25a169541a436a175"
   },
   "items": [
     {
@@ -581,6 +641,589 @@
       "triangles": 41046,
       "bytes": 3938592,
       "sha256": "7d8916cd3090bbbd4b7483754a5425a8af8d3629ace7452abd893708b618f436"
+    },
+    {
+      "path": "assets/night/shell.glb",
+      "en": "Unit 16",
+      "tr": "16 numaralı oda",
+      "view": {
+        "position": [
+          -2.947,
+          1.482,
+          3.814
+        ],
+        "target": [
+          -0.106,
+          1.252,
+          0.378
+        ],
+        "fov": 54.71
+      },
+      "size": [
+        11.993000030517578,
+        4.869500160217285,
+        8.175000190734863
+      ],
+      "triangles": 76748,
+      "bytes": 3413428,
+      "sha256": "dbe5298ad528f9432a7a8c2d62675a55e7537bdf1554556c2c0d6e25ad0d4215"
+    },
+    {
+      "path": "assets/night/bulkhead.glb",
+      "en": "Pressure window frame",
+      "tr": "Basınç penceresi çerçevesi",
+      "size": [
+        3.194999933242798,
+        3.3889999389648438,
+        0.2735999822616577
+      ],
+      "triangles": 19492,
+      "bytes": 963184,
+      "sha256": "bc68f04e64e67e235ec4259b8b3e91677dd8c746cc570387a16ee48246a8e055"
+    },
+    {
+      "path": "assets/night/hatch.glb",
+      "en": "Lift door",
+      "tr": "Asansör kapısı",
+      "view": {
+        "position": [
+          -4.9,
+          2.2,
+          1.71
+        ],
+        "target": [
+          0,
+          1.132,
+          0
+        ],
+        "fov": 30,
+        "detail": true
+      },
+      "size": [
+        0.06650000065565109,
+        2.433000087738037,
+        1.2960000038146973
+      ],
+      "triangles": 1752,
+      "bytes": 73996,
+      "sha256": "249aeba00ff61d89e65e42dabc5557f11c26593676ee990ff772f3308fdcabd4"
+    },
+    {
+      "path": "assets/night/locker.glb",
+      "en": "Crew lockers",
+      "tr": "Personel dolapları",
+      "size": [
+        0.7310000061988831,
+        2.282526731491089,
+        0.7186676859855652
+      ],
+      "triangles": 13624,
+      "bytes": 449516,
+      "sha256": "fbfcd4802adb46e2c576dd7350deff03c46db66dcb3f5572234f3fd87bd7ee1c"
+    },
+    {
+      "path": "assets/night/capsule.glb",
+      "en": "Sleeping pod",
+      "tr": "Uyku kapsülü",
+      "size": [
+        1.8000999689102173,
+        3.497499942779541,
+        2.2044999599456787
+      ],
+      "triangles": 6834,
+      "bytes": 352804,
+      "sha256": "a8ebf1fd20be03be526fe85334314c69cd5bf2a36fbc7ba413957b533613c782"
+    },
+    {
+      "path": "assets/night/grille.glb",
+      "en": "Fan grille",
+      "tr": "Fan ızgarası",
+      "size": [
+        0.9279999732971191,
+        0.8809999823570251,
+        0.19949999451637268
+      ],
+      "triangles": 9388,
+      "bytes": 253092,
+      "sha256": "4e4200b32fbc6794c85724ac80d0e7658bee8f08a07f6bf6d01f057db158d357"
+    },
+    {
+      "path": "assets/night/bed.glb",
+      "en": "Unmade bed",
+      "tr": "Dağınık yatak",
+      "size": [
+        2.460416793823242,
+        0.754673957824707,
+        1.8356719017028809
+      ],
+      "triangles": 75908,
+      "bytes": 2573340,
+      "sha256": "b8c7918e8a2cd15f1e078ad65e3c83ffc3b896f352e85361d4b6fa437350fbf6"
+    },
+    {
+      "path": "assets/night/case.glb",
+      "en": "Equipment case",
+      "tr": "Ekipman sandığı",
+      "size": [
+        0.9089999794960022,
+        0.2854999899864197,
+        0.5080000162124634
+      ],
+      "triangles": 3576,
+      "bytes": 151840,
+      "sha256": "ae44e804b626a58440b308f1f63fc074eca51e361181bbd3c7e97fe6e5347b67"
+    },
+    {
+      "path": "assets/night/sofa.glb",
+      "en": "Night shift sofa",
+      "tr": "Vardiya kanepesi",
+      "size": [
+        2.728597640991211,
+        0.9620215892791748,
+        0.9302871823310852
+      ],
+      "triangles": 33400,
+      "bytes": 1268064,
+      "sha256": "fe9f96904f0d03cbef21c0060d901c89cd858145ddfa56ae883e56ef7dbc6b3c"
+    },
+    {
+      "path": "assets/night/chair.glb",
+      "en": "Lounge chair",
+      "tr": "Dinlenme koltuğu",
+      "size": [
+        1.0086143016815186,
+        1.1690846681594849,
+        1.1903107166290283
+      ],
+      "triangles": 6148,
+      "bytes": 257452,
+      "sha256": "017e68013953d535943cb69f709e8b3bf3c63e43fb3eaa2b455dc3190ac38de4"
+    },
+    {
+      "path": "assets/night/cushion.glb",
+      "en": "Throw pillows",
+      "tr": "Kırlentler",
+      "size": [
+        0.9400650262832642,
+        0.4501592516899109,
+        0.4518609642982483
+      ],
+      "triangles": 6362,
+      "bytes": 215444,
+      "sha256": "532acf1157bf745242923fbdec771f8fcf6d403fe56365325cdc98a5ba6965b0"
+    },
+    {
+      "path": "assets/night/operator.glb",
+      "en": "Operator chair",
+      "tr": "Operatör koltuğu",
+      "size": [
+        0.7961272597312927,
+        1.3713088035583496,
+        0.7822814583778381
+      ],
+      "triangles": 27028,
+      "bytes": 966884,
+      "sha256": "fba1e0f61120e4d25bccf83fe7b908ba1720d76c426a9d2b5bc572c40eb5f8da"
+    },
+    {
+      "path": "assets/night/table.glb",
+      "en": "Low table",
+      "tr": "Metal sehpa",
+      "size": [
+        0.8809999823570251,
+        0.47699999809265137,
+        1.666599988937378
+      ],
+      "triangles": 1412,
+      "bytes": 68432,
+      "sha256": "4a56ebe1b118f28a1f9a22da0f52dcc6fda1df360c9e0b77d5aa0e13494709ae"
+    },
+    {
+      "path": "assets/night/manuals.glb",
+      "en": "Field manuals",
+      "tr": "Saha kılavuzları",
+      "size": [
+        0.2556799054145813,
+        0.133200004696846,
+        0.33242958784103394
+      ],
+      "triangles": 6422,
+      "bytes": 267268,
+      "sha256": "47c996a8f18c6b7913b287af064290a912e2ba489c848a99c7371145d146001b"
+    },
+    {
+      "path": "assets/night/cup.glb",
+      "en": "Coffee mug",
+      "tr": "Kahve kupası",
+      "size": [
+        0.13835608959197998,
+        0.11219999939203262,
+        0.09319999814033508
+      ],
+      "triangles": 4910,
+      "bytes": 156136,
+      "sha256": "30d85af4865505dae5fde6fe0327023c012d989175534310d60ce621ca5f24a7"
+    },
+    {
+      "path": "assets/night/shots.glb",
+      "en": "Tea tin",
+      "tr": "Çay kutusu",
+      "size": [
+        0.1573999971151352,
+        0.08699999749660492,
+        0.11339999735355377
+      ],
+      "triangles": 2616,
+      "bytes": 101804,
+      "sha256": "76ba4b895e0b5b12751d2dfb33b405a433a6bb92a3b36648d295c450d08fefb3"
+    },
+    {
+      "path": "assets/night/bottle.glb",
+      "en": "Water bottle",
+      "tr": "Su şişesi",
+      "size": [
+        0.08911959826946259,
+        0.27649998664855957,
+        0.08911959826946259
+      ],
+      "triangles": 4524,
+      "bytes": 168388,
+      "sha256": "5107fa773f0452f4dd37cfeaf812ce59ed3056db51f8b3e6f206765377e08c87"
+    },
+    {
+      "path": "assets/night/radio.glb",
+      "en": "Transceiver",
+      "tr": "Telsiz",
+      "size": [
+        0.31551676988601685,
+        0.13641902804374695,
+        0.2614484429359436
+      ],
+      "triangles": 14034,
+      "bytes": 892604,
+      "sha256": "1844be3ed97942f7e256992921acf2d90375172ed48f02c93a735050c1eaa58f"
+    },
+    {
+      "path": "assets/night/pass.glb",
+      "en": "Transit pass",
+      "tr": "Geçiş kartı",
+      "size": [
+        0.09300000220537186,
+        0.009100000374019146,
+        0.06400000303983688
+      ],
+      "triangles": 170,
+      "bytes": 11880,
+      "sha256": "94f971e7551e047e1ddf96d53f3ebd51dab131d4cd530fbe8f77511e8d291209"
+    },
+    {
+      "path": "assets/night/logbook.glb",
+      "en": "Open notebook",
+      "tr": "Açık defter",
+      "size": [
+        0.36523866653442383,
+        0.017854943871498108,
+        0.19995830953121185
+      ],
+      "triangles": 9021,
+      "bytes": 371548,
+      "sha256": "e141ef89af1d9f3160bc2788980e43614195e0d707bb29618b0eda9ea3169ce5"
+    },
+    {
+      "path": "assets/night/remote.glb",
+      "en": "Survey controller",
+      "tr": "El kumandası",
+      "size": [
+        0.2241847962141037,
+        0.07335422188043594,
+        0.15873421728610992
+      ],
+      "triangles": 9516,
+      "bytes": 347212,
+      "sha256": "efbc104ce96b862ab45c63e1d6bb61866807853377e7de459e04da9414805549"
+    },
+    {
+      "path": "assets/night/towel.glb",
+      "en": "Towel",
+      "tr": "Havlu",
+      "size": [
+        0.7973591089248657,
+        0.1462889015674591,
+        0.5870740413665771
+      ],
+      "triangles": 9952,
+      "bytes": 362432,
+      "sha256": "187ff0d051f28537a9228f0a3c340e83a50a772efe56e5ef7ca3408276ec2b8b"
+    },
+    {
+      "path": "assets/night/boots.glb",
+      "en": "Rain boots",
+      "tr": "Yağmur çizmeleri",
+      "size": [
+        0.2906568646430969,
+        0.37276914715766907,
+        0.2662065029144287
+      ],
+      "triangles": 28064,
+      "bytes": 897308,
+      "sha256": "b67ab11652e03effe1c3ed195e1ea1c0621d6d90864ee18dbca72d3e02fb2cf3"
+    },
+    {
+      "path": "assets/night/forms.glb",
+      "en": "Clearance forms",
+      "tr": "İzin belgeleri",
+      "size": [
+        0.5401194095611572,
+        0.014700000174343586,
+        0.6482959389686584
+      ],
+      "triangles": 286,
+      "bytes": 29436,
+      "sha256": "049b8bb4b0011845c3289402034591235c8c6fc79878ab5f7b8d54cfb863e6b2"
+    },
+    {
+      "path": "assets/night/board.glb",
+      "en": "Dispatch board",
+      "tr": "Duyuru panosu",
+      "size": [
+        1.7920000553131104,
+        1.4454998970031738,
+        0.1615000069141388
+      ],
+      "triangles": 2036,
+      "bytes": 133680,
+      "sha256": "82b5bc567a26af1443c27c27d7be0701357edb81b190c164fcf2972a1420715f"
+    },
+    {
+      "path": "assets/night/console.glb",
+      "en": "Relay console",
+      "tr": "Aktarım konsolu",
+      "view": {
+        "position": [
+          1.69,
+          1.77,
+          3.63
+        ],
+        "target": [
+          0,
+          0.773,
+          0.34
+        ],
+        "fov": 33,
+        "detail": true
+      },
+      "size": [
+        4.522502422332764,
+        2.9616780281066895,
+        2.349442481994629
+      ],
+      "triangles": 12280,
+      "bytes": 457952,
+      "sha256": "b73173dffd27cbf5d10f8bfe7a9d2871045daabdcbc335a3da4fa4a36533e565"
+    },
+    {
+      "path": "assets/night/chart.glb",
+      "en": "Lower city map",
+      "tr": "Alt şehir haritası",
+      "size": [
+        1.768257737159729,
+        0.875,
+        0.042500000447034836
+      ],
+      "triangles": 320,
+      "bytes": 26608,
+      "sha256": "03b7b7e7b146f80d9f4ae92a0295673ebfffaebdb26446513ac12318105be829"
+    },
+    {
+      "path": "assets/night/dock.glb",
+      "en": "Charging bench",
+      "tr": "Şarj tezgâhı",
+      "view": {
+        "position": [
+          0.397,
+          1.484,
+          1.857
+        ],
+        "target": [
+          1.619,
+          0.477,
+          4.04
+        ],
+        "fov": 33,
+        "detail": true
+      },
+      "size": [
+        2.0817272663116455,
+        2.8976573944091797,
+        0.6030421257019043
+      ],
+      "triangles": 9276,
+      "bytes": 390808,
+      "sha256": "3aaa1040b855a6fc6e3f060483916a3da0a5d5b725d4365d929d64408275c254"
+    },
+    {
+      "path": "assets/night/sentinel.glb",
+      "en": "Samurai armour",
+      "tr": "Samuray zırhı",
+      "size": [
+        0.9303317666053772,
+        2.081071376800537,
+        0.5284693241119385
+      ],
+      "triangles": 121188,
+      "bytes": 4420404,
+      "sha256": "e44b8fd222e0315804905af833f7e3899205d7c675a431b73587547767a7ce29"
+    },
+    {
+      "path": "assets/night/pedestal.glb",
+      "en": "Display plinth",
+      "tr": "Sergi kaidesi",
+      "size": [
+        0.9020000100135803,
+        0.10249999910593033,
+        0.7480000257492065
+      ],
+      "triangles": 732,
+      "bytes": 41508,
+      "sha256": "298c27a70a1ba2324a2a3b5db9aa4766f621c88510e1b7c4879caf5454df679f"
+    },
+    {
+      "path": "assets/night/plant.glb",
+      "en": "Indoor plant",
+      "tr": "Salon bitkisi",
+      "size": [
+        0.9334707260131836,
+        1.2409294843673706,
+        0.8101521730422974
+      ],
+      "triangles": 8388,
+      "bytes": 252860,
+      "sha256": "88917b176a8b868d4b3b65eef55f4bfa0ea93d4cce3b5bd3d24b1b3bd3a1a1ac"
+    },
+    {
+      "path": "assets/night/cab.glb",
+      "en": "Transit pod",
+      "tr": "Ulaşım kapsülü",
+      "size": [
+        1.315999984741211,
+        0.4634999930858612,
+        0.578000009059906
+      ],
+      "triangles": 4016,
+      "bytes": 144836,
+      "sha256": "e95d8a647d979f7eef357909d7e3f1f545e57a36797d04f29d654225d30f4b88"
     }
-  ]
+  ],
+  "labels": {
+    "assets/night/cursor.glb": {
+      "en": "Scope trace",
+      "tr": "Tarama çizgisi",
+      "bytes": 3396
+    },
+    "assets/night/digit.glb": {
+      "en": "Clock wheel",
+      "tr": "Saat tamburu",
+      "bytes": 2856
+    },
+    "assets/night/district.glb": {
+      "en": "Night skyline",
+      "tr": "Gece silüeti",
+      "bytes": 1370276
+    },
+    "assets/night/hold.glb": {
+      "en": "Screens · Standby",
+      "tr": "Ekranlar · Beklemede",
+      "bytes": 1984
+    },
+    "assets/night/locked.glb": {
+      "en": "Reader · Locked",
+      "tr": "Okuyucu · Kilitli",
+      "bytes": 19724
+    },
+    "assets/night/online.glb": {
+      "en": "Screens · Live",
+      "tr": "Ekranlar · Aktif",
+      "bytes": 2000
+    },
+    "assets/night/pane.glb": {
+      "en": "Wet glass",
+      "tr": "Islak cam",
+      "bytes": 47048
+    },
+    "assets/night/rain.glb": {
+      "en": "Rain streaks",
+      "tr": "Yağmur çizgileri",
+      "bytes": 53096
+    },
+    "assets/night/ready.glb": {
+      "en": "Reader · Ready",
+      "tr": "Okuyucu · Hazır",
+      "bytes": 19716
+    },
+    "assets/night/rotor.glb": {
+      "en": "Fan blades",
+      "tr": "Fan kanatları",
+      "bytes": 54512
+    },
+    "assets/night/strips.glb": {
+      "en": "Tubes · On",
+      "tr": "Lambalar · Açık",
+      "bytes": 8216
+    },
+    "assets/night/trickle.glb": {
+      "en": "Running droplets",
+      "tr": "Süzülen damlalar",
+      "bytes": 69528
+    },
+    "assets/night/unlit.glb": {
+      "en": "Tubes · Off",
+      "tr": "Lambalar · Kapalı",
+      "bytes": 8044
+    },
+    "assets/night/door.wav": {
+      "en": "Servo motor",
+      "tr": "Servo motoru",
+      "bytes": 106604
+    },
+    "assets/night/glide.wav": {
+      "en": "Passing pod",
+      "tr": "Kapsül geçişi",
+      "bytes": 240044
+    },
+    "assets/night/heel.wav": {
+      "en": "Right footstep",
+      "tr": "Sağ adım",
+      "bytes": 28556
+    },
+    "assets/night/radio.wav": {
+      "en": "Radio signal",
+      "tr": "Telsiz sinyali",
+      "bytes": 153932
+    },
+    "assets/night/relay.wav": {
+      "en": "Relay click",
+      "tr": "Röle sesi",
+      "bytes": 18284
+    },
+    "assets/night/room.wav": {
+      "en": "Room tone",
+      "tr": "Oda uğultusu",
+      "bytes": 1656044
+    },
+    "assets/night/sole.wav": {
+      "en": "Left footstep",
+      "tr": "Sol adım",
+      "bytes": 29516
+    },
+    "assets/night/storm.wav": {
+      "en": "Rain on glass",
+      "tr": "Camda yağmur",
+      "bytes": 1080044
+    },
+    "assets/night/vent.wav": {
+      "en": "Extractor hum",
+      "tr": "Fan uğultusu",
+      "bytes": 84044
+    }
+  }
 }

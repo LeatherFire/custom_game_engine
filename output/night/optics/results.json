@@ -1,0 +1,1034 @@
+{
+  "metal-initial": {
+    "camera": {
+      "fov": 39,
+      "position": [
+        0,
+        0,
+        2.799999952316284
+      ],
+      "target": [
+        0,
+        0,
+        0
+      ]
+    },
+    "charts": [
+      1,
+      0
+    ],
+    "left": [
+      255,
+      167.476,
+      163.308
+    ],
+    "right": [
+      145.078,
+      150.879,
+      159.401
+    ],
+    "background": 15.599,
+    "foreground": 8.278,
+    "sha256": "1533989cdc36a2e57f3b051dee50935cef0411869dba596db2d7d3f154524d68"
+  },
+  "web-initial": {
+    "camera": {
+      "fov": 39,
+      "position": [
+        0,
+        0,
+        2.799999952316284
+      ],
+      "target": [
+        0,
+        0,
+        0
+      ]
+    },
+    "charts": [
+      1,
+      0
+    ],
+    "left": [
+      255,
+      167.472,
+      163.301
+    ],
+    "right": [
+      145.081,
+      150.873,
+      159.392
+    ],
+    "background": 15.599,
+    "foreground": 8.281,
+    "sha256": "e3e8286cb097fece8935d84ffca75ba2a116e32757b59f0a314eb0c30f387807"
+  },
+  "metal-moved": {
+    "camera": {
+      "controls": "manual",
+      "fov": 39,
+      "position": [
+        0,
+        0,
+        2.799999952316284
+      ],
+      "target": [
+        0,
+        0,
+        0
+      ]
+    },
+    "charts": [
+      0,
+      1
+    ],
+    "left": [
+      255,
+      167.416,
+      163.232
+    ],
+    "right": [
+      145.092,
+      150.891,
+      159.403
+    ],
+    "background": 15.599,
+    "foreground": 8.279,
+    "sha256": "bc90f9dd590fb21e32527d91c5f0d32b50435c83a139a4285c2ce97632ae3362"
+  },
+  "web-moved": {
+    "camera": {
+      "controls": "manual",
+      "fov": 39,
+      "position": [
+        0,
+        0,
+        2.799999952316284
+      ],
+      "target": [
+        0,
+        0,
+        0
+      ]
+    },
+    "charts": [
+      0,
+      1
+    ],
+    "left": [
+      255,
+      167.411,
+      163.227
+    ],
+    "right": [
+      145.095,
+      150.887,
+      159.393
+    ],
+    "background": 15.6,
+    "foreground": 8.281,
+    "sha256": "e0c9311b2bf952983d1a67b86e3e4f5c99639ae102d8a90160267788f9bd6c6c"
+  },
+  "metal-returned": {
+    "camera": {
+      "controls": "manual",
+      "fov": 39,
+      "position": [
+        0,
+        0,
+        2.799999952316284
+      ],
+      "target": [
+        0,
+        0,
+        0
+      ]
+    },
+    "charts": [
+      1,
+      0
+    ],
+    "left": [
+      255,
+      167.449,
+      163.284
+    ],
+    "right": [
+      145.088,
+      150.899,
+      159.415
+    ],
+    "background": 15.598,
+    "foreground": 8.279,
+    "sha256": "0130174e6e764cfeac34968489be70433592dfb74c021db06ab13dc98b2cef8c"
+  },
+  "web-returned": {
+    "camera": {
+      "controls": "manual",
+      "fov": 39,
+      "position": [
+        0,
+        0,
+        2.799999952316284
+      ],
+      "target": [
+        0,
+        0,
+        0
+      ]
+    },
+    "charts": [
+      1,
+      0
+    ],
+    "left": [
+      255,
+      167.444,
+      163.276
+    ],
+    "right": [
+      145.091,
+      150.896,
+      159.405
+    ],
+    "background": 15.598,
+    "foreground": 8.281,
+    "sha256": "6dc194ebadc34e8c8927e9a418e8028205deef77caf3b1c2d63176309f39ebb4"
+  },
+  "metal-distant": {
+    "camera": {
+      "controls": "manual",
+      "fov": 39,
+      "position": [
+        100000,
+        0,
+        2.799999952316284
+      ],
+      "target": [
+        100000,
+        0,
+        0
+      ]
+    },
+    "charts": [
+      1,
+      0
+    ],
+    "left": [
+      255,
+      167.476,
+      163.308
+    ],
+    "right": [
+      145.078,
+      150.879,
+      159.401
+    ],
+    "background": 15.599,
+    "foreground": 8.278,
+    "sha256": "1533989cdc36a2e57f3b051dee50935cef0411869dba596db2d7d3f154524d68"
+  },
+  "web-distant": {
+    "camera": {
+      "controls": "manual",
+      "fov": 39,
+      "position": [
+        100000,
+        0,
+        2.799999952316284
+      ],
+      "target": [
+        100000,
+        0,
+        0
+      ]
+    },
+    "charts": [
+      1,
+      0
+    ],
+    "left": [
+      255,
+      167.472,
+      163.301
+    ],
+    "right": [
+      145.081,
+      150.873,
+      159.392
+    ],
+    "background": 15.599,
+    "foreground": 8.281,
+    "sha256": "e3e8286cb097fece8935d84ffca75ba2a116e32757b59f0a314eb0c30f387807"
+  },
+  "metal-natural": {
+    "camera": {
+      "controls": "manual",
+      "fov": 39,
+      "look": "natural",
+      "position": [
+        0,
+        0,
+        2.799999952316284
+      ],
+      "target": [
+        0,
+        0,
+        0
+      ]
+    },
+    "charts": [
+      1,
+      0
+    ],
+    "left": [
+      225.733,
+      163.375,
+      160.277
+    ],
+    "right": [
+      142.309,
+      146.259,
+      152.093
+    ],
+    "background": 15.613,
+    "foreground": 7.823,
+    "sha256": "5d8914ccc8aef9ee8b4c41abe61444bf7a0560d11be79f5e7191926cc9fd711e"
+  },
+  "web-natural": {
+    "camera": {
+      "controls": "manual",
+      "fov": 39,
+      "look": "natural",
+      "position": [
+        0,
+        0,
+        2.799999952316284
+      ],
+      "target": [
+        0,
+        0,
+        0
+      ]
+    },
+    "charts": [
+      1,
+      0
+    ],
+    "left": [
+      225.69,
+      163.367,
+      160.265
+    ],
+    "right": [
+      142.31,
+      146.257,
+      152.087
+    ],
+    "background": 15.616,
+    "foreground": 7.823,
+    "sha256": "f533beaa2e27e0da28355294b23a98a7f5c5e54d838a6bb9a8ceefb1113ea8de"
+  },
+  "metal-bright": {
+    "camera": {
+      "controls": "manual",
+      "exposureEV": 1,
+      "fov": 39,
+      "look": "natural",
+      "position": [
+        0,
+        0,
+        2.799999952316284
+      ],
+      "target": [
+        0,
+        0,
+        0
+      ]
+    },
+    "charts": [
+      1,
+      0
+    ],
+    "left": [
+      243.967,
+      194.236,
+      191.202
+    ],
+    "right": [
+      173.677,
+      177.287,
+      182.604
+    ],
+    "background": 20.793,
+    "foreground": 9.909,
+    "sha256": "a611ce28bba4cd0b6fcbc96f220ffcae311021b5664a85bbeb395d8c15438f95"
+  },
+  "web-bright": {
+    "camera": {
+      "controls": "manual",
+      "exposureEV": 1,
+      "fov": 39,
+      "look": "natural",
+      "position": [
+        0,
+        0,
+        2.799999952316284
+      ],
+      "target": [
+        0,
+        0,
+        0
+      ]
+    },
+    "charts": [
+      1,
+      0
+    ],
+    "left": [
+      243.969,
+      194.232,
+      191.2
+    ],
+    "right": [
+      173.679,
+      177.288,
+      182.598
+    ],
+    "background": 20.795,
+    "foreground": 9.909,
+    "sha256": "e9339f13fe3a07e5a9909703c57efda4c8781e93a305833737b86edf29af9b63"
+  },
+  "metal-near": {
+    "camera": {
+      "controls": "manual",
+      "fStop": 1.5,
+      "focusDistance": 0.75,
+      "fov": 39,
+      "look": "natural",
+      "position": [
+        0,
+        0,
+        2.799999952316284
+      ],
+      "target": [
+        0,
+        0,
+        0
+      ]
+    },
+    "charts": [
+      1,
+      0
+    ],
+    "left": [
+      225.726,
+      163.358,
+      160.256
+    ],
+    "right": [
+      142.294,
+      146.244,
+      152.081
+    ],
+    "background": 6.185,
+    "foreground": 8.512,
+    "sha256": "b3267675d5efc68f099a765276a97349a759e4e36a945df56f21a5382ecfae77"
+  },
+  "web-near": {
+    "camera": {
+      "controls": "manual",
+      "fStop": 1.5,
+      "focusDistance": 0.75,
+      "fov": 39,
+      "look": "natural",
+      "position": [
+        0,
+        0,
+        2.799999952316284
+      ],
+      "target": [
+        0,
+        0,
+        0
+      ]
+    },
+    "charts": [
+      1,
+      0
+    ],
+    "left": [
+      225.669,
+      163.353,
+      160.252
+    ],
+    "right": [
+      142.292,
+      146.241,
+      152.077
+    ],
+    "background": 6.186,
+    "foreground": 8.515,
+    "sha256": "a5833a5f6b26ff20d538fde9353300dfee3be372d7bb63d508c708d30b5a2a25"
+  },
+  "metal-stopped": {
+    "camera": {
+      "controls": "manual",
+      "fStop": 16,
+      "focusDistance": 0.75,
+      "fov": 39,
+      "look": "natural",
+      "position": [
+        0,
+        0,
+        2.799999952316284
+      ],
+      "target": [
+        0,
+        0,
+        0
+      ]
+    },
+    "charts": [
+      1,
+      0
+    ],
+    "left": [
+      225.694,
+      163.357,
+      160.257
+    ],
+    "right": [
+      142.278,
+      146.23,
+      152.067
+    ],
+    "background": 12.355,
+    "foreground": 7.423,
+    "sha256": "8900071ed4c11f9faed3cf608cf80ab107c8142ea640e2ee896e39c105067a7e"
+  },
+  "web-stopped": {
+    "camera": {
+      "controls": "manual",
+      "fStop": 16,
+      "focusDistance": 0.75,
+      "fov": 39,
+      "look": "natural",
+      "position": [
+        0,
+        0,
+        2.799999952316284
+      ],
+      "target": [
+        0,
+        0,
+        0
+      ]
+    },
+    "charts": [
+      1,
+      0
+    ],
+    "left": [
+      225.637,
+      163.352,
+      160.25
+    ],
+    "right": [
+      142.276,
+      146.229,
+      152.064
+    ],
+    "background": 12.358,
+    "foreground": 7.425,
+    "sha256": "dc2f3df02da0fb77fd6a0f11c450d0d6c9bbf367234eb546832be8c8574c3834"
+  },
+  "metal-far": {
+    "camera": {
+      "controls": "manual",
+      "fStop": 1.5,
+      "focusDistance": 2.5999999046325684,
+      "fov": 39,
+      "look": "natural",
+      "position": [
+        0,
+        0,
+        2.799999952316284
+      ],
+      "target": [
+        0,
+        0,
+        0
+      ]
+    },
+    "charts": [
+      1,
+      0
+    ],
+    "left": [
+      225.733,
+      163.375,
+      160.277
+    ],
+    "right": [
+      142.309,
+      146.259,
+      152.093
+    ],
+    "background": 15.121,
+    "foreground": 3.748,
+    "sha256": "3385009734227cd39093bcbab58da89207c138e136c19f25a5fb0df965268ee3"
+  },
+  "web-far": {
+    "camera": {
+      "controls": "manual",
+      "fStop": 1.5,
+      "focusDistance": 2.5999999046325684,
+      "fov": 39,
+      "look": "natural",
+      "position": [
+        0,
+        0,
+        2.799999952316284
+      ],
+      "target": [
+        0,
+        0,
+        0
+      ]
+    },
+    "charts": [
+      1,
+      0
+    ],
+    "left": [
+      225.69,
+      163.367,
+      160.265
+    ],
+    "right": [
+      142.31,
+      146.257,
+      152.087
+    ],
+    "background": 15.131,
+    "foreground": 3.747,
+    "sha256": "95d9eac56565ee8e424c3dea00f96d20ef1c11f59ef1490d63dbfaaf122f3974"
+  },
+  "metal-pull": {
+    "camera": {
+      "controls": "manual",
+      "fStop": 1.5,
+      "focusDistance": 2.5999999046325684,
+      "fov": 39,
+      "look": "natural",
+      "position": [
+        0,
+        0,
+        2.799999952316284
+      ],
+      "target": [
+        0,
+        0,
+        0
+      ]
+    },
+    "charts": [
+      1,
+      0
+    ],
+    "left": [
+      225.733,
+      163.375,
+      160.277
+    ],
+    "right": [
+      142.309,
+      146.259,
+      152.093
+    ],
+    "background": 15.121,
+    "foreground": 3.748,
+    "sha256": "7be842f47975f4e43d0a388d98dc0e892f5379adf92881cbfd67f03b831d8428"
+  },
+  "web-pull": {
+    "camera": {
+      "controls": "manual",
+      "fStop": 1.5,
+      "focusDistance": 2.5999999046325684,
+      "fov": 39,
+      "look": "natural",
+      "position": [
+        0,
+        0,
+        2.799999952316284
+      ],
+      "target": [
+        0,
+        0,
+        0
+      ]
+    },
+    "charts": [
+      1,
+      0
+    ],
+    "left": [
+      225.69,
+      163.367,
+      160.265
+    ],
+    "right": [
+      142.31,
+      146.257,
+      152.087
+    ],
+    "background": 15.131,
+    "foreground": 3.747,
+    "sha256": "95d9eac56565ee8e424c3dea00f96d20ef1c11f59ef1490d63dbfaaf122f3974"
+  },
+  "metal-hdr": {
+    "camera": {
+      "controls": "manual",
+      "fov": 39,
+      "position": [
+        0,
+        0,
+        2.799999952316284
+      ],
+      "target": [
+        0,
+        0,
+        0
+      ]
+    },
+    "charts": [
+      1,
+      0
+    ],
+    "left": [
+      255,
+      221.756,
+      203.756
+    ],
+    "right": [
+      145.078,
+      150.879,
+      159.401
+    ],
+    "background": 17.291,
+    "foreground": 11.48,
+    "sha256": "61596b42b9a4f9f981b3b6a3a84a4c77167273573425a639388d0b0ff4558640"
+  },
+  "web-hdr": {
+    "camera": {
+      "controls": "manual",
+      "fov": 39,
+      "position": [
+        0,
+        0,
+        2.799999952316284
+      ],
+      "target": [
+        0,
+        0,
+        0
+      ]
+    },
+    "charts": [
+      1,
+      0
+    ],
+    "left": [
+      255,
+      221.76,
+      203.767
+    ],
+    "right": [
+      145.081,
+      150.873,
+      159.392
+    ],
+    "background": 17.292,
+    "foreground": 11.481,
+    "sha256": "aea3978eabe0e6b68a652b0fa2948e310ab2df4b466be73c224548fa839400b6"
+  },
+  "metal-linear": {
+    "camera": {
+      "controls": "manual",
+      "fov": 39,
+      "position": [
+        0,
+        0,
+        2.799999952316284
+      ],
+      "target": [
+        0,
+        0,
+        0
+      ]
+    },
+    "charts": [
+      1,
+      0
+    ],
+    "left": [
+      255,
+      221.756,
+      203.756
+    ],
+    "right": [
+      145.078,
+      150.879,
+      159.401
+    ],
+    "background": 17.291,
+    "foreground": 11.48,
+    "sha256": "61596b42b9a4f9f981b3b6a3a84a4c77167273573425a639388d0b0ff4558640"
+  },
+  "web-linear": {
+    "camera": {
+      "controls": "manual",
+      "fov": 39,
+      "position": [
+        0,
+        0,
+        2.799999952316284
+      ],
+      "target": [
+        0,
+        0,
+        0
+      ]
+    },
+    "charts": [
+      1,
+      0
+    ],
+    "left": [
+      255,
+      221.76,
+      203.767
+    ],
+    "right": [
+      145.081,
+      150.873,
+      159.392
+    ],
+    "background": 17.292,
+    "foreground": 11.481,
+    "sha256": "aea3978eabe0e6b68a652b0fa2948e310ab2df4b466be73c224548fa839400b6"
+  },
+  "metal-reset": {
+    "camera": {
+      "fov": 39,
+      "position": [
+        0,
+        0,
+        2.799999952316284
+      ],
+      "target": [
+        0,
+        0,
+        0
+      ]
+    },
+    "charts": [
+      1,
+      0
+    ],
+    "left": [
+      255,
+      167.476,
+      163.308
+    ],
+    "right": [
+      145.078,
+      150.879,
+      159.401
+    ],
+    "background": 15.599,
+    "foreground": 8.278,
+    "sha256": "1533989cdc36a2e57f3b051dee50935cef0411869dba596db2d7d3f154524d68"
+  },
+  "web-reset": {
+    "camera": {
+      "fov": 39,
+      "position": [
+        0,
+        0,
+        2.799999952316284
+      ],
+      "target": [
+        0,
+        0,
+        0
+      ]
+    },
+    "charts": [
+      1,
+      0
+    ],
+    "left": [
+      255,
+      167.472,
+      163.301
+    ],
+    "right": [
+      145.081,
+      150.873,
+      159.392
+    ],
+    "background": 15.599,
+    "foreground": 8.281,
+    "sha256": "e3e8286cb097fece8935d84ffca75ba2a116e32757b59f0a314eb0c30f387807"
+  },
+  "metal-uncovered": {
+    "camera": {
+      "fov": 39,
+      "look": "natural",
+      "position": [
+        0,
+        0,
+        2.799999952316284
+      ],
+      "target": [
+        0,
+        0,
+        0
+      ]
+    },
+    "charts": [],
+    "bright": 503,
+    "edges": [
+      8,
+      42,
+      74,
+      108,
+      140,
+      174,
+      207,
+      240,
+      273,
+      306,
+      339,
+      372,
+      405,
+      438,
+      471,
+      504
+    ],
+    "sha256": "57cf63a2dee75ef8108ba1f43bff237e5b70289649fa13afdcd5c48d69d6f0f4"
+  },
+  "web-uncovered": {
+    "camera": {
+      "fov": 39,
+      "look": "natural",
+      "position": [
+        0,
+        0,
+        2.799999952316284
+      ],
+      "target": [
+        0,
+        0,
+        0
+      ]
+    },
+    "charts": [],
+    "bright": 503,
+    "edges": [
+      8,
+      42,
+      74,
+      108,
+      140,
+      174,
+      207,
+      240,
+      273,
+      306,
+      339,
+      372,
+      405,
+      438,
+      471,
+      504
+    ],
+    "sha256": "c69a7a4499d7d97fc4acac0c17ffce980163ef5055891d061dd17e6fb34ed4a3"
+  },
+  "metal-window": {
+    "camera": {
+      "fov": 39,
+      "look": "natural",
+      "position": [
+        0,
+        0,
+        2.799999952316284
+      ],
+      "target": [
+        0,
+        0,
+        0
+      ]
+    },
+    "charts": [],
+    "bright": 503,
+    "edges": [
+      9,
+      43,
+      75,
+      109,
+      142,
+      176,
+      208,
+      242,
+      275,
+      309,
+      342,
+      375,
+      408,
+      442,
+      475,
+      509
+    ],
+    "sha256": "c465183aba25544a07df08255be6aa06b4afeb3f02fed4b77d549c1f24ba6487"
+  },
+  "web-window": {
+    "camera": {
+      "fov": 39,
+      "look": "natural",
+      "position": [
+        0,
+        0,
+        2.799999952316284
+      ],
+      "target": [
+        0,
+        0,
+        0
+      ]
+    },
+    "charts": [],
+    "bright": 503,
+    "edges": [
+      9,
+      43,
+      75,
+      109,
+      142,
+      176,
+      208,
+      242,
+      275,
+      309,
+      342,
+      375,
+      408,
+      442,
+      475,
+      509
+    ],
+    "sha256": "33124f7c13036b0aa871af6787f2a5561e2e4fd3500bafcd92852a6fd8c313e6"
+  }
+}

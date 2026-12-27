@@ -302,6 +302,43 @@ impl Sound {
     }
 }
 
+/// Görünüm, renk ölçümünden ve alan derinliğinden bağımsızdır.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum CameraLook {
+    #[default]
+    Standard,
+    Natural,
+}
+
+/// Kamera komutu, o kareden sonraki kamera komutuna kadar bu ayarları taşır.
+/// Odak veya diyaframdan biri verilirse alan derinliği etkinleşir.
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+pub struct CameraSettings {
+    pub manual: bool,
+    pub look: CameraLook,
+    /// Otomatik pozlamaya eklenen durak sayısı, -8 ile 8 arası.
+    pub exposure_ev: f32,
+    /// Odak düzleminin metre cinsinden uzaklığı. Varsayılan kamera hedefi.
+    pub focus_distance: Option<f32>,
+    /// Diyafram oranı, 0,7 ile 64 arası. Varsayılan f/1,2.
+    pub f_stop: Option<f32>,
+}
+
+impl CameraSettings {
+    pub(crate) fn focus(self, target_distance: f32, viewer_dof: bool) -> Option<f32> {
+        self.focus_distance
+            .or_else(|| (viewer_dof || self.f_stop.is_some()).then_some(target_distance))
+    }
+
+    pub(crate) fn valid(self) -> bool {
+        (-8.0..=8.0).contains(&self.exposure_ev)
+            && self
+                .focus_distance
+                .is_none_or(|d| (0.01..=1_000_000.0).contains(&d))
+            && self.f_stop.is_none_or(|n| (0.7..=64.0).contains(&n))
+    }
+}
+
 // TS ayrıştırıcısı her komutu doğrudan bu türe açıp çalıştırır. Rust oyununda
 // dizi, metin kodlaması veya sayısal işlem kodları araya girmez.
 pub(crate) enum Command {
@@ -310,7 +347,7 @@ pub(crate) enum Command {
     Set(Id, Transform),
     Remove(Id),
     Sun([f32; 3], f32),
-    Camera([f64; 3], [f64; 3], f32),
+    Camera([f64; 3], [f64; 3], f32, CameraSettings),
     Animate(Id, Animation),
     Play(Id, String, f32),
     Animator(Id, AnimationMachine),
@@ -372,7 +409,31 @@ impl Commands {
     }
     /// Dikey görüş açısı derece cinsindendir.
     pub fn camera(&mut self, eye: [f64; 3], target: [f64; 3], fov: f32) {
-        self.pending.push(Command::Camera(eye, target, fov));
+        self.camera_with(eye, target, fov, CameraSettings::default());
+    }
+    /// Use the game's pose without applying additional viewer orbit or zoom.
+    /// Input remains available to the game. Call `camera` to restore orbit.
+    pub fn manual_camera(&mut self, eye: [f64; 3], target: [f64; 3], fov: f32) {
+        self.camera_with(
+            eye,
+            target,
+            fov,
+            CameraSettings {
+                manual: true,
+                ..Default::default()
+            },
+        );
+    }
+    /// Dikey görüş açısı derece, konum ve hedef dünya koordinatlarında metredir.
+    pub fn camera_with(
+        &mut self,
+        eye: [f64; 3],
+        target: [f64; 3],
+        fov: f32,
+        settings: CameraSettings,
+    ) {
+        self.pending
+            .push(Command::Camera(eye, target, fov, settings));
     }
     pub fn animate(&mut self, id: Id, animation: Animation) {
         self.pending.push(Command::Animate(id, animation));

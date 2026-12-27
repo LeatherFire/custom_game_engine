@@ -29,7 +29,7 @@ export function axis(y) {
 
 // Geometry batches share their glTF material. The tint, when present, is
 // linear COLOR_0. A single material can cover many different book bindings.
-export function builder(name) {
+export function builder(name,surface=makeSurface) {
   const file=meshFile('Luma • '+name)
   file.doc.nodes[0].name=name
   const library=new Map()
@@ -42,7 +42,7 @@ export function builder(name) {
     try {draw()} finally {centre=old; basis=frame}
   }
   function material(key) {
-    if(!library.has(key)) library.set(key,makeSurface(file,key))
+    if(!library.has(key)) library.set(key,surface(file,key))
     return library.get(key)
   }
   function vertex(m,p,n,uv,tint) {
@@ -63,6 +63,7 @@ export function builder(name) {
   function patch(key,w,h,position,opts={}) {
     const m=material(key), base=m.p.length/3
     const {normal,uv,tint,flip=false}=opts
+    if(m.charts) m.charts.push({base,w,h})
     function triangle(a,b,c) {
       if(flip) m.idx.push(a,c,b)
       else m.idx.push(a,b,c)

@@ -39,7 +39,12 @@ fn agx(color: vec3f) -> vec3f {
     let x = saturate((ev + 12.47393) / 16.5);
     let y = (((((15.5 * x - 40.14) * x + 31.96) * x - 6.868) * x + 0.4298) * x + 0.1191) * x - 0.00232;
     let punch = (y - 0.48) * 1.22 + 0.48;
-    let grade = mix(vec3f(luminance(punch)), punch, 1.20);
+    var grade = mix(vec3f(luminance(punch)), punch, 1.20);
+    // AgX base response keeps the toe and shoulder intact. The original
+    // contrast expansion clips their ends and is still the default.
+    if view.grade.y > 0. {
+        grade = y;
+    }
     return saturate(TO_709 * pow(max(OUTSET * grade, vec3f(0)), vec3f(2.2)));
 }
 
@@ -56,10 +61,11 @@ fn display(pixel: Pixel) -> @location(0) vec4f {
         +textureLoad(image,min(at+vec2i(1,0),size-1),0).rgb
         +textureLoad(image,min(at+vec2i(0,1),size-1),0).rgb);
     // Recover high frequencies lost during temporal resampling.
-    let hdr=center+clamp((center-blur)*.62,-.14*center,.14*center);
+    let natural=view.grade.y>0.;
+    let hdr=center+clamp((center-blur)*select(.62,.31,natural),-.14*center,.14*center);
     let radial=pixel.uv-.5;
-    let lens=1.-.56*dot(radial,radial);
-    var c = agx(hdr * lens * exposure + 0.055 * glow);
+    let lens=1.-select(.56,.31,natural)*dot(radial,radial);
+    var c = agx(hdr * lens * (exposure * view.grade.x) + 0.055 * glow);
     if (view.options.z > 0.0) {
         c = select(1.055 * pow(c, vec3f(1.0/2.4)) - 0.055, c * 12.92, c <= vec3f(0.0031308));
     }

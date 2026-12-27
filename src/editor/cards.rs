@@ -18,20 +18,42 @@ pub(super) struct Card {
 }
 
 #[derive(Deserialize)]
+pub(super) struct Label {
+    tr: String,
+    en: String,
+    pub bytes: u64,
+}
+impl Label {
+    pub fn title(&self, lang: Lang) -> &str {
+        lang.t(&self.tr, &self.en)
+    }
+}
+#[derive(Deserialize)]
 struct Catalogue {
     items: Vec<Card>,
+    labels: std::collections::HashMap<String, Label>,
 }
-static ITEMS: LazyLock<Vec<Card>> = LazyLock::new(|| {
+static CATALOGUE: LazyLock<Catalogue> = LazyLock::new(|| {
     let mut data: Catalogue = serde_json::from_slice(include_bytes!("previews/models.json"))
         .expect("bundled model metadata");
     for (i, c) in data.items.iter_mut().enumerate() {
         c.tile = i;
     }
-    data.items
+    data
 });
 
+pub(super) fn label(path: &str) -> Option<&'static Label> {
+    CATALOGUE.labels.get(path)
+}
+
+pub(super) fn title(path: &str, lang: Lang) -> Option<&'static str> {
+    lookup(path)
+        .map(|card| card.label(lang))
+        .or_else(|| label(path).map(|part| part.title(lang)))
+}
+
 pub(super) fn lookup(path: &str) -> Option<&'static Card> {
-    ITEMS.iter().find(|c| c.path == path)
+    CATALOGUE.items.iter().find(|c| c.path == path)
 }
 impl Card {
     pub fn label(&self, l: Lang) -> &str {
@@ -49,7 +71,7 @@ impl Sheet {
             .map_err(|e| format!("Model cards · {e}"))?
             .into_rgb8();
         let size = [image.width() as usize, image.height() as usize];
-        if size != [256 * 6, 160 * ITEMS.len().div_ceil(6)] {
+        if size != [256 * 6, 160 * CATALOGUE.items.len().div_ceil(6)] {
             return Err("Invalid model preview sheet".into());
         }
         Ok(Self(ctx.load_texture(
@@ -87,12 +109,22 @@ mod tests {
     fn native_cards_have_unique_paths_and_measured_dimensions() {
         let mut seen = std::collections::HashSet::new();
         Sheet::load(&Context::default()).unwrap();
-        for c in ITEMS.iter() {
+        for c in &CATALOGUE.items {
             assert!(seen.insert(&c.path));
             assert!(!c.tr.is_empty() && !c.en.is_empty());
             assert!(c.triangles > 0 && c.bytes > 0);
             assert!(c.size.iter().all(|v| v.is_finite() && *v > 0.));
         }
+        for (path, part) in &CATALOGUE.labels {
+            assert!(seen.insert(path) && part.bytes > 0);
+            assert!(!part.en.is_empty() && !part.tr.is_empty());
+        }
+        assert_eq!(
+            title("assets/night/online.glb", Lang::Tr),
+            Some("Ekranlar · Aktif")
+        );
+        assert_eq!(title("assets/night/room.wav", Lang::En), Some("Room tone"));
+        assert_eq!(title("assets/custom/online.glb", Lang::Tr), None);
         for (path, tr, en) in [
             ("garden-room", "Bahçe salonu", "Garden room"),
             ("listening-room", "Plak odası", "Listening room"),

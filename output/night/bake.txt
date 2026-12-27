@@ -1,0 +1,33 @@
+Cycles · DIRECT + INDIRECT · quantiles prior to filtering (50%, 90%, 98%, 99.9%, max) and bake time
+Bake unit (4096, 4096) 192 CPU
+Incident unit [ 0.          0.13219094  0.82945527  6.63414481 30.84686279] 1204.04 s
+Bake soft (3072, 3072) 192 CPU
+Incident soft [0.         0.1992835  0.9396435  2.25723456 3.62608743] 1167.6 s
+Bake fixtures (3072, 3072) 192 CPU
+Incident fixtures [ 0.          0.1152261   0.3263585   1.5572541  16.70723152] 1077.42 s
+Bake props (1536, 1536) 192 CPU
+Incident props [3.43206193e-05 4.20355463e-01 1.05451835e+00 1.86179646e+00
+ 3.02632952e+00] 225.88 s
+Blender 5.2.2 LTS (hash d13f752e3b9c built 2026-09-15 01:49:19)
+
+Retained float buffers · OIDN RTLightmap · HDR encoding · round-trip error relative to the pixel peak
+  device=CPU, version=2.5.1, msec=51.732
+Resolution: 4096x4096
+  filter=RTLightmap, msec=21.995
+  msec=10511.1
+unit-light.png 4 channels, 114178 HDR texels, maximum high-range error 0.485%
+  device=CPU, version=2.5.1, msec=20.9715
+Resolution: 3072x3072
+  filter=RTLightmap, msec=4.35862
+  msec=2218.63
+fixtures-light.png 4 channels, 917 HDR texels, maximum high-range error 0.482%
+  device=CPU, version=2.5.1, msec=15.4996
+Resolution: 3072x3072
+  filter=RTLightmap, msec=7.05504
+  msec=6633.02
+soft-light.png 3 channels, 0 HDR texels, maximum high-range error 0.000%
+  device=CPU, version=2.5.1, msec=51.5712
+Resolution: 1536x1536
+  filter=RTLightmap, msec=14.9653
+  msec=1171.51
+props-light.png 3 channels, 0 HDR texels, maximum high-range error 0.000%

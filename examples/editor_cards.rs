@@ -21,6 +21,8 @@ fn main() -> support::Result<()> {
         position: [f64; 3],
         target: [f64; 3],
         fov: f32,
+        #[serde(default)]
+        detail: bool,
     }
     #[derive(serde::Deserialize)]
     struct Model {
@@ -58,7 +60,20 @@ fn main() -> support::Result<()> {
         let high = points.into_iter().reduce(Vec3::max).unwrap();
         let span = high - low;
         cmd.reset();
-        if let Some(view) = view {
+        if let Some(view) = view.as_ref().filter(|v| v.detail) {
+            cmd.spawn(
+                Object::ground()
+                    .color([108, 118, 133])
+                    .surface(0., 0.86)
+                    .at([0., low.y as f64, 0.]),
+            );
+            cmd.spawn(object);
+            let eye = glam::DVec3::from_array(view.position) - glam::DVec3::from_array(view.target);
+            let light =
+                glam::DVec3::new(eye.x - eye.z * 0.6, 0., eye.z + eye.x * 0.6).normalize_or_zero();
+            cmd.sun([light.x as f32, 1.13, light.z as f32], 1.18);
+            cmd.camera(view.position, view.target, view.fov);
+        } else if let Some(view) = view {
             // An empty interior, separately lit for this asset browser.
             // Only the selected GLB is present, no furniture or scene code.
             cmd.spawn(object);

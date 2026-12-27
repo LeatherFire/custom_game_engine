@@ -1,4 +1,5 @@
 import chrome from '../game/chrome'
+import { night, nightDesk, nightWindow, nightPlan, nightTour } from '../game/night'
 import main from '../game/main'
 import car from '../game/car'
 import architecture from '../game/architecture'
@@ -25,6 +26,7 @@ const scenes = [
   studio, (scene: Scene) => studio(scene, '#2255ea'),
   chrome, sky, (scene: Scene) => sky(scene, true), hall, atelier, detail, ridge, lake, river, sea, ocean, valley, physics, flight, playground, walk,
   loft, loftDetail, listening, listeningDetail,
+  night, nightDesk, nightWindow, nightPlan, nightTour,
 ]
 
 export default function start(saved: string, slot = 0) {

@@ -1,0 +1,438 @@
+{
+  "gpu": {
+    "triangles": 558211,
+    "geometryBytes": 31852980,
+    "textureBytes": 1401603940,
+    "sharedTextureBytes": 947769304,
+    "lightmapUvBytes": 911684
+  },
+  "steps": [
+    {
+      "name": "steady",
+      "part": null,
+      "eye": [
+        -2.947,
+        1.482,
+        3.814
+      ]
+    },
+    {
+      "name": "hold",
+      "part": "online",
+      "eye": [
+        -2.947,
+        1.482,
+        3.814
+      ]
+    },
+    {
+      "name": "online",
+      "part": "hold",
+      "eye": [
+        -2.947,
+        1.482,
+        3.814
+      ]
+    },
+    {
+      "name": "stop",
+      "part": "grille",
+      "eye": [
+        -2.947,
+        1.482,
+        3.814
+      ]
+    },
+    {
+      "name": "spin",
+      "part": "grille",
+      "eye": [
+        -2.947,
+        1.482,
+        3.814
+      ]
+    },
+    {
+      "name": "night",
+      "part": "bed",
+      "eye": [
+        -2.947,
+        1.482,
+        3.814
+      ]
+    },
+    {
+      "name": "lit",
+      "part": "remote",
+      "eye": [
+        -2.947,
+        1.482,
+        3.814
+      ]
+    },
+    {
+      "name": "radio",
+      "part": "radio",
+      "eye": [
+        -2.947,
+        1.482,
+        3.814
+      ]
+    },
+    {
+      "name": "turn",
+      "part": "sentinel",
+      "eye": [
+        -2.947,
+        1.482,
+        3.814
+      ]
+    },
+    {
+      "name": "pass",
+      "part": "pass",
+      "eye": [
+        -2.947,
+        1.482,
+        3.814
+      ]
+    },
+    {
+      "name": "sit",
+      "part": "chair",
+      "eye": [
+        -0.898,
+        1.173,
+        -1.703
+      ]
+    },
+    {
+      "name": "stand",
+      "part": null,
+      "eye": [
+        -0.562,
+        1.4764,
+        3.083
+      ]
+    },
+    {
+      "name": "hall",
+      "part": null,
+      "eye": [
+        4.078,
+        1.4652,
+        3.083
+      ]
+    },
+    {
+      "name": "pad",
+      "part": null,
+      "eye": [
+        4.078,
+        1.4601,
+        2.764
+      ]
+    },
+    {
+      "name": "open",
+      "part": "hatch",
+      "eye": [
+        4.078,
+        1.4619,
+        2.764
+      ]
+    },
+    {
+      "name": "arrival",
+      "part": null,
+      "eye": [
+        7.819,
+        1.4603,
+        2.764
+      ]
+    },
+    {
+      "name": "back",
+      "part": null,
+      "eye": [
+        4.078,
+        1.4667,
+        2.764
+      ]
+    },
+    {
+      "name": "close",
+      "part": "ready",
+      "eye": [
+        4.078,
+        1.4621,
+        2.764
+      ]
+    },
+    {
+      "name": "blocked",
+      "part": null,
+      "eye": [
+        6.342,
+        1.462,
+        2.764
+      ]
+    }
+  ],
+  "timings": {
+    "metal": {
+      "1": {
+        "median": 47.6014,
+        "p95": 100.4331,
+        "max": 109.4639
+      },
+      "2": {
+        "median": 24.4779,
+        "p95": 82.8705,
+        "max": 118.8392
+      },
+      "3": {
+        "median": 26.6593,
+        "p95": 32.4073,
+        "max": 54.4058
+      },
+      "4": {
+        "median": 48.3849,
+        "p95": 105.6878,
+        "max": 114.9328
+      }
+    },
+    "web": {
+      "1": {
+        "median": 47.85,
+        "p95": 97.5,
+        "max": 115.6
+      },
+      "2": {
+        "median": 28.4,
+        "p95": 95,
+        "max": 222.4
+      },
+      "3": {
+        "median": 24.7,
+        "p95": 28.4,
+        "max": 32.8
+      },
+      "4": {
+        "median": 45.3,
+        "p95": 98.4,
+        "max": 113.9
+      }
+    }
+  },
+  "pairs": {
+    "1": {
+      "mae": 0.0705,
+      "over32Percent": 0,
+      "left": 61.8339,
+      "right": 61.8294
+    },
+    "2": {
+      "mae": 0.0695,
+      "over32Percent": 0,
+      "left": 68.4122,
+      "right": 68.4135
+    },
+    "3": {
+      "mae": 0.0602,
+      "over32Percent": 0,
+      "left": 72.5423,
+      "right": 72.5441
+    },
+    "4": {
+      "mae": 0.0593,
+      "over32Percent": 0,
+      "left": 72.0345,
+      "right": 72.0347
+    }
+  },
+  "interaction": {
+    "steady": {
+      "mae": 0.0705,
+      "over32Percent": 0,
+      "left": 61.8193,
+      "right": 61.8144
+    },
+    "hold": {
+      "mae": 0.0705,
+      "over32Percent": 0,
+      "left": 61.5359,
+      "right": 61.5312
+    },
+    "online": {
+      "mae": 0.0705,
+      "over32Percent": 0,
+      "left": 61.7783,
+      "right": 61.7735
+    },
+    "stop": {
+      "mae": 0.0704,
+      "over32Percent": 0,
+      "left": 61.8598,
+      "right": 61.8547
+    },
+    "spin": {
+      "mae": 0.0705,
+      "over32Percent": 0,
+      "left": 61.8295,
+      "right": 61.8249
+    },
+    "night": {
+      "mae": 0.0768,
+      "over32Percent": 0,
+      "left": 56.8482,
+      "right": 56.8432
+    },
+    "lit": {
+      "mae": 0.0708,
+      "over32Percent": 0,
+      "left": 61.7373,
+      "right": 61.7323
+    },
+    "radio": {
+      "mae": 0.0704,
+      "over32Percent": 0,
+      "left": 61.8673,
+      "right": 61.8624
+    },
+    "turn": {
+      "mae": 0.0693,
+      "over32Percent": 0,
+      "left": 62.4801,
+      "right": 62.4757
+    },
+    "pass": {
+      "mae": 0.0695,
+      "over32Percent": 0,
+      "left": 62.4516,
+      "right": 62.4472
+    },
+    "sit": {
+      "mae": 0.0633,
+      "over32Percent": 0,
+      "left": 72.5827,
+      "right": 72.5859
+    },
+    "stand": {
+      "mae": 0.0683,
+      "over32Percent": 0,
+      "left": 57.7474,
+      "right": 57.7484
+    },
+    "hall": {
+      "mae": 0.0517,
+      "over32Percent": 0,
+      "left": 68.6638,
+      "right": 68.6654
+    },
+    "pad": {
+      "mae": 0.0516,
+      "over32Percent": 0,
+      "left": 68.6318,
+      "right": 68.6333
+    },
+    "open": {
+      "mae": 0.0498,
+      "over32Percent": 0,
+      "left": 72.8846,
+      "right": 72.8867
+    },
+    "arrival": {
+      "mae": 0.0239,
+      "over32Percent": 0,
+      "left": 124.9371,
+      "right": 124.9434
+    },
+    "back": {
+      "mae": 0.0511,
+      "over32Percent": 0,
+      "left": 72.8276,
+      "right": 72.8294
+    },
+    "close": {
+      "mae": 0.052,
+      "over32Percent": 0,
+      "left": 68.501,
+      "right": 68.5022
+    },
+    "blocked": {
+      "mae": 0.0366,
+      "over32Percent": 0,
+      "left": 99.3066,
+      "right": 99.3064
+    }
+  },
+  "changes": {
+    "metal-hold": {
+      "mae": 2.3197,
+      "over32Percent": 1.7376,
+      "left": 61.5359,
+      "right": 61.7783
+    },
+    "metal-night": {
+      "mae": 5.0755,
+      "over32Percent": 2.9934,
+      "left": 56.8482,
+      "right": 61.7373
+    },
+    "metal-turn": {
+      "mae": 1.8732,
+      "over32Percent": 1.579,
+      "left": 62.4801,
+      "right": 61.8673
+    },
+    "metal-open": {
+      "mae": 7.9879,
+      "over32Percent": 11.752,
+      "left": 72.8846,
+      "right": 68.6318
+    },
+    "web-hold": {
+      "mae": 2.3201,
+      "over32Percent": 1.7362,
+      "left": 61.5312,
+      "right": 61.7735
+    },
+    "web-night": {
+      "mae": 5.0762,
+      "over32Percent": 2.9958,
+      "left": 56.8432,
+      "right": 61.7323
+    },
+    "web-turn": {
+      "mae": 1.8735,
+      "over32Percent": 1.5789,
+      "left": 62.4757,
+      "right": 61.8624
+    },
+    "web-open": {
+      "mae": 7.9886,
+      "over32Percent": 11.7498,
+      "left": 72.8867,
+      "right": 68.6333
+    }
+  },
+  "sha256": {
+    "inventory.json": "5fd5cf73c7c6e5895f26b351479259b92c5eb6b0f6f65a2c485ff3f96f6bffed",
+    "hits.tsv": "ba894864aa71e9f425854209f61fafd99f2e3b3fe418e228720b50b1b8c1ba44",
+    "route.tsv": "5ce7d1603f930b772cb39915b3f25c44f57606e1c0e3536a2fd386f3902bde73",
+    "metal.tsv": "7683797fd2fdeba6c30b0610cc6544038467bec8ef5babeb5763f3210c93b57e",
+    "web.tsv": "2431bacdb499d39bb902c3bdc5d899cc359f76a8b03c8b59596050e2e77ac2e7",
+    "metal-1.png": "f642c64494b251845ddad750bef9ffc79aa746f76e6a3db8a0a92f2b40827755",
+    "metal-2.png": "19b00d042414b06d9f65e9830676f8f0be43b904eff7d8832a4a86300a4feb06",
+    "metal-3.png": "5b32b2a3c207ae0877c67f2ccf8030efd944a7a88890f15b1f279b7115c04d08",
+    "metal-4.png": "a9c594326f37cf5c5762ba7ddb21e67aa7d4ce55bdad9c20c339d1b4df063e9c",
+    "web-1.png": "7c4f32ef01bd2b0631995c5d194270ace635861d89c0427b23f55911779dfea9",
+    "web-2.png": "befa4897302bbc023315ae38a84d7e18721f4fa491fee81faf7eb346823e747a",
+    "web-3.png": "749dd2e7f09a471a4d7a11e8f0122a5d9f59ccd36025e6d01e3f6fd238a73718",
+    "web-4.png": "2597b2cee1a0b2bd48e1f6d15bc3613e9de9b1898e2da8a9ccd50f16515692b2",
+    "night-tr.png": "c1f0dd9dd6f511288e91f1d3c79a21f146b8c69efb7283c2c4a6691d09477c2e",
+    "night-en.png": "ad0e4d48d895d01e685f30a49b25a4670f3ff19312b8c0fa4dda497687b4bcd9",
+    "receipt": "89013808ec51be4bb6c3d88bcde452e98ec685ada07eee4ef217965dfe1eeb71"
+  }
+}

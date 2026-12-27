@@ -34,6 +34,8 @@ For lighting changes run `npm run test:lights`, `npm run test:shadows` and `npm 
 
 For room or model changes use Node 25 and run `node scripts/interiors/make.mjs --check`, `node scripts/atelier.mjs --check`, `npm run test:interiors` and `npm run test:room -- --both`. Keep each model portable, keep material maps relative and check both cameras in both renderers. Regenerate trusted model previews with `npm run editor:cards`. Do not include personal projects or machine settings in review images. See [the lighting controls and test conditions](output/interiors/README.md).
 
+For Night Shift, run `npm run night:assets -- --check`, `npm run test:night:lens` and `npm run test:night`. Review the four angles, in-game picks and editor captures. Use the [production notes](scripts/night/README.md) for mesh, lightmap, cloth or film changes. Keep raw scans, float buffers, Blender studies and private reference images outside the repository. Check source licenses before adding assets.
+
 For native workspace changes run `npm run test:studio` on macOS. Review both languages, the compact layout, camera framing, snapping, undo, per-instance materials, F2 and shadow filtering. In a short Outliner, scroll past the filter and select the last result. Use a fresh `LUMA_EDITOR_LAYOUT` directory for manual checks. Keep personal preferences and scene edits out of commits.
 
 Use `npm run test:hub` on macOS for project center changes. It builds disposable TS and Rust projects, runs them, checks diagnostic reports and compares packages with the CLI. Keep recents, private project paths and local editor copies out of commits. For local lights use `npm run test:lights` with ffmpeg and WebGPU Chrome. On compatible Macs, `npm run test:frame-gen -- .tools/frames-review` measures real and generated presentation times separately. Include support status, missing presentations and image artifacts in your report.
@@ -41,6 +43,8 @@ Use `npm run test:hub` on macOS for project center changes. It builds disposable
 For preview changes, [build the kit](README.md#developer-preview-3) from a local commit and run `npm run test:preview -- "/path/to/Luma-0.1.0-preview.3.1-macos-arm64.zip"` on your own trusted archive. Review the extracted apps, all five web builds and their read-only MCP diagnostics. Test both Two Rooms templates from a fresh folder. Submit the evidence and revision ID. Keep the ZIP outside Git. For a UI update, [compare the manifests](scripts/preview/compare.mjs) and [resize the two running games](scripts/preview/resize.mjs). See the [3.1 review](output/preview-3/update/README.md) for the commands.
 
 ## Türkçe katkı rehberi
+
+Gece Vardiyası’nda [üretim notlarını](scripts/night/README.md) ve [lisansları](assets/night/LICENSE.md) incele. Sabit geometri veya aydınlatma değişirse haritaları yeniden üret. Dört açıyı, etkileşimleri ve editörde iki dili kontrol et. Kişisel referans görsellerini ve ham hesap dosyalarını depoya ekleme.
 
 İlk katkın bir hata raporu, Mac deneyi, Türkçe veya İngilizce belge düzeltmesi olabilir. [İş kaydına](https://github.com/LeatherFire/custom_game_engine/issues/new) komutları, sürümü, donanımı ve beklediğin sonucu ekle. Kişisel verileri ve gizli bilgileri çıkar. Varlıkların kaynağını, lisansını ve değişikliklerini yaz.
 

@@ -707,6 +707,9 @@ impl Engine {
     ) -> Result<(), String> {
         self.game.apply(packet)?;
         bind(self);
+        if dt == 0. && !self.show_sample {
+            self.game.inspect_manual_camera();
+        }
         self.render_applied(output, input, dt)
     }
     pub fn editor_transform(

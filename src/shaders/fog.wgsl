@@ -74,7 +74,10 @@ fn integrate_air(@builtin(global_invocation_id) id:vec3u) {
         // Two stratified shadow tests per slab. Only occlusion is jittered,
         // so uniform illumination stays stable even before TAA resolves.
         let point=origin+ray*(prev+.5*len*jitter);
-        let lit=.5*(sun_visible(point)+sun_visible(point+ray*(.5*len)));
+        var lit=0.;
+        if frame.sunlight.w!=0. {
+            lit=.5*(sun_visible(point)+sun_visible(point+ray*(.5*len)));
+        }
         let beam=lit*mix(start,end,mid/AIR_RANGE);
         let scattered=mix(sky,undergrowth,woods)+sunlight*beam;
         color+=trans*ds*scattered;

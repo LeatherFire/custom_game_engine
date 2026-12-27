@@ -97,6 +97,7 @@ fn rotation(phase:f32)->mat2x2f {
 }
 // Cascades are texel-snapped in light space. Depth spans 320 metres.
 fn visibility(p:vec3f,n:vec3f,ndotl:f32, pixel:vec2f) -> f32 {
+    if frame.sunlight.w==0. {return 0.;}
     var level=0;
     var sc=vec3f(0.);
     for(var c=0;c<3;c++){
@@ -285,16 +286,18 @@ fn simple_air(p:vec3f, pixel:vec2f, surface:vec3f, edge:f32) -> vec4f {
     var lit=0.;
     for(var i=0;i<AIR_STEPS;i++){
         let pos=origin+dir*((f32(i)+jitter)*step_size);
-        var cascade=1;
-        var q=(frame.shadows[1]*vec4f(pos,1.)).xyz;
-        if max(abs(q.x),abs(q.y))>.98{
-            cascade=2;
-            q=(frame.shadows[2]*vec4f(pos,1.)).xyz;
-        }
-        let visibility=textureSampleCompareLevel(atlas,compare,q.xy*vec2f(.5,-.5)+.5,cascade,q.z-.00004);
         let density=exp(-.12*max(0.,pos.y+frame.phase.w));
         column+=density;
-        lit+=visibility*density;
+        if frame.sunlight.w!=0. {
+            var cascade=1;
+            var q=(frame.shadows[1]*vec4f(pos,1.)).xyz;
+            if max(abs(q.x),abs(q.y))>.98{
+                cascade=2;
+                q=(frame.shadows[2]*vec4f(pos,1.)).xyz;
+            }
+            let visible=textureSampleCompareLevel(atlas,compare,q.xy*vec2f(.5,-.5)+.5,cascade,q.z-.00004);
+            lit+=visible*density;
+        }
     }
     let forward=.11/pow(max(.06,1.35-1.29*mu),1.25);
     let in_scatter=step_size*(.00025*column*atmosphere_color(dir)+.00095*lit*sunlight()*(forward+.038));
@@ -332,7 +335,7 @@ fn surface_reflection(p:vec3f,spec_dir:vec3f,rough:f32,pixel:vec2f,l:vec3f)->vec
             let light_uv=(frame.shadows[0]*vec4f(floor_pos,1.)).xyz;
             let influence=.78*(1.-smoothstep(.68,.99,max(abs(light_uv.x),abs(light_uv.y))));
             var shadow=1.;
-            if !SKIP_ZERO_FLOOR || influence>0. {
+            if frame.sunlight.w!=0. && (!SKIP_ZERO_FLOOR || influence>0.) {
                 let angle=fract(dot(pixel,vec2f(.754877,.56984)))*2.*PI;
                 let spread=clamp(rough*rough*3.2*t,.02,.94);
                 let kernel=rotation(angle)*(spread*.25);
@@ -397,7 +400,9 @@ fn diffuse_light(p:vec3f,n:vec3f,ao:f32,metal:f32)->vec3f {
 fn shade_surface(p:vec3f,base:vec4f,nr:vec4f,packed_em:vec4f,packed_coat:vec2f,pixel:vec2f,
                  dielectric:f32, transmitted:vec4f)->SurfaceLight {
     let layer=packed_em.a<0.;
-    let em=select(packed_em,vec4f(0.,0.,0.,packed_coat.y),layer);
+    let mapped=packed_em.a>=3.;
+    var em=select(packed_em,vec4f(0.,0.,0.,packed_coat.y),layer);
+    if mapped {em=vec4f(0.,0.,0.,packed_em.a-3.);}
     let coat=select(packed_coat,vec2f(0.),layer);
     let fraction=select(0.,packed_coat.x,layer);
     let path=max(0.,-packed_em.a-.0009765625);
@@ -432,7 +437,7 @@ fn shade_surface(p:vec3f,base:vec4f,nr:vec4f,packed_em:vec4f,packed_coat:vec2f,p
     var direct=vec3f(0.);
     var direct_visibility=0.;
     // Front and back faces can share a single shadow filter on a leaf.
-    if nl+through>0. {
+    if frame.sunlight.w!=0. && nl+through>0. {
         let point=select(p,p-n*path,through>0.);
         direct_visibility=visibility(point,select(n,-n,through>0.),nl+through,pixel)*cloud_sun(p);
         direct=((1.-f)*diffuse/PI+distribution*smith*f*sheen)*sunlight()*nl*direct_visibility;
@@ -503,7 +508,9 @@ fn shade_surface(p:vec3f,base:vec4f,nr:vec4f,packed_em:vec4f,packed_coat:vec2f,p
     // A fully transmissive dielectric or pure metal has no diffuse lobe.
     // Skip the sky and probe fetches without changing its specular response.
     var ambient_diffuse=vec3f(0.);
-    if base.a<1. && transmitted.a<1. {
+    if mapped {
+        ambient_diffuse=packed_em.rgb;
+    } else if base.a<1. && transmitted.a<1. {
         ambient_diffuse=diffuse_light(p,n,ao,base.a);
     }
     let reflected=ao*spec_env*grazing*(1.-rough*.65)*mix(.47,1.,sheen);

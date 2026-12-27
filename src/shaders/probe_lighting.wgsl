@@ -32,15 +32,18 @@ fn light_sample(sample:SurfaceSample) {
     let thin=sample.thin==1u;
     let cos_l=dot(n,frame.sunlight.xyz);
     let nl=select(max(0.,cos_l),abs(cos_l)*.65,thin);
-    let point=sample.world+select(n,-n,thin && cos_l<0.)*.012;
-    var q=(frame.shadows[0]*vec4f(point,1.)).xyz;
-    var level=0;
-    if max(abs(q.x),abs(q.y))>.96 {
-        q=(frame.shadows[1]*vec4f(point,1.)).xyz;
-        level=1;
+    var lit=vec3f(0.);
+    if frame.sunlight.w!=0. {
+        let point=sample.world+select(n,-n,thin && cos_l<0.)*.012;
+        var q=(frame.shadows[0]*vec4f(point,1.)).xyz;
+        var level=0;
+        if max(abs(q.x),abs(q.y))>.96 {
+            q=(frame.shadows[1]*vec4f(point,1.)).xyz;
+            level=1;
+        }
+        let vis=textureSampleCompareLevel(cascades,shadow_filter,q.xy*vec2f(.5,-.5)+.5,level,q.z-.00003);
+        lit=solar_flux(frame.sunlight)*(nl*vis/PI)*cloud_sun(sample.world);
     }
-    let vis=textureSampleCompareLevel(cascades,shadow_filter,q.xy*vec2f(.5,-.5)+.5,level,q.z-.00003);
-    var lit=solar_flux(frame.sunlight)*(nl*vis/PI)*cloud_sun(sample.world);
     let light_count=local_lights.count.x;
     for(var li=0u;li<light_count;li++){
         let source=local_lights.items[li];

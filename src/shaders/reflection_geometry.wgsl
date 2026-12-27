@@ -6,16 +6,16 @@ struct ReflectionGBuffer {
     @location(3) coat:vec2f,
 };
 @vertex
-fn mirror_vertex(v:Vertex,@builtin(instance_index) index:u32) -> Raster {
-    return surface_vertex(v,index,objects[index]);
+fn mirror_vertex(v:Vertex,@builtin(instance_index) index:u32,@builtin(vertex_index) id:u32) -> Raster {
+    return rigid_vertex(v,index,objects[index],id);
 }
 // The local cube stores unbent surfaces (including the current skinned
 // positions). Only the planar mirror needs the live wind deformation.
 @vertex
-fn cube_vertex(v:Vertex,@builtin(instance_index) index:u32) -> Raster {
+fn cube_vertex(v:Vertex,@builtin(instance_index) index:u32,@builtin(vertex_index) id:u32) -> Raster {
     var obj=objects[index];
     obj.tint.w=0.;
-    return surface_vertex(v,index,obj);
+    return rigid_vertex(v,index,obj,id);
 }
 fn reflection_channels(g:GBuffer) -> ReflectionGBuffer {
     return ReflectionGBuffer(g.base,g.normal,g.emissive,g.coat);

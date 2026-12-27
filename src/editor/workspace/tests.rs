@@ -527,14 +527,27 @@ fn snap_two_walls_and_undo_at_one_hundred_kilometres() -> Result<()> {
 #[test]
 #[ignore = "requires Metal and npm run build"]
 fn interior_catalogue_reveals_selected_file_and_keeps_instances_separate() -> Result<()> {
+    inspect_catalogue(
+        "interiors",
+        &[
+            ("loft", "moss-chair", "olive"),
+            ("listening", "leather-chair", "speaker"),
+        ],
+    )
+}
+
+#[test]
+#[ignore = "requires Metal and npm run build"]
+fn night_catalogue_camera_and_repeated_meshes() -> Result<()> {
+    inspect_catalogue("night", &[("night", "sentinel", "case")])
+}
+
+fn inspect_catalogue(collection: &str, scenes: &[(&str, &str, &str)]) -> Result<()> {
     use luma_engine::editor_scene::Snapshot;
     let out = std::env::var_os("LUMA_INTERIOR_CAPTURE").map(std::path::PathBuf::from);
-    let dir = std::env::temp_dir().join(format!("luma-interior-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("luma-{collection}-{}", std::process::id()));
     fs::create_dir(&dir)?;
-    for (scene, focus, pair) in [
-        ("loft", "moss-chair", "olive"),
-        ("listening", "leather-chair", "speaker"),
-    ] {
+    for &(scene, focus, pair) in scenes {
         let slot = crate::native::SCENES
             .iter()
             .position(|id| *id == scene)
@@ -564,7 +577,7 @@ fn interior_catalogue_reveals_selected_file_and_keeps_instances_separate() -> Re
         snap.sync(engine);
         assert!(snap.objects.iter().all(|o| o.loaded));
         let keys = |id: &str| {
-            let path = format!("assets/interiors/{id}.glb");
+            let path = format!("assets/{collection}/{id}.glb");
             snap.objects
                 .iter()
                 .filter(|o| o.path.as_deref() == Some(&path))
@@ -615,7 +628,7 @@ fn interior_catalogue_reveals_selected_file_and_keeps_instances_separate() -> Re
             .unwrap()
             .native_pixels_per_point = Some(2.);
         prev.gui.paint(engine, &target.view, slot, input, None)?;
-        let path = format!("assets/interiors/{focus}.glb");
+        let path = format!("assets/{collection}/{focus}.glb");
         assert_eq!(prev.gui.panel.selected_asset(), Some(path.as_str()));
         for (lang, suffix) in [(Lang::Tr, "tr"), (Lang::En, "en")] {
             prev.gui.panel.layout.lang = lang;
@@ -635,6 +648,25 @@ fn interior_catalogue_reveals_selected_file_and_keeps_instances_separate() -> Re
                 )?;
             }
             assert_eq!(prev.gui.panel.inspector.selected_key(), Some(key));
+        }
+        if scene == "night" {
+            let engine = &mut target.engine;
+            // The paused editor owns the orbit. Playback restores the authored
+            // view, and game input cannot be applied a second time by the host.
+            let original = engine.editor_viewpoint();
+            let drag = [48., 5., 0., 0.];
+            engine.editor_render(&target.view, &[], drag, 0., |_| {})?;
+            assert_ne!(original, engine.editor_viewpoint());
+            let mut play = Script::with_scene(slot)?;
+            let dt = 1. / 60.;
+            let packet = play.frame(dt, 0., [0.; 4])?;
+            engine.editor_render(&target.view, &packet, drag, dt, |_| {})?;
+            assert_eq!(original, engine.editor_viewpoint());
+            let packet = play.frame(dt, dt, drag)?;
+            engine.editor_render(&target.view, &packet, drag, dt, |_| {})?;
+            let moved = engine.editor_viewpoint();
+            assert_ne!(original.target, moved.target);
+            assert_eq!(original.eye, moved.eye);
         }
         if scene == "listening" {
             let engine = &mut target.engine;

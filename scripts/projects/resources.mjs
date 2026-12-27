@@ -57,7 +57,7 @@ function usedImages(doc) {
       m.emissiveFactor?.some(channel => channel > 0)
     const maps = [pbr?.baseColorTexture, pbr?.metallicRoughnessTexture, m.normalTexture,
       m.occlusionTexture, ext?.KHR_materials_transmission?.transmissionTexture,
-      ext?.KHR_materials_volume?.thicknessTexture]
+      ext?.KHR_materials_volume?.thicknessTexture, ext?.LUMA_lightmap?.texture]
     // M06 ile vernik ve etkin emisyon aynı malzemede önceliklidir.
     if (diffuse?.diffuseTransmissionFactor > 0 && !emits && !coated) {
       maps.push(diffuse.diffuseTransmissionTexture, diffuse.diffuseTransmissionColorTexture)

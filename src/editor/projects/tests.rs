@@ -274,7 +274,7 @@ fn project_center_reacts_to_pointer_and_renders_in_both_languages() -> Result<()
         };
         save(&mut gui, "welcome")?;
         if w == 2560 {
-            for (x, name) in [(320., "loft"), (590., "listening")] {
+            for (x, name) in [(320., "night"), (590., "loft"), (860., "listening")] {
                 let Some(Action::Select(slot)) = click(&mut gui, x, 510.)? else {
                     panic!("Missing welcome card for {name}");
                 };
@@ -316,6 +316,17 @@ fn project_center_reacts_to_pointer_and_renders_in_both_languages() -> Result<()
         }
         gui.hub.page = Page::Scenes;
         save(&mut gui, "scenes")?;
+        if w == 2560 {
+            for search in ["", "Gece", "night shift"] {
+                gui.hub.search = search.into();
+                draw(&mut gui, vec![])?;
+                let Some(Action::Select(slot)) = click(&mut gui, 320., 216.)? else {
+                    panic!("Missing featured room for search {search}");
+                };
+                assert_eq!(crate::native::SCENES[slot], "night");
+            }
+            gui.hub.search.clear();
+        }
         gui.hub.page = Page::Settings;
         save(&mut gui, "settings")?;
         let first = sample(&dir.join("Kuzey Işığı"), "Kuzey Işığı");

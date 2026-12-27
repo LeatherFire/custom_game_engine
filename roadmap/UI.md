@@ -54,15 +54,15 @@ Bu sürüm editördeki hazır sahneleri ve önizlemeyi kapsar. Oyun kodunu veya 
 
 ## UI07 · Bağımsız oyunun sahnesini düzenleme
 
-**Öneri, 27 Aralık 2026.** Kullanıcı henüz yol seçmedi. Genel veri biçimini, oyun API’sini veya paketlemeyi bu kayıtla değiştirme. [UI03-B](#ui03--native-sahne-editörü) hazır sahnede yapılan değişiklikleri saklıyor. [İki Oda](../output/preview-3/rooms/README.md) kullanıcının kendi oyununa dönüştürebileceği bağımsız bir kopya. Örneğin editörde Bahçe Salonu’ndaki koltuğu taşırsan bu değişiklik İki Oda oyununa geçmiyor. Şu anda oyundaki koltuğu taşımak için TypeScript veya Rust kaynağını düzenlemen gerekiyor.
+**C onaylandı, 27 Aralık 2026.** Kullanıcı önce [I02](INTERIORS.md) odasını değerlendirmek istiyor. UI07 uygulaması bekliyor. Genel veri biçimini, oyun API’sini veya paketlemeyi bu kayıtla değiştirme. [UI03-B](#ui03--native-sahne-editörü) hazır sahnede yapılan değişiklikleri saklıyor. [İki Oda](../output/preview-3/rooms/README.md) kullanıcının kendi oyununa dönüştürebileceği bağımsız bir kopya. Örneğin editörde Bahçe Salonu’ndaki koltuğu taşırsan bu değişiklik İki Oda oyununa geçmiyor. Şu anda oyundaki koltuğu taşımak için TypeScript veya Rust kaynağını düzenlemen gerekiyor.
 
 | Seçenek | Geliştiricinin yapacağı iş | Sınır |
 |---|---|---|
 | A · Tek yönlü dışa aktarım | Editörde seçtiği nesneler ve ışıklar için yeni bir TS veya Rust dosyası üretir. Çağrıyı kendi oyununa ekler. | Mevcut çağrılar yeterli. Üretilen kodda sonradan yapılan değişiklikler editöre dönmez. |
-| **B · Projeye ait isteğe bağlı sahne dosyası** | Aynı yerleşimi editörde açar, değişiklikleri görür, kaydeder ve iki dilde aynı veriden yükler. Oyun kaynak dosyalarını kendisi yönetir. | Okuma sözleşmesi, varlık kimliği, geçerli sürüm ve oyun kodundaki çağrı ayrıca onay ister. İlk denemede sabit nesne, kamera, malzeme ve ışıkla sınırlı tutulabilir. |
-| C · Tam sahne belgesi | UI03’te konuşulan tam belgeyle nesneler, üst-alt ilişkileri ve bileşenleri tek yerden yönetir. | Koddan yaratılan nesnelerin ömrü, davranışların bağlanması ve eski projelerin geçişi birlikte tasarlanır. |
+| B · Projeye ait isteğe bağlı sahne dosyası | Aynı yerleşimi editörde açar, değişiklikleri görür, kaydeder ve iki dilde aynı veriden yükler. Oyun kaynak dosyalarını kendisi yönetir. | Okuma sözleşmesi, varlık kimliği, geçerli sürüm ve oyun kodundaki çağrı ayrıca onay ister. İlk denemede sabit nesne, kamera, malzeme ve ışıkla sınırlı tutulabilir. |
+| **C · Tam sahne belgesi** | UI03’te konuşulan tam belgeyle nesneler, üst-alt ilişkileri ve bileşenleri tek yerden yönetir. | Koddan yaratılan nesnelerin ömrü, davranışların bağlanması ve eski projelerin geçişi birlikte tasarlanır. |
 
-**Önerim B.** Önce kullanıcının bağımsız projesinde bir oda döşeyip son halini Mac ve WebGPU’da açabildiğini görelim. Hareketleri ve oyun kurallarını TS veya Rust kodu yönetmeye devam etsin. Kodla oluşturulan eski oyunlar aynı biçimde çalışsın. [Teknik inceleme](TECH-WATCH.md#ui07--düzenleme-ve-oyun-verisi)
+**C için ilk kararlar.** I02 incelemesinden sonra nesne kimliği, üst-alt dönüşümleri, bileşen ömrü, sürümleme ve yükleme çağrısı için seçenekleri sun. İlk denemede bir bağımsız projede döşenen odayı Mac ve WebGPU’da aç. Hareketleri ve oyun kurallarını TS veya Rust kodu yönetmeye devam etsin. Kodla oluşturulan eski oyunlar aynı biçimde çalışsın. [Teknik inceleme](TECH-WATCH.md#ui07--düzenleme-ve-oyun-verisi)
 
 ### Kabul deneyi önerisi
 

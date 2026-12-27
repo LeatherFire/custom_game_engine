@@ -206,6 +206,24 @@ export interface Light {
   set(options: SpotLightOptions): void
   remove(): void
 }
+export interface CameraOptions {
+  position: Vec3
+  target?: Vec3
+  /** Vertical field of view in degrees, from 5 to 120. Default 45. */
+  fov?: number
+  /** Deliver the input to the game without additional viewer orbit. */
+  controls?: 'manual'
+  /** Use the gentler AgX response. Omit for Luma's original look. */
+  look?: 'natural'
+  /** Compensation applied after metering, from -8 to +8 stops. +1 doubles light. */
+  exposureEV?: number
+  /** Focus plane in metres along the viewing direction, from 0.01 to 1,000,000.
+   * Sets depth of field. Defaults to the target distance when fStop is set. */
+  focusDistance?: number
+  /** Aperture ratio from 0.7 to 64. Lower values give more blur.
+   * Sets depth of field. Defaults to 1.2 when focusDistance is set. */
+  fStop?: number
+}
 export interface Scene {
   /** Local project save. Diagnostics and the sample viewer do not touch the disk. */
   readonly save: GameSave
@@ -230,7 +248,9 @@ export interface Scene {
   pointLight(options?: PointLightOptions): Light
   /** Local conical PBR light with inner/outer soft penumbra. */
   spotLight(options?: SpotLightOptions): Light
-  camera(options: { position: Vec3; target?: Vec3; fov?: number }): void
+  /** Manual controls keep drag, scroll and arrow events available to the game
+   * without adding viewer orbit. Omit controls on a later call to restore orbit. */
+  camera(options: CameraOptions): void
   onUpdate(update: (frame: Frame) => void): void
   /** Only JSON data in state survives a successful hot reload. */
   readonly state: Record<string, number | string | boolean | null>
@@ -1068,13 +1088,32 @@ export function createScene(setup: (scene: Scene) => void, saved: string, checkp
     },
     pointLight: (o = {}) => spawnLight(33, o),
     spotLight: (o = {}) => spawnLight(34, o),
-    camera({ position, target = origin, fov = 45 }) {
+    camera({ position, target = origin, fov = 45, controls, look, exposureEV, focusDistance, fStop }) {
+      if (controls !== undefined && controls !== 'manual') throw new TypeError("Expected camera controls 'manual' or undefined")
       if (walker) throw new Error('scene.character controls the camera. Remove scene.camera')
-      if (fov < 5 || fov > 120) throw new RangeError('fov must be between 5 and 120 degrees')
+      if (!Number.isFinite(fov) || fov < 5 || fov > 120) throw new RangeError('fov must be between 5 and 120 degrees')
+      if (look !== undefined && look !== 'natural') throw new TypeError("Expected camera look 'natural' or undefined")
+      if (exposureEV !== undefined && (!Number.isFinite(exposureEV) || exposureEV < -8 || exposureEV > 8)) {
+        throw new RangeError('exposureEV must be between -8 and 8 stops')
+      }
+      if (focusDistance !== undefined && (!Number.isFinite(focusDistance) || focusDistance < .01 || focusDistance > 1e6)) {
+        throw new RangeError('focusDistance must be between 0.01 and 1000000 metres')
+      }
+      if (fStop !== undefined && (!Number.isFinite(fStop) || fStop < .7 || fStop > 64)) {
+        throw new RangeError('fStop must be between 0.7 and 64')
+      }
       if (position.every((value, i) => value === target[i])) {
         throw new RangeError('camera position and target must be distinct')
       }
-      write(6, 0, position, target, 0, one, 0, 1, fov)
+      const manual = controls === 'manual' ? 1 : 0
+      // Camera records have no surface material. Mark the optional lens
+      // fields in slot 12 so packets from existing games remain identical.
+      if (look || exposureEV !== undefined || focusDistance !== undefined || fStop !== undefined) {
+        write(6, 0, position, target, manual, [focusDistance ?? 0, fStop ?? 0, exposureEV ?? 0],
+              1, look === 'natural' ? 1 : 0, fov)
+      } else {
+        write(6, 0, position, target, manual, one, 0, 1, fov)
+      }
       manualCamera = true
     },
     onUpdate(fn) { updates.push(fn) },

@@ -290,3 +290,117 @@ fn typed_and_wire_lights_agree_at_origin_and_100km() {
         assert_eq!(World(&typed).light_count(), 1);
     }
 }
+
+#[test]
+fn manual_camera_consumes_no_viewer_motion_and_orbit_can_resume() {
+    for offset in [0., 100_000.] {
+        let mut commands = Commands::default();
+        let mut typed = Scene::default();
+        let mut wire = Scene::default();
+        // Both sides receive the same f32 residual before rebasing to f64.
+        let delta = 0.00025_f32;
+        let eye = [offset + f64::from(delta), 1.5, 3.];
+        let focus = [offset + f64::from(delta), 1.5, 0.];
+        commands.manual_camera(eye, focus, 52.);
+        typed.apply_commands(&mut commands).unwrap();
+        let mut c = vec![0.; 22];
+        c[..9].copy_from_slice(&[22., 0., offset as f32, 1.5, 3., offset as f32, 1.5, 0., 1.]);
+        c[14] = 52.;
+        c[16] = delta;
+        c[19] = delta;
+        wire.apply(&c).unwrap();
+        assert_eq!(typed.origin, wire.origin);
+        assert!(typed.camera == wire.camera);
+        let input = [83., 12., 70., 0.1];
+        let pose = typed.camera;
+        for scene in [&mut typed, &mut wire] {
+            for dt in [0., 0.016, 0.025] {
+                scene.update_view(input, dt);
+                assert!(scene.camera == pose);
+            }
+            #[cfg(all(target_os = "macos", feature = "editor"))]
+            {
+                scene.inspect_manual_camera();
+                scene.update_view(input, 0.);
+                assert!(scene.camera != pose);
+                scene.reset_camera();
+                assert!(scene.camera == pose);
+            }
+        }
+        c[8] = 2.;
+        assert!(wire.apply(&c).is_err());
+        wire.update_view(input, 0.01);
+        assert!(wire.camera == pose);
+        c[8] = 0.;
+        wire.apply(&c).unwrap();
+        commands.camera(eye, focus, 52.);
+        typed.apply_commands(&mut commands).unwrap();
+        for scene in [&mut typed, &mut wire] {
+            scene.update_view(input, 0.016);
+            assert!(scene.camera != pose);
+            commands.manual_camera(eye, focus, 52.);
+            scene.apply_commands(&mut commands).unwrap();
+            scene.apply(&[0.; 16]).unwrap();
+            let start = scene.camera;
+            scene.update_view(input, 0.016);
+            assert!(scene.camera != start);
+        }
+    }
+}
+
+#[test]
+fn lens_in_rust_and_ts_resets_with_the_next_plain_camera() {
+    let settings = CameraSettings {
+        manual: true,
+        look: CameraLook::Natural,
+        exposure_ev: -0.5,
+        focus_distance: Some(2.25),
+        f_stop: Some(4.),
+    };
+    let mut cmd = Commands::default();
+    let mut typed = Scene::default();
+    let mut ts = Scene::default();
+    let eye = [100_000.25, 1., 4.];
+    let target = [100_000.25, 0., 0.];
+    cmd.camera_with(eye, target, 43., settings);
+    typed.apply_commands(&mut cmd).unwrap();
+    let mut packet = [
+        22., 0., 100_000., 1., 4., 100_000., 0., 0., 1., 2.25, 4., -0.5, 1., 1., 43., 0., 0.25, 0.,
+        0., 0.25, 0., 0.,
+    ];
+    ts.apply(&packet).unwrap();
+    assert!(ts.camera == typed.camera);
+    assert_eq!(typed.camera_settings, settings);
+    assert_eq!(ts.camera_settings, settings);
+    for (k, v) in [(9, -1.), (10, 0.69), (11, 9.), (12, 2.), (13, 0.5)] {
+        let mut bad = packet;
+        bad[k] = v;
+        assert!(ts.apply(&bad).is_err());
+        assert_eq!(ts.camera_settings, settings);
+    }
+    for bad in [
+        CameraSettings {
+            exposure_ev: f32::NAN,
+            ..settings
+        },
+        CameraSettings {
+            f_stop: Some(0.),
+            ..settings
+        },
+        CameraSettings {
+            focus_distance: Some(f32::INFINITY),
+            ..settings
+        },
+    ] {
+        cmd.camera_with(eye, target, 43., bad);
+        assert!(typed.apply_commands(&mut cmd).is_err());
+        assert_eq!(typed.camera_settings, settings);
+    }
+    packet[8..14].copy_from_slice(&[0., 1., 1., 1., 0., 1.]);
+    ts.apply(&packet).unwrap();
+    cmd.camera(eye, target, 43.);
+    typed.apply_commands(&mut cmd).unwrap();
+    for scene in [ts, typed] {
+        assert_eq!(scene.camera_settings, CameraSettings::default());
+    }
+}

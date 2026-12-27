@@ -42,7 +42,7 @@ fn temporal(pixel: Pixel) -> @location(0) vec4f {
     if (!visible(uv)) { return now; }
     let size = vec2i(textureDimensions(current));
     var lo = now.rgb;
-    var hi = now.rgb;
+    var neighbours = vec3f(-65504.);
     // Zero denotes sky, which is farther away than every valid surface.
     let receiver = select(now.a, 1e6, now.a == 0.0);
     var nearest = receiver;
@@ -59,7 +59,7 @@ fn temporal(pixel: Pixel) -> @location(0) vec4f {
             farthest = max(farthest, z);
             matches += u32(abs(c.a - now.a) <= tolerance);
             lo = min(lo, c.rgb);
-            hi = max(hi, c.rgb);
+            if (x != 0 || y != 0) { neighbours = max(neighbours, c.rgb); }
         }
     }
     // A subpixel branch and the sky can take turns covering a pixel.
@@ -92,16 +92,28 @@ fn temporal(pixel: Pixel) -> @location(0) vec4f {
     let coverage = select(0.0, edge, old_depth <= 1.035 * farthest);
     if (coverage == 0.0 && invalid && speed > 1.5) { return now; }
     let previous = history_color(uv, vec2f(size), mix(0.63, 0.80, coverage));
-    let clipped = clamp(previous, lo, hi);
+    let clipped = clamp(previous, lo, max(now.rgb, neighbours));
     // For smaller depth jumps, reject only when history also falls well
     // outside local colours. A backwards camera move shifts every depth.
     if (departed && any(abs(previous - clipped) > 0.35 * (0.05 + clipped))) { return now; }
     let feedback = mix(0.92, 0.55, smoothstep(1.5, 24.0, speed));
     let fallback = mix(0.55, 0.05, smoothstep(0., 1.5, speed));
     let weight = select(feedback, mix(fallback, feedback, coverage), invalid);
-    // Normalize temporal weights in compressed luminance. An isolated
-    // glint has less influence, but a persistent highlight stays bright.
-    let current_weight = (1.0 - weight) / (0.65 + luminance(now.rgb));
+    // A very bright emitter in a rough screen reflection can be sampled
+    // by just one ray. In the natural look, compress only the part above
+    // both the reprojected colour and its eight current neighbours. Preserve
+    // edges and persistent highlights; no extra taps or history surfaces.
+    var estimate = now.rgb;
+    if view.grade.y > 0. && matches == 9u && !invalid {
+        let level = max(0., max(luminance(clipped), luminance(neighbours)));
+        let value = luminance(now.rgb);
+        let width = 0.004 + 0.18 * level;
+        let excess = max(0., value - level - width);
+        let limit = level + width * (1. + excess / (width + excess));
+        estimate *= min(1., limit / max(value, 1e-6));
+    }
+    // Normalize temporal weights in compressed luminance.
+    let current_weight = (1.0 - weight) / (0.65 + luminance(estimate));
     let old_weight = weight / (0.65 + luminance(clipped));
-    return vec4f(mix(now.rgb, clipped, old_weight / (old_weight + current_weight)), now.a);
+    return vec4f(mix(estimate, clipped, old_weight / (old_weight + current_weight)), now.a);
 }

@@ -20,7 +20,7 @@ test('generated game runs with no DOM or Node globals', async () => {
 
 test('each demo starts with a reset, survives reload and idles without per-object calls', async () => {
   const start = runInNewContext(await readFile('dist/game.js', 'utf8'))
-  const sceneCount = 26
+  const sceneCount = 31
   const scenes = new Set()
   for (let slot = 0; slot < sceneCount; slot++) {
     const frame = start('{}', slot)
@@ -1302,4 +1302,54 @@ test('opt-in local shadows preserve original light packets and reject partial ed
   assert.equal(off[19], 34)
   for (const shadow of [1, 0, 'yes', null, []])
     assert.throws(() => createScene(s => s.spotLight({ shadow }), '{}'), /boolean/)
+})
+
+test('manual camera changes only the controls field, including remote targets, and retains input', () => {
+  for (const x of [1,100000.1234]) {
+    const pose = {position: [x,1,0], target: [x,0,0], fov: 32}
+    const auto = createScene(s => s.camera(pose), '{}')(0)
+    let last, ticks = 0
+    const step = createScene(s => {
+      s.camera({...pose,controls:'manual'})
+      s.onUpdate(({input}) => {
+        last = [input.orbitX,input.orbitY,input.zoom,input.axis]
+        if (++ticks === 3) s.camera(pose)
+      })
+    }, '{}')
+    const first = step(.02,0,12,-2,33,.1)
+    assert.deepEqual(last, [12,-2,33,.1])
+    const expected = auto.slice()
+    expected[16+8] = 1
+    assert.deepEqual(first, expected)
+    assert.equal(step(.02).length,0)
+    assert.deepEqual(step(.02),auto.slice(16))
+    for (const controls of [null, true, 'invalid']) {
+      assert.throws(() => createScene(s => s.camera({...pose,controls}), '{}'), /camera controls/)
+    }
+  }
+})
+
+test('camera settings preserve the header and both residuals, and reset per pose', () => {
+  for (const x of [1,100000.1234]) {
+    const pose = {position:[x,1,4], target:[x,0,0], controls:'manual'}
+    const old = createScene(s => s.camera(pose), '{}')(0)
+    const current = createScene(s => {
+      s.camera({...pose, look:'natural', exposureEV:-.5, focusDistance:1.25, fStop:2.8})
+      s.onUpdate(({time}) => { if (time > 0) s.camera(pose) })
+    }, '{}')
+    const expected = old.slice()
+    expected.set([1.25,2.8,-.5,1,1],16+9)
+    assert.deepEqual(current(0,0),expected)
+    assert.deepEqual(current(.02,.02),old.slice(16))
+    for (const [prop,low,high] of [['focusDistance',.01,1e6], ['fStop',.7,64], ['exposureEV',-8,8]]) {
+      const withValue = value => createScene(s => s.camera({...pose,[prop]:value}), '{}')(0)
+      for (const v of [null,NaN,Infinity,'1',low-.01,high+.01]) {
+        assert.throws(() => withValue(v), new RegExp(prop))
+      }
+      for (const v of [low,high]) assert.equal(withValue(v).length,old.length)
+    }
+    for (const look of [false,null,'old']) {
+      assert.throws(() => createScene(s => s.camera({...pose,look}), '{}'), /camera look/)
+    }
+  }
 })

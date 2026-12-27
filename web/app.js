@@ -1,8 +1,8 @@
 const canvas = document.querySelector('canvas')
 const status = document.getElementById('status')
-const scenes = ['main', 'car', 'architecture', 'nature', 'studio', 'studio-blue', 'chrome', 'sky', 'sunset', 'hall', 'atelier', 'atelier-detail', 'ridge', 'lake', 'river', 'sea', 'ocean', 'valley', 'physics', 'flight', 'input', 'walk', 'loft', 'loft-detail', 'listening', 'listening-detail']
-const labels = ['Küp ve küre', 'Otomobil', 'Avlu', 'Orman', 'Işık odası', 'Işık odası · Mavi', 'Krom', 'Gökyüzü', 'Gün batımı', 'Işık galerisi', 'Cam atölyesi', 'Yakın plan', 'Çam sırtı', 'Orman Gölü', 'Orman Nehri', 'Ege Koyu', 'Açık Okyanus', 'Dağ Vadisi', 'Fizik Atölyesi', 'Turna Göleti', 'Giriş Deneyi', 'Çam Geçidi', 'Bahçe Salonu', 'Salon · Yakın plan', 'Plak Odası', 'Pikap · Yakın plan']
-const sceneKeys = [...Array.from('1234567890', digit => 'Digit' + digit), 'KeyT', 'KeyY', 'KeyP', 'KeyJ', 'KeyN', 'KeyD', 'KeyA', 'KeyZ', 'KeyX', 'KeyE', 'KeyQ', 'Space', 'Minus', 'Equal', 'BracketLeft', 'BracketRight']
+const scenes = ['main', 'car', 'architecture', 'nature', 'studio', 'studio-blue', 'chrome', 'sky', 'sunset', 'hall', 'atelier', 'atelier-detail', 'ridge', 'lake', 'river', 'sea', 'ocean', 'valley', 'physics', 'flight', 'input', 'walk', 'loft', 'loft-detail', 'listening', 'listening-detail', 'night', 'night-desk', 'night-window', 'night-plan', 'night-tour']
+const labels = ['Küp ve küre', 'Otomobil', 'Avlu', 'Orman', 'Işık odası', 'Işık odası · Mavi', 'Krom', 'Gökyüzü', 'Gün batımı', 'Işık galerisi', 'Cam atölyesi', 'Yakın plan', 'Çam sırtı', 'Orman Gölü', 'Orman Nehri', 'Ege Koyu', 'Açık Okyanus', 'Dağ Vadisi', 'Fizik Atölyesi', 'Turna Göleti', 'Giriş Deneyi', 'Çam Geçidi', 'Bahçe Salonu', 'Salon · Yakın plan', 'Plak Odası', 'Pikap · Yakın plan', 'Gece Vardiyası 16', '16 · Konsol', '16 · Pencere', '16 · Plan', '16 · Kamera turu']
+const sceneKeys = [...Array.from('1234567890', digit => 'Digit' + digit), 'KeyT', 'KeyY', 'KeyP', 'KeyJ', 'KeyN', 'KeyD', 'KeyA', 'KeyZ', 'KeyX', 'KeyE', 'KeyQ', 'Space', 'Minus', 'Equal', 'BracketLeft', 'BracketRight', 'Semicolon', 'Quote', 'Comma', 'Period', 'Slash']
 const keyBits = { KeyW: 1, KeyA: 2, KeyS: 4, KeyD: 8, ArrowLeft: 16, ArrowRight: 32 }
 const wasd = 15
 const params = new URLSearchParams(location.search)
@@ -189,11 +189,14 @@ async function start() {
   }
   // Until the new scene's first packet, the engine still describes the old scene.
   function wantsMovement() {
-    return !lantern && (firstFrame ? ['input', 'walk'].includes(scenes[slot]) : engine.wants_movement())
+    if (lantern) return false
+    if (!firstFrame) return engine.wants_movement()
+    return ['input', 'walk'].includes(scenes[slot]) || scenes[slot].startsWith('night')
   }
   function updateTitle(hidden) {
     if (wantsMovement()) {
-      const controls = scenes[slot] === 'walk' ? 'WASD Yürü · Sürükle Bak · Tekerlek Yaklaş' : 'WASD Hareket · Tıkla · Sürükle'
+      const controls = scenes[slot].startsWith('night') ? 'WASD Yürü · Sürükle Bak · Tıkla Kullan · / Tur'
+        : scenes[slot] === 'walk' ? 'WASD Yürü · Sürükle Bak · Tekerlek Yaklaş' : 'WASD Hareket · Tıkla · Sürükle'
       document.title = ['Luma', labels[slot], controls, '⇧W Rüzgâr · ⇧A Okyanus · ⇧D Koy'].join(' · ')
       return
     }

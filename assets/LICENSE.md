@@ -4,6 +4,7 @@
 - [Aegean court](architecture/LICENSE.md) with Poly Haven textures.
 - [Woodland](nature/LICENSE.md) with Poly Haven models and textures.
 - [Daylight and reflections](sky/LICENSE.md) from the Kloofendal HDR panorama by Greg Zaal.
+- [Night Shift](night/LICENSE.md) includes original Luma models, simulated cloth, lightmaps and audio alongside eight CC0 materials and five CC0 props from Poly Haven.
 
 ## Çam Geçidi
 

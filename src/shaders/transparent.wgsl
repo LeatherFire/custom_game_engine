@@ -60,6 +60,25 @@ fn trace_background(p:vec3f,ray:vec3f)->vec3f {
             let confidence=1.-smoothstep(.035,.14,abs(hit.w-depth));
             return vec3f(q,confidence);
         }
+        // Far buildings and scenery behind a window can lie beyond the
+        // 8.96 m near march. Reproject the actual depth on that same ray.
+        // Keep the dense foreground tests above. Accept only a depth match,
+        // never the original (unbent) UV or a surface in front of the exit.
+        if i==16 && z>clip.w && b.w>.0001 {
+            var candidate_z=z;
+            for(var step=0;step<4;step++){
+                let far_clip=a+((candidate_z-a.w)/b.w)*b;
+                let projected=screen_point(far_clip);
+                if !in_image(projected) {break;}
+                let sampled=textureLoad(opaque_light,vec2i(projected*frame.viewport.zw),0).a;
+                if sampled<=clip.w {break;}
+                let error=abs(candidate_z-sampled);
+                if error<.14 {
+                    return vec3f(projected,1.-smoothstep(.035,.14,error));
+                }
+                candidate_z=sampled;
+            }
+        }
         lo=hi;
     }
     return vec3f(0.);

@@ -10,6 +10,7 @@ use std::sync::Arc;
 use crate::skin::{Rig, Skin};
 
 pub(crate) mod diffuse;
+pub(crate) mod lightmap;
 
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Pod, Zeroable)]
@@ -47,6 +48,7 @@ pub struct RiverMesh {
 
 /// Base, emissive and diffuse transmission RGB are sRGB. Factors, alpha and data maps are linear.
 pub struct Material {
+    pub(crate) lightmap: Option<Box<lightmap::Lightmap>>,
     pub color: [f32; 4],
     pub metallic: f32,
     pub roughness: f32,
@@ -76,6 +78,7 @@ pub struct Material {
 impl Default for Material {
     fn default() -> Self {
         Self {
+            lightmap: None,
             color: [1.; 4],
             metallic: 1.,
             roughness: 1.,
@@ -401,6 +404,7 @@ fn material(
     mat: gltf::Material<'_>,
     buffers: &[Vec<u8>],
     external: Resolver<'_>,
+    charts: &mut BTreeMap<usize, Arc<[u8]>>,
 ) -> Result<Material, String> {
     let pbr = mat.pbr_metallic_roughness();
     let source = |texture: gltf::Texture<'_>| -> Result<Encoded<'_>, String> {
@@ -567,7 +571,41 @@ fn material(
     } else {
         None
     };
+    let lightmap = if let Some(ext) = mat.extension_value(lightmap::NAME) {
+        let (index, anchor, range) =
+            lightmap::settings(ext).map_err(|k| format!("Invalid LUMA_lightmap/{k}"))?;
+        if mat.emissive_texture().is_some()
+            || emissive != [0.; 3]
+            || diffuse_transmission > 0.
+            || mat.alpha_mode() != gltf::material::AlphaMode::Opaque
+            || transmission
+                .as_ref()
+                .is_some_and(|t| t.transmission_factor() > 0.)
+        {
+            return Err("LUMA_lightmap requires non-emissive opaque surfaces".into());
+        }
+        let image = match charts.entry(index) {
+            Entry::Occupied(entry) => entry.get().clone(),
+            Entry::Vacant(entry) => {
+                let texture = document
+                    .textures()
+                    .nth(index)
+                    .ok_or("Invalid LUMA_lightmap texture")?;
+                let data = source(texture)?;
+                entry.insert(data.bytes.into_owned().into()).clone()
+            }
+        };
+        Some(Box::new(lightmap::Lightmap {
+            anchor,
+            range,
+            image,
+            uv: Vec::new(),
+        }))
+    } else {
+        None
+    };
     Ok(Material {
+        lightmap,
         color: pbr.base_color_factor(),
         metallic: pbr.metallic_factor(),
         roughness: pbr.roughness_factor(),
@@ -658,6 +696,7 @@ pub fn load_document(
     }
 
     let mut batches = BTreeMap::new();
+    let mut charts = BTreeMap::new();
     let mut rigs = BTreeMap::new();
     let mut lake = None;
     let mut river = None;
@@ -842,7 +881,10 @@ pub fn load_document(
             let batch = match batches.entry((mat.index(), scale.to_bits(), skin_index)) {
                 Entry::Occupied(e) => e.into_mut(),
                 Entry::Vacant(e) => {
-                    let mut material = material(document, mat, &buffers, &external)?;
+                    let mut material = material(document, mat, &buffers, &external, &mut charts)?;
+                    if material.lightmap.is_some() && (rig.is_some() || terrain.is_some()) {
+                        return Err("LUMA_lightmap requires rigid geometry".into());
+                    }
                     material.thickness *= scale;
                     e.insert(Mesh {
                         material,
@@ -1050,6 +1092,12 @@ fn append(
         return Err("Inconsistent glTF attribute counts".into());
     }
 
+    if let Some(chart) = &mut mesh.material.lightmap {
+        if normals.is_none() || set == Some(1) {
+            return Err("LUMA_lightmap needs NORMAL and a dedicated TEXCOORD_1".into());
+        }
+        chart.append(&prim, buffers, positions.len())?;
+    }
     let basis = Mat3::from_mat4(world);
     let normal_world = basis.inverse().transpose();
     let parity = basis.determinant().signum();

@@ -3,7 +3,7 @@
   "kind": "scene-diagnostic",
   "project": "Fener Rotası",
   "projectId": "game-255e01cc-5574-4714-ae34-96e20794c98c",
-  "session": "1910895e-6f72-480b-9734-d3e73f4a57ed",
+  "session": "f58e5704-c18d-4e5c-9835-8ddb7ddc1e57",
   "platform": "metal",
   "scene": "src/main.ts",
   "attempt": {
@@ -15,30 +15,30 @@
       },
       {
         "file": "ts/engine.ts",
-        "sha256": "861d12003159f4467fa8868bbf9c7d86a7ca1e6f568687538c9e603ea5271a72"
+        "sha256": "a7cea670b8915da602fa2a37730e981a9fb16f22c407bf34b7ce978fdbb2b201"
       }
     ],
-    "sourceSha256": "401eb80a667d06a9d963a4132294d927b009a86617eeb46572bc3d7382f75a5b",
-    "bundleSha256": "0ed0eea16daff54cf8a6c73cafd8ecf5d061677555e516f7fd063722052770e5",
+    "sourceSha256": "4b6209028cd2232930a62f697a86bdcc7af9b73ada1e13f3984c1612d7149d29",
+    "bundleSha256": "0f85eb0ce39c4f77af67137a39e15625e533b4f4ef6807772acdf5765ff35bc8",
     "issues": [],
     "status": "ok",
     "api": {
-      "file": "api-861d12003159f4467fa8868bbf9c7d86a7ca1e6f568687538c9e603ea5271a72.json",
-      "sourceSha256": "861d12003159f4467fa8868bbf9c7d86a7ca1e6f568687538c9e603ea5271a72"
+      "file": "api-a7cea670b8915da602fa2a37730e981a9fb16f22c407bf34b7ce978fdbb2b201.json",
+      "sourceSha256": "a7cea670b8915da602fa2a37730e981a9fb16f22c407bf34b7ce978fdbb2b201"
     },
-    "frameId": "1910895e-6f72-480b-9734-d3e73f4a57ed/metal/1/8"
+    "frameId": "f58e5704-c18d-4e5c-9835-8ddb7ddc1e57/metal/1/8"
   },
   "stale": false,
   "displayed": {
-    "frameMs": 6.561709,
-    "id": "1910895e-6f72-480b-9734-d3e73f4a57ed/metal/1/8",
+    "frameMs": 5.4,
+    "id": "f58e5704-c18d-4e5c-9835-8ddb7ddc1e57/metal/1/8",
     "attempt": 1,
-    "revision": "8c2ebe9a854bda4067c3d52504b54b92a2f4ac9c45e5a7c69d4b29638ea80a9d",
-    "sourceSha256": "401eb80a667d06a9d963a4132294d927b009a86617eeb46572bc3d7382f75a5b",
-    "bundleSha256": "0ed0eea16daff54cf8a6c73cafd8ecf5d061677555e516f7fd063722052770e5",
+    "revision": "c2e1f1022b15d2efb0aed13862a866f993b5ebb700c1a4f336982a4a1e9c527b",
+    "sourceSha256": "4b6209028cd2232930a62f697a86bdcc7af9b73ada1e13f3984c1612d7149d29",
+    "bundleSha256": "0f85eb0ce39c4f77af67137a39e15625e533b4f4ef6807772acdf5765ff35bc8",
     "api": {
-      "file": "api-861d12003159f4467fa8868bbf9c7d86a7ca1e6f568687538c9e603ea5271a72.json",
-      "sourceSha256": "861d12003159f4467fa8868bbf9c7d86a7ca1e6f568687538c9e603ea5271a72"
+      "file": "api-a7cea670b8915da602fa2a37730e981a9fb16f22c407bf34b7ce978fdbb2b201.json",
+      "sourceSha256": "a7cea670b8915da602fa2a37730e981a9fb16f22c407bf34b7ce978fdbb2b201"
     },
     "steps": 8,
     "loadingRounds": 0,
@@ -478,18 +478,18 @@
     }
   },
   "lastGood": {
-    "id": "1910895e-6f72-480b-9734-d3e73f4a57ed/metal/1/8",
-    "revision": "8c2ebe9a854bda4067c3d52504b54b92a2f4ac9c45e5a7c69d4b29638ea80a9d",
+    "id": "f58e5704-c18d-4e5c-9835-8ddb7ddc1e57/metal/1/8",
+    "revision": "c2e1f1022b15d2efb0aed13862a866f993b5ebb700c1a4f336982a4a1e9c527b",
     "png": "frame-1.png",
     "sha256": "1de07d9d2e4025825b7e5b6eaaf78e7d985c33e936858a50f192eace1a90e17c",
     "report": "attempt-1.json"
   },
   "timings": {
-    "compileMs": 539.665,
-    "requestMs": 1641.022,
-    "renderMs": 352.32849999999996,
-    "inventoryMs": 0.113083,
-    "pngMs": 5.631333,
-    "hashMs": 17.809
+    "compileMs": 316.316,
+    "requestMs": 1830.038,
+    "renderMs": 506.138167,
+    "inventoryMs": 0.08725000000000001,
+    "pngMs": 5.6766250000000005,
+    "hashMs": 52.631
   }
 }

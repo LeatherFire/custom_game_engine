@@ -312,6 +312,8 @@ impl<B: Backend> Mixer<B> {
 pub(crate) struct Output {
     enabled: bool,
     paused: bool,
+    #[cfg(all(feature = "audio-check", target_os = "macos"))]
+    offline: Option<trace::Recording>,
     mixer: Option<Mixer<LiveBackend>>,
     #[cfg(not(target_arch = "wasm32"))]
     native: native::Device,
@@ -372,6 +374,12 @@ impl Output {
     }
 
     pub fn update(&mut self, scene: &mut Scene, covered: bool, dt: f32) {
+        #[cfg(all(feature = "audio-check", target_os = "macos"))]
+        if self.offline.is_some() {
+            // A test recorder drives the mixer from the same fixed-step clock
+            // as the camera. Leave transients intact until that step is read.
+            return;
+        }
         let paused = self.paused || covered;
         #[cfg(not(target_arch = "wasm32"))]
         if self.enabled {

@@ -141,6 +141,65 @@ Seçim pakete kaydedilmez. Uygun aygıt bulunmadığında normal çizim devam ed
 
 Ekrandaki hareket yumuşarken oyun daha seyrek güncellenebilir. [M3 Pro’da 1440 × 900 Koru denemesinde](output/metalfx/repeat/README.md) kapalıyken saniyede yaklaşık 60 görüntü ve 60 oyun adımı gördük. Açıkken yaklaşık 80 görüntü ve 40 oyun adımı ölçtük. Küre denemesinde gösterim iki modda da 120’de kaldı. Kendi oyununda sayacın iki değerini ve kontrol hissini birlikte değerlendir. Girdi gecikmesini ölçmedik.
 
+## Gece Vardiyası 16
+
+[Proje Merkezi → Hazır sahneler](output/night/editor-tr.png) bölümünde ilk kart **Gece Vardiyası 16**. İngilizce adı **Night Shift 16**. Sahneyi seçtiğinde [düzenleme modunda](output/night/check/night-tr.png) açılır. Çalışma alanındaysan **⌘⇧P** ile Proje Merkezi’ne dön. Mac paketini kaynak dizininden güncellemek için `npm run editor:app` çalıştır, ardından `output/Luma Editor.app` dosyasını aç. Önizleme 3.1’in arşivindeki editör bu sahneyi içermez.
+
+[Kısa filmi](output/night/night.mp4) izle veya doğrudan bu sahneyi düzenlemek için motor dizininde aşağıdaki komutu çalıştır.
+
+```sh
+npm run editor -- --scene night
+```
+
+Editörde **⌘↩** ile oynamaya başla. **WASD** ile yürü, sürükleyerek bak, kaydırarak görüş açısını değiştir. Pencerenin önündeki koltuğa tıkla. Kalkmak için yürü. Telsiz, fan, ekranlar, tavan lambaları ve zırhla etkileşebilirsin. Sehpanın üzerindeki kartı al, koridordaki kapıya ya da yanındaki okuyucuya tıkla. Asansöre adım attığında vardiya biter. Keşfetmeye devam edebilirsin.
+
+| Bakış | `--scene` veya `?scene=` | ABD klavyesindeki fiziksel tuş |
+| --- | --- | --- |
+| Giriş | `night` | `;` |
+| Konsol | `night-desk` | `'` |
+| Pencere | `night-window` | `,` |
+| Üstten | `night-plan` | `.` |
+| 48 saniyelik kamera turu | `night-tour` | `/` |
+
+Tur sırasında tıkla, yürü veya sürükle. Oyun turda değiştirdiği anahtarları eski konumuna getirir. Küçük Türkçe ve İngilizce rehberle oynamak için yeni bir proje oluştur.
+
+```sh
+npm run night:demo -- "../Gece Vardiyası"
+cd "../Gece Vardiyası"
+node luma.mjs run
+```
+
+**Kılavuz** açıları değiştirir. **Esc** menüyü gizler, zemine tıklamak geri getirir. WebGPU sürümünde ses ilk etkileşimden sonra başlar. [Proje ve kontroller](scripts/night/PLAY.md) · [Üretim ve ışık haritaları](scripts/night/README.md) · [Kanıtlar](output/night/README.md)
+
+### Oyun kamerasını yönetmek
+
+```ts
+scene.camera({
+  position: [0, 1.55, 3], target: [0, 1.15, 0], fov: 46,
+  controls: 'manual', look: 'natural', exposureEV: -0.25,
+  focusDistance: 1.4, fStop: 2.8,
+})
+```
+
+```rust
+use luma_engine::game::{CameraLook, CameraSettings};
+
+commands.camera_with(
+    [0., 1.55, 3.], [0., 1.15, 0.], 46.,
+    CameraSettings {
+        manual: true, look: CameraLook::Natural, exposure_ev: -0.25,
+        focus_distance: Some(1.4), f_stop: Some(2.8),
+    },
+);
+```
+
+`manual` ile sürükleme ve tekerlek verisini yalnız oyunun uygular. Rust’ta yalnız bu ayarı istiyorsan `commands.manual_camera` kullan. Düzenleme sırasında kamerayı yine çevirebilirsin. Her çağrı bütün kamera ayarlarını yeniler. Yeni ayarları vermeyen klasik kamera çağrısı varsayılan görünüme ve yörüngeye döner.
+
+- `natural` koyu alanlardaki ek kontrastı azaltır. `exposureEV` otomatik ölçüme −8 ile +8 durak arası telafi ekler. +1 ışığı ikiye katlar.
+- `focusDistance` bakış ekseninde netleştirilecek düzlemin metre cinsinden uzaklığıdır. 0,01–1.000.000 arası değer alır. `fStop` 0,7–64 arasındaki diyafram sayısıdır. Küçük sayı daha fazla bulanıklık verir. Pozlama ayrıca denetlenir.
+- Bu ikisinden birini vermek alan derinliğini açar. Yalnız diyafram varsa netlik kamera hedefinde, yalnız mesafe varsa diyafram f/1,2’dir. İkisini de vermezsen görüntüleyicide **B** tuşu çalışır.
+- Eşyanın uzaklığı değişirken odağı takip ettirmek için [kamera turundaki](game/night-camera.ts) örneği incele. [Optik deneyi](scripts/night/lens.mjs) aynı ayarların farklı bir oyundaki sonucunu ölçer.
+
 ## Bahçe Salonu ve Plak Odası
 
 **Projeler → Hazır sahneler** içinden seçim yapın veya `npm run editor -- --scene loft` çalıştırın. [İki oda](output/interiors/README.md) için geniş açı ve ayrıntı aynı modelleri, ışıkları ve yüzeyleri kullanır. Kısayollar ABD fiziksel tuş konumlarıdır. Diğer klavye düzenlerinde sahne adını seçebilirsiniz.
@@ -756,6 +815,8 @@ Canlı panel son 180 geçerli kareye kadar veri toplar. `--bench` 32 ısınma ka
 Hareketli karşılaştırma için proje dizininde `npm run build` sonrasında referans sürümle `cargo run --release --locked --example light_motion -- --record light-frames` çalıştırın. Aynı sahneleri ve aynı örnek kodunu kullanan yeni sürümde `cargo run --release --locked --example light_motion -- --compare light-frames` ile 108 kareyi karşılaştırın. Kayıt için yeni bir dizin kullanın. Ölçüm renk farklarını raporlar, görsel kabulü otomatik karara bağlamaz.
 
 ## Doğrulama
+
+Gece Vardiyası için `npm run night:assets -- --check`, `npm run test:night:lens` ve `npm run test:night` çalıştır. Dört eşlenmiş kamerayı, editörün iki dilini, seçilen nesneleri ve tur geçişlerini ayrı incele. [Film kaydı ve tekrar üretim](scripts/night/README.md)
 
 [Turna Göleti deneyi](output/animation/README.md#yeniden-çalıştırma) iki platformda klipleri, uzak konumları ve yükleme gecikmesini sınar. [Geçiş deneyi](output/transitions/README.md#yeniden-çalıştırma) yarıda yön değiştirme ve anlık geçişi aynı rotada karşılaştırır. [Ses deneyi](output/sound/README.md#yeniden-çalıştırma) konuma bağlı karışımı ve canlı çıkışı ayrı ölçer. [Yaşam döngüsü deneyi](output/sound/lifecycle/README.md#yeniden-çalıştırma) bekleyen indirmeleri, hatalı yenilemeyi, gizli sekmeyi ve çıkış kesintisini sınar.
 

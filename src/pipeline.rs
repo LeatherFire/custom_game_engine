@@ -228,6 +228,7 @@ impl Pipelines {
                 float,
                 float,
                 float,
+                (S::VERTEX, read_storage.1),
             ],
         );
         // The atlas reuses bindings 0..4 from the geometry shader.

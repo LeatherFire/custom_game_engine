@@ -1,6 +1,6 @@
 # Luma, Unreal ile karşılaştırıldığında nerede?
 
-27 Aralık 2026 · L09, I01, AI03, UI06, J06-A, J07, L08 ve H14 · [Karşılaştırmada ara](../index.html#sample) · [Bütün satırları oku](catalog.md) · [İş planı](../../ROADMAP.md)
+27 Aralık 2026 · I02, L09, I01, AI03, UI06, J06-A, J07, L08 ve H14 · [Karşılaştırmada ara](../index.html#sample) · [Bütün satırları oku](catalog.md) · [İş planı](../../ROADMAP.md)
 
 **İki platformda çalışan, belirli sahnelerde güçlü bir 3B motor çekirdeğimiz var. Bağımsız oyun üretiminde henüz erken aşamadayız.** [J01-B](../../output/projects/README.md) ile TS ve Rust oyunları için motor dışında proje oluşturma ve iki hedefe dağıtım çalışıyor. [UI02-C](../../output/ui/README.md) ile oynanabilir menü, [UI04](../../output/workspace/README.md) ile iki dilli native çalışma alanı ve [UI03-B](../../output/editing/README.md) ile kalıcı nesne düzenleme hazır. [J07-S1](../../output/preview-3/README.md) ile üçüncü önizlemede beş oyun ve editör çalıştı. Temiz Mac kurulumu ve bağımsız bir geliştiricinin ilk denemesi açık.
 
@@ -12,12 +12,13 @@
 | Yerel ışıklar ne kadar hazır? | LIT03 ve LIT04 için [iki noktayı hareket ettirdik ve spotun kenarını ölçtük](../../output/lights/README.md). [L09](../../output/local-shadows/README.md) ile SHD07 doğrulandı. LIT11 kısmi. Aynı anda 64 ışık ve 16 gölge yüzü var. |
 | Ara kareler 60 FPS hedefine sayılıyor mu? | [H14](../../output/metalfx/README.md) gerçek oyun güncellemelerini, ara kareleri ve ekranda görülenleri ayırır. M1 kabulü gerçek tam kalite çizimle ölçülecek. |
 | Grafik nerede güçlü? | [Kadraj dışı ışık](../../output/gi-check.txt), [yansıma](../../output/reflection-check.txt), [rüzgâr](../../output/wind-check.txt), [su](../../output/water/README.md) ve [uzak koordinat](../../output/distance/README.md) için ayrı kayıtlar var. Otomobil [uyarlandı](../../assets/car/LICENSE.md). Her modelde aynı sonuç ve UE5 yakınlığı açık. |
+| Odalarda ışık ve kamera nasıl çalışıyor? | [Gece Vardiyası’nda](../../output/night/README.md) sabit yüzeylerin ışığını Blender Cycles işliyor. Luma ışık haritasını yalnız özgün yerleşiminde kullanıyor. Sabit ışık GI11, diyafram CAM05 ile karşılanıyor. CAM06 iki nokta arasında netlik geçişini kapsıyor. İki hareketli oyuncuyu izleme ve eşlenmiş UE5 kıyası açık. |
 | 60 FPS ne kadar uzakta? | [Çam Geçidi, M3 Pro, 1080p Quality](../../output/reflection-contribution/README.md) · Metal **51,01 → 52,52 FPS** ile H12-B’ye geçti. Chrome **51,86 → 51,24 FPS** verdi, WebGPU’da H11 kaldı. Seçilen yollarda 16,67 ms bütçeye ortalamada 2,37 ve 2,61 ms, p95’te 8,33 ms var. Bu iki çift tur J05 öncesine ait. Güç ve yük sabitlenemedi. |
 | Kullanımı kolay mı? | [İlk sahne](../../game/main.ts) dört çağrı. [Karakter](../../output/character/README.md) tek çağrı. [Üç ajan](../../output/v2/README.md#ajan-pilotu) beş destekli tarifte doğru paket oluşturdu. İlk görüntüye kadar geçen süre, serbest görevler ve insan karşılaştırması açık. |
 | Rust ile oyun yazabilir miyim? | [Kehribar](../../games/amber/src/lib.rs) bağımsız bir Rust projesi. TypeScript sıcak yenileniyor. Rust kodu değişince oyunu yeniden derleyip başlatmak gerekiyor. İki dil aynı çiziciyi kullanıyor. |
 | Dış modeller nasıl görünüyor? | [12 yeni modelin Metal ve WebGPU ilk karelerinde](../../output/models/index.html) 6 model beklendiği gibi göründü. 2 model eksik özellik uyarısıyla açıldı. Çoklu UV ve zorunlu Draco kullanan 2 dosya tanı ile reddedildi. 2 modelde uyarısız görsel risk var. Tilki soluk, kehribarın içindeki sivrisinek zor seçiliyor. [Ek hata ve ad değiştirme deneyleri](../../output/models/results.json) bu sayıya dahil değil. |
 | Ajan ekranda ne olduğunu anlayabiliyor mu? | [AI02-B](../../output/diagnostics/index.html) yerel tanı oturumundaki sahne, nesne, kaynak, hata ve görüntüyü eşliyor. [AI03](../../output/mcp/README.md) yerel MCP istemcisine açıkça paylaşılan sahneyi, seçimi, kare süresini ve istendiğinde görüntüyü veriyor. |
-| Kaç özellik? | [58 başlık ve 432 iş](catalog.md) içinde **110 var, 68 kısmi, 244 eksik, 10 belirsiz**. Bir menü düğmesiyle bir dünya sistemi aynı emek değildir. Unreal’ın toplam iş sayısı bilinmiyor. Bir yüzde çıkarmak yanıltır. |
+| Kaç özellik? | [58 başlık ve 432 iş](catalog.md) içinde **112 var, 68 kısmi, 242 eksik, 10 belirsiz**. Bir menü düğmesiyle bir dünya sistemi aynı emek değildir. Unreal’ın toplam iş sayısı bilinmiyor. Bir yüzde çıkarmak yanıltır. |
 
 ## Hangi Unreal?
 

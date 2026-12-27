@@ -85,6 +85,22 @@ fn inventory(scene: &Scene, assets: &Assets) -> Value {
     data["camera"]["position"] = world(scene.camera.eye);
     data["camera"]["target"] = world(scene.camera.focus);
     data["camera"]["fov"] = scene.camera.fov.into();
+    // Only the game-owned lens belongs in the game inventory. Viewer
+    // overrides (e.g. the editor's DOF switch) remain independent.
+    let optics = scene.camera_settings;
+    if optics.manual {
+        data["camera"]["controls"] = "manual".into();
+    }
+    if optics.look == crate::game::CameraLook::Natural {
+        data["camera"]["look"] = "natural".into();
+    }
+    if optics.exposure_ev != 0. {
+        data["camera"]["exposureEV"] = optics.exposure_ev.into();
+    }
+    if let Some(focus) = optics.focus(scene.camera.eye.distance(scene.camera.focus), false) {
+        data["camera"]["focusDistance"] = focus.into();
+        data["camera"]["fStop"] = optics.f_stop.unwrap_or(1.2).into();
+    }
     data["sun"]["direction"] = scene.sun.to_array().into();
     data["sun"]["intensity"] = scene.power.into();
 
@@ -110,6 +126,18 @@ fn inventory(scene: &Scene, assets: &Assets) -> Value {
                     _ => "assets/sample.glb",
                 };
                 row["path"] = path.into();
+                if let Some(meshes) = assets.meshes.get(&o.shape) {
+                    let mut total = 0;
+                    let mut anchored = 0;
+                    for map in meshes.iter().filter_map(|m| m.chart.as_deref()) {
+                        total += 1;
+                        anchored += usize::from(map.applies(o.transform, scene.origin));
+                    }
+                    if total > 0 {
+                        row["lightmap"]["parts"] = total.into();
+                        row["lightmap"]["anchored"] = anchored.into();
+                    }
+                }
                 if let Ok(playback) = scene.world.get::<&Playback>(entity)
                     && let Some(message) = playback.diagnostic_error.as_deref()
                 {
@@ -189,6 +217,43 @@ mod tests {
         let data = inventory(&scene, &assets);
         assert_eq!(data["objects"].as_array().unwrap().len(), 1);
         assert!(data["objects"][0].get("animationError").is_none());
+    }
+
+    #[test]
+    fn lens_inventory_uses_the_implicit_focus_and_clears_with_plain_cameras() {
+        use crate::game::{CameraLook, CameraSettings};
+        let mut scene = Scene::default();
+        let assets = Assets::default();
+        let mut c = Commands::default();
+        c.camera_with(
+            [0., 3., 4.],
+            [0.; 3],
+            41.,
+            CameraSettings {
+                manual: true,
+                look: CameraLook::Natural,
+                f_stop: Some(2.5),
+                exposure_ev: -0.5,
+                ..Default::default()
+            },
+        );
+        scene.apply_commands(&mut c).unwrap();
+        let data = inventory(&scene, &assets);
+        let lens = &data["camera"];
+        assert_eq!(lens["look"], "natural");
+        assert_eq!(lens["controls"], "manual");
+        assert_eq!(lens["exposureEV"], -0.5);
+        assert_eq!(lens["focusDistance"], 5.);
+        assert_eq!(lens["fStop"], 2.5);
+        c.camera([0., 1., 4.], [0.; 3], 45.);
+        scene.apply_commands(&mut c).unwrap();
+        assert_eq!(
+            inventory(&scene, &assets)["camera"]
+                .as_object()
+                .unwrap()
+                .len(),
+            3
+        );
     }
 
     #[test]

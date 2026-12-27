@@ -1,0 +1,19 @@
+steady	-
+hold	24:0:Outbound
+online	57:0:Hold
+stop	15:0:Extractor guard
+spin	15:0:Extractor guard
+night	7:0:Unmade berth
+lit	43:0:Survey controller
+radio	45:0:#0
+turn	29:0:Midnight guard
+pass	44:0:Transit pass
+sit	36:0:#0
+stand	-
+hall	-
+pad	-
+open	3:0:Service lift
+arrival	-
+back	-
+close	61:0:Reader / access
+blocked	-

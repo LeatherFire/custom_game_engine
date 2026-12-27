@@ -5,7 +5,9 @@ use crate::{
     scene::Shape,
 };
 use image::{Rgba, RgbaImage};
+mod charts;
 mod document;
+mod uploads;
 #[cfg(not(target_arch = "wasm32"))]
 pub use document::check_model;
 use std::{
@@ -19,6 +21,7 @@ use wgpu::{
 
 #[derive(Default)]
 pub struct Assets {
+    uploads: uploads::Uploads,
     #[cfg(any(feature = "diagnostics", all(feature = "editor", target_os = "macos")))]
     pub model_inputs: HashMap<String, Vec<String>>,
     pub reports: HashMap<String, gltf::json::Value>,
@@ -39,6 +42,7 @@ pub struct Assets {
 }
 
 pub struct Geometry {
+    pub(crate) chart: Option<Box<charts::Chart>>,
     pub(crate) pick: Option<Box<crate::picking::Surface>>,
     // Sadece oyunun boyanabilir üçgen önbelleğinde bulunmayan sabit yüzeyler.
     #[cfg(all(target_os = "macos", feature = "editor"))]
@@ -53,6 +57,7 @@ pub struct Geometry {
     pub terrain: Option<Box<crate::renderer::terrain_tiles::Tiles>>,
     pub double_sided: bool,
     map_bytes: u64,
+    shared_bytes: u64,
     pub vertex: crate::vertices::Streams,
     pub index: Buffer,
     pub index_format: IndexFormat,
@@ -86,6 +91,7 @@ impl Geometry {
     /// existing streams. Baked scenery visibility data has no place here.
     pub fn instance_part(&self) -> Self {
         Self {
+            chart: None,
             pick: None,
             #[cfg(all(target_os = "macos", feature = "editor"))]
             editor_pick: None,
@@ -99,6 +105,7 @@ impl Geometry {
             terrain: None,
             double_sided: self.double_sided,
             map_bytes: self.map_bytes,
+            shared_bytes: self.shared_bytes,
             vertex: self.vertex.clone(),
             index: self.index.clone(),
             index_format: self.index_format,
@@ -245,6 +252,17 @@ impl Assets {
 
     // Missing artwork should never take down the game loop. Interactive
     // sessions keep drawing the remaining scene until the next TS edit.
+    pub fn end_batch(&mut self) {
+        // An active document requeues missing sidecars on every visit until
+        // they arrive. An abandoned one can stay in waiting after a scene
+        // switch and must not retain the temporary upload batch.
+        #[cfg(target_arch = "wasm32")]
+        if !self.requests.is_empty() {
+            return;
+        }
+        self.uploads.clear();
+    }
+
     pub fn prepare(
         &mut self,
         shape: &Shape,
@@ -386,6 +404,7 @@ impl Assets {
                     plant,
                     (rigid, locks.as_ref().map_or(&[][..], |s| &s[part])),
                     keep_surface,
+                    &mut self.uploads,
                 )
             })
             .collect::<Result<Vec<_>, String>>()?;
@@ -405,6 +424,19 @@ impl Assets {
                 .sum::<u64>()
                 .into();
             gpu["textureBytes"] = uploaded.iter().map(|m| m.map_bytes).sum::<u64>().into();
+            let saved = uploaded.iter().map(|m| m.shared_bytes).sum::<u64>();
+            let uv = uploaded
+                .iter()
+                .filter_map(|m| m.chart.as_ref())
+                .map(|chart| chart.uv_bytes())
+                .sum::<u64>();
+            for (key, bytes) in [("sharedTextureBytes", saved), ("lightmapUvBytes", uv)] {
+                if bytes != 0 {
+                    gpu[key] = bytes.into();
+                } else if let Some(fields) = gpu.as_object_mut() {
+                    fields.remove(key);
+                }
+            }
             gpu["triangles"] = uploaded
                 .iter()
                 .map(|m| u64::from(m.count) / 3)
@@ -468,6 +500,7 @@ fn upload(
     plant: Option<(crate::wind::Plant, f32)>,
     (rigid, locked): (Option<f32>, &[bool]),
     keep_surface: bool,
+    uploads: &mut uploads::Uploads,
 ) -> Result<Geometry, String> {
     if mesh.vertices.is_empty() || mesh.indices.is_empty() {
         return Err("Cannot upload an empty mesh".into());
@@ -582,7 +615,10 @@ fn upload(
     // The forward pass already uses all 16 WebGPU texture slots. The loader
     // resolves conflicts with emission and clearcoat before reaching here.
     let diffuse_layer = m.diffuse_transmission > 0.;
-    let emission = if diffuse_layer {
+    let emission = if let Some(map) = &m.lightmap {
+        // This non-emissive material reuses the existing texture binding.
+        [0., 0., 0., 1. + map.range]
+    } else if diffuse_layer {
         let [r, g, b] = m.diffuse_transmission_color;
         [r, g, b, -m.diffuse_transmission]
     } else {
@@ -646,7 +682,17 @@ fn upload(
     } else {
         None
     };
-    let mut map_bytes = 0_u64;
+    let (chart, mut map_bytes) = match m.lightmap {
+        Some(_) if plant.is_some() || skin.is_some() => {
+            return Err("LUMA_lightmap requires static surfaces".into());
+        }
+        Some(map) => {
+            let (chart, allocated) = uploads.charts.prepare(device, queue, *map)?;
+            (Some(chart), allocated)
+        }
+        None => (None, 0),
+    };
+    let mut shared_bytes = 0;
     let mut leaf_mask = None;
     let mut map = |data: Option<RgbaImage>,
                    srgb: bool,
@@ -658,6 +704,17 @@ fn upload(
         if width.max(height) > device.limits().max_texture_dimension_2d || width.min(height) == 0 {
             return Err("Unsupported texture dimensions".into());
         }
+        // Mask coverage and shadow alpha depend on the material. Never
+        // substitute a regular colour mip chain for these derived maps.
+        let shareable = !coverage && img.len() >= 4096;
+        if shareable && let Some((view, bytes)) = uploads.get(&img, srgb) {
+            map_bytes += bytes;
+            shared_bytes += bytes;
+            return Ok(view);
+        }
+        let remember = shareable && uploads.reserve(&img);
+        let first_byte = map_bytes;
+        let mut source = None;
         let levels = width.max(height).ilog2() + 1;
         let descriptor = TextureDescriptor {
             size: Extent3d {
@@ -744,6 +801,9 @@ fn upload(
                 write(mask, &channel, width);
             }
             if let Some(next) = next {
+                if remember && mip_level == 0 {
+                    source = Some(img);
+                }
                 img = next;
             }
         }
@@ -759,7 +819,11 @@ fn upload(
             );
             leaf_mask = Some(shadow);
         }
-        Ok(texture.create_view(&Default::default()))
+        let view = texture.create_view(&Default::default());
+        if let Some(source) = source {
+            uploads.store(source, srgb, view.clone(), map_bytes - first_byte);
+        }
+        Ok(view)
     };
     use BindingResource as R;
     let white = [255; 4];
@@ -774,6 +838,19 @@ fn upload(
                     .any(|p| f32::from(p[3]) * m.coat[1] < 0.62 * 255.)
             }));
     let ao = map(m.ao_map, false, false, white)?;
+    let extra = match &chart {
+        Some(chart) => chart.view.as_ref().clone(),
+        None => map(
+            if diffuse_layer {
+                m.diffuse_transmission_map
+            } else {
+                m.emissive_map
+            },
+            true,
+            false,
+            white,
+        )?,
+    };
     let material = bind(
         device,
         &pipeline.materials,
@@ -783,21 +860,15 @@ fn upload(
             R::TextureView(&map(m.base_map, true, m.alpha_cutoff != -1., white)?),
             R::TextureView(&map(m.mr_map, false, false, white)?),
             R::TextureView(&map(m.normal_map, false, false, [128, 128, 255, 255])?),
-            R::TextureView(&map(
-                if diffuse_layer {
-                    m.diffuse_transmission_map
-                } else {
-                    m.emissive_map
-                },
-                true,
-                false,
-                white,
-            )?),
+            R::TextureView(&extra),
             R::TextureView(&ao),
+            uploads.charts.coordinates(device, chart.as_deref()),
         ],
     );
     Ok(Geometry {
+        chart,
         map_bytes,
+        shared_bytes,
         pick,
         #[cfg(all(target_os = "macos", feature = "editor"))]
         editor_pick,

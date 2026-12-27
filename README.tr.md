@@ -45,6 +45,20 @@ Bu komutlar yaklaşık 1,7 GiB tutan doğrulama görsellerini ve videoları atla
 
 **[Çalışma alanını ayarla](output/studio/README.md)** · ⌘K ile ayarları iki dilde ara. Sahne ağacında bir nesneye çift tıkla, Ayrıntılar’dan malzemesini değiştir. Shift ile başka bir nesneye tıklayarak en yakın sınır köşelerini birleştir. ⇧⌘1 bakışı saklar, ⌘1 geri çağırır. F2 ile seçime ad ver, [ışıkları gölge durumuna göre süz](output/studio/outliner/README.md). Bu değişiklikler örnek sahne düzeninde kalır.
 
+### Gece Vardiyası · Oda 16
+
+[![Luma’da yağmurlu gece. Yuvarlak pencereden süzülen ışık, yatak, çalışma masası ve kaide üzerindeki zırh.](docs/images/night.jpg)](output/night/README.md)
+
+**[Proje Merkezi → Hazır sahneler → Gece Vardiyası 16](output/night/editor-tr.png)**. İlk kartı seçerek odayı düzenleme modunda aç. Sahne ağacından zırhı seç, konumunu değiştir veya ışıkları ayarla. Kaynak dizininden doğrudan açmak için şu komutu çalıştır.
+
+```sh
+npm run editor -- --scene night
+```
+
+**⌘↩** ile önizlemeye geç. **WASD** ile yürü, sürükleyerek bak ve nesnelere tıkla. Aynı mekânın dört açısını ve kamera turunu **İçerik → Sahneler** altında bulabilirsin. Önizleme 3.1 arşivi bu sahneden önce hazırlandı.
+
+[48 saniyelik Metal filmi](output/night/night.mp4) · [Metal ve WebGPU kareleri](output/night/README.md) · [Kamera ve netlik](game/night-camera.ts) · [Modeller, kumaş ve ışık](scripts/night/README.md) · [Kaynaklar](assets/night/LICENSE.md)
+
 ### İki odayı keşfet
 
 | Bahçe Salonu | Plak Odası |

@@ -48,13 +48,14 @@ struct View {
     eye_focal: [f32; 4],
     options: [f32; 4],
     lens: [f32; 4],
+    grade: [f32; 4],
 }
 
-// Large-format lens, 36 mm image height at f/1.2. The circle at infinity
+// Large-format lens, 36 mm image height. Default aperture f/1.2. The circle at infinity
 // is scaled by (focus / depth - 1) by the gather shader.
-fn lens(focal_px: f32, height: f32, focus: f32) -> [f32; 4] {
+fn lens(focal_px: f32, height: f32, focus: f32, f_stop: f32) -> [f32; 4] {
     let focal_m = 0.036 * focal_px / height;
-    let radius = 0.5 * focal_px * focal_m / (1.2 * (focus - focal_m).max(0.001));
+    let radius = 0.5 * focal_px * focal_m / (f_stop * (focus - focal_m).max(0.001));
     [focus, radius, (height * 0.015).min(16.), 0.]
 }
 
@@ -231,7 +232,12 @@ impl Screen {
             let bright = bind(
                 device,
                 &bright.get_bind_group_layout(0),
-                &[Tex(color), Sampler(&sampler), exposure.as_entire_binding()],
+                &[
+                    Tex(color),
+                    Sampler(&sampler),
+                    exposure.as_entire_binding(),
+                    view.as_entire_binding(),
+                ],
             );
             let display = bind(
                 device,
@@ -326,6 +332,7 @@ impl Screen {
         camera_cut: bool,
         eye: Vec3,
         focus_distance: Option<f32>,
+        camera: crate::game::CameraSettings,
         frame: u32,
         dt: f32,
         forward: impl FnOnce(&mut gpu::CommandEncoder, &mut Timings<'_>, &TextureView),
@@ -378,6 +385,7 @@ impl Screen {
             focal,
             self.lit.texture().height() as f32,
             focus_distance.unwrap_or(1.),
+            camera.f_stop.unwrap_or(1.2),
         );
         optics[3] = f32::from(camera_cut);
         queue.write_buffer(
@@ -389,6 +397,12 @@ impl Screen {
                 sky_to_previous: sky_to_previous.to_cols_array(),
                 eye_focal: eye.extend(focal).to_array(),
                 lens: optics,
+                grade: [
+                    camera.exposure_ev.exp2(),
+                    f32::from(camera.look == crate::game::CameraLook::Natural),
+                    0.,
+                    0.,
+                ],
                 options: [
                     (frame % 1024) as f32,
                     dt.clamp(0.0, 0.25),
@@ -514,14 +528,15 @@ mod tests {
 
     #[test]
     fn lens_tracks_projection_focus_and_pixel_density() {
-        let [focus, radius, limit, _] = lens(1500., 1080., 5.);
+        let [focus, radius, limit, _] = lens(1500., 1080., 5., 1.2);
+        assert_eq!(lens(1500., 1080., 5., 2.4)[1], radius * 0.5);
         assert_eq!(focus, 5.);
         assert!((radius - 6.313131).abs() < 0.001);
         assert_eq!(limit, 16.);
         // Same field of view at half resolution.
-        assert_eq!(lens(750., 540., 5.)[1], radius * 0.5);
-        assert!(lens(1500., 1080., 10.)[1] < radius);
-        assert!(lens(1500., 1080., 0.05)[1].is_finite());
+        assert_eq!(lens(750., 540., 5., 1.2)[1], radius * 0.5);
+        assert!(lens(1500., 1080., 10., 1.2)[1] < radius);
+        assert!(lens(1500., 1080., 0.05, 1.2)[1].is_finite());
     }
 
     #[test]

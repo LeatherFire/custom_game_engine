@@ -554,8 +554,9 @@ enum ShadowUpdate {
     FillCenter,
 }
 
-// Geometry includes changes to the shadow focus. Power changes affect
-// lighting but leave the orthographic depth maps valid.
+// Geometry includes changes to the shadow focus. Keep overhead AO, which
+// also affects local light and reflections. A zero-power sun contributes
+// nothing after filtering. Rebuild all its cascades before it returns.
 fn shadow_updates(
     geometry_changed: bool,
     previous: Vec4,
@@ -564,7 +565,15 @@ fn shadow_updates(
     middle_incomplete: bool,
 ) -> [ShadowUpdate; 4] {
     use ShadowUpdate::*;
-    if geometry_changed || previous.truncate() != sunlight.truncate() {
+    if sunlight.w == 0. {
+        return [
+            Reuse,
+            Reuse,
+            Reuse,
+            if geometry_changed { Full } else { Reuse },
+        ];
+    }
+    if geometry_changed || previous.w == 0. || previous.truncate() != sunlight.truncate() {
         return [
             Full,
             if needs_center { Full } else { Outer },
@@ -1105,6 +1114,7 @@ impl Renderer {
                 }
             }
         }
+        assets.end_batch();
         let leaving_valley = valley.is_none() && assets.valley_active;
         let mut page_changed = false;
         if let Some((shape, model)) = valley {
@@ -1506,6 +1516,15 @@ impl Renderer {
                         woods.add(mesh, local_clip, o.lod);
                     }
                     let mut instance = item;
+                    // Only the exact placement used in the bake can consume
+                    // a chart. A moved copy immediately falls back to DDGI.
+                    if mesh
+                        .chart
+                        .as_ref()
+                        .is_some_and(|c| c.applies(item.model, scene.origin))
+                    {
+                        instance.params.w = 2.;
+                    }
                     if let Some(surface) = &mesh.pick {
                         // Pickable glTF stores its linear base factor here so even
                         // a zero channel can be replaced without copying a texture.
@@ -1571,7 +1590,7 @@ impl Renderer {
         for (i, &moving) in self.windy_cascades.iter().enumerate() {
             // Never carry a partial map over to another camera, light
             // consumer or paused tick. Restore it once if the wind stops.
-            if self.view_limited[i] || (advancing && moving) {
+            if sunlight.w != 0. && (self.view_limited[i] || (advancing && moving)) {
                 updates[i] = if i == 0 || (i == 1 && needs_center) {
                     ShadowUpdate::Full
                 } else {
@@ -2619,8 +2638,10 @@ impl Renderer {
             sky_to_previous,
             cut,
             camera.eye,
-            self.depth_of_field
-                .then(|| camera.eye.distance(camera.focus)),
+            scene
+                .camera_settings
+                .focus(camera.eye.distance(camera.focus), self.depth_of_field),
+            scene.camera_settings,
             self.frame,
             dt,
             |encoder, timings, lit| {
@@ -3000,7 +3021,27 @@ mod tests {
     }
 
     #[test]
-    fn shadows_follow_direction_and_geometry_but_not_power() {
+    fn zero_sun_keeps_ao_and_refreshes_the_cascades_on_return() {
+        use ShadowUpdate::*;
+        let on = Vec3::Y.extend(1.);
+        let off = on.with_w(0.);
+        assert_eq!(
+            shadow_updates(true, on, off, true, false),
+            [Reuse, Reuse, Reuse, Full]
+        );
+        assert_eq!(shadow_updates(false, off, off, true, true), [Reuse; 4]);
+        assert_eq!(
+            shadow_updates(false, off, on, true, true),
+            [Full, Full, Outer, Reuse]
+        );
+        assert_eq!(
+            shadow_updates(false, off, on, false, false),
+            [Full, Outer, Outer, Reuse]
+        );
+    }
+
+    #[test]
+    fn shadows_follow_direction_and_geometry_but_not_nonzero_power() {
         use ShadowUpdate::*;
         let sun = Vec3::Y.extend(1.);
         let moved = Vec3::Z.extend(1.);

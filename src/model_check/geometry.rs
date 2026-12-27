@@ -164,6 +164,26 @@ pub(super) fn scan(
                     "Dokuya karşılık gelen UV kümesini dışa aktarın.",
                 );
             }
+            if let (Some(owner), Some(index)) = (node, material)
+                && root["materials"][index]["extensions"]
+                    .get(crate::mesh::lightmap::NAME)
+                    .is_some()
+            {
+                if attrs.get("TEXCOORD_1").is_none() || attrs.get("NORMAL").is_none() {
+                    out.error(
+                        "MISSING_LIGHTMAP_ATTRIBUTE",
+                        &format!("{path}/attributes"),
+                        "Sabit ışığın yüzey koordinatları veya normalleri yok.",
+                        "Ayrılmış TEXCOORD_1 ve NORMAL alanlarını birlikte dışa aktarın.",
+                    );
+                }
+                if owner.get("skin").is_some() || owner["extensions"].get("LUMA_terrain").is_some()
+                {
+                    out.error("NONRIGID_LIGHTMAP",&path,
+                        "Sabit ışık haritası yalnız katı ağlarda destekleniyor.",
+                        "Hareketli iskeletten veya bölgesel araziden LUMA_lightmap uzantısını kaldırın.");
+                }
+            }
             if attrs.get("POSITION").is_none() {
                 out.error(
                     "MISSING_POSITION",

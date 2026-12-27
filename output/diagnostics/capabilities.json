@@ -2,7 +2,7 @@
   "schema": 1,
   "language": "TypeScript",
   "file": "ts/engine.ts",
-  "sha256": "861d12003159f4467fa8868bbf9c7d86a7ca1e6f568687538c9e603ea5271a72",
+  "sha256": "a7cea670b8915da602fa2a37730e981a9fb16f22c407bf34b7ce978fdbb2b201",
   "types": {
     "Vec3": {
       "kind": "type",
@@ -687,92 +687,146 @@
         }
       }
     },
-    "Scene": {
+    "CameraOptions": {
       "kind": "interface",
       "line": 209,
       "extends": [],
       "members": {
-        "save": {
+        "position": {
+          "kind": "property",
+          "line": 210,
+          "signature": "position: Vec3"
+        },
+        "target": {
           "kind": "property",
           "line": 211,
+          "signature": "target?: Vec3"
+        },
+        "fov": {
+          "kind": "property",
+          "line": 213,
+          "jsDoc": "Vertical field of view in degrees, from 5 to 120. Default 45.",
+          "signature": "fov?: number"
+        },
+        "controls": {
+          "kind": "property",
+          "line": 215,
+          "jsDoc": "Deliver the input to the game without additional viewer orbit.",
+          "signature": "controls?: 'manual'"
+        },
+        "look": {
+          "kind": "property",
+          "line": 217,
+          "jsDoc": "Use the gentler AgX response. Omit for Luma's original look.",
+          "signature": "look?: 'natural'"
+        },
+        "exposureEV": {
+          "kind": "property",
+          "line": 219,
+          "jsDoc": "Compensation applied after metering, from -8 to +8 stops. +1 doubles light.",
+          "signature": "exposureEV?: number"
+        },
+        "focusDistance": {
+          "kind": "property",
+          "line": 222,
+          "jsDoc": "Focus plane in metres along the viewing direction, from 0.01 to 1,000,000.\nSets depth of field. Defaults to the target distance when fStop is set.",
+          "signature": "focusDistance?: number"
+        },
+        "fStop": {
+          "kind": "property",
+          "line": 225,
+          "jsDoc": "Aperture ratio from 0.7 to 64. Lower values give more blur.\nSets depth of field. Defaults to 1.2 when focusDistance is set.",
+          "signature": "fStop?: number"
+        }
+      }
+    },
+    "Scene": {
+      "kind": "interface",
+      "line": 227,
+      "extends": [],
+      "members": {
+        "save": {
+          "kind": "property",
+          "line": 229,
           "jsDoc": "Local project save. Diagnostics and the sample viewer do not touch the disk.",
           "signature": "readonly save: GameSave"
         },
         "ui": {
           "kind": "property",
-          "line": 213,
+          "line": 231,
           "jsDoc": "Kimlikleri korunarak güncellenen oyun arayüzü.",
           "signature": "readonly ui: Ui"
         },
         "box": {
           "kind": "method",
-          "line": 214,
+          "line": 232,
           "signature": "box(options?: Surface): Entity"
         },
         "sphere": {
           "kind": "method",
-          "line": 216,
+          "line": 234,
           "jsDoc": "A sphere with a body requires the same diameter on all three axes.",
           "signature": "sphere(options?: Surface): Entity"
         },
         "ground": {
           "kind": "method",
-          "line": 217,
+          "line": 235,
           "signature": "ground(options?: Surface & { body?: 'fixed'; }): Entity"
         },
         "character": {
           "kind": "method",
-          "line": 222,
+          "line": 240,
           "jsDoc": "Add one walker during setup. Position is the feet, in world meters.\nWASD follows the view. Drag to orbit and scroll to change the distance.\nAn empty scene gets a floor. Use body: 'fixed' for authored floors and obstacles.\nThe character owns the camera.",
           "signature": "character(options?: { position?: Vec3; }): Character"
         },
         "model": {
           "kind": "method",
-          "line": 223,
+          "line": 241,
           "signature": "model(path?: string, options?: Transform & { body?: never; animation?: ModelAnimation; }): Model"
         },
         "pick": {
           "kind": "method",
-          "line": 225,
+          "line": 243,
           "jsDoc": "During onUpdate, the static model part clicked in the last rendered view, or null.",
           "signature": "pick(): PickHit | null"
         },
         "sound": {
           "kind": "method",
-          "line": 227,
+          "line": 245,
           "jsDoc": "WAV asset path. A bare filename resolves under assets/audio/.",
           "signature": "sound(path: string, options?: SoundOptions): void"
         },
         "sun": {
           "kind": "method",
-          "line": 228,
+          "line": 246,
           "signature": "sun(options?: { direction?: Vec3; intensity?: number; }): void"
         },
         "pointLight": {
           "kind": "method",
-          "line": 230,
+          "line": 248,
           "jsDoc": "Local omnidirectional PBR light (illuminates opaque, glass, water, reflections and DDGI).",
           "signature": "pointLight(options?: PointLightOptions): Light"
         },
         "spotLight": {
           "kind": "method",
-          "line": 232,
+          "line": 250,
           "jsDoc": "Local conical PBR light with inner/outer soft penumbra.",
           "signature": "spotLight(options?: SpotLightOptions): Light"
         },
         "camera": {
           "kind": "method",
-          "line": 233,
-          "signature": "camera(options: { position: Vec3; target?: Vec3; fov?: number; }): void"
+          "line": 253,
+          "jsDoc": "Manual controls keep drag, scroll and arrow events available to the game\nwithout adding viewer orbit. Omit controls on a later call to restore orbit.",
+          "signature": "camera(options: CameraOptions): void"
         },
         "onUpdate": {
           "kind": "method",
-          "line": 234,
+          "line": 254,
           "signature": "onUpdate(update: (frame: Frame) => void): void"
         },
         "state": {
           "kind": "property",
-          "line": 236,
+          "line": 256,
           "jsDoc": "Only JSON data in state survives a successful hot reload.",
           "signature": "readonly state: Record<string, number | string | boolean | null>"
         }

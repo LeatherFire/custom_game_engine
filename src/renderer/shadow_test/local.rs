@@ -294,3 +294,52 @@ fn local_shadow_cutouts_and_wind_share_the_sun_path() -> Result {
     assert!(opaque > masked + 100);
     Ok(())
 }
+
+// A power cut can span any number of edits. Compare the recovered cascades
+// to a direct render of the same geometry. Keep local lamps and AO live.
+#[test]
+#[ignore = "requires Metal"]
+fn zero_sun_returns_after_a_caster_moves() -> Result {
+    let (mut e, v) = target()?;
+    e.set_dynamic_sky(false);
+    e.set_volumetric_fog(false);
+    let mut c = Commands::default();
+    c.reset();
+    c.camera([0., 1., 6.], [0.; 3], 47.);
+    let sun = [0.45, 1., 0.35];
+    c.sun(sun, 1.);
+    let cube = c.spawn(Object::cube().at([1., 0., 0.]).size([1.; 3]));
+    c.spawn_light(
+        Light::spot()
+            .at([0., 4., 0.])
+            .direction([0., -1., 0.])
+            .angle_deg(42.)
+            .shadow(true),
+    );
+    frame(&mut e, &v, &mut c)?;
+    let layer = |e: &Engine, i| read_depth(e, e.renderer.shadows[0].texture(), i);
+    let original = (0..5)
+        .map(|i| layer(&e, i))
+        .collect::<std::result::Result<Vec<_>, _>>()?;
+    let pose = |x| Transform {
+        position: [x, 0., 0.],
+        size: [1.; 3],
+        yaw: 0.,
+    };
+    c.set(cube, pose(-1.));
+    frame(&mut e, &v, &mut c)?;
+    let other = layer(&e, 0)?;
+    assert!(other != original[0]);
+    assert!(layer(&e, 3)? != original[3] && layer(&e, 4)? != original[4]);
+    c.sun(sun, 0.);
+    c.set(cube, pose(1.));
+    frame(&mut e, &v, &mut c)?;
+    assert!(layer(&e, 0)? == other);
+    assert!(layer(&e, 3)? == original[3] && layer(&e, 4)? == original[4]);
+    c.sun(sun, 1.);
+    frame(&mut e, &v, &mut c)?;
+    for (i, expected) in original.iter().enumerate() {
+        assert!(&layer(&e, i as u32)? == expected, "recovery layer {i}");
+    }
+    Ok(())
+}

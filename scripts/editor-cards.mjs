@@ -8,6 +8,7 @@ import {join,resolve} from 'node:path'
 import {sidecars} from './projects/resources.mjs'
 import {models} from './interiors/models.mjs'
 import {views} from '../game/interiors.ts'
+import {views as shift} from '../game/night-camera.ts'
 
 const previews='src/editor/previews'
 const examples=[
@@ -27,7 +28,78 @@ const examples=[
 // of the ceiling would hide the walls and floor that the artist is looking for.
 const interiorViews={'garden-room':views.loft,'listening-room':views.listening}
 const pieces=Object.entries(models).map(([id,[en,,tr]])=>['interiors/'+id,en,tr,interiorViews[id]])
-const list=[...pieces,...examples].map(([id,en,tr,view])=>({path:'assets/'+id+'.glb',en,tr,view}))
+// Rigid props that make sense as independent placements. Variants of
+// displays, weather, clock digits and the animated rotor stay in the game.
+// A long trailing cable or the edge of a sliding door can hide the prop
+// in a whole-mesh fit. Keep the real bounds, frame the part the artist handles.
+const detail=(position,target,fov=30)=>({position,target,fov,detail:true})
+const night=[
+  ['shell','Unit 16','16 numaralı oda',shift[0]],
+  ['bulkhead','Pressure window frame','Basınç penceresi çerçevesi'],
+  ['hatch','Lift door','Asansör kapısı',detail([-4.9,2.2,1.71],[0,1.132,0])],
+  ['locker','Crew lockers','Personel dolapları'],
+  ['capsule','Sleeping pod','Uyku kapsülü'],
+  ['grille','Fan grille','Fan ızgarası'],
+  ['bed','Unmade bed','Dağınık yatak'],
+  ['case','Equipment case','Ekipman sandığı'],
+  ['sofa','Night shift sofa','Vardiya kanepesi'],
+  ['chair','Lounge chair','Dinlenme koltuğu'],
+  ['cushion','Throw pillows','Kırlentler'],
+  ['operator','Operator chair','Operatör koltuğu'],
+  ['table','Low table','Metal sehpa'],
+  ['manuals','Field manuals','Saha kılavuzları'],
+  ['cup','Coffee mug','Kahve kupası'],
+  ['shots','Tea tin','Çay kutusu'],
+  ['bottle','Water bottle','Su şişesi'],
+  ['radio','Transceiver','Telsiz'],
+  ['pass','Transit pass','Geçiş kartı'],
+  ['logbook','Open notebook','Açık defter'],
+  ['remote','Survey controller','El kumandası'],
+  ['towel','Towel','Havlu'],
+  ['boots','Rain boots','Yağmur çizmeleri'],
+  ['forms','Clearance forms','İzin belgeleri'],
+  ['board','Dispatch board','Duyuru panosu'],
+  ['console','Relay console','Aktarım konsolu',detail([1.69,1.77,3.63],[0,.773,.34],33)],
+  ['chart','Lower city map','Alt şehir haritası'],
+  ['dock','Charging bench','Şarj tezgâhı',detail([.397,1.484,1.857],[1.619,.477,4.04],33)],
+  ['sentinel','Samurai armour','Samuray zırhı'],
+  ['pedestal','Display plinth','Sergi kaidesi'],
+  ['plant','Indoor plant','Salon bitkisi'],
+  ['cab','Transit pod','Ulaşım kapsülü'],
+].map(([id,...rest])=>['night/'+id,...rest])
+const list=[...pieces,...examples,...night].map(([id,en,tr,view])=>({path:'assets/'+id+'.glb',en,tr,view}))
+// A moving part or a sound can have a useful name without a standalone
+// thumbnail. Keep this lookup separate from the preview sheet and its tiles.
+const labels=[
+  ['cursor.glb','Scope trace','Tarama çizgisi'],
+  ['digit.glb','Clock wheel','Saat tamburu'],
+  ['district.glb','Night skyline','Gece silüeti'],
+  ['hold.glb','Screens · Standby','Ekranlar · Beklemede'],
+  ['locked.glb','Reader · Locked','Okuyucu · Kilitli'],
+  ['online.glb','Screens · Live','Ekranlar · Aktif'],
+  ['pane.glb','Wet glass','Islak cam'],
+  ['rain.glb','Rain streaks','Yağmur çizgileri'],
+  ['ready.glb','Reader · Ready','Okuyucu · Hazır'],
+  ['rotor.glb','Fan blades','Fan kanatları'],
+  ['strips.glb','Tubes · On','Lambalar · Açık'],
+  ['trickle.glb','Running droplets','Süzülen damlalar'],
+  ['unlit.glb','Tubes · Off','Lambalar · Kapalı'],
+  ['door.wav','Servo motor','Servo motoru'],
+  ['glide.wav','Passing pod','Kapsül geçişi'],
+  ['heel.wav','Right footstep','Sağ adım'],
+  ['radio.wav','Radio signal','Telsiz sinyali'],
+  ['relay.wav','Relay click','Röle sesi'],
+  ['room.wav','Room tone','Oda uğultusu'],
+  ['sole.wav','Left footstep','Sol adım'],
+  ['storm.wav','Rain on glass','Camda yağmur'],
+  ['vent.wav','Extractor hum','Fan uğultusu'],
+].map(([id,en,tr])=>['assets/night/'+id,{en,tr}])
+function names(){
+  const result=Object.fromEntries(labels.map(([path,label])=>[path,{...label,bytes:statSync(path).size}]))
+  assert.equal(Object.keys(result).length,labels.length)
+  assert(list.every(({path})=>!Object.hasOwn(result,path)))
+  return result
+}
 const hash=p=>createHash('sha256').update(readFileSync(p)).digest('hex')
 const target=join(previews,'models.json')
 function textures(){
@@ -38,6 +110,7 @@ function verify(dir) {
   const data=JSON.parse(readFileSync(join(dir,'models.json')))
   assert.equal(data.sha256,hash(join(dir,'models.jpg')))
   assert.equal(data.items.length,list.length)
+  assert.deepEqual(data.labels,names())
   assert.deepEqual(data.textures,textures())
   for(const [i,item] of data.items.entries()){
     for(const key of ['path','en','tr'])assert.equal(item[key],list[i][key])
@@ -60,7 +133,7 @@ else {
     '--example','editor_cards','--',out],{stdio:'inherit'})
   const metrics=JSON.parse(readFileSync(join(out,'sizes.json')))
   const items=list.map((item,i)=>({...item,...metrics[i],bytes:statSync(item.path).size,sha256:hash(item.path)}))
-  writeFileSync(join(out,'models.json'),JSON.stringify({sha256:hash(join(out,'models.jpg')),textures:textures(),items},null,2)+'\n')
+  writeFileSync(join(out,'models.json'),JSON.stringify({sha256:hash(join(out,'models.jpg')),textures:textures(),items,labels:names()},null,2)+'\n')
   verify(out)
   copyFileSync(join(out,'models.jpg'),join(previews,'models.jpg'))
   copyFileSync(join(out,'models.json'),target)

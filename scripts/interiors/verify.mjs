@@ -76,7 +76,7 @@ async function play(page,{url,out,buttons,rust}){
   return 'ROOM_OK'
 }
 
-async function read(root,out){
+export async function read(root,out){
   const api=await connect(['--project',root])
   const reports={}
   try{
@@ -101,7 +101,7 @@ async function read(root,out){
   return reports
 }
 
-function inspect(root){
+export function inspect(root){
   const {game}=readProject(root)
   const files=resources(root,game)
   const app=join(root,'dist',game.title+'.app')
@@ -188,7 +188,7 @@ async function tour(root,out,buttons,rust){
   return Object.fromEntries(frames.map(id=>[id,measure(file(out,id))]))
 }
 
-function buildGame(root) {
+export function buildGame(root) {
   const {game}=readProject(root)
   const rust=game.language==='rust'
   const launch=(...args)=>execFileSync(process.execPath,[join(engine,'scripts/luma.mjs'),args[0],root,...args.slice(1)],

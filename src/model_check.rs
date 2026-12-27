@@ -252,6 +252,7 @@ fn extensions(out: &mut Report, root: &Value) {
                             | crate::mesh::diffuse::NAME
                             | "LUMA_river"
                             | "LUMA_ocean"
+                            | crate::mesh::lightmap::NAME
                             | "LUMA_terrain"
                             | "LUMA_sea"
                     )

@@ -108,7 +108,7 @@ impl<'a> Entry<'a> {
                 LightKind::Point => lang.t("Nokta ışık", "Point light"),
                 LightKind::Spot => lang.t("Spot ışık", "Spot light"),
             },
-            Self::Sound(s) => stem(&s.path),
+            Self::Sound(s) => super::cards::title(&s.path, lang).unwrap_or_else(|| stem(&s.path)),
             Self::Object(o) => match o.kind {
                 Kind::Ground => lang.t("Zemin", "Ground"),
                 Kind::Sphere => lang.t("Küre", "Sphere"),
@@ -124,11 +124,7 @@ impl<'a> Entry<'a> {
                 Kind::Model => o
                     .path
                     .as_deref()
-                    .map(|path| {
-                        super::cards::lookup(path)
-                            .map(|c| c.label(lang))
-                            .unwrap_or_else(|| stem(path))
-                    })
+                    .map(|path| super::cards::title(path, lang).unwrap_or_else(|| stem(path)))
                     .unwrap_or("glTF"),
             },
         }

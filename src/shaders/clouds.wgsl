@@ -85,12 +85,15 @@ fn integrate(@builtin(global_invocation_id) id:vec3u){
         let p=vec3f(ray.x*d,height,ray.z*d);
         let rho=cloud(p,h,true);
         if rho>.0005 {
-            let shadow=sunlight_depth(p,h,sun);
-            let visibility=.72*exp(-5.7*shadow)+.28*exp(-1.18*shadow);
-            let ambient=shade*(.61+.89*h);
-            let lit=ambient+inscatter*visibility*(.86+.23*rho);
+            // Attenuation is still needed even with zero solar power.
             let opacity=1.-exp(-rho*ds*6.9);
-            scattered+=lit*(tr*opacity);
+            if update.sun.w!=0. {
+                let shadow=sunlight_depth(p,h,sun);
+                let visibility=.72*exp(-5.7*shadow)+.28*exp(-1.18*shadow);
+                let ambient=shade*(.61+.89*h);
+                let lit=ambient+inscatter*visibility*(.86+.23*rho);
+                scattered+=lit*(tr*opacity);
+            }
             tr*=1.-opacity;
         }
         t+=ds;

@@ -35,7 +35,8 @@ fn surface_input(v:Projection, partial:bool) -> SurfaceSample {
         metal=textureSampleGrad(mr_tex,textures,v.uv,dx,dy).b*mat.pbr.x*objects[v.instance].params.x;
     }
     var emission=mat.emissive.rgb;
-    if mat.emissive.w>0. {
+    // Baked incoming light is not an emitter in the live field.
+    if mat.emissive.w==1. {
         emission*=textureSampleGrad(emissive_tex,textures,v.uv,dx,dy).rgb;
     }
     let n=normalize(v.normal);

@@ -35,7 +35,7 @@ mod native {
     };
 
     type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
-    const USAGE: &str = "luma-engine [--scene main|car|architecture|nature|studio|studio-blue|chrome|sky|sunset|hall|atelier|atelier-detail|ridge|lake|river|sea|ocean|valley|physics|flight|input|walk|loft|loft-detail|listening|listening-detail] [--ssgi] [--ssr] [--static-sky] [--sky-time seconds] [--no-wind] [--no-water] [--no-lod] [--no-static-lod] [--no-stream] [--no-static-build] [--no-impostors] [--no-occlusion] [--simple-fog] [--dof] [--no-glass] [--frame-gen] [--model] [--capture image.png] [--bench|--bench-frames|--bench-sun|--bench-load|--bench-load-detail] [--profile|--profile-detail]";
+    const USAGE: &str = "luma-engine [--scene main|car|architecture|nature|studio|studio-blue|chrome|sky|sunset|hall|atelier|atelier-detail|ridge|lake|river|sea|ocean|valley|physics|flight|input|walk|loft|loft-detail|listening|listening-detail|night|night-desk|night-window|night-plan|night-tour] [--ssgi] [--ssr] [--static-sky] [--sky-time seconds] [--no-wind] [--no-water] [--no-lod] [--no-static-lod] [--no-stream] [--no-static-build] [--no-impostors] [--no-occlusion] [--simple-fog] [--dof] [--no-glass] [--frame-gen] [--model] [--capture image.png] [--bench|--bench-frames|--bench-sun|--bench-load|--bench-load-detail] [--profile|--profile-detail]";
     const TITLE: &str = "Luma · Metal";
 
     // The interpolation submission also draws a 3D frame. The next
@@ -71,7 +71,7 @@ mod native {
         assert_eq!((counts.total, counts.rendered, counts.generated), (5, 4, 2));
     }
 
-    pub(crate) const SCENES: [&str; 26] = [
+    pub(crate) const SCENES: [&str; 31] = [
         "main",
         "car",
         "architecture",
@@ -98,7 +98,18 @@ mod native {
         "loft-detail",
         "listening",
         "listening-detail",
+        "night",
+        "night-desk",
+        "night-window",
+        "night-plan",
+        "night-tour",
     ];
+    // During a switch the old packet is still live. Reserve WASD before
+    // the new game's first movement command can reach the viewer.
+    fn starts_with_movement(slot: u8) -> bool {
+        let name = SCENES[slot as usize];
+        matches!(name, "input" | "walk") || name.starts_with("night")
+    }
     const KEYS: [KeyCode; SCENES.len()] = [
         KeyCode::Digit1,
         KeyCode::Digit2,
@@ -126,6 +137,11 @@ mod native {
         KeyCode::Equal,
         KeyCode::BracketLeft,
         KeyCode::BracketRight,
+        KeyCode::Semicolon,
+        KeyCode::Quote,
+        KeyCode::Comma,
+        KeyCode::Period,
+        KeyCode::Slash,
     ];
 
     #[derive(Default)]
@@ -700,7 +716,7 @@ mod native {
                 engine,
                 script,
                 input: Input::default(),
-                movement: matches!(SCENES[options.scene as usize], "input" | "walk"),
+                movement: starts_with_movement(options.scene),
                 scene_presented: false,
                 drawable: size.width > 0 && size.height > 0,
                 hidden: false,
@@ -737,7 +753,7 @@ mod native {
                     self.script = script;
                     self.engine.set_model(false);
                     self.input.reset();
-                    self.movement = matches!(SCENES[slot as usize], "input" | "walk");
+                    self.movement = starts_with_movement(slot);
                     self.scene_presented = false;
                     self.start = Instant::now();
                     self.update_title(None);
@@ -942,7 +958,10 @@ mod native {
             });
             #[cfg(not(feature = "editor"))]
             if self.movement && !self.engine.showing_model() {
-                let controls = if SCENES[self.script.slot() as usize] == "walk" {
+                let name = SCENES[self.script.slot() as usize];
+                let controls = if name.starts_with("night") {
+                    "WASD Yürü · Sürükle Bak · Tıkla Kullan · / Tur"
+                } else if name == "walk" {
                     "WASD Yürü · Sürükle Bak · Tekerlek Yaklaş"
                 } else {
                     "WASD Hareket · Tıkla · Sürükle"

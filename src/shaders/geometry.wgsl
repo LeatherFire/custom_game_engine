@@ -23,6 +23,7 @@ struct Material {
 @group(1) @binding(4) var normal_tex: texture_2d<f32>;
 @group(1) @binding(5) var emissive_tex: texture_2d<f32>;
 @group(1) @binding(6) var ao_tex: texture_2d<f32>;
+@group(1) @binding(7) var<storage,read> charts:array<u32>;
 
 struct Vertex {
     @location(0) pos:vec3f, @location(1) normal:vec3f,
@@ -36,6 +37,7 @@ struct Raster {
     @location(4) prev:vec3f,
     @location(5) @interpolate(flat) instance:u32,
     @location(6) color:vec4f,
+    @location(7) chart:vec2f,
 };
 // Height-dependent rotation about the shared root. Branch movement grows
 // away from the trunk. Use rest coordinates so seams and masked tips agree
@@ -89,9 +91,14 @@ fn surface_vertex(v:Vertex,index:u32,obj:Instance) -> Raster {
     o.color=v.color;
     return o;
 }
-@vertex fn vertex(v:Vertex,@builtin(instance_index) index:u32) -> Raster {
-    let obj=objects[index];
+fn rigid_vertex(v:Vertex,index:u32,obj:Instance,id:u32)->Raster {
     var o=surface_vertex(v,index,obj);
+    if obj.params.w==2. {o.chart=unpack2x16unorm(charts[id]);}
+    return o;
+}
+@vertex fn vertex(v:Vertex,@builtin(instance_index) index:u32,@builtin(vertex_index) id:u32) -> Raster {
+    let obj=objects[index];
+    var o=rigid_vertex(v,index,obj,id);
     let previous=wind_position(v.pos,obj.tint.w,obj.previous_wind);
     o.prev=(frame.previous_clip*(obj.previous*vec4f(previous,1.))).xyw;
     return o;
@@ -213,7 +220,7 @@ fn diffuse_layer(uv:vec2f,dx:vec2f,dy:vec2f,instance:u32,n:vec3f,
 fn material(v:Raster,front:bool,base:vec4f,dx:vec2f,dy:vec2f,curvature:f32) -> GBuffer {
     let mr=textureSampleGrad(mr_tex,textures,v.uv,dx,dy);
     var emissive=mat.emissive.rgb;
-    if mat.emissive.w>0. {emissive*=textureSampleGrad(emissive_tex,textures,v.uv,dx,dy).rgb;}
+    if mat.emissive.w==1. {emissive*=textureSampleGrad(emissive_tex,textures,v.uv,dx,dy).rgb;}
     var aux=vec4f(1.);
     if mat.coat.w>0. {aux=textureSampleGrad(ao_tex,textures,v.uv,dx,dy);}
     let ao=select(aux.r,mr.r,mat.coat.z>0.);
@@ -297,6 +304,15 @@ fn material(v:Raster,front:bool,base:vec4f,dx:vec2f,dy:vec2f,curvature:f32) -> G
     // Procedural stone always has unit material occlusion. The unused
     // [1,2] range of its half-float alpha carries the horizon weight.
     g.emissive=vec4f(emissive,ao+edge_haze);
+    if mat.emissive.w>1. && params.w==2. {
+        // Linear irradiance divided by pi. With an unscaled sRGB read
+        // on mip zero, charts cannot bleed across UV islands at distance.
+        let field=textureSampleLevel(emissive_tex,textures,v.chart,0.);
+        // The optional linear alpha channel is a divisor for HDR texels.
+        // RGB-only maps sample alpha one and preserve their original scale.
+        let incoming=field.rgb*((mat.emissive.w-1.)/max(field.a,1./255.));
+        g.emissive=vec4f(incoming,3.+ao);
+    }
     if mat.emissive.w<0. {
         let layer=diffuse_layer(v.uv,dx,dy,v.instance,n,aux.b,albedo,metal);
         g.base=vec4f(layer.front,metal);

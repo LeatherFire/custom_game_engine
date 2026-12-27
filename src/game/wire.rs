@@ -1,7 +1,7 @@
 //! TS tel biçimini tek komut halinde çöz. Metin ve artıkları okurken tüm kareyi kopyalama.
 use super::{
-    Animation, Body, Command, Id, Light, LightId, LightKind, Material, Object, Shape, Sound,
-    Transform,
+    Animation, Body, CameraLook, CameraSettings, Command, Id, Light, LightId, LightKind, Material,
+    Object, Shape, Sound, Transform,
 };
 use glam::Vec3;
 
@@ -102,7 +102,34 @@ pub(crate) fn decode(packet: &mut &[f32]) -> Result<Command, String> {
             )
         }
         4 => Command::Sun([c[2], c[3], c[4]], c[14]),
-        6 => Command::Camera(position.to_array(), target.to_array(), c[14]),
+        // A camera uses neither yaw nor material. Old packets set c[12]
+        // to zero. Never interpret their white colour as lens settings.
+        6 => {
+            let manual = match c[8] {
+                0. => false,
+                1. => true,
+                _ => return Err("Invalid camera controls".into()),
+            };
+            let settings = match c[12] {
+                0. => CameraSettings {
+                    manual,
+                    ..Default::default()
+                },
+                1. => CameraSettings {
+                    manual,
+                    focus_distance: (c[9] != 0.).then_some(c[9]),
+                    f_stop: (c[10] != 0.).then_some(c[10]),
+                    exposure_ev: c[11],
+                    look: match c[13] {
+                        0. => CameraLook::Standard,
+                        1. => CameraLook::Natural,
+                        _ => return Err("Invalid camera look".into()),
+                    },
+                },
+                _ => return Err("Invalid camera flags".into()),
+            };
+            Command::Camera(position.to_array(), target.to_array(), c[14], settings)
+        }
         7 => Command::Set(id, transform),
         8 => Command::Remove(id),
         9 | 10 => {
