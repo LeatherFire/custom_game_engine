@@ -2,7 +2,7 @@
 
 [UI06 · Kamera, araçlar ve düzenler](#ui06--gelişmiş-native-çalışma-alanı) · [UI05 · Nesne ve ışık](#ui05--nesne-ve-ışık-yerleştirme) · [UI04 · Çalışma alanı](#ui04--native-editör-çalışma-alanı) · [UI03 · Sahne düzenleme](#ui03--native-sahne-editörü)
 
-[UI02 · Oyuncu arayüzü](#ui02--oyun-içi-menü-ve-göstergeler) · [UI01 · Native masaüstü editörü](#ui01--native-masaüstü-editörü) · [UI07 · Bağımsız proje için seçenekler](#ui07--bağımsız-oyunun-sahnesini-düzenleme)
+[UI02 · Oyuncu arayüzü](#ui02--oyun-içi-menü-ve-göstergeler) · [UI01 · Native masaüstü editörü](#ui01--native-masaüstü-editörü) · [UI07 · Bağımsız proje sahneleri](#ui07--bağımsız-oyunun-sahnesini-düzenleme)
 
 ## UI04 · Native editör çalışma alanı
 
@@ -54,7 +54,7 @@ Bu sürüm editördeki hazır sahneleri ve önizlemeyi kapsar. Oyun kodunu veya 
 
 ## UI07 · Bağımsız oyunun sahnesini düzenleme
 
-**C onaylandı, 27 Aralık 2026.** Kullanıcı önce [I02](INTERIORS.md) odasını değerlendirmek istiyor. UI07 uygulaması bekliyor. Genel veri biçimini, oyun API’sini veya paketlemeyi bu kayıtla değiştirme. [UI03-B](#ui03--native-sahne-editörü) hazır sahnede yapılan değişiklikleri saklıyor. [İki Oda](../output/preview-3/rooms/README.md) kullanıcının kendi oyununa dönüştürebileceği bağımsız bir kopya. Örneğin editörde Bahçe Salonu’ndaki koltuğu taşırsan bu değişiklik İki Oda oyununa geçmiyor. Şu anda oyundaki koltuğu taşımak için TypeScript veya Rust kaynağını düzenlemen gerekiyor.
+**C, D1 ve P1 onaylandı, 28 Aralık 2026.** Kullanıcı [I02](INTERIORS.md) odasını şimdilik mevcut haliyle bıraktı. [UI03-B](#ui03--native-sahne-editörü) hazır sahnede yapılan değişiklikleri saklıyor. [İki Oda](../output/preview-3/rooms/README.md) kullanıcının kendi oyununa dönüştürebileceği bağımsız bir kopya. Örneğin editörde Bahçe Salonu’ndaki koltuğu taşırsan bu değişiklik İki Oda oyununa geçmiyor. UI07 ile gelen **Sahne Atölyesi** bu ilişkiyi bağımsız projede kurar. **Sahneyi düzenle / main** ile koltuğu taşı ve kaydet. Oyun açılırken kendi yerleşimini okur.
 
 | Seçenek | Geliştiricinin yapacağı iş | Sınır |
 |---|---|---|
@@ -62,18 +62,22 @@ Bu sürüm editördeki hazır sahneleri ve önizlemeyi kapsar. Oyun kodunu veya 
 | B · Projeye ait isteğe bağlı sahne dosyası | Aynı yerleşimi editörde açar, değişiklikleri görür, kaydeder ve iki dilde aynı veriden yükler. Oyun kaynak dosyalarını kendisi yönetir. | Okuma sözleşmesi, varlık kimliği, geçerli sürüm ve oyun kodundaki çağrı ayrıca onay ister. İlk denemede sabit nesne, kamera, malzeme ve ışıkla sınırlı tutulabilir. |
 | **C · Tam sahne belgesi** | UI03’te konuşulan tam belgeyle nesneler, üst-alt ilişkileri ve bileşenleri tek yerden yönetir. | Koddan yaratılan nesnelerin ömrü, davranışların bağlanması ve eski projelerin geçişi birlikte tasarlanır. |
 
-**C için ilk kararlar.** I02 incelemesinden sonra nesne kimliği, üst-alt dönüşümleri, bileşen ömrü, sürümleme ve yükleme çağrısı için seçenekleri sun. İlk denemede bir bağımsız projede döşenen odayı Mac ve WebGPU’da aç. Hareketleri ve oyun kurallarını TS veya Rust kodu yönetmeye devam etsin. Kodla oluşturulan eski oyunlar aynı biçimde çalışsın. [Teknik inceleme](TECH-WATCH.md#ui07--düzenleme-ve-oyun-verisi)
+**D1 ve P1.** Sürümlü `scenes/main.luma.scene.json` içinde kalıcı kimlikler, yerel dönüşümler ve bileşenler birlikte saklanır. TS `scene.load('main')`, Rust `Commands::load` kurulumda bağlar. Belgeyi kaldırmak o belgenin nesnelerini serbest bırakır. Kodla eklenenler kendi ömrünü sürdürür. Hareketleri ve oyun kurallarını TS veya Rust kodu yönetir. Eski oyunlara otomatik çağrı eklenmez. [Dosya, API ve kullanım](../scripts/scenes/README.md) · [İki dil, iki hedef ve üç satırlık değişiklik](../output/scenes/README.md) · [Dış mekân deneyi](VEHICLES.md) [Teknik inceleme](TECH-WATCH.md#ui07--düzenleme-ve-oyun-verisi)
 
-### Kabul deneyi önerisi
+### Kabul deneyi
 
 1. Aynı koltuğu iki kez yerleştir, yalnız birini taşı. İki nesne aynı modeli kullanırken kendi kimliğini korusun. Bir nokta ve bir spot ışığında gölgeyi değiştir. Tek adımda geri al. Kaydet, kapat ve yeniden aç.
 2. Kaydetmeden önce değişecek kayıtları göster. Başka bir program aynı dosyayı değiştirirse üzerine yazma. Adı değişen model, eksik harita, uyumsuz sürüm ve kimlik çakışması anlaşılır bir hata versin. Önceki geçerli dosya kalsın.
 3. Oyunu her iki dilde paketle. Dört pakette dönüşümleri, kamera yönünü, gölgeleri, gerekli haritaları ve lisansları karşılaştır. TS ve Rust kaynaklarının özetleri değişmesin. İkinci deneyi iç mekân dışında yap.
 4. AI02 ile yüklenen kaydı tanımla. Salt okunur AI03 sınırını koru. Ajanın yazması [AI04](index.html#AI04) için ayrı bir karardır.
 
+**Sonuç.** [Sahne Atölyesi](../output/scenes/README.md) ve [Sürüş Pisti](../output/vehicles/README.md) aynı belgeyi iki dilde ve iki hedefte kullandı. İlk örnekte düzenleme üç satırda kaldı. İkincisinde teker bağlantısı değişikliği tek satırdı. [Kullanım](../scripts/scenes/README.md) ve [araç bileşeni](../scripts/vehicles/README.md) yeni şablonlara dahildir. UI03'ün önceki yan kayıtları ve kodla oluşturulan nesneler kendiliğinden proje belgesine dönüşmez.
+
+**Araç bileşenleri.** [Regent LX](../scripts/vehicles/sedan/README.md) ile gövde panellerini, menteşe eksenlerini, üst modelleri ve göstergeleri aynı belge içinde düzenle. Projektör ve kamera ayarları yalnız stüdyoya aittir. Kesit ve çıplak şasi modları kurulumun geçici kopyasına uygulanır. Tam gövdede fren ve geri vites lambalarını ayrı dene. Durdurulduğunda seçili araç ve kaydedilmemiş ayarlar korunur.
+
 ## UI06 · Gelişmiş native çalışma alanı
 
-27 Aralık 2026 · B onaylandı. Genişletme hazır sahneler ve editör ayarları için. Harici proje kodu ve oyuncu paketi aynı kalır. Görsel düzenlemeyi bağımsız oyuna geri aktarmak için ayrı bir proje belgesi kararı gerekir.
+27 Aralık 2026 · B onaylandı. Genişletme hazır sahneler ve editör ayarları için. Harici proje kodu ve oyuncu paketi aynı kalır. Bağımsız proje belgesinin düzenlenmesi UI07 kapsamındadır.
 
 ### Tasarım ve kullanım
 

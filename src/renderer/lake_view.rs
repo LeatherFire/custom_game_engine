@@ -254,6 +254,7 @@ mod tests {
                 (Vec3::new(1., 3., 6.), 86.),
             ] {
                 let camera = Camera {
+                    mount: None,
                     eye,
                     focus: Vec3::ZERO,
                     fov,
@@ -299,6 +300,7 @@ mod tests {
         let lake = Lake::new(*m.lake.as_deref().unwrap()).unwrap();
         let basin = Basin::new(m).unwrap();
         let mut camera = Camera {
+            mount: None,
             eye: Vec3::new(0., 6., 40.),
             focus: Vec3::new(21., 3., 35.),
             fov: 46.,

@@ -34,6 +34,15 @@ impl Input {
         }
     }
 
+    // A pointer click on a non-modal HUD must not release the throttle.
+    pub fn reset_pointer(&mut self) {
+        (self.origin, self.click) = (None, None);
+        self.dragging = false;
+        self.dx = 0.;
+        self.dy = 0.;
+        self.zoom = 0.;
+    }
+
     // Return false only for unclaimed presses, which go to viewer shortcuts.
     pub fn key(&mut self, code: KeyCode, down: bool, movement: bool) -> bool {
         let bit = match code {

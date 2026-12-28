@@ -7,7 +7,7 @@ mod editor_pick;
 use crate::{
     assets::Assets,
     mesh::Mesh,
-    renderer::{perspective, up},
+    renderer::perspective,
     scene::{Camera, Object, Scene},
 };
 use glam::{DVec3, Mat3, Mat4, Vec3};
@@ -190,7 +190,7 @@ impl Ray {
             return None;
         }
         let forward = (camera.focus - camera.eye).try_normalize()?;
-        let right = forward.cross(up(forward)).try_normalize()?;
+        let right = forward.cross(camera.up(forward)).try_normalize()?;
         let vertical = right.cross(forward);
         let p = perspective(camera.fov.to_radians(), aspect);
         // No TAA jitter. A unit of t means one meter along the view axis,
@@ -315,6 +315,7 @@ mod tests {
     fn view() -> (Ray, f64) {
         Ray::view(
             Camera {
+                mount: None,
                 eye: Vec3::ZERO,
                 focus: Vec3::NEG_Z,
                 fov: 90.,
@@ -323,6 +324,27 @@ mod tests {
             [0.5, 0.5],
         )
         .unwrap()
+    }
+
+    #[test]
+    fn vehicle_camera_pick_ray_uses_chassis_roll_and_handles_a_vertical_view() {
+        use crate::game::{Commands, Vehicle};
+        let mut scene = Scene::default();
+        let mut c = Commands::default();
+        let car = c
+            .vehicle(Vehicle {
+                rotation: [0., 0., std::f64::consts::FRAC_PI_2],
+                ..Default::default()
+            })
+            .unwrap();
+        c.vehicle_camera(car, [0.; 3], [0., 0., -1.], 90., Default::default());
+        scene.apply_commands(&mut c).unwrap();
+        let (right, _) = Ray::view(scene.camera, 1., [1., 0.5]).unwrap();
+        assert!(right.direction.abs_diff_eq(DVec3::new(0., 1., -1.), 1e-5));
+        c.vehicle_camera(car, [0.; 3], [0., 1., 0.], 90., Default::default());
+        scene.apply_commands(&mut c).unwrap();
+        let (above, _) = Ray::view(scene.camera, 1., [0.5, 0.]).unwrap();
+        assert!(above.direction.abs_diff_eq(DVec3::new(-1., 0., 1.), 1e-5));
     }
 
     fn surface(mut mesh: Mesh) -> Surface {
@@ -338,6 +360,7 @@ mod tests {
     #[test]
     fn perspective_uses_top_left_origin_and_camera_depth() {
         let camera = Camera {
+            mount: None,
             eye: Vec3::ZERO,
             focus: Vec3::NEG_Z,
             fov: 90.,
@@ -452,6 +475,7 @@ mod tests {
                 .any(|p| p.node == 65 && p.name == "BodyDoorLColor1")
         );
         let camera = Camera {
+            mount: None,
             eye: Vec3::new(4.7, 1.65, 4.9),
             focus: Vec3::new(0., 0.76, 0.16),
             fov: 29.,

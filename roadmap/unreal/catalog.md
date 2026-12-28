@@ -1,16 +1,16 @@
-# Luma ve Unreal Engine 5.9 · 2026-12-27
+# Luma ve Unreal Engine 5.9 · 2026-12-28
 
 [Kısa değerlendirme ve öncelikler](README.md) · [Arama ve filtreler](../index.html#sample) · [Yol haritası](../../ROADMAP.md)
 
-58 başlık · 432 iş · 188 Epic kaynağı · 1998 dizin adresi · Luma 0fce310 + I02
+58 başlık · 432 iş · 188 Epic kaynağı · 1998 dizin adresi · Luma 76b6f54 + UI07 + R03
 
 | Alan | Başlık | Var | Kısmi | Eksik | Belirsiz | Toplam |
 |---|---:|---:|---:|---:|---:|---:|
 | Grafik ve film | 17 | 30 | 36 | 77 | 4 | 147 |
-| Dünya ve editör | 12 | 31 | 9 | 53 | 0 | 93 |
-| Oyun ve ses | 18 | 26 | 8 | 82 | 0 | 116 |
+| Dünya ve editör | 12 | 32 | 8 | 53 | 0 | 93 |
+| Oyun ve ses | 18 | 28 | 9 | 79 | 0 | 116 |
 | Üretim ve araçlar | 11 | 25 | 15 | 30 | 6 | 76 |
-| **Toplam** | 58 | 112 | 68 | 242 | 10 | 432 |
+| **Toplam** | 58 | 115 | 68 | 239 | 10 | 432 |
 
 Var, dar kapsamda çalışan bir örnek veya kod yolu anlamına gelir. Kısmi, işin bir bölümünü karşılar. Eksik, incelenen arayüzde veya hatta destek bulamadığımızı gösterir. Belirsiz için kanıt yetersiz. Luma bağlantısı mevcut kanıta veya eksikliği incelediğimiz yere gider. Epic bağlantısı karşılaştırılan konuyu açar. Kabul deneylerine Luma’ya özgü koşullar da ekledik. Tüm satırlar iki motorda çalıştırılmış testler değildir.
 
@@ -431,13 +431,13 @@ Epic arama ve koleksiyonları dosya yerleşiminden ayırır. Luma, örnek sahne 
 
 ### LEDIT · Yerel sahne editörü ve modelleme
 
-Epic seviye görünümünü, nesne ağacını ve özellik panelini aynı seçime bağlar. Luma’da aynı seçim ve ayrı değişiklik kaydı hazır örneklerde çalışıyor. Bağımsız proje açılabiliyor. Sıfırdan seviye oluşturma ve düzenlemeyi bağımsız oyuna aktarma UI07’de görüşülecek. [Epic ↗](https://dev.epicgames.com/documentation/unreal-engine/level-editor-in-unreal-engine)
+Epic seviye görünümünü, nesne ağacını ve özellik panelini aynı seçime bağlar. Luma’da UI07 proje sahnesini aynı native görünümde açar. Nesne kimliği, hiyerarşi ve bileşenler oyunun da okuduğu sürümlü belgede saklanır. Hazır sahnelerin ayrı UI03 kayıtları korunur. [Epic ↗](https://dev.epicgames.com/documentation/unreal-engine/level-editor-in-unreal-engine)
 
 | Kod | İş | Luma | Sınır veya kabul deneyi | İncele |
 |---|---|---|---|---|
 | LEDIT01 | Masaüstü panelinden hazır sahneler arasında geçmek | Var | 26 TS sahnesi ve Fener var. UI04’te arama ve sekme taşıma, UI06’da iki dilde iç mekânlar sınandı. | [Luma](../../output/preview-3/README.md) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/level-editor-in-unreal-engine) |
 | LEDIT02 | Sahneyi izlerken rüzgârı, bulutları ve sisi değiştirmek | Var | Yerel panelde üç anahtar ve kamerayı sıfırlama sınandı. Değişiklikleri projeye yazma ayrı bir iş. | [Luma](../../src/editor/tests.rs) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/level-editor-in-unreal-engine) |
-| LEDIT03 | Yeni bir seviyeyi oluşturup kaydetmek ve yeniden açmak | Kısmi | Hazır sahnenin değişen dönüşümleri kaydedilip yeniden açılıyor. Yeni bir seviye oluşturma açık. | [Luma](../../output/editing/README.md) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/working-with-levels-in-unreal-engine) |
+| LEDIT03 | Yeni bir seviyeyi oluşturup kaydetmek ve yeniden açmak | Var | UI07 yeni proje sahnesi oluşturuyor. İki dilde ve iki hedefte bir koltuk ve iki ışık değişti. Oyun kaynakları korundu. | [Luma](../../output/scenes/README.md) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/working-with-levels-in-unreal-engine) |
 | LEDIT04 | Ağaçta ve 3B görünümde aynı nesneyi seçmek | Var | Ağaç ve 3B görünüm aynı kimliği seçer. Plak Odası’nda #L14 adla ve ışık filtresiyle bulundu. Bekleme listesinden çıkan #L19 seçili kaldı. | [Luma](../../output/studio/outliner/README.md) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/unreal-editor-interface) |
 | LEDIT05 | Seçilen nesnenin özelliklerini sayısal düzenlemek | Var | UI06 ile konum, derece, ölçek ve nesneye özgü malzeme çarpanları düzenleniyor. Ortak GLB kullanan iki nesne ayrı kaldı. | [Luma](../../output/studio/README.md) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/level-editor-details-panel-in-unreal-engine) |
 | LEDIT06 | Nesneyi sahne içinde taşıma, döndürme ve ölçek araçlarıyla düzenlemek | Var | UI06 ile taşıma, dönüş ve ölçek ayrı adımlarla çalışır. Sabit nesnelerde eksenler yerel veya dünya, ölçek yereldir. | [Luma](../../output/studio/README.md) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/unreal-editor-interface) |
@@ -467,14 +467,14 @@ Epic’in çok kullanıcılı düzenlemesi ortak bir başlangıç durumu gerekti
 
 ### ACT · Nesneler ve bileşenler · Actor
 
-Unreal dönüşümü kök bileşende tutar. Luma’da bir nesneyi diğerine bağlamadan önce üst nesne silindiğinde bağlı nesnenin korunup korunmayacağını ve konumunu tanımlamak gerekir. [Epic ↗](https://dev.epicgames.com/documentation/en-us/unreal-engine/actors-in-unreal-engine)
+Unreal dönüşümü kök bileşende tutar. Luma proje belgesinde üst nesneyi değiştirirken dünya dönüşümünü korur. Silme ve çoğaltma alt dalı birlikte etkiler. [Epic ↗](https://dev.epicgames.com/documentation/en-us/unreal-engine/actors-in-unreal-engine)
 
 | Kod | İş | Luma | Sınır veya kabul deneyi | İncele |
 |---|---|---|---|---|
 | ACT01 | Çalışan oyunda nesne oluşturup silmek | Var | Modeli sildikten sonra eski kimlikle oynatma kabul edilmiyor. | [Luma](../../ts/engine.test.mjs) · [Epic](https://dev.epicgames.com/documentation/en-us/unreal-engine/actors-in-unreal-engine) |
 | ACT02 | Aynı modelin iki örneğini bağımsız taşımak | Var | İki turna tek GLB kaynağını paylaşır ve ayrı yollar izler. | [Luma](../../game/flight.ts) · [Epic](https://dev.epicgames.com/documentation/en-us/unreal-engine/actors-in-unreal-engine) |
-| ACT03 | Nesneyi üç eksende serbestçe döndürmek | Kısmi | TS ve Rust dönüşümleri yalnız dik eksen etrafında yaw sunuyor. | [Luma](../../src/game.rs) · [Epic](https://dev.epicgames.com/documentation/en-us/unreal-engine/actors-in-unreal-engine) |
-| ACT04 | Hareketli bir platforma yerel dönüşümle nesne bağlamak | Eksik | Üst nesneyi döndür, çocuğu ayır ve dünya pozunun korunmasını denetle. | [Luma](../../ts/engine.ts) · [Epic](https://dev.epicgames.com/documentation/en-us/unreal-engine/actors-in-unreal-engine) |
+| ACT03 | Nesneyi üç eksende serbestçe döndürmek | Kısmi | D1 içinde TS ve Rust üç eksende yerel dönüş uygular. Doğrudan oluşturulan şekillerde yaw sınırı sürüyor. | [Luma](../../scripts/scenes/README.md) · [Epic](https://dev.epicgames.com/documentation/en-us/unreal-engine/actors-in-unreal-engine) |
+| ACT04 | Hareketli bir platforma yerel dönüşümle nesne bağlamak | Kısmi | D1 grubunun hareketini alt nesne izler. Üst nesne editörde değişir. Oyun çalışırken yeni üst atama ve hareketli fizik gövdesine bağlama açık. | [Luma](../../src/scene/documents/tests.rs) · [Epic](https://dev.epicgames.com/documentation/en-us/unreal-engine/actors-in-unreal-engine) |
 | ACT05 | Aynı oyun davranışını farklı nesnelere bileşen olarak takmak | Kısmi | Rust oyunu kendi durumunu Game içinde tutup nesneleri kimlikle izleyebilir. Motorun hecs dünyasına özel bileşen türü kaydetme yolu yok. | [Luma](../../games/amber/src/lib.rs) · [Epic](https://dev.epicgames.com/documentation/en-us/unreal-engine/actors-in-unreal-engine) |
 | ACT06 | Her karede geçen süreye göre oyun durumunu güncellemek | Var | TS güncellemesi ve Rust Game::update süreyi alır. Rust, son tamamlanan kareyi World ile okur ve değişiklikleri Commands ile toplu iletir. | [Luma](../../src/play.rs) · [Epic](https://dev.epicgames.com/documentation/en-us/unreal-engine/actors-in-unreal-engine) |
 | ACT07 | Nesneleri farklı güncelleme aralıklarında çalıştırmak | Kısmi | Sahne zamanını oyun kodu bölebilir. Nesne başına zamanlayıcı yok. | [Luma](../../ts/engine.ts) · [Epic](https://dev.epicgames.com/documentation/en-us/unreal-engine/actors-in-unreal-engine) |
@@ -646,12 +646,12 @@ Kumaş, kırılma ve karakter fiziği ayrı veri ister. Önce hareketli kemik il
 
 ### VEH · Tekerlekli araçlar
 
-Chaos Vehicles tekerlekler, kemikler ve motor için ayrı ayarlar bekler. Luma’daki otomobil malzeme seçimini gösteriyor. Sürüş için aks ve zemin teması ayrıca doğrulanmalı. [Epic ↗](https://dev.epicgames.com/documentation/unreal-engine/how-to-set-up-vehicles-in-unreal-engine)
+Luma’da tek gövdeye uygulanan kuvvetler ve ayrı GLB bağlantıları var. Teker temasları, gövde ve aktarma organları üç araçta ölçülüyor. İsteğe bağlı ses, lambalar ve göstergeler aynı sürüş durumunu izliyor. Eşlenmiş Chaos deneyi, eklemli fizik, kopma ve ağ eşitlemesi açık. [Epic ↗](https://dev.epicgames.com/documentation/unreal-engine/how-to-set-up-vehicles-in-unreal-engine)
 
 | Kod | İş | Luma | Sınır veya kabul deneyi | İncele |
 |---|---|---|---|---|
-| VEH01 | Tekerlek süspansiyonunu zeminle birlikte çalıştırmak | Eksik | Bir tekerleği tümseğe çıkarıp yay sıkışmasını ve gövde tepkisini ölç. | [Luma](../../game/car.ts) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/how-to-set-up-vehicles-in-unreal-engine) |
-| VEH02 | Tahrik, direksiyon ve frenle aracı sürmek | Eksik | Motor torkunu seçilen aksa ilet, sabit başlangıç hızında dönüş ve fren mesafesini ölç. | [Luma](../../ts/engine.ts) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/how-to-set-up-vehicles-in-unreal-engine) |
+| VEH01 | Tekerlek süspansiyonunu zeminle birlikte çalıştırmak | Var | Vela ve Kora’da tek teker tümseğinde sol yay 58 ve 47,82 mm sıkıştı. Gövde 27,81 ve 22,09 mm yükseldi. Kora’nın 40 bağlantısı teker pozlarını izliyor. Boşta kalan teker kütle, yay ve sönümle açılıyor. | [Luma](../../output/vehicles/README.md) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/how-to-set-up-vehicles-in-unreal-engine) |
+| VEH02 | Tahrik, direksiyon ve frenle aracı sürmek | Var | Vela, Kora ve Regent için 120 Hz fizik, üç diferansiyel, viraj ve fren deneyi var. Regent damalı alanda açılır. Sürücü kamerası çizilen şasiyi, direksiyon simidi, hız ibresi ve vites işareti çözülen sürüş verisini izler. Altı menteşeli parça görseldir. | [Luma](../../output/vehicles/regent/README.md) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/how-to-set-up-vehicles-in-unreal-engine) |
 
 ### CLIP · İskelet animasyonu ve geçişler
 

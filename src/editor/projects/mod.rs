@@ -59,15 +59,29 @@ enum Template {
     Lamp,
     Shore,
     Rooms,
+    Studio,
+    Circuit,
+    Regent,
 }
 impl Template {
-    const ALL: [Self; 4] = [Self::Island, Self::Lamp, Self::Shore, Self::Rooms];
+    const ALL: [Self; 7] = [
+        Self::Island,
+        Self::Lamp,
+        Self::Shore,
+        Self::Rooms,
+        Self::Circuit,
+        Self::Regent,
+        Self::Studio,
+    ];
     fn key(self) -> &'static str {
         match self {
             Self::Island => "island",
             Self::Lamp => "lamp",
             Self::Shore => "shore",
             Self::Rooms => "rooms",
+            Self::Studio => "studio",
+            Self::Regent => "regent",
+            Self::Circuit => "circuit",
         }
     }
     fn name(self, l: Lang) -> &'static str {
@@ -76,6 +90,9 @@ impl Template {
             Self::Lamp => l.t("Fener Rotası", "Lantern Trail"),
             Self::Shore => l.t("Kıyı Nöbeti", "Shore Watch"),
             Self::Rooms => l.t("İki Oda", "Two Rooms"),
+            Self::Studio => l.t("Sahne Atölyesi", "Scene Studio"),
+            Self::Regent => "Regent LX",
+            Self::Circuit => l.t("Sürüş Pisti", "Luma Circuit"),
         }
     }
     fn about(self, l: Lang) -> &'static str {
@@ -84,6 +101,15 @@ impl Template {
             Self::Lamp => l.t("Görevler ve oyun içi menü", "Objectives and in-game menus"),
             Self::Shore => l.t("Karakter, ses ve kayıt", "Character, audio and saves"),
             Self::Rooms => l.t("Mobilya, ışık ve gölge", "Furniture, lights and shadows"),
+            Self::Studio => l.t("Düzenlenebilir iç mekân", "Editable interior"),
+            Self::Regent => l.t(
+                "Açılır paneller, kesit ve sürüş",
+                "Hinges, cutaway and driving",
+            ),
+            Self::Circuit => l.t(
+                "İki araç ve düzenlenebilir pist",
+                "Two vehicles and a circuit",
+            ),
         }
     }
     fn image(self) -> &'static [u8] {
@@ -92,6 +118,9 @@ impl Template {
             Self::Lamp => include_bytes!("../previews/lamp-project.jpg"),
             Self::Shore => include_bytes!("../previews/shore-project.jpg"),
             Self::Rooms => include_bytes!("../previews/loft-detail.jpg"),
+            Self::Studio => include_bytes!("../previews/scene-studio.jpg"),
+            Self::Regent => include_bytes!("../previews/regent.jpg"),
+            Self::Circuit => include_bytes!("../previews/circuit.jpg"),
         }
     }
 }
@@ -207,6 +236,9 @@ impl Output {
 
 pub(super) struct Hub {
     pub active: bool,
+    pub open_scene: Option<(PathBuf, String)>,
+    scene_name: String,
+    create_scene: bool,
     pub returning: bool,
     page: Page,
     catalog: Catalog,
@@ -253,6 +285,9 @@ impl Hub {
         }
         Self {
             active: false,
+            open_scene: None,
+            scene_name: "main".into(),
+            create_scene: false,
             returning: false,
             page: Page::Projects,
             selected: catalog.items.first().map(|row| row.project.clone()),
@@ -321,6 +356,8 @@ impl Hub {
         self.output = Output::default();
     }
     fn select(&mut self, project: Project, new: bool) {
+        self.create_scene = false;
+        self.scene_name = "main".into();
         self.page = Page::Projects;
         self.search.clear();
         self.output = Output::default();
@@ -465,6 +502,9 @@ impl Hub {
     pub fn update(&mut self, ctx: &egui::Context, l: &mut Lang, supported: bool) -> Option<Action> {
         self.poll(*l);
         let out = self.ui(ctx, l, supported);
+        if self.open_scene.is_some() {
+            return Some(Action::OpenDocument);
+        }
         if self.busy() {
             ctx.request_repaint_after(Duration::from_millis(120));
         }

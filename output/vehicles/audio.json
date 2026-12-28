@@ -1,0 +1,239 @@
+{
+  "schema": 1,
+  "sampleRate": 48000,
+  "channels": 2,
+  "fps": 30,
+  "frames": 810,
+  "trimStartFrames": 10,
+  "voices": {
+    "1": {
+      "path": "assets/vehicles/audio/vela-idle.wav",
+      "first": 0,
+      "frames": 609,
+      "slowest": 1,
+      "fastest": 2.398002,
+      "peakDb": -6.558124,
+      "last": 809
+    },
+    "2": {
+      "path": "assets/vehicles/audio/vela-load.wav",
+      "first": 30,
+      "frames": 232,
+      "slowest": 0.28,
+      "fastest": 1.882795,
+      "peakDb": -5.471635,
+      "last": 261
+    },
+    "3": {
+      "path": "assets/vehicles/audio/slip.wav",
+      "first": 56,
+      "frames": 191,
+      "slowest": 0.800481,
+      "fastest": 1.02616,
+      "peakDb": -9.121428,
+      "last": 282
+    },
+    "5": {
+      "path": "assets/vehicles/audio/kora-idle.wav",
+      "first": 0,
+      "frames": 484,
+      "slowest": 1,
+      "fastest": 2.438924,
+      "peakDb": -4.603405,
+      "last": 809
+    },
+    "6": {
+      "path": "assets/vehicles/audio/kora-load.wav",
+      "first": 324,
+      "frames": 389,
+      "slowest": 0.28,
+      "fastest": 1.916202,
+      "peakDb": -5.450326,
+      "last": 712
+    },
+    "7": {
+      "path": "assets/vehicles/audio/slip.wav",
+      "first": 354,
+      "frames": 231,
+      "slowest": 0.800402,
+      "fastest": 1.001882,
+      "peakDb": -13.150732,
+      "last": 735
+    },
+    "9": {
+      "path": "assets/vehicles/audio/landing.wav",
+      "first": 526,
+      "frames": 30,
+      "slowest": 0.82,
+      "fastest": 0.82,
+      "peakDb": -4.77967,
+      "last": 555
+    },
+    "10": {
+      "path": "assets/vehicles/audio/landing.wav",
+      "first": 530,
+      "frames": 30,
+      "slowest": 0.822695,
+      "fastest": 0.822695,
+      "peakDb": -4.843715,
+      "last": 559
+    },
+    "11": {
+      "path": "assets/vehicles/audio/landing.wav",
+      "first": 536,
+      "frames": 24,
+      "slowest": 1.035326,
+      "fastest": 1.035326,
+      "peakDb": -11.972515,
+      "last": 559
+    },
+    "12": {
+      "path": "assets/vehicles/audio/landing.wav",
+      "first": 541,
+      "frames": 24,
+      "slowest": 1.020325,
+      "fastest": 1.020325,
+      "peakDb": -11.225997,
+      "last": 564
+    },
+    "13": {
+      "path": "assets/vehicles/audio/landing.wav",
+      "first": 545,
+      "frames": 30,
+      "slowest": 0.82,
+      "fastest": 0.82,
+      "peakDb": -4.78231,
+      "last": 574
+    },
+    "14": {
+      "path": "assets/vehicles/audio/landing.wav",
+      "first": 550,
+      "frames": 30,
+      "slowest": 0.835741,
+      "fastest": 0.835741,
+      "peakDb": -5.14271,
+      "last": 579
+    },
+    "15": {
+      "path": "assets/vehicles/audio/landing.wav",
+      "first": 557,
+      "frames": 30,
+      "slowest": 0.82,
+      "fastest": 0.82,
+      "peakDb": -4.775583,
+      "last": 586
+    },
+    "16": {
+      "path": "assets/vehicles/audio/landing.wav",
+      "first": 576,
+      "frames": 28,
+      "slowest": 0.891057,
+      "fastest": 0.891057,
+      "peakDb": -6.560802,
+      "last": 603
+    },
+    "17": {
+      "path": "assets/vehicles/audio/landing.wav",
+      "first": 630,
+      "frames": 30,
+      "slowest": 0.82854,
+      "fastest": 0.82854,
+      "peakDb": -4.941731,
+      "last": 659
+    }
+  },
+  "hits": [
+    526,
+    530,
+    536,
+    541,
+    545,
+    550,
+    557,
+    576,
+    630
+  ],
+  "ts": {
+    "sha256": "ef47b76cfb65e6588de3c9eccaf03f97ac3cda3220024bb80029c6c7948f2b53",
+    "peak": 0.652634,
+    "rmsDb": -20.92018,
+    "differenceDb": -33.236151,
+    "secondsDb": [
+      -25.830193,
+      -20.261293,
+      -19.672416,
+      -20.533132,
+      -19.926798,
+      -20.575705,
+      -25.510869,
+      -27.234852,
+      -26.909725,
+      -24.235462,
+      -23.821966,
+      -20.192636,
+      -18.779774,
+      -20.625485,
+      -19.747492,
+      -20.957119,
+      -19.922902,
+      -16.482339,
+      -15.251069,
+      -18.883847,
+      -26.78937,
+      -20.797809,
+      -28.326422,
+      -26.563159,
+      -25.709445,
+      -25.340342,
+      -20.981064
+    ]
+  },
+  "rust": {
+    "sha256": "8dd3c08ea6e70ef63f18bc234b530cea739078116bf30844dcddc5f770832499",
+    "peak": 0.652634,
+    "rmsDb": -20.92018,
+    "differenceDb": -33.236151,
+    "secondsDb": [
+      -25.830193,
+      -20.261293,
+      -19.672416,
+      -20.533132,
+      -19.926798,
+      -20.575705,
+      -25.51087,
+      -27.234852,
+      -26.909725,
+      -24.235462,
+      -23.821966,
+      -20.192636,
+      -18.779774,
+      -20.625485,
+      -19.747492,
+      -20.957118,
+      -19.922902,
+      -16.482339,
+      -15.251069,
+      -18.883847,
+      -26.78937,
+      -20.797809,
+      -28.326422,
+      -26.563159,
+      -25.709445,
+      -25.340342,
+      -20.981064
+    ]
+  },
+  "rmsError": 5.662295075248689e-9,
+  "maxAmplitude": 1.1920928955078125e-7,
+  "maxRate": 0,
+  "maxDb": 0.000004291534423828125,
+  "movie": {
+    "sha256": "13fd07f068a658683fa9911efa2af3b8b765209541a772143687482fae22e85b",
+    "frames": 810,
+    "width": 1280,
+    "height": 720,
+    "hz": 48000,
+    "channels": 2,
+    "duration": 27
+  }
+}

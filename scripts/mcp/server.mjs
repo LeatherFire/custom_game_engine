@@ -43,9 +43,15 @@ const fields={
   ui:'id role text value enabled bounds',
   issues:'severity code message file path resource line column objectIds lightIds advice pointer node material texture',
   models:'path objectIds loaded inputs',
+  nodes:'id document instance parent object light vehicle',
+  vehicles:'id position rotation velocity forward speed rpm gear shifting',
 }
 function row(group,item) {
   const out=pick(item,fields[group])
+  if(group==='vehicles'){
+    out.wheels=Array.isArray(item.wheels)?item.wheels.slice(0,16).map(w=>pick(w,
+      'contact center point normal load grip compression steer angle angularSpeed slip slipAngle longitudinal lateral driveTorque brakeTorque abs tractionControl')):[]
+  }
   if (group==='models') {
     out.inputs=item.inputs?.slice(0,64).map(v=>typeof v==='string'?v:pick(v,'path status sha256'))
     out.inputCount=item.inputs?.length
@@ -57,7 +63,9 @@ function row(group,item) {
 function summarize(data,id) {
   const {description,status,attempt,stale,frame:f,lastGood,image,issues,platform}=data
   const inventory=f?.inventory
-  const counts={issues:issues.length,ui:inventory?.ui?.items?.length??0}
+  const counts={issues:issues.length,ui:inventory?.ui?.items?.length??0,
+    nodes:inventory?.documents?.reduce((sum,d)=>sum+d.nodes.length,0)??0,
+    vehicles:Object.keys(inventory?.vehicles??{}).length}
   for(const key of ['objects','lights','models','sounds']) counts[key]=inventory?.[key]?.length??0
   return {pin:id,source:description,platform,status,attempt:clean(attempt),stale,
     lastGood:lastGood??null,ui:inventory?.ui?clean(pick(inventory.ui,'paused theme focus scale')):null,counts,firstIssue:issues.length?row('issues',issues[0]):null,
@@ -113,16 +121,19 @@ export function makeServer(scope) {
       return answer
     } finally { busy=false }
   })
-  tool('luma_items','Page through the pinned frame or the latest attempt within that pin. Issues belong to the attempt, including when stale. Filter object, light or sound by numeric ID.',{
-    pin,group:z.enum(['objects','lights','models','sounds','issues','ui']),
+  tool('luma_items','Page through the pinned frame or the latest attempt within that pin. Issues belong to the attempt, including when stale. Nodes retain their document IDs. Filter objects, vehicles, lights or sounds by numeric ID.',{
+    pin,group:z.enum(['objects','lights','models','sounds','issues','ui','nodes','vehicles']),
     id:z.int().nonnegative().optional(),offset:z.int().nonnegative().default(0),limit:z.int().min(1).max(50).default(20),
   },async args=>{
     const {data,meta}=await lookup(args.pin)
     const {group,id,offset,limit:n}=args
     check(group==='issues'||data.frame,'NO_FRAME')
     let items=group==='issues'?data.issues:group==='ui'?data.frame.inventory.ui?.items??[]:data.frame.inventory[group]??[]
+    if(group==='nodes')items=(data.frame.inventory.documents??[]).flatMap(d=>
+      d.nodes.map(n=>({...pick(n,fields.nodes),document:d.name,instance:d.instance})))
+    if(group==='vehicles')items=Object.entries(items).map(([id,t])=>({...t,id:Number(id)}))
     if (id!==undefined) {
-      check(['objects','lights','sounds'].includes(group),'INVALID_FILTER')
+      check(['objects','lights','sounds','vehicles'].includes(group),'INVALID_FILTER')
       items=items.filter(x=>x.id===id)
     }
     const page=[]

@@ -1,0 +1,13 @@
+{
+  "ai02-metal.png": "98c90edb478a594bbdcdfddd8dbe33b2de7260cb84900966e863a0bebb844db6",
+  "ai02-web.png": "5f6a9e02c3688149d673683cf8c8f5ccb25832eaba311239421f8de280d1e0dc",
+  "editing.json": "fbc7e125e1ad341471a173c7045be9004834f2b6333dd166eb1c13aac7cfb10a",
+  "hot-web.png": "efb061237e9a0fa2657a318211b1738fc63d15665c9e543dcf20bc61ec35ff88",
+  "mcp.json": "dd324b3314faa868dbd618044350017620efa561f6200aa95d767affc50c4eac",
+  "rust-package.json": "5ef065be78e456844c837d9df02d6e96b9df94e7c2620e699c4c6a17272c3ff2",
+  "rust-web-start.png": "4e837253e83ac2cc3deb686033e5b7119eeb17e03ab59d46515521e343748692",
+  "rust-web-turn.png": "64f4f6a2a91995c19b39b32cd882a6315dc6e83d17bd61641d7845ccb84701a9",
+  "ts-package.json": "c7439688bd7ae55308e13deb030ec316f7e9fde1497a48bcead68e545231c320",
+  "ts-web-start.png": "b07421f8369b287c8141cd8afa9104ab781edd9c3f8fbcd015e97a132dac1d01",
+  "ts-web-turn.png": "140992fdd93b82a5bcdca01fb8ed5867505a3ab0ed9e310e6948c121ffe415df"
+}

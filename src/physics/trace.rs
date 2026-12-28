@@ -57,3 +57,84 @@ pub fn physics_trace(packet: &[f32], hz: u32, shift: bool) -> Result<Vec<f64>, S
     }
     Ok(out)
 }
+
+/// Drive a real D1 document without a graphics adapter. The test client sets
+/// inputs at 30 Hz. The engine still integrates at its regular 120 Hz.
+#[cfg_attr(target_arch = "wasm32", wasm_bindgen::prelude::wasm_bindgen)]
+pub fn vehicle_trace(document: &str, key: &str, hz: u32, inputs: &str) -> Result<String, String> {
+    let actions: Vec<crate::vehicle::Drive> =
+        serde_json::from_str(inputs).map_err(|e| e.to_string())?;
+    vehicle_trial(document, key, hz, actions.len(), |i, _| actions[i])
+}
+
+pub fn vehicle_trial(
+    document: &str,
+    key: &str,
+    hz: u32,
+    count: usize,
+    mut sample_input: impl FnMut(usize, &crate::vehicle::Telemetry) -> crate::vehicle::Drive,
+) -> Result<String, String> {
+    use crate::game::Commands;
+    if !matches!(hz, 30 | 60 | 120) {
+        return Err("Unsupported rate".into());
+    }
+    if count > 3600 {
+        return Err("Trace too long".into());
+    }
+    let mut scene = Scene::default();
+    let mut commands = Commands::default();
+    commands.register_scene("test", document)?;
+    let level = commands.load("test")?;
+    let car = level.vehicle(key)?;
+    scene.apply_commands(&mut commands)?;
+    let mut trace = Vec::new();
+    for i in 0..count {
+        let input = sample_input(i, scene.vehicle(car.get()).ok_or("Missing vehicle")?);
+        commands.drive_vehicle(car, input);
+        scene.apply_commands(&mut commands)?;
+        for _ in 0..hz / 30 {
+            scene.advance_physics(1. / hz as f32);
+        }
+        let state = scene.vehicle(car.get()).ok_or("Missing vehicle")?;
+        let mut sample = vec![
+            state.position[0],
+            state.position[1],
+            state.position[2],
+            state.speed,
+            state.rpm,
+            f64::from(state.gear),
+            state.forward[0],
+            state.forward[1],
+            state.forward[2],
+            state.velocity[1],
+        ];
+        for w in &state.wheels {
+            sample.extend([
+                f64::from(w.contact),
+                w.compression,
+                w.load,
+                w.grip,
+                w.longitudinal,
+                w.lateral,
+                w.slip,
+                w.slip_angle,
+                w.angular_speed,
+                w.drive_torque,
+                w.brake_torque,
+                f64::from(w.abs),
+                f64::from(w.traction_control),
+                w.steer,
+            ]);
+        }
+        if sample.iter().any(|x| !x.is_finite()) {
+            return Err("Nonfinite vehicle output".into());
+        }
+        trace.push(sample);
+    }
+    level.unload(&mut commands);
+    scene.apply_commands(&mut commands)?;
+    if scene.physics.is_some() || !scene.world.is_empty() {
+        return Err("Incomplete unload".into());
+    }
+    serde_json::to_string(&trace).map_err(|e| e.to_string())
+}

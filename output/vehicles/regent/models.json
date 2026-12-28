@@ -1,0 +1,264 @@
+{
+  "schema": 1,
+  "cars": {
+    "regent": {
+      "fit": {
+        "wheels": {
+          "poses": 704,
+          "byCorner": [
+            341,
+            341,
+            11,
+            11
+          ],
+          "maxLockDeg": 34.35812,
+          "minSpringMm": 382.792,
+          "maxSpringMm": 582.718,
+          "collisions": 0
+        },
+        "hinges": {
+          "hood": {
+            "poses": 101,
+            "adjacent": 0,
+            "atRest": 0,
+            "inMotion": 0,
+            "atFull": 0
+          },
+          "trunk": {
+            "poses": 101,
+            "adjacent": 0,
+            "atRest": 0,
+            "inMotion": 0,
+            "atFull": 0
+          },
+          "front-left": {
+            "poses": 101,
+            "adjacent": 18,
+            "atRest": 0,
+            "inMotion": 0,
+            "atFull": 0
+          },
+          "front-right": {
+            "poses": 101,
+            "adjacent": 18,
+            "atRest": 0,
+            "inMotion": 0,
+            "atFull": 0
+          },
+          "rear-left": {
+            "poses": 101,
+            "adjacent": 18,
+            "atRest": 0,
+            "inMotion": 0,
+            "atFull": 0
+          },
+          "rear-right": {
+            "poses": 101,
+            "adjacent": 18,
+            "atRest": 0,
+            "inMotion": 0,
+            "atFull": 0
+          }
+        },
+        "cluster": {
+          "steering": {
+            "poses": 145,
+            "overlaps": 0
+          },
+          "speed": {
+            "poses": 61,
+            "overlaps": 0
+          },
+          "selectorMm": [
+            -409.0662,
+            -397.0221,
+            -384.9779
+          ]
+        },
+        "trim": {
+          "front-left-mirror": 0,
+          "front-right-mirror": 0,
+          "front-rail": 0,
+          "rear-rail": 0,
+          "spindles": 0,
+          "blades": 0
+        }
+      },
+      "instances": 64,
+      "files": 28,
+      "links": 38,
+      "triangles": 1230442,
+      "bytes": 44638904
+    }
+  },
+  "files": {
+    "assets/vehicles/regent/chassis.glb": {
+      "sha256": "e24e96d451065001d3b6724fc70b1edb24611c5b818a3c9e1bc08d82ef930c3a",
+      "bytes": 9578452,
+      "triangles": 277546,
+      "materials": 23
+    },
+    "assets/vehicles/regent/shell.glb": {
+      "sha256": "d20cb73457f277a5f1ccaa0b079846dd48b5a9f7d7f18d428e5f46993a411ba6",
+      "bytes": 7969392,
+      "triangles": 214494,
+      "materials": 32
+    },
+    "assets/vehicles/regent/interior.glb": {
+      "sha256": "80896b960d702394d546600a91b9fb9a352c4b2aaec74a8655c3851c901749a8",
+      "bytes": 6430788,
+      "triangles": 136406,
+      "materials": 29
+    },
+    "assets/vehicles/regent/roof.glb": {
+      "sha256": "37a46130a39991ef761245e99f161daca7cef590df6074556f2a2607dd856e4e",
+      "bytes": 1528352,
+      "triangles": 41272,
+      "materials": 17
+    },
+    "assets/vehicles/regent/hood.glb": {
+      "sha256": "e1e5079f25df5b3b7e1f54ceb5cd38a3e6416692abebc5f583fad2b35927c866",
+      "bytes": 1202980,
+      "triangles": 31796,
+      "materials": 8
+    },
+    "assets/vehicles/regent/trunk.glb": {
+      "sha256": "7b49f85c57b0b3d9cb2246a00706a37ab3f475a9aab54c63aed714b4efb6f687",
+      "bytes": 2236100,
+      "triangles": 69866,
+      "materials": 18
+    },
+    "assets/vehicles/regent/front-left.glb": {
+      "sha256": "d6d5efb2e32de0fa228fe6e89a98516163a50e4fc3cf33fe02a37f80e9f76829",
+      "bytes": 2516820,
+      "triangles": 24430,
+      "materials": 26
+    },
+    "assets/vehicles/regent/front-left-upper.glb": {
+      "sha256": "29a55cd0531a588677f6595748457709dbd12ced8aeb212738e20087b7933a0a",
+      "bytes": 247628,
+      "triangles": 8968,
+      "materials": 5
+    },
+    "assets/vehicles/regent/front-right.glb": {
+      "sha256": "3450bb2bbdcb3120d4e08bc9f20b37d9f6842157bc4816635b893efdea9221d0",
+      "bytes": 2375668,
+      "triangles": 23144,
+      "materials": 25
+    },
+    "assets/vehicles/regent/front-right-upper.glb": {
+      "sha256": "d5620c2fda23804ba6ea5b967cd0f7f074a280e703adf9a9b5d828324d73861d",
+      "bytes": 247640,
+      "triangles": 8968,
+      "materials": 5
+    },
+    "assets/vehicles/regent/rear-left.glb": {
+      "sha256": "36da32281a750b40c76641daa7ac0c2923226b95b17a4a3d7d9c3f04af511b46",
+      "bytes": 2279804,
+      "triangles": 19282,
+      "materials": 24
+    },
+    "assets/vehicles/regent/rear-left-upper.glb": {
+      "sha256": "6bc113b9f7759fa43e51d372b3a775e7cdc644d3d361a29b682ed9241e9c2d20",
+      "bytes": 266200,
+      "triangles": 9880,
+      "materials": 5
+    },
+    "assets/vehicles/regent/rear-right.glb": {
+      "sha256": "6bc9692ed0a46c3a7908ada4599b0fe15523e72688dd764f4a3c5fc854aee851",
+      "bytes": 2279832,
+      "triangles": 19282,
+      "materials": 24
+    },
+    "assets/vehicles/regent/rear-right-upper.glb": {
+      "sha256": "279cedfce6e3ead92538702806f21588dbbc230eb08772c1568218c045833ece",
+      "bytes": 266212,
+      "triangles": 9880,
+      "materials": 5
+    },
+    "assets/vehicles/regent/grille.glb": {
+      "sha256": "35bfe16d632721cf059df257599460353b192d527016a7db824bdc2d17474d0d",
+      "bytes": 227108,
+      "triangles": 8920,
+      "materials": 8
+    },
+    "assets/vehicles/regent/steering.glb": {
+      "sha256": "ee61a1185d6a956505ab6243ecd49f6bf39f1ec4d8b99984039f03b38c93db6f",
+      "bytes": 1144020,
+      "triangles": 11124,
+      "materials": 9
+    },
+    "assets/vehicles/regent/speed.glb": {
+      "sha256": "2d2a98b7134ad3976da1bb3c4b97ec88062b9c535c14a669cfcc2b10a5617a76",
+      "bytes": 11772,
+      "triangles": 320,
+      "materials": 3
+    },
+    "assets/vehicles/regent/selector.glb": {
+      "sha256": "0a40011b2a1e0dae9e1bf2d36221fd5afb04b489f90a3246bd9934d8e2d0e3ce",
+      "bytes": 4872,
+      "triangles": 128,
+      "materials": 1
+    },
+    "assets/vehicles/regent/wheel.glb": {
+      "sha256": "bc5e084d8f7d6a83549877547fbc5e9d32380a2d186261503b6e9434719d97fc",
+      "bytes": 2178196,
+      "triangles": 58656,
+      "materials": 13
+    },
+    "assets/vehicles/regent/hub.glb": {
+      "sha256": "fa0c6f4b2f6a39260a5d8200d97cce24d8b35930a860a81ee2457826c2dabe05",
+      "bytes": 237860,
+      "triangles": 3028,
+      "materials": 8
+    },
+    "assets/vehicles/regent/lower-arm.glb": {
+      "sha256": "8b5369ada2b2679b1773e86682ca94519b94f1d90b8a135af5e63a5bea6ea320",
+      "bytes": 138612,
+      "triangles": 1144,
+      "materials": 5
+    },
+    "assets/vehicles/regent/upper-arm.glb": {
+      "sha256": "c6373f730d5fd95503472db9080dfc2c5990b86b19966ae4ee62503907e155ec",
+      "bytes": 138612,
+      "triangles": 1144,
+      "materials": 5
+    },
+    "assets/vehicles/regent/spring.glb": {
+      "sha256": "83358353793cc6a103e0e021323d10fcad5ed04357bcd17439ae6529d9810a2e",
+      "bytes": 208688,
+      "triangles": 3200,
+      "materials": 2
+    },
+    "assets/vehicles/regent/body-damper.glb": {
+      "sha256": "c55afedab1f0c6a08f50925ea837f7d6f3603fb08e09ee3028b28dc4e2ef89d9",
+      "bytes": 140540,
+      "triangles": 1520,
+      "materials": 6
+    },
+    "assets/vehicles/regent/piston.glb": {
+      "sha256": "b2ab57e36130d030ddaaca3a205034f7a820d6b947f320d9408b5aab3dce706c",
+      "bytes": 131600,
+      "triangles": 1088,
+      "materials": 6
+    },
+    "assets/vehicles/regent/rack.glb": {
+      "sha256": "6ab1336717c4597043fcb187128d9c5f399a5730de08912fe16dbde3ed74b1cb",
+      "bytes": 165008,
+      "triangles": 2328,
+      "materials": 5
+    },
+    "assets/vehicles/regent/hub-right.glb": {
+      "sha256": "f2a7b6201f14e1be24f99bda9aa27bab74f3323c95444ef548abb17abbe95b50",
+      "bytes": 237876,
+      "triangles": 3028,
+      "materials": 8
+    },
+    "assets/vehicles/regent/axle.glb": {
+      "sha256": "a12226e8e833f9703bbd8dc624d3b5cfa4eb660100872b1ef649232d9658fa63",
+      "bytes": 248272,
+      "triangles": 6288,
+      "materials": 4
+    }
+  }
+}

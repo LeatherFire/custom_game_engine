@@ -15,12 +15,12 @@ export default [
   {
     id: 'ACT', title: 'Nesneler ve bileşenler · Actor',
     source: 'https://dev.epicgames.com/documentation/en-us/unreal-engine/actors-in-unreal-engine',
-    lesson: 'Unreal dönüşümü kök bileşende tutar. Luma’da bir nesneyi diğerine bağlamadan önce üst nesne silindiğinde bağlı nesnenin korunup korunmayacağını ve konumunu tanımlamak gerekir.',
+    lesson: 'Unreal dönüşümü kök bileşende tutar. Luma proje belgesinde üst nesneyi değiştirirken dünya dönüşümünü korur. Silme ve çoğaltma alt dalı birlikte etkiler.',
     rows: [
       ['01','Çalışan oyunda nesne oluşturup silmek','var','Modeli sildikten sonra eski kimlikle oynatma kabul edilmiyor.',tests],
       ['02','Aynı modelin iki örneğini bağımsız taşımak','var','İki turna tek GLB kaynağını paylaşır ve ayrı yollar izler.','game/flight.ts'],
-      ['03','Nesneyi üç eksende serbestçe döndürmek','kismi','TS ve Rust dönüşümleri yalnız dik eksen etrafında yaw sunuyor.','src/game.rs'],
-      ['04','Hareketli bir platforma yerel dönüşümle nesne bağlamak','eksik','Üst nesneyi döndür, çocuğu ayır ve dünya pozunun korunmasını denetle.',api],
+      ['03','Nesneyi üç eksende serbestçe döndürmek','kismi','D1 içinde TS ve Rust üç eksende yerel dönüş uygular. Doğrudan oluşturulan şekillerde yaw sınırı sürüyor.','scripts/scenes/README.md'],
+      ['04','Hareketli bir platforma yerel dönüşümle nesne bağlamak','kismi','D1 grubunun hareketini alt nesne izler. Üst nesne editörde değişir. Oyun çalışırken yeni üst atama ve hareketli fizik gövdesine bağlama açık.','src/scene/documents/tests.rs'],
       ['05','Aynı oyun davranışını farklı nesnelere bileşen olarak takmak','kismi','Rust oyunu kendi durumunu Game içinde tutup nesneleri kimlikle izleyebilir. Motorun hecs dünyasına özel bileşen türü kaydetme yolu yok.','games/amber/src/lib.rs'],
       ['06','Her karede geçen süreye göre oyun durumunu güncellemek','var','TS güncellemesi ve Rust Game::update süreyi alır. Rust, son tamamlanan kareyi World ile okur ve değişiklikleri Commands ile toplu iletir.','src/play.rs'],
       ['07','Nesneleri farklı güncelleme aralıklarında çalıştırmak','kismi','Sahne zamanını oyun kodu bölebilir. Nesne başına zamanlayıcı yok.',api],
@@ -194,10 +194,10 @@ export default [
   {
     id: 'VEH', title: 'Tekerlekli araçlar',
     source: 'https://dev.epicgames.com/documentation/unreal-engine/how-to-set-up-vehicles-in-unreal-engine',
-    lesson: 'Chaos Vehicles tekerlekler, kemikler ve motor için ayrı ayarlar bekler. Luma’daki otomobil malzeme seçimini gösteriyor. Sürüş için aks ve zemin teması ayrıca doğrulanmalı.',
+    lesson: 'Luma’da tek gövdeye uygulanan kuvvetler ve ayrı GLB bağlantıları var. Teker temasları, gövde ve aktarma organları üç araçta ölçülüyor. İsteğe bağlı ses, lambalar ve göstergeler aynı sürüş durumunu izliyor. Eşlenmiş Chaos deneyi, eklemli fizik, kopma ve ağ eşitlemesi açık.',
     rows: [
-      ['01','Tekerlek süspansiyonunu zeminle birlikte çalıştırmak','eksik','Bir tekerleği tümseğe çıkarıp yay sıkışmasını ve gövde tepkisini ölç.','game/car.ts'],
-      ['02','Tahrik, direksiyon ve frenle aracı sürmek','eksik','Motor torkunu seçilen aksa ilet, sabit başlangıç hızında dönüş ve fren mesafesini ölç.',api],
+      ['01','Tekerlek süspansiyonunu zeminle birlikte çalıştırmak','var','Vela ve Kora’da tek teker tümseğinde sol yay 58 ve 47,82 mm sıkıştı. Gövde 27,81 ve 22,09 mm yükseldi. Kora’nın 40 bağlantısı teker pozlarını izliyor. Boşta kalan teker kütle, yay ve sönümle açılıyor.','output/vehicles/README.md'],
+      ['02','Tahrik, direksiyon ve frenle aracı sürmek','var','Vela, Kora ve Regent için 120 Hz fizik, üç diferansiyel, viraj ve fren deneyi var. Regent damalı alanda açılır. Sürücü kamerası çizilen şasiyi, direksiyon simidi, hız ibresi ve vites işareti çözülen sürüş verisini izler. Altı menteşeli parça görseldir.','output/vehicles/regent/README.md'],
     ],
   },
   {

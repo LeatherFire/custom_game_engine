@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Luma · Sürüş Pisti</title>
+<link rel="icon" href="../../docs/images/luma.png">
+<link rel="stylesheet" href="studio.css">
+</head>
+<body>
+<header>
+  <div class="mast">
+    <h1><img src="../../docs/images/luma.png" width="36" height="36" alt="">Luma <span id="title">Sürüş Pisti</span></h1>
+    <nav id="models" aria-label="Araç">
+      <button data-model="kora" aria-pressed="true">Kora 4×4</button>
+      <button data-model="coupe" aria-pressed="false">Vela GT</button>
+      <button data-model="regent" aria-pressed="false">Regent LX</button>
+    </nav>
+    <button id="language" lang="en" title="English version">English</button>
+  </div>
+</header>
+<main>
+  <section class="bench">
+    <div class="stage">
+      <figure>
+        <button id="zoom">
+          <img id="view" src="kora-hero.png" width="2560" height="1440" alt="Kora 4×4">
+          <svg width="23" height="23" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+        </button>
+      </figure>
+      <div class="specs">
+        <div>
+          <h2 id="name">Kora 4×4</h2>
+          <p id="class"></p>
+        </div>
+        <dl id="facts"></dl>
+        <nav id="backend" hidden>
+          <button data-second="false">Luma · Metal</button>
+          <button data-second="true">Blender · Cycles</button>
+        </nav>
+        <div class="reels">
+          <button class="play" data-film="studio"><span></span><time datetime="PT32S">0:32</time></button>
+          <button class="play" data-film="circuit"><span></span><time datetime="PT27S">0:27</time></button>
+          <button class="play" data-film="travel"><span></span><time datetime="PT20S">0:20</time></button>
+        </div>
+      </div>
+    </div>
+    <div class="rail">
+      <nav id="modes">
+        <button data-mode="studio">Model</button>
+        <button data-mode="detail" hidden>Kesit</button>
+        <button data-mode="editor">Editör</button>
+        <button data-mode="lamps">Lambalar</button>
+        <button data-mode="circuit">Pist</button>
+      </nav>
+      <div id="shots" role="group"></div>
+      <div class="paging">
+        <div id="description" aria-live="polite"></div>
+        <div class="arrows">
+          <button data-step="-1">←</button>
+          <button data-step="1">→</button>
+        </div>
+      </div>
+    </div>
+  </section>
+  <details id="regent-seat" hidden>
+    <summary><strong id="driver-title"></strong><span id="driver-count"></span></summary>
+    <div class="seat-body">
+      <div class="dials">
+        <figure>
+          <a href="regent/predicted-seat.png" target="_blank" rel="noreferrer"><img id="predicted-dial" alt=""></a>
+          <figcaption><span id="predicted-name"></span> <b id="predicted-shift"></b></figcaption>
+        </figure>
+        <figure>
+          <a href="regent/ts-seat.png" target="_blank" rel="noreferrer"><img id="ts-dial" alt=""></a>
+          <figcaption><span id="ts-name"></span> <b id="ts-shift"></b></figcaption>
+        </figure>
+        <figure>
+          <a href="regent/rust-seat.png" target="_blank" rel="noreferrer"><img id="rust-dial" alt=""></a>
+          <figcaption><span id="rust-name"></span> <b id="rust-shift"></b></figcaption>
+        </figure>
+      </div>
+      <div class="run">
+        <div class="reading">
+          <strong id="seat-speed"></strong>
+          <span id="drive-state"></span>
+          <output for="seat-cursor" id="instant"></output>
+        </div>
+        <div class="pace">
+          <svg viewBox="0 0 1000 120" preserveAspectRatio="none" aria-hidden="true">
+            <path id="pace-area"></path>
+            <path id="pace-line"></path>
+          </svg>
+          <div id="pace-marker"></div>
+          <input id="seat-cursor" type="range" min="0" step="1" value="22">
+        </div>
+        <div class="pacing">
+          <button id="at-rest"></button>
+          <button id="most-shift"></button>
+          <button id="top-speed"></button>
+          <button id="abs"></button>
+        </div>
+        <p id="seat-note"></p>
+      </div>
+    </div>
+  </details>
+  <section class="data">
+    <div class="chart">
+      <h2 id="report"></h2>
+      <nav id="tests">
+        <button data-test="brake"></button>
+        <button data-test="corner"></button>
+        <button data-test="axle"></button>
+      </nav>
+      <p id="test"></p>
+      <div id="graph" aria-live="polite"></div>
+      <p id="note"></p>
+    </div>
+    <aside>
+      <h2 id="guide"></h2>
+      <ol id="steps"></ol>
+      <a id="manual" href="../../scripts/vehicles/README.md"></a>
+      <a id="data" href="physics.json"></a>
+    </aside>
+  </section>
+</main>
+<footer>
+  <div id="credit"></div>
+  <p>Vela GT adapts <a href="https://github.com/KhronosGroup/glTF-Sample-Assets/tree/e124e8d8d7330a5372bc2b4d00d39a4a9d7997ea/Models/CarConcept">Car Concept</a> by Eric Chadwick, © 2024 Darmstadt Graphics Group GmbH. <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> · <a href="../../assets/vehicles/LICENSE.md">Changes &amp; credits</a></p>
+</footer>
+<dialog id="viewer">
+  <div class="controls">
+    <span id="caption"></span>
+    <div>
+      <button data-step="-1">←</button>
+      <button data-step="1">→</button>
+      <a href="kora-hero.png" target="_blank" rel="noreferrer" id="source">↗</a>
+      <button id="close">×</button>
+    </div>
+  </div>
+  <img id="photo" hidden alt="">
+  <video id="clip" controls playsinline hidden preload="none"></video>
+  <div id="travel" hidden>
+    <div class="dashboard">
+      <div class="readout">
+        <span id="state"></span>
+        <strong id="speed"></strong>
+      </div>
+      <div class="values">
+        <div><span id="travel-label"></span><strong id="displacement"></strong></div>
+        <div><span id="mount-label"></span><strong id="length"></strong></div>
+        <div><span id="load-label"></span><strong id="load"></strong></div>
+        <div><span id="touch-label"></span><strong id="touch"></strong></div>
+      </div>
+      <div id="plot">
+        <svg aria-hidden="true" viewBox="0 0 1000 100" preserveAspectRatio="none">
+          <path id="zero"></path>
+          <path id="curve"></path>
+        </svg>
+        <div id="marker"></div>
+        <input id="cursor" type="range" min="0" max="599" value="0" step="1">
+      </div>
+    </div>
+    <div class="actions">
+      <div class="chapters">
+        <button id="bump"></button>
+        <button id="launch"></button>
+        <button id="landing"></button>
+      </div>
+      <div class="scrub">
+        <button data-tick="-1">←</button>
+        <output for="cursor" id="tick"></output>
+        <button data-tick="1">→</button>
+      </div>
+    </div>
+  </div>
+</dialog>
+<noscript><p>JavaScript kapalı. <a href="studio.mp4">Stüdyo</a> · <a href="circuit.mp4">Sürüş</a> · <a href="travel.mp4">Süspansiyon</a> · <a href="regent/showcase.mp4">Regent LX · Stüdyo</a> · <a href="regent/regent.mp4">Regent LX · Damalı alan</a></p></noscript>
+<script src="figures.js"></script>
+<script src="regent/figures.js"></script>
+<script src="studio.js"></script>
+</body>
+</html>

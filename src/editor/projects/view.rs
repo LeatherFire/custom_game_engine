@@ -383,13 +383,22 @@ impl Hub {
         key: &'static str,
         bytes: &'static [u8],
         w: f32,
-        caption: (&str, Option<&str>),
+        caption: (&str, Option<&str>, bool),
         selected: bool,
     ) -> Response {
-        let (label, subtitle) = caption;
-        let h = w * 0.5625;
+        let (label, subtitle, compact) = caption;
+        let h = if compact { 48. } else { w * 0.5625 };
         let (r, resp) = ui.allocate_exact_size(
-            vec2(w, h + if subtitle.is_some() { 68. } else { 42. }),
+            vec2(
+                w,
+                h + if compact {
+                    0.
+                } else if subtitle.is_some() {
+                    68.
+                } else {
+                    42.
+                },
+            ),
             Sense::click(),
         );
         if !ui.is_rect_visible(r) {
@@ -420,8 +429,13 @@ impl Hub {
                 PANEL
             },
         );
-        let area = Rect::from_min_size(r.min, vec2(w, h));
-        let uv = if matches!(key, "lamp" | "shore" | "island" | "rooms") {
+        let thumb = (w * 0.34).clamp(35., 52.);
+        let area = Rect::from_min_size(r.min, vec2(if compact { thumb } else { w }, h));
+        let uv = if !compact
+            && matches!(
+                key,
+                "lamp" | "shore" | "island" | "rooms" | "studio" | "circuit"
+            ) {
             Rect::from_min_max(Pos2::ZERO, pos2(1., 1.))
         } else {
             crop(tex.size(), area)
@@ -430,8 +444,8 @@ impl Hub {
             .uv(uv)
             .corner_radius(egui::CornerRadius {
                 nw: 7,
-                ne: 7,
-                sw: 0,
+                ne: if compact { 0 } else { 7 },
+                sw: if compact { 7 } else { 0 },
                 se: 0,
             })
             .paint_at(ui, area);
@@ -444,12 +458,27 @@ impl Hub {
             );
         }
         let p = p.with_clip_rect(r.shrink(4.).intersect(p.clip_rect()));
-        let text = area.left_bottom() + vec2(13., 21.);
+        let label = if compact && w < 150. {
+            label.replacen(' ', "\n", 1)
+        } else {
+            label.to_owned()
+        };
+        let text = if compact {
+            area.right_center() + vec2(7., 0.)
+        } else {
+            area.left_bottom() + vec2(11., 21.)
+        };
         p.text(
             text,
             Align2::LEFT_CENTER,
             label,
-            bold(if w > 225. { 16. } else { 13. }),
+            bold(if compact {
+                12.
+            } else if w > 225. {
+                16.
+            } else {
+                13.
+            }),
             TEXT,
         );
         if let Some(sub) = subtitle {
@@ -465,13 +494,24 @@ impl Hub {
     }
 
     fn templates(&mut self, ui: &mut Ui, l: Lang, choose: bool) {
-        // A 640 pt window still fits four 117 pt cards beside the icon rail.
-        // Leave shorter captions on screen and keep descriptions in tooltips.
-        let columns = if ui.available_width() >= 510. { 4 } else { 2 };
-        let width = ((ui.available_width() - 14. * (columns - 1) as f32) / columns as f32).floor();
+        // At 640 pt all seven choices fit in two short rows without hiding
+        // the language or folder controls below the fold.
+        let available = ui.available_width();
+        let compact = available < 890.;
+        let columns = if !compact {
+            Template::ALL.len()
+        } else if available >= 468. {
+            4
+        } else if available >= 358. {
+            3
+        } else {
+            2
+        };
+        let gap = if compact { 8. } else { 12. };
+        let width = ((available - gap * (columns - 1) as f32) / columns as f32).floor();
         for group in Template::ALL.chunks(columns) {
             ui.horizontal(|ui| {
-                ui.spacing_mut().item_spacing.x = 14.;
+                ui.spacing_mut().item_spacing.x = gap;
                 for &t in group {
                     if self
                         .tile(
@@ -479,7 +519,11 @@ impl Hub {
                             t.key(),
                             t.image(),
                             width,
-                            (t.name(l), (width >= 214.).then_some(t.about(l))),
+                            (
+                                t.name(l),
+                                (!compact && width >= 236.).then_some(t.about(l)),
+                                compact,
+                            ),
                             choose && self.template == t,
                         )
                         .on_hover_text(t.about(l))
@@ -495,7 +539,7 @@ impl Hub {
     fn sample(&mut self, ui: &mut Ui, l: Lang, i: usize, w: f32, action: &mut Option<Action>) {
         let (tr, en, _, bytes) = content::SCENES[i];
         if self
-            .tile(ui, en, bytes, w, (l.t(tr, en), None), false)
+            .tile(ui, en, bytes, w, (l.t(tr, en), None, false), false)
             .clicked()
         {
             *action = Some(Action::Select(i))
@@ -924,6 +968,39 @@ impl Hub {
     }
 
     fn project_actions(&mut self, ui: &mut Ui, l: Lang, supported: bool, p: &Project) {
+        use super::super::level::files;
+        ui.add_enabled_ui(!self.busy(),|ui|{
+            match files::list(&p.path){
+                Ok(keys)=>{
+                    ui.horizontal_wrapped(|ui|{
+                        for key in &keys {
+                            if button(ui,&format!("{}   /   {key}",l.t("Sahneyi düzenle","Edit scene")),true).clicked(){
+                                self.open_scene=Some((p.path.clone(),key.clone()));
+                            }
+                        }
+                        if button(ui,l.t("+ Yeni sahne","+ New scene"),false).clicked(){
+                            self.create_scene=!self.create_scene;
+                            if keys.iter().any(|k|k==&self.scene_name){self.scene_name.clear();}
+                        }
+                    });
+                    if self.create_scene{
+                        note(ui,l.t("scenes/ içine dosya ekler ve Game.json listesini günceller. Kodun aynı adla sahneyi yüklemesi gerekir.",
+                            "Adds a file to scenes/ and updates Game.json. Load the same name in your code."));
+                        ui.horizontal_wrapped(|ui|{
+                            ui.add(TextEdit::singleline(&mut self.scene_name).desired_width(124.).hint_text("main"));
+                            if button(ui,l.t("Oluştur ve aç","Create and open"),true).clicked(){
+                                match files::create(&p.path,&self.scene_name){
+                                    Ok(())=>{self.open_scene=Some((p.path.clone(),self.scene_name.clone()));self.create_scene=false;}
+                                    Err(e)=>self.fail(e),
+                                }
+                            }
+                        });
+                    }
+                }
+                Err(message)=>{ui.colored_label(ERROR,message);}
+            }
+        });
+        divider(ui);
         ui.horizontal_wrapped(|ui| {
             for (platform, name) in [
                 (Platform::Metal, "Mac"),

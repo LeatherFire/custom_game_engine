@@ -15,10 +15,17 @@ impl Editor {
         self.gui.panel.tools.editing
     }
     pub fn dirty(&self) -> bool {
-        self.gui.panel.tools.doc.dirty()
+        self.gui
+            .panel
+            .level
+            .as_ref()
+            .map_or_else(|| self.gui.panel.tools.doc.dirty(), |s| s.dirty())
     }
 
     pub fn bind(&mut self, engine: &mut Engine, revision: &str) {
+        if self.is_document() {
+            return;
+        }
         let name = if engine.showing_model() {
             "lantern"
         } else {
@@ -48,6 +55,11 @@ impl Editor {
 
     pub fn pick(&mut self, engine: &Engine, x: f32, y: f32) {
         let p = &mut self.gui.panel;
+        if p.level.is_some() {
+            p.document_pick(engine, x, y);
+            self.gui.drawn = None;
+            return;
+        }
         if p.tools.editing
             && (p.space.join.is_some() || (self.mods.shift_key() && p.tools.selected.is_some()))
         {
@@ -72,9 +84,14 @@ impl Editor {
             return true;
         }
         if self.dirty()
+            && !(self.is_document() && action == Action::Play)
             && matches!(
                 action,
-                Action::Select(_) | Action::Restart | Action::Quit | Action::Play
+                Action::Select(_)
+                    | Action::Restart
+                    | Action::Quit
+                    | Action::OpenDocument
+                    | Action::Play
             )
         {
             if !self.visible {
@@ -175,6 +192,11 @@ impl Editor {
 
     pub fn edit_action(&mut self, engine: &mut Engine, action: Action) {
         if !self.gui.panel.tools.editing {
+            return;
+        }
+        if self.is_document() {
+            self.gui.panel.document_action(engine, action);
+            self.gui.drawn = None;
             return;
         }
         match action {
@@ -302,6 +324,9 @@ impl Editor {
         if self.gui.panel.apply_view(engine) {
             self.gui.drawn = None;
         }
+        if self.is_document() {
+            return self.document_after(engine);
+        }
         if let Some((item, at)) = self.gui.panel.tools.spawn.take() {
             self.spawn_item(engine, item, at);
         }
@@ -361,9 +386,18 @@ impl Editor {
             flags: super::flags(engine),
             frame_gen_supported: engine.frame_generation_supported(),
             tabs: Tab::ALL.map(|tab| p.layout.current(tab)),
-            can_save: t.doc.can_save(),
-            can_undo: editing && t.doc.can_undo(),
-            can_redo: editing && t.doc.can_redo(),
+            can_save: p
+                .level
+                .as_ref()
+                .map_or_else(|| t.doc.can_save(), |s| editing && s.dirty()),
+            can_undo: editing
+                && p.level
+                    .as_ref()
+                    .map_or_else(|| t.doc.can_undo(), |s| s.can_undo()),
+            can_redo: editing
+                && p.level
+                    .as_ref()
+                    .map_or_else(|| t.doc.can_redo(), |s| s.can_redo()),
             can_add: editing && !t.doc.blocked(),
             typing: self.gui.ctx.wants_keyboard_input(),
             editable: editing && (t.selected.is_some() || t.selected_light.is_some()),

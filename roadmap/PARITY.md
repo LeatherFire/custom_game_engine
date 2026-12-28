@@ -51,7 +51,7 @@ Mevcut glTF yükleyicisini genişlettik. Parçaları aynı malzeme içinde topla
 
 ## B · Yedi başlıkta 58 özellik
 
-[Katalog](parity/catalog.mjs) 27 adımı birer kez kullanıyor ve 31 özellik ekliyor. **30 hazır, 12 kısmi, 16 eksik.** Sahne ve geometri, dosya ve malzeme, kamera ve etkileşim, ışık ve görüntü, doğa ve büyük dünya, hareket ve fizik, ses ve dağıtım incelendi. Senaryolar dışında üst nesneye bağlama, özel geometri, hareketli doku, morf hedefleri ve tekil ses denetimi gibi açıklar da var.
+[Katalog](parity/catalog.mjs) 27 adımı birer kez kullanıyor ve 31 özellik ekliyor. **30 hazır, 13 kısmi, 15 eksik.** Sahne ve geometri, dosya ve malzeme, kamera ve etkileşim, ışık ve görüntü, doğa ve büyük dünya, hareket ve fizik, ses ve dağıtım incelendi. Senaryolar dışında üst nesneye bağlama, özel geometri, hareketli doku, morf hedefleri ve tekil ses denetimi gibi açıklar da var.
 
 F15 için [native editör](../output/placement/README.md) eksen tutamaçlarını ve yerleştirmeyi hazır sahnelerde sunar. F17 için [nokta ve spot ışıklar](../output/lights/README.md) ve [isteğe bağlı gölgeleri](../output/local-shadows/README.md) iki hedefte oyun kodundan denendi.
 

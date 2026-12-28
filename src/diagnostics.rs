@@ -80,11 +80,46 @@ impl Engine {
 fn inventory(scene: &Scene, assets: &Assets) -> Value {
     let mut data = Value::Null;
     data["schema"] = 1.into();
+    let documents: Vec<_> = scene
+        .documents
+        .iter()
+        .map(|m| {
+            let nodes: Vec<_> = m
+                .doc
+                .nodes
+                .iter()
+                .enumerate()
+                .map(|(i, n)| {
+                    serde_json::json!({
+                        "id":n.id,"parent":n.parent,
+                        "object":n.mesh.as_ref().map(|_|m.base+i as u32),
+                        "light":n.light.as_ref().map(|_|m.lights+i as u32),
+                        "vehicle":n.vehicle.as_ref().map(|_|m.base+i as u32),
+                    })
+                })
+                .collect();
+            serde_json::json!({"name":m.name,"schema":m.doc.schema,"instance":m.base,"nodes":nodes})
+        })
+        .collect();
+    if !documents.is_empty() {
+        data["documents"] = documents.into();
+    }
+    if let Some(p) = scene.physics.as_ref() {
+        for (id, state) in p.telemetry() {
+            data["vehicles"][id.to_string()] = serde_json::to_value(state).unwrap_or_default();
+        }
+    }
     // Kamera hücreye göre saklanır. Raporda tüm konumlar dünya metreleridir.
     let world = |p: glam::Vec3| Value::from((scene.origin + p.as_dvec3()).to_array());
     data["camera"]["position"] = world(scene.camera.eye);
     data["camera"]["target"] = world(scene.camera.focus);
     data["camera"]["fov"] = scene.camera.fov.into();
+    if let Some(mount) = scene.camera.mount
+        && let Ok(root) = scene.world.get::<&Object>(mount.root)
+    {
+        data["camera"]["vehicle"] = root.id.into();
+        data["camera"]["up"] = mount.up.to_array().into();
+    }
     // Only the game-owned lens belongs in the game inventory. Viewer
     // overrides (e.g. the editor's DOF switch) remain independent.
     let optics = scene.camera_settings;
@@ -217,6 +252,34 @@ mod tests {
         let data = inventory(&scene, &assets);
         assert_eq!(data["objects"].as_array().unwrap().len(), 1);
         assert!(data["objects"][0].get("animationError").is_none());
+    }
+
+    #[test]
+    fn vehicle_camera_reports_live_owner_and_world_coordinates() {
+        let mut scene = Scene::default();
+        let assets = Assets::default();
+        let mut c = Commands::default();
+        let id = c
+            .vehicle(crate::vehicle::Vehicle::default().at([100_000., 2., 0.]))
+            .unwrap();
+        c.vehicle_camera(
+            id,
+            [-0.5, 0.5, 0.],
+            [-0.5, 0.5, -1.],
+            62.,
+            Default::default(),
+        );
+        scene.apply_commands(&mut c).unwrap();
+        let lens = &inventory(&scene, &assets)["camera"];
+        assert_eq!(lens["controls"], "manual");
+        assert_eq!(lens["vehicle"], id.get());
+        assert_eq!(lens["up"], serde_json::json!([0., 1., 0.]));
+        assert_eq!(lens["position"], serde_json::json!([99999.5, 2.5, 0.]));
+        c.remove_vehicle(id);
+        scene.apply_commands(&mut c).unwrap();
+        let detached = &inventory(&scene, &assets)["camera"];
+        assert!(detached.get("vehicle").is_none() && detached.get("up").is_none());
+        assert_eq!(detached["position"], lens["position"]);
     }
 
     #[test]

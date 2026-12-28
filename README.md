@@ -7,6 +7,7 @@
 
 <p align="center">
   <a href="#quick-start">Quick start</a> ·
+  <a href="#drive-the-circuit">Drive the circuit</a> ·
   <a href="#inside-a-frame">Inside a frame</a> ·
   <a href="ROADMAP.md">Roadmap</a> ·
   <a href="CONTRIBUTING.md">Contribute</a> ·
@@ -19,7 +20,7 @@
 
 Luma starts with a small scene API. Add a sun, a floor and two shapes and the renderer takes care of exposure, shadows, indirect light and reflections. Swap in a glTF model or build a game in a separate folder without editing the engine.
 
-**[Developer Preview 3.1](#developer-preview-3).** The native editor runs on macOS. The browser runs games. Create, run, inspect and package independent projects in the editor or with the same CLI. APIs may change. [Measurements](output/live/README.md) are hardware-specific, and 1080p60 on an M1 MacBook remains an open target.
+**[Build from source](#quick-start)** for editable project scenes and vehicles. [Developer Preview 3.1](#developer-preview-3) predates both features. The native editor runs on macOS. The browser runs games. Create, run, inspect and package independent projects in the editor or with the same CLI. APIs may change. [Measurements](output/live/README.md) are hardware-specific, and 1080p60 on an M1 MacBook remains an open target.
 
 ## Quick start
 
@@ -33,17 +34,56 @@ npm ci
 npm run editor
 ```
 
-This skips roughly 1.7 GiB of reference images and videos. The engine and sample assets are included. Run `git lfs pull` for the full gallery and evidence checks.
+This skips roughly 2.4 GiB of reference images and videos. The engine and sample assets are included. Run `git lfs pull` for the full gallery and evidence checks.
 
 **Projects** opens first. Start from a template, drop a folder with `Game.json` or choose **Sample scenes**. Select **Mac** or **WebGPU** to play. **Both → Diagnose** checks both targets and shows the latest TypeScript frames side by side.
 
-[![The Luma project center with four starter templates and eight sample scenes](docs/images/projects.jpg)](output/project-center/README.md)
+[![The native project center with seven starter templates and eight sample scenes](docs/images/projects.jpg)](roadmap/PROJECTS.md)
 
 [![The native Luma editor with the viewport, outliner, inspector and content browser](docs/images/editor.jpg)](output/studio/README.md)
 
 *In a sample scene, drag a shape, rigid model or [light](output/lights/README.md) from Content → Models. Press ⌘D to duplicate, ⌘Z to undo, ⌘↩ to play and ⌘⇧P to return to Projects. [Editor controls](GUIDE.tr.md#luma-editor) · [Adapted Car Concept](assets/car/LICENSE.md) by Eric Chadwick, © 2024 Darmstadt Graphics Group GmbH, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).*
 
 **[Set up your workspace](output/studio/README.md)** · Press ⌘K to search settings in English or Turkish. Double-click an object in the Outliner to frame it, edit its material in Details and Shift-click another object to align the nearest bounding corners. ⇧⌘1 saves a view, ⌘1 recalls it. Press F2 to name a selection, then [filter lights by shadow status](output/studio/outliner/README.md). These edits stay in the sample workspace.
+
+### Drive the circuit
+
+[![Regent LX on the Metal studio set](docs/images/regent.jpg)](output/vehicles/regent/metal-hero.png)
+
+**Regent LX · 2001** is a rear-wheel-drive sedan built for Luma. Create a **Regent LX** project in TypeScript or Rust. It opens on a [flat, fog-free grid](output/vehicles/index.html#regent-grid) with two-metre squares. Open **Edit scene / main**, select the sedan and enter **Studio**. Try **Engine**, **Cabin**, **Section** and **Rolling chassis**. Use **Play → Driver** to see the steering wheel, speedometer and gear marker react to the drive. The camera moves with the chassis. Open the hood, trunk or any door with **Body panels**.
+
+| [![Regent interior](docs/images/regent-room.jpg)](output/vehicles/regent/metal-room.png) | [![Engine and running gear](docs/images/regent-chassis.jpg)](output/vehicles/regent/metal-chassis.png) |
+| --- | --- |
+| [Drive from the cabin](output/vehicles/regent/regent.mp4) | [Watch the studio tour](output/vehicles/regent/showcase.mp4) · [Build the Blender project](scripts/vehicles/sedan/README.md#blenderda-açma) |
+
+```sh
+npm run sedan:demo -- "../Regent" --lang ts
+npm run editor -- --document "../Regent/scenes/main.luma.scene.json"
+```
+
+[Vehicle guide](scripts/vehicles/sedan/README.md) · [Captures and test results](output/vehicles/regent/README.md) · [TypeScript](scripts/vehicles/regent.ts) · [Rust](scripts/vehicles/regent.rs)
+
+**Luma Circuit** puts two cars on the same course. Engine pitch follows RPM, tyres respond to slip, and brake and reverse lamps change independently on each car.
+
+| [![Kora off-road racer on Metal](docs/images/kora.jpg)](output/vehicles/kora-hero.png) | [![Vela GT road coupe on Metal](docs/images/vela.jpg)](output/vehicles/coupe-hero.png) |
+|:---:|:---:|
+| **Kora 4×4** · [Rear suspension](output/vehicles/kora-shock.png) | **Vela GT** · [Wheel and brake](output/vehicles/coupe-rim.png) |
+| [![Kora spring, damper, drive shaft and control arms](docs/images/suspension.jpg)](output/vehicles/kora-back.png) | [![Vela wheel and brake assembly](docs/images/wheel.jpg)](output/vehicles/coupe-back.png) |
+
+Choose **New project → Luma Circuit** and **Edit scene / main**. Select a car and open **Studio** to inspect the wheels, steer and orbit. Press **Stop** to return to the track. Press **Play** to drive. W accelerates, A and D steer, S brakes and reverses. Use the left arrow to brake and the right arrow for the handbrake. Take Kora down the right lane for the wet strip, bumps and jump.
+
+```sh
+npm run vehicle:demo -- "../Circuit" --lang ts
+npm run editor -- --document "../Circuit/scenes/main.luma.scene.json"
+```
+
+[Studio film](output/vehicles/studio.mp4) · [Track film](output/vehicles/circuit.mp4) · [Suspension at ¼ speed](output/vehicles/travel.mp4) · [32 driving tests](output/vehicles/README.md) · [TypeScript](scripts/vehicles/game.ts) · [Rust](scripts/vehicles/game.rs) · [Rebuild the cars in Blender](scripts/vehicles/README.md#blenderda-açma)
+
+*Rendered in Luma. Vela GT adapts [Car Concept](assets/vehicles/LICENSE.md) by Eric Chadwick, © 2024 Darmstadt Graphics Group GmbH, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Kora and the circuit are original Luma assets.*
+
+### Edit a game scene
+
+**Scene Studio** starts with a furnished room. Move one chair, regroup objects, change the lights, review the diff and save. The editor and game share [one versioned JSON document](scripts/scenes/README.md). The game loads it during setup with `scene.load('main')` in TypeScript or `commands.load("main")?` in Rust. Run the project to try the scripted interactions. [See the edit in both builds](output/scenes/README.md).
 
 ### Night Shift · Room 16
 
@@ -153,7 +193,7 @@ Open the resulting **Luma-0.1.0-preview.3.1-macos-arm64** folder. Run `node veri
 | [Skeletal animation](output/animation/README.md) | [Waves and shoreline](output/sea/README.md) | [Character movement](output/character/README.md) |
 
 1. **Game code** updates a [TypeScript scene](ts/engine.ts) or issues [Rust commands](src/game.rs). JavaScriptCore on macOS and JavaScript in the browser send changes in one packet per frame.
-2. **Simulation** advances [Rapier physics](output/physics/README.md), animation and [spatial audio](output/sound/README.md). The engine shares mesh data across instances and keeps separate animation clocks.
+2. **Simulation** advances [Rapier physics](output/physics/README.md), [120 Hz vehicle dynamics](src/physics/vehicle.rs), animation and [spatial audio](output/sound/README.md). The engine shares mesh data across instances and keeps separate animation clocks.
 3. **Rendering** uses [one Rust renderer](src/renderer.rs) and WGSL shaders on both targets. Shadow cascades, probe lighting, screen-space effects and local reflections share the same scene. The Quality profile keeps the requested resolution.
 4. **Diagnostics** let developers and coding agents inspect [API types](output/diagnostics/capabilities.json), [scene reports](output/diagnostics/README.md) and [model issues](output/models/README.md). [Read-only MCP](scripts/mcp/README.md) connects to one explicitly shared editor scene or one project's existing reports. Images require a separate request.
 

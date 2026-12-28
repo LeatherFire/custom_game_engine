@@ -42,7 +42,7 @@ export function readProject(source) {
     throw Error('Game.json şema 1, geçerli id ve ts veya rust dili gerekiyor.')
   }
   if (root === engine) throw Error('Motor klasörünü oyun olarak kullanmayın.')
-  for (const dir of ['.luma','target','assets','src','licenses']) {
+  for (const dir of ['.luma','target','assets','src','licenses','scenes']) {
     const info = stat(join(root,dir))
     if (info && !info.isDirectory()) throw Error('Geçersiz proje dizini · ' + dir)
   }

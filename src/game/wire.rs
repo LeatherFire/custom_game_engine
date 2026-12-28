@@ -64,6 +64,91 @@ pub(crate) fn decode(packet: &mut &[f32]) -> Result<Command, String> {
     let color = [c[9], c[10], c[11]];
     Ok(match op {
         0 => Command::Reset,
+        43 if id.0 != 0
+            && uint(c[2])
+            && uint(c[3])
+            && c[4..15].iter().all(|&v| v == 0.)
+            && uint(c[15])
+            && c[15] <= (crate::document::MAX_BYTES + 81) as f32 =>
+        {
+            let payload = text(take(packet, c[15] as usize, "Truncated scene document")?)?;
+            let (name, source) = payload.split_once('\n').ok_or("Missing scene name")?;
+            let doc = crate::document::Document::parse(source)
+                .map_err(|e| format!("{name}.luma.scene.json · {e}"))?;
+            if doc.slots() != c[3] as u32 {
+                return Err("Scene reservation mismatch".into());
+            }
+            Command::Load(super::Mount::new(name, id.0, c[2] as u32, doc.into())?)
+        }
+        44 if id.0 != 0 && c[2..].iter().all(|&v| v == 0.) => Command::Unload(id.0),
+        45 if id.0 != 0
+            && uint(c[2])
+            && c[3..15].iter().all(|&v| v == 0.)
+            && uint(c[15])
+            && c[15] <= 1024. =>
+        {
+            let json = text(take(packet, c[15] as usize, "Truncated scene transform")?)?;
+            let local =
+                serde_json::from_str(&json).map_err(|e| format!("Scene transform · {e}"))?;
+            Command::Local(id.0, c[2] as usize, local)
+        }
+        46 if id.0 != 0
+            && uint(c[2])
+            && c[3..15].iter().all(|&v| v == 0.)
+            && uint(c[15])
+            && c[15] <= 131072. =>
+        {
+            let json = text(take(packet, c[15] as usize, "Truncated vehicle")?)?;
+            let vehicle: super::Vehicle =
+                serde_json::from_str(&json).map_err(|e| format!("Vehicle · {e}"))?;
+            vehicle.spec.validate()?;
+            if c[2] as u32 != vehicle.spec.parts() + 1 {
+                return Err("Vehicle reservation mismatch".into());
+            }
+            Command::Vehicle(super::VehicleId(id.0), Box::new(vehicle))
+        }
+        47 if id.0 != 0
+            && c[7].fract() == 0.
+            && (-2.0..=16.).contains(&c[7])
+            && c[8..].iter().all(|&v| v == 0.) =>
+        {
+            let d = super::Drive {
+                throttle: c[2] as f64,
+                steer: c[3] as f64,
+                brake: c[4] as f64,
+                handbrake: c[5] as f64,
+                clutch: c[6] as f64,
+                gear: (c[7] != -2.).then_some(c[7] as i8),
+            };
+            if !d.valid(16) {
+                return Err("Invalid drive input".into());
+            }
+            Command::DriveVehicle(super::VehicleId(id.0), d)
+        }
+        64 if id.0 != 0 && c[2..15].iter().all(|&v| v == 0.) && uint(c[15]) && c[15] <= 1024. => {
+            let at = if c[15] == 0. {
+                None
+            } else {
+                let json = text(take(packet, c[15] as usize, "Truncated vehicle reset")?)?;
+                Some(serde_json::from_str(&json).map_err(|e| format!("Vehicle reset · {e}"))?)
+            };
+            Command::ResetVehicle(super::VehicleId(id.0), at)
+        }
+        65 if id.0 != 0 && c[2..].iter().all(|&v| v == 0.) => {
+            Command::RemoveVehicle(super::VehicleId(id.0))
+        }
+        66 if id.0 != 0
+            && (0.0..=1.).contains(&c[2])
+            && c[3..15].iter().all(|&v| v == 0.)
+            && uint(c[15])
+            && (1.0..=80.).contains(&c[15]) =>
+        {
+            let key = text(take(packet, c[15] as usize, "Truncated panel ID")?)?;
+            if !crate::document::valid_id(&key) {
+                return Err("Invalid panel ID".into());
+            }
+            Command::VehiclePanel(super::VehicleId(id.0), key, f64::from(c[2]))
+        }
         1 | 2 | 3 | 5 => {
             let shape = match op {
                 1 => Shape::Box,
@@ -105,9 +190,14 @@ pub(crate) fn decode(packet: &mut &[f32]) -> Result<Command, String> {
         // A camera uses neither yaw nor material. Old packets set c[12]
         // to zero. Never interpret their white colour as lens settings.
         6 => {
-            let manual = match c[8] {
-                0. => false,
-                1. => true,
+            // Legacy camera packets ignored the entity slot, including
+            // full-precision (22) and manual frames. Only an explicit
+            // mount mode may interpret that slot as a chassis.
+            let (manual, mount) = match c[8] {
+                0. => (false, None),
+                1. => (true, None),
+                2. if id.0 != 0 => (true, Some(super::VehicleId(id.0))),
+                2. => return Err("Vehicle camera requires a vehicle ID".into()),
                 _ => return Err("Invalid camera controls".into()),
             };
             let settings = match c[12] {
@@ -128,7 +218,13 @@ pub(crate) fn decode(packet: &mut &[f32]) -> Result<Command, String> {
                 },
                 _ => return Err("Invalid camera flags".into()),
             };
-            Command::Camera(position.to_array(), target.to_array(), c[14], settings)
+            Command::Camera(
+                position.to_array(),
+                target.to_array(),
+                c[14],
+                settings,
+                mount,
+            )
         }
         7 => Command::Set(id, transform),
         8 => Command::Remove(id),

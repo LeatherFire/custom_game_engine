@@ -39,6 +39,8 @@ fn surface_input(v:Projection, partial:bool) -> SurfaceSample {
     if mat.emissive.w==1. {
         emission*=textureSampleGrad(emissive_tex,textures,v.uv,dx,dy).rgb;
     }
+    let channel=objects[v.instance].params.z;
+    if channel<=-2. {emission *= -channel-2.;}
     let n=normalize(v.normal);
     if mat.emissive.w<0. {
         var thickness=1.;

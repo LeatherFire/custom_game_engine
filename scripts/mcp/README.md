@@ -47,9 +47,17 @@ Read `luma://session/status` for the current scope. All four tools are read-only
 | Tool | Arguments | Result |
 |---|---|---|
 | `luma_snapshot` | `{"platform":"metal","image":true}` | New pin, attempt, displayed frame, camera, selection, counts, stale flag, timings and requested image metadata. Default platform is Metal. Image defaults to false. |
-| `luma_items` | `{"pin":"…","group":"objects","offset":0,"limit":20}` | Page of objects, models, lights, sounds, UI items or issues. Optional numeric `id` for an object, light or sound. Follow `next` until null. |
+| `luma_items` | `{"pin":"…","group":"objects","offset":0,"limit":20}` | Page of nodes, vehicles, objects, models, lights, sounds, UI items or issues. Optional numeric `id` for a vehicle, object, light or sound. Follow `next` until null. |
 | `luma_type` | `{"pin":"…","name":"Scene"}` | A matching local TypeScript declaration. Omit the name for the list. A version mismatch returns `CATALOG_MISMATCH`. |
 | `luma_image` | `{"pin":"…"}` | Exact captured PNG and SHA-256. If the pin lacks an image, request a fresh snapshot with image enabled. |
+
+### Find a wheel by its scene ID
+
+In the [Circuit fixture](../../output/vehicles/README.md), request `luma_items` with group `nodes`. Find `document: "main"`, `id: "kora"` and the intended `instance`. Pass the numeric value from that row's `vehicle` field to group `vehicles` as `id`, using the same pin. The result includes current speed in m/s, gear, rpm, pose and up to 16 wheels. Each wheel reports contact, load, suspension compression, grip, slip, drive and brake torque. IDs can change after reloading. The read-only tools cannot drive or edit a vehicle. The same lookup works for `id: "regent"` in the [sedan project](../vehicles/sedan/README.md). Check signed speed and the engaged gear against the instruments in the shared frame. A telemetry row describes a simulation step. The rendered needle can fall between steps. The server cannot open panels or change the selected lamp materials.
+
+With a chassis-mounted camera, `luma_snapshot` reports `camera.vehicle` as the runtime vehicle ID and `camera.up` as its world-space up reference. The reported eye and target are world coordinates even though the game supplies offsets. Use the same frame pin to inspect the vehicle. Physics telemetry describes the last solved step, while the camera follows the displayed chassis.
+
+The [room fixture](../../output/scenes/README.md) also exercises nested nodes. The tree reports the document ID, parent and runtime bindings. Display names are excluded. Older reports may have neither group. Project diagnostics for Rust still check compilation only. Opening another document or entering or leaving the temporary vehicle studio closes the live editor share.
 
 Use the same pin for follow-up calls. The four newest pins are retained per connection. `stale` means the displayed content survived a failed attempt. `latestAtCheck` means no newer report or real editor update was observed at the follow-up check. A live view normally advances by the next query. Static reports describe the recorded attempt and cannot establish whether unexamined source files have changed since then. A session ends access to future requests. A client can retain the data already received.
 

@@ -1,6 +1,7 @@
 # Luma sample assets
 
 - [Car Concept](car/LICENSE.md) by Eric Chadwick, © 2024 Darmstadt Graphics Group GmbH, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Luma adaptation with repacked textures, modified materials and UVs, and logos removed.
+- [Luma Circuit](vehicles/LICENSE.md) includes original Kora 4×4, suspension parts, wheels and track assets. Vela GT adapts Car Concept by Eric Chadwick, © 2024 Darmstadt Graphics Group GmbH, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The body, materials, aero kit and running gear changed.
 - [Aegean court](architecture/LICENSE.md) with Poly Haven textures.
 - [Woodland](nature/LICENSE.md) with Poly Haven models and textures.
 - [Daylight and reflections](sky/LICENSE.md) from the Kloofendal HDR panorama by Greg Zaal.

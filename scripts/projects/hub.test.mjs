@@ -85,6 +85,55 @@ test('J06 · Başka bir düzenleyicide değişen kaynak yarım paket yayımlamaz
   assert.deepEqual(readdirSync(dist).sort(),['.web.luma.json','web'])
 })
 
+test('J06 · Düzenlenebilir şablonlar iki dilde aynı belge ve taşınabilir varlıkları kurar',async t=>{
+  const base=scratch(t)
+  for(const [template,names] of [['studio',[]],['circuit',['coupe','kora']],['regent',['regent']]]){
+    let first
+    for(const language of ['ts','rust']){
+      const path=join(base,template+' '+language)
+      const title='Pist ve Atölye '+language
+      await dispatch({version,task:'create',template,project:{language,path,title}})
+      const {game}=readProject(path)
+      assert.equal(game.title,title)
+      assert.equal(game.language,language)
+      assert.deepEqual(game.scenes,['main'])
+      const scene=text(join(path,'scenes/main.luma.scene.json'))
+      const assets=game.assets.map(a=>a.path).sort()
+      first??={scene,assets}
+      assert.deepEqual({scene,assets},first)
+      const files=new Set(tree(path))
+      for(const asset of game.assets){
+        assert(files.has(asset.path) && files.has(asset.license))
+        assert.doesNotMatch(asset.path,/\.(?:blend\d*|py|mp4|command)$/)
+      }
+      const doc=JSON.parse(scene)
+      const cars=doc.nodes.filter(n=>n.vehicle)
+      assert.deepEqual(cars.map(n=>n.id),names)
+      for(const {vehicle:v} of cars){
+        for(const k of ['idle','throttle','skid','impact'])assert(files.has(v.audio[k]))
+        for(const k of ['brake','reverse'])assert(v.lamps[k].materials.length)
+      }
+      if(template==='circuit'){
+        assert(!Object.hasOwn(doc,'fog'))
+        assert(files.has('assets/vehicles/ramp.glb') && !files.has('assets/vehicles/checker.glb'))
+      }
+      if(template==='regent'){
+        assert.equal(doc.fog,false)
+        assert.deepEqual(doc.nodes.map(n=>n.id),['regent','camera','sun','grid'])
+        assert(files.has('assets/vehicles/checker.glb'))
+        assert(!assets.some(p=>/\/(ramp|hills|asphalt|tribune|rail|mast)\.glb$/.test(p)))
+        const {panels,instruments}=cars[0].vehicle
+        assert.equal(panels.filter(p=>p.angleDeg).length,6)
+        assert.equal(panels.filter(p=>p.upperModel).length,4)
+        for(const dial of ['steeringWheel','speedometer','selector'])assert(files.has(instruments[dial].model))
+        assert(files.has('assets/vehicles/regent/honeycomb.glb'))
+        const code=text(join(path,language==='ts'?'src/main.ts':'src/lib.rs'))
+        assert.match(code,/\.panel\(/)
+      }
+    }
+  }
+})
+
 test('J06 · Hazır oyunlar geçerli dil, yerel kaynak ve lisanslarıyla kurulabilir',async t=>{
   const base=scratch(t)
   for(const [template,language] of [['lamp','ts'],['lamp','rust'],['shore','ts'],['rooms','ts'],['rooms','rust']]){

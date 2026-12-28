@@ -5,6 +5,7 @@ import { readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs'
 import { basename, resolve } from 'node:path'
 import { build } from 'esbuild'
 import { REVISION } from 'three'
+import { studio } from './scenes/create.mjs'
 import ts from 'typescript'
 import { scenarios, extra, groups } from '../roadmap/parity/catalog.mjs'
 
@@ -38,10 +39,11 @@ for (const row of rows) {
 // Her örneği bağımsız bir sahne kurucusu olarak denetle. Dosyaya geçici TS yazma.
 const probes = rows.filter(r => r.ts)
 const source = `import { type Scene, createScene } from './engine'
+const documents = ${JSON.stringify({main:JSON.stringify(studio())})}
 ${probes.map(r => `export function ${r.id}() {
   return createScene((scene: Scene) => {
     ${r.ts}
-  }, '{}')(1 / 60, 0)
+  }, '{}', undefined, documents)(1 / 60, 0)
 }`).join('\n')}`
 const virtual = resolve('ts/u01-examples.ts')
 const options = { strict: true, noEmit: true, skipLibCheck: true, types: [], target: ts.ScriptTarget.ES2022,

@@ -45,8 +45,34 @@ fn resources() -> Result<bool, String> {
 }
 
 fn launch(title: &str, game: impl Game + 'static, limit: Option<u32>) -> Result<(), String> {
-    resources()?;
+    let packaged = resources()?;
     let mut player = Player::new(game);
+    let list = if packaged {
+        "scene-list.json"
+    } else {
+        "Game.json"
+    };
+    if std::path::Path::new(list).is_file() {
+        let json: serde_json::Value =
+            serde_json::from_slice(&std::fs::read(list).map_err(|e| e.to_string())?)
+                .map_err(|e| e.to_string())?;
+        let names = if packaged {
+            Some(&json)
+        } else {
+            json.get("scenes")
+        };
+        if let Some(names) = names {
+            for name in names.as_array().ok_or("Sahne listesi gerekli")? {
+                let key = name
+                    .as_str()
+                    .filter(|s| crate::document::valid_id(s))
+                    .ok_or("Geçersiz sahne adı")?;
+                let file = format!("scenes/{key}.luma.scene.json");
+                let text = std::fs::read_to_string(&file).map_err(|e| format!("{file} · {e}"))?;
+                player.register_scene(key, &text)?;
+            }
+        }
+    }
     window(title, limit, &mut |engine, view, camera, extra, dt| {
         player.render(engine, view, camera, extra, dt)
     })
@@ -437,7 +463,11 @@ impl Live {
         let used = self.ui_pointer(if down { "down" } else { "up" }, 0.);
         let captured = std::mem::replace(&mut self.ui_capture, down && used);
         if captured || used {
-            self.input.reset();
+            if self.engine.ui_modal() || self.engine.ui_paused() {
+                self.input.reset();
+            } else {
+                self.input.reset_pointer();
+            }
             self.input.leave();
         } else {
             if let Some(p) = self.cursor {

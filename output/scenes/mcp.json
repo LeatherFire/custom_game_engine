@@ -1,0 +1,14 @@
+{
+  "metal": {
+    "nodes": 46,
+    "vehicles": [],
+    "issues": 1,
+    "frameSha256": "98c90edb478a594bbdcdfddd8dbe33b2de7260cb84900966e863a0bebb844db6"
+  },
+  "web": {
+    "nodes": 46,
+    "vehicles": [],
+    "issues": 1,
+    "frameSha256": "5f6a9e02c3688149d673683cf8c8f5ccb25832eaba311239421f8de280d1e0dc"
+  }
+}

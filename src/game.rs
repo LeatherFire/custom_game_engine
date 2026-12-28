@@ -1,8 +1,16 @@
 //! Rust oyunlarının tipli kare komutları ve önceki adımın salt okunur verileri.
 //! Konumlar metre, +Y yukarı, nesne açıları radyan. Renkler 8 bit sRGB.
+mod documents;
 #[cfg(test)]
 mod tests;
 pub(crate) mod wire;
+pub use crate::vehicle::{
+    Drive, LinkMount, Telemetry, Vehicle, VehicleAudio, VehicleDial, VehicleId, VehicleInstruments,
+    VehicleLamp, VehicleLamps, VehiclePanel, VehicleSelector, VehicleSpec, Wheel, WheelLink,
+    WheelState,
+};
+pub use documents::LoadedScene;
+pub(crate) use documents::Mount;
 
 use crate::{
     Engine,
@@ -342,12 +350,20 @@ impl CameraSettings {
 // TS ayrıştırıcısı her komutu doğrudan bu türe açıp çalıştırır. Rust oyununda
 // dizi, metin kodlaması veya sayısal işlem kodları araya girmez.
 pub(crate) enum Command {
+    Vehicle(VehicleId, Box<Vehicle>),
+    DriveVehicle(VehicleId, Drive),
+    ResetVehicle(VehicleId, Option<crate::document::Local>),
+    VehiclePanel(VehicleId, String, f64),
+    RemoveVehicle(VehicleId),
+    Load(Mount),
+    Unload(u32),
+    Local(u32, usize, crate::document::Local),
     Reset,
     Spawn(Id, Object),
     Set(Id, Transform),
     Remove(Id),
     Sun([f32; 3], f32),
-    Camera([f64; 3], [f64; 3], f32, CameraSettings),
+    Camera([f64; 3], [f64; 3], f32, CameraSettings, Option<VehicleId>),
     Animate(Id, Animation),
     Play(Id, String, f32),
     Animator(Id, AnimationMachine),
@@ -371,6 +387,8 @@ pub(crate) enum Command {
 #[derive(Default)]
 pub struct Commands {
     pub(crate) pending: Vec<Command>,
+    documents: std::collections::BTreeMap<String, std::sync::Arc<crate::document::Document>>,
+    pub(crate) setup_complete: bool,
     last_id: u32,
     last_light_id: u32,
 }
@@ -389,6 +407,39 @@ impl Commands {
     /// Sıraya bir sahne sıfırlama ekler. Eski nesne kimlikleri yeniden kullanılmaz.
     pub fn reset(&mut self) {
         self.pending.push(Command::Reset);
+    }
+    /// Teker ve kaliperler gövdeyle birlikte ayrılır. Gelen kimlik oyun ömrünce sabittir.
+    pub fn vehicle(&mut self, v: Vehicle) -> Result<VehicleId, String> {
+        v.spec.validate()?;
+        v.pose()?;
+        let count = 1 + v.spec.parts();
+        if self.last_id > 0xffffff - count {
+            return Err("Araç kimlik sınırı".into());
+        }
+        let id = VehicleId(self.last_id + 1);
+        self.last_id += count;
+        self.pending.push(Command::Vehicle(id, Box::new(v)));
+        Ok(id)
+    }
+    pub fn drive_vehicle(&mut self, id: VehicleId, input: Drive) {
+        self.pending.push(Command::DriveVehicle(id, input));
+    }
+    /// Boş konum ilk pozuna döner. Hız, teker dönüşü ve vites de sıfırlanır.
+    pub fn reset_vehicle(&mut self, id: VehicleId, pose: Option<([f64; 3], f64)>) {
+        let local = pose.map(|(position, yaw)| crate::document::Local {
+            position,
+            rotation: [0., yaw, 0.],
+            ..Default::default()
+        });
+        self.pending.push(Command::ResetVehicle(id, local));
+    }
+    /// Target an opening from 0 (closed) to 1 (fully open).
+    pub fn panel(&mut self, id: VehicleId, panel: &str, opening: f64) {
+        self.pending
+            .push(Command::VehiclePanel(id, panel.to_owned(), opening));
+    }
+    pub fn remove_vehicle(&mut self, id: VehicleId) {
+        self.pending.push(Command::RemoveVehicle(id));
     }
     pub fn spawn(&mut self, object: Object) -> Id {
         // Aşım, diğer komut hataları gibi uygulama sırasında bildirilir.
@@ -433,7 +484,23 @@ impl Commands {
         settings: CameraSettings,
     ) {
         self.pending
-            .push(Command::Camera(eye, target, fov, settings));
+            .push(Command::Camera(eye, target, fov, settings, None));
+    }
+
+    /// Konum ve hedef şasiye göre metredir (+Y yukarı, -Z ileri). Bakış,
+    /// gövdenin çizilen konumuna ve dönüşüne bağlıdır. Yörünge uygulanmaz.
+    /// Yeniden dünya konumuna geçmek için `camera` veya `camera_with` çağır.
+    pub fn vehicle_camera(
+        &mut self,
+        vehicle: VehicleId,
+        eye: [f64; 3],
+        target: [f64; 3],
+        fov: f32,
+        mut settings: CameraSettings,
+    ) {
+        settings.manual = true;
+        self.pending
+            .push(Command::Camera(eye, target, fov, settings, Some(vehicle)));
     }
     pub fn animate(&mut self, id: Id, animation: Animation) {
         self.pending.push(Command::Animate(id, animation));
@@ -490,6 +557,9 @@ impl Commands {
 pub struct World<'a>(pub(crate) &'a Scene);
 
 impl World<'_> {
+    pub fn vehicle(&self, id: VehicleId) -> Option<&Telemetry> {
+        self.0.vehicle(id.get())
+    }
     pub fn len(&self) -> usize {
         self.0.object_count()
     }

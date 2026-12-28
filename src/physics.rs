@@ -11,16 +11,19 @@ const STEP: f64 = 1. / 120.;
 const MAX_STEPS: usize = 12;
 
 mod character;
+mod vehicle;
 pub use character::CharacterPose;
+pub(crate) use vehicle::{PanelParts, VehicleParts, WheelParts};
 
 #[cfg(feature = "physics-check")]
 mod trace;
 #[cfg(feature = "physics-check")]
-pub use trace::physics_trace;
+pub use trace::{physics_trace, vehicle_trace, vehicle_trial};
 
 // Validate before replacing an existing entity or collider.
 pub struct BodySpec {
     dynamic: bool,
+    pub(crate) grip: f32,
     collider: ColliderBuilder,
     size: Vec3,
 }
@@ -55,6 +58,7 @@ impl BodySpec {
         };
         Ok(Self {
             dynamic,
+            grip: 1.,
             collider,
             size,
         })
@@ -72,6 +76,7 @@ pub struct Physics {
     world: PhysicsWorld,
     bindings: BTreeMap<Entity, Binding>,
     player: Option<character::Character>,
+    vehicles: BTreeMap<u32, vehicle::Rig>,
     anchor: DVec3,
     bank: f64,
     settled: bool,
@@ -91,6 +96,7 @@ impl Default for Physics {
             world,
             bindings: BTreeMap::new(),
             player: None,
+            vehicles: BTreeMap::new(),
             anchor: DVec3::ZERO,
             bank: 0.,
             settled: false,
@@ -121,6 +127,27 @@ impl Physics {
         self.insert_body(entity, spec, position, body);
     }
 
+    pub(crate) fn insert_oriented(
+        &mut self,
+        entity: Entity,
+        spec: BodySpec,
+        position: DVec3,
+        rotation: DQuat,
+    ) {
+        let rotation = rapier3d_f64::prelude::Rotation::from_array(rotation.normalize().to_array());
+        let body = if spec.dynamic {
+            RigidBodyBuilder::dynamic()
+        } else {
+            RigidBodyBuilder::fixed()
+        };
+        self.insert_body(
+            entity,
+            spec,
+            position,
+            body.pose(Pose::from_rotation(rotation)),
+        );
+    }
+
     fn insert_body(
         &mut self,
         entity: Entity,
@@ -130,7 +157,11 @@ impl Physics {
     ) {
         let local = self.authored_position(position);
         let body = body.translation(Vector::from_array(local.to_array()));
-        let collider = spec.collider.friction(0.6).density(1.).restitution(0.);
+        let collider = spec
+            .collider
+            .friction(0.6 * f64::from(spec.grip))
+            .density(1.)
+            .restitution(0.);
         let handle = self.world.insert(body, collider).0;
         self.settled = false;
         self.queries_dirty = true;
@@ -146,6 +177,7 @@ impl Physics {
 
     pub fn remove(&mut self, entity: Entity) {
         if let Some(binding) = self.bindings.remove(&entity) {
+            self.vehicles.retain(|_, rig| rig.handle != binding.handle);
             self.world.remove_body(binding.handle);
             self.settled = false;
             self.queries_dirty = true;
@@ -235,7 +267,7 @@ impl Physics {
         self.bank -= steps as f64 * STEP;
         // Pose edits and removals invalidate sleep. Origin shifts have already
         // rebuilt the matrices, so the idle world does not need another pass.
-        if self.settled && self.player.is_none() {
+        if self.settled && self.player.is_none() && self.vehicles.is_empty() {
             return false;
         }
         for i in 0..steps {
@@ -245,7 +277,13 @@ impl Physics {
                         binding.previous = *self.world.bodies[binding.handle].position();
                     }
                 }
+                for rig in self.vehicles.values_mut() {
+                    rig.apply(&mut self.world, self.anchor, self.queries_dirty);
+                }
                 self.world.step();
+                for rig in self.vehicles.values_mut() {
+                    rig.finish(&self.world, self.anchor);
+                }
                 self.queries_dirty = false;
             }
             // Query the updated broad phase. Walking never wakes the rigid
@@ -259,7 +297,7 @@ impl Physics {
         }
         let alpha = (self.bank / STEP).clamp(0., 1.);
         let mut changed = false;
-        self.settled = steps != 0;
+        self.settled = steps != 0 && self.vehicles.is_empty();
         for (&entity, binding) in &self.bindings {
             let body = &self.world.bodies[binding.handle];
             if !body.is_dynamic() {
@@ -284,6 +322,9 @@ impl Physics {
             );
             changed |= object.transform != transform;
             object.transform = transform;
+        }
+        for rig in self.vehicles.values() {
+            changed |= rig.render(objects, origin, alpha);
         }
         changed
     }

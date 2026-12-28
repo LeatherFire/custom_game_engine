@@ -58,10 +58,21 @@ impl Tools {
         self.bounds = selected.and_then(|(k, _)| engine.editor_bounds(k));
         (self.camera, self.origin) = engine.editor_camera();
     }
+    pub fn refresh_level(
+        &mut self,
+        engine: &Engine,
+        selected: Option<(u64, Pose)>,
+        key: Option<u64>,
+    ) {
+        self.selected = selected;
+        self.selected_light = None;
+        self.bounds = key.and_then(|k| engine.editor_bounds(k));
+        (self.camera, self.origin) = engine.editor_camera();
+    }
     pub fn projection(&self) -> (Mat4, [f64; 3]) {
         (self.camera, self.origin)
     }
-    fn project(&self, view: Rect, world: [f64; 3]) -> Option<Pos2> {
+    pub(super) fn project(&self, view: Rect, world: [f64; 3]) -> Option<Pos2> {
         let local = Vec3::new(
             (world[0] - self.origin[0]) as f32,
             (world[1] - self.origin[1]) as f32,
@@ -250,7 +261,15 @@ impl Tools {
             self.delta = Some((key, change));
         }
     }
-    pub fn toolbar(&mut self, ui: &mut Ui, l: Lang, w: f32, out: &mut Option<Action>) {
+    pub fn toolbar(
+        &mut self,
+        ui: &mut Ui,
+        l: Lang,
+        w: f32,
+        out: &mut Option<Action>,
+        level: Option<&super::level::Level>,
+    ) {
+        let dirty = level.map_or_else(|| self.doc.dirty(), |s| s.dirty());
         let p = ui.painter().clone();
         let small = w < 970. || self.icons_only;
         let mut x = 108.;
@@ -358,7 +377,7 @@ impl Tools {
             "",
             l.t("Geri al · ⌘Z", "Undo · ⌘Z"),
             false,
-            self.editing && self.doc.can_undo(),
+            self.editing && level.map_or_else(|| self.doc.can_undo(), |s| s.can_undo()),
         ) {
             *out = Some(Action::Undo)
         }
@@ -367,7 +386,7 @@ impl Tools {
             "",
             l.t("Yinele · ⇧⌘Z", "Redo · ⇧⌘Z"),
             false,
-            self.editing && self.doc.can_redo(),
+            self.editing && level.map_or_else(|| self.doc.can_redo(), |s| s.can_redo()),
         ) {
             *out = Some(Action::Redo)
         }
@@ -375,8 +394,8 @@ impl Tools {
             Icon::Save,
             l.t("Kaydet", "Save"),
             l.t("Sahneyi kaydet · ⌘S", "Save scene · ⌘S"),
-            self.doc.dirty(),
-            self.doc.can_save(),
+            dirty,
+            level.map_or_else(|| self.doc.can_save(), |_| self.editing && dirty),
         ) {
             *out = Some(Action::Save)
         }
@@ -421,7 +440,7 @@ impl Tools {
         if w - x > 252. {
             let (label, color) = if self.doc.blocked() {
                 (l.t("Çakışma", "Conflict"), WARM)
-            } else if self.doc.dirty() {
+            } else if dirty {
                 (l.t("Değiştirildi", "Modified"), WARM)
             } else if self.saved {
                 (l.t("Kaydedildi", "Saved"), GREEN)
@@ -439,7 +458,11 @@ impl Tools {
                 color,
             );
             ui.interact(r, ui.id().with("edit-state"), egui::Sense::hover())
-                .on_hover_text(self.doc.path().display().to_string());
+                .on_hover_text(
+                    level
+                        .map(|s| format!("scenes/{}.luma.scene.json", s.source.key))
+                        .unwrap_or_else(|| self.doc.path().display().to_string()),
+                );
         }
     }
 

@@ -237,6 +237,8 @@ fn material(v:Raster,front:bool,base:vec4f,dx:vec2f,dy:vec2f,curvature:f32) -> G
     }
     if !front && mat.pbr.w>0. {normal=-normal;}
     let params=objects[v.instance].params;
+    // Chassis lamps scale the authored linear emission, including its map.
+    if params.z<=-2. {emissive *= -params.z-2.;}
     let metal=mr.b*mat.pbr.x*params.x;
     var rough=mr.g*mat.pbr.y*params.y;
     var albedo=base.rgb*objects[v.instance].tint.rgb;

@@ -1,5 +1,7 @@
 # R01 · Fizik altyapısı seçimi
 
+[R03 · Araçlar](VEHICLES.md) aynı Rapier dünyasına 120 Hz lastik teması, yay, amortisör, aks, motor ve şanzıman ekler. [R05–R07](VEHICLES.md) son fizik adımından ses, fren, takılı vites ve göstergeleri sürer. Panel ve kol modelleri görseldir. Kapılara ek kuvvet veya çarpışma gövdesi bağlanmaz. [Kullanım](../scripts/vehicles/README.md) · [Sürüş deneyi](../output/vehicles/README.md) · [R02 fizik atölyesi](../output/physics/workshop/README.md).
+
 **B onaylandı ve uygulandı.** Kullanıcı önce ortak API’yi, ardından aynı Mac’te [düşüş ve yığılma deneylerini](../output/physics/README.md) karşılaştırdıktan sonra sert temas ayarlı Rapier 3D’yi seçti. [Etkileşimli karşılaştırma](../output/physics/index.html) · [Uygulama ve sınamalar](../output/physics/workshop/README.md) · [Video](../output/physics/workshop/physics.mp4)
 
 | Seçenek | Kazanım | Maliyet ve sınır |

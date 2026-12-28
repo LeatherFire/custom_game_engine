@@ -1,0 +1,23 @@
+{
+  "blender": "Blender 5.2.2 LTS",
+  "rays": 16,
+  "source": "3f20e211ac763c88803bf1f3eaa5181fb455e84a48dcd47cba72b1f8b79298eb",
+  "files": {
+    "coupe.glb": "5f9a840c46f02ba681ac81eff566657229c7bf180ccb72f9d3ce451701d78046",
+    "coupe-wheel.glb": "79c4945c69b7b9a2fcbac55306a3c42294df32027a6180e1b092e11ad8bcafde",
+    "coupe-brake.glb": "713af8c09efd77f25a15dbf5006d132a0249edf3ddc38f994cf530d74622b5c0",
+    "coupe-brake-alt.glb": "1640f9a8eb141d80a483a0af763a5215e92019cdf576dfb4c5fe0146f07017ff"
+  },
+  "fit": {
+    "poses": 256,
+    "steeringDeg": [
+      -35,
+      35
+    ],
+    "travelMetres": [
+      -0.118,
+      0.058
+    ],
+    "contacts": 0
+  }
+}

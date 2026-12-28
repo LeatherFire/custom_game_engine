@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "validator": "2.0.0-dev.3.10",
+  "files": {
+    "checker.glb": {
+      "sha256": "2f3d1e805a8f1482c51ea6e0f1a043049c9199e541ba8ba1a45637a13eea9368",
+      "bytes": 5244,
+      "luma": "ok",
+      "errors": 0,
+      "warnings": 0,
+      "infos": 0,
+      "hints": 0,
+      "normals": 0,
+      "frames": 0,
+      "thick": 0
+    }
+  }
+}

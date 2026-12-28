@@ -162,11 +162,11 @@ export default [
   {
     id: 'LEDIT', title: 'Yerel sahne editörü ve modelleme',
     source: doc('level-editor'),
-    lesson: 'Epic seviye görünümünü, nesne ağacını ve özellik panelini aynı seçime bağlar. Luma’da aynı seçim ve ayrı değişiklik kaydı hazır örneklerde çalışıyor. Bağımsız proje açılabiliyor. Sıfırdan seviye oluşturma ve düzenlemeyi bağımsız oyuna aktarma UI07’de görüşülecek.',
+    lesson: 'Epic seviye görünümünü, nesne ağacını ve özellik panelini aynı seçime bağlar. Luma’da UI07 proje sahnesini aynı native görünümde açar. Nesne kimliği, hiyerarşi ve bileşenler oyunun da okuduğu sürümlü belgede saklanır. Hazır sahnelerin ayrı UI03 kayıtları korunur.',
     rows: [
       ['01', 'Masaüstü panelinden hazır sahneler arasında geçmek', 'var', '26 TS sahnesi ve Fener var. UI04’te arama ve sekme taşıma, UI06’da iki dilde iç mekânlar sınandı.', 'output/preview-3/README.md'],
       ['02', 'Sahneyi izlerken rüzgârı, bulutları ve sisi değiştirmek', 'var', 'Yerel panelde üç anahtar ve kamerayı sıfırlama sınandı. Değişiklikleri projeye yazma ayrı bir iş.', 'src/editor/tests.rs'],
-      ['03', 'Yeni bir seviyeyi oluşturup kaydetmek ve yeniden açmak', 'kismi', 'Hazır sahnenin değişen dönüşümleri kaydedilip yeniden açılıyor. Yeni bir seviye oluşturma açık.', editing, doc('working-with-levels')],
+      ['03', 'Yeni bir seviyeyi oluşturup kaydetmek ve yeniden açmak', 'var', 'UI07 yeni proje sahnesi oluşturuyor. İki dilde ve iki hedefte bir koltuk ve iki ışık değişti. Oyun kaynakları korundu.', 'output/scenes/README.md', doc('working-with-levels')],
       ['04', 'Ağaçta ve 3B görünümde aynı nesneyi seçmek', 'var', 'Ağaç ve 3B görünüm aynı kimliği seçer. Plak Odası’nda #L14 adla ve ışık filtresiyle bulundu. Bekleme listesinden çıkan #L19 seçili kaldı.', 'output/studio/outliner/README.md', epic('unreal-editor-interface')],
       ['05', 'Seçilen nesnenin özelliklerini sayısal düzenlemek', 'var', 'UI06 ile konum, derece, ölçek ve nesneye özgü malzeme çarpanları düzenleniyor. Ortak GLB kullanan iki nesne ayrı kaldı.', studio, doc('level-editor-details-panel')],
       ['06', 'Nesneyi sahne içinde taşıma, döndürme ve ölçek araçlarıyla düzenlemek', 'var', 'UI06 ile taşıma, dönüş ve ölçek ayrı adımlarla çalışır. Sabit nesnelerde eksenler yerel veya dünya, ölçek yereldir.', studio, epic('unreal-editor-interface')],

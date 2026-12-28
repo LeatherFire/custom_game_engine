@@ -18,7 +18,7 @@ export function checkInputs(root) {
         list.push([path,s.dev,s.ino,s.size,s.mtimeNs,s.ctimeNs].map(String))
       }
     }
-    for (const name of ['src','assets','licenses','Game.json','Cargo.toml','Cargo.lock','build.rs','tsconfig.json']) {
+    for (const name of ['src','assets','licenses','scenes','Game.json','Cargo.toml','Cargo.lock','build.rs','tsconfig.json']) {
       inspect(join(root,name))
     }
     return JSON.stringify(list)

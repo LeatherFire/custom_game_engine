@@ -1,7 +1,7 @@
 @group(2) @binding(12) var air_volume:texture_3d<f32>;
 
 fn air_light(p:vec3f,pixel:vec2f,surface:vec3f,edge:f32)->vec4f {
-    if frame.weather.z==0. {return simple_air(p,pixel,surface,edge);}
+    if frame.weather.z<=0. {return simple_air(p,pixel,surface,edge);}
     let path=p-frame.eye.xyz;
     let dist=length(path);
     let size=vec3f(textureDimensions(air_volume));

@@ -10,6 +10,14 @@ Bir doku eksikken oyun kalan nesneleri çizebilir. Hatalı bir güncellemeden so
 | **B · Yerel durum raporu** | Son deneme, görüntü, son eksiksiz kare, canlı nesneler ve model raporu birlikte okunur. | Ayrı geliştirme oturumu. Oyuncunun o anki penceresine bağlanmaz. |
 | C · Canlı sorgu | Ajan bir araçla ihtiyacı olan veriyi isteyebilir. | AI03 için erişim sınırları, mimari ve kütüphane kararı gerekir. |
 
+## Proje belgeleri ve sürüş
+
+28 Aralık 2026 · [UI07](../output/scenes/README.md) ile deneme özeti sahne dosyalarının yollarını ve içerik özetlerini de içerir. Ekrandaki kare için `displayed.inventory.documents` altında her belge örneği, kalıcı düğüm kimliği, üst kimlik ve çalışma zamanı nesne, ışık ve araç bağları yer alır. Kalıcı kimliği sakla. Aynı belge birden fazla yüklenirse `instance` ile ayır. Eski sürümlerde bu alanlar olmayabilir.
+
+[R03](../output/vehicles/README.md) için `displayed.inventory.vehicles` son fizik adımındaki durumu taşır. Her tekerde temas, yük, yay hareketi, kayma, tork ve sürüş yardımcılarını oku. [AI03](../scripts/mcp/README.md#find-a-wheel-by-its-scene-id) aynı karedeki `nodes` ve `vehicles` gruplarına yalnız okuma erişimi sağlar. Oyun kodunu çalıştırmaz, direksiyon girdisi vermez ve sahneyi kaydetmez. Yeni bir belge veya araç stüdyosuna geçince canlı paylaşım kapanır.
+
+[Regent LX](../scripts/vehicles/sedan/README.md) için `nodes` içinde `regent` satırını bul. Aynı karedeki sayısal araç kimliğini kullan. `vehicles` içindeki boyuna hız ve vites son fizik adımındandır. Kadran hızın mutlak değerini gösterir, görüntü iki fizik adımı arasında kalabilir. `panel` ve `instruments` tanımları oyun API'sindedir. MCP okuması herhangi bir parçayı açamaz.
+
 ## B ile neyi doğruladık?
 
 - [Tip kataloğu](../output/diagnostics/capabilities.json) doğrudan oyun arayüzünden çıkar. [Derleme](../scripts/diagnostics/compile.mjs) kullanılan TS kaynaklarını bellekte tutar. Hata satırı adayın kendi kaynak haritasından gelir. JavaScriptCore ve Chrome aynı senaryoda TypeScript hatasını 9. satıra, çalışan betiğin hatasını 5. satıra bağladı.

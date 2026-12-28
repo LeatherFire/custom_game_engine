@@ -2,10 +2,11 @@
 import {createHash} from 'node:crypto'
 import {SourceMap} from 'node:module'
 import {isAbsolute,relative,resolve,sep} from 'node:path'
-import {existsSync,realpathSync} from 'node:fs'
+import {existsSync,realpathSync,readFileSync} from 'node:fs'
 import {fileURLToPath} from 'node:url'
 import ts from 'typescript'
 import {build} from 'esbuild'
+import {file, readScenes, sceneFile, validateScenes} from '../projects/resources.mjs'
 import {capabilities} from './capabilities.mjs'
 
 const engineFile='ts/engine.ts'
@@ -94,6 +95,17 @@ export async function compile(root,entry,{production=false,project=production ||
       sources.set(f.fileName===api?engineFile:local(root,f.fileName),f.text)
     }
   }
+  let documents={}
+  if(project && existsSync(resolve(root,'Game.json'))) {
+    try {
+      const manifest=JSON.parse(readFileSync(file(root,'Game.json'),'utf8'))
+      documents=readScenes(root,manifest)
+      for(const [name,source] of Object.entries(documents)) sources.set(sceneFile(name),source)
+      validateScenes(root,manifest,documents)
+    } catch(error) {
+      issues.push({severity:'error',code:error.code??'SCENE_DOCUMENT',file:error.path??'Game.json',message:error.message})
+    }
+  }
   const files=Array.from(sources.keys()).sort().map(file=>({file,sha256:sha(sources.get(file))}))
   const data={entry,files,sourceSha256:sha(JSON.stringify([entry,files])),issues}
   if(issues.length) return data
@@ -110,7 +122,7 @@ export async function compile(root,entry,{production=false,project=production ||
     const module=project?'luma':'./ts/engine'
     const result=await build({
       absWorkingDir:root,stdin:{resolveDir:root,loader:'ts',sourcefile:production?'game-entry.ts':'diagnostic-entry.ts',contents:
-        'import setup from '+JSON.stringify('./'+entry)+'; import {createScene} from "'+module+'"; export default (saved,slot,checkpoint)=>createScene(setup,saved,checkpoint)'},
+        'import setup from '+JSON.stringify('./'+entry)+'; import {createScene} from "'+module+'"; export default (saved,slot,checkpoint)=>createScene(setup,saved,checkpoint,'+JSON.stringify(documents)+')'},
       platform:'neutral',format:'iife',globalName:'__game',target:'es2022',bundle:true,
       write:false,logLevel:'silent',footer:{js:production?'__game.default;':footer},outfile:'game.js',
       sourcemap:production?false:'external',sourcesContent:false,

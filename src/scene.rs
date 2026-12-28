@@ -46,9 +46,16 @@ pub struct LocalLight {
 
 pub(crate) use crate::skin::Playback;
 
+#[derive(Clone, Copy, Debug)]
+pub(crate) enum VehicleVoice {
+    Layer(u32, crate::vehicle::VoiceKind),
+    Hit(f64, f32),
+}
+
 /// Sound identity is scoped to the scene generation, independent of model IDs.
 #[derive(Debug)]
 pub(crate) struct Sound {
+    pub vehicle: Option<VehicleVoice>,
     pub id: u32,
     pub follow: Option<Entity>,
     pub path: String,
@@ -61,7 +68,7 @@ pub(crate) struct Sound {
     pub sample: Option<(f64, f64, f32)>,
 }
 
-fn valid_sound_path(path: &str) -> bool {
+pub(crate) fn valid_sound_path(path: &str) -> bool {
     path.starts_with("assets/")
         && !path.contains(['\\', ':', '%', '?', '#'])
         && !path.chars().any(char::is_control)
@@ -79,6 +86,8 @@ fn valid_sound_path(path: &str) -> bool {
 pub struct Object {
     /// Stable batch tie-breaker, independent of ECS storage and camera distance.
     pub id: u32,
+    /// Nonzero only on the shell of a vehicle with bound emissive materials.
+    pub lamp_owner: u32,
     pub lod: usize,
     pub shape: Shape,
     // Keep the source translation. Repeated cell changes must never round
@@ -91,8 +100,12 @@ pub struct Object {
     pub roughness: f32,
 }
 
+mod camera_mount;
+use camera_mount::{CameraMount, View};
+
 #[derive(Clone, Copy, PartialEq)]
 pub struct Camera {
+    pub(crate) mount: Option<CameraMount>,
     pub eye: Vec3,
     pub focus: Vec3,
     pub fov: f32,
@@ -101,6 +114,7 @@ pub struct Camera {
 impl Default for Camera {
     fn default() -> Self {
         Self {
+            mount: None,
             eye: Vec3::new(1., 2.35, 6.85),
             focus: Vec3::new(0., 0.96, 0.),
             fov: 32.,
@@ -109,6 +123,11 @@ impl Default for Camera {
 }
 
 impl Camera {
+    pub(crate) fn up(self, forward: Vec3) -> Vec3 {
+        self.mount
+            .map_or_else(|| crate::renderer::up(forward), |m| m.up)
+    }
+
     pub fn orbit(&mut self, input: [f32; 4]) {
         self.orbit_with_limit(input, 120.);
     }
@@ -116,6 +135,9 @@ impl Camera {
         if x == 0. && y == 0. && z == 0. && key == 0. {
             return;
         }
+        // The frozen editor can inspect a mounted view. Its home keeps the
+        // attachment until the user returns or play resumes.
+        self.mount = None;
         // One camera per frame. Keep orbital math in f64 until the final
         // position. Native and WASM f32 trig can differ by a bit that then
         // accumulates across inputs, shifting subpixel coverage on leaves.
@@ -132,7 +154,10 @@ impl Camera {
     }
 }
 
+mod documents;
+mod vehicles;
 pub struct Scene {
+    pub(crate) documents: documents::Documents,
     pub(crate) ui: crate::ui::State,
     pub world: World,
     ids: HashMap<u32, Entity>,
@@ -188,6 +213,7 @@ enum CommandSource {
 impl Default for Scene {
     fn default() -> Self {
         Self {
+            documents: Default::default(),
             ui: Default::default(),
             world: World::new(),
             ids: HashMap::new(),
@@ -233,6 +259,7 @@ impl Scene {
         let mut scene = Self::default();
         scene.world.spawn((Object {
             id: 1,
+            lamp_owner: 0,
             lod: 0,
             shape: Shape::Ground,
             position: DVec3::ZERO,
@@ -245,6 +272,7 @@ impl Scene {
         let m = Mat4::from_scale(Vec3::splat(2.5));
         scene.world.spawn((Object {
             id: 2,
+            lamp_owner: 0,
             lod: 0,
             shape: Shape::Lantern,
             position: m.w_axis.truncate().as_dvec3(),
@@ -255,6 +283,7 @@ impl Scene {
             roughness: 1.,
         },));
         scene.set_camera(Camera {
+            mount: None,
             eye: Vec3::new(1.6, 1.52, 4.9),
             focus: Vec3::new(0., 1.24, 0.),
             fov: 34.,
@@ -313,6 +342,7 @@ impl Scene {
         // camera authored by TS, so K can always return to it.
         self.center_on(eye);
         self.camera = Camera {
+            mount: None,
             eye: (eye - self.origin).as_vec3(),
             focus: (target - self.origin).as_vec3(),
             fov,
@@ -329,6 +359,7 @@ impl Scene {
     pub fn advance_physics(&mut self, dt: f32) {
         if let Some(physics) = &mut self.physics {
             self.dirty |= physics.advance(&mut self.world, self.origin, dt);
+            self.finish_camera(None);
         }
     }
 
@@ -345,6 +376,7 @@ impl Scene {
         let avatar = self.world.spawn((
             Object {
                 id: u32::MAX,
+                lamp_owner: 0,
                 lod: 0,
                 shape: Shape::Model("assets/animation/walker.glb".into()),
                 position: feet,
@@ -408,6 +440,12 @@ impl Scene {
                 self.follow_viewer();
                 return;
             }
+            // A game may set up the vehicle view just once. Discard the
+            // editor's temporary orbit on resume, before the next physics
+            // step resolves the seat. A newer camera command sets a new home.
+            if self.camera_home.0.mount.is_some() {
+                self.reset_camera();
+            }
             self.inspect_camera = false;
         }
         let Some(player) = &mut self.player else {
@@ -453,6 +491,7 @@ impl Scene {
         self.hidden_avatar = player.follow.hide_avatar().then_some(avatar);
         self.center_on(eye);
         self.camera = Camera {
+            mount: None,
             eye: (eye - self.origin).as_vec3(),
             focus: (focus - self.origin).as_vec3(),
             fov,
@@ -506,6 +545,7 @@ impl Scene {
         );
         let entity = self.world.spawn((Object {
             id,
+            lamp_owner: 0,
             lod: 0,
             shape: shape.clone(),
             position,
@@ -728,6 +768,7 @@ impl Scene {
             .checked_add(1)
             .ok_or("Sound ID space exhausted")?;
         self.sounds.push(Sound {
+            vehicle: None,
             id: self.last_sound_id,
             follow,
             path,
@@ -808,24 +849,49 @@ impl Scene {
         for item in commands {
             self.execute(source, item?, &mut pose)?;
         }
-        if let Some((eye, focus, fov, settings)) = pose {
-            self.camera_settings = settings;
-            self.center_on(eye);
-            self.set_camera(Camera {
-                eye: (eye - self.origin).as_vec3(),
-                focus: (focus - self.origin).as_vec3(),
-                fov,
-            });
-        }
+        self.finish_camera(pose);
         Ok(())
     }
     fn execute(
         &mut self,
         source: CommandSource,
         command: Command,
-        pose: &mut Option<(DVec3, DVec3, f32, game::CameraSettings)>,
+        pose: &mut Option<View>,
     ) -> Result<(), String> {
+        if let Command::Set(id, _) | Command::Remove(id) | Command::Spawn(id, _) = &command
+            && let Some(&entity) = self.ids.get(&id.get())
+            && self
+                .physics
+                .as_ref()
+                .is_some_and(|p| p.vehicle_part(entity))
+        {
+            return Err("Araç parçalarını gövde üzerinden yönetin".into());
+        }
         match command {
+            Command::Vehicle(id, v) => {
+                let at = v.pose()?;
+                self.spawn_vehicle(id.get(), id.get() + 1, v.spec, at)?;
+            }
+            Command::DriveVehicle(id, d) => self
+                .physics
+                .as_mut()
+                .ok_or("Araç yok")?
+                .drive_vehicle(id.get(), d)?,
+            Command::VehiclePanel(id, key, target) => self
+                .physics
+                .as_mut()
+                .ok_or("Araç yok")?
+                .panel(id.get(), &key, target)?,
+            Command::ResetVehicle(id, v) => {
+                let at = v
+                    .map(|p| p.matrix().and_then(crate::document::Pose::decompose))
+                    .transpose()?;
+                self.reset_vehicle(id.get(), at)?;
+            }
+            Command::RemoveVehicle(id) => self.remove_vehicle(id.get())?,
+            Command::Load(m) => self.load_scene(m, pose)?,
+            Command::Unload(key) => self.unload_scene(key, pose)?,
+            Command::Local(key, index, value) => self.set_local(key, index, value, pose)?,
             Command::Ui(edit) => self.ui.apply(*edit)?,
             Command::Reset => {
                 // Only a new game resets audio. Camera cuts and resizes
@@ -874,6 +940,7 @@ impl Scene {
                 let entity = self.world.spawn((Object {
                     id,
                     shape,
+                    lamp_owner: 0,
                     lod: 0,
                     position,
                     transform: matrix,
@@ -903,10 +970,11 @@ impl Scene {
                 if !power.is_finite() || power < 0. {
                     return Err("Invalid sun power".into());
                 }
+                self.documents.sun = None;
                 self.sun = direction;
                 self.power = power;
             }
-            Command::Camera(eye, target, fov, settings) => {
+            Command::Camera(eye, target, fov, settings, mount) => {
                 let eye = point(eye)?;
                 let target = point(target)?;
                 if eye == target || !(5.0..=120.).contains(&fov) {
@@ -915,7 +983,12 @@ impl Scene {
                 if !settings.valid() {
                     return Err("Invalid camera settings".into());
                 }
-                *pose = Some((eye, target, fov, settings));
+                let mut view = View::world(eye, target, fov, settings);
+                if let Some(id) = mount {
+                    view = view.attached(self, id)?;
+                }
+                self.documents.camera = None;
+                *pose = Some(view);
             }
             Command::Set(id, transform) => {
                 let Some(&entity) = self.ids.get(&id.get()) else {

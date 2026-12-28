@@ -23,6 +23,7 @@ fn setup() -> (Scene, Mixer<Sink>) {
         .unwrap()
         .0;
     scene.sounds.push(Sound {
+        vehicle: None,
         id: 1,
         path: "test".into(),
         follow: Some(bird),
@@ -380,4 +381,83 @@ fn paused_and_delayed_effects_do_not_pile_up_behind_a_device() {
             "S02 · paused events 240 · delayed events 120 · max pending {max} · expired backlog 0"
         );
     }
+}
+
+#[test]
+fn vehicle_audio_survives_pause_and_reset_without_orphaned_voices() {
+    use crate::game::{
+        Body, Commands, Drive, Object as GameObject, Vehicle, VehicleAudio, VehicleSpec,
+    };
+    let mut s = Scene::default();
+    let mut c = Commands::default();
+    let spec = VehicleSpec {
+        audio: Some(VehicleAudio {
+            idle: Some("assets/idle.wav".into()),
+            throttle: Some("assets/go.wav".into()),
+            skid: Some("assets/slide.wav".into()),
+            impact: Some("assets/thud.wav".into()),
+            ..Default::default()
+        }),
+        ..Default::default()
+    };
+    c.spawn(GameObject::ground().body(Body::Fixed));
+    let car = c.vehicle(Vehicle::new(spec).at([0., 0.6, 0.])).unwrap();
+    s.apply_commands(&mut c).unwrap();
+    let mut m = Mixer::offline();
+    m.update(&mut s);
+    assert_eq!(m.library.requests.len(), 4);
+    for path in std::mem::take(&mut m.library.requests) {
+        m.library.files.insert(path, Asset::Ready(Box::new(tone())));
+    }
+    m.update(&mut s);
+    assert_eq!(m.voices.len(), 1);
+    assert!(levels(&mut m).0 > 0.);
+    c.drive_vehicle(
+        car,
+        Drive {
+            throttle: 1.,
+            ..Default::default()
+        },
+    );
+    s.apply_commands(&mut c).unwrap();
+    let mut pitch = vec![];
+    for _ in 0..90 {
+        s.advance_physics(1. / 60.);
+        s.flush_vehicle_impacts(true);
+        m.update(&mut s);
+        m.write(&mut [0.; 1600]);
+        if let Some(v) = m.voices.get(&s.sounds[1].id) {
+            pitch.push(v.target.speed)
+        }
+    }
+    assert!(pitch.len() > 10 && pitch.windows(2).any(|x| x[1] > x[0]));
+    m.pause(true);
+    m.update(&mut s);
+    levels(&mut m);
+    assert_eq!(levels(&mut m), (0., 0.));
+    m.pause(false);
+    for enabled in [false, true] {
+        c.reset_vehicle(car, Some(([0., 3., 0.], 0.)));
+        s.apply_commands(&mut c).unwrap();
+        for _ in 0..48 {
+            s.advance_physics(1. / 60.);
+            s.flush_vehicle_impacts(enabled);
+        }
+        m.update(&mut s);
+        assert_eq!(s.sounds.len(), 4 + usize::from(enabled));
+        if enabled {
+            let hit = s.sounds.last().unwrap();
+            assert!(
+                !hit.looping && hit.path == "assets/thud.wav" && m.voices.contains_key(&hit.id)
+            );
+        }
+    }
+    c.reset_vehicle(car, None);
+    s.apply_commands(&mut c).unwrap();
+    m.update(&mut s);
+    assert_eq!((s.sounds.len(), m.voices.len()), (4, 1));
+    c.remove_vehicle(car);
+    s.apply_commands(&mut c).unwrap();
+    m.update(&mut s);
+    assert!(s.sounds.is_empty() && m.voices.is_empty() && m.library.files.is_empty());
 }

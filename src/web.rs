@@ -326,6 +326,14 @@ impl WebEngine {
         Ok(())
     }
 
+    pub fn register_scene(&mut self, name: &str, text: &str) -> Result<(), JsValue> {
+        self.player
+            .as_mut()
+            .ok_or("Rust player required")?
+            .register_scene(name, text)
+            .map_err(Into::into)
+    }
+
     #[allow(clippy::too_many_arguments)]
     pub fn tick_rust(
         &mut self,

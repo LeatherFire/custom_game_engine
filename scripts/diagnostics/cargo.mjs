@@ -1,5 +1,6 @@
 // AI02-B · Yalnız güvenilen projelerde kullan. cargo check derleme betiklerini
 // çalıştırabilir. Oyunu başlatmaz ve hiçbir görüntü için kanıt oluşturmaz.
+import {readScenes,sceneFile,file,validateScenes} from '../projects/resources.mjs'
 import {spawnSync} from 'node:child_process'
 import {createHash} from 'node:crypto'
 import {existsSync, readFileSync, readdirSync, realpathSync} from 'node:fs'
@@ -19,6 +20,10 @@ function sourceHash(root) {
     for (const f of readdirSync(join(root,'src'), {recursive:true, withFileTypes:true})) {
       if (f.isFile() && f.name.endsWith('.rs')) files.push(localPath(root,join(f.parentPath,f.name)))
     }
+  }
+  if (existsSync(join(root,'Game.json'))) {
+    const manifest=JSON.parse(readFileSync(file(root,'Game.json'),'utf8'))
+    if (manifest.scenes) files.push('Game.json', ...Object.keys(readScenes(root,manifest)).map(sceneFile))
   }
   const hash = createHash('sha256')
   for (const file of files.sort()) {
@@ -50,6 +55,10 @@ export function checkCargo(manifest='games/amber/Cargo.toml',platform='metal') {
     report.manifest = localPath(process.cwd(),join(root,'Cargo.toml')) || 'Cargo.toml'
     if (!existsSync(join(root,'Cargo.toml'))) return fail('CARGO_MANIFEST','Cargo.toml bulunamadı.')
     report.sourceSha256 = sourceHash(root)
+    if (existsSync(join(root,'Game.json'))) {
+      try { validateScenes(root,JSON.parse(readFileSync(file(root,'Game.json'),'utf8'))) }
+      catch (error) {return fail(error.code??'SCENE_DOCUMENT',error.message)}
+    }
     const target = platform==='web' ? ['--target','wasm32-unknown-unknown','--lib'] : []
     const run = spawnSync('cargo',['check','--manifest-path','Cargo.toml','--offline','--locked','--message-format=json',...target],{
       cwd:root, encoding:'utf8', maxBuffer:32*1024*1024, env:{...process.env,CARGO_TARGET_DIR:join(root,'target')},

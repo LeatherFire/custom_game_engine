@@ -1,0 +1,139 @@
+{
+  "schema": 1,
+  "cars": {
+    "coupe": {
+      "fit": {
+        "poses": 256,
+        "steeringDeg": [
+          -35,
+          35
+        ],
+        "travelMetres": [
+          -0.118,
+          0.058
+        ],
+        "contacts": 0
+      },
+      "instances": 13,
+      "files": 5,
+      "links": 4,
+      "triangles": 450569,
+      "bytes": 10507944
+    },
+    "kora": {
+      "fit": {
+        "poses": 560,
+        "steeringDeg": [
+          -39,
+          39
+        ],
+        "travelMetres": [
+          -0.264,
+          0.189
+        ],
+        "damperMetres": [
+          0.581004,
+          1.086586
+        ],
+        "contacts": 0
+      },
+      "instances": 49,
+      "files": 11,
+      "links": 40,
+      "triangles": 694250,
+      "bytes": 15869152
+    }
+  },
+  "files": {
+    "assets/vehicles/coupe.glb": {
+      "sha256": "5f9a840c46f02ba681ac81eff566657229c7bf180ccb72f9d3ce451701d78046",
+      "bytes": 8557460,
+      "triangles": 264585,
+      "materials": 36
+    },
+    "assets/vehicles/coupe-wheel.glb": {
+      "sha256": "79c4945c69b7b9a2fcbac55306a3c42294df32027a6180e1b092e11ad8bcafde",
+      "bytes": 1738380,
+      "triangles": 42008,
+      "materials": 14
+    },
+    "assets/vehicles/coupe-brake.glb": {
+      "sha256": "713af8c09efd77f25a15dbf5006d132a0249edf3ddc38f994cf530d74622b5c0",
+      "bytes": 79904,
+      "triangles": 2624,
+      "materials": 3
+    },
+    "assets/vehicles/kora-cv.glb": {
+      "sha256": "5c136eff8bbf33c4a1153e32bee8e06fef11e4efa0f72f5de8108af6abb8a06c",
+      "bytes": 52284,
+      "triangles": 1864,
+      "materials": 6
+    },
+    "assets/vehicles/coupe-brake-alt.glb": {
+      "sha256": "1640f9a8eb141d80a483a0af763a5215e92019cdf576dfb4c5fe0146f07017ff",
+      "bytes": 79916,
+      "triangles": 2624,
+      "materials": 3
+    },
+    "assets/vehicles/kora.glb": {
+      "sha256": "88aa2c74604caa55ff1d25f5955b94fd506c5355a6f8eaef19cf70d8bf6e6b22",
+      "bytes": 10919992,
+      "triangles": 365834,
+      "materials": 29
+    },
+    "assets/vehicles/kora-wheel.glb": {
+      "sha256": "346186a9d0d65351c2ffb99a4d920c530638dc2006a328e7db5aac562d2872ac",
+      "bytes": 3366020,
+      "triangles": 60240,
+      "materials": 13
+    },
+    "assets/vehicles/kora-upright.glb": {
+      "sha256": "70dcce5e302e7f48818a64fc6656e79978f9b4f37bda915aadfa9e29d9800688",
+      "bytes": 273844,
+      "triangles": 4396,
+      "materials": 7
+    },
+    "assets/vehicles/kora-lower.glb": {
+      "sha256": "cc6f9a84ddc88a41cc2333f4ccdf5be19c810a275e8929c35c2b3b3b372f7251",
+      "bytes": 178308,
+      "triangles": 1424,
+      "materials": 5
+    },
+    "assets/vehicles/kora-upper.glb": {
+      "sha256": "f78150a4a59dc3a9b7601172a81fc9c47377ba6fe9c454ffaa2ece7725824b57",
+      "bytes": 166328,
+      "triangles": 1168,
+      "materials": 5
+    },
+    "assets/vehicles/kora-toe.glb": {
+      "sha256": "7def2f80a1401e1402b916e892a116c1be99112d64f2f4de2a97d229d2a26ef9",
+      "bytes": 179272,
+      "triangles": 1592,
+      "materials": 4
+    },
+    "assets/vehicles/kora-damper.glb": {
+      "sha256": "e311a81e7d98a535bfcbda887033d3fb579dee771096cab663c0b80e78962fb0",
+      "bytes": 236584,
+      "triangles": 3420,
+      "materials": 8
+    },
+    "assets/vehicles/kora-piston.glb": {
+      "sha256": "43b80068d8096300d663d60fca42735daef6207741c2a5584f94349e11924804",
+      "bytes": 160796,
+      "triangles": 1024,
+      "materials": 6
+    },
+    "assets/vehicles/kora-spring.glb": {
+      "sha256": "c40f7dc5a8c5f3157ca3a325b04b588539334cf56b52ebef51ec299359d01e51",
+      "bytes": 61864,
+      "triangles": 2960,
+      "materials": 2
+    },
+    "assets/vehicles/kora-upright-alt.glb": {
+      "sha256": "7c4fa538fc76ad21c4a21708e8b742cbb82e5d6ed4a4e8c51f44c043521f4115",
+      "bytes": 273860,
+      "triangles": 4396,
+      "materials": 7
+    }
+  }
+}

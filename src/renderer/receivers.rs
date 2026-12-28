@@ -125,6 +125,7 @@ mod tests {
     #[test]
     fn looking_into_the_sun_never_requires_a_caster_behind_the_eye() {
         let camera = Camera {
+            mount: None,
             eye: Vec3::ZERO,
             focus: Vec3::NEG_Z,
             fov: 50.,
@@ -150,6 +151,7 @@ mod tests {
     #[test]
     fn offscreen_casters_reaching_camera_rays_or_filter_taps_survive() {
         let camera = Camera {
+            mount: None,
             eye: Vec3::ZERO,
             focus: Vec3::NEG_Z,
             fov: 48.,

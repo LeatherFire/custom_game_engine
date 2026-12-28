@@ -1,0 +1,76 @@
+{
+  "chrome": "Chrome/159.0.0.0",
+  "format": "bgra8unorm",
+  "size": [
+    960,
+    600
+  ],
+  "lang": "ts",
+  "frames": 985,
+  "stats": [
+    {
+      "distance": 45.817583227702556,
+      "maxKmh": 70.36012670106982,
+      "maxSteer": 0.041865805723179154,
+      "maxRpm": 7246.297414367871,
+      "abs": true,
+      "tcs": true,
+      "gears": [
+        1,
+        -1,
+        2,
+        0
+      ],
+      "allClear": false,
+      "landed": false,
+      "wet": false,
+      "braking": true
+    },
+    {
+      "distance": 235.88968045633257,
+      "maxKmh": 102.82795667383974,
+      "maxSteer": 0,
+      "maxRpm": 5738.822313742541,
+      "abs": true,
+      "tcs": true,
+      "gears": [
+        1,
+        2,
+        3
+      ],
+      "allClear": true,
+      "landed": true,
+      "wet": true,
+      "braking": true
+    }
+  ],
+  "audio": {
+    "blocks": 620,
+    "active": 619,
+    "peak": 0.6863760352134705,
+    "meanSquare": 5.032602820861222,
+    "stereo": 619,
+    "sampleRate": 48000,
+    "files": [
+      "kora-idle.wav",
+      "kora-load.wav",
+      "landing.wav",
+      "slip.wav",
+      "vela-idle.wav",
+      "vela-load.wav"
+    ]
+  },
+  "images": {
+    "start": "eeead263f951cc4bb642eae836b76a470532492cfd02d2c6162cf5afe8f6d552",
+    "coast": "eb38526f897e081c4d76dd160ac3aed4635fb0affa01e00f9177d0129e8a27fc",
+    "brake": "69af8af18f43069ff69fe018313d5d9af8c50c43090c1ed5350f130714f8350a",
+    "reverse": "43170501f018e72c9ed9a1526c986714304a5159e57409d238fa335a096e0fc0",
+    "coupe": "3803abeb2c82809ecb50e7e057fb70798eeb1828f1a83fe632de52fa382d8603",
+    "kora": "d871bd0a6e145a77de60b144cb62e778153bdda0d042c40a44c563fe03ef3503",
+    "jump": "bc158d139438203d58768e0686d27975d6c31e1308b5b08b56e70c290176738a",
+    "camera": "270812f77286b29354ff34f50f64fb973397710df692854f018c13f7df783f15",
+    "overhead": "b883693beeadde7b6615ef449948b05cc8c1f102a5221d01c36f21694cc5378c",
+    "wheel": "d7e23a0ae973e5d1b59f9a79899ce3d00c10626ee5dc2db3a4931242a9b79c43",
+    "exterior": "8e5777d8ee9ce4eca20913ca4fa0604d889d885bf49aab8c5efe4d738990b190"
+  }
+}

@@ -80,7 +80,9 @@ impl Panel {
         let Some(session) = &self.share.session else {
             return;
         };
-        let scene = if r.engine.showing_model() {
+        let scene = if self.level.is_some() {
+            "project"
+        } else if r.engine.showing_model() {
             "lantern"
         } else {
             crate::native::SCENES[r.script.slot() as usize]
@@ -101,14 +103,24 @@ impl Panel {
             viewport: r.viewport,
             inventory,
             selection,
-            source: r.script.editor_revision.clone(),
-            rejected: r.script.editor_rejected.clone(),
+            source: self
+                .level
+                .as_ref()
+                .map_or_else(|| r.script.editor_revision.clone(), |l| l.revision.clone()),
+            rejected: if self.level.is_some() {
+                None
+            } else {
+                r.script.editor_rejected.clone()
+            },
             error: r.error.map(str::to_string),
             cpu_ms: r.cpu_ms,
             interval: r.update_interval,
             editing: self.tools.editing,
             paused,
-            dirty: self.tools.doc.dirty(),
+            dirty: self
+                .level
+                .as_ref()
+                .map_or_else(|| self.tools.doc.dirty(), |s| s.dirty()),
             pixels: None,
         };
         // With MetalFX, the interpolated drawable is not the real frame.

@@ -1,0 +1,109 @@
+{
+  "chrome": "Chrome/159.0.0.0",
+  "format": "bgra8unorm",
+  "size": [
+    960,
+    600
+  ],
+  "lang": "ts",
+  "frames": 913,
+  "stats": [
+    {
+      "distance": 81.57771526096954,
+      "maxKmh": 68.78792118481414,
+      "maxSteer": 0.2071977275249538,
+      "maxRpm": 5276.6432892980865,
+      "abs": true,
+      "tcs": true,
+      "gears": [
+        1,
+        -1,
+        2
+      ],
+      "allClear": false,
+      "landed": false,
+      "wet": false,
+      "braking": true
+    }
+  ],
+  "audio": {
+    "blocks": 666,
+    "active": 665,
+    "peak": 0.500668466091156,
+    "meanSquare": 3.547076170577851,
+    "stereo": 475,
+    "sampleRate": 48000,
+    "files": [
+      "idle.wav",
+      "landing.wav",
+      "load.wav",
+      "slip.wav"
+    ]
+  },
+  "panels": {
+    "half": 26348,
+    "open": 60010,
+    "shut": 6
+  },
+  "cluster": {
+    "badge": {
+      "n": 177,
+      "x": 479.69,
+      "y": 455.15,
+      "angle": -0.07
+    },
+    "fast": {
+      "n": 239,
+      "x": 478.69,
+      "y": 455.21,
+      "angle": 0.91
+    },
+    "steered": {
+      "n": 290,
+      "x": 483.77,
+      "y": 474.07,
+      "angle": -29.22
+    },
+    "needle": {
+      "n": 68,
+      "x": 465.28,
+      "y": 374.1,
+      "angle": -25.92
+    },
+    "lifted": {
+      "n": 81,
+      "x": 468.96,
+      "y": 353.37,
+      "angle": 53.04
+    },
+    "selector": {
+      "n": 11,
+      "x": 483.73,
+      "y": 391.45,
+      "angle": 3.06
+    },
+    "reverse": {
+      "n": 12,
+      "x": 469.5,
+      "y": 391.5,
+      "angle": 0
+    }
+  },
+  "images": {
+    "start": "17ba5d0633e15e83f3a5ee2e3ebc13a36f48e530c7b8e8d8ec6796ec7cd9721d",
+    "closed": "6d48b34be66184cd5fc743c4005f46e7ad99d0a24330ad1997ae5b2aae9c2dc6",
+    "half": "3d3d61e69f0fc6194bd4c05567e792c122276599eb8d49a83304f51f212504df",
+    "open": "74ff92bda4f4527e2afa542f545e0dc01afb314add29a73834d157b235498497",
+    "shut": "b9c5872769e7ac1806d8ce0d8a629c9250a1469737b2b0a34e60c6bf8b94323d",
+    "coast": "70e754f00301df01dcbf3438f038706c597fe9f7bb3385ff9e6e74aaf44d29b6",
+    "brake": "4936bf7fc1beeefd04e041ae2e8bf42f55b48fd3ff300f9078333b666d6319d9",
+    "reverse": "49390778cf57597e5ff4ef92c6132da925979c909b2a9c8ecbcadf4a375796fe",
+    "driver-r": "b9e246378c70fbdef7d799d486d8d5170d27a74046be6c92152bb2213dfabe88",
+    "driver": "c69e0520ef94bed85dd56814609c966a3b3fff5e334373fafcf2cca1674278cd",
+    "speed": "2d1f1a1fb287b7a020024473e19c6b4dc6941dbb6997707c7b0b572f50a1eee5",
+    "turn": "50f4ed2f464785e78070cd3a25ae762258815a6c7032b1aed4167267a84bcd96",
+    "front": "4d285eeabefe38c9000cee5b3dea09904c88448b4ed606f129e5cd3f8058d711",
+    "side": "bc035f6214e56cf7916569e520db547f4cc556e75f875181bba65f8ed448af1c",
+    "back": "ae0b674466f082f0cb47180f06d39054fd01017009681fca1715944038b55dbe"
+  }
+}

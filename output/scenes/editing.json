@@ -1,0 +1,32 @@
+{
+  "ts": {
+    "source": "aa12ea0c6b110c3546be7a403ce614058206dbc6b6daa3fd5bce97cad2fe32ce",
+    "original": "ed8a44ff835c3410932d9bedebb8512ee9c62a4faafa4f6050972b19d8c21bff",
+    "after": "d6d030423f6b2718aca748f51271a1fd6d511909960f16ec3c56939584cd95b5",
+    "lines": 3,
+    "reopened": true
+  },
+  "rejected": [
+    "SCENE_NAME",
+    "SCENE_NAME",
+    "RESOURCE_PATH",
+    "SCENE_DOCUMENT",
+    "SCENE_DOCUMENT",
+    "SCENE_ASSET"
+  ],
+  "hot": {
+    "lastGoodOnError": true,
+    "changed": true,
+    "restored": true,
+    "reloads": 2,
+    "bundle": "ab76966819ccedb6bf20272d0975245b1975624b6471d1d5d83c3591d2f246c0",
+    "updated": "1f715c87e1f14d8998cbb278c47dedcde98fa49897b16cb129b1460c05ef15ab"
+  },
+  "rust": {
+    "source": "88f4e49f7d38dfba28b39e56859414385cd24e462ad849cb55fe306dce1d1446",
+    "original": "ed8a44ff835c3410932d9bedebb8512ee9c62a4faafa4f6050972b19d8c21bff",
+    "after": "d6d030423f6b2718aca748f51271a1fd6d511909960f16ec3c56939584cd95b5",
+    "lines": 3,
+    "reopened": true
+  }
+}

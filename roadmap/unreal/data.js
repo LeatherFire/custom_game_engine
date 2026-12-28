@@ -1,7 +1,7 @@
 // npm run roadmap
 globalThis.lumaUnreal = {
- "date": "2026-12-27",
- "revision": "0fce310 + I02",
+ "date": "2026-12-28",
+ "revision": "76b6f54 + UI07 + R03",
  "version": "5.9",
  "states": {
   "var": "Var",
@@ -1874,7 +1874,7 @@ globalThis.lumaUnreal = {
      "id": "LEDIT",
      "title": "Yerel sahne editörü ve modelleme",
      "source": "https://dev.epicgames.com/documentation/unreal-engine/level-editor-in-unreal-engine",
-     "lesson": "Epic seviye görünümünü, nesne ağacını ve özellik panelini aynı seçime bağlar. Luma’da aynı seçim ve ayrı değişiklik kaydı hazır örneklerde çalışıyor. Bağımsız proje açılabiliyor. Sıfırdan seviye oluşturma ve düzenlemeyi bağımsız oyuna aktarma UI07’de görüşülecek.",
+     "lesson": "Epic seviye görünümünü, nesne ağacını ve özellik panelini aynı seçime bağlar. Luma’da UI07 proje sahnesini aynı native görünümde açar. Nesne kimliği, hiyerarşi ve bileşenler oyunun da okuduğu sürümlü belgede saklanır. Hazır sahnelerin ayrı UI03 kayıtları korunur.",
      "rows": [
       [
        "01",
@@ -1893,9 +1893,9 @@ globalThis.lumaUnreal = {
       [
        "03",
        "Yeni bir seviyeyi oluşturup kaydetmek ve yeniden açmak",
-       "kismi",
-       "Hazır sahnenin değişen dönüşümleri kaydedilip yeniden açılıyor. Yeni bir seviye oluşturma açık.",
-       "output/editing/README.md",
+       "var",
+       "UI07 yeni proje sahnesi oluşturuyor. İki dilde ve iki hedefte bir koltuk ve iki ışık değişti. Oyun kaynakları korundu.",
+       "output/scenes/README.md",
        "https://dev.epicgames.com/documentation/unreal-engine/working-with-levels-in-unreal-engine"
       ],
       [
@@ -2051,7 +2051,7 @@ globalThis.lumaUnreal = {
      "id": "ACT",
      "title": "Nesneler ve bileşenler · Actor",
      "source": "https://dev.epicgames.com/documentation/en-us/unreal-engine/actors-in-unreal-engine",
-     "lesson": "Unreal dönüşümü kök bileşende tutar. Luma’da bir nesneyi diğerine bağlamadan önce üst nesne silindiğinde bağlı nesnenin korunup korunmayacağını ve konumunu tanımlamak gerekir.",
+     "lesson": "Unreal dönüşümü kök bileşende tutar. Luma proje belgesinde üst nesneyi değiştirirken dünya dönüşümünü korur. Silme ve çoğaltma alt dalı birlikte etkiler.",
      "rows": [
       [
        "01",
@@ -2071,15 +2071,15 @@ globalThis.lumaUnreal = {
        "03",
        "Nesneyi üç eksende serbestçe döndürmek",
        "kismi",
-       "TS ve Rust dönüşümleri yalnız dik eksen etrafında yaw sunuyor.",
-       "src/game.rs"
+       "D1 içinde TS ve Rust üç eksende yerel dönüş uygular. Doğrudan oluşturulan şekillerde yaw sınırı sürüyor.",
+       "scripts/scenes/README.md"
       ],
       [
        "04",
        "Hareketli bir platforma yerel dönüşümle nesne bağlamak",
-       "eksik",
-       "Üst nesneyi döndür, çocuğu ayır ve dünya pozunun korunmasını denetle.",
-       "ts/engine.ts"
+       "kismi",
+       "D1 grubunun hareketini alt nesne izler. Üst nesne editörde değişir. Oyun çalışırken yeni üst atama ve hareketli fizik gövdesine bağlama açık.",
+       "src/scene/documents/tests.rs"
       ],
       [
        "05",
@@ -2805,21 +2805,21 @@ globalThis.lumaUnreal = {
      "id": "VEH",
      "title": "Tekerlekli araçlar",
      "source": "https://dev.epicgames.com/documentation/unreal-engine/how-to-set-up-vehicles-in-unreal-engine",
-     "lesson": "Chaos Vehicles tekerlekler, kemikler ve motor için ayrı ayarlar bekler. Luma’daki otomobil malzeme seçimini gösteriyor. Sürüş için aks ve zemin teması ayrıca doğrulanmalı.",
+     "lesson": "Luma’da tek gövdeye uygulanan kuvvetler ve ayrı GLB bağlantıları var. Teker temasları, gövde ve aktarma organları üç araçta ölçülüyor. İsteğe bağlı ses, lambalar ve göstergeler aynı sürüş durumunu izliyor. Eşlenmiş Chaos deneyi, eklemli fizik, kopma ve ağ eşitlemesi açık.",
      "rows": [
       [
        "01",
        "Tekerlek süspansiyonunu zeminle birlikte çalıştırmak",
-       "eksik",
-       "Bir tekerleği tümseğe çıkarıp yay sıkışmasını ve gövde tepkisini ölç.",
-       "game/car.ts"
+       "var",
+       "Vela ve Kora’da tek teker tümseğinde sol yay 58 ve 47,82 mm sıkıştı. Gövde 27,81 ve 22,09 mm yükseldi. Kora’nın 40 bağlantısı teker pozlarını izliyor. Boşta kalan teker kütle, yay ve sönümle açılıyor.",
+       "output/vehicles/README.md"
       ],
       [
        "02",
        "Tahrik, direksiyon ve frenle aracı sürmek",
-       "eksik",
-       "Motor torkunu seçilen aksa ilet, sabit başlangıç hızında dönüş ve fren mesafesini ölç.",
-       "ts/engine.ts"
+       "var",
+       "Vela, Kora ve Regent için 120 Hz fizik, üç diferansiyel, viraj ve fren deneyi var. Regent damalı alanda açılır. Sürücü kamerası çizilen şasiyi, direksiyon simidi, hız ibresi ve vites işareti çözülen sürüş verisini izler. Altı menteşeli parça görseldir.",
+       "output/vehicles/regent/README.md"
       ]
      ]
     },
@@ -3714,9 +3714,9 @@ globalThis.lumaUnreal = {
   }
  ],
  "totals": [
-  112,
+  115,
   68,
-  242,
+  239,
   10
  ],
  "index": [

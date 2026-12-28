@@ -280,6 +280,17 @@ fn simple_air(p:vec3f, pixel:vec2f, surface:vec3f, edge:f32) -> vec4f {
     let dist=length(path);
     let dir=path/max(dist,.0001);
     let mu=dot(frame.sunlight.xyz,dir);
+    // Clear-air documents keep the real sky, shadows and reflections.
+    // Only soften the clipping horizon and procedural ground boundary.
+    if frame.weather.z<0. {
+        var fade=smoothstep(350.,490.,dist);
+        if edge>0. {
+            let shallow=1.-smoothstep(.08,.20,abs(dir.y));
+            fade=mix(fade,1.,edge*shallow*smoothstep(30.,68.,dist));
+        }
+        if fade<=0. {return vec4f(surface,1.);}
+        return mix(vec4f(surface,1.),vec4f(background(dir),0.),fade);
+    }
     let step_size=min(55.,dist)/f32(AIR_STEPS);
     let jitter=fract(dot(pixel,vec2f(.754877666,.56984029))+frame.panorama.z*.61803398875);
     var column=0.;

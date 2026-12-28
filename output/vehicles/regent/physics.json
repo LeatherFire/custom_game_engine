@@ -1,0 +1,520 @@
+{
+  "schema": 1,
+  "stepHz": 120,
+  "sampleHz": 30,
+  "rates": [
+    30,
+    60,
+    120
+  ],
+  "circuitSha256": "499107e441f616bc3450e8c478b3c8cd2f4c3a28881fe8842f3976f5fa3d0a29",
+  "log": [
+    {
+      "id": "regent",
+      "kind": "high",
+      "inputSha256": "ce5a29585d10b189c012147f436af667eb0327b0db47075eebd4d23012d5c89f",
+      "samples": 490,
+      "native": {
+        "time": 16.333,
+        "kmh": 80.132,
+        "zero100": null,
+        "gears": [
+          1,
+          2
+        ],
+        "abs": 71,
+        "traction": 13,
+        "brakeKmh": 80.132,
+        "brakingMetres": 28.723
+      },
+      "wasm": {
+        "time": 16.333,
+        "kmh": 80.132,
+        "zero100": null,
+        "gears": [
+          1,
+          2
+        ],
+        "abs": 71,
+        "traction": 13,
+        "brakeKmh": 80.132,
+        "brakingMetres": 28.723
+      },
+      "maxErrorM": 0,
+      "maxSpeedErrorMps": 0
+    },
+    {
+      "id": "regent",
+      "kind": "low",
+      "inputSha256": "dde02294ce2317592bd3975f0f0eb748c8738e1fba91771b8073f52576e0cab7",
+      "samples": 660,
+      "native": {
+        "time": 22,
+        "kmh": 80.005,
+        "zero100": null,
+        "gears": [
+          1,
+          2
+        ],
+        "abs": 165,
+        "traction": 322,
+        "brakeKmh": 80.005,
+        "brakingMetres": 66.518
+      },
+      "wasm": {
+        "time": 22,
+        "kmh": 80.005,
+        "zero100": null,
+        "gears": [
+          1,
+          2
+        ],
+        "abs": 165,
+        "traction": 322,
+        "brakeKmh": 80.005,
+        "brakingMetres": 66.518
+      },
+      "maxErrorM": 0,
+      "maxSpeedErrorMps": 0
+    },
+    {
+      "id": "regent",
+      "kind": "ray",
+      "inputSha256": "ce5a29585d10b189c012147f436af667eb0327b0db47075eebd4d23012d5c89f",
+      "samples": 490,
+      "native": {
+        "time": 16.333,
+        "kmh": 80.132,
+        "zero100": null,
+        "gears": [
+          1,
+          2
+        ],
+        "abs": 70,
+        "traction": 14,
+        "brakeKmh": 80.132,
+        "brakingMetres": 28.764
+      },
+      "wasm": {
+        "time": 16.333,
+        "kmh": 80.132,
+        "zero100": null,
+        "gears": [
+          1,
+          2
+        ],
+        "abs": 70,
+        "traction": 14,
+        "brakeKmh": 80.132,
+        "brakingMetres": 28.764
+      },
+      "maxErrorM": 0,
+      "maxSpeedErrorMps": 0
+    },
+    {
+      "id": "regent",
+      "kind": "straight",
+      "inputSha256": "50eed4cc61413b48f6b2aeca62fb4120d1a73d03bb65f81b76be671684649ba1",
+      "samples": 514,
+      "native": {
+        "time": 17.133,
+        "kmh": 101.326,
+        "zero100": 9.967,
+        "gears": [
+          1,
+          2
+        ],
+        "abs": 57,
+        "traction": 17,
+        "brakeKmh": 101.326,
+        "brakingMetres": 45.295
+      },
+      "wasm": {
+        "time": 17.133,
+        "kmh": 101.326,
+        "zero100": 9.967,
+        "gears": [
+          1,
+          2
+        ],
+        "abs": 57,
+        "traction": 17,
+        "brakeKmh": 101.326,
+        "brakingMetres": 45.295
+      },
+      "maxErrorM": 0,
+      "maxSpeedErrorMps": 0
+    },
+    {
+      "id": "regent",
+      "kind": "jump",
+      "inputSha256": "fd592dd66c55595869a92a8b2de8c30877fd5cdd583effd65a3bfea5585f93ce",
+      "samples": 547,
+      "native": {
+        "time": 18.233,
+        "kmh": 90.553,
+        "zero100": null,
+        "gears": [
+          1,
+          2
+        ],
+        "abs": 65,
+        "traction": 81,
+        "extension": [
+          {
+            "stopMs": 133.333,
+            "stepMm": 15.148
+          },
+          {
+            "stopMs": 133.333,
+            "stepMm": 14.479
+          },
+          {
+            "stopMs": 200,
+            "stepMm": 25.577
+          },
+          {
+            "stopMs": 200,
+            "stepMm": 24.583
+          }
+        ],
+        "wetGrip": 0.3854,
+        "rumbleMm": 97.232,
+        "rampMm": 177,
+        "otherAirSamples": 9,
+        "airborne": 1.2,
+        "airGear": 2,
+        "peakY": 3.626,
+        "restY": 0.626
+      },
+      "wasm": {
+        "time": 18.233,
+        "kmh": 90.553,
+        "zero100": null,
+        "gears": [
+          1,
+          2
+        ],
+        "abs": 65,
+        "traction": 81,
+        "extension": [
+          {
+            "stopMs": 133.333,
+            "stepMm": 15.148
+          },
+          {
+            "stopMs": 133.333,
+            "stepMm": 14.479
+          },
+          {
+            "stopMs": 200,
+            "stepMm": 25.577
+          },
+          {
+            "stopMs": 200,
+            "stepMm": 24.583
+          }
+        ],
+        "wetGrip": 0.3854,
+        "rumbleMm": 97.232,
+        "rampMm": 177,
+        "otherAirSamples": 9,
+        "airborne": 1.2,
+        "airGear": 2,
+        "peakY": 3.626,
+        "restY": 0.626
+      },
+      "maxErrorM": 0,
+      "maxSpeedErrorMps": 0
+    },
+    {
+      "id": "regent",
+      "kind": "wall",
+      "inputSha256": "881f952ee73be7dc2f436decd7432681e34980b8ffeca99ae13f16fa8d28bce5",
+      "samples": 255,
+      "native": {
+        "time": 8.5,
+        "kmh": 54.296,
+        "zero100": null,
+        "gears": [
+          1
+        ],
+        "abs": 9,
+        "traction": 1,
+        "forwardTravel": 35.423,
+        "nearest": -31.323
+      },
+      "wasm": {
+        "time": 8.5,
+        "kmh": 54.296,
+        "zero100": null,
+        "gears": [
+          1
+        ],
+        "abs": 9,
+        "traction": 1,
+        "forwardTravel": 35.423,
+        "nearest": -31.323
+      },
+      "maxErrorM": 0,
+      "maxSpeedErrorMps": 0
+    },
+    {
+      "id": "regent",
+      "kind": "reverse",
+      "inputSha256": "91ef73c611e91b046b74feecb6b842a1932962bd6f05aee9f48f200147e83b8b",
+      "samples": 103,
+      "native": {
+        "time": 3.433,
+        "gears": [
+          1,
+          -1
+        ],
+        "reverseKmh": 10.507
+      },
+      "wasm": {
+        "time": 3.433,
+        "gears": [
+          1,
+          -1
+        ],
+        "reverseKmh": 10.507
+      },
+      "maxErrorM": 0,
+      "maxSpeedErrorMps": 0
+    },
+    {
+      "id": "regent",
+      "kind": "lap",
+      "inputSha256": "3d859edac9e6ee300db59daf799e73315e9f07d8a669b61747ce9f882db4ddf3",
+      "samples": 1641,
+      "native": {
+        "time": 54.7,
+        "kmh": 51.012,
+        "zero100": null,
+        "gears": [
+          1
+        ],
+        "abs": 0,
+        "traction": 0,
+        "maxLineError": 0.87028,
+        "gravel": 302
+      },
+      "wasm": {
+        "time": 54.7,
+        "kmh": 51.012,
+        "zero100": null,
+        "gears": [
+          1
+        ],
+        "abs": 0,
+        "traction": 0,
+        "maxLineError": 0.87028,
+        "gravel": 302
+      },
+      "maxErrorM": 0,
+      "maxSpeedErrorMps": 0
+    },
+    {
+      "id": "regent",
+      "kind": "hold",
+      "inputSha256": "34836b1bdc352732dca6cf73de1cc6478168ebb501bcfdb517d5c3bbab1f1f07",
+      "samples": 360,
+      "native": {
+        "time": 12,
+        "creepMm": 0.003,
+        "restKmh": 0
+      },
+      "wasm": {
+        "time": 12,
+        "creepMm": 0.003,
+        "restKmh": 0
+      },
+      "maxErrorM": 0,
+      "maxSpeedErrorMps": 0
+    },
+    {
+      "id": "regent",
+      "kind": "ice",
+      "inputSha256": "ed6fa6e1257228b121249f37e5775737b9f4b66e87db004d9f8550ef2d02d6a5",
+      "samples": 180,
+      "native": {
+        "time": 6,
+        "creepMm": 22226.38,
+        "restKmh": -29.74756
+      },
+      "wasm": {
+        "time": 6,
+        "creepMm": 22226.38,
+        "restKmh": -29.74756
+      },
+      "maxErrorM": 0,
+      "maxSpeedErrorMps": 0
+    },
+    {
+      "id": "regent",
+      "kind": "bump",
+      "inputSha256": "f161cae5a997a917f72630b0ce54a162f63fb677e4fc6057c8fd13287060e37d",
+      "samples": 184,
+      "native": {
+        "time": 6.133,
+        "leftMm": 67.224,
+        "rightMm": -4.383,
+        "riseMm": 31.54,
+        "upMps": 0.214
+      },
+      "wasm": {
+        "time": 6.133,
+        "leftMm": 67.224,
+        "rightMm": -4.383,
+        "riseMm": 31.54,
+        "upMps": 0.214
+      },
+      "maxErrorM": 0,
+      "maxSpeedErrorMps": 0
+    },
+    {
+      "id": "regent",
+      "kind": "corner",
+      "inputSha256": "33d3dfed8e9537cee3d96e796c7623c6b36eafd334b86003f7cc734c8e73c1a8",
+      "samples": 186,
+      "native": {
+        "kmh": 60.297,
+        "turnDeg": 39.869,
+        "lateralM": 4.06,
+        "rearSlipDeg": 12.814
+      },
+      "wasm": {
+        "kmh": 60.297,
+        "turnDeg": 39.869,
+        "lateralM": 4.06,
+        "rearSlipDeg": 12.814
+      },
+      "maxErrorM": 0,
+      "maxSpeedErrorMps": 0
+    },
+    {
+      "id": "regent",
+      "kind": "handbrake",
+      "inputSha256": "324e33cd0d041d8d3ef5b8d53662cd3f75fbf68a9ceede650b84aad11455d2f7",
+      "samples": 186,
+      "native": {
+        "kmh": 60.297,
+        "turnDeg": 55.684,
+        "lateralM": 3.383,
+        "rearSlipDeg": 36.417
+      },
+      "wasm": {
+        "kmh": 60.297,
+        "turnDeg": 55.684,
+        "lateralM": 3.383,
+        "rearSlipDeg": 36.417
+      },
+      "maxErrorM": 0,
+      "maxSpeedErrorMps": 0
+    },
+    {
+      "id": "regent",
+      "kind": "open",
+      "inputSha256": "565c4efd4f0c20383653570a79ebcb02fd390a873e3b5e0d061810202a1a7908",
+      "samples": 68,
+      "native": {
+        "time": 2.267,
+        "kmh": 3.716,
+        "zero100": null,
+        "gears": [
+          1
+        ],
+        "abs": 0,
+        "traction": 0,
+        "forwardM": 1.36,
+        "lateralM": -0.004,
+        "peakAxleDeltaRad": 124.565
+      },
+      "wasm": {
+        "time": 2.267,
+        "kmh": 3.716,
+        "zero100": null,
+        "gears": [
+          1
+        ],
+        "abs": 0,
+        "traction": 0,
+        "forwardM": 1.36,
+        "lateralM": -0.004,
+        "peakAxleDeltaRad": 124.565
+      },
+      "maxErrorM": 0,
+      "maxSpeedErrorMps": 0
+    },
+    {
+      "id": "regent",
+      "kind": "limitedSlip",
+      "inputSha256": "565c4efd4f0c20383653570a79ebcb02fd390a873e3b5e0d061810202a1a7908",
+      "samples": 68,
+      "native": {
+        "time": 2.267,
+        "kmh": 6.852,
+        "zero100": null,
+        "gears": [
+          1
+        ],
+        "abs": 0,
+        "traction": 0,
+        "forwardM": 2.43,
+        "lateralM": -0.03,
+        "peakAxleDeltaRad": 119.218
+      },
+      "wasm": {
+        "time": 2.267,
+        "kmh": 6.852,
+        "zero100": null,
+        "gears": [
+          1
+        ],
+        "abs": 0,
+        "traction": 0,
+        "forwardM": 2.43,
+        "lateralM": -0.03,
+        "peakAxleDeltaRad": 119.218
+      },
+      "maxErrorM": 0,
+      "maxSpeedErrorMps": 0
+    },
+    {
+      "id": "regent",
+      "kind": "locked",
+      "inputSha256": "565c4efd4f0c20383653570a79ebcb02fd390a873e3b5e0d061810202a1a7908",
+      "samples": 68,
+      "native": {
+        "time": 2.267,
+        "kmh": 17.837,
+        "zero100": null,
+        "gears": [
+          1
+        ],
+        "abs": 0,
+        "traction": 0,
+        "forwardM": 5.287,
+        "lateralM": -0.282,
+        "peakAxleDeltaRad": 0
+      },
+      "wasm": {
+        "time": 2.267,
+        "kmh": 17.837,
+        "zero100": null,
+        "gears": [
+          1
+        ],
+        "abs": 0,
+        "traction": 0,
+        "forwardM": 5.287,
+        "lateralM": -0.282,
+        "peakAxleDeltaRad": 0
+      },
+      "maxErrorM": 0,
+      "maxSpeedErrorMps": 0
+    }
+  ],
+  "obstaclesSha256": "4e77c44f55605469803dc4a7a52ac6aac09d7aac595f39700de044d000b8848f"
+}

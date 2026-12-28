@@ -38,13 +38,14 @@ function request() { pending=true; wake?.() }
 function finish() { stop=true; request() }
 try {
   if(values.watch) {
-    const folders=project?['src','assets','licenses','.']:['ts','game','assets',dirname(entry)]
+    const folders=project?['src','scenes','assets','licenses','.']:['ts','game','assets',dirname(entry)]
     for(const folder of new Set(folders)) {
       const path=resolve(root,folder)
       if(!existsSync(path)) continue
       watchers.push(watch(path,{recursive:folder!=='.'},(_,file)=>{
         if(folder==='.' && !['Game.json','tsconfig.json','NOTICE.md'].includes(file)) return
-        if(!['assets','licenses','.'].includes(folder) && file && !file.endsWith('.ts')) return
+        if(folder==='scenes' && file && !file.endsWith('.luma.scene.json')) return
+        if(!['assets','licenses','scenes','.'].includes(folder) && file && !file.endsWith('.ts')) return
         clearTimeout(timer)
         timer=setTimeout(request,180)
       }))

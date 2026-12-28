@@ -1,0 +1,654 @@
+[
+  {
+    "center": [
+      -0.962,
+      -0.34,
+      -1.47
+    ],
+    "radius": 0.472,
+    "width": 0.358,
+    "flip": false,
+    "axle": 0,
+    "upright": "assets/vehicles/kora-upright.glb",
+    "links": [
+      {
+        "model": "assets/vehicles/kora-lower.glb",
+        "chassis": [
+          -0.208,
+          -0.45,
+          -1.583
+        ],
+        "hub": [
+          0.2,
+          -0.124,
+          -0.015
+        ],
+        "length": 0.68,
+        "steer": true
+      },
+      {
+        "model": "assets/vehicles/kora-upper.glb",
+        "chassis": [
+          -0.269,
+          -0.151,
+          -1.624
+        ],
+        "hub": [
+          0.201,
+          0.129,
+          -0.018
+        ],
+        "length": 0.68,
+        "steer": true
+      },
+      {
+        "model": "assets/vehicles/kora-lower.glb",
+        "chassis": [
+          -0.208,
+          -0.45,
+          -1.312
+        ],
+        "hub": [
+          0.2,
+          -0.124,
+          0.015
+        ],
+        "length": 0.68,
+        "steer": true
+      },
+      {
+        "model": "assets/vehicles/kora-upper.glb",
+        "chassis": [
+          -0.269,
+          -0.151,
+          -1.316
+        ],
+        "hub": [
+          0.201,
+          0.129,
+          0.018
+        ],
+        "length": 0.68,
+        "steer": true
+      },
+      {
+        "model": "assets/vehicles/kora-cv.glb",
+        "chassis": [
+          -0.171,
+          -0.324,
+          -1.47
+        ],
+        "hub": [
+          0.066,
+          0,
+          0
+        ],
+        "length": 0.64,
+        "steer": true
+      },
+      {
+        "model": "assets/vehicles/kora-toe.glb",
+        "chassis": [
+          -0.202,
+          -0.291,
+          -1.221
+        ],
+        "hub": [
+          0.218,
+          0.035,
+          0.294
+        ],
+        "length": 0.66,
+        "steer": true
+      },
+      {
+        "model": "assets/vehicles/kora-damper.glb",
+        "chassis": [
+          -0.465,
+          0.232,
+          -1.771
+        ],
+        "hub": [
+          0.243,
+          -0.135,
+          -0.205
+        ],
+        "mount": "chassis",
+        "steer": true,
+        "rollDeg": -90
+      },
+      {
+        "model": "assets/vehicles/kora-piston.glb",
+        "chassis": [
+          -0.465,
+          0.232,
+          -1.771
+        ],
+        "hub": [
+          0.243,
+          -0.135,
+          -0.205
+        ],
+        "mount": "hub",
+        "steer": true
+      },
+      {
+        "model": "assets/vehicles/kora-spring.glb",
+        "chassis": [
+          -0.465,
+          0.232,
+          -1.771
+        ],
+        "hub": [
+          0.243,
+          -0.135,
+          -0.205
+        ],
+        "length": 0.745,
+        "steer": true
+      },
+      {
+        "model": "assets/vehicles/kora-lower.glb",
+        "chassis": [
+          -0.193,
+          -0.485,
+          -1.819
+        ],
+        "hub": [
+          0.243,
+          -0.135,
+          -0.205
+        ],
+        "length": 0.68,
+        "steer": true
+      }
+    ]
+  },
+  {
+    "center": [
+      0.962,
+      -0.34,
+      -1.47
+    ],
+    "radius": 0.472,
+    "width": 0.358,
+    "flip": true,
+    "axle": 0,
+    "upright": "assets/vehicles/kora-upright-alt.glb",
+    "links": [
+      {
+        "model": "assets/vehicles/kora-lower.glb",
+        "chassis": [
+          0.208,
+          -0.45,
+          -1.583
+        ],
+        "hub": [
+          -0.2,
+          -0.124,
+          -0.015
+        ],
+        "length": 0.68,
+        "steer": true
+      },
+      {
+        "model": "assets/vehicles/kora-upper.glb",
+        "chassis": [
+          0.269,
+          -0.151,
+          -1.624
+        ],
+        "hub": [
+          -0.201,
+          0.129,
+          -0.018
+        ],
+        "length": 0.68,
+        "steer": true
+      },
+      {
+        "model": "assets/vehicles/kora-lower.glb",
+        "chassis": [
+          0.208,
+          -0.45,
+          -1.312
+        ],
+        "hub": [
+          -0.2,
+          -0.124,
+          0.015
+        ],
+        "length": 0.68,
+        "steer": true
+      },
+      {
+        "model": "assets/vehicles/kora-upper.glb",
+        "chassis": [
+          0.269,
+          -0.151,
+          -1.316
+        ],
+        "hub": [
+          -0.201,
+          0.129,
+          0.018
+        ],
+        "length": 0.68,
+        "steer": true
+      },
+      {
+        "model": "assets/vehicles/kora-cv.glb",
+        "chassis": [
+          0.171,
+          -0.324,
+          -1.47
+        ],
+        "hub": [
+          -0.066,
+          0,
+          0
+        ],
+        "length": 0.64,
+        "steer": true
+      },
+      {
+        "model": "assets/vehicles/kora-toe.glb",
+        "chassis": [
+          0.202,
+          -0.291,
+          -1.221
+        ],
+        "hub": [
+          -0.218,
+          0.035,
+          0.294
+        ],
+        "length": 0.66,
+        "steer": true
+      },
+      {
+        "model": "assets/vehicles/kora-damper.glb",
+        "chassis": [
+          0.465,
+          0.232,
+          -1.771
+        ],
+        "hub": [
+          -0.243,
+          -0.135,
+          -0.205
+        ],
+        "mount": "chassis",
+        "steer": true,
+        "rollDeg": -90
+      },
+      {
+        "model": "assets/vehicles/kora-piston.glb",
+        "chassis": [
+          0.465,
+          0.232,
+          -1.771
+        ],
+        "hub": [
+          -0.243,
+          -0.135,
+          -0.205
+        ],
+        "mount": "hub",
+        "steer": true
+      },
+      {
+        "model": "assets/vehicles/kora-spring.glb",
+        "chassis": [
+          0.465,
+          0.232,
+          -1.771
+        ],
+        "hub": [
+          -0.243,
+          -0.135,
+          -0.205
+        ],
+        "length": 0.745,
+        "steer": true
+      },
+      {
+        "model": "assets/vehicles/kora-lower.glb",
+        "chassis": [
+          0.193,
+          -0.485,
+          -1.819
+        ],
+        "hub": [
+          -0.243,
+          -0.135,
+          -0.205
+        ],
+        "length": 0.68,
+        "steer": true
+      }
+    ]
+  },
+  {
+    "center": [
+      -0.962,
+      -0.34,
+      1.375
+    ],
+    "radius": 0.472,
+    "width": 0.358,
+    "flip": false,
+    "axle": 1,
+    "upright": "assets/vehicles/kora-upright-alt.glb",
+    "links": [
+      {
+        "model": "assets/vehicles/kora-lower.glb",
+        "chassis": [
+          -0.208,
+          -0.45,
+          1.217
+        ],
+        "hub": [
+          0.2,
+          -0.124,
+          -0.015
+        ],
+        "length": 0.68,
+        "steer": true
+      },
+      {
+        "model": "assets/vehicles/kora-upper.glb",
+        "chassis": [
+          -0.269,
+          -0.151,
+          1.221
+        ],
+        "hub": [
+          0.201,
+          0.129,
+          -0.018
+        ],
+        "length": 0.68,
+        "steer": true
+      },
+      {
+        "model": "assets/vehicles/kora-lower.glb",
+        "chassis": [
+          -0.208,
+          -0.45,
+          1.488
+        ],
+        "hub": [
+          0.2,
+          -0.124,
+          0.015
+        ],
+        "length": 0.68,
+        "steer": true
+      },
+      {
+        "model": "assets/vehicles/kora-upper.glb",
+        "chassis": [
+          -0.269,
+          -0.151,
+          1.529
+        ],
+        "hub": [
+          0.201,
+          0.129,
+          0.018
+        ],
+        "length": 0.68,
+        "steer": true
+      },
+      {
+        "model": "assets/vehicles/kora-cv.glb",
+        "chassis": [
+          -0.171,
+          -0.324,
+          1.375
+        ],
+        "hub": [
+          0.066,
+          0,
+          0
+        ],
+        "length": 0.64,
+        "steer": true
+      },
+      {
+        "model": "assets/vehicles/kora-toe.glb",
+        "chassis": [
+          -0.202,
+          -0.291,
+          1.126
+        ],
+        "hub": [
+          0.218,
+          0.035,
+          -0.294
+        ],
+        "length": 0.66,
+        "steer": true
+      },
+      {
+        "model": "assets/vehicles/kora-damper.glb",
+        "chassis": [
+          -0.546,
+          0.299,
+          1.557
+        ],
+        "hub": [
+          0.243,
+          -0.135,
+          0.205
+        ],
+        "mount": "chassis",
+        "rollDeg": -90
+      },
+      {
+        "model": "assets/vehicles/kora-piston.glb",
+        "chassis": [
+          -0.546,
+          0.299,
+          1.557
+        ],
+        "hub": [
+          0.243,
+          -0.135,
+          0.205
+        ],
+        "mount": "hub"
+      },
+      {
+        "model": "assets/vehicles/kora-spring.glb",
+        "chassis": [
+          -0.546,
+          0.299,
+          1.557
+        ],
+        "hub": [
+          0.243,
+          -0.135,
+          0.205
+        ],
+        "length": 0.745
+      },
+      {
+        "model": "assets/vehicles/kora-lower.glb",
+        "chassis": [
+          -0.193,
+          -0.485,
+          1.724
+        ],
+        "hub": [
+          0.243,
+          -0.135,
+          0.205
+        ],
+        "length": 0.68
+      }
+    ]
+  },
+  {
+    "center": [
+      0.962,
+      -0.34,
+      1.375
+    ],
+    "radius": 0.472,
+    "width": 0.358,
+    "flip": true,
+    "axle": 1,
+    "upright": "assets/vehicles/kora-upright.glb",
+    "links": [
+      {
+        "model": "assets/vehicles/kora-lower.glb",
+        "chassis": [
+          0.208,
+          -0.45,
+          1.217
+        ],
+        "hub": [
+          -0.2,
+          -0.124,
+          -0.015
+        ],
+        "length": 0.68,
+        "steer": true
+      },
+      {
+        "model": "assets/vehicles/kora-upper.glb",
+        "chassis": [
+          0.269,
+          -0.151,
+          1.221
+        ],
+        "hub": [
+          -0.201,
+          0.129,
+          -0.018
+        ],
+        "length": 0.68,
+        "steer": true
+      },
+      {
+        "model": "assets/vehicles/kora-lower.glb",
+        "chassis": [
+          0.208,
+          -0.45,
+          1.488
+        ],
+        "hub": [
+          -0.2,
+          -0.124,
+          0.015
+        ],
+        "length": 0.68,
+        "steer": true
+      },
+      {
+        "model": "assets/vehicles/kora-upper.glb",
+        "chassis": [
+          0.269,
+          -0.151,
+          1.529
+        ],
+        "hub": [
+          -0.201,
+          0.129,
+          0.018
+        ],
+        "length": 0.68,
+        "steer": true
+      },
+      {
+        "model": "assets/vehicles/kora-cv.glb",
+        "chassis": [
+          0.171,
+          -0.324,
+          1.375
+        ],
+        "hub": [
+          -0.066,
+          0,
+          0
+        ],
+        "length": 0.64,
+        "steer": true
+      },
+      {
+        "model": "assets/vehicles/kora-toe.glb",
+        "chassis": [
+          0.202,
+          -0.291,
+          1.126
+        ],
+        "hub": [
+          -0.218,
+          0.035,
+          -0.294
+        ],
+        "length": 0.66,
+        "steer": true
+      },
+      {
+        "model": "assets/vehicles/kora-damper.glb",
+        "chassis": [
+          0.546,
+          0.299,
+          1.557
+        ],
+        "hub": [
+          -0.243,
+          -0.135,
+          0.205
+        ],
+        "mount": "chassis",
+        "rollDeg": -90
+      },
+      {
+        "model": "assets/vehicles/kora-piston.glb",
+        "chassis": [
+          0.546,
+          0.299,
+          1.557
+        ],
+        "hub": [
+          -0.243,
+          -0.135,
+          0.205
+        ],
+        "mount": "hub"
+      },
+      {
+        "model": "assets/vehicles/kora-spring.glb",
+        "chassis": [
+          0.546,
+          0.299,
+          1.557
+        ],
+        "hub": [
+          -0.243,
+          -0.135,
+          0.205
+        ],
+        "length": 0.745
+      },
+      {
+        "model": "assets/vehicles/kora-lower.glb",
+        "chassis": [
+          0.193,
+          -0.485,
+          1.724
+        ],
+        "hub": [
+          -0.243,
+          -0.135,
+          0.205
+        ],
+        "length": 0.68
+      }
+    ]
+  }
+]

@@ -178,6 +178,8 @@ mod native {
         panel: bool,
         #[cfg(feature = "editor")]
         projects: bool,
+        #[cfg(feature = "editor")]
+        document: Option<(PathBuf, String)>,
     }
 
     impl Options {
@@ -258,6 +260,21 @@ mod native {
                 Some("--panel") => options.panel = true,
                 #[cfg(feature = "editor")]
                 Some("--projects") => options.projects = true,
+                #[cfg(feature = "editor")]
+                Some("--document") => {
+                    let path = std::path::absolute(PathBuf::from(args.next().ok_or(USAGE)?))?;
+                    let key = path
+                        .file_name()
+                        .and_then(|s| s.to_str())
+                        .and_then(|s| s.strip_suffix(".luma.scene.json"))
+                        .ok_or("Expected scenes/<name>.luma.scene.json")?;
+                    let dir = path
+                        .parent()
+                        .filter(|p| p.ends_with("scenes"))
+                        .ok_or("Expected scenes/")?;
+                    options.document =
+                        Some((dir.parent().ok_or(USAGE)?.canonicalize()?, key.to_string()));
+                }
                 Some("--profile-detail") => {
                     options.profile = true;
                     options.profile_detail = true;
@@ -290,7 +307,7 @@ mod native {
                     println!("{USAGE}");
                     #[cfg(feature = "editor")]
                     println!(
-                        "Project Center opens by default. --scene opens the workspace directly. --projects --capture PATH captures the center. U toggles the workspace, K resets the camera. --panel adds the Retina workspace to --capture or --bench. Use --bench --panel --profile for separate panel timestamps."
+                        "Project Center opens by default. --scene opens the workspace directly. --document PROJECT/scenes/main.luma.scene.json opens a project scene. --projects --capture PATH captures the center. U toggles the workspace, K resets the camera. --panel adds the Retina workspace to --capture or --bench. Use --bench --panel --profile for separate panel timestamps."
                     );
                     println!(
                         "--bench-frames prints the measured orbit in nanoseconds, in frame order, after timing ends."
@@ -317,6 +334,17 @@ mod native {
             && let Some(contents) = dir.parent()
         {
             std::env::set_current_dir(contents.join("Resources"))?;
+        }
+        #[cfg(feature = "editor")]
+        if options.document.is_some() {
+            if options.bench || options.bench_load || options.model || options.projects {
+                return Err(
+                    "--document cannot be combined with benchmarks, --model or --projects".into(),
+                );
+            }
+            if options.capture.is_some() {
+                options.panel = true;
+            }
         }
         #[cfg(feature = "editor")]
         if options.projects {
@@ -732,6 +760,10 @@ mod native {
             #[cfg(feature = "editor")]
             {
                 live.engine.pause_audio(true);
+                if let Some((root, key)) = &options.document {
+                    live.editor.open_scene_file(&mut live.engine, root, key)?;
+                    live.first_packet = None;
+                }
                 if options.projects {
                     live.editor.open_projects(false);
                 }
@@ -759,6 +791,7 @@ mod native {
                     self.update_title(None);
                     #[cfg(feature = "editor")]
                     {
+                        self.engine.editor_leave_document();
                         self.editor.selected(Some(slot));
                     }
                     true
@@ -806,6 +839,20 @@ mod native {
                     self.window.request_redraw();
                 }
                 Action::Workspace => (),
+                Action::OpenDocument => {
+                    if let Err(e) = self.editor.open_document(&mut self.engine) {
+                        self.editor.error(e);
+                    } else {
+                        self.first_packet = None;
+                        self.script_error = None;
+                        self.input.reset();
+                        self.movement = false;
+                        self.scene_presented = false;
+                        self.engine.pause_audio(true);
+                        self.resize(self.window.inner_size());
+                    }
+                    self.window.request_redraw();
+                }
                 Action::Quit => self.editor.quit = true,
                 Action::Save
                 | Action::Undo
@@ -818,6 +865,15 @@ mod native {
                 | Action::AddSpotLight
                 | Action::Duplicate
                 | Action::Delete => self.editor.edit_action(&mut self.engine, action),
+                Action::Play if self.editor.is_document() => {
+                    if let Err(e) = self.editor.play_document(&mut self.engine) {
+                        self.editor.error(e);
+                    }
+                    self.engine
+                        .pause_audio(self.hidden || self.editor.editing());
+                    self.editor.record(action);
+                    self.input.reset();
+                }
                 Action::Play => {
                     if self.engine.showing_model() {
                         self.engine.editor_reset_sample();
@@ -832,6 +888,7 @@ mod native {
                     self.input.reset();
                 }
                 Action::Select(idx) if idx == SCENES.len() => {
+                    self.engine.editor_leave_document();
                     self.input.reset();
                     self.engine.set_model(true);
                     self.engine.editor_reset_sample();
@@ -865,6 +922,12 @@ mod native {
                     self.engine.pause_audio(self.hidden || self.editor.paused());
                     self.input.reset();
                     self.editor.record(action);
+                }
+                Action::Restart if self.editor.is_document() => {
+                    if let Err(e) = self.editor.open_document(&mut self.engine) {
+                        self.editor.error(e)
+                    }
+                    self.input.reset();
                 }
                 Action::Restart => {
                     self.editor.record(action);
@@ -917,6 +980,13 @@ mod native {
         }
 
         fn update_title(&self, elapsed: Option<f32>) {
+            #[cfg(feature = "editor")]
+            if !self.editor.projects()
+                && let Some(title) = self.editor.document_title()
+            {
+                self.window.set_title(&title);
+                return;
+            }
             let rate = elapsed.map(|seconds| {
                 let total = self.frames.total as f32 / seconds;
                 if self.engine.frame_generation() {
@@ -1215,7 +1285,18 @@ mod native {
             let first = self.first_packet.take();
             #[cfg(not(feature = "editor"))]
             let first: Option<Vec<f32>> = None;
-            let packet = if let Some(packet) = first {
+            #[cfg(feature = "editor")]
+            let document = self.editor.is_document();
+            #[cfg(not(feature = "editor"))]
+            let document = false;
+            #[cfg(feature = "editor")]
+            if document && !freeze && !self.editor.editing() {
+                self.editor
+                    .document_drive(&mut self.engine, extra, game, dt)?;
+            }
+            let packet = if document {
+                Vec::new()
+            } else if let Some(packet) = first {
                 packet
             } else if freeze {
                 #[cfg(feature = "editor")]
@@ -1366,6 +1447,12 @@ mod native {
         if options.panel {
             engine.set_editor_viewport([0, editor::VIEW_Y, 1920, 1080]);
         }
+        #[cfg(feature = "editor")]
+        if let Some((root, key)) = &options.document
+            && let Some(panel) = &mut preview
+        {
+            panel.document(&mut engine, root, key)?;
+        }
         let output = engine.device.create_texture(&wgpu::TextureDescriptor {
             label: Some("Offscreen RGBA"),
             size,
@@ -1390,8 +1477,16 @@ mod native {
             if options.profile && !options.bench && i + 1 == WARMUP {
                 options.start_profile(&mut engine);
             }
-            let packet = script.frame(DT, i as f32 * DT, [0.; 4])?;
-            engine.render(&view, &packet, [0.; 4], DT)?;
+            #[cfg(feature = "editor")]
+            let document = options.document.is_some();
+            #[cfg(not(feature = "editor"))]
+            let document = false;
+            if document {
+                engine.render(&view, &[], [0.; 4], 0.)?;
+            } else {
+                let packet = script.frame(DT, i as f32 * DT, [0.; 4])?;
+                engine.render(&view, &packet, [0.; 4], DT)?;
+            }
             #[cfg(feature = "editor")]
             if let Some(panel) = &mut preview {
                 panel.paint(&engine, &view, false)?;

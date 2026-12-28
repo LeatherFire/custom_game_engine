@@ -77,11 +77,12 @@ impl Device {
         }
     }
 
-    pub(super) fn read_files(&mut self, library: &mut Library) {
+    pub(super) fn read_files(&mut self, library: &mut Library, root: Option<&std::path::Path>) {
         Self::collect(&mut self.batch, library);
         if self.batch.is_some() || library.requests.is_empty() {
             return;
         }
+        let root = root.map(std::path::Path::to_path_buf);
         let paths = std::mem::take(&mut library.requests);
         let (tx, results) = mpsc::sync_channel(1);
         let cancelled = Arc::new(AtomicBool::new(false));
@@ -93,7 +94,11 @@ impl Device {
                     if stop.load(Ordering::Relaxed) {
                         break;
                     }
-                    let data = wav::read(&path);
+                    let data = if let Some(base) = &root {
+                        wav::read_at(base, &path)
+                    } else {
+                        wav::read(&path)
+                    };
                     if tx.send((path, data)).is_err() {
                         break;
                     }

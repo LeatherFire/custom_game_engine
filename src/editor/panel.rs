@@ -15,6 +15,7 @@ use egui::{
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Action {
     Projects,
+    OpenDocument,
     Workspace,
     Select(usize),
     Reset,
@@ -176,6 +177,7 @@ enum Entry {
 }
 
 pub(super) struct Panel {
+    pub level: Option<Box<super::level::Level>>,
     pub tools: super::tools::Tools,
     pub layout: Layout,
     pub rates: Rates,
@@ -193,6 +195,7 @@ impl Panel {
     pub fn new(ctx: &Context) -> Result<Self, String> {
         setup(ctx);
         Ok(Self {
+            level: None,
             tools: Default::default(),
             layout: Layout::default(),
             rates: Rates::default(),
@@ -208,7 +211,11 @@ impl Panel {
         })
     }
     pub fn modal(&self) -> bool {
-        self.space.open || self.share.open || self.menu.is_some() || self.tools.confirm.is_some()
+        self.level.as_ref().is_some_and(|l| l.reviewing)
+            || self.space.open
+            || self.share.open
+            || self.menu.is_some()
+            || self.tools.confirm.is_some()
     }
     pub fn dismiss(&mut self) {
         self.inspector.cancel_rename();
@@ -269,7 +276,20 @@ impl Panel {
         self.content.selected_path()
     }
     pub(super) fn reveal_asset(&mut self) -> bool {
-        if self
+        if let Some(doc) = self.level.as_mut() {
+            if let Some(i) = doc.selection() {
+                let node = &doc.current.doc.nodes[i];
+                let path = match &node.mesh {
+                    Some(luma_engine::document::Mesh::Model(path)) => Some(path),
+                    _ => node.vehicle.as_ref().and_then(|v| v.chassis.as_ref()),
+                };
+                if let Some(model) = path {
+                    doc.filter = model.clone();
+                    self.tab(Tab::Content);
+                    return true;
+                }
+            }
+        } else if self
             .inspector
             .selected_path()
             .is_some_and(|path| self.content.reveal_path(path))
@@ -299,7 +319,11 @@ impl Panel {
         s: State,
         engine_dir: &std::path::Path,
     ) -> Option<Action> {
-        self.notify(s);
+        if self.level.is_some() {
+            self.last = Some(s);
+        } else {
+            self.notify(s);
+        }
         self.shortcuts(ctx, s);
         let g = self.layout.geometry(ctx.screen_rect());
         let mut action = None;
@@ -328,6 +352,9 @@ impl Panel {
                 let covered =
                     ui.input(|i| i.pointer.press_origin().is_some_and(|p| self.space.hit(p)));
                 if !covered && !self.modal() && !self.drag.active() && !self.content.dragging() {
+                    if let Some(level) = &self.level {
+                        level.wheel_overlay(ui, g.view, &self.tools, lang);
+                    }
                     self.tools.overlay(ui, g.view, self.inspector.lights());
                 }
                 let tools = &mut self.tools;
@@ -335,10 +362,15 @@ impl Panel {
                 let log = &mut self.log;
                 let inspector = &mut self.inspector;
                 let content = &mut self.content;
+                let level = &mut self.level;
                 let mut reveal = false;
                 let mut rename = None;
                 self.layout
                     .panels(ui, g, &mut self.drag, |tab, ui| match tab {
+                        Tab::Tree | Tab::Details | Tab::Content if level.is_some() => {
+                            let scene = level.as_mut().unwrap();
+                            scene.panel(tab, ui, lang, tools.editing, &mut action);
+                        }
                         Tab::Tree => {
                             if inspector.tree(ui, lang, &tools.doc) && tools.editing {
                                 self.space.frame = true;
@@ -397,6 +429,13 @@ impl Panel {
                     self.reveal_asset();
                 }
             });
+        if let Some(s) = self.level.as_mut() {
+            if s.reviewing || self.tools.confirm.is_some() {
+                s.review(ctx, lang, &mut self.tools);
+                return None;
+            }
+            s.notice(ctx, lang);
+        }
         if self.tools.confirm.is_some() {
             self.tools.confirm_dialog(ctx, lang);
             return None;
@@ -405,7 +444,16 @@ impl Panel {
             return self.settings_dialog(ctx, s);
         }
         if self.share.open {
-            self.share.dialog(ctx, lang, s.scene, engine_dir);
+            self.share.dialog(
+                ctx,
+                lang,
+                if self.level.is_some() {
+                    usize::MAX
+                } else {
+                    s.scene
+                },
+                engine_dir,
+            );
             return None;
         }
         if let Some((menu, at)) = self.menu {
@@ -439,7 +487,7 @@ impl Panel {
         icons::logo(&p, pos2(23., 17.));
         p.text(pos2(46., 17.), Align2::LEFT_CENTER, "Luma", bold(16.), TEXT);
         self.tools.icons_only = !self.space.prefs.labels;
-        self.tools.toolbar(ui, l, w, out);
+        self.tools.toolbar(ui, l, w, out, self.level.as_deref());
         let gear = rect(w - 132., 4., 28., 26.);
         let resp = hit(
             ui,
@@ -496,7 +544,13 @@ impl Panel {
 
         let y = 56.;
         let count = SCENES.len();
-        let name = content::name(s.scene, l);
+        let caption = self
+            .level
+            .as_ref()
+            .map(|s| format!("{}   /   {}", s.source.title, s.source.key));
+        let name = caption
+            .as_deref()
+            .unwrap_or_else(|| content::name(s.scene, l));
         let width = if w > 880. { 194. } else { 168. };
         let b = rect(12., 41., width, 30.);
         let r = hit(ui, b, "scene-list", name);
@@ -516,7 +570,11 @@ impl Panel {
         ))
         .clicked()
         {
-            self.open_scenes();
+            if self.level.is_some() {
+                *out = Some(Action::Projects)
+            } else {
+                self.open_scenes();
+            }
         }
         for (index, icon, tip, slot) in [
             (
@@ -539,7 +597,11 @@ impl Panel {
                 tip,
                 false,
             ) {
-                *out = Some(Action::Select(slot));
+                if let Some(level) = self.level.as_mut() {
+                    level.cycle(index == 1);
+                } else {
+                    *out = Some(Action::Select(slot));
+                }
             }
         }
         if w > 820. {
@@ -622,6 +684,37 @@ impl Panel {
         );
         if r.on_hover_text(format!("{label} · ⌘↩")).clicked() {
             *out = Some(Action::Play);
+        }
+        if editing
+            && w > 840.
+            && let Some(level) = self.level.as_mut()
+            && level.has_vehicle()
+        {
+            let b = rect(center + 76., 41., 91., 30.);
+            let tip = l.t(
+                "Seçili aracı stüdyoda incele",
+                "Inspect the vehicle in a studio",
+            );
+            let r = hit(ui, b, "vehicle-studio", tip);
+            p.rect_filled(
+                b,
+                5,
+                if r.hovered() {
+                    HOVER
+                } else {
+                    Color::from_rgb(32, 54, 76)
+                },
+            );
+            p.text(
+                b.center(),
+                Align2::CENTER_CENTER,
+                l.t("Stüdyo", "Studio"),
+                bold(12.5),
+                BLUE,
+            );
+            if r.on_hover_text(tip).clicked() {
+                level.studio_requested = true;
+            }
         }
         if !editing {
             let b = rect(center + 36., 41., 32., 30.);

@@ -1353,3 +1353,238 @@ test('camera settings preserve the header and both residuals, and reset per pose
     }
   }
 })
+
+test('document mounts use stable keys and independent lifetimes for nodes and vehicles', () => {
+  const source = JSON.stringify({schema:1,nodes:[
+    {id:'room',name:'Oda'},
+    {id:'chair',parent:'room',mesh:'box',material:{color:'#efb851'}},
+    {id:'lamp',parent:'room',light:{shadow:true}},
+    {id:'coupe',vehicle:{transmission:{ratios:[3.7,2.3]}}},
+  ]})
+  let level,second,chair,car,independent,scene
+  const frame=createScene(s=>{
+    scene=s
+    level=s.load('main')
+    second=s.load('main')
+    chair=level.node('chair')
+    car=level.vehicle('coupe')
+    independent=s.box()
+  },'{}',undefined,{main:source})
+  assert.equal(chair.parent,'room')
+  assert.equal(chair.objectId,2)
+  assert.equal(level.node('lamp').lightId,3)
+  assert.equal(level.node('lamp').components.light.shadow,true)
+  assert.equal(level.node('room').name,'Oda')
+  assert.equal(car.id,4)
+  assert.notEqual(second.node('chair').objectId,chair.objectId)
+  assert.notEqual(second.vehicle('coupe').id,car.id)
+  assert.equal(independent.id,25)
+  assert.throws(()=>level.vehicle('chair'),/Unknown vehicle/)
+  assert.throws(()=>level.node('missing'),/Unknown node/)
+  assert.throws(()=>scene.load('main'),/during setup/)
+  assert.throws(()=>{chair.components.material.color='#000000'},TypeError)
+  assert.throws(()=>car.drive({gear:3}),/Invalid vehicle input/)
+  assert.equal(car.telemetry,undefined)
+  const first=frame(0)
+  assert.deepEqual([...commands(first)].map(c=>c.op),[0,43,43,1])
+  const restore = [100_000.0000321,0,1]
+  chair.set({position:restore})
+  restore.fill(0)
+  assert.equal(chair.transform.position[0],100_000.0000321)
+  assert.deepEqual(second.node('chair').transform.position,[0,0,0])
+  car.drive({throttle:.75,steer:-.32,clutch:.25,handbrake:true})
+  car.reset()
+  const pose=JSON.stringify({character:null,vehicles:{4:{speed:-3.8,gear:-1,rpm:1500,wheels:[{load:1300}]}}})
+  const packet=frame(1/60,0,0,0,0,0,0,-1,-1,0,undefined,undefined,pose)
+  assert.deepEqual([...commands(packet)].map(c=>c.op),[45,47,64])
+  assert.equal(car.rpm,1500)
+  assert.equal(car.speed,-3.8)
+  assert.equal(car.gear,-1)
+  assert.equal(car.wheels[0].load,1300)
+  level.unload()
+  level.unload()
+  for(const f of [()=>level.node('room'),()=>chair.objectId,()=>chair.components,()=>chair.set({}),
+    ()=>car.drive({}),()=>car.reset(),()=>car.gear,()=>level.vehicle('coupe')]){
+    assert.throws(f,/Unloaded/)
+  }
+  second.vehicle('coupe').drive({brake:1})
+  independent.set({position:[0,3,0]})
+  assert.deepEqual([...commands(frame(1/60))].map(c=>c.op),[44,47,7])
+  assert.equal(frame(1/60).length,0)
+})
+
+test('unmount only releases cameras owned by that instance', () => {
+  const main=JSON.stringify({schema:1,nodes:[{id:'lens',camera:{}}]})
+  const setup=f=>createScene(f,'{}',undefined,{main})
+  assert.doesNotThrow(()=>setup(s=>{s.load('main').unload();s.character()}))
+  assert.throws(()=>setup(s=>{s.load('main');s.load('main').unload();s.character()}),/controls the camera/)
+  assert.throws(()=>setup(s=>{s.camera({position:[0,1,2]});s.load('main').unload();s.character()}),/controls the camera/)
+  assert.throws(()=>setup(s=>s.load('../main')),/Missing scene/)
+  assert.throws(()=>setup(s=>s.load('constructor')),/Missing scene/)
+})
+
+test('direct vehicles reserve attachments, forward precise resets and invalidate all controls', () => {
+  let car,code
+  const frame=createScene(s=>{
+    car=s.vehicle({yaw:Math.PI,position:[0,1,0],wheels:[{}, {}, {}, {}, {}, {}]})
+    code=s.sphere()
+  },'{}')
+  assert.equal(code.id,14)
+  for(const value of [{gear:-2},{gear:7},{steer:2},{throttle:NaN},{brake:-.1},{handbrake:1.2},{clutch:Infinity}]){
+    assert.throws(()=>car.drive(value),/Invalid vehicle input/)
+  }
+  assert.throws(()=>car.reset([NaN,1,2]),/Invalid vehicle reset/)
+  assert.throws(()=>createScene(s=>s.vehicle({mass:Infinity}),'{}'),/Invalid vehicle setting/)
+  assert.throws(()=>createScene(s=>s.vehicle({wheels:[{}]}),'{}'),/2 to 16 wheels/)
+  car.drive({gear:0,throttle:0,steer:0,brake:1})
+  car.reset([100_000.0000002,0,1],1.12)
+  const packet=frame(0)
+  const list=[...commands(packet)]
+  assert.deepEqual(list.map(c=>c.op),[0,46,2,47,64])
+  assert.equal(packet[list[1].i+2],13)
+  const record=list.at(-1)
+  const text=new TextDecoder().decode(Uint8Array.from(packet.subarray(record.path)))
+  assert.deepEqual(JSON.parse(text),{position:[100_000.0000002,0,1],rotation:[0,1.12,0]})
+  car.remove()
+  car.remove()
+  assert.throws(()=>car.reset(),/Removed vehicle/)
+  assert.throws(()=>car.wheels,/Removed vehicle/)
+  assert.deepEqual([...commands(frame(1/60))].map(c=>c.op),[65])
+})
+
+test('interchangeable suspension links reserve slots in direct and mounted vehicles', () => {
+  const link={model:'assets/rod.glb',chassis:[0,.3,0],hub:[-.1,0,0],length:.62,mount:'span',steer:true}
+  const vehicle={wheels:[{center:[0,0,-1],links:[link,{...link,mount:'hub'}]}, {center:[0,0,1]}]}
+  const main=JSON.stringify({schema:1,nodes:[{id:'car',vehicle}]})
+  const frame=createScene(s=>{
+    const car=s.vehicle(vehicle)
+    const level=s.load('main')
+    assert.equal(car.id,1)
+    assert.equal(level.vehicle('car').id,8)
+    assert.equal(level.node('car').components.vehicle.wheels[0].links[1].mount,'hub')
+    assert.equal(s.box().id,15)
+  },'{}',undefined,{main})
+  const packet=frame(0)
+  const record=[...commands(packet)][1]
+  assert.equal(packet[record.i+2],7)
+  const tooMany={wheels:[{links:Array(17).fill(link)},{}]}
+  assert.throws(()=>createScene(s=>s.vehicle(tooMany),'{}'),/16 suspension links/)
+})
+
+test('vehicle audio and emissive bindings travel in the spawn packet or scene, never in drive inputs', () => {
+  const audio={idle:'assets/motor.wav',throttle:'assets/drive.wav',throttleRpm:3530,
+    skid:'assets/squeal.wav',impact:'assets/land.wav',volume:.6}
+  const lamps={brake:{materials:['tail','fren'],on:30,off:1},reverse:{materials:['back']}}
+  const vehicle={chassis:'assets/car.glb',audio,lamps}
+  let level
+  const main=JSON.stringify({schema:1,nodes:[{id:'car',vehicle}]})
+  const frame=createScene(s=>{level=s.load('main');s.vehicle(vehicle)},'{}',undefined,{main})
+  const packet=frame(0), spawn=[...commands(packet)].at(-1)
+  assert.equal(spawn.op,46)
+  assert.deepEqual(JSON.parse(new TextDecoder().decode(Uint8Array.from(packet.subarray(spawn.path)))).spec,vehicle)
+  assert.deepEqual(level.node('car').components.vehicle,vehicle)
+  level.vehicle('car').drive({brake:1})
+  assert.deepEqual([...commands(frame(1/60))].map(c=>c.op),[47])
+  for (const path of ['idle.wav','assets/../evil.wav','assets/not.mp3','/dev/data.wav'])
+    assert.throws(()=>createScene(s=>s.vehicle({audio:{idle:path}}),'{}'), /WAV/)
+  for (const bad of [{volume:1.21},{throttleRpm:0},{impact:'not-a-wave'}])
+    assert.throws(()=>createScene(s=>s.vehicle({audio:bad}),'{}'))
+  for (const bad of [{materials:[]},{materials:['tail']},{materials:['']},{materials:['逆'.repeat(65)]},{materials:['a'],on:257}])
+    assert.throws(()=>createScene(s=>s.vehicle({...vehicle,lamps:{...lamps,reverse:bad}}),'{}'),/lamp/)
+  assert.throws(()=>createScene(s=>s.vehicle({lamps}),'{}'),/chassis/)
+})
+
+test('body panels reserve stable slots, bind to each car and send only the opening and ID', () => {
+  const door={id:'left',model:'assets/door.glb',upperModel:'assets/window.glb',
+              pivot:[-.82,.14,-1.1],axis:[0,1,0],angleDeg:-63,seconds:.72}
+  const roof={id:'roof',model:'assets/roof.glb',cutaway:true}
+  const spec={panels:[door,roof]}
+  const main=JSON.stringify({schema:1,nodes:[{id:'sedan',vehicle:spec}]})
+  let a,b,level,marker
+  const frame=createScene(s=>{
+    a=s.vehicle(spec)
+    level=s.load('main')
+    b=level.vehicle('sedan')
+    marker=s.box()
+  },'{}',undefined,{main})
+  assert.deepEqual([a.id,b.id,marker.id],[1,13,25])
+  assert.equal(level.node('sedan').components.vehicle.panels[0].upperModel,door.upperModel)
+  frame(0)
+  door.id='invalidated'
+  a.panel('left',.375)
+  b.panel('left',1)
+  const packet=frame(1/60), records=[...commands(packet)]
+  assert.deepEqual(records.map(c=>[c.op,packet[c.i+1],packet[c.i+2],
+     Buffer.from(packet.slice(c.path,c.path+packet[c.i+15])).toString()]),
+    [[66,1,.375,'left'],[66,13,1,'left']])
+  for (const x of [NaN,Infinity,1.01,-.01]) assert.throws(()=>a.panel('left',x),/opening/)
+  for (const x of ['invalidated','roof','left ']) assert.throws(()=>a.panel(x,0),/panel/)
+  a.remove()
+  level.unload()
+  assert.throws(()=>a.panel('left',1),/Removed/)
+  assert.throws(()=>b.panel('left',1),/Unloaded/)
+})
+test('bad panel definitions never reach the command stream', () => {
+  const hood={id:'hood',model:'assets/hood.glb',angleDeg:52}
+  for(const panels of [[hood,hood],{},Array.from({length:33},(_,i)=>({...hood,id:'p'+i})),
+    ...[{id:'é'},{id:'../escape'},{model:'a'},{upperModel:'assets/../x.glb'},
+        {pivot:[1,0]},{axis:[0,0,0]},{axis:[Infinity,0,1]},
+        {seconds:0},{angleDeg:-181},{cutaway:'true'}].map(p=>[{...hood,...p}])]) {
+    assert.throws(()=>createScene(s=>s.vehicle({panels}),'{}'),/panel/)
+  }
+})
+
+test('cabin instruments reserve only installed slots, including a loaded document', () => {
+  const dial={model:'assets/dial.glb',pivot:[0,0,0],angleDeg:-540,axis:[0,1,2]}
+  const selector={model:'assets/strip.glb',drive:[.02,0,0],neutral:[0,0,0],reverse:[-.02,0,0]}
+  const instruments={steeringWheel:dial,speedometer:{...dial,angleDeg:-231.48},fullScaleMps:53.6448,selector}
+  const main=JSON.stringify({schema:1,nodes:[{id:'car',vehicle:{instruments}}]})
+  let a,b,c,level,marker
+  const tick=createScene(s=>{
+    a=s.vehicle({instruments})
+    b=s.vehicle({instruments:{selector}})
+    level=s.load('main')
+    c=level.vehicle('car')
+    marker=s.box()
+  },'{}',undefined,{main})
+  assert.deepEqual([a.id,b.id,c.id,marker.id],[1,13,23,35])
+  assert.deepEqual(level.node('car').components.vehicle.instruments,instruments)
+  tick(0)
+  assert.equal([...commands(tick(1/60))].length,0,'no per-frame JS required')
+  for(const bad of [
+    {selector:{...selector,neutral:[0,NaN,0]}}, {selector:{...selector,model:'assets/../marker.glb'}},
+    {fullScaleMps:0},{fullScaleMps:Infinity},
+    ...[{model:'x'}, {angleDeg:0}, {angleDeg:3601}, {axis:[0,0,0]}, {axis:[1,0]}, {pivot:[0,0,51]}]
+      .map(patch=>({steeringWheel:{...dial,...patch}}))
+  ])assert.throws(()=>createScene(s=>s.vehicle({instruments:bad}),'{}'),/instrument/)
+})
+
+test('vehicle cameras retain controller identity, manual input and lens values in one command', () => {
+  const main=JSON.stringify({schema:1,nodes:[{id:'car',vehicle:{}}]})
+  let a,b,level,camera,foreign
+  const tick=createScene(s=>{
+    a=s.vehicle()
+    level=s.load('main')
+    b=level.vehicle('car')
+    camera=s.camera
+  },'{}',undefined,{main})
+  createScene(s=>{ foreign=s.vehicle() },'{}')
+  const seat={position:[-.375,.5,0],target:[-.375,.25,-1],fov:65}
+  tick(0)
+  camera({...seat,vehicle:a})
+  camera({...seat,vehicle:b,look:'natural',fStop:2,focusDistance:4,exposureEV:-1})
+  const packet=tick(.012)
+  assert.equal(packet.length,32)
+  assert.deepEqual([...packet.subarray(0,9)],[6,a.id,...seat.position,...seat.target,2])
+  assert.deepEqual([...packet.subarray(16)],[6,b.id,...seat.position,...seat.target,2,4,2,-1,1,1,65,0])
+  assert.equal(tick(.015).length,0)
+  for(const vehicle of [null,foreign,{id:a.id},a.id,{...b}])
+    assert.throws(()=>camera({...seat,vehicle}),/live vehicle/)
+  a.remove()
+  level.unload()
+  assert.throws(()=>camera({...seat,vehicle:a}),/Removed/)
+  assert.throws(()=>camera({...seat,vehicle:b}),/Unloaded/)
+  tick(.02)
+  camera(seat)
+  assert.deepEqual([...tick(.02)],[6,0,...seat.position,...seat.target,0,1,1,1,0,1,65,0])
+})

@@ -1,0 +1,27 @@
+{
+  "lang": "ts",
+  "scenes": [
+    "main"
+  ],
+  "bytes": 17740,
+  "sceneSha256": "d6d030423f6b2718aca748f51271a1fd6d511909960f16ec3c56939584cd95b5",
+  "nodes": 46,
+  "assets": 16,
+  "filesCompared": 47,
+  "checks": {
+    "metal": {
+      "status": "warning",
+      "codes": [
+        "WIND_NAME_DEPENDENT"
+      ]
+    },
+    "web": {
+      "status": "warning",
+      "codes": [
+        "WIND_NAME_DEPENDENT"
+      ]
+    }
+  },
+  "signature": "ad-hoc",
+  "smoke": 24
+}

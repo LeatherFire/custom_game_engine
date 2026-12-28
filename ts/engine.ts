@@ -209,6 +209,10 @@ export interface Light {
 export interface CameraOptions {
   position: Vec3
   target?: Vec3
+  /** Mount on a live vehicle in this scene. Position and target are then in
+   * chassis metres (+Y up, -Z forward). Follows the rendered body, including
+   * roll. Implies manual controls. Omit in a later camera call to detach. */
+  vehicle?: VehicleController
   /** Vertical field of view in degrees, from 5 to 120. Default 45. */
   fov?: number
   /** Deliver the input to the game without additional viewer orbit. */
@@ -224,7 +228,255 @@ export interface CameraOptions {
    * Sets depth of field. Defaults to 1.2 when focusDistance is set. */
   fStop?: number
 }
+/** Node transform in metres and radians. Rotation order is Y, X, Z. */
+export interface LocalTransform {
+  position?: Vec3
+  rotation?: Vec3
+  scale?: Vec3
+}
+/** A suspension part points along local +Y. Span scales the authored length
+ * to fit the two pivots. Rigid mounts face the opposite pivot at unit scale. */
+export interface WheelLink {
+  model: string
+  /** Hard point relative to the chassis. */
+  chassis: Vec3
+  /** Hard point relative to the hub before steering. */
+  hub: Vec3
+  mount?: 'span' | 'chassis' | 'hub'
+  length?: number
+  rollDeg?: number
+  /** Rotate the moving pivot with the steering knuckle. */
+  steer?: boolean
+}
+/** Suspension dimensions are metres, rates N/m and damping N·s/m. */
+export interface WheelOptions {
+  center: Vec3
+  radius?: number
+  width?: number
+  mass?: number
+  /** Axle zero is the front drive group. All other axles share the rear split. */
+  axle?: number
+  steer?: number
+  driven?: boolean
+  brakeTorque?: number
+  handbrakeTorque?: number
+  spring?: number
+  compressionDamping?: number
+  reboundDamping?: number
+  raise?: number
+  drop?: number
+  grip?: number
+  slipPeak?: number
+  cornerPeakDeg?: number
+  contact?: 'ray' | 'sphere'
+  model?: string
+  upright?: string
+  links?: readonly WheelLink[]
+  flip?: boolean
+}
+/** Short mono or stereo WAVs, relative to the project (assets/…). */
+export interface VehicleAudio {
+  /** Idle, loaded engine and tyre scrub loop. Impact plays once on suspension shock. */
+  idle?: string
+  throttle?: string
+  skid?: string
+  impact?: string
+  /** RPM of the loaded engine recording. Defaults to 52% of maxRpm. */
+  throttleRpm?: number
+  /** Linear level before spatial attenuation, 0–1. */
+  volume?: number
+}
+export interface VehicleLamp {
+  /** Exact names of emissive glTF materials on this chassis. */
+  materials: readonly string[]
+  /** Multipliers of authored linear emission, 0–256. Defaults to 12 and 0. */
+  on?: number
+  off?: number
+}
+export interface VehicleLamps {
+  brake?: VehicleLamp
+  reverse?: VehicleLamp
+}
+/** Bodywork whose local origin is on its hinge. Modelled in the closed pose. */
+export interface VehiclePanel {
+  id: string
+  model: string
+  /** Optional door surround hidden in the studio section view. */
+  upperModel?: string
+  /** Chassis space in metres. Defaults to the chassis origin. */
+  pivot?: Vec3
+  /** Local rotation axis. Defaults to +Y. */
+  axis?: Vec3
+  /** Signed angle at full travel. Zero (default) makes the piece fixed. */
+  angleDeg?: number
+  /** Seconds for a full stroke. Defaults to 0.7. */
+  seconds?: number
+  /** Hide this whole piece in the studio section view. */
+  cutaway?: boolean
+}
+/** Local GLB at zero with the origin on its shaft. The axis is in chassis space. */
+export interface VehicleDial {
+  model: string
+  pivot: Vec3
+  axis: Vec3
+  /** Signed rotation at right lock or full scale, in degrees. */
+  angleDeg: number
+}
+/** Marker centres in metres in the chassis frame. Drive covers all forward gears. */
+export interface VehicleSelector {
+  model: string
+  reverse: Vec3
+  neutral: Vec3
+  drive: Vec3
+}
+export interface VehicleInstruments {
+  steeringWheel?: VehicleDial
+  speedometer?: VehicleDial
+  /** m/s at the last graduation. Defaults to 200 km/h. */
+  fullScaleMps?: number
+  selector?: VehicleSelector
+}
+export interface VehicleOptions {
+  instruments?: VehicleInstruments
+  panels?: readonly VehiclePanel[]
+  audio?: VehicleAudio
+  lamps?: VehicleLamps
+  position?: Vec3
+  yaw?: number
+  chassis?: string
+  wheelModel?: string
+  size?: Vec3
+  mass?: number
+  centerOfMass?: Vec3
+  dragArea?: number
+  downforceArea?: number
+  rolling?: number
+  antiRoll?: number
+  steering?: 'parallel' | 'ackermann'
+  maxSteerDeg?: number
+  steerRate?: number
+  speedSensitivity?: number
+  abs?: boolean
+  tractionControl?: boolean
+  engine?: {
+    idleRpm?: number
+    maxRpm?: number
+    torqueCurve?: readonly (readonly [number,number])[]
+    inertia?: number
+    braking?: number
+  }
+  transmission?: {
+    automatic?: boolean
+    ratios?: readonly number[]
+    reverse?: number
+    finalDrive?: number
+    efficiency?: number
+    upRpm?: number
+    downRpm?: number
+    shiftTime?: number
+    clutchTorque?: number
+    frontSplit?: number
+    differential?: 'open' | 'limitedSlip' | 'locked'
+    bias?: number
+  }
+  wheels?: readonly WheelOptions[]
+}
+export interface Drive {
+  /** Signed throttle selects reverse in automatic mode. Positive steer turns right. */
+  throttle?: number
+  steer?: number
+  brake?: number
+  handbrake?: boolean | number
+  /** Zero means engaged. */
+  clutch?: number
+  /** Reverse is -1, neutral is 0. Omit for automatic shifting. */
+  gear?: number
+}
+export interface WheelState {
+  readonly contact: boolean
+  readonly point: Vec3
+  readonly normal: Vec3
+  readonly center: Vec3
+  readonly compression: number
+  readonly steer: number
+  readonly angle: number
+  readonly angularSpeed: number
+  readonly load: number
+  readonly slip: number
+  readonly slipAngle: number
+  readonly grip: number
+  readonly longitudinal: number
+  readonly lateral: number
+  readonly driveTorque: number
+  readonly brakeTorque: number
+  readonly abs: boolean
+  readonly tractionControl: boolean
+}
+export interface VehicleTelemetry {
+  readonly position: Vec3
+  readonly rotation: readonly [number,number,number,number]
+  readonly velocity: Vec3
+  readonly forward: Vec3
+  /** Signed longitudinal speed in m/s. */
+  readonly speed: number
+  readonly rpm: number
+  readonly gear: number
+  readonly shifting: boolean
+  readonly wheels: readonly WheelState[]
+}
+export interface VehicleController {
+  readonly id: number
+  /** Last completed simulation step. Undefined before the first step. */
+  readonly telemetry: VehicleTelemetry | undefined
+  readonly speed: number
+  readonly rpm: number
+  readonly gear: number
+  readonly wheels: readonly WheelState[]
+  drive(input: Drive): void
+  /** Set the requested opening from 0 (closed) to 1 (fully open). */
+  panel(id: string, opening: number): void
+  reset(position?: Vec3, yaw?: number): void
+}
+export interface Vehicle extends VehicleController {
+  remove(): void
+}
+/** Values authored in .luma.scene.json. Omitted fields use engine defaults. */
+export interface SceneComponents {
+  readonly mesh?: 'box' | 'sphere' | 'ground' | {readonly model: string}
+  readonly material?: Readonly<{color?: string, metallic?: number, roughness?: number}>
+  readonly body?: Readonly<{dynamic?: boolean, grip?: number, boxSize?: Vec3}>
+  readonly light?: Readonly<{kind?: 'point'|'spot', color?: string, range?: number, intensity?: number,
+    angleDeg?: number, penumbra?: number, shadow?: boolean}>
+  readonly camera?: Readonly<{distance?: number, fov?: number, manual?: boolean, natural?: boolean,
+    exposureEV?: number, focusDistance?: number, fStop?: number}>
+  readonly sun?: Readonly<{intensity: number}>
+  readonly sound?: Readonly<{path: string, loop?: boolean}>
+  readonly animation?: Readonly<{clip: string, speed?: number, loop?: boolean}>
+  readonly vehicle?: Readonly<Omit<VehicleOptions, 'position'|'yaw'>>
+}
+export interface SceneNode {
+  readonly id: string
+  readonly name: string
+  readonly parent?: string
+  /** Runtime IDs belong to this load only. */
+  readonly objectId?: number
+  readonly lightId?: number
+  readonly transform: Readonly<Required<LocalTransform>>
+  /** Snapshot of authored components. Runtime movement is independent. */
+  readonly components: SceneComponents
+  /** Update a local transform and its descendants together. */
+  set(transform: LocalTransform): void
+}
+export interface LoadedScene {
+  node(id: string): SceneNode
+  vehicle(id: string): VehicleController
+  unload(): void
+}
 export interface Scene {
+  /** Load a named project scene during setup. Each load has a separate lifetime. */
+  load(name: string): LoadedScene
+  /** A dynamic chassis with two to sixteen suspended wheels. Forward is -Z. */
+  vehicle(options?: VehicleOptions): Vehicle
   /** Local project save. Diagnostics and the sample viewer do not touch the disk. */
   readonly save: GameSave
   /** Kimlikleri korunarak güncellenen oyun arayüzü. */
@@ -698,14 +950,17 @@ function encodeRecord(data: Record<string, unknown>) {
   return { text, bytes }
 }
 
-export function createScene(setup: (scene: Scene) => void, saved: string, checkpoint?: string) {
+export function createScene(setup: (scene: Scene) => void, saved: string, checkpoint?: string,
+                            documents: Readonly<Record<string, string>> = {}) {
   let walker: Vec3 | undefined
   let authoring = true
   let manualCamera = false
+  let loadedCameras = 0
   let nextId = 1
   let nextLightId = 1
   // IDs restart on reload. A handle from an old scene cannot follow a new object by accident.
   const members = new WeakMap<Entity, { id: number; model: boolean }>()
+  const mounts = new WeakMap<VehicleController, { id: number; check: () => void }>()
   const models = new Map<number, Model>()
   let picked: PickHit | null = null
   let ui: ReturnType<typeof createUi> | undefined
@@ -1038,7 +1293,246 @@ export function createScene(setup: (scene: Scene) => void, saved: string, checkp
     },
     clear() { if (status !== 'unavailable') { staged = []; stagedText = '' } },
   }
+  let vehicles: Record<number, VehicleTelemetry> = {}
+  function partPath(path: string, kind: string) {
+    if (typeof path !== 'string' || !path.startsWith('assets/') || !/\.(glb|gltf)$/i.test(path)
+        || /[\\%?#:\p{Cc}]/u.test(path) || utf8Bytes(path).length > 512
+        || path.split('/').some(s => !s || s !== s.trim() || s === '.' || s === '..'))
+      throw new TypeError('Invalid vehicle ' + kind + ' model path')
+  }
+  function position3(v: Vec3, limit: number) {
+    return Array.isArray(v) && v.length === 3 && [0,1,2].every(i => Number.isFinite(v[i]) && Math.abs(v[i]!) <= limit)
+  }
+  function instrumentSlots(instruments: VehicleInstruments) {
+    const {steeringWheel, speedometer, selector, fullScaleMps = 200 / 3.6} = instruments
+    if (!Number.isFinite(fullScaleMps) || fullScaleMps < 0.1 || fullScaleMps > 1000)
+      throw new RangeError('Invalid instrument speed scale')
+    let count = 0
+    for (const dial of [steeringWheel, speedometer]) {
+      if (dial === undefined) continue
+      partPath(dial.model, 'instrument')
+      if (!position3(dial.pivot, 50) || !position3(dial.axis, 1e6) || Math.hypot(...dial.axis) < 1e-6 ||
+          !Number.isFinite(dial.angleDeg) || Math.abs(dial.angleDeg) < 0.001 || Math.abs(dial.angleDeg) > 3600)
+        throw new RangeError('Invalid instrument axis, pivot or angle')
+      count++
+    }
+    if (selector !== undefined) {
+      partPath(selector.model, 'instrument')
+      if (![selector.reverse, selector.neutral, selector.drive].every(v => position3(v, 50)))
+        throw new RangeError('Invalid instrument selector position')
+      count++
+    }
+    return count
+  }
+  function vehicleSlots(spec: VehicleOptions) {
+    const {audio,lamps,panels = []} = spec
+    if (!Array.isArray(panels) || panels.length > 32)
+      throw new RangeError('A vehicle accepts up to 32 body panels')
+    let slots = panels.length + (spec.instruments ? instrumentSlots(spec.instruments) : 0)
+    const keys = new Set<string>()
+    for (const panel of panels as readonly VehiclePanel[]) {
+      const {id, model, upperModel, pivot = origin, axis = [0, 1, 0], angleDeg = 0,
+        seconds = 0.7, cutaway = false} = panel
+      if (typeof id !== 'string' || !/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,79}$/.test(id) || keys.has(id))
+        throw new TypeError('Invalid or duplicate vehicle panel ID')
+      keys.add(id)
+      for (const path of upperModel === undefined ? [model] : [model, upperModel]) {
+        partPath(path, 'panel')
+      }
+      if (upperModel !== undefined) slots++
+      if (typeof cutaway !== 'boolean' || !position3(pivot, 50) || !position3(axis, 1e6) ||
+          Math.hypot(...axis) < 1e-6 || !Number.isFinite(angleDeg) || Math.abs(angleDeg) > 180 ||
+          !Number.isFinite(seconds) || seconds < 0.01 || seconds > 60)
+        throw new RangeError('Invalid vehicle panel hinge')
+    }
+    if (audio) {
+      const {idle, throttle, skid, impact, volume = 1, throttleRpm = 3000} = audio
+      for (const path of [idle, throttle, skid, impact]) {
+        if (path !== undefined && soundPath(path) !== path)
+          throw new TypeError('Vehicle audio requires a WAV path under assets/')
+      }
+      if (!Number.isFinite(volume) || !Number.isFinite(throttleRpm) ||
+          volume < 0 || volume > 1 || throttleRpm < 100 || throttleRpm > 100000)
+        throw new RangeError('Invalid vehicle audio level or throttle RPM')
+    }
+    if (lamps) {
+      const used = new Set<string>()
+      for (const lamp of [lamps.brake, lamps.reverse]) {
+        if (!lamp) continue
+        const {materials, on = 12, off = 0} = lamp
+        if ((!spec.chassis && !panels.length) || !Array.isArray(materials) || !materials.length || materials.length > 16 ||
+            [off, on].some(v => !Number.isFinite(v) || v < 0 || v > 256))
+          throw new RangeError('Vehicle lamps require chassis, materials and valid intensities')
+        for (const name of materials) {
+          if (typeof name !== 'string' || !name.trim() || /\p{Cc}/u.test(name) ||
+              utf8Bytes(name).length > 192 || used.has(name))
+            throw new TypeError('Invalid or duplicate vehicle lamp material')
+          used.add(name)
+        }
+      }
+    }
+    if (spec.wheels === undefined) return 8 + slots
+    if (!Array.isArray(spec.wheels) || spec.wheels.length < 2 || spec.wheels.length > 16)
+      throw new RangeError('A vehicle requires 2 to 16 wheels')
+    slots += spec.wheels.length * 2
+    for (const wheel of spec.wheels) {
+      if (wheel.links === undefined) continue
+      if (!Array.isArray(wheel.links) || wheel.links.length > 16)
+        throw new RangeError('A wheel accepts up to 16 suspension links')
+      slots += wheel.links.length
+    }
+    return slots
+  }
+  function vehicleController(id: number, check: () => void, gears: number, panels: readonly VehiclePanel[] = []): VehicleController {
+    const movable = new Set(panels.filter(p => p.angleDeg).map(p => p.id))
+    const controller: VehicleController = {
+      id,
+      get telemetry() { check(); return vehicles[id] },
+      get speed() { return this.telemetry?.speed ?? 0 },
+      get rpm() { return this.telemetry?.rpm ?? 0 },
+      get gear() { return this.telemetry?.gear ?? 0 },
+      get wheels() { return this.telemetry?.wheels ?? [] },
+      drive({throttle = 0, steer = 0, brake = 0, handbrake = 0, clutch = 0, gear}) {
+        check()
+        const hand = Number(handbrake)
+        if (![throttle, steer, brake, hand, clutch].every(Number.isFinite) ||
+            !(Math.abs(throttle) <= 1 && Math.abs(steer) <= 1) ||
+            [brake, hand, clutch].some(x => !(x >= 0 && x <= 1)) ||
+            (gear !== undefined && (!Number.isInteger(gear) || gear < -1 || gear > gears))) {
+          throw new RangeError('Invalid vehicle input')
+        }
+        write(47, id, [throttle, steer, brake], [hand, clutch, gear ?? -2], 0, origin, 0, 0)
+      },
+      panel(key, opening) {
+        check()
+        if (!movable.has(key)) throw new Error('Unknown or fixed vehicle panel · ' + key)
+        if (!Number.isFinite(opening) || opening < 0 || opening > 1)
+          throw new RangeError('Vehicle panel opening must be in [0, 1]')
+        write(66, id, [opening, 0, 0], origin, 0, origin, 0, 0, 0, utf8Bytes(key))
+      },
+      reset(position, yaw = 0) {
+        check()
+        if (!Number.isFinite(yaw) || (position && (position.length !== 3 || !position.every(Number.isFinite))))
+          throw new RangeError('Invalid vehicle reset pose')
+        const bytes = position ? utf8Bytes(JSON.stringify({position,rotation:[0,yaw,0]})) : undefined
+        write(64, id, origin, origin, 0, origin, 0, 0, 0, bytes)
+      },
+    }
+    mounts.set(controller, { id, check })
+    return controller
+  }
+  function vehicle({position = [0, 0.6, 0], yaw = 0, ...spec}: VehicleOptions = {}): Vehicle {
+    const slots = 1 + vehicleSlots(spec)
+    const id = nextId
+    if (id + slots > 0x1000000) throw new RangeError('Vehicle ID space exhausted')
+    const bytes = utf8Bytes(JSON.stringify({position, rotation:[0,yaw,0], spec}, (_, value) => {
+      if (typeof value === 'number' && !Number.isFinite(value)) throw new RangeError('Invalid vehicle setting')
+      return value
+    }))
+    if (bytes.length > 131072) throw new RangeError('Vehicle exceeds 128 KiB')
+    let alive = true
+    const controller = vehicleController(id, () => {
+      if (!alive) throw new Error('Removed vehicle')
+    }, spec.transmission?.ratios?.length ?? 6, spec.panels)
+    nextId += slots
+    write(46, id, [slots, 0, 0], origin, 0, origin, 0, 0, 0, bytes)
+    return Object.assign(controller, {
+      remove() {
+        if (alive) write(65, id, origin, origin, 0, origin, 0, 0)
+        alive = false
+      },
+    })
+  }
+  function load(name: string): LoadedScene {
+    if (!authoring) throw new Error('Call scene.load during setup')
+    if (!Object.hasOwn(documents, name) || !/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,79}$/.test(name)) {
+      throw new Error('Missing scene in Game.json · ' + name)
+    }
+    const source = documents[name]!
+    const doc = JSON.parse(source)
+    if (doc?.schema !== 1 || !Array.isArray(doc.nodes) || doc.nodes.length > 8192) {
+      throw new Error('Invalid scene version or nodes · ' + name)
+    }
+    const base = nextId, lights = nextLightId
+    let count = Math.max(1, doc.nodes.length)
+    const controllers = new Map<string, VehicleController>()
+    const ownsCamera = doc.nodes.some((n: {camera?: object}) => n.camera)
+    for (const n of doc.nodes) if (n.vehicle) count += vehicleSlots(n.vehicle)
+    if (base + count > 0x1000000 || lights + count > 0x1000000) throw new RangeError('Scene ID space exhausted')
+    const nodes = new Map<string, SceneNode>()
+    let alive = true
+    function check() {
+      if (!alive) throw new Error('Unloaded scene · ' + name)
+    }
+    function vec(v: Vec3, positive = false): Vec3 {
+      if (!Array.isArray(v) || v.length !== 3 || v.some(x => !Number.isFinite(x) || (positive && x <= 0))) {
+        throw new RangeError('Invalid local transform · ' + name)
+      }
+      return Object.freeze([v[0], v[1], v[2]] as const)
+    }
+    function freeze(value: unknown) {
+      if (value && typeof value === 'object') {
+        for (const child of Object.values(value)) freeze(child)
+        Object.freeze(value)
+      }
+    }
+    for (let i = 0; i < doc.nodes.length; i++) {
+      const {id, parent, name: label, transform = {}, ...components} = doc.nodes[i]
+      if (typeof id !== 'string' || nodes.has(id)) throw new Error('Invalid or duplicate node · ' + id)
+      if (components.vehicle) controllers.set(id, vehicleController(base+i, check,
+        components.vehicle.transmission?.ratios?.length ?? 6, components.vehicle.panels))
+      if (components.camera && walker) throw new Error('scene.character controls the camera')
+      let local = Object.freeze({position: vec(transform.position ?? origin),
+        rotation: vec(transform.rotation ?? origin), scale: vec(transform.scale ?? one, true)})
+      freeze(components)
+      nodes.set(id, {
+        id, parent, name: label || id,
+        get components() { check(); return components },
+        get objectId() { check(); return components.mesh ? base + i : undefined },
+        get lightId() { check(); return components.light ? lights + i : undefined },
+        get transform() { check(); return local },
+        set(value) {
+          check()
+          local = Object.freeze({
+            position: vec(value.position ?? local.position), rotation: vec(value.rotation ?? local.rotation),
+            scale: vec(value.scale ?? local.scale, true),
+          })
+          write(45, base, [i, 0, 0], origin, 0, origin, 0, 0, 0, utf8Bytes(JSON.stringify(local)))
+        },
+      })
+    }
+    const bytes = utf8Bytes(name + '\n' + source)
+    if (bytes.length > 4194305 + name.length) throw new RangeError('Scene exceeds 4 MiB')
+    nextId += count
+    nextLightId += count
+    if (ownsCamera) loadedCameras++
+    write(43, base, [lights, count, 0], origin, 0, origin, 0, 0, 0, bytes)
+    return {
+      node(id) {
+        check()
+        const node = nodes.get(id)
+        if (!node) throw new Error('Unknown node · ' + id)
+        return node
+      },
+      vehicle(id) {
+        check()
+        const result = controllers.get(id)
+        if (!result) throw new Error('Unknown vehicle · ' + id)
+        return result
+      },
+      unload() {
+        if (!alive) return
+        if (ownsCamera) loadedCameras--
+        controllers.clear()
+        write(44, base, origin, origin, 0, origin, 0, 0, 0)
+        alive = false
+        nodes.clear()
+      },
+    }
+  }
+
   const scene: Scene = {
+    load, vehicle,
     save,
     state: JSON.parse(saved),
     get ui() {
@@ -1052,7 +1546,7 @@ export function createScene(setup: (scene: Scene) => void, saved: string, checkp
     character({ position: start = origin } = {}) {
       if (!authoring) throw new Error('Call scene.character once during scene setup')
       if (walker) throw new Error('Only one character per scene is supported')
-      if (manualCamera) throw new Error('scene.character controls the camera. Remove scene.camera')
+      if (manualCamera || loadedCameras) throw new Error('scene.character controls the camera. Remove scene.camera')
       walker = position = feetPosition(start)
       return character
     },
@@ -1088,7 +1582,10 @@ export function createScene(setup: (scene: Scene) => void, saved: string, checkp
     },
     pointLight: (o = {}) => spawnLight(33, o),
     spotLight: (o = {}) => spawnLight(34, o),
-    camera({ position, target = origin, fov = 45, controls, look, exposureEV, focusDistance, fStop }) {
+    camera({ position, target = origin, fov = 45, controls, look, exposureEV, focusDistance, fStop, vehicle }) {
+      const mount = vehicle === undefined ? undefined : mounts.get(vehicle)
+      if (vehicle !== undefined && !mount) throw new TypeError('Camera requires a live vehicle from this scene')
+      mount?.check()
       if (controls !== undefined && controls !== 'manual') throw new TypeError("Expected camera controls 'manual' or undefined")
       if (walker) throw new Error('scene.character controls the camera. Remove scene.camera')
       if (!Number.isFinite(fov) || fov < 5 || fov > 120) throw new RangeError('fov must be between 5 and 120 degrees')
@@ -1105,14 +1602,16 @@ export function createScene(setup: (scene: Scene) => void, saved: string, checkp
       if (position.every((value, i) => value === target[i])) {
         throw new RangeError('camera position and target must be distinct')
       }
-      const manual = controls === 'manual' ? 1 : 0
+      // The original wire decoder disregards the entity slot of both
+      // world-space modes. A mount must opt in even when its ID is live.
+      const mode = mount ? 2 : controls === 'manual' ? 1 : 0
       // Camera records have no surface material. Mark the optional lens
       // fields in slot 12 so packets from existing games remain identical.
       if (look || exposureEV !== undefined || focusDistance !== undefined || fStop !== undefined) {
-        write(6, 0, position, target, manual, [focusDistance ?? 0, fStop ?? 0, exposureEV ?? 0],
+        write(6, mount?.id ?? 0, position, target, mode, [focusDistance ?? 0, fStop ?? 0, exposureEV ?? 0],
               1, look === 'natural' ? 1 : 0, fov)
       } else {
-        write(6, 0, position, target, manual, one, 0, 1, fov)
+        write(6, mount?.id ?? 0, position, target, mode, one, 0, 1, fov)
       }
       manualCamera = true
     },
@@ -1145,8 +1644,11 @@ export function createScene(setup: (scene: Scene) => void, saved: string, checkp
                        keys = 0, px = -1, py = -1, flags = 0, hit?: string, events?: string,
                        pose?: string, result?: string) {
     if (dt === undefined) return JSON.stringify(scene.state)
-    if (batch && walker && pose) {
-      const [x, y, z, travelled, supported] = JSON.parse(pose)
+    const feedback = batch && pose ? JSON.parse(pose) : undefined
+    vehicles = feedback?.vehicles ?? {}
+    const character = Array.isArray(feedback) ? feedback : feedback?.character
+    if (walker && character) {
+      const [x, y, z, travelled, supported] = character
       position = Object.freeze([x, y, z] as const)
       distance = travelled
       grounded = supported

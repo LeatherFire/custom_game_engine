@@ -185,7 +185,7 @@ impl Assets {
             ));
         }
         #[cfg(not(target_arch = "wasm32"))]
-        let bytes = super::read_file(path).map_err(|_| {
+        let bytes = self.read_file(path).map_err(|_| {
             fail(
                 path,
                 "MODEL_MISSING",
@@ -282,7 +282,7 @@ impl Assets {
             }
             #[cfg(not(target_arch = "wasm32"))]
             {
-                super::read_file(file).ok()
+                self.read_file(file).ok()
             }
         })
         .map(Some)
@@ -331,4 +331,46 @@ pub fn check_model(path: &str) -> Value {
         }
     }
     data
+}
+
+#[cfg(all(target_os = "macos", feature = "editor"))]
+pub struct ProjectInputs {
+    pub files: Vec<String>,
+    pub emitters: Vec<String>,
+}
+
+#[cfg(all(target_os = "macos", feature = "editor"))]
+pub fn project_inputs(root: &std::path::Path, path: &str) -> Result<ProjectInputs, String> {
+    let source = crate::editor_scene::project_file(root, path)?;
+    let bytes = std::fs::read(source).map_err(|e| e.to_string())?;
+    let d = Document::parse(path, &bytes).map_err(|_| format!("Geçersiz glTF · {path}"))?;
+    // Expose only names reachable by the same default scene as mesh::load.
+    // Never read buffers, images or other project paths to build a selector.
+    let mut names = std::collections::BTreeSet::new();
+    let mut visited = std::collections::HashSet::new();
+    if let Some(scene) = d.gltf.default_scene().or_else(|| d.gltf.scenes().next()) {
+        let mut stack = scene.nodes().collect::<Vec<_>>();
+        while let Some(node) = stack.pop() {
+            if !visited.insert(node.index()) {
+                continue;
+            }
+            stack.extend(node.children());
+            if let Some(mesh) = node.mesh() {
+                for part in mesh.primitives() {
+                    let m = part.material();
+                    if m.emissive_strength().unwrap_or(1.) > 0.
+                        && m.emissive_factor().iter().any(|&v| v > 0.)
+                        && let Some(name) = m.name()
+                        && !name.trim().is_empty()
+                    {
+                        names.insert(name.to_owned());
+                    }
+                }
+            }
+        }
+    }
+    Ok(ProjectInputs {
+        files: d.sidecars.into_iter().map(|s| s.path).collect(),
+        emitters: names.into_iter().collect(),
+    })
 }

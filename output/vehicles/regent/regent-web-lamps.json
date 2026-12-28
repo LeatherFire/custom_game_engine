@@ -1,0 +1,92 @@
+[
+  {
+    "case": "off",
+    "gear": 1,
+    "brake": false,
+    "control": 1,
+    "red": [
+      0,
+      0
+    ],
+    "white": [
+      0,
+      0
+    ],
+    "floor": [
+      0,
+      0
+    ]
+  },
+  {
+    "case": "brake",
+    "gear": 1,
+    "brake": true,
+    "control": 1,
+    "red": [
+      8025,
+      17
+    ],
+    "white": [
+      0,
+      0
+    ],
+    "floor": [
+      4132,
+      0
+    ]
+  },
+  {
+    "case": "reverse",
+    "gear": -1,
+    "brake": false,
+    "control": 1,
+    "red": [
+      4,
+      7
+    ],
+    "white": [
+      2564,
+      0
+    ],
+    "floor": [
+      0,
+      0
+    ]
+  },
+  {
+    "case": "both",
+    "gear": -1,
+    "brake": true,
+    "control": 1,
+    "red": [
+      8134,
+      53
+    ],
+    "white": [
+      2571,
+      0
+    ],
+    "floor": [
+      6015,
+      0
+    ]
+  },
+  {
+    "case": "reset",
+    "gear": 1,
+    "brake": false,
+    "control": 1,
+    "red": [
+      0,
+      2
+    ],
+    "white": [
+      0,
+      0
+    ],
+    "floor": [
+      0,
+      0
+    ]
+  }
+]

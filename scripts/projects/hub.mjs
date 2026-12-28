@@ -47,6 +47,9 @@ export async function dispatch(request) {
     const {path,language,title}=project
     if (request.template==='island') create(path,language,title)
     else if (request.template==='lamp') (await import('../ui/create.mjs')).demo(path,language,title)
+    else if (request.template==='studio') (await import('../scenes/create.mjs')).createStudio(path,language,title)
+    else if (request.template==='regent') (await import('../vehicles/regent.mjs')).createRegent(path,language,title)
+    else if (request.template==='circuit') (await import('../vehicles/create.mjs')).createCircuit(path,language,title)
     else if (request.template==='rooms') (await import('../interiors/create.mjs')).rooms(path,undefined,title,language)
     else if (request.template==='shore' && language==='ts') (await import('../trail/create.mjs')).trail(path,undefined,title)
     else throw Error('Şablon ve dil uyuşmuyor. · Invalid template or language.')

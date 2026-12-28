@@ -1,0 +1,934 @@
+{
+  "chassis": "assets/vehicles/regent/chassis.glb",
+  "panels": [
+    {
+      "id": "shell",
+      "model": "assets/vehicles/regent/shell.glb"
+    },
+    {
+      "id": "interior",
+      "model": "assets/vehicles/regent/interior.glb"
+    },
+    {
+      "id": "roof",
+      "model": "assets/vehicles/regent/roof.glb",
+      "cutaway": true
+    },
+    {
+      "id": "hood",
+      "model": "assets/vehicles/regent/hood.glb",
+      "pivot": [
+        0.0,
+        0.429,
+        -1.104
+      ],
+      "axis": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "angleDeg": 57,
+      "seconds": 0.93,
+      "cutaway": true
+    },
+    {
+      "id": "trunk",
+      "model": "assets/vehicles/regent/trunk.glb",
+      "pivot": [
+        0.0,
+        0.446,
+        1.507
+      ],
+      "axis": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "angleDeg": -76,
+      "seconds": 0.84,
+      "cutaway": true
+    },
+    {
+      "id": "front-left",
+      "model": "assets/vehicles/regent/front-left.glb",
+      "pivot": [
+        -0.936,
+        0.151,
+        -0.994
+      ],
+      "axis": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "angleDeg": -65,
+      "seconds": 0.68,
+      "upperModel": "assets/vehicles/regent/front-left-upper.glb"
+    },
+    {
+      "id": "front-right",
+      "model": "assets/vehicles/regent/front-right.glb",
+      "pivot": [
+        0.936,
+        0.151,
+        -0.994
+      ],
+      "axis": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "angleDeg": 65,
+      "seconds": 0.68,
+      "upperModel": "assets/vehicles/regent/front-right-upper.glb"
+    },
+    {
+      "id": "rear-left",
+      "model": "assets/vehicles/regent/rear-left.glb",
+      "pivot": [
+        -0.93,
+        0.151,
+        0.285
+      ],
+      "axis": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "angleDeg": -63,
+      "seconds": 0.68,
+      "upperModel": "assets/vehicles/regent/rear-left-upper.glb"
+    },
+    {
+      "id": "rear-right",
+      "model": "assets/vehicles/regent/rear-right.glb",
+      "pivot": [
+        0.93,
+        0.151,
+        0.285
+      ],
+      "axis": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "angleDeg": 63,
+      "seconds": 0.68,
+      "upperModel": "assets/vehicles/regent/rear-right-upper.glb"
+    },
+    {
+      "id": "grille",
+      "model": "assets/vehicles/regent/grille.glb"
+    }
+  ],
+  "instruments": {
+    "steeringWheel": {
+      "model": "assets/vehicles/regent/steering.glb",
+      "pivot": [
+        -0.392,
+        0.262,
+        -0.541
+      ],
+      "axis": [
+        0.0,
+        0.374149,
+        0.927369
+      ],
+      "angleDeg": -540.0
+    },
+    "speedometer": {
+      "model": "assets/vehicles/regent/speed.glb",
+      "pivot": [
+        -0.391,
+        0.326638,
+        -0.740829
+      ],
+      "axis": [
+        -0.0,
+        0.178005,
+        0.98403
+      ],
+      "angleDeg": -231.48
+    },
+    "fullScaleMps": 53.6448,
+    "selector": {
+      "model": "assets/vehicles/regent/selector.glb",
+      "reverse": [
+        -0.409066,
+        0.286596,
+        -0.731858
+      ],
+      "neutral": [
+        -0.397022,
+        0.286596,
+        -0.731858
+      ],
+      "drive": [
+        -0.384978,
+        0.286596,
+        -0.731858
+      ]
+    }
+  },
+  "size": [
+    1.79,
+    0.743,
+    4.89
+  ],
+  "mass": 1810,
+  "centerOfMass": [
+    0,
+    -0.091,
+    -0.167
+  ],
+  "dragArea": 0.741,
+  "downforceArea": 0.026,
+  "rolling": 0.014,
+  "antiRoll": 9560,
+  "maxSteerDeg": 30,
+  "steerRate": 2.88,
+  "speedSensitivity": 0.00249,
+  "abs": true,
+  "tractionControl": true,
+  "engine": {
+    "idleRpm": 675,
+    "maxRpm": 5750,
+    "inertia": 0.388,
+    "braking": 57,
+    "torqueCurve": [
+      [
+        0,
+        192
+      ],
+      [
+        675,
+        223
+      ],
+      [
+        1450,
+        315
+      ],
+      [
+        2400,
+        355
+      ],
+      [
+        3350,
+        381
+      ],
+      [
+        4120,
+        370
+      ],
+      [
+        4890,
+        342
+      ],
+      [
+        5320,
+        319
+      ],
+      [
+        5750,
+        278
+      ]
+    ]
+  },
+  "transmission": {
+    "ratios": [
+      2.84,
+      1.55,
+      1.0,
+      0.7
+    ],
+    "reverse": 2.32,
+    "finalDrive": 3.27,
+    "efficiency": 0.895,
+    "upRpm": 5280,
+    "downRpm": 1850,
+    "shiftTime": 0.28,
+    "clutchTorque": 493,
+    "frontSplit": 0,
+    "differential": "open"
+  },
+  "lamps": {
+    "brake": {
+      "materials": [
+        "stop"
+      ],
+      "on": 3.6,
+      "off": 0.018
+    },
+    "reverse": {
+      "materials": [
+        "back-up"
+      ],
+      "on": 4.5,
+      "off": 0
+    }
+  },
+  "wheels": [
+    {
+      "center": [
+        -0.806,
+        -0.255,
+        -1.582
+      ],
+      "radius": 0.371,
+      "width": 0.228,
+      "model": "assets/vehicles/regent/wheel.glb",
+      "upright": "assets/vehicles/regent/hub.glb",
+      "flip": false,
+      "axle": 0,
+      "links": [
+        {
+          "model": "assets/vehicles/regent/lower-arm.glb",
+          "chassis": [
+            -0.379,
+            -0.352,
+            -1.768
+          ],
+          "hub": [
+            0.134,
+            -0.109,
+            -0.012
+          ],
+          "length": 0.312,
+          "steer": true
+        },
+        {
+          "model": "assets/vehicles/regent/upper-arm.glb",
+          "chassis": [
+            -0.391,
+            -0.124,
+            -1.721
+          ],
+          "hub": [
+            0.128,
+            0.112,
+            -0.013
+          ],
+          "length": 0.304,
+          "steer": true
+        },
+        {
+          "model": "assets/vehicles/regent/lower-arm.glb",
+          "chassis": [
+            -0.379,
+            -0.352,
+            -1.396
+          ],
+          "hub": [
+            0.134,
+            -0.109,
+            0.012
+          ],
+          "length": 0.312,
+          "steer": true
+        },
+        {
+          "model": "assets/vehicles/regent/upper-arm.glb",
+          "chassis": [
+            -0.391,
+            -0.124,
+            -1.443
+          ],
+          "hub": [
+            0.128,
+            0.112,
+            0.013
+          ],
+          "length": 0.304,
+          "steer": true
+        },
+        {
+          "model": "assets/vehicles/regent/lower-arm.glb",
+          "chassis": [
+            -0.372,
+            -0.358,
+            -1.435
+          ],
+          "hub": [
+            0.235,
+            -0.114,
+            0.056
+          ],
+          "length": 0.312,
+          "steer": true
+        },
+        {
+          "model": "assets/vehicles/regent/spring.glb",
+          "chassis": [
+            -0.466,
+            0.078,
+            -1.546
+          ],
+          "hub": [
+            0.235,
+            -0.114,
+            0.056
+          ],
+          "length": 0.471,
+          "steer": true
+        },
+        {
+          "model": "assets/vehicles/regent/body-damper.glb",
+          "chassis": [
+            -0.466,
+            0.078,
+            -1.546
+          ],
+          "hub": [
+            0.235,
+            -0.114,
+            0.056
+          ],
+          "mount": "chassis",
+          "steer": true
+        },
+        {
+          "model": "assets/vehicles/regent/piston.glb",
+          "chassis": [
+            -0.466,
+            0.078,
+            -1.546
+          ],
+          "hub": [
+            0.235,
+            -0.114,
+            0.056
+          ],
+          "mount": "hub",
+          "steer": true
+        },
+        {
+          "model": "assets/vehicles/regent/rack.glb",
+          "chassis": [
+            -0.297,
+            -0.244,
+            -1.406
+          ],
+          "hub": [
+            0.141,
+            -0.008,
+            0.11
+          ],
+          "length": 0.395,
+          "steer": true
+        }
+      ],
+      "steer": 1,
+      "driven": false,
+      "mass": 24.5,
+      "brakeTorque": 2110,
+      "handbrakeTorque": 0,
+      "spring": 36800,
+      "compressionDamping": 2780,
+      "reboundDamping": 4360,
+      "drop": 0.102,
+      "grip": 0.94,
+      "slipPeak": 0.117,
+      "cornerPeakDeg": 7.6,
+      "raise": 0.075
+    },
+    {
+      "center": [
+        0.806,
+        -0.255,
+        -1.582
+      ],
+      "radius": 0.371,
+      "width": 0.228,
+      "model": "assets/vehicles/regent/wheel.glb",
+      "upright": "assets/vehicles/regent/hub-right.glb",
+      "flip": true,
+      "axle": 0,
+      "links": [
+        {
+          "model": "assets/vehicles/regent/lower-arm.glb",
+          "chassis": [
+            0.379,
+            -0.352,
+            -1.768
+          ],
+          "hub": [
+            -0.134,
+            -0.109,
+            -0.012
+          ],
+          "length": 0.312,
+          "steer": true
+        },
+        {
+          "model": "assets/vehicles/regent/upper-arm.glb",
+          "chassis": [
+            0.391,
+            -0.124,
+            -1.721
+          ],
+          "hub": [
+            -0.128,
+            0.112,
+            -0.013
+          ],
+          "length": 0.304,
+          "steer": true
+        },
+        {
+          "model": "assets/vehicles/regent/lower-arm.glb",
+          "chassis": [
+            0.379,
+            -0.352,
+            -1.396
+          ],
+          "hub": [
+            -0.134,
+            -0.109,
+            0.012
+          ],
+          "length": 0.312,
+          "steer": true
+        },
+        {
+          "model": "assets/vehicles/regent/upper-arm.glb",
+          "chassis": [
+            0.391,
+            -0.124,
+            -1.443
+          ],
+          "hub": [
+            -0.128,
+            0.112,
+            0.013
+          ],
+          "length": 0.304,
+          "steer": true
+        },
+        {
+          "model": "assets/vehicles/regent/lower-arm.glb",
+          "chassis": [
+            0.372,
+            -0.358,
+            -1.435
+          ],
+          "hub": [
+            -0.235,
+            -0.114,
+            0.056
+          ],
+          "length": 0.312,
+          "steer": true
+        },
+        {
+          "model": "assets/vehicles/regent/spring.glb",
+          "chassis": [
+            0.466,
+            0.078,
+            -1.546
+          ],
+          "hub": [
+            -0.235,
+            -0.114,
+            0.056
+          ],
+          "length": 0.471,
+          "steer": true
+        },
+        {
+          "model": "assets/vehicles/regent/body-damper.glb",
+          "chassis": [
+            0.466,
+            0.078,
+            -1.546
+          ],
+          "hub": [
+            -0.235,
+            -0.114,
+            0.056
+          ],
+          "mount": "chassis",
+          "steer": true
+        },
+        {
+          "model": "assets/vehicles/regent/piston.glb",
+          "chassis": [
+            0.466,
+            0.078,
+            -1.546
+          ],
+          "hub": [
+            -0.235,
+            -0.114,
+            0.056
+          ],
+          "mount": "hub",
+          "steer": true
+        },
+        {
+          "model": "assets/vehicles/regent/rack.glb",
+          "chassis": [
+            0.297,
+            -0.244,
+            -1.406
+          ],
+          "hub": [
+            -0.141,
+            -0.008,
+            0.11
+          ],
+          "length": 0.395,
+          "steer": true
+        }
+      ],
+      "steer": 1,
+      "driven": false,
+      "mass": 24.5,
+      "brakeTorque": 2110,
+      "handbrakeTorque": 0,
+      "spring": 36800,
+      "compressionDamping": 2780,
+      "reboundDamping": 4360,
+      "drop": 0.102,
+      "grip": 0.94,
+      "slipPeak": 0.117,
+      "cornerPeakDeg": 7.6,
+      "raise": 0.075
+    },
+    {
+      "center": [
+        -0.806,
+        -0.255,
+        1.411
+      ],
+      "radius": 0.371,
+      "width": 0.228,
+      "model": "assets/vehicles/regent/wheel.glb",
+      "upright": "assets/vehicles/regent/hub.glb",
+      "flip": false,
+      "axle": 1,
+      "links": [
+        {
+          "model": "assets/vehicles/regent/lower-arm.glb",
+          "chassis": [
+            -0.379,
+            -0.352,
+            1.225
+          ],
+          "hub": [
+            0.134,
+            -0.109,
+            -0.012
+          ],
+          "length": 0.312
+        },
+        {
+          "model": "assets/vehicles/regent/upper-arm.glb",
+          "chassis": [
+            -0.391,
+            -0.124,
+            1.272
+          ],
+          "hub": [
+            0.128,
+            0.112,
+            -0.013
+          ],
+          "length": 0.304
+        },
+        {
+          "model": "assets/vehicles/regent/lower-arm.glb",
+          "chassis": [
+            -0.379,
+            -0.352,
+            1.597
+          ],
+          "hub": [
+            0.134,
+            -0.109,
+            0.012
+          ],
+          "length": 0.312
+        },
+        {
+          "model": "assets/vehicles/regent/upper-arm.glb",
+          "chassis": [
+            -0.391,
+            -0.124,
+            1.55
+          ],
+          "hub": [
+            0.128,
+            0.112,
+            0.013
+          ],
+          "length": 0.304
+        },
+        {
+          "model": "assets/vehicles/regent/lower-arm.glb",
+          "chassis": [
+            -0.372,
+            -0.358,
+            1.225
+          ],
+          "hub": [
+            0.235,
+            -0.114,
+            -0.074
+          ],
+          "length": 0.312
+        },
+        {
+          "model": "assets/vehicles/regent/spring.glb",
+          "chassis": [
+            -0.482,
+            0.078,
+            1.322
+          ],
+          "hub": [
+            0.235,
+            -0.114,
+            -0.074
+          ],
+          "length": 0.471
+        },
+        {
+          "model": "assets/vehicles/regent/body-damper.glb",
+          "chassis": [
+            -0.482,
+            0.078,
+            1.322
+          ],
+          "hub": [
+            0.235,
+            -0.114,
+            -0.074
+          ],
+          "mount": "chassis"
+        },
+        {
+          "model": "assets/vehicles/regent/piston.glb",
+          "chassis": [
+            -0.482,
+            0.078,
+            1.322
+          ],
+          "hub": [
+            0.235,
+            -0.114,
+            -0.074
+          ],
+          "mount": "hub"
+        },
+        {
+          "model": "assets/vehicles/regent/rack.glb",
+          "chassis": [
+            -0.297,
+            -0.244,
+            1.587
+          ],
+          "hub": [
+            0.141,
+            -0.008,
+            0.11
+          ],
+          "length": 0.395
+        },
+        {
+          "model": "assets/vehicles/regent/axle.glb",
+          "chassis": [
+            -0.111,
+            -0.255,
+            1.411
+          ],
+          "hub": [
+            0.148,
+            0.0,
+            0.0
+          ],
+          "length": 0.557
+        }
+      ],
+      "steer": 0,
+      "driven": true,
+      "mass": 24.5,
+      "brakeTorque": 1440,
+      "handbrakeTorque": 2660,
+      "spring": 33100,
+      "compressionDamping": 2580,
+      "reboundDamping": 3980,
+      "drop": 0.102,
+      "grip": 0.94,
+      "slipPeak": 0.117,
+      "cornerPeakDeg": 7.6,
+      "raise": 0.075
+    },
+    {
+      "center": [
+        0.806,
+        -0.255,
+        1.411
+      ],
+      "radius": 0.371,
+      "width": 0.228,
+      "model": "assets/vehicles/regent/wheel.glb",
+      "upright": "assets/vehicles/regent/hub-right.glb",
+      "flip": true,
+      "axle": 1,
+      "links": [
+        {
+          "model": "assets/vehicles/regent/lower-arm.glb",
+          "chassis": [
+            0.379,
+            -0.352,
+            1.225
+          ],
+          "hub": [
+            -0.134,
+            -0.109,
+            -0.012
+          ],
+          "length": 0.312
+        },
+        {
+          "model": "assets/vehicles/regent/upper-arm.glb",
+          "chassis": [
+            0.391,
+            -0.124,
+            1.272
+          ],
+          "hub": [
+            -0.128,
+            0.112,
+            -0.013
+          ],
+          "length": 0.304
+        },
+        {
+          "model": "assets/vehicles/regent/lower-arm.glb",
+          "chassis": [
+            0.379,
+            -0.352,
+            1.597
+          ],
+          "hub": [
+            -0.134,
+            -0.109,
+            0.012
+          ],
+          "length": 0.312
+        },
+        {
+          "model": "assets/vehicles/regent/upper-arm.glb",
+          "chassis": [
+            0.391,
+            -0.124,
+            1.55
+          ],
+          "hub": [
+            -0.128,
+            0.112,
+            0.013
+          ],
+          "length": 0.304
+        },
+        {
+          "model": "assets/vehicles/regent/lower-arm.glb",
+          "chassis": [
+            0.372,
+            -0.358,
+            1.225
+          ],
+          "hub": [
+            -0.235,
+            -0.114,
+            -0.074
+          ],
+          "length": 0.312
+        },
+        {
+          "model": "assets/vehicles/regent/spring.glb",
+          "chassis": [
+            0.482,
+            0.078,
+            1.322
+          ],
+          "hub": [
+            -0.235,
+            -0.114,
+            -0.074
+          ],
+          "length": 0.471
+        },
+        {
+          "model": "assets/vehicles/regent/body-damper.glb",
+          "chassis": [
+            0.482,
+            0.078,
+            1.322
+          ],
+          "hub": [
+            -0.235,
+            -0.114,
+            -0.074
+          ],
+          "mount": "chassis"
+        },
+        {
+          "model": "assets/vehicles/regent/piston.glb",
+          "chassis": [
+            0.482,
+            0.078,
+            1.322
+          ],
+          "hub": [
+            -0.235,
+            -0.114,
+            -0.074
+          ],
+          "mount": "hub"
+        },
+        {
+          "model": "assets/vehicles/regent/rack.glb",
+          "chassis": [
+            0.297,
+            -0.244,
+            1.587
+          ],
+          "hub": [
+            -0.141,
+            -0.008,
+            0.11
+          ],
+          "length": 0.395
+        },
+        {
+          "model": "assets/vehicles/regent/axle.glb",
+          "chassis": [
+            0.111,
+            -0.255,
+            1.411
+          ],
+          "hub": [
+            -0.148,
+            0.0,
+            0.0
+          ],
+          "length": 0.557
+        }
+      ],
+      "steer": 0,
+      "driven": true,
+      "mass": 24.5,
+      "brakeTorque": 1440,
+      "handbrakeTorque": 2660,
+      "spring": 33100,
+      "compressionDamping": 2580,
+      "reboundDamping": 3980,
+      "drop": 0.102,
+      "grip": 0.94,
+      "slipPeak": 0.117,
+      "cornerPeakDeg": 7.6,
+      "raise": 0.075
+    }
+  ]
+}

@@ -9,9 +9,9 @@ Hazır, belirtilen işin mevcut sınırlar içinde yapılabildiğini gösterir. 
 | Ürün görüntüleyici | 5 | 2 | 1 | 8 | Otomobilde bir parçayı seçip boyayabiliyoruz. Adıyla parça bulma ve otomatik kadraj henüz yok. |
 | Oynanabilir karakter | 6 | 3 | 0 | 9 | scene.character() sahneye tek bir yerleşik karakter ve takip kamerası ekler. Sabit engeller için fizik gövdesi gerekir. Koşma, adım sesi ve özel iskeletlerde otomatik klip seçimi eksik. |
 | Doğa gezintisi | 6 | 2 | 2 | 10 | Su, rüzgâr ve sis birlikte çalışıyor. Serbest yürüyüş ve aynı sahnede gölle nehri birleştirme eksik. |
-| Özellik kataloğu | 30 | 12 | 16 | 58 | Yedi başlıkta üç senaryonun adımları ve ek özellikler var. Her satır bir kez sayılıyor. |
+| Özellik kataloğu | 30 | 13 | 15 | 58 | Yedi başlıkta üç senaryonun adımları ve ek özellikler var. Her satır bir kez sayılıyor. |
 
-Katalog ilk üç satırı içerir. Toplamlar yol haritası işi veya tüm Three.js özelliklerinin tamamlanma oranı değildir. 40 kod örneği ayrı ayrı tip kontrolünden ve ilk TS komut paketinin üretiminden geçti. Örnekler yalnızca ilgili çağrıyı gösterir. Her biri tam sahne çizimi anlamına gelmez.
+Katalog ilk üç satırı içerir. Toplamlar yol haritası işi veya tüm Three.js özelliklerinin tamamlanma oranı değildir. 41 kod örneği ayrı ayrı tip kontrolünden ve ilk TS komut paketinin üretiminden geçti. Örnekler yalnızca ilgili çağrıyı gösterir. Her biri tam sahne çizimi anlamına gelmez.
 
 ## Luma’da aynı kameradan iki görüntü
 
@@ -64,22 +64,27 @@ item.set({ position: [0, 1, 2] })
 item.remove()
 ```
 
-#### U01/F03 · Nesneleri bir üst nesneye bağlamak — Eksik
+#### U01/F03 · Nesneleri bir üst nesneye bağlamak — Kısmi
 
-- [Mac](../../ts/engine.ts) — Bağımsız oyun nesnelerinde ebeveyn ve yerel dönüşüm tanımı yok.
-- [Web](../../ts/engine.ts) — Web oyunu da aynı TS sözleşmesiyle sınırlı.
+- [Mac](../../src/scene/documents/tests.rs) — UI07’de üst nesneyi değiştirirken dünya dönüşümü korunur.
+- [Web](../../output/scenes/README.md) — Sahne Atölyesi’nde koltukların üstü seating. Oyun içinde üst değiştirme çağrısı yok.
 - [Three.js](https://threejs.org/docs/pages/Group.html) — Group ve Object3D bir alt ağaç oluşturur.
 - Önerilen deney — Dönen platformun üstüne iki kutu bağla. Birini ayırıp dünya konumunu kontrol et.
 
+```ts
+const room = scene.load('main')
+room.node('seating').set({ position: [1, 0, 0] })
+```
+
 #### U01/F04 · Üç eksende serbest dönüş — Kısmi
 
-- [Mac](../../src/scene.rs) — Nesne komutu yalnızca Y açısını taşır. Fizik ayrı olarak tam dönüş üretir.
-- [Web](../../ts/engine.ts) — TS dönüşümüne yalnızca yaw yazılabilir.
+- [Mac](../../src/document.rs) — D1 yerel dönüşü [x, y, z] radyan olarak saklar.
+- [Web](../../scripts/scenes/game.ts) — Yüklenmiş nesnenin üç açısı değişir. Doğrudan scene.box yalnız yaw alır.
 - [Three.js](https://threejs.org/docs/pages/Quaternion.html) — Object3D yönelimi quaternion ile ifade edilebilir.
 - Önerilen deney — Uçağı aynı anda yatır, döndür ve burnunu kaldır. İki platformdaki dünya matrislerini karşılaştır.
 
 ```ts
-scene.box({ yaw: Math.PI / 3 })
+scene.load('main').node('chair-east').set({ rotation: [.2, .5, .1] })
 ```
 
 #### U01/F05 · Çalışırken özel üçgen ağı üretmek — Eksik

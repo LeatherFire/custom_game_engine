@@ -1,0 +1,329 @@
+//! Live contact measurements, controls and viewport markers.
+use super::*;
+
+impl Preview {
+    pub fn dashboard(&mut self, ui: &mut Ui, l: Lang, doc: &Document) {
+        if self.studio.is_some() {
+            return self.studio_panel(ui, l, doc);
+        }
+        let Some(id) = self.driver else { return };
+        let node = &doc.nodes[id.get() as usize - 1];
+        let Some(v) = &node.vehicle else { return };
+        ui.horizontal_wrapped(|ui| {
+            ui.colored_label(GREEN, "●");
+            ui.label(
+                Text::new(if node.name.is_empty() {
+                    &node.id
+                } else {
+                    &node.name
+                })
+                .font(bold(14.)),
+            );
+            ui.label(Text::new("120 Hz").color(MUTED));
+        });
+        ui.horizontal_wrapped(|ui| {
+            self.next |= ui.button(l.t("Araç", "Switch")).clicked();
+            self.reset |= ui.button(l.t("Sıfırla", "Reset")).clicked();
+            let labels = [
+                l.t("Takip", "Chase"),
+                l.t("Kaput", "Hood"),
+                l.t("Yukarıdan", "Overhead"),
+                l.t("Teker", "Wheel"),
+                l.t("Dış çekim", "Exterior"),
+                l.t("Sürücü", "Driver"),
+            ];
+            let count = if v
+                .instruments
+                .as_ref()
+                .is_some_and(|i| i.steering_wheel.is_some())
+            {
+                6
+            } else {
+                5
+            };
+            let before = self.camera;
+            ComboBox::from_id_salt("inspector-view")
+                .width(114.)
+                .selected_text(labels[self.camera as usize])
+                .show_ui(ui, |ui| {
+                    ui.label(Text::new(l.t("Kamera", "Camera")).color(MUTED));
+                    for (i, label) in labels[..count].iter().enumerate() {
+                        ui.selectable_value(&mut self.camera, i as u8, *label);
+                    }
+                });
+            if before != self.camera {
+                self.orbit = 0.;
+            }
+        });
+        ui.label(
+            Text::new(l.t(
+                "WASD  ·  ← fren   → el freni",
+                "WASD  ·  ← brake   → handbrake",
+            ))
+            .color(MUTED)
+            .size(12.),
+        );
+        ui.checkbox(
+            &mut self.contacts,
+            l.t("Teker temaslarını göster", "Show wheel contacts"),
+        );
+        if !v.transmission.automatic {
+            ui.horizontal_wrapped(|ui| {
+                ui.selectable_value(&mut self.gear, -1, "R");
+                ui.selectable_value(&mut self.gear, 0, "N");
+                for i in 1..=v.transmission.ratios.len() as i8 {
+                    ui.selectable_value(&mut self.gear, i, i.to_string());
+                }
+            });
+            ui.add(egui::Slider::new(&mut self.clutch, 0.0..=1.).text(l.t("Debriyaj", "Clutch")));
+        }
+        if v.panels.iter().any(|p| p.angle_deg != 0.) {
+            ui.push_id(("panels", id.get()), |ui| {
+                ui.collapsing(l.t("Gövde panelleri", "Body panels"), |ui| {
+                    self.panels.entry(id.get()).or_default().draw(
+                        ui,
+                        l,
+                        v,
+                        stage::BodyView::Complete,
+                    );
+                });
+            });
+        }
+        self.picker(ui, v.wheels.len());
+        self.measure.controls(ui, l, &v.wheels[self.wheel]);
+        if self.camera == 3 {
+            ui.label(
+                Text::new(l.t(
+                    "Teker numarasıyla kamerayı değiştir",
+                    "Pick a wheel to move the camera",
+                ))
+                .color(MUTED)
+                .size(12.),
+            );
+        }
+        let Some(t) = &self.state else { return };
+        let Some(w) = t.wheels.get(self.wheel) else {
+            return;
+        };
+        let gear = match t.gear {
+            -1 => "R".into(),
+            0 => "N".into(),
+            n => format!("{}{n}", if v.transmission.automatic { "D" } else { "M" }),
+        };
+        ui.horizontal(|ui| {
+            ui.label(Text::new(format!("{:03.0} km/h", t.speed.abs() * 3.6)).font(bold(19.)));
+            ui.label(
+                Text::new(gear)
+                    .font(bold(16.))
+                    .color(if t.shifting { WARM } else { BLUE }),
+            );
+            ui.monospace(format!("{:.0} rpm", t.rpm));
+        });
+        ui.add(
+            egui::ProgressBar::new((t.rpm / v.engine.max_rpm) as f32)
+                .fill(if t.rpm > v.transmission.up_rpm {
+                    WARM
+                } else {
+                    BLUE
+                })
+                .desired_height(4.),
+        );
+        let (rect, _) =
+            ui.allocate_exact_size(vec2(ui.available_width(), 68.), egui::Sense::hover());
+        let p = ui.painter();
+        p.rect_filled(rect, 4, FIELD);
+        let col = rect.width() / t.wheels.len() as f32;
+        for (i, ws) in t.wheels.iter().enumerate() {
+            let load = (ws.load / (v.mass * 9.81 / t.wheels.len() as f64 * 2.)) as f32;
+            let tint = if !ws.contact {
+                MUTED
+            } else if ws.abs || ws.traction_control {
+                WARM
+            } else {
+                GREEN
+            };
+            let x = rect.left() + col * (i as f32 + 0.5);
+            let base = rect.bottom() - 22.;
+            let width = (col * 0.44).min(27.);
+            let at = pos2(x - width / 2., base - 38.);
+            p.rect_filled(egui::Rect::from_min_size(at, vec2(width, 38.)), 2, LINE);
+            p.rect_filled(
+                egui::Rect::from_min_max(
+                    pos2(at.x, base - load.clamp(0., 1.) * 38.),
+                    pos2(at.x + width, base),
+                ),
+                2,
+                tint,
+            );
+            p.text(
+                pos2(x, base + 11.),
+                egui::Align2::CENTER_CENTER,
+                format!("{}", i + 1),
+                bold(11.),
+                if i == self.wheel { BLUE } else { TEXT },
+            );
+        }
+        ui.horizontal(|ui| {
+            ui.colored_label(
+                if w.contact { GREEN } else { WARM },
+                if w.contact {
+                    l.t("Temas", "Contact")
+                } else {
+                    l.t("Havada", "Airborne")
+                },
+            );
+            if w.abs {
+                ui.colored_label(WARM, "ABS");
+            }
+            if w.traction_control {
+                ui.colored_label(WARM, "TC");
+            }
+        });
+        friction(ui, l, w);
+        egui::Grid::new("tire-data").num_columns(2).show(ui, |ui| {
+            for (label, value) in [
+                (l.t("Yük", "Load"), format!("{:.1} N", w.load)),
+                (
+                    l.t("Sıkışma", "Travel"),
+                    format!("{:+.1} mm", w.compression * 1000.),
+                ),
+                (l.t("Tutunma", "Friction"), format!("{:.3}", w.grip)),
+                (l.t("Kayma", "Slip"), format!("{:+.2} %", w.slip * 100.)),
+                (
+                    l.t("Kayma açısı", "Slip angle"),
+                    format!("{:+.1}°", w.slip_angle.to_degrees()),
+                ),
+                (
+                    l.t("Boyuna", "Longitudinal"),
+                    format!("{:+.1} N", w.longitudinal),
+                ),
+                (l.t("Yanal", "Lateral"), format!("{:+.1} N", w.lateral)),
+                (l.t("Tahrik", "Drive"), format!("{:+.1} Nm", w.drive_torque)),
+                (l.t("Fren", "Brake"), format!("{:.1} Nm", w.brake_torque)),
+                (
+                    l.t("Direksiyon", "Steering"),
+                    format!("{:+.1}°", w.steer.to_degrees()),
+                ),
+                (
+                    l.t("Teker hızı", "Wheel speed"),
+                    format!("{:.1} rpm", w.angular_speed * 60. / std::f64::consts::TAU),
+                ),
+            ] {
+                ui.label(Text::new(label).color(MUTED));
+                ui.monospace(value);
+                ui.end_row();
+            }
+        });
+    }
+}
+
+impl Level {
+    /// Draw in viewport coordinates so editor aids never enter game or MCP frames.
+    pub(in crate::editor) fn wheel_overlay(
+        &self,
+        ui: &Ui,
+        view: egui::Rect,
+        tools: &crate::editor::tools::Tools,
+        l: Lang,
+    ) {
+        if !self.live_vehicle() {
+            return;
+        }
+        self.ride.measure.draw(ui, l, view, tools);
+        if !self.ride.contacts {
+            return;
+        }
+        let Some(t) = self.ride.state.as_ref() else {
+            return;
+        };
+        let Some(id) = self.ride.driver else { return };
+        let Some(v) = &self.current.doc.nodes[id.get() as usize - 1].vehicle else {
+            return;
+        };
+        let reference = v.mass * 9.81 / t.wheels.len() as f64;
+        let p = ui.painter().with_clip_rect(view);
+        for (i, w) in t.wheels.iter().enumerate() {
+            let Some(center) = tools.project(view, w.center) else {
+                continue;
+            };
+            let color = if !w.contact {
+                MUTED
+            } else if w.abs || w.traction_control {
+                WARM
+            } else {
+                GREEN
+            };
+            let selected = i == self.ride.wheel;
+            if w.contact
+                && let Some(point) = tools.project(view, w.point)
+            {
+                let lift = (w.load / reference).min(3.) * v.wheels[i].radius;
+                let end = std::array::from_fn(|k| w.point[k] + w.normal[k] * lift);
+                p.line_segment([center, point], Stroke::new(4., FIELD));
+                p.line_segment([center, point], Stroke::new(1., MUTED));
+                if let Some(top) = tools.project(view, end) {
+                    p.line_segment(
+                        [point, top],
+                        Stroke::new(if selected { 3. } else { 2. }, color),
+                    );
+                }
+                p.circle_filled(point, 5., FIELD);
+                p.circle_filled(point, 3., color);
+            }
+            let half = vec2(12., 10.);
+            let r = egui::Rect::from_min_max(center - half, center + half);
+            p.rect_filled(r, 5, if selected { BLUE } else { PANEL });
+            p.text(
+                center,
+                egui::Align2::CENTER_CENTER,
+                format!("{:02}", i + 1),
+                bold(11.),
+                if selected { FIELD } else { color },
+            );
+        }
+    }
+}
+
+fn friction(ui: &mut Ui, l: Lang, w: &luma_engine::vehicle::WheelState) {
+    let cap = w.grip * w.load;
+    let fraction = if cap > 0. {
+        w.longitudinal.hypot(w.lateral) / cap
+    } else {
+        0.
+    };
+    let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), 76.), egui::Sense::hover());
+    let p = ui.painter();
+    let axis = r.left_center() + vec2(40., 0.);
+    let c = if !w.contact || cap == 0. {
+        MUTED
+    } else if fraction > 0.92 {
+        WARM
+    } else {
+        GREEN
+    };
+    p.rect_filled(r, 4, FIELD);
+    p.circle_stroke(axis, 29., Stroke::new(1., MUTED));
+    for delta in [vec2(29., 0.), vec2(0., 29.)] {
+        p.line_segment([axis - delta, axis + delta], Stroke::new(1., LINE));
+    }
+    if cap > 0. {
+        let tip = axis + vec2((w.lateral / cap) as f32, (-w.longitudinal / cap) as f32) * 29.;
+        p.line_segment([axis, tip], Stroke::new(2., c));
+        p.circle_filled(tip, 3., c);
+    }
+    let align = egui::Align2::LEFT_CENTER;
+    let label = axis + vec2(43., 0.);
+    p.text(
+        label - vec2(0., 11.),
+        align,
+        l.t("Tutuş kullanımı", "Grip usage"),
+        bold(12.),
+        MUTED,
+    );
+    let text = if cap > 0. {
+        format!("{:.0} %", fraction * 100.)
+    } else {
+        "—".into()
+    };
+    p.text(label + vec2(0., 10.), align, text, bold(17.), c);
+}

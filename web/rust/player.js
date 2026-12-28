@@ -26,6 +26,12 @@ async function main() {
   await init()
   resize(canvas)
   const engine = await start(canvas, 0)
+  for (const id of typeof __LUMA_SCENES__ === 'undefined' ? [] : __LUMA_SCENES__) {
+    if (!/^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$/.test(id)) throw Error('Geçersiz sahne adı')
+    const response=await fetch('./scenes/'+id+'.luma.scene.json',{mode:'same-origin',redirect:'error',signal:AbortSignal.timeout(15000)})
+    if (!response.ok) throw Error('Sahne açılamadı · '+id)
+    engine.register_scene(id,await response.text())
+  }
   const input = controls(canvas, engine)
   const regions = new Set()
   async function region(path) {

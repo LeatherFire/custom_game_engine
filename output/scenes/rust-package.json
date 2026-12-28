@@ -1,0 +1,23 @@
+{
+  "lang": "rust",
+  "scenes": [
+    "main"
+  ],
+  "bytes": 17740,
+  "sceneSha256": "d6d030423f6b2718aca748f51271a1fd6d511909960f16ec3c56939584cd95b5",
+  "nodes": 46,
+  "assets": 16,
+  "filesCompared": 47,
+  "checks": {
+    "metal": {
+      "status": "ok",
+      "codes": []
+    },
+    "web": {
+      "status": "ok",
+      "codes": []
+    }
+  },
+  "signature": "ad-hoc",
+  "smoke": 24
+}

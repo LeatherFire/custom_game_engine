@@ -11,6 +11,8 @@ pub(crate) struct Runtime {
     scale: f32,
     areas: Vec<Area>,
     focus: Option<String>,
+    // Pointer focus on a HUD button must not capture the game's horizontal axis.
+    navigating: bool,
     hover: Option<String>,
     capture: Option<String>,
     modal: Option<String>,
@@ -207,8 +209,9 @@ impl Runtime {
             }
         }
         if code == "Tab"
-            || (modal || node.is_some())
-                && matches!(code, "ArrowUp" | "ArrowDown" | "ArrowLeft" | "ArrowRight")
+            || (modal || node.is_some()) && matches!(code, "ArrowUp" | "ArrowDown")
+            || (modal || self.navigating && node.is_some())
+                && matches!(code, "ArrowLeft" | "ArrowRight")
         {
             let ids = state.controls();
             let len = ids.len();
@@ -223,6 +226,7 @@ impl Runtime {
                 Some(i) if reverse => (i + len - 1) % len,
                 Some(i) => (i + 1) % len,
             };
+            self.navigating = !modal;
             self.focus = Some(ids[new].into());
             self.scroll_into_view(state, ids[new]);
             return true;
@@ -246,6 +250,7 @@ impl Runtime {
             Kind::Checkbox => f32::from(self.pending_value(n) < 0.5),
             _ => return,
         };
+        self.navigating = false;
         self.send(&n.id, value);
     }
     fn slider(&mut self, state: &State, x: f32) {
@@ -302,6 +307,7 @@ impl Runtime {
                 }
             }
             "down" => {
+                self.navigating = false;
                 self.capture = hit.map(|n| n.id.clone());
                 if !modal || self.hover.is_some() {
                     self.focus = self.hover.clone();
@@ -435,6 +441,10 @@ mod tests {
         assert_eq!(ui.scroll["liste"], 10.);
         assert!(ui.pointer(&state, "down", p, 0.));
         assert!(ui.pointer(&state, "up", p, 0.));
+        assert!(!ui.key(&state, "ArrowLeft", false));
+        assert!(!ui.key(&state, "ArrowRight", false));
+        assert!(ui.key(&state, "Tab", false));
+        assert!(ui.key(&state, "ArrowRight", false));
         assert_eq!(
             ui.take_actions(),
             [Action {

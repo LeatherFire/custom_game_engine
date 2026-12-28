@@ -30,6 +30,7 @@ pub struct Mesh {
     /// glTF node spans in this material batch, before any LOD indices.
     pub(crate) parts: Vec<crate::picking::Part>,
     pub material: Material,
+    pub(crate) emissive_name: Option<std::sync::Arc<str>>,
     pub skin: Option<Box<Skin>>,
     /// Optional empty glTF node, retained once on the first material batch.
     pub lake: Option<Box<Mat4>>,
@@ -881,12 +882,18 @@ pub fn load_document(
             let batch = match batches.entry((mat.index(), scale.to_bits(), skin_index)) {
                 Entry::Occupied(e) => e.into_mut(),
                 Entry::Vacant(e) => {
+                    let name = mat.name().map(Arc::<str>::from);
                     let mut material = material(document, mat, &buffers, &external, &mut charts)?;
                     if material.lightmap.is_some() && (rig.is_some() || terrain.is_some()) {
                         return Err("LUMA_lightmap requires rigid geometry".into());
                     }
                     material.thickness *= scale;
                     e.insert(Mesh {
+                        emissive_name: if material.emissive != [0.; 3] {
+                            name
+                        } else {
+                            None
+                        },
                         material,
                         skin: rig.as_ref().map(|rig| {
                             Box::new(Skin {

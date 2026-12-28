@@ -14,7 +14,7 @@ pub use trace::sound_trace;
 #[cfg(target_arch = "wasm32")]
 use web::WebOutput as LiveBackend;
 
-use crate::scene::{Object, Playback, Scene, Sound};
+use crate::scene::{Object, Playback, Scene, Sound, VehicleVoice};
 use glam::Vec3;
 use kira::{
     AudioManager, Tween,
@@ -61,7 +61,13 @@ struct Target {
 
 impl Target {
     fn for_sound(s: &Sound, scene: &Scene) -> Option<Self> {
-        let (phase, speed, weight) = if s.clip.is_some() {
+        let (phase, speed, weight) = if let Some(voice) = s.vehicle {
+            let (rate, gain) = match voice {
+                VehicleVoice::Layer(id, kind) => scene.physics.as_ref()?.vehicle_sound(id, kind)?,
+                VehicleVoice::Hit(rate, gain) => (rate, gain),
+            };
+            (s.resume_at, rate, gain)
+        } else if s.clip.is_some() {
             s.sample?
         } else {
             (s.resume_at, 1., 1.)
@@ -74,7 +80,8 @@ impl Target {
             let eye = scene.camera.eye;
             let v = ((obj.position - scene.origin) - eye.as_dvec3()).as_vec3();
             let forward = (scene.camera.focus - eye).normalize_or_zero();
-            let right = forward.cross(Vec3::Y).normalize_or_zero();
+            let up = scene.camera.mount.map_or(Vec3::Y, |m| m.up);
+            let right = forward.cross(up).normalize_or_zero();
             // Inverse distance in the far field, smooth within 6 m. Centre
             // sources right at the ear to avoid a sudden pan at a crossing.
             let distance = v.length();
@@ -131,6 +138,9 @@ impl Voice {
                 ..target
             };
         } else {
+            if old.speed != target.speed {
+                h.set_playback_rate(target.speed, ramp());
+            }
             self.target = target;
         }
         self.seen = true;
@@ -310,6 +320,8 @@ impl<B: Backend> Mixer<B> {
 
 #[derive(Default)]
 pub(crate) struct Output {
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(crate) project_root: Option<std::path::PathBuf>,
     enabled: bool,
     paused: bool,
     #[cfg(all(feature = "audio-check", target_os = "macos"))]
@@ -376,11 +388,13 @@ impl Output {
     pub fn update(&mut self, scene: &mut Scene, covered: bool, dt: f32) {
         #[cfg(all(feature = "audio-check", target_os = "macos"))]
         if self.offline.is_some() {
+            scene.flush_vehicle_impacts(!self.paused && !covered);
             // A test recorder drives the mixer from the same fixed-step clock
             // as the camera. Leave transients intact until that step is read.
             return;
         }
         let paused = self.paused || covered;
+        scene.flush_vehicle_impacts(self.enabled && !paused);
         #[cfg(not(target_arch = "wasm32"))]
         if self.enabled {
             self.poll_device(scene, paused);
@@ -404,7 +418,8 @@ impl Output {
         mixer.pause(paused);
         mixer.update(scene);
         #[cfg(not(target_arch = "wasm32"))]
-        self.native.read_files(&mut mixer.library);
+        self.native
+            .read_files(&mut mixer.library, self.project_root.as_deref());
     }
 
     #[cfg(target_arch = "wasm32")]

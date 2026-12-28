@@ -13,6 +13,7 @@ mod checkpoint;
 mod clouds;
 #[cfg(any(feature = "diagnostics", all(feature = "editor", target_os = "macos")))]
 mod diagnostics;
+pub mod document;
 mod environment;
 mod fog;
 mod follow;
@@ -20,6 +21,7 @@ pub mod game;
 #[cfg(target_os = "macos")]
 mod game_native;
 pub mod ui;
+pub mod vehicle;
 #[cfg(all(target_os = "macos", feature = "diagnostics"))]
 #[doc(hidden)]
 pub use game_native::ProjectPlayer;
@@ -38,7 +40,7 @@ mod mips;
 mod physics;
 mod picking;
 #[cfg(feature = "physics-check")]
-pub use physics::physics_trace;
+pub use physics::{physics_trace, vehicle_trace, vehicle_trial};
 mod pipeline;
 mod play;
 pub use play::Player;
@@ -86,8 +88,23 @@ impl Engine {
     /// Snapshot of the last resolved capsule in absolute world metres.
     #[doc(hidden)]
     pub fn character_frame(&self) -> Option<String> {
-        let p = self.game.physics.as_ref()?.character()?;
-        serde_json::to_string(&(p.feet.x, p.feet.y, p.feet.z, p.distance, p.grounded)).ok()
+        let physics = self.game.physics.as_ref()?;
+        let character = physics
+            .character()
+            .map(|p| (p.feet.x, p.feet.y, p.feet.z, p.distance, p.grounded));
+        if physics.telemetry().next().is_none() {
+            return serde_json::to_string(&character?).ok();
+        }
+        #[derive(serde::Serialize)]
+        struct Feedback<'a> {
+            character: Option<(f64, f64, f64, f64, bool)>,
+            vehicles: std::collections::BTreeMap<u32, &'a vehicle::Telemetry>,
+        }
+        serde_json::to_string(&Feedback {
+            character,
+            vehicles: physics.telemetry().collect(),
+        })
+        .ok()
     }
 
     /// Yükleyici ilk girişimi tamamlayınca sürümlü raporu döndürür.

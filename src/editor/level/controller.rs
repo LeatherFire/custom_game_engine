@@ -1,0 +1,196 @@
+use super::*;
+use crate::editor::{Editor, Panel, dock::Tab, inspect::Inspector, tools::Tools};
+
+impl Editor {
+    pub fn is_document(&self) -> bool {
+        self.gui.panel.level.is_some()
+    }
+    pub fn document_title(&self) -> Option<String> {
+        self.gui.panel.level.as_ref().map(|s| {
+            format!(
+                "{}   /   {}   ·   Luma Editor",
+                s.source.title, s.source.key
+            )
+        })
+    }
+
+    pub fn open_document(&mut self, engine: &mut Engine) -> Result<(), String> {
+        let (path, key) = if let Some(request) = self.gui.hub.open_scene.take() {
+            request
+        } else if let Some(s) = self.gui.panel.level.as_mut() {
+            (
+                s.source.root.clone(),
+                s.switch.take().unwrap_or_else(|| s.source.key.clone()),
+            )
+        } else {
+            return Err("Sahne seçin".into());
+        };
+        let mut next = Level::open(&path, &key)?;
+        next.apply(engine, next.current.clone(), true, false)?;
+        self.selected(None);
+        self.set_paused(false);
+        let p = &mut self.gui.panel;
+        p.share.stop();
+        p.level = Some(Box::new(next));
+        p.tools.editing = true;
+        p.inspector.select(None);
+        p.tab(Tab::Tree);
+        p.record_added(format!("scenes/{key}.luma.scene.json"));
+        Ok(())
+    }
+
+    pub fn play_document(&mut self, engine: &mut Engine) -> Result<(), String> {
+        self.set_paused(false);
+        let p = &mut self.gui.panel;
+        let Some(level) = p.level.as_mut() else {
+            return Ok(());
+        };
+        let start = p.tools.editing;
+        let studio = level.in_studio();
+        level.set_running(engine, start)?;
+        if studio != level.in_studio() {
+            // The isolated set has its own document, light and entity IDs.
+            p.share.stop();
+        }
+        p.tools.editing = !start;
+        p.tools.gizmo.cancel();
+        self.gui.drawn = None;
+        Ok(())
+    }
+
+    pub fn document_drive(
+        &mut self,
+        engine: &mut Engine,
+        extra: [f32; 4],
+        camera: [f32; 4],
+        dt: f32,
+    ) -> Result<(), String> {
+        if let Some(level) = self.gui.panel.level.as_mut() {
+            level.drive(engine, extra, camera, dt)?;
+        }
+        Ok(())
+    }
+    pub(in crate::editor) fn document_after(&mut self, engine: &mut Engine) -> Option<Action> {
+        let p = &mut self.gui.panel;
+        let l = p.level.as_mut()?;
+        let t = &mut p.tools;
+        let finished = !self.gui.ctx.input(|i| i.pointer.primary_down());
+        let update = (|| -> Result<(), String> {
+            if std::mem::take(&mut t.cancel) {
+                l.next = None;
+                t.delta = None;
+                t.gizmo.cancel();
+                if let Some(old) = l.gesture.take() {
+                    l.apply(engine, old, false, true)?;
+                }
+            } else if let Some((_, change)) = t.delta.take() {
+                let mut v = l.current.clone();
+                if let Some(key) = v.selected.clone() {
+                    v.move_world(&key, change.pose)?;
+                    l.change(engine, v, change.finished)?;
+                }
+            } else if let Some(next) = l.next.take() {
+                l.change(engine, next, finished)?;
+            } else if finished {
+                l.finish();
+            }
+            Ok(())
+        })();
+        if let Err(e) = update {
+            l.message = Some(e);
+            t.gizmo.cancel();
+        }
+        if let Some(save) = t.resolution.take() {
+            if save && let Err(e) = l.save() {
+                l.message = Some(e);
+                self.gui.drawn = None;
+                return None;
+            }
+            t.saved = save;
+            l.reviewing = false;
+            let out = t.confirm.take();
+            t.confirmed = out;
+            if save {
+                p.record(Action::Save);
+            }
+            self.gui.drawn = None;
+            return out;
+        }
+        if l.focus {
+            l.focus = false;
+            p.space.frame = true;
+        }
+        if l.studio_requested && t.editing && t.confirm.is_none() {
+            return Some(Action::Play);
+        }
+        if l.switch.is_some() && t.confirm.is_none() {
+            return Some(Action::OpenDocument);
+        }
+        None
+    }
+}
+
+impl Panel {
+    pub(in crate::editor) fn document_action(&mut self, engine: &mut Engine, a: Action) {
+        if let Some(l) = self.level.as_mut() {
+            match l.act(engine, a) {
+                Ok(()) => {
+                    self.tools.saved = false;
+                    if a != Action::Save {
+                        self.record(a);
+                    }
+                }
+                Err(e) => l.message = Some(e),
+            }
+        }
+    }
+    pub(in crate::editor) fn document_pick(&mut self, engine: &Engine, x: f32, y: f32) {
+        if let Some(level) = self.level.as_mut() {
+            if level.in_studio() {
+                return;
+            }
+            let light = self.tools.pick_light(x, y, self.inspector.lights());
+            let id = light.or_else(|| {
+                engine
+                    .editor_pick(x, y)
+                    .and_then(|k| engine.editor_object_id(k))
+            });
+            level.current.selected = id
+                .and_then(|n| level.current.doc.nodes.get(engine.editor_document_node(n)?))
+                .map(|n| n.id.clone());
+            self.tools.gizmo.cancel();
+            self.tab(Tab::Details);
+        }
+    }
+}
+impl Level {
+    pub fn refresh(&mut self, engine: &Engine, tools: &mut Tools, inspector: &mut Inspector) {
+        self.record_telemetry(engine);
+        if self.in_studio() {
+            let key = engine.editor_object_key(1);
+            inspector.select(key);
+            tools.refresh_level(engine, None, key);
+            return;
+        }
+        let index = self.selection();
+        let record = index.and_then(|i| self.current.doc.nodes.get(i));
+        let id = index.map(|i| i as u32 + 1);
+        let key = id.and_then(|i| engine.editor_object_key(i));
+        if record.is_some_and(|n| n.light.is_some() && n.mesh.is_none()) {
+            if let Some(id) = id {
+                inspector.select_light(id);
+            }
+        } else {
+            inspector.select(key);
+        }
+        let mut selected = None;
+        if tools.editing
+            && let Some(i) = index
+            && let Ok(world) = self.current.doc.resolve()
+        {
+            let pose = editor_pose(world[i].local());
+            selected = Some((key.unwrap_or(u64::MAX - i as u64), pose));
+        }
+        tools.refresh_level(engine, selected, key);
+    }
+}

@@ -14,7 +14,7 @@ taffy = { version = "=0.12.2", default-features = false, features = ["std", "taf
 egui = "=0.32.3"
 egui_wgpu_backend = "=0.35.0"
 serde = { version = "1", features = ["derive"] }
-serde_json = "1"
+serde_json = { version = "1", features = ["float_roundtrip"] }
 wgpu = "26.0"
 glam = { version = "0.30", features = ["bytemuck"] }
 hecs = "0.10"
@@ -46,7 +46,7 @@ scattering-check = []
 physics-check = []
 audio-check = []
 live-check = []
-editor = ["dep:egui-winit", "dep:objc2", "dep:objc2-app-kit", "dep:objc2-foundation"]
+editor = ["serde_json/raw_value", "dep:egui-winit", "dep:objc2", "dep:objc2-app-kit", "dep:objc2-foundation"]
 
 [[example]]
 name = "editor_cards"
@@ -71,6 +71,14 @@ required-features = ["audio-check"]
 [[example]]
 name = "sound_check"
 required-features = ["audio-check"]
+
+[[example]]
+name = "vehicle_check"
+required-features = ["diagnostics","audio-check"]
+
+[[example]]
+name = "regent_check"
+required-features = ["editor","diagnostics","audio-check"]
 
 [[example]]
 name = "physics_steps"

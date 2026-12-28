@@ -1,0 +1,79 @@
+{
+  "blender": "Blender 5.2.2 LTS",
+  "rays": 16,
+  "source": "b3b563a37c485c234eee81820e1e87427389d145739be5c60f1171507da1d9f0",
+  "rig": "d207cf92c066260e3c0c29501acffcc9323106781e4a1dcff3d6fdbc5f1b6854",
+  "files": {
+    "kora.glb": {
+      "sha256": "88aa2c74604caa55ff1d25f5955b94fd506c5355a6f8eaef19cf70d8bf6e6b22",
+      "triangles": 365834,
+      "bytes": 10919992
+    },
+    "kora-cv.glb": {
+      "sha256": "5c136eff8bbf33c4a1153e32bee8e06fef11e4efa0f72f5de8108af6abb8a06c",
+      "triangles": 1864,
+      "bytes": 52284
+    },
+    "kora-damper.glb": {
+      "sha256": "e311a81e7d98a535bfcbda887033d3fb579dee771096cab663c0b80e78962fb0",
+      "triangles": 3420,
+      "bytes": 236584
+    },
+    "kora-lower.glb": {
+      "sha256": "cc6f9a84ddc88a41cc2333f4ccdf5be19c810a275e8929c35c2b3b3b372f7251",
+      "triangles": 1424,
+      "bytes": 178308
+    },
+    "kora-piston.glb": {
+      "sha256": "43b80068d8096300d663d60fca42735daef6207741c2a5584f94349e11924804",
+      "triangles": 1024,
+      "bytes": 160796
+    },
+    "kora-spring.glb": {
+      "sha256": "c40f7dc5a8c5f3157ca3a325b04b588539334cf56b52ebef51ec299359d01e51",
+      "triangles": 2960,
+      "bytes": 61864
+    },
+    "kora-toe.glb": {
+      "sha256": "7def2f80a1401e1402b916e892a116c1be99112d64f2f4de2a97d229d2a26ef9",
+      "triangles": 1592,
+      "bytes": 179272
+    },
+    "kora-upper.glb": {
+      "sha256": "f78150a4a59dc3a9b7601172a81fc9c47377ba6fe9c454ffaa2ece7725824b57",
+      "triangles": 1168,
+      "bytes": 166328
+    },
+    "kora-upright.glb": {
+      "sha256": "70dcce5e302e7f48818a64fc6656e79978f9b4f37bda915aadfa9e29d9800688",
+      "triangles": 4396,
+      "bytes": 273844
+    },
+    "kora-upright-alt.glb": {
+      "sha256": "7c4fa538fc76ad21c4a21708e8b742cbb82e5d6ed4a4e8c51f44c043521f4115",
+      "triangles": 4396,
+      "bytes": 273860
+    },
+    "kora-wheel.glb": {
+      "sha256": "346186a9d0d65351c2ffb99a4d920c530638dc2006a328e7db5aac562d2872ac",
+      "triangles": 60240,
+      "bytes": 3366020
+    }
+  },
+  "fit": {
+    "poses": 560,
+    "steeringDeg": [
+      -39,
+      39
+    ],
+    "travelMetres": [
+      -0.264,
+      0.189
+    ],
+    "damperMetres": [
+      0.581004,
+      1.086586
+    ],
+    "contacts": 0
+  }
+}

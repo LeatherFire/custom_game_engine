@@ -2,6 +2,8 @@
 
 20 Aralık 2026 · **B onaylandı ve uygulandı.** [Deney ve ertelenen ikinci Mac kabulü](../output/projects/README.md) · [J05 ve Kehribar](RUST-GAME.md) · [AI02](DIAGNOSTICS.md) · [Plan](../ROADMAP.md)
 
+28 Aralık 2026 · [Sahne Atölyesi](../scripts/scenes/README.md), [Sürüş Pisti](../scripts/vehicles/README.md) ve [Regent LX](../scripts/vehicles/sedan/README.md) yeni kaynak şablonlarıdır. Üçü de TS ve Rust destekler. Regent ayrı oyun kimliğiyle kurulur. Kapılar, göstergeler ve lamba malzemeleri `main` belgesinden, modeller ve sesler `Game.json` içinde kayıtlı varlıklardan gelir. [UI07](UI.md#ui07--bağımsız-oyunun-sahnesini-düzenleme) ile aynı nesne yerleşimi editörde ve oyunda kullanılır. `Game.json` içinde isteğe bağlı `scenes` dizisi bulunur. Yalnız listedeki sürümlü belgeler, kayıtlı varlıklar ve lisansları dağıtıma girer. Oyuna davranış ekleme geliştiricinin işidir. Kullanıcı açıkça projeyi çalıştırana kadar editör sahne verisiyle çalışır. [Deney](../output/scenes/README.md) ve [iki araçlı dış mekân](../output/vehicles/README.md). Bu özellikler arşivlenen Önizleme 3.1’den sonra geldi.
+
 | Seçim | İlk teslimat | Sınır |
 |---|---|---|
 | A · TypeScript başlangıç projesi | Ayrı klasör, ilk sahne ve sıcak yenileme | Dağıtım ve Rust ayrı kalır. |

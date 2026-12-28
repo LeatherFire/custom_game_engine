@@ -10,7 +10,7 @@ struct Frame {
     viewport: vec4f,
     grid: vec4f, // First probe centre and spacing, zero spacing selects SSGI.
     reflection: vec4f, // Capture origin and enable flag.
-    weather: vec4f, // Sky origin in world XZ, volumetric fog, dynamic sky.
+    weather: vec4f, // Sky origin XZ, fog (-1 clear, 0 simple, 1 volumetric), dynamic sky.
     lake: vec4f, // Centre, then weather time (-1 for still water, -2 for dry basin).
     lake_axes: vec4f, // Lake half edges, or the river model's X and Z axes.
     river: vec4f, // Local rise, run, vertical scale, planar image available.

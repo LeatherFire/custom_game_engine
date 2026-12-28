@@ -76,7 +76,8 @@ export function controls(canvas, engine) {
       // Sahnede başlayıp menüye geçen bir basışı bile tıklamaya dönüştürme.
       if (down) captured = true
       if (event === 'down' || event === 'up') {
-        held = pressed = dx = dy = zoom = 0
+        if (modal || paused) held = pressed = 0
+        dx = dy = zoom = 0
         click = undefined
       }
       dragging = false

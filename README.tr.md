@@ -7,6 +7,7 @@
 
 <p align="center">
   <a href="#hızlı-başlangıç">Hızlı başlangıç</a> ·
+  <a href="#sürüş-pisti">Sürüş Pisti</a> ·
   <a href="#bir-kare-nasıl-oluşur">Bir kare nasıl oluşur?</a> ·
   <a href="ROADMAP.md">Yol haritası</a> ·
   <a href="CONTRIBUTING.md">Katkıda bulun</a> ·
@@ -19,7 +20,7 @@
 
 Luma’da ilk sahne için bir güneş, zemin, küp ve küre yeterli. Pozlamayı, gölgeleri, dolaylı ışığı ve yansımaları motor hesaplar. Kendi glTF modelini ekleyebilir veya motora dokunmadan ayrı bir klasörde oyun geliştirebilirsin.
 
-**[Geliştirici önizlemesi 3.1](#geliştirici-önizlemesi-3).** Native editör macOS’ta çalışıyor. Tarayıcıda oyunları çalıştırabilirsin. Bağımsız oyunlarını editörde veya aynı komut satırı araçlarıyla oluşturabilir, çalıştırabilir, denetleyebilir ve paketleyebilirsin. API’ler değişebilir. [Ölçümler](output/live/README.md) kullanılan cihaza özgü. M1 MacBook’ta 1080p60 hâlâ açık bir hedef.
+Düzenlenebilir proje sahneleri ve araçlar için **[güncel kaynağı kur](#hızlı-başlangıç)**. [Geliştirici önizlemesi 3.1](#geliştirici-önizlemesi-3) bu iki özellikten önce yayıma hazırlandı. Native editör macOS’ta çalışıyor. Tarayıcıda oyunları çalıştırabilirsin. Bağımsız oyunlarını editörde veya aynı komut satırı araçlarıyla oluşturabilir, çalıştırabilir, denetleyebilir ve paketleyebilirsin. API’ler değişebilir. [Ölçümler](output/live/README.md) kullanılan cihaza özgü. M1 MacBook’ta 1080p60 hâlâ açık bir hedef.
 
 ## Hızlı başlangıç
 
@@ -33,17 +34,56 @@ npm ci
 npm run editor
 ```
 
-Bu komutlar yaklaşık 1,7 GiB tutan doğrulama görsellerini ve videoları atlar. Motor ve örnek sahnelerin varlıkları hazır gelir. Galerinin tamamı ve kanıt denetimleri için `git lfs pull` çalıştır.
+Bu komutlar yaklaşık 2,4 GiB tutan doğrulama görsellerini ve videoları atlar. Motor ve örnek sahnelerin varlıkları hazır gelir. Galerinin tamamı ve kanıt denetimleri için `git lfs pull` çalıştır.
 
 İlk açılışta **Projeler** ekranı gelir. Bir şablon seç, `Game.json` içeren klasörü bırak veya **Hazır sahneler** bölümüne geç. Oyunu başlatmak için **Mac** ya da **WebGPU** seç. **İkisi → Tanı al** iki hedefi denetler ve TypeScript’in son karelerini yan yana gösterir.
 
-[![Proje merkezinde dört başlangıç şablonu ve sekiz hazır sahne](docs/images/projects.tr.jpg)](output/project-center/README.md)
+[![Proje merkezinde yedi başlangıç şablonu ve sekiz hazır sahne](docs/images/projects.tr.jpg)](roadmap/PROJECTS.md)
 
 [![Native Luma Editor içinde 3B görünüm, sahne ağacı, ayrıntılar ve içerik](docs/images/editor.tr.jpg)](output/studio/README.md)
 
 *Hazır sahnede İçerik → Modeller bölümünden şekil, katı model veya [ışık](GUIDE.tr.md#nokta-ve-spot-ışıklar) bırak. ⌘D ile çoğalt, ⌘Z ile geri al, ⌘↩ ile oynat. ⌘⇧P ile projelere dön. [Editör kısayolları](GUIDE.tr.md#luma-editor) · [Uyarlanmış Car Concept](assets/car/LICENSE.md), Eric Chadwick, © 2024 Darmstadt Graphics Group GmbH, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).*
 
 **[Çalışma alanını ayarla](output/studio/README.md)** · ⌘K ile ayarları iki dilde ara. Sahne ağacında bir nesneye çift tıkla, Ayrıntılar’dan malzemesini değiştir. Shift ile başka bir nesneye tıklayarak en yakın sınır köşelerini birleştir. ⇧⌘1 bakışı saklar, ⌘1 geri çağırır. F2 ile seçime ad ver, [ışıkları gölge durumuna göre süz](output/studio/outliner/README.md). Bu değişiklikler örnek sahne düzeninde kalır.
+
+### Sürüş Pisti
+
+[![Regent LX, Luma Metal stüdyosunda](docs/images/regent.jpg)](output/vehicles/regent/metal-hero.png)
+
+**Regent LX · 2001** Luma için modellenmiş, arkadan itişli bir sedan. TypeScript veya Rust ile yeni bir **Regent LX** projesi oluştur. [Damalı sürüş alanı](output/vehicles/index.html#regent-grid) sissiz açılır. Her kare 2 × 2 metredir. **Sahneyi düzenle / main** üzerinden aracı seçip **Stüdyo** düğmesine bas. **Motor**, **Kabin**, **Kesit** ve **Çıplak şasi** görünümlerini dene. **Oynat → Sürücü** ile direksiyonu, hız ibresini ve vites işaretini sürüşte izle. Kamera şasiyle birlikte hareket eder. **Gövde panelleri** ile kaputu, bagajı veya istediğin kapıyı aç.
+
+| [![Regent kabini](docs/images/regent-room.jpg)](output/vehicles/regent/metal-room.png) | [![Motor ve yürüyen aksam](docs/images/regent-chassis.jpg)](output/vehicles/regent/metal-chassis.png) |
+| --- | --- |
+| [Kabin ve sürüş filmi](output/vehicles/regent/regent.mp4) | [Stüdyo turu](output/vehicles/regent/showcase.mp4) · [Blender'da açma](scripts/vehicles/sedan/README.md#blenderda-açma) |
+
+```sh
+npm run sedan:demo -- "../Regent" --lang ts
+npm run editor -- --document "../Regent/scenes/main.luma.scene.json"
+```
+
+[Araç kılavuzu](scripts/vehicles/sedan/README.md) · [Görüntüler ve deneyler](output/vehicles/regent/README.md) · [TypeScript](scripts/vehicles/regent.ts) · [Rust](scripts/vehicles/regent.rs)
+
+**Sürüş Pisti** iki aracı bir araya getirir. Motor sesi devri, lastik sesi kaymayı izler. Fren ve geri vites lambaları her araçta ayrı çalışır.
+
+| [![Metal üzerinde Kora arazi aracı](docs/images/kora.jpg)](output/vehicles/kora-hero.png) | [![Metal üzerinde Vela GT yol otomobili](docs/images/vela.jpg)](output/vehicles/coupe-hero.png) |
+|:---:|:---:|
+| **Kora 4×4** · [Arka süspansiyon](output/vehicles/kora-shock.png) | **Vela GT** · [Teker ve fren](output/vehicles/coupe-rim.png) |
+| [![Kora yayı, amortisörü, aksı ve salıncakları](docs/images/suspension.jpg)](output/vehicles/kora-back.png) | [![Vela jantı ve fren takımı](docs/images/wheel.jpg)](output/vehicles/coupe-back.png) |
+
+**Yeni proje → Sürüş Pisti** seç. **Sahneyi düzenle / main** ile aç. Bir araç seçip **Stüdyo** ile jantları, direksiyonu ve süspansiyonu incele. **Durdur** ile piste dön. **Oynat** ile başla. W gaz, A ve D direksiyon, S fren ve geri vites. Sol ok fren, sağ ok el freni. Kora'yı sağ şeritteki ıslak zeminde, tümseklerde ve rampada dene.
+
+```sh
+npm run vehicle:demo -- "../Pist" --lang ts
+npm run editor -- --document "../Pist/scenes/main.luma.scene.json"
+```
+
+[Stüdyo filmi](output/vehicles/studio.mp4) · [Pist filmi](output/vehicles/circuit.mp4) · [Çeyrek hızda süspansiyon](output/vehicles/travel.mp4) · [32 sürüş deneyi](output/vehicles/README.md) · [TypeScript](scripts/vehicles/game.ts) · [Rust](scripts/vehicles/game.rs) · [Blender’da araç üretimi](scripts/vehicles/README.md#blenderda-açma)
+
+*Görüntüler Luma'da çizildi. Vela GT, Eric Chadwick'in [Car Concept](assets/vehicles/LICENSE.md) modelinden uyarlandı. © 2024 Darmstadt Graphics Group GmbH, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Kora ve pist Luma için üretildi.*
+
+### Oyun sahnesini düzenle
+
+**Sahne Atölyesi** mobilyalı bir oda açar. Bir koltuğu taşı, nesneleri grupla, ışıkları değiştir, farkı incele ve kaydet. Editör ve oyun [aynı sürümlü JSON belgesini](scripts/scenes/README.md) kullanır. Kurulumda TypeScript ile `scene.load('main')`, Rust ile `commands.load("main")?` çağır. Kodla eklenen etkileşimler için projeyi çalıştır. [İki hedefteki değişikliği incele](output/scenes/README.md).
 
 ### Gece Vardiyası · Oda 16
 

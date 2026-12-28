@@ -1,0 +1,17 @@
+{
+  "abs": true,
+  "firstAirFrame": 311,
+  "frames": 518,
+  "landed": true,
+  "linkLinesChanged": 1,
+  "linkUndoRedo": true,
+  "links": 40,
+  "maxKmh": 102.82696101744973,
+  "maxMountMm": 781.2691366672516,
+  "measures": 40,
+  "minMountMm": 614.9675792455673,
+  "minimumGrip": 0.3976999965310097,
+  "missingLinkRejected": true,
+  "restored": true,
+  "step": 0.03333333333333333
+}

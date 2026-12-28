@@ -100,6 +100,10 @@ impl Player {
         }
     }
 
+    pub fn register_scene(&mut self, name: &str, text: &str) -> Result<(), String> {
+        self.commands.register_scene(name, text)
+    }
+
     /// Ölçüm ve özel ana döngüler için tek adım. Bir sonraki adımdan önce
     /// dönen tamponu Engine::apply_commands ile tüketin. Hata oyunu durdurur.
     pub fn prepare(
@@ -139,6 +143,7 @@ impl Player {
                 .start(&mut self.commands)
                 .map_err(|e| format!("Oyun kurulumu · {e}"))?;
             // Sıfırlama henüz kuyrukta. Aynı motor önceki oyunun kimliklerini taşıyabilir.
+            self.commands.setup_complete = true;
             self.started = true;
             empty = crate::scene::Scene::default();
             World(&empty)

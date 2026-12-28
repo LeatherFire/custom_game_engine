@@ -1,0 +1,27 @@
+{
+  "lang": "ts",
+  "scenes": [
+    "main"
+  ],
+  "bytes": 25620,
+  "sceneSha256": "499107e441f616bc3450e8c478b3c8cd2f4c3a28881fe8842f3976f5fa3d0a29",
+  "nodes": 4,
+  "assets": 34,
+  "filesCompared": 40,
+  "checks": {
+    "metal": {
+      "status": "ok",
+      "codes": [],
+      "vehicleAssets": 28,
+      "vehicleParts": 64
+    },
+    "web": {
+      "status": "ok",
+      "codes": [],
+      "vehicleAssets": 28,
+      "vehicleParts": 64
+    }
+  },
+  "signature": "ad-hoc",
+  "smoke": 24
+}

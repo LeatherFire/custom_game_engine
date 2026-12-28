@@ -1,6 +1,6 @@
 import {once} from 'node:events'
 import {spawn} from 'node:child_process'
-import {rmSync,watch} from 'node:fs'
+import {rmSync,watch,existsSync} from 'node:fs'
 import {join} from 'node:path'
 import {bundle,prepare,writeBundle} from './build.mjs'
 import {serve,projectPort} from './serve.mjs'
@@ -20,10 +20,10 @@ export async function execute(command,args,cwd) {
   }
 }
 
-async function watchGame(root,dir,platform,initial) {
+export async function watchGame(root,dir,platform,initial,onRefresh) {
   let timer, version = 0, closed = false
-  const watcher = watch(join(root,'src'),{recursive:true},(_,name) => {
-    if (name && !name.endsWith('.ts')) return
+  const refresh = (_,name) => {
+    if (name && !name.endsWith('.ts') && !name.endsWith('.luma.scene.json')) return
     const revision = ++version
     clearTimeout(timer)
     timer = setTimeout(async () => {
@@ -32,12 +32,15 @@ async function watchGame(root,dir,platform,initial) {
         if (closed || revision !== version) return
         writeBundle(dir,source,platform)
         console.log('Güncellendi · game.js')
+        onRefresh?.(null)
       } catch (error) {
-        if (!closed && revision === version) console.error(error.message)
+        if (!closed && revision === version) {console.error(error.message);onRefresh?.(error)}
       }
     },150)
-  })
-  const stop = () => { closed = true; clearTimeout(timer); watcher.close() }
+  }
+  const watchers = ['src','scenes'].map(folder=>join(root,folder)).filter(existsSync)
+    .map(path=>watch(path,{recursive:true},refresh))
+  const stop = () => { closed = true; clearTimeout(timer); for(const watcher of watchers) watcher.close() }
   // İlk Cargo derlemesi sürerken kaydedilen değişikliği de al.
   try {
     const current = await bundle(root)

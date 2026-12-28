@@ -7,6 +7,8 @@ use crate::{
 use image::{Rgba, RgbaImage};
 mod charts;
 mod document;
+#[cfg(all(target_os = "macos", feature = "editor"))]
+pub use document::project_inputs;
 mod uploads;
 #[cfg(not(target_arch = "wasm32"))]
 pub use document::check_model;
@@ -21,6 +23,8 @@ use wgpu::{
 
 #[derive(Default)]
 pub struct Assets {
+    #[cfg(all(feature = "editor", target_os = "macos"))]
+    pub(crate) project_root: Option<std::path::PathBuf>,
     uploads: uploads::Uploads,
     #[cfg(any(feature = "diagnostics", all(feature = "editor", target_os = "macos")))]
     pub model_inputs: HashMap<String, Vec<String>>,
@@ -73,6 +77,7 @@ pub struct Geometry {
     pub min_roughness: f32,
     pub glossy_coat: bool,
     pub live_material: bool,
+    pub(crate) emissive_name: Option<std::sync::Arc<str>>,
     pub thin_foliage: bool,
     pub diffuse_layer: bool,
     pub occluder: Option<Box<crate::renderer::occlusion::Occluder>>,
@@ -120,6 +125,7 @@ impl Geometry {
             min_roughness: self.min_roughness,
             glossy_coat: self.glossy_coat,
             live_material: self.live_material,
+            emissive_name: self.emissive_name.clone(),
             thin_foliage: self.thin_foliage,
             diffuse_layer: self.diffuse_layer,
             occluder: None,
@@ -169,6 +175,16 @@ fn read_file(path: &str) -> std::io::Result<Vec<u8>> {
     std::fs::read(path)
 }
 impl Assets {
+    #[cfg(not(target_arch = "wasm32"))]
+    fn read_file(&self, path: &str) -> std::io::Result<Vec<u8>> {
+        #[cfg(all(feature = "editor", target_os = "macos"))]
+        if let Some(root) = &self.project_root {
+            let file =
+                crate::editor_scene::project_file(root, path).map_err(std::io::Error::other)?;
+            return std::fs::read(file);
+        }
+        read_file(path)
+    }
     pub fn unload_valley(&mut self) {
         let shape = Shape::Model(crate::stream::SOURCE.into());
         self.meshes.remove(&shape);
@@ -211,7 +227,7 @@ impl Assets {
         use crate::stream::{BASE, SOURCE};
         if !self.full_valley {
             #[cfg(not(target_arch = "wasm32"))]
-            let base = read_file(BASE).unwrap_or_default();
+            let base = self.read_file(BASE).unwrap_or_default();
             #[cfg(target_arch = "wasm32")]
             let Some(base) = self.files.get_mut(BASE) else {
                 if !self.requests.iter().any(|s| s == BASE) {
@@ -897,6 +913,7 @@ fn upload(
         leaf_mask,
         min_roughness,
         glossy_coat,
+        emissive_name: mesh.emissive_name,
         live_material: m.emissive != [0.; 3] || diffuse_layer,
         plant,
         occluder,

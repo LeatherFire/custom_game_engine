@@ -1,0 +1,1043 @@
+{
+  "schema": 1,
+  "stepHz": 120,
+  "sampleHz": 30,
+  "rates": [
+    30,
+    60,
+    120
+  ],
+  "circuitSha256": "c6e3f7543110353706b0c5af51f434092fc6e7f6d8e4abd8f4f66df44af16cfd",
+  "log": [
+    {
+      "id": "coupe",
+      "kind": "high",
+      "inputSha256": "5aad0ce49e71a817251879de151dee8762d54364404649ef29780ea0f02f05d1",
+      "samples": 371,
+      "native": {
+        "time": 12.367,
+        "kmh": 80.246,
+        "zero100": null,
+        "gears": [
+          1,
+          2
+        ],
+        "abs": 35,
+        "traction": 10,
+        "brakeKmh": 80.246,
+        "brakingMetres": 23.828
+      },
+      "wasm": {
+        "time": 12.367,
+        "kmh": 80.246,
+        "zero100": null,
+        "gears": [
+          1,
+          2
+        ],
+        "abs": 35,
+        "traction": 10,
+        "brakeKmh": 80.246,
+        "brakingMetres": 23.828
+      },
+      "maxErrorM": 0,
+      "maxSpeedErrorMps": 0
+    },
+    {
+      "id": "coupe",
+      "kind": "low",
+      "inputSha256": "c8a7d5d645dda53cc374868f5f61eaf4b037876617cd3b916e116f9600a2957a",
+      "samples": 425,
+      "native": {
+        "time": 14.167,
+        "kmh": 80.334,
+        "zero100": null,
+        "gears": [
+          1,
+          2
+        ],
+        "abs": 131,
+        "traction": 191,
+        "brakeKmh": 80.334,
+        "brakingMetres": 55.216
+      },
+      "wasm": {
+        "time": 14.167,
+        "kmh": 80.334,
+        "zero100": null,
+        "gears": [
+          1,
+          2
+        ],
+        "abs": 131,
+        "traction": 191,
+        "brakeKmh": 80.334,
+        "brakingMetres": 55.216
+      },
+      "maxErrorM": 0,
+      "maxSpeedErrorMps": 0
+    },
+    {
+      "id": "coupe",
+      "kind": "ray",
+      "inputSha256": "5aad0ce49e71a817251879de151dee8762d54364404649ef29780ea0f02f05d1",
+      "samples": 371,
+      "native": {
+        "time": 12.367,
+        "kmh": 80.25,
+        "zero100": null,
+        "gears": [
+          1,
+          2
+        ],
+        "abs": 35,
+        "traction": 10,
+        "brakeKmh": 80.25,
+        "brakingMetres": 23.846
+      },
+      "wasm": {
+        "time": 12.367,
+        "kmh": 80.25,
+        "zero100": null,
+        "gears": [
+          1,
+          2
+        ],
+        "abs": 35,
+        "traction": 10,
+        "brakeKmh": 80.25,
+        "brakingMetres": 23.846
+      },
+      "maxErrorM": 0,
+      "maxSpeedErrorMps": 0
+    },
+    {
+      "id": "coupe",
+      "kind": "straight",
+      "inputSha256": "fda91366a88a74604c97fa4f8e14d566963b19a560f5cca2d9f09ee7a5fa7761",
+      "samples": 390,
+      "native": {
+        "time": 13,
+        "kmh": 124.988,
+        "zero100": 4.367,
+        "gears": [
+          1,
+          2,
+          3
+        ],
+        "abs": 84,
+        "traction": 19,
+        "brakeKmh": 124.988,
+        "brakingMetres": 54.546
+      },
+      "wasm": {
+        "time": 13,
+        "kmh": 124.988,
+        "zero100": 4.367,
+        "gears": [
+          1,
+          2,
+          3
+        ],
+        "abs": 84,
+        "traction": 19,
+        "brakeKmh": 124.988,
+        "brakingMetres": 54.546
+      },
+      "maxErrorM": 0,
+      "maxSpeedErrorMps": 0
+    },
+    {
+      "id": "coupe",
+      "kind": "jump",
+      "inputSha256": "fa650ddade90121b8aa7e50050fac465233ea24f0912b8e6cd2a1b3ff0b00dd6",
+      "samples": 435,
+      "native": {
+        "time": 14.5,
+        "kmh": 123.837,
+        "zero100": 4.533,
+        "gears": [
+          1,
+          2,
+          3
+        ],
+        "abs": 55,
+        "traction": 49,
+        "extension": [
+          {
+            "stopMs": null,
+            "stepMm": 10.265
+          },
+          {
+            "stopMs": null,
+            "stepMm": 10.344
+          },
+          {
+            "stopMs": null,
+            "stepMm": 11.365
+          },
+          {
+            "stopMs": null,
+            "stepMm": 11.187
+          }
+        ],
+        "wetGrip": 0.4756,
+        "rumbleMm": 79.601,
+        "rampMm": 134.552,
+        "otherAirSamples": 14,
+        "airborne": 1.2,
+        "airGear": 3,
+        "peakY": 3.667,
+        "restY": 0.62
+      },
+      "wasm": {
+        "time": 14.5,
+        "kmh": 123.837,
+        "zero100": 4.533,
+        "gears": [
+          1,
+          2,
+          3
+        ],
+        "abs": 55,
+        "traction": 49,
+        "extension": [
+          {
+            "stopMs": null,
+            "stepMm": 10.265
+          },
+          {
+            "stopMs": null,
+            "stepMm": 10.344
+          },
+          {
+            "stopMs": null,
+            "stepMm": 11.365
+          },
+          {
+            "stopMs": null,
+            "stepMm": 11.187
+          }
+        ],
+        "wetGrip": 0.4756,
+        "rumbleMm": 79.601,
+        "rampMm": 134.552,
+        "otherAirSamples": 14,
+        "airborne": 1.2,
+        "airGear": 3,
+        "peakY": 3.667,
+        "restY": 0.62
+      },
+      "maxErrorM": 0,
+      "maxSpeedErrorMps": 0
+    },
+    {
+      "id": "coupe",
+      "kind": "wall",
+      "inputSha256": "881f952ee73be7dc2f436decd7432681e34980b8ffeca99ae13f16fa8d28bce5",
+      "samples": 255,
+      "native": {
+        "time": 8.5,
+        "kmh": 78.855,
+        "zero100": null,
+        "gears": [
+          1,
+          2
+        ],
+        "abs": 0,
+        "traction": 19,
+        "forwardTravel": 35.716,
+        "nearest": -31.616
+      },
+      "wasm": {
+        "time": 8.5,
+        "kmh": 78.855,
+        "zero100": null,
+        "gears": [
+          1,
+          2
+        ],
+        "abs": 0,
+        "traction": 19,
+        "forwardTravel": 35.716,
+        "nearest": -31.616
+      },
+      "maxErrorM": 0,
+      "maxSpeedErrorMps": 0
+    },
+    {
+      "id": "coupe",
+      "kind": "reverse",
+      "inputSha256": "91ef73c611e91b046b74feecb6b842a1932962bd6f05aee9f48f200147e83b8b",
+      "samples": 103,
+      "native": {
+        "time": 3.433,
+        "gears": [
+          1,
+          -1
+        ],
+        "reverseKmh": 32.438
+      },
+      "wasm": {
+        "time": 3.433,
+        "gears": [
+          1,
+          -1
+        ],
+        "reverseKmh": 32.438
+      },
+      "maxErrorM": 0,
+      "maxSpeedErrorMps": 0
+    },
+    {
+      "id": "coupe",
+      "kind": "lap",
+      "inputSha256": "fda6ee82f690d27de7ecbd34b07a0a192d40877f71ab8866440cde6bcc47db4e",
+      "samples": 1593,
+      "native": {
+        "time": 53.1,
+        "kmh": 51.171,
+        "zero100": null,
+        "gears": [
+          1
+        ],
+        "abs": 0,
+        "traction": 0,
+        "maxLineError": 0.54913,
+        "gravel": 302
+      },
+      "wasm": {
+        "time": 53.1,
+        "kmh": 51.171,
+        "zero100": null,
+        "gears": [
+          1
+        ],
+        "abs": 0,
+        "traction": 0,
+        "maxLineError": 0.54913,
+        "gravel": 302
+      },
+      "maxErrorM": 0,
+      "maxSpeedErrorMps": 0
+    },
+    {
+      "id": "coupe",
+      "kind": "hold",
+      "inputSha256": "34836b1bdc352732dca6cf73de1cc6478168ebb501bcfdb517d5c3bbab1f1f07",
+      "samples": 360,
+      "native": {
+        "time": 12,
+        "creepMm": 0,
+        "restKmh": 0
+      },
+      "wasm": {
+        "time": 12,
+        "creepMm": 0,
+        "restKmh": 0
+      },
+      "maxErrorM": 0,
+      "maxSpeedErrorMps": 0
+    },
+    {
+      "id": "coupe",
+      "kind": "ice",
+      "inputSha256": "ed6fa6e1257228b121249f37e5775737b9f4b66e87db004d9f8550ef2d02d6a5",
+      "samples": 180,
+      "native": {
+        "time": 6,
+        "creepMm": 19860.985,
+        "restKmh": -26.4849
+      },
+      "wasm": {
+        "time": 6,
+        "creepMm": 19860.985,
+        "restKmh": -26.4849
+      },
+      "maxErrorM": 0,
+      "maxSpeedErrorMps": 0
+    },
+    {
+      "id": "coupe",
+      "kind": "bump",
+      "inputSha256": "9afd7576b309409d4e9e4e3044aa01c50b9cbb8aa35ebdf521a1459e05d542df",
+      "samples": 120,
+      "native": {
+        "time": 4,
+        "leftMm": 58,
+        "rightMm": -5.894,
+        "riseMm": 27.811,
+        "upMps": 0.247
+      },
+      "wasm": {
+        "time": 4,
+        "leftMm": 58,
+        "rightMm": -5.894,
+        "riseMm": 27.811,
+        "upMps": 0.247
+      },
+      "maxErrorM": 0,
+      "maxSpeedErrorMps": 0
+    },
+    {
+      "id": "coupe",
+      "kind": "corner",
+      "inputSha256": "b0376b69261128c0369513fc901415de61c2950877e08ac9a178bd7d9ba55049",
+      "samples": 113,
+      "native": {
+        "kmh": 60.749,
+        "turnDeg": 44.028,
+        "lateralM": 5.15,
+        "rearSlipDeg": 9.685
+      },
+      "wasm": {
+        "kmh": 60.749,
+        "turnDeg": 44.028,
+        "lateralM": 5.15,
+        "rearSlipDeg": 9.685
+      },
+      "maxErrorM": 0,
+      "maxSpeedErrorMps": 0
+    },
+    {
+      "id": "coupe",
+      "kind": "handbrake",
+      "inputSha256": "a98310b1003e4906e329e05e263ff797567ab566100fae41beb662c420e0ca1c",
+      "samples": 113,
+      "native": {
+        "kmh": 60.749,
+        "turnDeg": 75.723,
+        "lateralM": 3.729,
+        "rearSlipDeg": 51.493
+      },
+      "wasm": {
+        "kmh": 60.749,
+        "turnDeg": 75.723,
+        "lateralM": 3.729,
+        "rearSlipDeg": 51.493
+      },
+      "maxErrorM": 0,
+      "maxSpeedErrorMps": 0
+    },
+    {
+      "id": "coupe",
+      "kind": "open",
+      "inputSha256": "565c4efd4f0c20383653570a79ebcb02fd390a873e3b5e0d061810202a1a7908",
+      "samples": 68,
+      "native": {
+        "time": 2.267,
+        "kmh": 8.057,
+        "zero100": null,
+        "gears": [
+          1
+        ],
+        "abs": 0,
+        "traction": 0,
+        "forwardM": 3.049,
+        "lateralM": -0.021,
+        "peakAxleDeltaRad": 146.334
+      },
+      "wasm": {
+        "time": 2.267,
+        "kmh": 8.057,
+        "zero100": null,
+        "gears": [
+          1
+        ],
+        "abs": 0,
+        "traction": 0,
+        "forwardM": 3.049,
+        "lateralM": -0.021,
+        "peakAxleDeltaRad": 146.334
+      },
+      "maxErrorM": 0,
+      "maxSpeedErrorMps": 0
+    },
+    {
+      "id": "coupe",
+      "kind": "limitedSlip",
+      "inputSha256": "565c4efd4f0c20383653570a79ebcb02fd390a873e3b5e0d061810202a1a7908",
+      "samples": 68,
+      "native": {
+        "time": 2.267,
+        "kmh": 18.891,
+        "zero100": null,
+        "gears": [
+          1
+        ],
+        "abs": 0,
+        "traction": 0,
+        "forwardM": 6.779,
+        "lateralM": -0.471,
+        "peakAxleDeltaRad": 124.038
+      },
+      "wasm": {
+        "time": 2.267,
+        "kmh": 18.891,
+        "zero100": null,
+        "gears": [
+          1
+        ],
+        "abs": 0,
+        "traction": 0,
+        "forwardM": 6.779,
+        "lateralM": -0.471,
+        "peakAxleDeltaRad": 124.038
+      },
+      "maxErrorM": 0,
+      "maxSpeedErrorMps": 0
+    },
+    {
+      "id": "coupe",
+      "kind": "locked",
+      "inputSha256": "565c4efd4f0c20383653570a79ebcb02fd390a873e3b5e0d061810202a1a7908",
+      "samples": 68,
+      "native": {
+        "time": 2.267,
+        "kmh": 32.272,
+        "zero100": null,
+        "gears": [
+          1
+        ],
+        "abs": 0,
+        "traction": 0,
+        "forwardM": 11.057,
+        "lateralM": -2.243,
+        "peakAxleDeltaRad": 0
+      },
+      "wasm": {
+        "time": 2.267,
+        "kmh": 32.272,
+        "zero100": null,
+        "gears": [
+          1
+        ],
+        "abs": 0,
+        "traction": 0,
+        "forwardM": 11.057,
+        "lateralM": -2.243,
+        "peakAxleDeltaRad": 0
+      },
+      "maxErrorM": 0,
+      "maxSpeedErrorMps": 0
+    },
+    {
+      "id": "kora",
+      "kind": "high",
+      "inputSha256": "562cb19a2728f6ac618bdaab69ae653c98718543028392ca02676393c3f4361d",
+      "samples": 423,
+      "native": {
+        "time": 14.1,
+        "kmh": 80.07,
+        "zero100": null,
+        "gears": [
+          1,
+          2,
+          3
+        ],
+        "abs": 22,
+        "traction": 8,
+        "brakeKmh": 80.07,
+        "brakingMetres": 28.969
+      },
+      "wasm": {
+        "time": 14.1,
+        "kmh": 80.07,
+        "zero100": null,
+        "gears": [
+          1,
+          2,
+          3
+        ],
+        "abs": 22,
+        "traction": 8,
+        "brakeKmh": 80.07,
+        "brakingMetres": 28.969
+      },
+      "maxErrorM": 0,
+      "maxSpeedErrorMps": 0
+    },
+    {
+      "id": "kora",
+      "kind": "low",
+      "inputSha256": "5e4213146ec5c78186f3d0d88d4314c1aa58e7c4f597b675aa16988dba30bb7b",
+      "samples": 466,
+      "native": {
+        "time": 15.533,
+        "kmh": 80.09,
+        "zero100": null,
+        "gears": [
+          1,
+          2,
+          3
+        ],
+        "abs": 153,
+        "traction": 208,
+        "brakeKmh": 80.09,
+        "brakingMetres": 63.489
+      },
+      "wasm": {
+        "time": 15.533,
+        "kmh": 80.09,
+        "zero100": null,
+        "gears": [
+          1,
+          2,
+          3
+        ],
+        "abs": 153,
+        "traction": 208,
+        "brakeKmh": 80.09,
+        "brakingMetres": 63.489
+      },
+      "maxErrorM": 0,
+      "maxSpeedErrorMps": 0
+    },
+    {
+      "id": "kora",
+      "kind": "ray",
+      "inputSha256": "562cb19a2728f6ac618bdaab69ae653c98718543028392ca02676393c3f4361d",
+      "samples": 423,
+      "native": {
+        "time": 14.1,
+        "kmh": 80.068,
+        "zero100": null,
+        "gears": [
+          1,
+          2,
+          3
+        ],
+        "abs": 23,
+        "traction": 8,
+        "brakeKmh": 80.068,
+        "brakingMetres": 29.061
+      },
+      "wasm": {
+        "time": 14.1,
+        "kmh": 80.068,
+        "zero100": null,
+        "gears": [
+          1,
+          2,
+          3
+        ],
+        "abs": 23,
+        "traction": 8,
+        "brakeKmh": 80.068,
+        "brakingMetres": 29.061
+      },
+      "maxErrorM": 0,
+      "maxSpeedErrorMps": 0
+    },
+    {
+      "id": "kora",
+      "kind": "straight",
+      "inputSha256": "315009b0c5b8e98fec8a505d5d71c23288d1d649579ca78cd675d602113e1167",
+      "samples": 462,
+      "native": {
+        "time": 15.4,
+        "kmh": 110.396,
+        "zero100": 7.2,
+        "gears": [
+          1,
+          2,
+          3
+        ],
+        "abs": 71,
+        "traction": 9,
+        "brakeKmh": 110.396,
+        "brakingMetres": 53.743
+      },
+      "wasm": {
+        "time": 15.4,
+        "kmh": 110.396,
+        "zero100": 7.2,
+        "gears": [
+          1,
+          2,
+          3
+        ],
+        "abs": 71,
+        "traction": 9,
+        "brakeKmh": 110.396,
+        "brakingMetres": 53.743
+      },
+      "maxErrorM": 0,
+      "maxSpeedErrorMps": 0
+    },
+    {
+      "id": "kora",
+      "kind": "jump",
+      "inputSha256": "66a05053d4c55ceb018750006241394e0f5b45c267865e810d9d6644352299a4",
+      "samples": 522,
+      "native": {
+        "time": 17.4,
+        "kmh": 102.824,
+        "zero100": 8.133,
+        "gears": [
+          1,
+          2,
+          3
+        ],
+        "abs": 68,
+        "traction": 24,
+        "extension": [
+          {
+            "stopMs": null,
+            "stepMm": 21.285
+          },
+          {
+            "stopMs": null,
+            "stepMm": 20.699
+          },
+          {
+            "stopMs": null,
+            "stepMm": 26.703
+          },
+          {
+            "stopMs": null,
+            "stepMm": 27.534
+          }
+        ],
+        "wetGrip": 0.3977,
+        "rumbleMm": 223.885,
+        "rampMm": 330.856,
+        "otherAirSamples": 15,
+        "airborne": 1.367,
+        "airGear": 3,
+        "peakY": 4.254,
+        "restY": 0.812
+      },
+      "wasm": {
+        "time": 17.4,
+        "kmh": 102.824,
+        "zero100": 8.133,
+        "gears": [
+          1,
+          2,
+          3
+        ],
+        "abs": 68,
+        "traction": 24,
+        "extension": [
+          {
+            "stopMs": null,
+            "stepMm": 21.285
+          },
+          {
+            "stopMs": null,
+            "stepMm": 20.699
+          },
+          {
+            "stopMs": null,
+            "stepMm": 26.703
+          },
+          {
+            "stopMs": null,
+            "stepMm": 27.534
+          }
+        ],
+        "wetGrip": 0.3977,
+        "rumbleMm": 223.885,
+        "rampMm": 330.856,
+        "otherAirSamples": 15,
+        "airborne": 1.367,
+        "airGear": 3,
+        "peakY": 4.254,
+        "restY": 0.812
+      },
+      "maxErrorM": 0,
+      "maxSpeedErrorMps": 0
+    },
+    {
+      "id": "kora",
+      "kind": "wall",
+      "inputSha256": "881f952ee73be7dc2f436decd7432681e34980b8ffeca99ae13f16fa8d28bce5",
+      "samples": 255,
+      "native": {
+        "time": 8.5,
+        "kmh": 65.033,
+        "zero100": null,
+        "gears": [
+          1,
+          2
+        ],
+        "abs": 0,
+        "traction": 8,
+        "forwardTravel": 35.8,
+        "nearest": -31.7
+      },
+      "wasm": {
+        "time": 8.5,
+        "kmh": 65.033,
+        "zero100": null,
+        "gears": [
+          1,
+          2
+        ],
+        "abs": 0,
+        "traction": 8,
+        "forwardTravel": 35.8,
+        "nearest": -31.7
+      },
+      "maxErrorM": 0,
+      "maxSpeedErrorMps": 0
+    },
+    {
+      "id": "kora",
+      "kind": "reverse",
+      "inputSha256": "91ef73c611e91b046b74feecb6b842a1932962bd6f05aee9f48f200147e83b8b",
+      "samples": 103,
+      "native": {
+        "time": 3.433,
+        "gears": [
+          1,
+          -1
+        ],
+        "reverseKmh": 28.525
+      },
+      "wasm": {
+        "time": 3.433,
+        "gears": [
+          1,
+          -1
+        ],
+        "reverseKmh": 28.525
+      },
+      "maxErrorM": 0,
+      "maxSpeedErrorMps": 0
+    },
+    {
+      "id": "kora",
+      "kind": "lap",
+      "inputSha256": "370e1d13e29fe6ac32aec7df55316744abaebc07c75b3ebc709ed544331b2f5d",
+      "samples": 1763,
+      "native": {
+        "time": 58.767,
+        "kmh": 46.329,
+        "zero100": null,
+        "gears": [
+          1
+        ],
+        "abs": 0,
+        "traction": 0,
+        "maxLineError": 0.94975,
+        "gravel": 333
+      },
+      "wasm": {
+        "time": 58.767,
+        "kmh": 46.329,
+        "zero100": null,
+        "gears": [
+          1
+        ],
+        "abs": 0,
+        "traction": 0,
+        "maxLineError": 0.94975,
+        "gravel": 333
+      },
+      "maxErrorM": 0,
+      "maxSpeedErrorMps": 0
+    },
+    {
+      "id": "kora",
+      "kind": "hold",
+      "inputSha256": "34836b1bdc352732dca6cf73de1cc6478168ebb501bcfdb517d5c3bbab1f1f07",
+      "samples": 360,
+      "native": {
+        "time": 12,
+        "creepMm": 0.001,
+        "restKmh": 0
+      },
+      "wasm": {
+        "time": 12,
+        "creepMm": 0.001,
+        "restKmh": 0
+      },
+      "maxErrorM": 0,
+      "maxSpeedErrorMps": 0
+    },
+    {
+      "id": "kora",
+      "kind": "ice",
+      "inputSha256": "ed6fa6e1257228b121249f37e5775737b9f4b66e87db004d9f8550ef2d02d6a5",
+      "samples": 180,
+      "native": {
+        "time": 6,
+        "creepMm": 21860.808,
+        "restKmh": -29.23222
+      },
+      "wasm": {
+        "time": 6,
+        "creepMm": 21860.808,
+        "restKmh": -29.23222
+      },
+      "maxErrorM": 0,
+      "maxSpeedErrorMps": 0
+    },
+    {
+      "id": "kora",
+      "kind": "bump",
+      "inputSha256": "9afd7576b309409d4e9e4e3044aa01c50b9cbb8aa35ebdf521a1459e05d542df",
+      "samples": 120,
+      "native": {
+        "time": 4,
+        "leftMm": 47.818,
+        "rightMm": -15.025,
+        "riseMm": 22.089,
+        "upMps": 0.148
+      },
+      "wasm": {
+        "time": 4,
+        "leftMm": 47.818,
+        "rightMm": -15.025,
+        "riseMm": 22.089,
+        "upMps": 0.148
+      },
+      "maxErrorM": 0,
+      "maxSpeedErrorMps": 0
+    },
+    {
+      "id": "kora",
+      "kind": "corner",
+      "inputSha256": "0646ce9027c62ca33b0ba2d5281373cd90d291002b19421e5341d601572a5471",
+      "samples": 138,
+      "native": {
+        "kmh": 60.294,
+        "turnDeg": 36.319,
+        "lateralM": 3.639,
+        "rearSlipDeg": 9.989
+      },
+      "wasm": {
+        "kmh": 60.294,
+        "turnDeg": 36.319,
+        "lateralM": 3.639,
+        "rearSlipDeg": 9.989
+      },
+      "maxErrorM": 0,
+      "maxSpeedErrorMps": 0
+    },
+    {
+      "id": "kora",
+      "kind": "handbrake",
+      "inputSha256": "72828eee5e6f2cadc072adce325b95d02ab315d023ec3577b894b956ec4d175b",
+      "samples": 138,
+      "native": {
+        "kmh": 60.294,
+        "turnDeg": 45.954,
+        "lateralM": 2.675,
+        "rearSlipDeg": 28.992
+      },
+      "wasm": {
+        "kmh": 60.294,
+        "turnDeg": 45.954,
+        "lateralM": 2.675,
+        "rearSlipDeg": 28.992
+      },
+      "maxErrorM": 0,
+      "maxSpeedErrorMps": 0
+    },
+    {
+      "id": "kora",
+      "kind": "open",
+      "inputSha256": "565c4efd4f0c20383653570a79ebcb02fd390a873e3b5e0d061810202a1a7908",
+      "samples": 68,
+      "native": {
+        "time": 2.267,
+        "kmh": 8.711,
+        "zero100": null,
+        "gears": [
+          1
+        ],
+        "abs": 0,
+        "traction": 0,
+        "forwardM": 3.141,
+        "lateralM": -0.043,
+        "peakAxleDeltaRad": 67.295
+      },
+      "wasm": {
+        "time": 2.267,
+        "kmh": 8.711,
+        "zero100": null,
+        "gears": [
+          1
+        ],
+        "abs": 0,
+        "traction": 0,
+        "forwardM": 3.141,
+        "lateralM": -0.043,
+        "peakAxleDeltaRad": 67.295
+      },
+      "maxErrorM": 0,
+      "maxSpeedErrorMps": 0
+    },
+    {
+      "id": "kora",
+      "kind": "limitedSlip",
+      "inputSha256": "565c4efd4f0c20383653570a79ebcb02fd390a873e3b5e0d061810202a1a7908",
+      "samples": 68,
+      "native": {
+        "time": 2.267,
+        "kmh": 14.924,
+        "zero100": null,
+        "gears": [
+          1
+        ],
+        "abs": 0,
+        "traction": 0,
+        "forwardM": 5.301,
+        "lateralM": -0.332,
+        "peakAxleDeltaRad": 64.427
+      },
+      "wasm": {
+        "time": 2.267,
+        "kmh": 14.924,
+        "zero100": null,
+        "gears": [
+          1
+        ],
+        "abs": 0,
+        "traction": 0,
+        "forwardM": 5.301,
+        "lateralM": -0.332,
+        "peakAxleDeltaRad": 64.427
+      },
+      "maxErrorM": 0,
+      "maxSpeedErrorMps": 0
+    },
+    {
+      "id": "kora",
+      "kind": "locked",
+      "inputSha256": "565c4efd4f0c20383653570a79ebcb02fd390a873e3b5e0d061810202a1a7908",
+      "samples": 68,
+      "native": {
+        "time": 2.267,
+        "kmh": 28.033,
+        "zero100": null,
+        "gears": [
+          1
+        ],
+        "abs": 0,
+        "traction": 0,
+        "forwardM": 9.642,
+        "lateralM": -2.25,
+        "peakAxleDeltaRad": 0
+      },
+      "wasm": {
+        "time": 2.267,
+        "kmh": 28.033,
+        "zero100": null,
+        "gears": [
+          1
+        ],
+        "abs": 0,
+        "traction": 0,
+        "forwardM": 9.642,
+        "lateralM": -2.25,
+        "peakAxleDeltaRad": 0
+      },
+      "maxErrorM": 0,
+      "maxSpeedErrorMps": 0
+    }
+  ]
+}

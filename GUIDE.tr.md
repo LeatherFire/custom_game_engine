@@ -118,15 +118,39 @@ Tab ve Enter ile menüde gezin. WASD ile küreyi sür, üç altın küpü topla.
 
 ## Proje merkezi
 
-`npm run editor` ya da **Luma Editor.app** ile açın. **Yeni proje** (⌘N) için bir şablon, dil, ad ve üst klasör seçin. **İlk Işık** ile hareket eden bir küre, **Fener Rotası** ile görevler ve menü gelir. **İki Oda** ile kamerayı, güneşi ve lambaları kontrol edebilirsiniz. Üçü de TypeScript ve Rust destekler. **Kıyı Nöbeti** karakter, ses ve kayıt içeren bir TypeScript oyunudur. Klasör zaten varsa editör durur ve içindekileri korur.
+`npm run editor` ya da **Luma Editor.app** ile açın. **Yeni proje** (⌘N) için bir şablon, dil, ad ve üst klasör seçin. **İlk Işık** ile hareket eden bir küre, **Fener Rotası** ile görevler ve menü gelir. **İki Oda** ile kamerayı, güneşi ve lambaları kontrol edebilirsiniz. **Sahne Atölyesi** sürümlü bir oda, **Sürüş Pisti** iki araçlı bir deneme alanı oluşturur. Bu beş şablon hem TypeScript hem Rust destekler. **Kıyı Nöbeti** karakter, ses ve kayıt içeren bir TypeScript oyunudur. Klasör zaten varsa editör durur ve içindekileri korur.
 
 1. **Proje aç** (⌘O) ile `Game.json` içeren klasörü seçin veya pencereye bırakın. Son projeleri arayabilir, sabitleyebilir ya da dosyaları koruyarak listeden çıkarabilirsiniz. Taşınan klasörü aynı oyun kimliğiyle yeniden bulun.
 2. Kaynağını bildiğiniz projelere oturum için güvenin. Oyun kodu ve Cargo betikleri Mac üzerinde çalışır. Projeyi listede görmek kodu çalıştırmaz.
 3. **Mac** veya **WebGPU** seçin ve oynatın. Oyun ayrı bir pencerede veya yerel tarayıcı sekmesinde çalışır. **Durdur** ile oturumu kapatın. TypeScript için `src/main.ts`, Rust için `src/lib.rs` dosyasını kendi kod editörünüzde düzenleyin. Mac’teki TypeScript oyuncusu çalışırken değişiklikleri yeniler. Rust yeniden derlenir.
 4. **İkisi → Tanı al** ile AI02 kayıtlarını açın. TypeScript’in son denemesine ait Metal ve WebGPU karelerine tıklayarak Finder’da gösterin. Rust tanısı derlemeyi kontrol eder. **İkisi → Paketle** Mac uygulaması ve web dizinini projenin `dist/` klasöründe oluşturur. İki hedef birlikte seçiliyken oynatmak Mac’i açar.
-5. **Hazır sahneler** ile editör çalışma alanına geçin. **⌘⇧P** ile merkeze dönün. Merkez açıkken sahne durur. **Esc** ile geri dönebilirsiniz. Sahneye ekledikleriniz düzenleme kaydında saklanır. Bağımsız oyunun kaynağına aktarılmaz.
+5. Projede **Sahneyi düzenle / main** ile seçilen belgeyi açın. Yeni bir belge oluşturmak için **Yeni sahne** kullanın.
+6. **Hazır sahneler** ile editör çalışma alanına geçin. **⌘⇧P** ile merkeze dönün. Merkez açıkken sahne durur. **Esc** ile geri dönebilirsiniz. Sahneye ekledikleriniz düzenleme kaydında saklanır. Bağımsız oyunun kaynağına aktarılmaz.
 
-Önizleme, daha önce proje listesi oluşturmamış kullanıcılara beş örneği ilk açılışta gösterir. Mevcut bir listeniz varsa **Proje aç** ile `Games` içindeki oyunun klasörünü seçin. Paketli önizlemede **Ayarlar → npm bağımlılıklarını kur** ve **Kurulumu denetle** ilk geliştirme adımlarıdır. Editörü taşıdıysanız aynı ekrandan güvenilir motor klasörünü seçin. Oyun projesinin bağlandığı motorla eşleşmesi gerekir. [J06 kararı](roadmap/PROJECTS.md#j06--c-seçeneği-native-proje-yöneticisi) · [Doğrulama](output/project-center/README.md)
+Arşivdeki Önizleme 3.1, daha önce proje listesi oluşturmamış kullanıcılara beş örneği ilk açılışta gösterir. Mevcut bir listeniz varsa **Proje aç** ile `Games` içindeki oyunun klasörünü seçin. Paketli önizlemede **Ayarlar → npm bağımlılıklarını kur** ve **Kurulumu denetle** ilk geliştirme adımlarıdır. Editörü taşıdıysanız aynı ekrandan güvenilir motor klasörünü seçin. Oyun projesinin bağlandığı motorla eşleşmesi gerekir. [J06 kararı](roadmap/PROJECTS.md#j06--c-seçeneği-native-proje-yöneticisi) · [Doğrulama](output/project-center/README.md)
+
+## Proje sahnesi ve sürüş
+
+Tek otomobilde ayrıntıları görmek için **Yeni proje → Regent LX** seçin. Sürüş alanında her dama 2 × 2 metredir. Sahne ağacında **Güneş → Ayrıntılar → Sahne sisi** ile sisi açıp kapatabilirsiniz. **Devral** önceki sahnenin seçimini kullanır. Kora ve Vela'nın parkuru için **Sürüş Pisti** şablonunu seçin. **Sahneyi düzenle / main** yoluyla sahneyi açın. Regent'i seçip **Stüdyo** düğmesine basın. **Motor**, **Bagaj**, **Kabin**, **Kesit → Plan** ve **Çıplak şasi** görünümlerini deneyin. Tam gövdede altı menteşeyi, fren ve geri vites lambalarını ayrı ayarlayabilirsiniz. **Durdur** ile geri dönün. **Oynat** ile sürüşe geçip kamera listesinden **Sürücü** seçin. **Gövde panelleri** bölümünde sürüşe ara vermeden açıklıkları değiştirebilirsiniz. **Ayrıntılar** içinden sesleri, panelleri, göstergeleri ve ışıklı malzemeleri düzenleyebilirsiniz. [Regent kılavuzu](scripts/vehicles/sedan/README.md) iki dilde kullanım ve Blender'da açma adımlarını içerir. [Çevrimdışı galeride](output/vehicles/index.html#regent-seat) hız eğrisini sürükleyerek TypeScript ve Rust kadranlarını aynı anda inceleyin.
+
+Güncel kaynak sürümünde iki araçlı örnek için **Yeni proje → Sürüş Pisti** seçin. Projeyi oluşturup **Sahneyi düzenle / main** ile açın. Önizleme 3.1 arşivi bu eklemelerden önce hazırlandı.
+
+[![Araç bileşeni ve sürüş pisti](output/vehicles/tuning.png)](scripts/vehicles/README.md)
+
+- **Yakından inceleme** için sahne ağacından Kora 4×4 veya Vela GT'yi seçin. Üstte ya da Ayrıntılar'da **Stüdyo** ile açın. A ve D direksiyonu çevirir. 01–04 ile ilgili tekeri seçin. **Durdur** ile pistteki seçime ve kaydetmediğiniz ayarlara dönün.
+- **Süspansiyonu ölç** seçeneğini Stüdyo'da veya sürüşte açın. Kora'da **04** ve **09 / kora-spring** seçildiğinde şasi ve poyra arasındaki gerçek yay bağlantıları işaretlenir. [Görüntüler ve ölçümler](output/vehicles/README.md#editörde-bağlantı-ölçümü).
+- **Sürüş** için **Oynat** düğmesine basın. W gaz, S fren ve otomatikte geri, A ve D direksiyon, sol ok fren, sağ ok el freni. **Araç** ile Kora'ya geçin. Sağ şeritte ıslak zemin, tümsekler ve rampa bulunur. **Takip → Teker** süspansiyonu gösterir. **Sıfırla** aracı başlangıca getirir.
+- **Araç ayarı** için önizlemeyi durdurun. Ayrıntılar içinden tork eğrisini, vites oranlarını, teker ve amortisör ayarlarını değiştirin. [Kılavuz ve Blender kaynakları](scripts/vehicles/README.md) ile [ölçümler](output/vehicles/README.md) her bağlantıyı açıklar.
+- **Sahne düzenleme** için yeni bir **Sahne Atölyesi** projesinde bir koltuk seçin. Üst nesneyi, konumu ve ışıkları düzenleyin. **Değişiklikleri göster** ile farkları inceleyin. Kaydınız `scenes/main.luma.scene.json` içinde kalır. Editörde **Oynat** belgeyi simüle eder. Oyunun kendi davranışlarını ayrıca Proje Merkezi'nden çalıştırın.
+
+```sh
+npm run vehicle:demo -- "../Pist" --lang ts
+npm run editor -- --document "../Pist/scenes/main.luma.scene.json"
+npm run sedan:demo -- "../Regent" --lang ts
+npm run scene:demo -- "../Atölye" --lang rust
+```
+
+[Belge biçimi](scripts/scenes/README.md) ve bileşenler iki dilde de aynıdır. `Game.json` içindeki `scenes` listesine eklenen yeni sahneyi oyunun kurulumunda TS ile `scene.load('main')`, Rust ile `commands.load("main")?` kullanarak yükleyin. Kendi sahnenizin adını yazın. Editör oyun kaynağına yükleme kodu eklemez. Hazır sahnelerle çalışırken eski ayrı düzenleme kayıtları geçerlidir.
 
 ## MetalFX ara kareleri
 
@@ -198,6 +222,7 @@ commands.camera_with(
 - `natural` koyu alanlardaki ek kontrastı azaltır. `exposureEV` otomatik ölçüme −8 ile +8 durak arası telafi ekler. +1 ışığı ikiye katlar.
 - `focusDistance` bakış ekseninde netleştirilecek düzlemin metre cinsinden uzaklığıdır. 0,01–1.000.000 arası değer alır. `fStop` 0,7–64 arasındaki diyafram sayısıdır. Küçük sayı daha fazla bulanıklık verir. Pozlama ayrıca denetlenir.
 - Bu ikisinden birini vermek alan derinliğini açar. Yalnız diyafram varsa netlik kamera hedefinde, yalnız mesafe varsa diyafram f/1,2’dir. İkisini de vermezsen görüntüleyicide **B** tuşu çalışır.
+- Araç içinden bakmak için `scene.camera` çağrısına `vehicle: sedan` ekleyin. Konumu ve hedefi şasiye göre metre cinsinden verin. Rust'ta `commands.vehicle_camera` kullanın. [Sürücü örneği](scripts/vehicles/sedan/README.md#sürücü-kamerası) iki dilde gösterir.
 - Eşyanın uzaklığı değişirken odağı takip ettirmek için [kamera turundaki](game/night-camera.ts) örneği incele. [Optik deneyi](scripts/night/lens.mjs) aynı ayarların farklı bir oyundaki sonucunu ölçer.
 
 ## Bahçe Salonu ve Plak Odası
@@ -300,7 +325,7 @@ open "output/Luma Editor.app"
 
 [UI06 görüntüleri ve sınırlar](output/studio/README.md) · [UI03 deneyleri](output/editing/README.md) · [Düzenleme ve kayıt](roadmap/UI.md#ui03--native-sahne-editörü) · [İngilizce görünüm](output/editing/rotate.png) · [UI04 panel yerleşimi](output/workspace/README.md)
 
-Editör, hazır sahnelerin dönüşüm, malzeme, ışık ve nesne kayıtlarını geliştirmede `.luma/edits/`, uygulamada `~/Library/Application Support/Luma/Editor/Samples/` altında saklar. Kayıtlar yalnız editör ve önizlemede kullanılır. Oyun kodu ve dağıtım paketi değişmez. Bağımsız proje açma ve oluşturma için [J01 komutları](roadmap/PROJECTS.md) kullanılabilir. [J06 merkezi](#proje-merkezi) aynı proje araçlarını kullanır. Paket yerel imzalıdır. Apple noter onayı yoktur.
+Editör, hazır sahnelerin dönüşüm, malzeme, ışık ve nesne kayıtlarını geliştirmede `.luma/edits/`, uygulamada `~/Library/Application Support/Luma/Editor/Samples/` altında saklar. Kayıtlar yalnız editör ve önizlemede kullanılır. Oyun kodu ve dağıtım paketi değişmez. Bağımsız projelerde [proje sahnesi](#proje-sahnesi-ve-sürüş) doğrudan oyun verisidir. Proje açma ve oluşturma için [J01 komutları](roadmap/PROJECTS.md) kullanılabilir. [J06 merkezi](#proje-merkezi) aynı proje araçlarını kullanır. Paket yerel imzalıdır. Apple noter onayı yoktur.
 
 ## Ajanla salt okunur inceleme
 

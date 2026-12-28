@@ -5,7 +5,7 @@ use crate::{
     Engine,
     assets::Geometry,
     mesh::Mesh,
-    renderer::{perspective, up},
+    renderer::perspective,
     scene::{Camera, Object, Playback},
 };
 use glam::{DVec3, Mat3, Mat4, Vec3};
@@ -63,7 +63,7 @@ fn corners(transform: Mat4, min: Vec3, max: Vec3) -> [[f32; 3]; 8] {
 
 fn clip(camera: Camera, aspect: f32) -> Mat4 {
     let dir = (camera.focus - camera.eye).normalize();
-    perspective(camera.fov.to_radians(), aspect) * Mat4::look_to_rh(camera.eye, dir, up(dir))
+    perspective(camera.fov.to_radians(), aspect) * Mat4::look_to_rh(camera.eye, dir, camera.up(dir))
 }
 
 impl Engine {

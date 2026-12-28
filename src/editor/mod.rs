@@ -8,6 +8,7 @@ mod edit;
 mod gizmo;
 mod icons;
 mod inspect;
+mod level;
 mod mac_menu;
 mod panel;
 mod projects;
@@ -133,13 +134,14 @@ impl Editor {
         self.gui.drawn = None;
     }
     pub fn selected(&mut self, slot: Option<u8>) {
-        if slot != Some(self.scene) {
+        if self.is_document() || slot != Some(self.scene) {
             self.gui.panel.share.stop();
         }
         if let Some(slot) = slot {
             self.scene = slot;
         }
         self.gui.panel.dismiss();
+        self.gui.panel.level = None;
         self.gui.panel.tools.doc = Default::default();
         self.gui.panel.tools.spawn = None;
         self.gui.panel.tools.gizmo.cancel();
@@ -183,6 +185,15 @@ impl Editor {
 
     pub fn projects(&self) -> bool {
         self.gui.hub.active
+    }
+    pub fn open_scene_file(
+        &mut self,
+        engine: &mut Engine,
+        root: &std::path::Path,
+        key: &str,
+    ) -> std::result::Result<(), String> {
+        self.gui.hub.open_scene = Some((root.to_owned(), key.to_owned()));
+        self.open_document(engine)
     }
     pub fn open_projects(&mut self, returning: bool) {
         self.gui.panel.share.stop();
@@ -340,6 +351,7 @@ impl Editor {
                 let key = event.physical_key;
                 if self.gui.panel.tools.confirm.is_some() {
                     if key == PhysicalKey::Code(KeyCode::Escape) {
+                        self.gui.cancel_navigation();
                         self.gui.panel.tools.confirm = None;
                     }
                     self.gui.drawn = None;
@@ -405,7 +417,14 @@ impl Editor {
             self.gui.panel.rates.tick(elapsed.as_secs_f32(), submission);
         }
         let input = self.events.take_egui_input(window);
+        let waiting_for_switch = self.gui.panel.tools.confirm == Some(Action::OpenDocument);
         let (action, platform) = self.gui.paint(engine, view, self.scene, input, None)?;
+        if waiting_for_switch
+            && self.gui.panel.tools.confirm.is_none()
+            && self.gui.panel.tools.resolution.is_none()
+        {
+            self.gui.cancel_navigation();
+        }
         if let Some(platform) = platform {
             self.events.handle_platform_output(window, platform);
         }
@@ -464,6 +483,13 @@ struct Gui {
 }
 
 impl Gui {
+    fn cancel_navigation(&mut self) {
+        self.hub.open_scene = None;
+        if let Some(level) = self.panel.level.as_mut() {
+            level.switch = None;
+            level.reviewing = false;
+        }
+    }
     fn new(engine: &Engine) -> Result<Self> {
         let ctx = egui::Context::default();
         Ok(Self {
@@ -584,6 +610,7 @@ impl Gui {
         let key = (state, self.panel.rates.revision, self.panel.modal());
 
         if self.hub.active
+            || self.panel.level.as_ref().is_some_and(|s| s.live_vehicle())
             || self.drawn != Some(key)
             || !input.events.is_empty()
             || self.ctx.has_requested_repaint()
@@ -604,11 +631,15 @@ impl Gui {
             } else {
                 self.panel.inspector.sync(engine);
                 self.panel.sync_preferences(engine);
-                self.panel.tools.refresh(
-                    engine,
-                    self.panel.inspector.selected_key(),
-                    self.panel.inspector.selected_light(),
-                );
+                if let Some(level) = &mut self.panel.level {
+                    level.refresh(engine, &mut self.panel.tools, &mut self.panel.inspector);
+                } else {
+                    self.panel.tools.refresh(
+                        engine,
+                        self.panel.inspector.selected_key(),
+                        self.panel.inspector.selected_light(),
+                    );
+                }
                 self.ctx.run(input, |ctx| {
                     action = self.panel.show(ctx, state, self.hub.engine_dir())
                 })
@@ -664,6 +695,25 @@ pub struct Preview {
     timing: Option<timing::Timing>,
 }
 impl Preview {
+    pub fn document(
+        &mut self,
+        engine: &mut Engine,
+        root: &std::path::Path,
+        key: &str,
+    ) -> Result<()> {
+        let mut doc = level::Level::open(root, key)?;
+        doc.current.selected = doc
+            .current
+            .doc
+            .nodes
+            .iter()
+            .find(|n| n.mesh.is_some() || n.vehicle.is_some())
+            .map(|n| n.id.clone());
+        doc.apply(engine, doc.current.clone(), true, false)?;
+        self.gui.panel.tools.editing = true;
+        self.gui.panel.level = Some(Box::new(doc));
+        Ok(())
+    }
     pub fn new(engine: &Engine, slot: u8, profile: bool, projects: bool) -> Result<Self> {
         Ok(Self {
             gui: {

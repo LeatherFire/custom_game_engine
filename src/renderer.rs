@@ -500,13 +500,26 @@ fn jittered_clip(camera: Camera, width: f32, height: f32, sample: u32) -> Mat4 {
     projection.z_axis.x += 2. * halton(sample, 2) / width;
     projection.z_axis.y += 2. * halton(sample, 3) / height;
     let dir = (camera.focus - camera.eye).normalize();
-    projection * Mat4::look_to_rh(camera.eye, dir, up(dir))
+    projection * Mat4::look_to_rh(camera.eye, dir, camera.up(dir))
 }
 
 fn camera_cut(previous: Camera, camera: Camera) -> bool {
     let before = previous.focus - previous.eye;
     let now = camera.focus - camera.eye;
-    let shift = previous.eye.distance(camera.eye);
+    let travel = previous.eye.distance(camera.eye);
+    let shift = match (previous.mount, camera.mount) {
+        (Some(a), Some(b)) if a.root == b.root => {
+            // Normal forward driving easily moves a metre between frames.
+            // Compare camera offsets in the chassis frame. Keep true cuts,
+            // large rolls and teleports out of temporal history.
+            if a.up.dot(b.up) < 0.94 || travel > 6. {
+                return true;
+            }
+            a.eye.distance(b.eye) as f32
+        }
+        (None, None) => travel,
+        _ => return true,
+    };
     // The color history cannot follow a cut. Keep exposure adaptation
     // independent so one large orbit input doesn't cause a flash.
     before.normalize().dot(now.normalize()) < 0.94
@@ -1245,6 +1258,9 @@ impl Renderer {
         // the caster's alpha coverage, position or silhouette.
         // Even with fixed lamps, moving the camera can change the closest 64.
         // Invalidate probes and reflection captures when that subset changes.
+        if let Some(physics) = &mut scene.physics {
+            scene.repainted |= physics.lamps_changed();
+        }
         let lights = active_lights(scene, camera.focus);
         // Expanding the sampled array invalidates the four original layers once.
         let expand = self.local_shadow.is_none() && lights.iter().any(|l| l.shadow);
@@ -1310,6 +1326,7 @@ impl Renderer {
                 second_bounce,
             );
         let cube_views = reflections::views(center);
+        let scene_fog = scene.documents.fog_enabled();
         let mut frame = Frame {
             clip,
             previous_clip,
@@ -1364,7 +1381,11 @@ impl Renderer {
             weather: Vec4::new(
                 camera.focus.x,
                 camera.focus.z,
-                f32::from(self.fog.active),
+                if scene_fog {
+                    f32::from(self.fog.active)
+                } else {
+                    -1.
+                },
                 f32::from(self.clouds.active),
             ),
             viewport: Vec4::new(1. / width, 1. / height, width, height),
@@ -1495,7 +1516,12 @@ impl Renderer {
                 // The procedural stone finish can lower floor roughness by 0.07.
                 let cutoff = if o.shape == Shape::Ground { 0.69 } else { 0.62 };
                 for (part, mesh) in meshes.iter().enumerate() {
-                    if self.fog.active && canopy < 1. && mesh.thin_foliage && !mesh.transmissive {
+                    if scene_fog
+                        && self.fog.active
+                        && canopy < 1.
+                        && mesh.thin_foliage
+                        && !mesh.transmissive
+                    {
                         canopy += crown_cover(o.transform, mesh.min, mesh.max, camera.eye);
                     }
                     glossy |= mesh.glossy_coat
@@ -1516,6 +1542,17 @@ impl Renderer {
                         woods.add(mesh, local_clip, o.lod);
                     }
                     let mut instance = item;
+                    // Per-instance emission shares the existing object buffer.
+                    // Ground uses positive z, complementary tree coverage [-1,0].
+                    if o.lamp_owner != 0
+                        && let Some(name) = mesh.emissive_name.as_deref()
+                        && let Some(factor) = scene
+                            .physics
+                            .as_ref()
+                            .and_then(|p| p.lamp_factor(o.lamp_owner, name))
+                    {
+                        instance.params.z = -2. - factor;
+                    }
                     // Only the exact placement used in the bake can consume
                     // a chart. A moved copy immediately falls back to DDGI.
                     if mesh
@@ -2253,7 +2290,9 @@ impl Renderer {
             &mut timings,
             updates[3] == ShadowUpdate::Reuse,
         );
-        self.fog.draw(queue, &mut encoder, &mut timings, &frame);
+        if scene_fog {
+            self.fog.draw(queue, &mut encoder, &mut timings, &frame);
+        }
         let mut receipt = None;
         self.gi_work = [0; 8];
         #[cfg(feature = "live-check")]
@@ -2870,6 +2909,7 @@ mod tests {
             (p.x + 1.) * 960.
         };
         let local = |x| Camera {
+            mount: None,
             eye: Vec3::new(x, 1., 4.),
             focus: Vec3::new(x, 1., 0.),
             fov: 52.,
@@ -2977,6 +3017,36 @@ mod tests {
         new.eye = old.focus * 2. - old.eye;
         assert!(camera_cut(old, new));
         assert!(camera_cut(old, Camera { fov: 90., ..old }));
+    }
+
+    #[test]
+    fn vehicle_camera_motion_is_continuous_until_an_actual_cut() {
+        use crate::game::{Commands, Vehicle};
+        let mut s = Scene::default();
+        let mut c = Commands::default();
+        let a = c.vehicle(Vehicle::default()).unwrap();
+        let b = c.vehicle(Vehicle::default().at([5., 1., 0.])).unwrap();
+        c.vehicle_camera(a, [0.; 3], [0., 0., -1.], 65., Default::default());
+        s.apply_commands(&mut c).unwrap();
+        let before = s.camera;
+        let mut now = before;
+        now.eye.z -= 1.;
+        now.focus.z -= 1.;
+        assert!(!camera_cut(before, now));
+        now.mount.as_mut().unwrap().up = Vec3::X;
+        assert!(camera_cut(before, now));
+        now = before;
+        now.eye.z -= 10.;
+        now.focus.z -= 10.;
+        assert!(camera_cut(before, now));
+        c.vehicle_camera(b, [0.; 3], [0., 0., -1.], 65., Default::default());
+        s.apply_commands(&mut c).unwrap();
+        now = before;
+        now.mount = s.camera.mount;
+        assert!(camera_cut(before, now));
+        now.mount = None;
+        assert!(camera_cut(before, now));
+        assert!(camera_cut(now, before));
     }
 
     #[test]

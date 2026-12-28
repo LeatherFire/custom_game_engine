@@ -334,7 +334,11 @@ impl Panel {
         }
         let l = self.layout.lang;
         if key(Modifiers::NONE, Key::F2) {
-            if self.tools.selected.is_some() || self.tools.selected_light.is_some() {
+            if let Some(doc) = self.level.as_mut().filter(|d| d.current.selected.is_some()) {
+                doc.rename = true;
+                self.tab(super::dock::Tab::Details);
+                ctx.request_repaint();
+            } else if self.tools.selected.is_some() || self.tools.selected_light.is_some() {
                 self.tab(super::dock::Tab::Details);
                 self.inspector.begin_rename();
                 ctx.request_repaint();

@@ -104,6 +104,7 @@ function webPlayer(info, dir, artifact, dev) {
     absWorkingDir:engine,
     entryPoints:[file(base,'player.js')], outfile:join(dir,'player.js'),
     bundle:true, format:'esm', target:'es2022', charset:'utf8',
+    define: {__LUMA_SCENES__: JSON.stringify(info.game.scenes ?? [])},
     external:['./game.js','./luma.js','./host.js'],
   })
 }
@@ -154,6 +155,7 @@ export async function prepare(project, platforms, dev=false) {
         const dest = web || dev ? dir : join(dir,'Contents/Resources')
         mkdirSync(dest,{recursive:true})
         stageFiles([...selected.keys()].map(path => [path,join(tmp,path)]),dest)
+        if (info.rust && !web && game.scenes?.length) writeFileSync(join(dest,'scene-list.json'),JSON.stringify(game.scenes))
         if (!info.rust) {
           writeBundle(dest,source,platform)
           if (!web) {

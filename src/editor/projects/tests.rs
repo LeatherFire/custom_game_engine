@@ -275,26 +275,43 @@ fn project_center_reacts_to_pointer_and_renders_in_both_languages() -> Result<()
         save(&mut gui, "welcome")?;
         if w == 2560 {
             for (x, name) in [(320., "night"), (590., "loft"), (860., "listening")] {
-                let Some(Action::Select(slot)) = click(&mut gui, x, 510.)? else {
+                let Some(Action::Select(slot)) = click(&mut gui, x, 413.)? else {
                     panic!("Missing welcome card for {name}");
                 };
                 assert_eq!(crate::native::SCENES[slot], name);
             }
-            click(&mut gui, 701., 255.)?;
+            click(&mut gui, 487., 225.)?;
             assert_eq!(gui.hub.page, Page::Create);
             assert_eq!(gui.hub.template, Template::Lamp);
         }
-        // Reach the fourth template without scrolling, from the first-launch
-        // page on the smaller display and from the creation form on the larger.
+        // Reach every document template without scrolling. Switch back to the
+        // legacy Rooms form to check that languages and paths still fit.
         for _ in 0..3 {
             draw(&mut gui, vec![])?;
         }
-        let (x, y) = if w == 2560 {
-            (1115., 186.)
+        let choices = if w == 2560 {
+            [
+                (889., 176., Template::Circuit),
+                (1036., 176., Template::Regent),
+                (1178., 176., Template::Studio),
+                (747., 176., Template::Rooms),
+            ]
         } else {
-            (551., 167.)
+            [
+                (169., 206., Template::Circuit),
+                (302., 141., Template::Regent),
+                (438., 141., Template::Studio),
+                (552., 91., Template::Rooms),
+            ]
         };
-        click(&mut gui, x, y)?;
+        for (x, y, template) in choices {
+            click(&mut gui, x, y)?;
+            assert_eq!(gui.hub.page, Page::Create);
+            assert_eq!(gui.hub.template, template);
+            for _ in 0..3 {
+                draw(&mut gui, vec![])?;
+            }
+        }
         assert_eq!(gui.hub.page, Page::Create);
         assert_eq!(gui.hub.template, Template::Rooms);
         gui.hub.title = "Gece Yolculuğu".into();

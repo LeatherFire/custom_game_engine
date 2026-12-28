@@ -1,5 +1,7 @@
 //! Native editörün sahne görünümü ve doğrulanan nesne dönüşümleri.
 //! Oyunun kimliği sahneye aittir. Aynı kimliğin yeniden kullanımını hecs nesli ayırır.
+mod project;
+pub use crate::assets::project_inputs;
 use crate::{
     Engine,
     assets::{Assets, Geometry},
@@ -7,6 +9,7 @@ use crate::{
 };
 use glam::{EulerRot, Mat4};
 use hecs::Entity;
+pub use project::{WheelMeasure, project_file};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Kind {

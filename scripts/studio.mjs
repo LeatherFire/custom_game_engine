@@ -94,7 +94,12 @@ if(check) {
   const build=['--release','--locked','--features','editor']
   const serial='--test-threads=1'
   run('npm','run','build')
-  run('cargo','test',...build,'--bin','luma-engine','--','--include-ignored',serial,'--nocapture','--skip','project_jobs_use_real_cli_and_keep_sources')
+  // These integration tests create and edit their own disposable projects.
+  // Run them through test:hub, test:scenes and test:vehicles respectively.
+  const projects=['project_jobs_use_real_cli_and_keep_sources','edit_save_reopen_with_metal',
+    'drive_and_restore_with_metal','studio_returns_to_unsaved_circuit_with_metal','panel_studio_restores_document_with_metal']
+  run('cargo','test',...build,'--bin','luma-engine','--','--include-ignored',serial,'--nocapture',
+    ...projects.flatMap(name=>['--skip',name]))
   run('cargo','test',...build,'--lib','editor_pick','--','--include-ignored',serial,'--nocapture')
   run('cargo','test',...build,'--test','editor','--','--ignored',serial,'--nocapture')
   record(join(dir,'outliner'),outliner)

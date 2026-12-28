@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "kind": "scene-diagnostic",
-  "session": "91059e56-f664-4f1e-8349-f43406009fee",
+  "session": "1583e11a-fca6-4dd9-a7cc-bf25ff89f6a1",
   "platform": "web",
   "scene": "game/room.ts",
   "attempt": {
@@ -13,30 +13,30 @@
       },
       {
         "file": "ts/engine.ts",
-        "sha256": "a7cea670b8915da602fa2a37730e981a9fb16f22c407bf34b7ce978fdbb2b201"
+        "sha256": "06022834ffa2fc86ad4499d9ad67cbbccf0fd9c7f54855fc81da45f63d153e0f"
       }
     ],
-    "sourceSha256": "9fb01c696f7721673dadaa3832dcbc261109ca3ce8b6dcbd1da31c15cd1b34c8",
-    "bundleSha256": "d0cee9f7dbb603a2a74bf6d54362324ba74d3892afd6c2191f3d9dfa1bf4e9da",
+    "sourceSha256": "44df300aaa1571bded11931746cff14735a552c7b35a2faeabee45bff23175aa",
+    "bundleSha256": "8274bd82eed3aeba326aeb8fc835a1c680d9571b777472de68475f12575e8c74",
     "issues": [],
     "status": "ok",
     "api": {
-      "file": "api-a7cea670b8915da602fa2a37730e981a9fb16f22c407bf34b7ce978fdbb2b201.json",
-      "sourceSha256": "a7cea670b8915da602fa2a37730e981a9fb16f22c407bf34b7ce978fdbb2b201"
+      "file": "api-06022834ffa2fc86ad4499d9ad67cbbccf0fd9c7f54855fc81da45f63d153e0f.json",
+      "sourceSha256": "06022834ffa2fc86ad4499d9ad67cbbccf0fd9c7f54855fc81da45f63d153e0f"
     },
-    "frameId": "91059e56-f664-4f1e-8349-f43406009fee/web/5/8"
+    "frameId": "1583e11a-fca6-4dd9-a7cc-bf25ff89f6a1/web/5/8"
   },
   "stale": false,
   "displayed": {
-    "frameMs": 11.200000047683716,
-    "id": "91059e56-f664-4f1e-8349-f43406009fee/web/5/8",
+    "frameMs": 9.900000095367432,
+    "id": "1583e11a-fca6-4dd9-a7cc-bf25ff89f6a1/web/5/8",
     "attempt": 5,
-    "revision": "614c182425f3f14cb7e5e88b7389442888232b889f66da79df3885a29b0f4182",
-    "sourceSha256": "9fb01c696f7721673dadaa3832dcbc261109ca3ce8b6dcbd1da31c15cd1b34c8",
-    "bundleSha256": "d0cee9f7dbb603a2a74bf6d54362324ba74d3892afd6c2191f3d9dfa1bf4e9da",
+    "revision": "60efe936d2b3b56f31b087b5723f3cfaee6e4b153c4b9380d0b75544d8bbe0b4",
+    "sourceSha256": "44df300aaa1571bded11931746cff14735a552c7b35a2faeabee45bff23175aa",
+    "bundleSha256": "8274bd82eed3aeba326aeb8fc835a1c680d9571b777472de68475f12575e8c74",
     "api": {
-      "file": "api-a7cea670b8915da602fa2a37730e981a9fb16f22c407bf34b7ce978fdbb2b201.json",
-      "sourceSha256": "a7cea670b8915da602fa2a37730e981a9fb16f22c407bf34b7ce978fdbb2b201"
+      "file": "api-06022834ffa2fc86ad4499d9ad67cbbccf0fd9c7f54855fc81da45f63d153e0f.json",
+      "sourceSha256": "06022834ffa2fc86ad4499d9ad67cbbccf0fd9c7f54855fc81da45f63d153e0f"
     },
     "steps": 8,
     "loadingRounds": 2,
@@ -181,18 +181,18 @@
     }
   },
   "lastGood": {
-    "id": "91059e56-f664-4f1e-8349-f43406009fee/web/5/8",
-    "revision": "614c182425f3f14cb7e5e88b7389442888232b889f66da79df3885a29b0f4182",
+    "id": "1583e11a-fca6-4dd9-a7cc-bf25ff89f6a1/web/5/8",
+    "revision": "60efe936d2b3b56f31b087b5723f3cfaee6e4b153c4b9380d0b75544d8bbe0b4",
     "png": "frame-5.png",
     "sha256": "026d935329ddca6e954def2601ee71343bdfd5fc4c343e41f6a568353de8259f",
     "report": "attempt-5.json"
   },
   "timings": {
-    "compileMs": 116.419,
-    "requestMs": 2538.048,
-    "renderMs": 462.5,
-    "inventoryMs": 0.09999990463256836,
-    "pngMs": 110,
-    "hashMs": 8.782
+    "compileMs": 137.228,
+    "requestMs": 2940.745,
+    "renderMs": 451.69999980926514,
+    "inventoryMs": 0.20000004768371582,
+    "pngMs": 119,
+    "hashMs": 9.606
   }
 }

@@ -68,11 +68,17 @@ pub(super) fn decode(bytes: &[u8]) -> Result<StaticSoundData, String> {
 
 #[cfg(not(target_arch = "wasm32"))]
 pub(super) fn read(path: &str) -> Result<StaticSoundData, String> {
-    use std::{fs::File, io::Read, path::Path};
-    let root = Path::new("assets")
+    read_at(std::path::Path::new("."), path)
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+pub(super) fn read_at(base: &std::path::Path, path: &str) -> Result<StaticSoundData, String> {
+    use std::{fs::File, io::Read};
+    let root = base
+        .join("assets")
         .canonicalize()
         .map_err(|e| e.to_string())?;
-    let source = Path::new(path).canonicalize().map_err(|e| e.to_string())?;
+    let source = base.join(path).canonicalize().map_err(|e| e.to_string())?;
     if !source.starts_with(root) || !source.is_file() {
         return Err("WAV outside the asset folder".into());
     }

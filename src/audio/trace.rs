@@ -40,6 +40,22 @@ impl crate::Engine {
         self.audio.offline = Some(Recording(Mixer::offline()));
     }
 
+    /// Diagnostic only. Read the mixer after the current block. This never
+    /// starts a device or changes parameter interpolation.
+    pub fn offline_voice_targets(&self) -> Vec<(u32, &str, f64, f32)> {
+        let Some(Recording(mixer)) = &self.audio.offline else {
+            return Vec::new();
+        };
+        self.game
+            .sounds
+            .iter()
+            .filter_map(|s| {
+                let v = mixer.voices.get(&s.id)?;
+                Some((s.id, s.path.as_str(), v.target.speed, v.target.db))
+            })
+            .collect()
+    }
+
     pub fn mix_offline_audio(&mut self, stereo: &mut [f32]) -> Result<(), String> {
         if !stereo.len().is_multiple_of(2) || stereo.is_empty() {
             return Err("Expected interleaved stereo".into());

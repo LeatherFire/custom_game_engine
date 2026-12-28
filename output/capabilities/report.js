@@ -769,15 +769,15 @@ globalThis.lumaParity = {
     {
       "id": "F03",
       "title": "Nesneleri bir üst nesneye bağlamak",
-      "scope": "missing",
-      "ts": "",
+      "scope": "limited",
+      "ts": "const room = scene.load('main')\nroom.node('seating').set({ position: [1, 0, 0] })",
       "mac": [
-        "Bağımsız oyun nesnelerinde ebeveyn ve yerel dönüşüm tanımı yok.",
-        "ts/engine.ts"
+        "UI07’de üst nesneyi değiştirirken dünya dönüşümü korunur.",
+        "src/scene/documents/tests.rs"
       ],
       "web": [
-        "Web oyunu da aynı TS sözleşmesiyle sınırlı.",
-        "ts/engine.ts"
+        "Sahne Atölyesi’nde koltukların üstü seating. Oyun içinde üst değiştirme çağrısı yok.",
+        "output/scenes/README.md"
       ],
       "three": [
         "Group ve Object3D bir alt ağaç oluşturur.",
@@ -789,14 +789,14 @@ globalThis.lumaParity = {
       "id": "F04",
       "title": "Üç eksende serbest dönüş",
       "scope": "limited",
-      "ts": "scene.box({ yaw: Math.PI / 3 })",
+      "ts": "scene.load('main').node('chair-east').set({ rotation: [.2, .5, .1] })",
       "mac": [
-        "Nesne komutu yalnızca Y açısını taşır. Fizik ayrı olarak tam dönüş üretir.",
-        "src/scene.rs"
+        "D1 yerel dönüşü [x, y, z] radyan olarak saklar.",
+        "src/document.rs"
       ],
       "web": [
-        "TS dönüşümüne yalnızca yaw yazılabilir.",
-        "ts/engine.ts"
+        "Yüklenmiş nesnenin üç açısı değişir. Doğrudan scene.box yalnız yaw alır.",
+        "scripts/scenes/game.ts"
       ],
       "three": [
         "Object3D yönelimi quaternion ile ifade edilebilir.",

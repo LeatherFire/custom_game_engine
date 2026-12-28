@@ -88,7 +88,7 @@ impl Share {
                 ui.label(RichText::new(if self.active(){l.t("Açık","On")}else{l.t("Kapalı","Off")})
                     .color(if self.active(){GREEN}else{MUTED}));
             });
-            let (tr,en,_,_)=SCENES[scene];
+            let (tr,en)=SCENES.get(scene).map(|s|(s.0,s.1)).unwrap_or(("Proje sahnesi","Project scene"));
             ui.label(RichText::new(l.t(tr,en)).color(BLUE).size(15.));
             ui.label(l.t(
                 "Ajan bu sahnenin nesnelerini, seçimini, hatalarını ve kare sürelerini okuyabilir. Sahne değiştirmek veya proje merkezine dönmek bağlantıyı keser.",
@@ -125,7 +125,7 @@ impl Share {
                 if self.active(){
                     if ui.button(l.t("Paylaşımı durdur","Stop sharing")).clicked(){self.stop()}
                 }else if ui.button(l.t("Bu sahneyi paylaş","Share this scene")).clicked(){
-                    let key=crate::native::SCENES.get(scene).copied().unwrap_or("lantern");
+                    let key=if scene==usize::MAX {"project"} else {crate::native::SCENES.get(scene).copied().unwrap_or("lantern")};
                     match Session::start(key,self.allow_images) {
                         Ok(session)=>{self.session=Some(session);self.note=None;},
                         Err(_)=>self.note=Some(l.t("Yerel bağlantı açılamadı.","Could not open a local connection.").into()),
