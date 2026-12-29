@@ -150,6 +150,16 @@ Arşivdeki Önizleme 3.1, daha önce proje listesi oluşturmamış kullanıcıla
 
 **İçerik** içinde klasörü seçip dosya adını arayın. Kartın üstünde bekleyince modelin büyütülmüş geometrisini, tam yolunu ve sahnedeki kullanım sayısını görebilirsiniz. Sağ tıkla dosya yolunu kopyalayın. Sahne ağacında sağ tıkla nesneye odaklanın, adını değiştirin veya çoğaltın.
 
+### Birden çok nesneyi düzenleme
+
+**Hazır sahneler → Sahne Atölyesi** ile projeyi açın. **Sahne ağacı** içinde **Oturma alanı** dalını genişletin. İlk koltuğa, sonra ⌘ basılıyken ikinci koltuğa tıklayın. [İki koltuğun seçildiği görünümde](output/selection/chairs.png) son seçilen koltuğun köşeleri sarı, diğerininkiler mavidir.
+
+- **⌘ + tık** ağaçta ve 3B görünümde nesneyi seçime ekler veya seçimden çıkarır. **Shift + tık** görünümde ekler, ağaçta aralığı seçer. Ağaçtaki arama ve filtre seçilebilecek aralığı sınırlar. Başlıktaki seçim menüsüyle görünen satırları seçebilir, yalnızca birincili tutabilir veya seçimi temizleyebilirsiniz.
+- **Odakla** seçimin tamamını kadraja alır. **Taşı** aralıkları korur. **Döndür** ve **Ölçek** ortak merkez etrafında çalışır. Grup tutamacıyla tek ekseni çekseniz bile oranlar korunur. Bir üst nesne de seçiliyse çocukları o nesneyle birlikte bir kez hareket eder.
+- **Ayrıntılar** bölümünde **—** farklı değerler demektir. **Konum** satırındaki X alanına sayı yazıp Enter’a basarsanız seçimin kök nesnelerini kendi üstlerine göre aynı X değerine getirirsiniz. Y ve Z korunur. Nesnelerin birbirine olan uzaklığını korumak için 3B görünümde **Taşı** kullanın.
+- Bölüm başlığındaki ilk sayı işlemin kapsadığı nesne sayısıdır. Örneğin [üç bariyerden](output/selection/barriers.png) ikisi sabit, birinin çarpışması kapalı. **Çarpışma → Sabit** üçünü birden engele dönüştürür. Farklı renkleri korunur.
+- Ağaçta seçili satıra sağ tıklayıp **Seçimi grupla** ile kalıcı bir üst düğüm oluşturabilirsiniz. Bir dalı sürüklediğinizde seçili diğer dallar da onunla taşınır. Silme, çoğaltma veya tek bir sürüklemeyi **⌘Z** ile geri alın. **Oynat** veya **Stüdyo** sonrasında **Durdur** seçimi geri getirir. **⌘S** sahne değişikliklerini kaydeder. Seçim yalnızca oturumda saklanır.
+
 ### Sahne seçimi ve araç örnekleri
 
 **Projede sahne geçişi** için üst çubukta açık sahnenin adına tıklayın veya **⌘O** tuşlarına basın. Liste, projenin `Game.json` dosyasındaki sahneleri gösterir. Ada göre arayın, ↑ ve ↓ ile seçip Enter ile açın. Esc listeyi kapatır. Aynı dosyaya dönmek için açık satırı seçin. Başka bir projeye geçmek için **⌘⇧P** kullanın.

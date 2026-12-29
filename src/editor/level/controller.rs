@@ -117,15 +117,9 @@ impl Editor {
                 l.next = None;
                 t.delta = None;
                 t.gizmo.cancel();
-                if let Some(old) = l.gesture.take() {
-                    l.apply(engine, old, false, true)?;
-                }
+                l.rollback(engine)?;
             } else if let Some((_, change)) = t.delta.take() {
-                let mut v = l.current.clone();
-                if let Some(key) = v.selected.clone() {
-                    v.move_world(&key, change.pose)?;
-                    l.change(engine, v, change.finished)?;
-                }
+                l.transform(engine, change.pose, change.finished)?;
             } else if let Some((item, at)) = spawn
                 && t.editing
                 && t.confirm.is_none()
@@ -143,7 +137,10 @@ impl Editor {
             Ok(())
         })();
         if let Err(e) = update {
-            l.message = Some(e);
+            l.message = Some(match l.rollback(engine) {
+                Ok(()) => e,
+                Err(restore) => format!("{e} · {restore}"),
+            });
             t.gizmo.cancel();
         }
         if let Some(save) = t.resolution.take() {
@@ -203,7 +200,13 @@ impl Panel {
             }
         }
     }
-    pub(in crate::editor) fn document_pick(&mut self, engine: &Engine, x: f32, y: f32) {
+    pub(in crate::editor) fn document_pick(
+        &mut self,
+        engine: &Engine,
+        x: f32,
+        y: f32,
+        mods: winit::keyboard::ModifiersState,
+    ) {
         if let Some(level) = self.level.as_mut() {
             if level.in_studio() {
                 return;
@@ -214,9 +217,15 @@ impl Panel {
                     .editor_pick(x, y)
                     .and_then(|k| engine.editor_object_id(k))
             });
-            level.current.selected = id
+            let picked = id
                 .and_then(|n| level.current.doc.nodes.get(engine.editor_document_node(n)?))
                 .map(|n| n.id.clone());
+            level.choose(
+                picked,
+                mods.super_key() || mods.control_key(),
+                mods.shift_key(),
+                None,
+            );
             level.reveal_node = level.current.selected.is_some();
             self.tools.gizmo.cancel();
             self.tab(Tab::Details);
@@ -224,6 +233,29 @@ impl Panel {
     }
 }
 impl Level {
+    pub(in crate::editor) fn pending(&self) -> bool {
+        self.gesture.is_some()
+    }
+    pub(super) fn rollback(&mut self, engine: &mut Engine) -> Result<(), String> {
+        if let Some(old) = self.gesture.as_ref() {
+            self.apply(engine, old.clone(), false, true)?;
+            self.gesture = None;
+        }
+        Ok(())
+    }
+    pub(super) fn transform(
+        &mut self,
+        engine: &mut Engine,
+        pose: Pose,
+        finished: bool,
+    ) -> Result<(), String> {
+        // The handle reports an absolute pose anchored to the button press.
+        let start = self.gesture.as_ref().unwrap_or(&self.current);
+        if start.selected.is_some() {
+            self.change(engine, start.transform_selection(pose)?, finished)?;
+        }
+        Ok(())
+    }
     pub fn refresh(&mut self, engine: &Engine, tools: &mut Tools, inspector: &mut Inspector) {
         self.record_telemetry(engine);
         if self.in_studio() {
@@ -246,11 +278,13 @@ impl Level {
         let mut selected = None;
         if tools.editing
             && let Some(i) = index
-            && let Ok(world) = self.current.doc.resolve()
+            && let Ok(pose) = self.current.pivot()
         {
-            let pose = editor_pose(world[i].local());
             selected = Some((key.unwrap_or(u64::MAX - i as u64), pose));
         }
         tools.refresh_level(engine, selected, key);
+        if selected.is_some() && self.current.multiple() {
+            self.mark_selection(engine, tools);
+        }
     }
 }

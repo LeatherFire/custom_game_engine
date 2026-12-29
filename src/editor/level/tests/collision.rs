@@ -7,6 +7,7 @@ fn fixture() -> Version {
         )
         .unwrap(),
         selected: None,
+        others: vec![],
         serials: Default::default(),
     }
 }

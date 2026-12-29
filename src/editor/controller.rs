@@ -56,7 +56,7 @@ impl Editor {
     pub fn pick(&mut self, engine: &Engine, x: f32, y: f32) {
         let p = &mut self.gui.panel;
         if p.level.is_some() {
-            p.document_pick(engine, x, y);
+            p.document_pick(engine, x, y, self.pick_mods);
             self.gui.drawn = None;
             return;
         }

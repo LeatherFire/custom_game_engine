@@ -77,6 +77,8 @@ Bu depoda Türkçe çalış. Yeni sohbetin ilk adımında [ROADMAP.md](ROADMAP.m
 
 - [UI10 · Sahne kurma ve çarpışma](output/assembly/README.md) D1 projelerine aittir. Yeni küp ve küre sabit gövdeyle başlar. Eski nesne, çoğaltma ve oyun API’sinin varsayılanlarını koru. **Ayrıntılar → Çarpışma** ve **Sahne ağacı → Çarpışma** iki dilde çalışır. Görünüm kılavuzları oyuncuya ve MCP’ye girmez. `npm run test:obstacle -- .tools/yeni-engel` ile yeni bir projede Metal ve WebGPU’da iki sürüşü karşılaştır. İçerik küçük resimleri yalnız yerel geometriyi ve malzeme rengini kullanır. `npm run test:studio` ile dar paneli ve sürüklemeyi de sına. Kullanıcı performans çalışmasını sonraya bıraktı. H16’ya dönmeden önce editör işlerine öncelik ver.
 
+- [UI11 · Çoklu seçim](output/selection/README.md) sürümlü proje belgelerinde çalışır. Birincili ve diğer kimlikleri birlikte geri yükle. Dönüşüm yalnızca seçili üstü olmayanlara, ortak alanlar ilgili bileşenlere uygulanır. Bir sürüklemede ilk pozu koru. Kayıt dosyasına seçim ekleme. macOS’ta `npm run test:selection` ile iki dilde eş dosya, Regent’te sürükleme, geri alma ve Oynat/Stüdyo dönüşünü, `npm run test:studio` ile mevcut araçları doğrula. Türkçe ve İngilizce kareleri incele. UI12 alan seçimi önerisini ayrıca değerlendir.
+
 ## İşi devretme
 
 - Kullanıcının ilerisi için istediği geliştirmeleri kaybetme. Mevcut maddeyi bul veya kalıcı bir kimlik ver. `roadmap/plan.mjs` içinde `futureOption` ile önceki karara bağla. Seçeneğin ne kazandıracağını, hangi davranışı koruyacağını ve ne zaman tekrar ele alınacağını karar belgesine yaz. Yeni sohbette `npm run roadmap:next` çıktısında bu maddeleri kontrol et. Gelecek hedefleri uygulama onayı olarak yorumlama.

@@ -1,6 +1,6 @@
 # Luma, Unreal ile karşılaştırıldığında nerede?
 
-29 Aralık 2026 · UI10, UI08, UI09, U06, H15, R08, A03, K06, R07, R06, R05, R03, UI07, I02, L09, I01, AI03, UI06, J06-A, J07, L08 ve H14 · [Karşılaştırmada ara](../index.html#sample) · [Bütün satırları oku](catalog.md) · [İş planı](../../ROADMAP.md)
+29 Aralık 2026 · UI11, UI10, UI08, UI09, U06, H15, R08, A03, K06, R07, R06, R05, R03, UI07, I02, L09, I01, AI03, UI06, J06-A, J07, L08 ve H14 · [Karşılaştırmada ara](../index.html#sample) · [Bütün satırları oku](catalog.md) · [İş planı](../../ROADMAP.md)
 
 **İki platformda çalışan, belirli sahnelerde güçlü bir 3B motor çekirdeğimiz var. Bağımsız oyun üretiminde henüz erken aşamadayız.** [J01-B](../../output/projects/README.md) ile TS ve Rust oyunları için motor dışında proje oluşturma ve iki hedefe dağıtım çalışıyor. [UI02-C](../../output/ui/README.md) ile oynanabilir menü, [UI04](../../output/workspace/README.md) ile iki dilli native çalışma alanı ve [UI03-B](../../output/editing/README.md) ile kalıcı nesne düzenleme hazır. [UI07-C](../../output/scenes/README.md) projeye ait düzenlenebilir seviye, [R03](../../output/vehicles/README.md) iki araç ve bir sürüş pisti ekledi. [J07-S1](../../output/preview-3/README.md) ile üçüncü önizlemede beş oyun ve editör çalıştı. Temiz Mac kurulumu ve bağımsız bir geliştiricinin ilk denemesi açık.
 
@@ -66,7 +66,9 @@ Bunlar belirli kayıtlardaki kusurlar ve tasarım ödünleri. Sürüm notunda d�
 
 ## Öncelik önerisi
 
-[UI10](../../output/assembly/README.md) ile LIB01, LEDIT05, LEDIT09 ve RIGID08 yenilendi. Açık D1 sahnesinde seçilen küp ve küre için çarpışma doğrudan düzenlenebilir. İçe alınan model aynı düğümde sabit kutu taşıyabilir. Özel çarpışma ağları açık kaldığı için RIGID08 kısmi. Öncelik native editör. UI11’de çoklu seçim ve ortak özellikler öneriliyor. H16 performans deneyi sonraya bırakıldı.
+[UI11](../../output/selection/README.md) ile LEDIT04–06 ve LEDIT08–09 yenilendi. Projede nesnelere tek tek tıklayarak veya ağaçta aralık seçerek ortak özellikleri düzenleyebilirsin. Seçim tek başına sahneyi değiştirmez. Birlikte taşıma, gruplama ve geri alma D1 hiyerarşisini kullanır. Çerçeveyle seçim ve seçimi geçici olarak tek başına gösterme UI12 önerisinde.
+
+[UI10](../../output/assembly/README.md) ile LIB01, LEDIT05, LEDIT09 ve RIGID08 yenilendi. Açık D1 sahnesinde seçilen küp ve küre için çarpışma doğrudan düzenlenebilir. İçe alınan model aynı düğümde sabit kutu taşıyabilir. Özel çarpışma ağları açık kaldığı için RIGID08 kısmi. Öncelik native editör. H16 performans deneyi sonraya bırakıldı.
 
 20 Aralık güncellemesi · [H12-B](../../output/reflection-contribution/README.md) sonrasında [J05-B](../RUST-GAME.md) Rust oyun yolunu açtı. Blueprint benzeri bir görsel programlama aracı planlanmıyor. BP04 karşılaştırma amacıyla kalıyor. Bağımlılık ve kabul koşullarının tek kaydı [plan.mjs](../plan.mjs). Aşağıdaki sıra bir öneridir.
 

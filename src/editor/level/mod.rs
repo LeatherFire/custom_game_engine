@@ -1,8 +1,11 @@
 //! UI07 · Proje belgesi. UI03'ün kişisel kayıtlarının dışındadır.
+mod batch;
 mod collision;
 mod controller;
 pub(super) mod files;
+mod multi;
 mod scatter;
+mod selection;
 mod thumbnails;
 mod vehicle;
 mod view;
@@ -39,6 +42,7 @@ struct Ids {
 pub(super) struct Version {
     pub doc: Document,
     pub selected: Option<String>,
+    others: Vec<String>,
     // Undo and redo share the allocator. Deleting a node must not silently
     // redirect an existing code reference to the next node of the same kind.
     serials: Rc<RefCell<Ids>>,
@@ -74,42 +78,8 @@ impl Version {
     }
     fn add(&mut self, stem: &str, mut node: Node) {
         node.id = self.next_id(stem);
-        self.selected = Some(node.id.clone());
+        self.select_only(Some(node.id.clone()));
         self.doc.nodes.push(node)
-    }
-    fn duplicate(&mut self, id: &str) -> Result<(), String> {
-        let members = self.branch(id);
-        let mut copies = self
-            .doc
-            .nodes
-            .iter()
-            .filter(|n| members.contains(&n.id))
-            .cloned()
-            .collect::<Vec<_>>();
-        if copies.iter().any(|n| n.sun.is_some() || n.camera.is_some()) {
-            return Err("Tekil kamera veya güneş içeren dal çoğaltılamaz".into());
-        }
-        let start = self.doc.nodes.len();
-        let mut remap = HashMap::new();
-        for n in &mut copies {
-            // Duplicated nodes are independent. A copy cannot own the
-            // original group's source IDs or replace its children.
-            n.scatter = None;
-            let next = self.next_id(&n.id);
-            remap.insert(n.id.clone(), next.clone());
-            if n.id == id {
-                n.transform.position[0] += 0.75;
-                self.selected = Some(next.clone());
-            }
-            n.id = next;
-            self.doc.nodes.push(n.clone());
-        }
-        for n in &mut self.doc.nodes[start..] {
-            if let Some(parent) = n.parent.as_ref().and_then(|p| remap.get(p)) {
-                n.parent = Some(parent.clone());
-            }
-        }
-        Ok(())
     }
     fn move_world(&mut self, id: &str, pose: Pose) -> Result<(), String> {
         let i = self.doc.index(id)?;
@@ -166,6 +136,7 @@ pub(super) struct Level {
     pub query: String,
     thumbnails: thumbnails::Cache,
     folded: HashSet<String>,
+    range_anchor: Option<String>,
     reveal_node: bool,
     tree_filter: Option<bool>,
     show_details: bool,
@@ -199,6 +170,7 @@ impl Level {
         let current = Version {
             doc: source.baseline.clone(),
             selected,
+            others: Vec::new(),
             serials: Rc::new(RefCell::new(serials)),
         };
         Ok(Self {
@@ -213,6 +185,7 @@ impl Level {
             focus: false,
             query: String::new(),
             folded: HashSet::new(),
+            range_anchor: None,
             thumbnails: Default::default(),
             reveal_node: false,
             tree_filter: None,
@@ -318,6 +291,10 @@ impl Level {
             keep_view,
         )?;
         self.revision = luma_engine::editor_scene::revision(&serde_json::to_vec(&v.doc).unwrap());
+        if v.selected != self.current.selected || v.others != self.current.others {
+            self.range_anchor = None;
+            self.rename = false;
+        }
         self.reveal_node |= v.selected != self.current.selected && v.selected.is_some();
         self.current = v;
         self.message = None;
@@ -430,51 +407,61 @@ impl Level {
             }
             Action::Undo | Action::Redo => return self.step(engine, a == Action::Redo),
             Action::Delete | Action::Duplicate | Action::Revert | Action::Ground => {
-                let Some(id) = v.selected.clone() else {
+                if v.selected.is_none() {
                     return Ok(());
-                };
-                let idx = v.doc.index(&id)?;
+                }
                 match a {
-                    Action::Delete => {
-                        let branch = v.branch(&id);
-                        v.selected = v.doc.nodes[idx].parent.clone();
-                        v.doc.nodes.retain(|n| !branch.contains(&n.id));
-                    }
-                    Action::Duplicate => v.duplicate(&id)?,
+                    Action::Delete => v.delete_selected()?,
+                    Action::Duplicate => v.duplicate_selected()?,
                     Action::Revert => {
-                        v.doc.nodes[idx].transform = self
-                            .source
-                            .baseline
-                            .nodes
-                            .iter()
-                            .find(|n| n.id == id)
-                            .map(|n| n.transform)
-                            .unwrap_or_default()
+                        for node in &mut v.doc.nodes {
+                            if self.current.contains_selected(&node.id) {
+                                node.transform = self
+                                    .source
+                                    .baseline
+                                    .nodes
+                                    .iter()
+                                    .find(|n| n.id == node.id)
+                                    .map(|n| n.transform)
+                                    .unwrap_or_default();
+                            }
+                        }
                     }
                     _ => {
-                        let p = v.doc.resolve()?[idx].local();
-                        let mut pose = editor_pose(p);
-                        if let Some(spec) = &v.doc.nodes[idx].vehicle {
-                            let q = p.rotation;
-                            let rotation =
-                                glam::DQuat::from_euler(glam::EulerRot::YXZ, q[1], q[0], q[2]);
-                            pose.position[1] = spec
-                                .wheels
-                                .iter()
-                                .map(|w| {
-                                    w.radius - (rotation * glam::DVec3::from_array(w.center)).y
-                                })
-                                .fold(f64::NEG_INFINITY, f64::max);
-                            v.move_world(&id, pose)?;
-                            return self.change(engine, v, true);
+                        // Move the whole assembly until its lowest contact reaches y = 0.
+                        let world = v.doc.resolve()?;
+                        let keys = engine.editor_document_keys();
+                        let mut floor = f64::INFINITY;
+                        for (idx, member) in v.selected_branch_indices()?.into_iter().enumerate() {
+                            if !member {
+                                continue;
+                            }
+                            if let Some(spec) = &v.doc.nodes[idx].vehicle {
+                                let p = world[idx];
+                                for w in &spec.wheels {
+                                    floor = floor.min(
+                                        p.position.y
+                                            + (p.rotation * glam::DVec3::from_array(w.center)).y
+                                            - w.radius,
+                                    );
+                                }
+                            } else if let Some(&key) = keys.get(&(idx as u32 + 1))
+                                && let Some(bounds) = engine.editor_bounds(key)
+                            {
+                                let bottom =
+                                    bounds.iter().map(|v| v[1]).fold(f32::INFINITY, f32::min);
+                                floor = floor.min(f64::from(bottom) + engine.editor_camera().1[1]);
+                            }
                         }
-                        let key = engine
-                            .editor_object_key(idx as u32 + 1)
-                            .ok_or("Zemine indirmek için bir şekil seçin")?;
-                        let bounds = engine.editor_bounds(key).ok_or("Sınır kutusu bulunamadı")?;
-                        let bottom = bounds.iter().map(|v| v[1]).fold(f32::INFINITY, f32::min);
-                        pose.position[1] -= f64::from(bottom) + engine.editor_camera().1[1];
-                        v.move_world(&id, pose)?;
+                        if !floor.is_finite() {
+                            return Err(
+                                "Zemine oturtmak için bir şekil seçin / Select geometry to ground"
+                                    .into(),
+                            );
+                        }
+                        let mut pose = v.pivot()?;
+                        pose.position[1] -= floor;
+                        v = v.transform_selection(pose)?;
                     }
                 }
             }

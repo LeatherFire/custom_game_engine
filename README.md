@@ -47,6 +47,7 @@ Choose **Sample scenes → Regent LX**, **Luma Circuit**, **Pier 07** or **Scene
 | [Code](output/workbench/README.md#kod-yazma) | Edit `src/main.ts` or `src/lib.rs`. Press ⌘J for completion or F12 for the definition. In trusted projects the language services run locally. Rust needs `rustup component add rust-analyzer rust-src`. |
 | [Input](roadmap/PARITY.md#u06--adlandırılmış-eylemler) | Bind keys, mouse buttons and gamepad controls in `Game.json`. Read `input.bindings("steer")` for the labels to show in your game. |
 | [Scatter · PCG](output/workbench/README.md#kuraldan-harita-nesneleri-üretme) | Choose models in Content, draw a line or area and preview the spacing, slope and exclusion zones. Apply the group in one undo step. |
+| [Multi-selection](output/selection/README.md) | ⌘-click objects in the viewport or Shift-click a range in the tree. Move them together, or set one shared field in **Details**. A dash marks mixed values. ⌘Z undoes the whole drag. |
 | [Collision](output/assembly/README.md) | Drag a cube into the path of a vehicle. New cubes and spheres start **Fixed**. Use **Details → Collision** on existing shapes, then toggle **Collision** in the viewport to see the bounds. |
 | [Project scenes](output/workbench/README.md#proje-ve-sahne) | Press ⌘O to filter the scenes in your project. Pick a row or press Enter. ⌘⇧P opens the Project Center. |
 | Play and Run | **Play** previews the current scene. **Code → Run** starts your project with its own gameplay code. |

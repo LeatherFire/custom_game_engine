@@ -37,6 +37,8 @@ pub(super) struct Tools {
     camera: Mat4,
     origin: [f64; 3],
     bounds: Option<[[f32; 3]; 8]>,
+    pub secondary: Vec<[[f32; 3]; 8]>,
+    pub markers: Vec<([f64; 3], bool)>,
 }
 
 impl Tools {
@@ -53,7 +55,10 @@ impl Tools {
             self.gizmo.cancel();
             self.cancel |= self.doc.pending();
         }
+        self.secondary.clear();
+        self.markers.clear();
         self.selected = selected;
+        self.gizmo.selecting = false;
         self.selected_light = selected_light;
         self.bounds = selected.and_then(|(k, _)| engine.editor_bounds(k));
         (self.camera, self.origin) = engine.editor_camera();
@@ -64,7 +69,10 @@ impl Tools {
         selected: Option<(u64, Pose)>,
         key: Option<u64>,
     ) {
+        self.secondary.clear();
+        self.markers.clear();
         self.selected = selected;
+        self.gizmo.selecting = true;
         self.selected_light = None;
         self.bounds = key.and_then(|k| engine.editor_bounds(k));
         (self.camera, self.origin) = engine.editor_camera();
@@ -222,28 +230,48 @@ impl Tools {
         let Some((key, pose)) = self.selected else {
             return;
         };
-        if !self.hide_bounds
-            && let Some(points) = self.bounds
-        {
+        if !self.hide_bounds {
             let p = ui.painter().with_clip_rect(view);
-            let dots = points.map(|v| {
-                let clip = self.camera * Vec3::from_array(v).extend(1.);
-                let ndc = clip.truncate() / clip.w;
-                (clip.w > 0. && (0. ..=1.).contains(&ndc.z))
-                    .then_some(view.center() + vec2(ndc.x, -ndc.y) * view.size() * 0.5)
-            });
-            for (a, start) in dots.iter().enumerate() {
-                let Some(start) = *start else { continue };
-                for bit in [1, 2, 4] {
-                    if a & bit == 0
-                        && let Some(end) = dots[a | bit]
-                    {
-                        let edge = end - start;
-                        let frac = (11. / edge.length().max(1.)).min(0.5);
-                        p.line_segment([start, end], Stroke::new(0.8, WARM.gamma_multiply(0.42)));
-                        for seg in [[start, start + edge * frac], [end, end - edge * frac]] {
-                            p.line_segment(seg, Stroke::new(2.8, Color32::from_black_alpha(115)));
-                            p.line_segment(seg, Stroke::new(1.55, WARM));
+            for &(pos, primary) in &self.markers {
+                if let Some(point) = self.project(view, pos) {
+                    p.circle_stroke(
+                        point,
+                        12.,
+                        Stroke::new(2., if primary { WARM } else { BLUE }),
+                    );
+                }
+            }
+            for (points, color) in self
+                .secondary
+                .iter()
+                .map(|pts| (pts, BLUE))
+                .chain(self.bounds.iter().map(|pts| (pts, WARM)))
+            {
+                let dots = points.map(|v| {
+                    let clip = self.camera * Vec3::from_array(v).extend(1.);
+                    let ndc = clip.truncate() / clip.w;
+                    (clip.w > 0. && (0. ..=1.).contains(&ndc.z))
+                        .then_some(view.center() + vec2(ndc.x, -ndc.y) * view.size() * 0.5)
+                });
+                for (a, start) in dots.iter().enumerate() {
+                    let Some(start) = *start else { continue };
+                    for bit in [1, 2, 4] {
+                        if a & bit == 0
+                            && let Some(end) = dots[a | bit]
+                        {
+                            let edge = end - start;
+                            let frac = (11. / edge.length().max(1.)).min(0.5);
+                            p.line_segment(
+                                [start, end],
+                                Stroke::new(0.8, color.gamma_multiply(0.42)),
+                            );
+                            for seg in [[start, start + edge * frac], [end, end - edge * frac]] {
+                                p.line_segment(
+                                    seg,
+                                    Stroke::new(2.8, Color32::from_black_alpha(115)),
+                                );
+                                p.line_segment(seg, Stroke::new(1.55, color));
+                            }
                         }
                     }
                 }
@@ -343,7 +371,8 @@ impl Tools {
                 self.gizmo.cancel();
             }
         }
-        let local = self.local || self.tool == Tool::Scale;
+        let group = level.is_some_and(|doc| doc.current.multiple());
+        let local = !group && (self.local || self.tool == Tool::Scale);
         let space = if local {
             l.t("Yerel", "Local")
         } else {
@@ -352,9 +381,16 @@ impl Tools {
         if button(
             Icon::Space,
             space,
-            l.t("Yerel veya dünya eksenleri", "Local or world axes"),
+            if group {
+                l.t(
+                    "Seçim merkezi · Dünya eksenleri ve eşit ölçek",
+                    "Selection center · World axes and uniform scale",
+                )
+            } else {
+                l.t("Yerel veya dünya eksenleri", "Local or world axes")
+            },
             local,
-            self.editing && self.tool != Tool::Scale,
+            self.editing && !group && self.tool != Tool::Scale,
         ) {
             self.local = !self.local;
         }

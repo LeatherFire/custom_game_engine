@@ -33,6 +33,7 @@ const STEPS: usize = 72;
 #[derive(Default)]
 pub(super) struct Gizmo {
     pub snap: super::workspace::Snap,
+    pub selecting: bool,
     last: Option<Handles>,
     drag: Option<Drag>,
 }
@@ -373,6 +374,8 @@ impl Gizmo {
         // Winit kamera girişini son çizilen kollarla ayırdı. Burada da aynı
         // başlangıç kullanılır. Bir sürükleme sırasında pivot yer değiştirebilir.
         if let Some(start) = press
+            && !(self.selecting
+                && ui.input(|i| i.modifiers.command || i.modifiers.ctrl || i.modifiers.shift))
             && let Some(previous) = self.last
             && previous.tool == tool
             && let Some(hit) = previous.pick(start)

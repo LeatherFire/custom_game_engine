@@ -42,6 +42,8 @@ For vehicles, run `npm run vehicle:assets -- --check` and `npm run test:vehicles
 
 For [Regent LX](scripts/vehicles/sedan/README.md), run `npm run sedan:atelier -- --check` and `npm run test:sedan -- --movie`. Use the [grid comparison](scripts/vehicles/compare-grid.mjs) for fog changes. Confirm that only the grid and sedan assets ship in the project. Review both grilles, the cutaway, all six hinges, wheel clearance, steering, speed and gear in motion. Compare the two lamp instances on both renderers. Check the engine loops, skid and landing separately. Verify that the driver camera tracks the rendered body under variable time steps and a moving origin. Keep the viewport, picking rays and stereo panning aligned when the chassis rolls. Preserve the vehicle component defaults for projects that omit these bindings. Use `--sedan` for the Regent live run. Keep reference images private.
 
+For multi-selection, run `npm run test:selection` on macOS. Review [both editor captures](output/selection/README.md), check one undo per drag, and compare the saved TS and Rust scenes. Keep temporary selection IDs out of project files.
+
 For project placement, run `npm run test:obstacle -- .tools/obstacle-new` in a fresh folder. Inspect the [editor and player captures](output/assembly/README.md) with and without a fixed body. A visual-only object in an existing document must stay visual until edited.
 
 For native workspace changes run `npm run test:studio` on macOS. Review both languages, the compact layout, camera framing, snapping, undo, per-instance materials, F2 and shadow filtering. In a short Outliner, scroll past the filter and select the last result. Use a fresh `LUMA_EDITOR_LAYOUT` directory for manual checks. Keep personal preferences and scene edits out of commits.
@@ -55,6 +57,8 @@ For the [native workspace](output/workbench/README.md), keep the controls availa
 For camera styles, compare the [same scene](output/styles/README.md) across all presets with `npm run pier:assets` and `node scripts/pier/report.mjs --pixels`. For timing work, record real frames and retained frames separately. Include the display, viewport, power state, percentiles and the longest stalls.
 
 ## Türkçe katkı rehberi
+
+Çoklu seçim için macOS’ta `npm run test:selection` çalıştır. [İki editör görüntüsünü](output/selection/README.md) incele. Tek sürüklemeyi tek adımda geri al ve iki dilde kaydedilen sahneleri karşılaştır. Geçici seçimi proje dosyasına yazma.
 
 Yeni bir klasör adıyla `npm run test:obstacle -- .tools/engel-yeni` çalıştır. [Küp deneyinde](output/assembly/README.md) Metal editörünün kaydettiği belgeyi WebGPU oyunuyla karşılaştır. Çarpışmayı kapatınca araç geçmeli, sabit gövdede durmalı.
 

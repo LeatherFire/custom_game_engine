@@ -168,7 +168,10 @@ impl Panel {
         let space = &mut self.space;
         if std::mem::take(&mut space.frame) && self.tools.editing {
             let (_, origin) = engine.editor_camera();
-            let sphere = if let Some(key) = self.inspector.selected_key() {
+            let sphere = if let Some(level) = self.level.as_deref().filter(|d| d.current.multiple())
+            {
+                level.frame_selection(engine)
+            } else if let Some(key) = self.inspector.selected_key() {
                 engine.editor_bounds(key).map(|points| {
                     let points = points.map(|p| DVec3::from(p.map(f64::from)));
                     let center = (points[0] + points[7]) * 0.5;
@@ -335,6 +338,13 @@ impl Panel {
         let l = self.layout.lang;
         if key(Modifiers::NONE, Key::F2) {
             if let Some(doc) = self.level.as_mut().filter(|d| d.current.selected.is_some()) {
+                if doc.current.multiple() {
+                    self.space.tell(l.t(
+                        "Adlandırmak için tek nesne seç",
+                        "Select one object to rename",
+                    ));
+                    return;
+                }
                 doc.rename = true;
                 self.tab(super::dock::Tab::Details);
                 ctx.request_repaint();

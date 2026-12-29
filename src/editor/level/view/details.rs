@@ -304,6 +304,10 @@ impl Level {
                 .show(ui, |ui| self.ride.dashboard(ui, l, &self.current.doc));
             return;
         }
+        if self.current.multiple() {
+            self.multiple(ui, l, editing);
+            return;
+        }
         let mut fog = self.current.doc.fog;
         let Some(i) = self.selection() else {
             title(ui, l.t("Proje sahnesi", "Project scene"));

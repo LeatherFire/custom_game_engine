@@ -21,7 +21,7 @@ pub(super) struct Preview {
     pub(in crate::editor::level) studio: Option<studio::Studio>,
     pub(super) panels: std::collections::BTreeMap<u32, panels::PanelControls>,
     driver: Option<VehicleId>,
-    before_drive: Option<String>,
+    before_drive: Vec<String>,
     mapped: Option<luma_engine::actions::Bindings>,
     parking: Vec<VehicleId>,
     state: Option<Telemetry>,
@@ -72,8 +72,8 @@ impl Level {
         }
         let view = engine.editor_viewpoint();
         let mut next = self.current.clone();
-        if !start && self.ride.driver.is_some() && !self.in_studio() {
-            next.selected = self.ride.before_drive.clone();
+        if !start && !self.in_studio() {
+            next.set_selection(self.ride.before_drive.clone());
         }
         self.restore_studio_selection(&mut next);
         self.apply(engine, next, false, false)?;
@@ -99,15 +99,15 @@ impl Level {
             ..Default::default()
         };
         if start {
+            self.ride.before_drive = self.current.selection_snapshot();
             let doc = &self.current.doc;
             let index = self
                 .selection()
                 .filter(|&i| doc.nodes[i].vehicle.is_some())
                 .or_else(|| doc.nodes.iter().position(|n| n.vehicle.is_some()));
             if let Some(i) = index {
-                self.ride.before_drive = self.current.selected.clone();
                 self.ride.driver = engine.editor_vehicle(i as u32 + 1);
-                self.current.selected = Some(doc.nodes[i].id.clone());
+                self.current.select_only(Some(doc.nodes[i].id.clone()));
                 let mut commands = Commands::default();
                 commands.claim_movement();
                 engine.apply_commands(&mut commands)?;
@@ -180,7 +180,7 @@ impl Level {
                 .editor_vehicle(i as u32 + 1)
                 .ok_or("Araç bulunamadı")?;
             r.driver = Some(id);
-            self.current.selected = Some(nodes[i].id.clone());
+            self.current.select_only(Some(nodes[i].id.clone()));
             r.center_view();
             r.wheel = 0;
             r.gear = 1;
@@ -220,7 +220,7 @@ impl Level {
             engine.reset_frame_history();
         }
         let bit = |n: u8| f64::from((extra[0] as u8 >> n) & 1);
-        let spec = nodes[id.get() as usize - 1]
+        let spec = self.current.doc.nodes[id.get() as usize - 1]
             .vehicle
             .as_ref()
             .ok_or("Araç bulunamadı")?;
@@ -269,7 +269,12 @@ impl Level {
             engine.reset_frame_history();
         }
         if let Some(t) = engine.world().vehicle(id) {
-            let lens = nodes.iter().find_map(|n| n.camera.as_ref());
+            let lens = self
+                .current
+                .doc
+                .nodes
+                .iter()
+                .find_map(|n| n.camera.as_ref());
             let (d, h, l, fov) = match r.camera {
                 1 => (
                     -spec.size[2] * 0.24,

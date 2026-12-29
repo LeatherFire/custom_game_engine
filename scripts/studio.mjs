@@ -98,11 +98,11 @@ if(check) {
   run('npm','run','build')
   // These integration tests create and edit their own disposable projects.
   // Use test:hub, test:scenes, test:vehicles, test:sedan, test:impact and
-  // vehicle:look for fixtures that require their own projects.
+  // test:selection or vehicle:look for fixtures that require their own projects.
   const projects=['project_jobs_use_real_cli_and_keep_sources','edit_save_reopen_with_metal',
     'drive_and_restore_with_metal','studio_returns_to_unsaved_circuit_with_metal',
     'panel_studio_restores_document_with_metal','pointer_look_with_metal',
-    'timing_history_with_metal','impact_preview_with_metal','turning_look_with_metal','project_obstacle_with_metal']
+    'timing_history_with_metal','impact_preview_with_metal','turning_look_with_metal','project_obstacle_with_metal','project_selection_with_metal']
   run('cargo','test',...build,'--bin','luma-engine','--','--include-ignored',serial,'--nocapture',
     ...projects.flatMap(name=>['--skip',name]))
   run('cargo','test',...build,'--lib','editor_pick','--','--include-ignored',serial,'--nocapture')

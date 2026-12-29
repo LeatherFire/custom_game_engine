@@ -53,6 +53,7 @@ pub struct Editor {
     pressed_in_panel: bool,
     command: bool,
     mods: winit::keyboard::ModifiersState,
+    pick_mods: winit::keyboard::ModifiersState,
     saved_preferences: workspace::Preferences,
     protect_preferences: bool,
     saved: Layout,
@@ -96,6 +97,7 @@ impl Editor {
             quit: false,
             command: false,
             mods: Default::default(),
+            pick_mods: Default::default(),
             saved_preferences,
             protect_preferences,
             saved: layout,
@@ -351,7 +353,14 @@ impl Editor {
             WindowEvent::Focused(false) => {
                 self.command = false;
                 self.mods = Default::default();
-                self.gui.panel.tools.cancel = self.gui.panel.tools.doc.pending();
+                self.pick_mods = Default::default();
+                self.gui.panel.tools.cancel = self.gui.panel.tools.doc.pending()
+                    || self
+                        .gui
+                        .panel
+                        .level
+                        .as_deref()
+                        .is_some_and(level::Level::pending);
                 self.gui.panel.tools.gizmo.cancel();
                 self.gui.panel.dismiss();
                 self.pressed_in_panel = false;
@@ -381,7 +390,11 @@ impl Editor {
             || self.pointer.is_some_and(|p| {
                 let pos = p.to_logical::<f32>(window.scale_factor());
                 if self.gui.panel.space.hit(egui::pos2(pos.x, pos.y))
-                    || self.gui.panel.tools.gizmo.hit(egui::pos2(pos.x, pos.y))
+                    || (self.gui.panel.tools.gizmo.hit(egui::pos2(pos.x, pos.y))
+                        && !(self.gui.panel.level.is_some()
+                            && (self.mods.super_key()
+                                || self.mods.control_key()
+                                || self.mods.shift_key())))
                 {
                     return true;
                 }
@@ -410,6 +423,7 @@ impl Editor {
                 ..
             } => {
                 if state.is_pressed() {
+                    self.pick_mods = self.mods;
                     self.pressed_in_panel = over;
                     over
                 } else {
@@ -457,6 +471,12 @@ impl Editor {
                         || self.gui.panel.dragging_content()
                         || self.gui.panel.tools.gizmo.active()
                         || self.gui.panel.tools.doc.pending()
+                        || self
+                            .gui
+                            .panel
+                            .level
+                            .as_deref()
+                            .is_some_and(level::Level::pending)
                         || self.gui.ctx.wants_keyboard_input())
                 {
                     self.gui.panel.dismiss();

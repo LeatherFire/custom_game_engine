@@ -339,17 +339,24 @@ impl Level {
         l: Lang,
         editing: bool,
         count: &str,
+        rows: &[(usize, usize, bool)],
     ) -> Option<DropTarget> {
         let (rect, _) = ui.allocate_exact_size(vec2(ui.available_width(), ROW), Sense::hover());
         let p = ui.painter();
         let status = rect.with_min_x(rect.right() - STATUS);
         let root = rect.with_max_x(status.left());
+        let select = root.with_min_x((root.right() - 23.).max(root.left()));
+        let root = if editing {
+            root.with_max_x(select.left())
+        } else {
+            root
+        };
         let r = ui.interact(root, ui.id().with("scene-root"), Sense::click());
         if r.hovered() || r.dnd_hover_payload::<String>().is_some() {
             p.rect_filled(root, 3, HOVER);
         }
         if editing && r.clicked() {
-            self.current.selected = None;
+            self.choose(None, false, false, None);
             self.show_details = true;
         }
         let drop = if editing {
@@ -362,6 +369,61 @@ impl Level {
             l.t("Sahne kökü", "Scene root"),
             self.source.key
         ));
+        if editing {
+            let all = ui.interact(select, ui.id().with("selection-actions"), Sense::click());
+            let color = if self.current.multiple() { BLUE } else { MUTED };
+            if all.hovered() {
+                p.rect_filled(select, 3, HOVER);
+            }
+            icons::draw(p, select.center(), Icon::Down, color);
+            egui::Popup::menu(&all).show(|ui| {
+                let ids = || {
+                    rows.iter()
+                        .map(|&(i, _, _)| self.current.doc.nodes[i].id.clone())
+                        .collect::<Vec<_>>()
+                };
+                if ui
+                    .add_enabled(
+                        !rows.is_empty(),
+                        egui::Button::new(l.t("Görünenleri seç", "Select visible")),
+                    )
+                    .clicked()
+                {
+                    let ids = ids();
+                    self.finish();
+                    self.current.set_selection(ids);
+                    self.range_anchor = None;
+                    self.show_details = true;
+                    ui.close();
+                }
+                if ui
+                    .add_enabled(
+                        self.current.multiple(),
+                        egui::Button::new(l.t("Yalnızca birincili seç", "Keep primary only")),
+                    )
+                    .clicked()
+                {
+                    self.choose(self.current.selected.clone(), false, false, None);
+                    self.show_details = true;
+                    ui.close();
+                }
+                if ui
+                    .add_enabled(
+                        self.current.selected.is_some(),
+                        egui::Button::new(l.t("Seçimi temizle", "Clear selection")),
+                    )
+                    .clicked()
+                {
+                    self.choose(None, false, false, None);
+                    self.show_details = true;
+                    ui.close();
+                }
+                ui.separator();
+                ui.small(l.t("⌘ + tık   ·   Ekle veya çıkar", "⌘ + click   ·   Toggle"));
+                ui.small(l.t("Shift + tık   ·   Aralık seç", "Shift + click   ·   Range"));
+            });
+            all.on_hover_text(l.t("Seçim araçları", "Selection tools"));
+        }
         let kind = kind_width(rect.width());
         if kind > 0. {
             p.text(
@@ -446,6 +508,7 @@ impl Level {
         l: Lang,
         editing: bool,
         row: (usize, usize, bool),
+        rows: &[(usize, usize, bool)],
         action: &mut Option<Action>,
     ) -> Option<DropTarget> {
         let (i, depth, branch) = row;
@@ -472,19 +535,39 @@ impl Level {
                     self.folded.insert(n.id.clone());
                 }
             } else {
-                self.current.selected = Some(n.id.clone());
+                let modifiers = ui.input(|i| i.modifiers);
+                self.choose(
+                    Some(n.id.clone()),
+                    editing && (modifiers.command || modifiers.ctrl),
+                    editing && modifiers.shift,
+                    Some(rows),
+                );
                 self.show_details = true;
                 self.focus = !studio && r.double_clicked();
             }
             ui.ctx().request_repaint();
         }
         if editing {
-            if r.secondary_clicked() {
-                self.current.selected = Some(n.id.clone());
+            let id = &self.current.doc.nodes[i].id;
+            if (r.secondary_clicked() || r.drag_started()) && !self.current.contains_selected(&id) {
+                self.choose(Some(id.clone()), false, false, None);
             }
+            let n = &self.current.doc.nodes[i];
+            let multi = self.current.multiple();
             r.context_menu(|ui| {
                 ui.set_min_width(157.);
-                ui.label(egui::RichText::new(label(n)).font(bold(12.)).color(tint));
+                if multi {
+                    ui.colored_label(
+                        BLUE,
+                        format!(
+                            "{} {}",
+                            self.current.others.len() + 1,
+                            l.t("nesne seçili", "objects selected")
+                        ),
+                    );
+                } else {
+                    ui.label(egui::RichText::new(label(n)).font(bold(12.)).color(tint));
+                }
                 ui.separator();
                 if ui
                     .button(l.t("Seçime odaklan", "Frame selection"))
@@ -493,9 +576,20 @@ impl Level {
                     self.focus = true;
                     ui.close();
                 }
-                if ui
-                    .button(l.t("Yeniden adlandır   ·   F2", "Rename   ·   F2"))
-                    .clicked()
+                if multi && ui.button(l.t("Seçimi grupla", "Group selection")).clicked() {
+                    match self.current.group_selected() {
+                        Ok(grouped) => {
+                            self.next = Some(grouped);
+                            self.show_details = true;
+                        }
+                        Err(e) => self.message = Some(e),
+                    }
+                    ui.close();
+                }
+                if !multi
+                    && ui
+                        .button(l.t("Yeniden adlandır   ·   F2", "Rename   ·   F2"))
+                        .clicked()
                 {
                     self.rename = true;
                     self.show_details = true;
@@ -510,7 +604,7 @@ impl Level {
                     (
                         Action::Ground,
                         l.t("Zemine oturt", "Place on ground"),
-                        n.mesh.is_some() || n.vehicle.is_some(),
+                        multi || n.mesh.is_some() || n.vehicle.is_some(),
                     ),
                     (
                         Action::Duplicate,
@@ -520,14 +614,15 @@ impl Level {
                     (Action::Delete, l.t("Sil", "Delete"), true),
                 ] {
                     if ui.add_enabled(enabled, egui::Button::new(title)).clicked() {
-                        self.current.selected = Some(n.id.clone());
                         *action = Some(command);
                         ui.close();
                     }
                 }
             });
         }
-        let selected = self.current.selected.as_deref() == Some(&n.id);
+        let n = &self.current.doc.nodes[i];
+        let primary = self.current.selected.as_deref() == Some(&n.id);
+        let selected = self.current.contains_selected(&n.id);
         r.widget_info(|| {
             egui::WidgetInfo::selected(egui::WidgetType::SelectableLabel, true, selected, label(n))
         });
@@ -548,14 +643,24 @@ impl Level {
             p.rect_filled(
                 rect,
                 3,
-                if selected {
+                if primary {
                     Color32::from_rgb(43, 69, 100)
+                } else if selected {
+                    Color32::from_rgb(34, 55, 78)
                 } else {
                     HOVER
                 },
             );
             if selected {
-                p.rect_filled(rect.with_max_x(rect.left() + 2.), 1, BLUE);
+                p.rect_filled(
+                    rect.with_max_x(rect.left() + 2.),
+                    1,
+                    if primary && self.current.multiple() {
+                        WARM
+                    } else {
+                        BLUE
+                    },
+                );
             }
         }
         if indent >= 10. {
@@ -605,6 +710,12 @@ impl Level {
         }
         r.on_hover_ui(|ui| {
             ui.strong(label(n));
+            if editing {
+                ui.small(l.t(
+                    "⌘ + tık   ·   Ekle/çıkar     Shift   ·   Aralık",
+                    "⌘ + click   ·   Toggle     Shift   ·   Range",
+                ));
+            }
             ui.label(format!("{}  ·  {}", name, n.id));
             if let Some(parent) = &n.parent {
                 ui.label(format!("{}  ·  {}", l.t("Üst nesne", "Parent"), parent));
@@ -655,9 +766,18 @@ impl Level {
         } else {
             total.to_string()
         };
+        let count = if self.current.multiple() {
+            format!(
+                "{} {} · {count}",
+                self.current.others.len() + 1,
+                l.t("seçili", "selected")
+            )
+        } else {
+            count
+        };
         let mut drop = None;
         if !compact {
-            drop = self.tree_root(ui, l, editing, &count);
+            drop = self.tree_root(ui, l, editing, &count, &rows);
         }
         let headers = if compact { 2 } else { 0 };
         let mut scroll = ScrollArea::vertical()
@@ -670,9 +790,10 @@ impl Level {
                 .iter()
                 .position(|&(i, _, _)| self.current.doc.nodes[i].id == id)
         {
-            scroll = scroll.vertical_scroll_offset(
-                (((headers + index) as f32 + 0.5) * ROW - ui.available_height() * 0.5).max(0.),
-            );
+            let height = ui.available_height();
+            let max_offset = ((headers + rows.len()) as f32 * ROW - height).max(0.);
+            let offset = ((headers + index) as f32 + 0.5) * ROW - height * 0.5;
+            scroll = scroll.vertical_scroll_offset(offset.clamp(0., max_offset));
         }
         scroll.show_rows(ui, ROW, rows.len().max(1) + headers, |ui, visible| {
             for i in visible {
@@ -681,7 +802,7 @@ impl Level {
                     continue;
                 }
                 if compact && i == 1 {
-                    drop = self.tree_root(ui, l, editing, &count);
+                    drop = self.tree_root(ui, l, editing, &count, &rows);
                     continue;
                 }
                 if rows.is_empty() {
@@ -699,7 +820,7 @@ impl Level {
                         MUTED,
                     );
                 } else if let Some(target) =
-                    self.tree_node(ui, l, editing, rows[i - headers], action)
+                    self.tree_node(ui, l, editing, rows[i - headers], &rows, action)
                 {
                     drop = Some(target);
                 }
@@ -707,9 +828,11 @@ impl Level {
         });
         if editing && let Some((id, parent)) = drop {
             let mut v = self.current.clone();
-            match v.doc.reparent(&id, parent.as_deref()) {
+            if !v.contains_selected(&id) {
+                v.select_only(Some((*id).clone()));
+            }
+            match v.reparent_selected(parent.as_deref()) {
                 Ok(()) => {
-                    v.selected = Some((*id).clone());
                     self.next = Some(v);
                     self.reveal_node = true;
                     self.show_details = true;

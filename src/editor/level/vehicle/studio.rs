@@ -8,7 +8,7 @@ use glam::DVec3;
 #[derive(Default)]
 pub(in crate::editor::level) struct Studio {
     index: usize,
-    restore: Option<String>,
+    restore: Vec<String>,
     pub(in crate::editor::level) mode: BodyView,
     shown: BodyView,
     pub(in crate::editor::level) paper: bool,
@@ -46,7 +46,7 @@ impl Level {
             .ok_or("Araç bulunamadı")?;
         let bindings = self.source.bindings()?;
         let view = engine.editor_viewpoint();
-        let restore = self.current.selected.clone();
+        let restore = self.current.selection_snapshot();
         self.enter_stage(engine, i, BodyView::Complete, false)?;
         self.view = Some(view);
         self.simulation = true;
@@ -76,14 +76,14 @@ impl Level {
         engine.editor_document(&self.source.root, "vehicle-studio", &set, false, false)?;
         let subject = engine.editor_vehicle(1).ok_or("Araç bulunamadı")?;
         engine.editor_settle_vehicle(subject)?;
-        self.current.selected = Some(n.id.clone());
+        self.current.select_only(Some(n.id.clone()));
         self.revision = luma_engine::editor_scene::revision(&serde_json::to_vec(&set).unwrap());
         self.message = None;
         Ok(())
     }
     pub(super) fn restore_studio_selection(&self, next: &mut Version) {
         if let Some(studio) = &self.ride.studio {
-            next.selected = studio.restore.clone();
+            next.set_selection(studio.restore.clone());
         }
     }
     pub(super) fn studio_view(

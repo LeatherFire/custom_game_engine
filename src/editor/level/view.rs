@@ -163,6 +163,7 @@ fn remove(ui: &mut Ui, name: &str, l: Lang) -> bool {
 }
 mod content;
 mod details;
+mod multiple;
 mod tree;
 
 impl Level {

@@ -118,3 +118,81 @@ fn tree_reopens_details_even_when_selection_is_unchanged() {
     }
     std::fs::remove_dir_all(root).unwrap();
 }
+
+#[test]
+fn tree_clicks_follow_visible_order_and_keep_anchor_without_editing() {
+    use egui::{Event, Modifiers, PointerButton, RawInput, pos2};
+    let root = sandbox("selection-range");
+    files::create(&root, "main").unwrap();
+    let mut level = Level::open(&root, "main").unwrap();
+    let doc = Document::parse(
+        r#"{"schema":1,"nodes":[
+      {"id":"a"},{"id":"row-b"},{"id":"child","parent":"a"},
+      {"id":"row-c"},{"id":"d"},{"id":"row-e"}]}"#,
+    )
+    .unwrap();
+    level.current.doc = doc.clone();
+    level.source.baseline = doc;
+    level.current.select_only(None);
+    let ctx = egui::Context::default();
+    crate::editor::theme::setup(&ctx);
+    let mut time = 0.;
+    let mut click = |level: &mut Level, row, modifiers: Modifiers, expect: &[&str]| {
+        let pos = pos2(66., ROW * (2.5 + row as f32));
+        for press in [None, Some(true), Some(false)] {
+            let mut input = RawInput {
+                screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(320., 310.))),
+                time: Some(time),
+                modifiers,
+                ..Default::default()
+            };
+            if let Some(pressed) = press {
+                input.events = vec![
+                    Event::PointerMoved(pos),
+                    Event::PointerButton {
+                        pos,
+                        button: PointerButton::Primary,
+                        pressed,
+                        modifiers,
+                    },
+                ];
+            }
+            let _ = ctx.run(input, |ctx| {
+                egui::CentralPanel::default()
+                    .frame(egui::Frame::NONE)
+                    .show(ctx, |ui| {
+                        level.tree(ui, Lang::Tr, true, &mut None);
+                    });
+            });
+            time += 0.02;
+        }
+        time += 0.5;
+        assert_eq!(level.current.selected_ids(), expect);
+        assert!(!level.dirty() && !level.can_undo());
+    };
+    click(&mut level, 0, Modifiers::NONE, &["a"]);
+    click(&mut level, 2, Modifiers::SHIFT, &["a", "child", "row-b"]);
+    click(&mut level, 1, Modifiers::SHIFT, &["a", "child"]);
+    click(&mut level, 0, Modifiers::COMMAND, &["child"]);
+    click(&mut level, 1, Modifiers::COMMAND, &[]);
+    level.folded.insert("a".into());
+    click(&mut level, 0, Modifiers::NONE, &["a"]);
+    click(&mut level, 2, Modifiers::SHIFT, &["a", "row-b", "row-c"]);
+    level.query = "row".into();
+    click(&mut level, 2, Modifiers::NONE, &["row-e"]);
+    click(
+        &mut level,
+        0,
+        Modifiers::SHIFT,
+        &["row-c", "row-e", "row-b"],
+    );
+    click(&mut level, 0, Modifiers::NONE, &["row-b"]);
+    click(&mut level, 2, Modifiers::COMMAND, &["row-b", "row-e"]);
+    click(
+        &mut level,
+        1,
+        Modifiers::COMMAND | Modifiers::SHIFT,
+        &["row-b", "row-e", "row-c"],
+    );
+    std::fs::remove_dir_all(root).unwrap();
+}

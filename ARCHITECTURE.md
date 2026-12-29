@@ -592,6 +592,14 @@ Bir defada tek iş başlatılır. Node’a kabuk komutu yerine [bir istek](scrip
 - **Yayın.** Proje araçları yalnız listelenen belgeleri okuyup [ortak Rust denetleyicisinden](src/bin/luma-scene-check.rs) geçirir. Model ve sesler proje varlıkları içinde olmalıdır. Paketler geçersiz adaydan üretilmez. TS sıcak yenilemede son geçerli belge korunur. Rust oyuncusunda sahne listesi ve verisi kurulumdan önce kaydedilir. [Sahne Atölyesi deneyi](output/scenes/README.md) kaynakların değişmediğini ve iki hedefteki içeriği denetler.
 - **Tanı.** TS AI02 karelerindeki belge ve araç envanteri açıkça paylaşılan oturumdan veya seçilmiş kayıttan [AI03](scripts/mcp/README.md) ile okunabilir. Rust proje tanısı derlemedir. Editörün sahne simülasyonu proje kodunu başlatmaz.
 
+## UI11 · Çoklu seçim
+
+[Sıralı seçim](src/editor/level/selection.rs) editörün belge sürümüne aittir. Son kimlik birincildir. Tek nesne bekleyen araçlar ve içerik araması bu kimliği kullanır. Ağaç ve 3B görünüm aynı işleve başvurur. Shift aralığı ağaçta görünen satır sırasından çıkar. Seçim değişikliği belgeyi kirletmez. Editörün geri alma kayıtları, oyun önizlemesi ve araç stüdyosu seçimin tamamını saklar. D1 biçimi, oyuncular ve MCP şeması aynı kalır.
+
+[Ortak tutamaç](src/editor/level/multi.rs) seçili bir üstü olmayan düğümlerin dünya konumlarının ortalamasındadır. İlk köke göre farklar f64 ile toplanır. Hareket ve eşit ölçek üst dönüşümün tersinden yerel eksenlere geçer. Dönüş önce dünya uzayında uygulanır, sonra her kökte yeniden ayrıştırılır. Eğrilme gerektiren dönüşler, geçersiz küre veya şasi ölçeği tüm işlemi durdurur. Önizleme her karede ilk sürümden hesaplanır. Bırakma, iptal ve geri alma [aynı geçmişi](src/editor/level/controller.rs) kullanır.
+
+[Ortak alanlar](src/editor/level/view/multiple.rs) yerel dönüşümü köklere, malzemeyi ve çarpışmayı geometrilere, ışık değerlerini ışıklara uygular. Yalnız değiştirilen alan yazılır. [Dal işlemleri](src/editor/level/batch.rs) çoğaltmada kalıcı kimlikleri yeniden eşler. Yeni bir grubun merkezi seçim merkezidir. Ortak üst varsa korunur. Kökler arasında grup kurarken dünya pozu saklanır. [Metal deneyi](output/selection/README.md) üç projede kayıt ve oynatma sınırlarını kapsar.
+
 ## UI10 · Sahne kurma ve çarpışma
 
 [Proje editörü](src/editor/level/mod.rs), küp ve küre yerleştirirken mevcut D1 gövdesini ekler. Editörde buton, sürükleme ve boş düğüme geometri ekleme aynı varsayılanı kullanır. Belgede `body` yoksa fizik oluşturulmaz. Eski sahneler, kopyalar, UI03 yan kayıtları ve oyun kodundan oluşturulan nesneler bu seçimden etkilenmez. Dinamik gövde yalnız uygun yapraklarda kullanılabilir. Kürenin çapı dünya uzayında tek değer kalır. [Ayrıntılar](src/editor/level/view/details.rs) değişiklikleri normal geri alma ve kayıt yolundan geçirir.

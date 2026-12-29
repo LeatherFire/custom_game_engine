@@ -295,7 +295,7 @@ fn generate(tool: &Tool, level: &Level, engine: &mut Engine) -> Result<Preview, 
     let i = v.doc.index(&group)?;
     v.doc.nodes[i].scatter = Some(Box::new(rule));
     v.doc.nodes[i].transform = tool.anchor;
-    v.selected = Some(group);
+    v.select_only(Some(group));
     Ok(Preview { version: v, counts })
 }
 

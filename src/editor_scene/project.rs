@@ -169,6 +169,15 @@ impl Engine {
             .ok()
             .map(|o| o.id)
     }
+    /// One pass for a multi-selection, including large procedural groups.
+    pub fn editor_document_keys(&self) -> std::collections::HashMap<u32, u64> {
+        self.editor_source()
+            .world
+            .query::<&Object>()
+            .iter()
+            .map(|(e, o)| (o.id, e.to_bits().get()))
+            .collect()
+    }
     pub fn editor_object_key(&self, id: u32) -> Option<u64> {
         self.editor_source()
             .world

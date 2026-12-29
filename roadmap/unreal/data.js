@@ -1,7 +1,7 @@
 // npm run roadmap
 globalThis.lumaUnreal = {
  "date": "2026-12-29",
- "revision": "0aa949e + UI10",
+ "revision": "930bce6 + UI11",
  "version": "5.9",
  "states": {
   "var": "Var",
@@ -1902,25 +1902,25 @@ globalThis.lumaUnreal = {
        "04",
        "Ağaçta ve 3B görünümde aynı nesneyi seçmek",
        "var",
-       "Ağaç ve 3B görünüm aynı kimliği seçer. Plak Odası’nda #L14 adla ve ışık filtresiyle bulundu. Bekleme listesinden çıkan #L19 seçili kaldı.",
-       "output/studio/outliner/README.md",
-       "https://dev.epicgames.com/documentation/unreal-engine/unreal-editor-interface"
+       "UI11 ile D1 sahnesinde tek tek veya ağaçta aralık seçimi yapılır. Birincil nesne ve diğerleri ayrı renktedir. Çerçeveyle seçim açık.",
+       "output/selection/README.md",
+       "https://dev.epicgames.com/documentation/unreal-engine/selecting-actors-in-unreal-engine"
       ],
       [
        "05",
        "Seçilen nesnenin özelliklerini sayısal düzenlemek",
        "var",
-       "UI10 ile eksenler ve sıfırlama ayrı gösterilir. Seçilen nesnenin çarpışması, tutuşu ve model kutusu düzenlenir. Fizik küresinin çapı korunur.",
-       "output/assembly/README.md",
+       "UI11 ortak eksen, malzeme, çarpışma ve ışık alanlarında farklı değerleri gösterir. Düzenlenen alan yalnız ilgili nesnelerde değişir.",
+       "output/selection/README.md",
        "https://dev.epicgames.com/documentation/unreal-engine/level-editor-details-panel-in-unreal-engine"
       ],
       [
        "06",
        "Nesneyi sahne içinde taşıma, döndürme ve ölçek araçlarıyla düzenlemek",
        "var",
-       "UI06 ile taşıma, dönüş ve ölçek ayrı adımlarla çalışır. Sabit nesnelerde eksenler yerel veya dünya, ölçek yereldir.",
-       "output/studio/README.md",
-       "https://dev.epicgames.com/documentation/unreal-engine/unreal-editor-interface"
+       "UI11 çoklu seçimde grup merkezini ve dünya eksenlerini kullanır. Grup ölçeği eşittir. Seçili çocuklar üstüyle birlikte bir kez hareket eder.",
+       "output/selection/README.md",
+       "https://dev.epicgames.com/documentation/unreal-engine/selecting-actors-in-unreal-engine"
       ],
       [
        "07",
@@ -1934,16 +1934,16 @@ globalThis.lumaUnreal = {
        "08",
        "Düzenlemeleri işlem bazında geri almak ve yinelemek",
        "var",
-       "Dönüşüm, ad, malzeme, ışık ve köşe birleştirmede geri alma oturum içindedir. Tek sürükleme tek adımdır.",
-       "output/studio/README.md",
+       "UI11 ile üç bariyerin tek sürüklemesi bir adımda geri alındı. TS ve Rust projelerinde 12 cm hareket geri alınıp yinelendi. Geçmiş oturuma aittir.",
+       "output/selection/README.md",
        "https://dev.epicgames.com/documentation/unreal-engine/multi-user-editing-overview-for-unreal-engine"
       ],
       [
        "09",
        "Sahneyi oynatıp durdurunca düzenleme durumuna dönmek",
        "var",
-       "Regent LX ile iki sürüşte Durdur, seçimi küpe döndürdü. Kaydedilmemiş çarpışma seçimi önizleme boyunca korundu. Oynatma dosyaya yazmadı.",
-       "output/assembly/README.md",
+       "UI11 ile Regent LX önünde üç bariyer seçildi. Oynat ve Stüdyo çıkışında sırayla aynı üçlü, birincil seçim ve kaydedilmemiş düzenleme geri geldi.",
+       "output/selection/README.md",
        "https://dev.epicgames.com/documentation/unreal-engine/unreal-editor-interface"
       ],
       [
@@ -5719,5 +5719,5 @@ globalThis.lumaUnreal = {
   "zen-loader-in-unreal-engine",
   "zen-storage-server-for-unreal-engine"
  ],
- "sourceCount": 188
+ "sourceCount": 189
 }

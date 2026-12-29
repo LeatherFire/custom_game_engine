@@ -1,6 +1,14 @@
 # Luma arayüzleri
 
-[UI10 · Sahne kurma](#ui10--sahne-kurma-ve-çarpışma) · [UI08 · Kod](#ui08--native-kod-paneli) · [UI09 · Proje ve sahne](#ui09--proje-ve-sahne-işlemleri) · [A03 · Dağıtım](#a03--sahnede-kuralla-dağıtım) · [K06 · Görsel stil](#k06--kamerada-görsel-stil) · [K06 · Görsel stil](../output/styles/README.md) · [U06 · Girdiler](PARITY.md#u06--adlandırılmış-eylemler)
+[UI11 · Çoklu seçim](#ui11--çoklu-seçim) · [UI10 · Sahne kurma](#ui10--sahne-kurma-ve-çarpışma) · [UI08 · Kod](#ui08--native-kod-paneli) · [UI09 · Proje ve sahne](#ui09--proje-ve-sahne-işlemleri) · [A03 · Dağıtım](#a03--sahnede-kuralla-dağıtım) · [K06 · Görsel stil](#k06--kamerada-görsel-stil) · [K06 · Görsel stil](../output/styles/README.md) · [U06 · Girdiler](PARITY.md#u06--adlandırılmış-eylemler)
+
+## UI11 · Çoklu seçim
+
+UI10’dan gelen öneri onaylandı. [Sahne Atölyesi ve Regent LX](../output/selection/README.md) aynı D1 araçlarını kullanır. ⌘ ile tek tek ekle veya çıkar. Shift ile ağaçta görünen aralığı seç. Ağaçtaki seçim menüsü filtrelenmiş nesnelerin tamamını seçebilir. Üst ve alt nesneleri birlikte seçtiğinde yalnızca en üstteki seçili dallar ortak merkez etrafında dönüşür. Tek sürükleme tek geçmiş kaydıdır.
+
+**Ayrıntılar** farklı değerleri çizgiyle, etkilenen nesne sayısını bölüm başlığında gösterir. Sayı girmek yerel bir alanı eşitler. Görünümde tutamacı çekmek ortak merkez üzerinden işler. Sağ tıkla gruplama, çoğaltma ve üst değiştirme sahneye yazılır. Oynatma ve stüdyo çıkışında seçim ve kaydedilmemiş belge geri gelir. [Kullanım](../GUIDE.tr.md#birden-çok-nesneyi-düzenleme).
+
+**UI12 önerisi** yoğun sahnelerde çerçeve çizerek alan seçmek ve seçilenleri geçici olarak tek başına göstermek. Kalabalık harita iş akışını ele alırken görünür nesneler ile arkada kalanların nasıl ayrılacağını kararlaştır. Ağaç filtrelerini, ⌘ ekleme ve çıkarma davranışını, seçim geçmişini ve oyun görünümünü koru. Uygulama onayı bekliyor.
 
 ## UI10 · Sahne kurma ve çarpışma
 
@@ -9,7 +17,6 @@ UI09’un devamında öncelik proje sahnesini düzenlemek. [Deneyde](../output/a
 - **İçerik** dosyaları klasör, arama, küçük resim, liste ve sahnede kullanım sayısıyla gösterir. Sürükleyerek yerleştir veya tıklayarak görüntünün ortasına ekle.
 - **Sahne ağacı** Türkçe ve İngilizce ad, bileşen, dosya yolu ve çarpışma durumuna göre süzülür. Seçilen nesnenin **Ayrıntılar** sekmesi açılır. Sağ tık menüsü seçim, odak, yeniden adlandırma, kalıcı kimliği kopyalama ve nesne işlemlerini bir araya getirir.
 - **Ayrıntılar** içindeki **Kapalı**, **Sabit** ve **Dinamik** seçimleri belgeyi değiştirir. 3B görünümdeki **Çarpışma** düğmesi yalnızca sınırların çizimini açar. Oynatma öncesindeki seçim ve düzenleme kamerası geri gelir.
-- **UI11 önerisi** aynı anda birden çok nesneyi seçmek ve ortak alanlarını düzenlemek. Sonraki editör turunda birlikte değerlendir. Üst ve alt düğüm birlikte seçilince dönüşümü iki kez uygulama. Karışık değerleri göster. Birden fazla nesnenin tek sürüklemesini tek adımda geri al. Oynatma öncesi seçimi koru.
 
 ## UI08 · Native kod paneli
 
