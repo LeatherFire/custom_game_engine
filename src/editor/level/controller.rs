@@ -56,6 +56,7 @@ impl Editor {
         p.level = Some(Box::new(next));
         p.tools.editing = true;
         p.inspector.select(None);
+        p.tab(Tab::Details);
         p.tab(Tab::Tree);
         p.record_added(format!("scenes/{key}.luma.scene.json"));
         Ok(())
@@ -73,6 +74,9 @@ impl Editor {
         if studio != level.in_studio() {
             // The isolated set has its own document, light and entity IDs.
             p.share.stop();
+        }
+        if start && level.ride.active() {
+            p.tab(Tab::Details);
         }
         p.tools.editing = !start;
         p.tools.gizmo.cancel();
@@ -128,6 +132,7 @@ impl Editor {
                 && !l.reviewing
             {
                 l.place(engine, item, at)?;
+                l.show_details = true;
                 t.gizmo.cancel();
                 self.gui.drawn = None;
             } else if let Some(next) = l.next.take() {
@@ -167,6 +172,9 @@ impl Editor {
         if l.switch.is_some() && t.confirm.is_none() {
             return Some(Action::OpenDocument);
         }
+        if std::mem::take(&mut l.show_details) {
+            p.tab(Tab::Details);
+        }
         None
     }
 }
@@ -176,6 +184,16 @@ impl Panel {
         if let Some(l) = self.level.as_mut() {
             match l.act(engine, a) {
                 Ok(()) => {
+                    if matches!(
+                        a,
+                        Action::AddBox
+                            | Action::AddSphere
+                            | Action::AddPointLight
+                            | Action::AddSpotLight
+                            | Action::Duplicate
+                    ) {
+                        self.tab(Tab::Details);
+                    }
                     self.tools.saved = false;
                     if a != Action::Save {
                         self.record(a);

@@ -216,6 +216,10 @@ export const groups = [
     futureOption('UI09', 'Proje, sahne ve oynatma akışı', 'A ile düzenlenebilir örnekler hazır sahnelere eklendi. İki pencere boyutunda ve iki dilde başlatma, sahne arama ve proje işlemleri doğrulandı. Sahne seçimi menü ve kartlarda. Oyun tuşları proje eşlemelerini kullanır.', 'J06', 'roadmap/UI.md', {
       needs: ['J06','UI07','U06'], files: 'src/editor/projects/catalog.rs src/editor/projects/view.rs scripts/projects/workbench.mjs output/workbench/README.md output/workbench/welcome-2560.png output/workbench/scenes-tr-1280.png output/workbench/create-2560.png output/workbench/review.json scripts/projects/verify-templates.mjs output/workbench/templates.json',
     }),
+    futureOption('UI10', 'Proje editöründe sahne kurma ve çarpışma', 'Küp ve küre sabit gövdeyle yerleşir. D1 ağacında filtre, ayrıntılarda çarpışma, görünümde sınırlar, içerikte model önizlemeleri çalışır. Kaydedilen küp Regent LX’i Metal ve WebGPU’da durdurdu. Çarpışması kapalı kontrol nesnesinden geçildi.', 'UI09', 'roadmap/UI.md', {
+      needs: ['UI09','R07'], files: 'src/editor/level/collision.rs src/editor/level/view/tree.rs src/editor/level/view/details.rs src/editor/level/view/content.rs src/editor/level/thumbnails.rs src/editor/level/tests/obstacle.rs scripts/vehicles/obstacle.mjs output/assembly/README.md output/assembly/metal/fixed.png output/assembly/metal/motion.json output/assembly/web/feedback.json output/assembly/web/fixed.png',
+    }),
+    futureOption('UI11', 'Çoklu seçim ve ortak özellik düzenleme', 'Birden çok nesnede ortak ve farklı değerleri göster. Üst ve alt nesneyi birlikte taşırken dönüşümü bir kez uygula. Sürüklemeyi tek adımda geri al. Oynatıp durdurunca seçimi geri getir.', 'UI10', 'roadmap/UI.md'),
     futureOption('A03', 'Harita · Alana ve çizgiye nesne dağıtımı', 'A ile tohum, aralık, eğim, yüzey, ağırlıklı model ve engeller native editörde çalıştı. Önizleme, yeniden üretme, geri alma ve tek tek düzenlenen D1 nesneleri sınandı.', 'UI07', 'roadmap/UI.md', {
       needs: ['UI07'], files: 'src/editor/level/scatter/points.rs src/editor/level/scatter/tests.rs src/editor/level/scatter/view.rs output/workbench/README.md output/workbench/pcg-tr.png output/workbench/pcg-en.png',
     }),
@@ -235,4 +239,4 @@ export const goals = [
   { title: 'Bir glTF modeli aynı kalite hattında', needs: ['M01','M02','M03'], note: 'Değiştirilmemiş fener örneği. Statik glTF alt kümesi sınandı.' },
   { title: 'M1 MacBook’ta 1080p ve 60 FPS', needs: ['D06','D07'], note: 'M3 Pro ölçümü ayrı tutulur. Yoğun ormanda M1 için 60 FPS sözü vermek erken.' },
 ]
-export const priority = ['H15','UI09','UI08','U06','R08','A03','K06','R07','R06','R05','UI07','R03','I02','AI03','UI06','I01','L09','J06','H14','L08','UI05','J01','UI04','UI03','M06','N03','U05','J07']
+export const priority = ['UI10','H15','UI09','UI08','U06','R08','A03','K06','R07','R06','R05','UI07','R03','I02','AI03','UI06','I01','L09','J06','H14','L08','UI05','J01','UI04','UI03','M06','N03','U05','J07']

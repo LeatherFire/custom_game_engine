@@ -592,6 +592,14 @@ Bir defada tek iş başlatılır. Node’a kabuk komutu yerine [bir istek](scrip
 - **Yayın.** Proje araçları yalnız listelenen belgeleri okuyup [ortak Rust denetleyicisinden](src/bin/luma-scene-check.rs) geçirir. Model ve sesler proje varlıkları içinde olmalıdır. Paketler geçersiz adaydan üretilmez. TS sıcak yenilemede son geçerli belge korunur. Rust oyuncusunda sahne listesi ve verisi kurulumdan önce kaydedilir. [Sahne Atölyesi deneyi](output/scenes/README.md) kaynakların değişmediğini ve iki hedefteki içeriği denetler.
 - **Tanı.** TS AI02 karelerindeki belge ve araç envanteri açıkça paylaşılan oturumdan veya seçilmiş kayıttan [AI03](scripts/mcp/README.md) ile okunabilir. Rust proje tanısı derlemedir. Editörün sahne simülasyonu proje kodunu başlatmaz.
 
+## UI10 · Sahne kurma ve çarpışma
+
+[Proje editörü](src/editor/level/mod.rs), küp ve küre yerleştirirken mevcut D1 gövdesini ekler. Editörde buton, sürükleme ve boş düğüme geometri ekleme aynı varsayılanı kullanır. Belgede `body` yoksa fizik oluşturulmaz. Eski sahneler, kopyalar, UI03 yan kayıtları ve oyun kodundan oluşturulan nesneler bu seçimden etkilenmez. Dinamik gövde yalnız uygun yapraklarda kullanılabilir. Kürenin çapı dünya uzayında tek değer kalır. [Ayrıntılar](src/editor/level/view/details.rs) değişiklikleri normal geri alma ve kayıt yolundan geçirir.
+
+[Çarpışma görünümü](src/editor/level/collision.rs) çözülmüş dünya dönüşümlerini kamera başlangıcına göre izdüşürür. Kutu, küre, zemin katmanı, modele bağlı merkezî kutu ve yuvarlatılmış şasinin dış sınırı çizilir. Teker temas ölçümü ayrı araçtır. Seçim, filtre, kılavuz ve oynatma öncesi seçim yalnız oturumda tutulur.
+
+[İçerik](src/editor/level/view/content.rs) açık belgenin model listesini ve kalıcı başvurularını kullanır. [Küçük resimler](src/editor/level/thumbnails.rs) yalnız görünen GLB dosyalarının ilk pozunu ve temel rengini arka planda işler. Proje yolu denetlenir. Dış kaynaklar ve dokular yüklenmez. Kuyruklar 32, önbellek 128 öğeyle sınırlı. Desteklenmeyen modelde dosya simgesi kalır. Bu yol oyuncuya ve MCP görüntüsüne girmez. [Kayıt ve sürüş deneyi](output/assembly/README.md) aynı belgeyi iki hedefte sınar.
+
 ## UI08 ve UI09 · Native kaynak ve sahne
 
 **Proje sınırı.** [Proje merkezi](src/editor/projects/mod.rs) düzenlenebilir örneği ilk açılışta ayrı bir projeye alır. Sonraki açılış var olan projenin kimliğine ve belgelerine bağlıdır. Özgün varlıkların üzerine yazılmaz. Proje, son açılan dosya, güven ve dil servisi ayrı durumlardır. Hazır kartı açmak projedeki oyun kodunu çalıştırmaz. Belgeye sahip şablon `main` ile, kod şablonu giriş dosyasıyla açılır. [Merkez deneyi](output/workbench/README.md) ilk çalıştırma, yeniden açma, iki boyut ve iki dili kapsar.

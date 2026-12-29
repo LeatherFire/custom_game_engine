@@ -3,7 +3,6 @@ const epic = slug => 'https://dev.epicgames.com/documentation/unreal-engine/' + 
 const doc = topic => epic(topic + '-in-unreal-engine')
 const panel = 'src/editor/panel.rs'
 const studio = 'output/studio/README.md'
-const editing = 'output/editing/README.md'
 const editor = 'roadmap/UI.md'
 const api = 'ts/engine.ts'
 const loader = 'src/mesh.rs'
@@ -151,7 +150,7 @@ export default [
     source: doc('content-browser'),
     lesson: 'Epic arama ve koleksiyonları dosya yerleşiminden ayırır. Luma, örnek sahne listesinden bağımsız bir varlık dizininde kaynakları ve onları kullanan sahneleri birlikte göstermeli.',
     rows: [
-      ['01', 'İçeriği ada ve türe göre aramak', 'var', 'İçerikte proje varlıkları tür ve yola göre aranır. Modeli sürükleyip yerleştirme ile sahne ağacındaki seçim aynı belgeyi günceller.', 'output/workbench/README.md'],
+      ['01', 'İçeriği ada ve türe göre aramak', 'var', 'UI10 içerik kartlarında klasör, dosya yolu, küçük resim ve açık sahnedeki kullanım sayısı bulunur. Sahne ağacı ayrıca bileşen ve çarpışmayı süzer.', 'output/assembly/README.md'],
       ['02', 'Dosya taşımadan paylaşılabilir bir koleksiyon oluşturmak', 'eksik', 'Farklı dizinlerdeki malzeme ve modelleri tek koleksiyona ekle, ikinci çalışma kopyasından aç.', panel],
       ['03', 'Bir dokunun bağlı olduğu modelleri geriye doğru bulmak', 'eksik', 'Ortak dokudan onu kullanan iki modele ve sahnelere kadar bağımlılık zincirini göster.', editor, doc('reference-viewer')],
       ['04', 'Referansları koruyarak bir varlığı yeniden adlandırmak', 'eksik', 'Q03-B’de fern.glb → specimen.glb değişikliği tek başına rüzgârı kapattı. En uzak düzeyde 2.276 yerine 3.200 üçgen kaldı. Eski yolları kullanan sahneleri güncelleyen genel bir araç yok.', 'output/models/wind.md', doc('working-with-assets')],
@@ -168,11 +167,11 @@ export default [
       ['02', 'Sahneyi izlerken rüzgârı, bulutları ve sisi değiştirmek', 'var', 'Yerel panelde üç anahtar ve kamerayı sıfırlama sınandı. Değişiklikleri projeye yazma ayrı bir iş.', 'src/editor/tests.rs'],
       ['03', 'Yeni bir seviyeyi oluşturup kaydetmek ve yeniden açmak', 'var', 'UI07 ve UI09 ile belge içinde kimlikleri koruyarak düzenle, kaydet ve yeniden aç. A03 ile üretilen gruplar da aynı belgeye yazılır.', 'output/workbench/README.md', doc('working-with-levels')],
       ['04', 'Ağaçta ve 3B görünümde aynı nesneyi seçmek', 'var', 'Ağaç ve 3B görünüm aynı kimliği seçer. Plak Odası’nda #L14 adla ve ışık filtresiyle bulundu. Bekleme listesinden çıkan #L19 seçili kaldı.', 'output/studio/outliner/README.md', epic('unreal-editor-interface')],
-      ['05', 'Seçilen nesnenin özelliklerini sayısal düzenlemek', 'var', 'UI06 ile konum, derece, ölçek ve nesneye özgü malzeme çarpanları düzenleniyor. Ortak GLB kullanan iki nesne ayrı kaldı.', studio, doc('level-editor-details-panel')],
+      ['05', 'Seçilen nesnenin özelliklerini sayısal düzenlemek', 'var', 'UI10 ile eksenler ve sıfırlama ayrı gösterilir. Seçilen nesnenin çarpışması, tutuşu ve model kutusu düzenlenir. Fizik küresinin çapı korunur.', 'output/assembly/README.md', doc('level-editor-details-panel')],
       ['06', 'Nesneyi sahne içinde taşıma, döndürme ve ölçek araçlarıyla düzenlemek', 'var', 'UI06 ile taşıma, dönüş ve ölçek ayrı adımlarla çalışır. Sabit nesnelerde eksenler yerel veya dünya, ölçek yereldir.', studio, epic('unreal-editor-interface')],
       ['07', 'Yapı parçalarını ızgaraya ve köşelere hizalamak', 'var', 'UI06’da 100 km’de düz ve dönük duvarları önce ızgaraya sonra en yakın iki sınır köşesine taşıdık. Kalan köşe farkı 0,001 mm altında. Tekil ağ tepe noktası seçimi yok.', studio, doc('actor-snapping')],
       ['08', 'Düzenlemeleri işlem bazında geri almak ve yinelemek', 'var', 'Dönüşüm, ad, malzeme, ışık ve köşe birleştirmede geri alma oturum içindedir. Tek sürükleme tek adımdır.', studio, multiUser],
-      ['09', 'Sahneyi oynatıp durdurunca düzenleme durumuna dönmek', 'var', 'İlk TS sahnesinde kaydedilen konum sekiz oynatma adımında ve durdurma sonrası yeniden kurulumda korundu.', editing, epic('unreal-editor-interface')],
+      ['09', 'Sahneyi oynatıp durdurunca düzenleme durumuna dönmek', 'var', 'Regent LX ile iki sürüşte Durdur, seçimi küpe döndürdü. Kaydedilmemiş çarpışma seçimi önizleme boyunca korundu. Oynatma dosyaya yazmadı.', 'output/assembly/README.md', epic('unreal-editor-interface')],
       ['10', 'Editörde bir geometriden diğerini çıkarıp kapı açmak', 'eksik', 'İki kutuyla açıklık kes, çıkan geometrinin yüz yönlerini ve açık kenarlarını denetle.', panel, doc('modeling-tools')],
       ['11', 'Modelin UV adalarını editörde açıp paketlemek', 'eksik', 'Bir modelin dikişlerini seçip UV’leri yeniden yerleştir, denetim dokusuyla taşmayı kontrol et.', panel, doc('modeling-tools')],
       ['12', 'Bir modeli basitleştirip yeni varlık olarak saklamak', 'kismi', 'Çalışma anında bazı statik modeller sadeleşiyor. Seçili modeli düzenleyip ayrı bir varlığa kaydetme yok.', 'output/static-lod/README.md', doc('modeling-tools')],

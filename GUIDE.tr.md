@@ -135,11 +135,22 @@ Arşivdeki Önizleme 3.1, daha önce proje listesi oluşturmamış kullanıcıla
 
 - **Kod** ile `src/main.ts` veya `src/lib.rs` açın. **+** ile dosya ekleyin. ⌘F ile arayın, ⌘J ile tamamlama isteyin ve F12 ile tanıma gidin. ⌘S ile kaydedin. Dil servisi yalnız güvendiğiniz projede çalışır. Rust için `rustup component add rust-analyzer rust-src` gerekir. Proje kodunu çalıştırmak için **Kod → Çalıştır** kullanın. Yerleşik sahnelerin motor kaynağı salt okunur.
 - **Proje → Girdiler** üzerinden tuş, düğme, eksen ve ölü bölgeyi `Game.json` içine kaydedin. **+ Sürüş**, daha önce ayarladığınız tuşları koruyarak eksik araç eylemlerini ekler. [Eylem örneği](roadmap/PARITY.md#u06--adlandırılmış-eylemler) ile `input.pressed('reset')`, `held`, `released` ve `value` çağrılarını kullanın. Tuş ipuçları için TS’de `input.bindings('steer')`, Rust’ta `input.bindings("steer")` geçerli atamaları verir. Düzeni kaydedince açık oyunu yeniden başlatın. Sahne değiştirmek için menü veya kart kullanın.
-- **İçerik → Dağıtım · PCG** içinde bir alan veya çizgi çizin. [Kuralı önizleyip](output/workbench/pcg-tr.png) model, ağırlık, tohum, aralık, eğim, yüzey ve engelleri değiştirin. **Uygula** sonucunu tek seferde geri alabilirsiniz. Grubu seçerek yeniden üretin veya **Tek tek düzenle** ile kuralı ayırın.
+- **İçerik → PCG** içinde bir alan veya çizgi çizin. [Kuralı önizleyip](output/workbench/pcg-tr.png) model, ağırlık, tohum, aralık, eğim, yüzey ve engelleri değiştirin. **Uygula** sonucunu tek seferde geri alabilirsiniz. Grubu seçerek yeniden üretin veya **Tek tek düzenle** ile kuralı ayırın.
 - **Kamera → Görsel stil** ayarında [Standart, Çizgi ve Baskı](output/styles/README.md) arasından seçim yapın. Rıhtım 07’de sıcak gök ve soğuk gölge paletini değiştirmeyi deneyin.
 - Kamera ve sahne sabitleşince tam kalite görüntü **Beklemede** kalır. **Ayarlar → Kalite → Sürekli çizim** bunu kapatır. Oynat ve hareketli stüdyo canlı kalır. **Performans → Grafiği tut** ile son 240 karenin grafiğini sabitleyin. Fareyi bir sütunun üzerine getirin. Turuncu bölüm yeni çizim yüzeyini beklerken, mavi bölüm kareyi hazırlayıp sunarken geçen süreyi gösterir. **Canlıya dön** güncel ölçümleri açar. [Kare süreleri ve doğrulama](output/handling/README.md)
 
 ## Proje sahnesi ve sürüş
+
+### Sahneye engel ekleme
+
+1. **Hazır sahneler → Regent LX** ile `main` belgesini açın. Düzenleme görünümünde **İçerik → Küp** öğesini aracın önündeki zemine sürükleyin. İlk konumları değiştirmediyseniz bir metrelik küp için **Ayrıntılar → Dönüşüm → Konum** alanına sırayla `-2.33`, `0.5`, `-5` yazabilirsiniz.
+2. **Çarpışma → Sabit** aracı durdurur. **Dinamik** darbeyle hareket eder. **Kapalı** yalnızca görünür. Eski sahnede çarpışmasız nesneleri bulmak için **Sahne ağacı → Çarpışma → Çarpışma kapalı** seçin. Nesneye tıklayıp **Sabit** seçin. Model için çarpışma kutusunun boyutlarını ayrıca girin.
+3. 3B görünümdeki **Çarpışma** düğmesini açın. Yeşil çizgiler sabit, mavi çizgiler dinamik gövdeleri, mor çizgiler aracın şasi sınırını gösterir. Sarı seçim işareti tek başına fizik gövdesi olduğunu göstermez.
+4. **Oynat** ile W tuşunu basılı tutun. **Durdur** düzenleme kamerasına ve seçtiğiniz nesneye döner. ⌘Z ile değişikliği geri alın veya ⌘S ile inceleyip kaydedin. [Metal ve WebGPU sürüş deneyi](output/assembly/README.md).
+
+**İçerik** içinde klasörü seçip dosya adını arayın. Kartın üstünde bekleyince modelin büyütülmüş geometrisini, tam yolunu ve sahnedeki kullanım sayısını görebilirsiniz. Sağ tıkla dosya yolunu kopyalayın. Sahne ağacında sağ tıkla nesneye odaklanın, adını değiştirin veya çoğaltın.
+
+### Sahne seçimi ve araç örnekleri
 
 **Projede sahne geçişi** için üst çubukta açık sahnenin adına tıklayın veya **⌘O** tuşlarına basın. Liste, projenin `Game.json` dosyasındaki sahneleri gösterir. Ada göre arayın, ↑ ve ↓ ile seçip Enter ile açın. Esc listeyi kapatır. Aynı dosyaya dönmek için açık satırı seçin. Başka bir projeye geçmek için **⌘⇧P** kullanın.
 

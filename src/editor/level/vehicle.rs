@@ -21,6 +21,7 @@ pub(super) struct Preview {
     pub(in crate::editor::level) studio: Option<studio::Studio>,
     pub(super) panels: std::collections::BTreeMap<u32, panels::PanelControls>,
     driver: Option<VehicleId>,
+    before_drive: Option<String>,
     mapped: Option<luma_engine::actions::Bindings>,
     parking: Vec<VehicleId>,
     state: Option<Telemetry>,
@@ -71,6 +72,9 @@ impl Level {
         }
         let view = engine.editor_viewpoint();
         let mut next = self.current.clone();
+        if !start && self.ride.driver.is_some() && !self.in_studio() {
+            next.selected = self.ride.before_drive.clone();
+        }
         self.restore_studio_selection(&mut next);
         self.apply(engine, next, false, false)?;
         let bindings = self.source.bindings()?;
@@ -101,6 +105,7 @@ impl Level {
                 .filter(|&i| doc.nodes[i].vehicle.is_some())
                 .or_else(|| doc.nodes.iter().position(|n| n.vehicle.is_some()));
             if let Some(i) = index {
+                self.ride.before_drive = self.current.selected.clone();
                 self.ride.driver = engine.editor_vehicle(i as u32 + 1);
                 self.current.selected = Some(doc.nodes[i].id.clone());
                 let mut commands = Commands::default();

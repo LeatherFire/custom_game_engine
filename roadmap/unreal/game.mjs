@@ -176,7 +176,7 @@ export default [
       ['05','Temas katmanlarını ve engellemeden geçiş olayını tanımlamak','eksik','Algı bölgesinde yalnız seçilen nesne türünden giriş ve çıkış al.',api,'https://dev.epicgames.com/documentation/unreal-engine/collision-in-unreal-engine---overview'],
       ['06','Dünyada verilen iki nokta arasındaki ilk engeli sorgulamak','kismi','Ekrandan statik glTF parçası seçiliyor. Genel amaçlı fizik ışını ve şekil taraması eksik.','output/picking/README.md','https://dev.epicgames.com/documentation/en-us/unreal-engine/traces-in-unreal-engine---overview'],
       ['07','Kapıyı sınırları olan menteşeye bağlamak','eksik','İki gövdeyi tek eksende bağla, itildiğinde belirlenen açıda durdur.',api,'https://dev.epicgames.com/documentation/en-us/unreal-engine/physics-constraints-in-unreal-engine'],
-      ['08','İçe alınan modele çarpışma şekli bağlamak','eksik','GLB kayayı görünür kılınca küreyi kayanın üstünde durdur. Ayrı kutu koymak bu işi karşılamaz.','roadmap/PHYSICS.md','https://dev.epicgames.com/documentation/unreal-engine/collision-in-unreal-engine---overview'],
+      ['08','İçe alınan modele çarpışma şekli bağlamak','kismi','D1 modelinde merkezî sabit kutu aynı düğüme bağlanır. Regent zemini bu yolla çalışır. Kayayı izleyen özel bir şekil ve üçgen yüzeyler açık.','output/assembly/README.md','https://dev.epicgames.com/documentation/unreal-engine/collision-in-unreal-engine---overview'],
     ],
   },
   {

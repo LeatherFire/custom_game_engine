@@ -60,6 +60,7 @@ impl Workspace {
         editing: bool,
         editing_blocked: bool,
         projection: (Mat4, [f64; 3]),
+        collision: Option<&mut bool>,
     ) {
         self.zones.clear();
         if view.width() < 172. || view.height() < 92. {
@@ -74,6 +75,9 @@ impl Workspace {
             if !editing_blocked {
                 if self.prefs.toolbar {
                     self.controls(ui, view, l);
+                    if let Some(enabled) = collision {
+                        self.collision_button(ui, view, l, enabled);
+                    }
                 }
                 if self.prefs.axes && view.width() > 280. && view.height() > 152. {
                     self.compass(ui, view, l);
@@ -120,6 +124,72 @@ impl Workspace {
             let r = Rect::from_center_size(view.center_bottom() - vec2(0., 27.), vec2(w, 28.));
             plate(&p, r);
             p.text(r.center(), Align2::CENTER_CENTER, text, font, TEXT);
+        }
+    }
+
+    fn collision_button(&mut self, ui: &Ui, view: Rect, l: Lang, enabled: &mut bool) {
+        let wide = view.width() >= 600.;
+        let offset = match view.width() {
+            w if w > 522. => 387.,
+            w if w >= 465. => 332.,
+            w if w < 383. => 116.,
+            _ => 12.,
+        };
+        let pos = view.min + vec2(offset, if offset == 12. { 46. } else { 12. });
+        let rect = Rect::from_min_size(pos, vec2(if wide { 103. } else { 32. }, 28.));
+        self.zones.push(rect);
+        let r = ui
+            .interact(rect, ui.id().with("collision-view"), Sense::click())
+            .on_hover_cursor(egui::CursorIcon::PointingHand)
+            .on_hover_text(l.t(
+                "Çarpışma sınırlarını göster veya gizle",
+                "Show or hide collision bounds",
+            ));
+        if r.clicked() {
+            *enabled = !*enabled;
+        }
+        let p = ui.painter();
+        plate(p, rect);
+        if *enabled || r.hovered() {
+            p.rect_filled(
+                rect.shrink(2.),
+                4,
+                if *enabled {
+                    Color::from_rgb(35, 71, 112)
+                } else {
+                    HOVER
+                },
+            );
+        }
+        let color = if *enabled || r.has_focus() {
+            BLUE
+        } else {
+            TEXT
+        };
+        let c = rect.left_center() + vec2(16., 0.);
+        let point = |x, y| c + vec2(x, y);
+        let stroke = (1.3, color);
+        for d in [-1., 1.] {
+            p.add(egui::Shape::line(
+                vec![
+                    point(0., -8.),
+                    point(d * 7., -4.),
+                    point(d * 7., 4.),
+                    point(0., 8.),
+                ],
+                stroke,
+            ));
+            p.line_segment([point(d * 7., -4.), c], stroke);
+        }
+        p.line_segment([c, point(0., 8.)], stroke);
+        if wide {
+            p.text(
+                c + vec2(15., 0.),
+                Align2::LEFT_CENTER,
+                l.t("Çarpışma", "Collision"),
+                bold(11.5),
+                color,
+            );
         }
     }
 

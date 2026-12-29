@@ -1,7 +1,9 @@
 //! UI07 · Proje belgesi. UI03'ün kişisel kayıtlarının dışındadır.
+mod collision;
 mod controller;
 pub(super) mod files;
 mod scatter;
+mod thumbnails;
 mod vehicle;
 mod view;
 mod write;
@@ -9,7 +11,7 @@ use super::{Action, content::PlaceKind};
 use files::Source;
 use luma_engine::{
     Engine,
-    document::{Document, Light, Local, Mesh, Node},
+    document::{Body, Document, Light, Local, Mesh, Node},
     editor_scene::{Pose, SpawnKind, Viewpoint},
     game::LightKind,
 };
@@ -19,6 +21,13 @@ use std::{
     path::Path,
     rc::Rc,
 };
+
+// Apply placement defaults only to new geometry. Loading or duplicating a
+// decorative primitive must preserve its explicit lack of a collider.
+fn set_new_geometry(node: &mut Node, mesh: Mesh) {
+    node.body = matches!(mesh, Mesh::Box | Mesh::Sphere).then(Body::default);
+    node.mesh = Some(mesh);
+}
 
 #[derive(Clone, Default, PartialEq)]
 struct Ids {
@@ -105,18 +114,34 @@ impl Version {
     fn move_world(&mut self, id: &str, pose: Pose) -> Result<(), String> {
         let i = self.doc.index(id)?;
         let current = self.doc.resolve()?;
+        let node = &self.doc.nodes[i];
+        let sphere = node.body.is_some() && node.mesh == Some(Mesh::Sphere);
+        // The collider must be spherical in world space. A scaled parent
+        // can require three different local scale components.
+        let scale = if sphere {
+            super::edit::sphere_scale(pose.scale)?
+        } else {
+            pose.scale
+        };
         let mut local = Local {
             position: pose.position,
             rotation: pose.rotation.map(|a| f64::from(a).to_radians()),
-            scale: pose.scale.map(f64::from),
+            scale: scale.map(f64::from),
         };
-        if let Some(parent) = &self.doc.nodes[i].parent {
+        if let Some(parent) = &node.parent {
             let inv = current[self.doc.index(parent)?].matrix().inverse();
+            // Rounding an unchanged rotation to editor degrees can introduce
+            // apparent shear when undoing a non-uniform parent scale.
+            let world = current[i].local();
+            if pose.rotation == editor_pose(world).rotation {
+                local.rotation = world.rotation;
+            }
             local = luma_engine::document::Pose::decompose(inv * local.matrix()?)?.local();
         }
-        let prev = &self.doc.nodes[i].transform;
+        let prev = &node.transform;
+        let resizing_sphere = sphere && scale != current[i].scale.as_vec3().to_array();
         for axis in 0..3 {
-            if (prev.scale[axis] - local.scale[axis]).abs() < 1e-6 {
+            if !resizing_sphere && (prev.scale[axis] - local.scale[axis]).abs() < 1e-6 {
                 local.scale[axis] = prev.scale[axis]
             }
             if (prev.rotation[axis] - local.rotation[axis]).abs() < 1e-6 {
@@ -139,8 +164,12 @@ pub(super) struct Level {
     pub message: Option<String>,
     pub focus: bool,
     pub query: String,
+    thumbnails: thumbnails::Cache,
     folded: HashSet<String>,
     reveal_node: bool,
+    tree_filter: Option<bool>,
+    show_details: bool,
+    pub(in crate::editor) colliders: bool,
     pub filter: String,
     pub find_model: bool,
     pub simulation: bool,
@@ -184,7 +213,11 @@ impl Level {
             focus: false,
             query: String::new(),
             folded: HashSet::new(),
+            thumbnails: Default::default(),
             reveal_node: false,
+            tree_filter: None,
+            show_details: false,
+            colliders: false,
             filter: String::new(),
             find_model: false,
             simulation: false,
@@ -378,7 +411,7 @@ impl Level {
                     }
                 };
                 node.transform.position[1] -= engine.editor_scatter_bottom(&mesh)?;
-                node.mesh = Some(mesh);
+                set_new_geometry(&mut node, mesh);
                 stem
             }
         };

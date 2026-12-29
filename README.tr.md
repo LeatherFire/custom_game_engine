@@ -47,6 +47,7 @@ Bu komutlar yaklaşık 2,6 GiB tutan doğrulama görsellerini ve videoları atla
 | [Kod](output/workbench/README.md#kod-yazma) | `src/main.ts` ya da `src/lib.rs` dosyasını aç. ⌘J ile tamamlama iste, F12 ile tanıma git. Dil servisleri güvenilen projelerde yerel çalışır. Rust için `rustup component add rust-analyzer rust-src` kullan. |
 | [Girdiler](roadmap/PARITY.md#u06--adlandırılmış-eylemler) | Klavye, fare ve kumanda atamalarını `Game.json` dosyasına kaydet. Oyunda göstereceğin tuşları `input.bindings("steer")` ile oku. |
 | [Dağıtım · PCG](output/workbench/README.md#kuraldan-harita-nesneleri-üretme) | İçerik panelinden modelleri seç. Çizgi veya alan çiz. Aralık, eğim ve engellerle sonucu önizle. Tek adımda uygula veya geri al. |
+| [Çarpışma](output/assembly/README.md) | Aracın yoluna bir küp sürükle. Yeni küpler ve küreler **Sabit** başlar. Eskiler için **Ayrıntılar → Çarpışma** bölümünü kullan. Görünümde **Çarpışma** düğmesi fizik sınırlarını gösterir. |
 | [Proje sahneleri](output/workbench/README.md#proje-ve-sahne) | ⌘O ile açık projedeki sahneleri ara. İstediğin satıra tıkla veya Enter’a bas. ⌘⇧P ile Proje Merkezi’ne dön. |
 | Oynat ve Çalıştır | **Oynat** açık sahneyi önizler. **Kod → Çalıştır** projeyi kendi oyun koduyla başlatır. |
 

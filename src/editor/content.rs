@@ -1045,6 +1045,19 @@ fn preview(ui: &Ui, rect: Rect, image: &TextureHandle) {
         .paint_at(ui, rect);
 }
 
+/// The project browser shares the built-in icons, but never uses a thumbnail
+/// from an engine example for a project file with the same path.
+pub(super) fn placement_icon(p: &Painter, rect: Rect, item: Option<&PlaceKind>) {
+    let kind = match item {
+        Some(PlaceKind::Object(SpawnKind::Box)) => AssetKind::PrimitiveBox,
+        Some(PlaceKind::Object(SpawnKind::Sphere)) => AssetKind::PrimitiveSphere,
+        Some(PlaceKind::Light(LightKind::Point)) => AssetKind::PrimitivePointLight,
+        Some(PlaceKind::Light(LightKind::Spot)) => AssetKind::PrimitiveSpotLight,
+        _ => AssetKind::File,
+    };
+    asset_icon(p, rect, Group::Models, &kind);
+}
+
 fn asset_icon(p: &Painter, rect: Rect, group: Group, kind: &AssetKind) {
     let p = p.with_clip_rect(rect);
     p.rect_filled(rect, 2, BG);

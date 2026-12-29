@@ -507,6 +507,12 @@ impl Panel {
                     || self.drag.active()
                     || self.content.dragging()
                     || self.tools.gizmo.active();
+                if self.tools.editing
+                    && let Some(level) = &self.level
+                    && level.colliders
+                {
+                    level.draw_colliders(ui, g.view, &self.tools, lang);
+                }
                 self.space.viewport(
                     ui,
                     g.view,
@@ -514,6 +520,7 @@ impl Panel {
                     self.tools.editing,
                     blocked,
                     self.tools.projection(),
+                    self.level.as_mut().map(|level| &mut level.colliders),
                 );
                 let covered =
                     ui.input(|i| i.pointer.press_origin().is_some_and(|p| self.space.hit(p)));

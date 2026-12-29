@@ -1,7 +1,7 @@
 // npm run roadmap
 globalThis.lumaUnreal = {
- "date": "2026-12-28",
- "revision": "76b6f54 + UI07 + R03",
+ "date": "2026-12-29",
+ "revision": "0aa949e + UI10",
  "version": "5.9",
  "states": {
   "var": "Var",
@@ -1826,8 +1826,8 @@ globalThis.lumaUnreal = {
        "01",
        "İçeriği ada ve türe göre aramak",
        "var",
-       "İçerikte proje varlıkları tür ve yola göre aranır. Modeli sürükleyip yerleştirme ile sahne ağacındaki seçim aynı belgeyi günceller.",
-       "output/workbench/README.md"
+       "UI10 içerik kartlarında klasör, dosya yolu, küçük resim ve açık sahnedeki kullanım sayısı bulunur. Sahne ağacı ayrıca bileşen ve çarpışmayı süzer.",
+       "output/assembly/README.md"
       ],
       [
        "02",
@@ -1910,8 +1910,8 @@ globalThis.lumaUnreal = {
        "05",
        "Seçilen nesnenin özelliklerini sayısal düzenlemek",
        "var",
-       "UI06 ile konum, derece, ölçek ve nesneye özgü malzeme çarpanları düzenleniyor. Ortak GLB kullanan iki nesne ayrı kaldı.",
-       "output/studio/README.md",
+       "UI10 ile eksenler ve sıfırlama ayrı gösterilir. Seçilen nesnenin çarpışması, tutuşu ve model kutusu düzenlenir. Fizik küresinin çapı korunur.",
+       "output/assembly/README.md",
        "https://dev.epicgames.com/documentation/unreal-engine/level-editor-details-panel-in-unreal-engine"
       ],
       [
@@ -1942,8 +1942,8 @@ globalThis.lumaUnreal = {
        "09",
        "Sahneyi oynatıp durdurunca düzenleme durumuna dönmek",
        "var",
-       "İlk TS sahnesinde kaydedilen konum sekiz oynatma adımında ve durdurma sonrası yeniden kurulumda korundu.",
-       "output/editing/README.md",
+       "Regent LX ile iki sürüşte Durdur, seçimi küpe döndürdü. Kaydedilmemiş çarpışma seçimi önizleme boyunca korundu. Oynatma dosyaya yazmadı.",
+       "output/assembly/README.md",
        "https://dev.epicgames.com/documentation/unreal-engine/unreal-editor-interface"
       ],
       [
@@ -2750,9 +2750,9 @@ globalThis.lumaUnreal = {
       [
        "08",
        "İçe alınan modele çarpışma şekli bağlamak",
-       "eksik",
-       "GLB kayayı görünür kılınca küreyi kayanın üstünde durdur. Ayrı kutu koymak bu işi karşılamaz.",
-       "roadmap/PHYSICS.md",
+       "kismi",
+       "D1 modelinde merkezî sabit kutu aynı düğüme bağlanır. Regent zemini bu yolla çalışır. Kayayı izleyen özel bir şekil ve üçgen yüzeyler açık.",
+       "output/assembly/README.md",
        "https://dev.epicgames.com/documentation/unreal-engine/collision-in-unreal-engine---overview"
       ]
      ]
@@ -3715,8 +3715,8 @@ globalThis.lumaUnreal = {
  ],
  "totals": [
   117,
-  74,
-  231,
+  75,
+  230,
   10
  ],
  "index": [

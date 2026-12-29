@@ -28,6 +28,18 @@ pub(super) struct Change {
     pub finished: bool,
 }
 
+// Gizmo previews are relative to drag start. A single-axis drag leaves
+// two equal components even after the last preview resized the sphere.
+pub(super) fn sphere_scale([x, y, z]: [f32; 3]) -> Result<[f32; 3]> {
+    let diameter = match () {
+        _ if x == y => z,
+        _ if x == z => y,
+        _ if y == z => x,
+        _ => return Err("Non-uniform sphere scale".into()),
+    };
+    Ok([diameter; 3])
+}
+
 #[derive(Debug, Clone, Copy)]
 pub(super) struct LightChange {
     pub spec: LightSpec,
@@ -728,14 +740,7 @@ impl Session {
         let mut change = change;
         let initial = self.preview.map_or(before, |s| s.before);
         if self.is_fixed_sphere(id) {
-            let [x, y, z] = change.pose.scale;
-            let v = match () {
-                _ if x == y => z,
-                _ if x == z => y,
-                _ if y == z => x,
-                _ => return Err("Non-uniform sphere scale".into()),
-            };
-            change.pose.scale = [v; 3];
+            change.pose.scale = sphere_scale(change.pose.scale)?;
         }
         self.put(engine, id, change.pose)?;
         self.preview = (!change.finished).then_some(Preview {

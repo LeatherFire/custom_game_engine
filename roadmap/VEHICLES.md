@@ -80,7 +80,13 @@ Güç altındaki lastikte çekiş denetimi sürücünün direksiyon girdisini ko
 
 Kamerayı araçtan bağımsız sıfırlamak için üst çubuğu kullan. Tuşlar oynatmada projeye aittir. Kamera sıfırlaması, panel üstünde tıklama ve pencere alanı değişimi gazı bırakmamalı. Duraklatma, oyun veya odak değişimi tuşları temizler. [Metal’de uzun kayıt](../output/handling/README.md#uzun-hareketsiz-çekim) yüzey bekleme süresini, GPU damgalarını ve diğer işlemlerin toplamını ayrı tutar.
 
+### UI10 · Editörde eklenen engel
+
+Regent LX, Kora ve Vela aynı D1 nesneleriyle etkileşir. Yeni küp ve küre fizik dünyasında sabit başlar. Önceki belgelerdeki bir küpten geçiliyorsa **Ayrıntılar → Çarpışma → Sabit** seçip kaydet. [Karşılaştırma](../output/assembly/README.md) Regent LX ile aynı bir metrelik küpte yalnız `body` alanını değiştirir. R08 hasar ayarları bir nesneye çarpışma eklemez.
+
 ### H16 · Uzun sürüşlerde kesintisiz sunum
+
+Kullanıcı 29 Aralık’ta bu çalışmayı sonraya bıraktı. Öncelik native editörde sahne kurma ve düzenleme.
 
 H15’te **Beklemede** hareketsiz düzenlemeyi çözdü. Sürekli çizimde ve araç sürerken yüzey beklemek bazen tek başına 33,33 ms’yi geçti. **Performans → Grafiği tut** ile P95, en uzun aralık ve bekleme payı incelenebilir. En uzun sütunu kendiliğinden seçer. Kayıt tutulurken canlı FPS ve simülasyon sürer.
 

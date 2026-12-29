@@ -6,6 +6,12 @@
 
 ## Oyun geliştirme
 
+### UI10 · Proje sahnesi ve fizik sınırları
+
+29 Aralık 2026. Epic’in [UE 5.9 Level Editor](https://dev.epicgames.com/documentation/en-us/unreal-engine/level-editor-in-unreal-engine) akışında seçim, özellikler ve yerleştirme aynı çalışma alanındadır. [Viewport Modes](https://dev.epicgames.com/documentation/unreal-engine/viewport-modes-in-unreal-engine) içindeki Player Collision görünümü fizik ile çizilen geometriyi karşılaştırmaya yarar. Luma’da araç dahil tüm D1 gövdelerinin sınırlarını normal görüntü üstünde açmayı seçtik. Özel çarpışma kanalı veya üçgen örgü karşılaştırması yapılmadı. Epic’ten kod, simge ya da model alınmadı.
+
+Mevcut [egui 0.32.3](https://docs.rs/crate/egui/0.32.3) ve [gltf 1.4.1](https://docs.rs/crate/gltf/1.4.1) MIT veya Apache 2.0, [Rapier 0.36.1](https://docs.rs/crate/rapier3d-f64/0.36.1) Apache 2.0. Sürümler ve lisanslar yerel Cargo kayıtlarından kontrol edildi. Yeni bir fizik veya arayüz kütüphanesi eklemeden D1’in kayıtlı şekillerini kullandık. Yeni kutunun gözle görünen boyutuyla fizik sınırını aynı girdiden türetmek [iki hedefteki engel deneyinde](../output/assembly/README.md) sınandı.
+
 ### H15 · Hareketsiz görüntü ve araç hareketi
 
 29 Aralık 2026. [Cycles iş planlayıcısı](https://github.com/blender/cycles/blob/main/src/integrator/render_scheduler.cpp) ve [örnekleme yolu](https://github.com/blender/cycles/blob/main/src/integrator/path_trace.cpp) işi biriktirme, yeniden başlatma ve sonucu gösterme sorumluluklarını ayırıyor. İncelenen bağımsız [Cycles kaynakları Apache 2.0](https://github.com/blender/cycles/blob/main/LICENSE) kapsamındadır. Blender’ın tamamına bu lisansı uygulamıyoruz. Kod taşımadık. Luma’nın wgpu 26.0.1 hattında gökyüzü, GI ve TAA geçmişleri dolduktan sonra winit 0.30.13 [Wait ve WaitUntil](https://docs.rs/winit/0.30.13/winit/event_loop/enum.ControlFlow.html) ile olay beklemek yeterli oldu. Yeni bir iz sürücü eklemek kare zamanıyla ilgili sorunu çözmeyecekti. winit Apache 2.0, wgpu MIT veya Apache 2.0.

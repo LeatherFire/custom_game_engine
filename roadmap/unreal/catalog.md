@@ -1,16 +1,16 @@
-# Luma ve Unreal Engine 5.9 · 2026-12-28
+# Luma ve Unreal Engine 5.9 · 2026-12-29
 
 [Kısa değerlendirme ve öncelikler](README.md) · [Arama ve filtreler](../index.html#sample) · [Yol haritası](../../ROADMAP.md)
 
-58 başlık · 432 iş · 188 Epic kaynağı · 1998 dizin adresi · Luma 76b6f54 + UI07 + R03
+58 başlık · 432 iş · 188 Epic kaynağı · 1998 dizin adresi · Luma 0aa949e + UI10
 
 | Alan | Başlık | Var | Kısmi | Eksik | Belirsiz | Toplam |
 |---|---:|---:|---:|---:|---:|---:|
 | Grafik ve film | 17 | 31 | 39 | 73 | 4 | 147 |
 | Dünya ve editör | 12 | 32 | 9 | 52 | 0 | 93 |
-| Oyun ve ses | 18 | 29 | 11 | 76 | 0 | 116 |
+| Oyun ve ses | 18 | 29 | 12 | 75 | 0 | 116 |
 | Üretim ve araçlar | 11 | 25 | 15 | 30 | 6 | 76 |
-| **Toplam** | 58 | 117 | 74 | 231 | 10 | 432 |
+| **Toplam** | 58 | 117 | 75 | 230 | 10 | 432 |
 
 Var, dar kapsamda çalışan bir örnek veya kod yolu anlamına gelir. Kısmi, işin bir bölümünü karşılar. Eksik, incelenen arayüzde veya hatta destek bulamadığımızı gösterir. Belirsiz için kanıt yetersiz. Luma bağlantısı mevcut kanıta veya eksikliği incelediğimiz yere gider. Epic bağlantısı karşılaştırılan konuyu açar. Kabul deneylerine Luma’ya özgü koşullar da ekledik. Tüm satırlar iki motorda çalıştırılmış testler değildir.
 
@@ -422,7 +422,7 @@ Epic arama ve koleksiyonları dosya yerleşiminden ayırır. Luma, örnek sahne 
 
 | Kod | İş | Luma | Sınır veya kabul deneyi | İncele |
 |---|---|---|---|---|
-| LIB01 | İçeriği ada ve türe göre aramak | Var | İçerikte proje varlıkları tür ve yola göre aranır. Modeli sürükleyip yerleştirme ile sahne ağacındaki seçim aynı belgeyi günceller. | [Luma](../../output/workbench/README.md) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/content-browser-in-unreal-engine) |
+| LIB01 | İçeriği ada ve türe göre aramak | Var | UI10 içerik kartlarında klasör, dosya yolu, küçük resim ve açık sahnedeki kullanım sayısı bulunur. Sahne ağacı ayrıca bileşen ve çarpışmayı süzer. | [Luma](../../output/assembly/README.md) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/content-browser-in-unreal-engine) |
 | LIB02 | Dosya taşımadan paylaşılabilir bir koleksiyon oluşturmak | Eksik | Farklı dizinlerdeki malzeme ve modelleri tek koleksiyona ekle, ikinci çalışma kopyasından aç. | [Luma](../../src/editor/panel.rs) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/content-browser-in-unreal-engine) |
 | LIB03 | Bir dokunun bağlı olduğu modelleri geriye doğru bulmak | Eksik | Ortak dokudan onu kullanan iki modele ve sahnelere kadar bağımlılık zincirini göster. | [Luma](../../roadmap/UI.md) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/reference-viewer-in-unreal-engine) |
 | LIB04 | Referansları koruyarak bir varlığı yeniden adlandırmak | Eksik | Q03-B’de fern.glb → specimen.glb değişikliği tek başına rüzgârı kapattı. En uzak düzeyde 2.276 yerine 3.200 üçgen kaldı. Eski yolları kullanan sahneleri güncelleyen genel bir araç yok. | [Luma](../../output/models/wind.md) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/working-with-assets-in-unreal-engine) |
@@ -439,11 +439,11 @@ Sahne seçimi, içerik, sahne ağacı, özellikler ve kaynaklar aynı native ça
 | LEDIT02 | Sahneyi izlerken rüzgârı, bulutları ve sisi değiştirmek | Var | Yerel panelde üç anahtar ve kamerayı sıfırlama sınandı. Değişiklikleri projeye yazma ayrı bir iş. | [Luma](../../src/editor/tests.rs) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/level-editor-in-unreal-engine) |
 | LEDIT03 | Yeni bir seviyeyi oluşturup kaydetmek ve yeniden açmak | Var | UI07 ve UI09 ile belge içinde kimlikleri koruyarak düzenle, kaydet ve yeniden aç. A03 ile üretilen gruplar da aynı belgeye yazılır. | [Luma](../../output/workbench/README.md) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/working-with-levels-in-unreal-engine) |
 | LEDIT04 | Ağaçta ve 3B görünümde aynı nesneyi seçmek | Var | Ağaç ve 3B görünüm aynı kimliği seçer. Plak Odası’nda #L14 adla ve ışık filtresiyle bulundu. Bekleme listesinden çıkan #L19 seçili kaldı. | [Luma](../../output/studio/outliner/README.md) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/unreal-editor-interface) |
-| LEDIT05 | Seçilen nesnenin özelliklerini sayısal düzenlemek | Var | UI06 ile konum, derece, ölçek ve nesneye özgü malzeme çarpanları düzenleniyor. Ortak GLB kullanan iki nesne ayrı kaldı. | [Luma](../../output/studio/README.md) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/level-editor-details-panel-in-unreal-engine) |
+| LEDIT05 | Seçilen nesnenin özelliklerini sayısal düzenlemek | Var | UI10 ile eksenler ve sıfırlama ayrı gösterilir. Seçilen nesnenin çarpışması, tutuşu ve model kutusu düzenlenir. Fizik küresinin çapı korunur. | [Luma](../../output/assembly/README.md) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/level-editor-details-panel-in-unreal-engine) |
 | LEDIT06 | Nesneyi sahne içinde taşıma, döndürme ve ölçek araçlarıyla düzenlemek | Var | UI06 ile taşıma, dönüş ve ölçek ayrı adımlarla çalışır. Sabit nesnelerde eksenler yerel veya dünya, ölçek yereldir. | [Luma](../../output/studio/README.md) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/unreal-editor-interface) |
 | LEDIT07 | Yapı parçalarını ızgaraya ve köşelere hizalamak | Var | UI06’da 100 km’de düz ve dönük duvarları önce ızgaraya sonra en yakın iki sınır köşesine taşıdık. Kalan köşe farkı 0,001 mm altında. Tekil ağ tepe noktası seçimi yok. | [Luma](../../output/studio/README.md) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/actor-snapping-in-unreal-engine) |
 | LEDIT08 | Düzenlemeleri işlem bazında geri almak ve yinelemek | Var | Dönüşüm, ad, malzeme, ışık ve köşe birleştirmede geri alma oturum içindedir. Tek sürükleme tek adımdır. | [Luma](../../output/studio/README.md) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/multi-user-editing-overview-for-unreal-engine) |
-| LEDIT09 | Sahneyi oynatıp durdurunca düzenleme durumuna dönmek | Var | İlk TS sahnesinde kaydedilen konum sekiz oynatma adımında ve durdurma sonrası yeniden kurulumda korundu. | [Luma](../../output/editing/README.md) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/unreal-editor-interface) |
+| LEDIT09 | Sahneyi oynatıp durdurunca düzenleme durumuna dönmek | Var | Regent LX ile iki sürüşte Durdur, seçimi küpe döndürdü. Kaydedilmemiş çarpışma seçimi önizleme boyunca korundu. Oynatma dosyaya yazmadı. | [Luma](../../output/assembly/README.md) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/unreal-editor-interface) |
 | LEDIT10 | Editörde bir geometriden diğerini çıkarıp kapı açmak | Eksik | İki kutuyla açıklık kes, çıkan geometrinin yüz yönlerini ve açık kenarlarını denetle. | [Luma](../../src/editor/panel.rs) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/modeling-tools-in-unreal-engine) |
 | LEDIT11 | Modelin UV adalarını editörde açıp paketlemek | Eksik | Bir modelin dikişlerini seçip UV’leri yeniden yerleştir, denetim dokusuyla taşmayı kontrol et. | [Luma](../../src/editor/panel.rs) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/modeling-tools-in-unreal-engine) |
 | LEDIT12 | Bir modeli basitleştirip yeni varlık olarak saklamak | Kısmi | Çalışma anında bazı statik modeller sadeleşiyor. Seçili modeli düzenleyip ayrı bir varlığa kaydetme yok. | [Luma](../../output/static-lod/README.md) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/modeling-tools-in-unreal-engine) |
@@ -630,7 +630,7 @@ Chaos tek bir paket içinde farklı simülasyonlar sunar. Luma’da Rapier’in 
 | RIGID05 | Temas katmanlarını ve engellemeden geçiş olayını tanımlamak | Eksik | Algı bölgesinde yalnız seçilen nesne türünden giriş ve çıkış al. | [Luma](../../ts/engine.ts) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/collision-in-unreal-engine---overview) |
 | RIGID06 | Dünyada verilen iki nokta arasındaki ilk engeli sorgulamak | Kısmi | Ekrandan statik glTF parçası seçiliyor. Genel amaçlı fizik ışını ve şekil taraması eksik. | [Luma](../../output/picking/README.md) · [Epic](https://dev.epicgames.com/documentation/en-us/unreal-engine/traces-in-unreal-engine---overview) |
 | RIGID07 | Kapıyı sınırları olan menteşeye bağlamak | Eksik | İki gövdeyi tek eksende bağla, itildiğinde belirlenen açıda durdur. | [Luma](../../ts/engine.ts) · [Epic](https://dev.epicgames.com/documentation/en-us/unreal-engine/physics-constraints-in-unreal-engine) |
-| RIGID08 | İçe alınan modele çarpışma şekli bağlamak | Eksik | GLB kayayı görünür kılınca küreyi kayanın üstünde durdur. Ayrı kutu koymak bu işi karşılamaz. | [Luma](../../roadmap/PHYSICS.md) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/collision-in-unreal-engine---overview) |
+| RIGID08 | İçe alınan modele çarpışma şekli bağlamak | Kısmi | D1 modelinde merkezî sabit kutu aynı düğüme bağlanır. Regent zemini bu yolla çalışır. Kayayı izleyen özel bir şekil ve üçgen yüzeyler açık. | [Luma](../../output/assembly/README.md) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/collision-in-unreal-engine---overview) |
 
 ### CHAOS · Yıkım ve şekil değiştiren cisimler
 

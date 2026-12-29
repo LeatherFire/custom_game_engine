@@ -1,6 +1,15 @@
 # Luma arayüzleri
 
-[UI08 · Kod](#ui08--native-kod-paneli) · [UI09 · Proje ve sahne](#ui09--proje-ve-sahne-işlemleri) · [A03 · Dağıtım](#a03--sahnede-kuralla-dağıtım) · [K06 · Görsel stil](#k06--kamerada-görsel-stil) · [K06 · Görsel stil](../output/styles/README.md) · [U06 · Girdiler](PARITY.md#u06--adlandırılmış-eylemler)
+[UI10 · Sahne kurma](#ui10--sahne-kurma-ve-çarpışma) · [UI08 · Kod](#ui08--native-kod-paneli) · [UI09 · Proje ve sahne](#ui09--proje-ve-sahne-işlemleri) · [A03 · Dağıtım](#a03--sahnede-kuralla-dağıtım) · [K06 · Görsel stil](#k06--kamerada-görsel-stil) · [K06 · Görsel stil](../output/styles/README.md) · [U06 · Girdiler](PARITY.md#u06--adlandırılmış-eylemler)
+
+## UI10 · Sahne kurma ve çarpışma
+
+UI09’un devamında öncelik proje sahnesini düzenlemek. [Deneyde](../output/assembly/README.md) yeni bir küp yerleştirdik, kaydedip yeniden açtık ve Regent’i aynı küpe sürdük. Eski sahnelerde `body` verilmemiş görsel nesneler kendiliğinden birer engele dönüşmez. Yeni bir şeklin çarpışması yerleştirme sırasında belirlenir. Proje dışındaki motor örneklerinin kendi düzenleme kayıtları korunur.
+
+- **İçerik** dosyaları klasör, arama, küçük resim, liste ve sahnede kullanım sayısıyla gösterir. Sürükleyerek yerleştir veya tıklayarak görüntünün ortasına ekle.
+- **Sahne ağacı** Türkçe ve İngilizce ad, bileşen, dosya yolu ve çarpışma durumuna göre süzülür. Seçilen nesnenin **Ayrıntılar** sekmesi açılır. Sağ tık menüsü seçim, odak, yeniden adlandırma, kalıcı kimliği kopyalama ve nesne işlemlerini bir araya getirir.
+- **Ayrıntılar** içindeki **Kapalı**, **Sabit** ve **Dinamik** seçimleri belgeyi değiştirir. 3B görünümdeki **Çarpışma** düğmesi yalnızca sınırların çizimini açar. Oynatma öncesindeki seçim ve düzenleme kamerası geri gelir.
+- **UI11 önerisi** aynı anda birden çok nesneyi seçmek ve ortak alanlarını düzenlemek. Sonraki editör turunda birlikte değerlendir. Üst ve alt düğüm birlikte seçilince dönüşümü iki kez uygulama. Karışık değerleri göster. Birden fazla nesnenin tek sürüklemesini tek adımda geri al. Oynatma öncesi seçimi koru.
 
 ## UI08 · Native kod paneli
 

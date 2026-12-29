@@ -616,6 +616,8 @@ fn studio_returns_to_unsaved_circuit_with_metal() -> crate::editor::Result<()> {
     Ok(())
 }
 
+mod collision;
+mod obstacle;
 mod panels;
 mod style;
 mod turning;

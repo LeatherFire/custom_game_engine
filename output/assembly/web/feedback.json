@@ -1,0 +1,102 @@
+{
+  "sceneSha256": "c4a84cd8656ac2b53b82492eaad4ee0e265472175c2b457edfda9b7d25cd6868",
+  "wasmSha256": "ed5e7ca5beeaf5bc811ea068e06c94d87b1a827c9d13d0287a724b961bbea43d",
+  "cube": "box-1",
+  "position": [
+    -2.33,
+    0.5,
+    -5
+  ],
+  "stopZ": -2.055,
+  "fixed": {
+    "gpu": {
+      "format": "bgra8unorm",
+      "size": [
+        1152,
+        720
+      ],
+      "chrome": "Chrome/159.0.0.0"
+    },
+    "frames": 192,
+    "initial": {
+      "seconds": 0.016600000000000135,
+      "position": [
+        -2.329999999992942,
+        0.6260146485776403,
+        4.099891566557764
+      ],
+      "speedMps": 0.021133125042396214,
+      "hits": 0,
+      "zone": null,
+      "impactMps": 0
+    },
+    "final": {
+      "seconds": 4.016399999999997,
+      "position": [
+        -2.3122587969205535,
+        0.6270639684129983,
+        -2.0500384917194676
+      ],
+      "speedMps": -0.0000030984650017589505,
+      "hits": 1,
+      "zone": "front",
+      "impactMps": 6.481171074275644
+    },
+    "firstHit": {
+      "seconds": 2.166499999999999,
+      "position": [
+        -2.326428381475584,
+        0.6245033685750381,
+        -2.0659629482833477
+      ],
+      "speedMps": -0.244853133059727,
+      "hits": 1,
+      "zone": "front",
+      "impactMps": 6.481171074275644
+    },
+    "minZ": -2.0659629482833477,
+    "peakMps": 6.177959038302647,
+    "lastHalfSecondPeakMps": 0.00003581676480847772,
+    "errors": []
+  },
+  "visual": {
+    "gpu": {
+      "format": "bgra8unorm",
+      "size": [
+        1152,
+        720
+      ],
+      "chrome": "Chrome/159.0.0.0"
+    },
+    "frames": 241,
+    "initial": {
+      "seconds": 0.01659999999999991,
+      "position": [
+        -2.3299999999921255,
+        0.6259661836063815,
+        4.09960845757377
+      ],
+      "speedMps": 0.04289390848836511,
+      "hits": 0,
+      "zone": null,
+      "impactMps": 0
+    },
+    "final": {
+      "seconds": 4.016399999999997,
+      "position": [
+        -2.3299999979526826,
+        0.623948396046591,
+        -20.182225479141312
+      ],
+      "speedMps": 13.274789683597664,
+      "hits": 0,
+      "zone": null,
+      "impactMps": 0
+    },
+    "firstHit": null,
+    "minZ": -20.182225479141312,
+    "peakMps": 13.274789683597664,
+    "lastHalfSecondPeakMps": 13.274789683597664,
+    "errors": []
+  }
+}

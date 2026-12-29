@@ -1016,6 +1016,19 @@ fn document_drop_events_use_the_project_browser() -> Result<()> {
     );
     let [x, y] = point.unwrap();
     assert!((0.40..0.45).contains(&x) && (0.41..0.46).contains(&y));
+    // The list shows the full path. Switching views must preserve both the
+    // filter and the asset placed by a click, without moving the quick tools.
+    ui.click(933., 693.);
+    ui.frame(vec![]);
+    ui.click(333., card.y);
+    assert_eq!(ui.panel.tools.spawn.take(), Some((kind, None)));
+    for (x, shape) in [(110., SpawnKind::Box), (182., SpawnKind::Sphere)] {
+        ui.click(x, 666.);
+        assert_eq!(
+            ui.panel.tools.spawn.take(),
+            Some((content::PlaceKind::Object(shape), None))
+        );
+    }
     std::fs::remove_dir_all(dir)?;
     Ok(())
 }
