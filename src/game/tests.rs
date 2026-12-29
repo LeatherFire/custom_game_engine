@@ -404,3 +404,51 @@ fn lens_in_rust_and_ts_resets_with_the_next_plain_camera() {
         assert_eq!(scene.camera_settings, CameraSettings::default());
     }
 }
+
+#[test]
+fn styled_camera_matches_document_and_restores_standard_look() {
+    let style = CameraStyle {
+        palette: Some([[1, 2, 3], [250; 3], [0; 3], [255; 3]]),
+        contour: 96,
+        tones: 4,
+        ..CameraStyle::print()
+    };
+    let expected = CameraSettings {
+        manual: true,
+        look: CameraLook::Natural,
+        ..Default::default()
+    }
+    .with_style(Some(style));
+    let doc:crate::document::Camera=serde_json::from_str(r##"{
+        "manual":true,"natural":true,"style":{"preset":"print","tones":4,"contour":96,"palette":["#010203","#fafafa","#000000","#ffffff"]}
+    }"##).unwrap();
+    assert_eq!(doc.settings(), expected);
+    let v = serde_json::to_value(doc).unwrap();
+    assert_eq!(v["style"]["palette"][1], "#fafafa");
+    let mut packet = [
+        6., 0., 4., 2., 1., 0., 0., 0., 1., 0., 0., 0., 2., 1., 46., 7., 2., 96., 4., 66051.,
+        16448250., 0., 16777215.,
+    ];
+    let mut scene = Scene::default();
+    scene.apply(&packet).unwrap();
+    assert_eq!(scene.camera_settings, expected);
+    let mut c = Commands::default();
+    c.camera([5., 1., 1.], [0.; 3], 45.);
+    scene.apply_commands(&mut c).unwrap();
+    assert_eq!(scene.camera_settings.style(), None);
+    assert!(scene.apply(&packet[..20]).is_err());
+    for (i, x) in [
+        (15, 8.),
+        (16, 3.),
+        (17, 101.),
+        (18, 0.),
+        (18, 3.4),
+        (19, -1.),
+        (21, f32::NAN),
+    ] {
+        let old = packet[i];
+        packet[i] = x;
+        assert!(scene.apply(&packet).is_err());
+        packet[i] = old;
+    }
+}

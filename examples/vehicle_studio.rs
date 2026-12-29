@@ -66,6 +66,14 @@ fn main() -> support::Result<()> {
         (1600, 900)
     };
     let mut target = support::Capture::new(width, height)?;
+    // Isolate material-order and lighting differences between a single
+    // model and an assembly in the same pose. No player options change.
+    if names.iter().any(|name| name == "no-local") {
+        target.engine.set_local_reflections(false);
+    }
+    if names.iter().any(|name| name == "no-probes") {
+        target.engine.set_probe_gi(false);
+    }
     if tour {
         return showcase::record(&mut target, spec, &out);
     }

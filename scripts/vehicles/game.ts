@@ -1,4 +1,5 @@
 import type { Scene, VehicleTelemetry } from 'luma'
+import { hints } from './hints'
 
 // The document owns the geometry, physics and spawn transforms.
 export default function start(scene: Scene) {
@@ -13,7 +14,7 @@ export default function start(scene: Scene) {
   const views = ['Grid', 'Takip', 'Kaput', 'Yukarıdan', 'Teker', 'Dış çekim']
   let camera = 0, previousView = ''
   const lens = level.node('camera').components.camera
-  const optics = { controls:'manual', exposureEV:lens?.exposureEV ?? 0,
+  const optics = { controls:'manual', style:lens?.style, exposureEV:lens?.exposureEV ?? 0,
     look:lens?.natural ? 'natural' : undefined } as const
   let yaw = 0, height = 1.86, distance = 6.85, last = '', lastRpm = -1
   const ui = scene.ui
@@ -21,22 +22,29 @@ export default function start(scene: Scene) {
     {id:'name',kind:'text',text:names[pick]},
     {id:'speed',kind:'heading',text:'0 km/h    D1'},
     {id:'tach',kind:'progress',text:'970 rpm',value:0},
-    {id:'road',kind:'text',text:'WASD   /   Sol ok fren   /   Sağ ok el freni'},
+    {id:'road',kind:'text',text:''},
   ]})
-  ui.mount({id:'actions',kind:'panel',anchor:'bottomRight',width:316,padding:9,children:[
+  ui.mount({id:'actions',kind:'panel',anchor:'bottomRight',width:338,padding:9,children:[
     {id:'buttons',kind:'row',gap:6,children:[
-      {id:'change',kind:'button',width:93,text:'Araç'},
-      {id:'camera',kind:'button',width:93,text:'Kamera'},
-      {id:'reset',kind:'button',width:93,text:'Sıfırla'},
+      {id:'change',kind:'button',width:102,text:'Araç'},
+      {id:'camera',kind:'button',width:102,text:'Kamera'},
+      {id:'reset',kind:'button',width:102,text:'Sıfırla'},
     ]},
   ]})
   ui.mount({id:'manual',kind:'panel',anchor:'topRight',width:222,padding:9,hidden:!limits[pick],children:[
     {id:'shifts',kind:'row',gap:6,children:[
-      {id:'down',kind:'button',width:96,text:'−  Vites'},
+      {id:'down',kind:'button',width:96,text:'-  Vites'},
       {id:'up',kind:'button',width:96,text:'+  Vites'},
     ]},
   ]})
-  ui.onAction(({id})=>{
+  ui.onAction(({id})=>perform(id))
+  function cut(view:number) {
+    camera = view
+    yaw = 0
+    height = 1.86
+    distance = 6.85
+  }
+  function perform(id:string) {
     if(id==='up'||id==='down') {
       gears[pick] = Math.max(-1, Math.min(limits[pick]!, gears[pick]!+(id==='up'?1:-1)))
     }
@@ -46,18 +54,17 @@ export default function start(scene: Scene) {
       pick = pick === 0 ? 1 : 0
       lastRpm=-1
       ui.set('manual',{hidden:!limits[pick]})
-      camera = 1
-      yaw = 0
+      cut(1)
     }
-    if(id==='reset') { cars[pick].reset(); gears[pick]=1; camera=1; yaw=0 }
-    if(id==='camera') { camera = camera % 5 + 1; yaw=0 }
-  })
-  function view(t: VehicleTelemetry, dt:number) {
+    if(id==='reset') { cars[pick].reset(); gears[pick]=1; cut(1) }
+    if(id==='camera') cut(camera % 5 + 1)
+  }
+  function view(t: VehicleTelemetry) {
     if(camera===2) {
-      const [,height,length] = specs[pick]!.size ?? [1.84,.86,4.32]
-      const b=.78*height, c=-.24*length
-      scene.camera({vehicle:cars[pick], position:[0,b,c], target:[22*Math.sin(yaw),b-22*.06,c-22*Math.cos(yaw)],
-        ...optics, fov:65})
+      const [,bodyHeight,length] = specs[pick]!.size ?? [1.84,.86,4.32]
+      const b=.78*bodyHeight, c=-.24*length
+      scene.camera({vehicle:cars[pick], position:[0,b,c], target:[22*Math.sin(yaw),b-22*(.06+(height-1.86)*.25),c-22*Math.cos(yaw)],
+        ...optics, fov:Math.min(83,Math.max(41,65*distance/6.85))})
       return
     }
     if(camera===4) {
@@ -73,44 +80,50 @@ export default function start(scene: Scene) {
       return
     }
     // Exterior cameras follow the car with a level horizon.
-    const lead = Math.min(.1, dt) - 1/120
-    const [vx,vy,vz] = t.velocity
-    const x=t.position[0]+lead*vx, y=t.position[1]+lead*vy, z=t.position[2]+lead*vz
-    const angle = Math.atan2(t.forward[0], -t.forward[2]) + yaw + (camera===5 ? 2.46 : 0)
+    const angle = yaw + (camera===5 ? 2.46 : 0)
     const dx = Math.sin(angle), dz = -Math.cos(angle)
     if(camera===5) {
       const d=distance*(specs[pick]!.size?.[2] ?? 4.32)/3.83
-      scene.camera({position:[x-d*dx,y+height-.64,z-d*dz],target:[x,y+.05,z], ...optics,fov:23.5})
+      scene.camera({vehicle:cars[pick],horizon:true,position:[-d*dx,height-.64,-d*dz],target:[0,.05,0], ...optics,fov:23.5})
       return
     }
-    const d = camera===3 ? 10.3 : distance
-    const h = camera===3 ? 13.7 : height
-    scene.camera({position:[x-d*dx,y+h,z-d*dz], target:[x+2.35*dx,y+.42,z+2.35*dz],
+    const d = camera===3 ? 10.3*distance/6.85 : distance
+    const h = camera===3 ? 13.7+3*(height-1.86) : height
+    scene.camera({vehicle:cars[pick],horizon:true,position:[-d*dx,h,-d*dz], target:[2.35*dx,.42,2.35*dz],
       ...optics, fov:camera===3 ? 48 : 42+Math.min(10,Math.abs(t.speed)*.237)})
   }
-  scene.onUpdate(({input,dt})=>{
+  const hotkeys=['change','up','down','reset','camera']
+  let showHints = true
+  scene.onUpdate(({input})=>{
+    if (showHints) {
+      hints(input, ui, true)
+      showHints = false
+    }
+    for(const key of hotkeys) if(input.pressed(key)) perform(key)
     if(parking!==undefined && parking!==pick && Math.abs(cars[parking].speed)<.1) {
       cars[parking].drive({handbrake:true,gear:0})
       parking=undefined
     }
-    const car=cars[pick], {x,y}=input.move
+    const car=cars[pick], x=input.value('steer'), y=-input.value('throttle')
     const manual=!!limits[pick]
-    const braked=input.axis<0 || (manual && y>0)
-    car.drive({throttle:braked?0:-y,steer:x,brake:Number(braked),handbrake:input.axis>0,
+    const brake=Math.max(input.value('brake'),manual?y:0)
+    car.drive({throttle:brake?0:-y,steer:x,brake,handbrake:input.held('handbrake'),
       ...(manual ? {gear:gears[pick]!} : {})})
-    if(x||y||input.dragging||input.zoom) camera ||= 1
-    yaw+=input.orbitX
-    height=Math.max(1,Math.min(6,height+input.orbitY*3))
-    distance=Math.max(4.15,Math.min(14,distance+input.zoom))
+    if(x||y) camera ||= 1
+    if(camera) {
+      yaw+=input.orbitX/320
+      height=Math.max(1,Math.min(6,height+input.orbitY*3/320))
+      distance=Math.max(4.15,Math.min(14,distance*Math.exp(input.zoom*.001)))
+    }
     const t=car.telemetry
     if(!t)return
-    if(t.position[1]<-8){car.reset();yaw=0;return}
-    if(camera)view(t,dt)
+    if(t.position[1]<-8){car.reset();cut(1);return}
+    if(camera)view(t)
     const label=names[pick]+'    /    '+views[camera]
     if(label!==previousView){ ui.set('name',{text:label}); previousView=label }
     const gear=t.gear<0?'R':t.gear?(manual?'M':'D')+t.gear:'N'
-    const status=t.wheels.some(w=>w.abs)?'ABS':t.wheels.some(w=>w.tractionControl)?'TC':t.wheels.every(w=>!w.contact)?'HAVA':''
-    const next=Math.round(Math.abs(t.speed)*3.6)+' km/h    '+gear+'   '+status
+    const status=t.damage?.hits?'%'+Math.round(t.damage.amount*100):t.wheels.some(w=>w.abs)?'ABS':t.wheels.some(w=>w.tractionControl)?'TC':t.wheels.every(w=>!w.contact)?'HAVA':''
+    const next=t.damage?.disabled?'Motor durdu · Sıfırla':Math.round(Math.abs(t.speed)*3.6)+' km/h    '+gear+'   '+status
     const rpm=Math.round(t.rpm/10)*10
     if(rpm!==lastRpm) {
       ui.set('tach',{text:rpm+' rpm',value:Math.min(1,rpm/(specs[pick]!.engine?.maxRpm ?? 7400))})

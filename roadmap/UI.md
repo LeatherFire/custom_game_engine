@@ -1,5 +1,25 @@
 # Luma arayüzleri
 
+[UI08 · Kod](#ui08--native-kod-paneli) · [UI09 · Proje ve sahne](#ui09--proje-ve-sahne-işlemleri) · [A03 · Dağıtım](#a03--sahnede-kuralla-dağıtım) · [K06 · Görsel stil](#k06--kamerada-görsel-stil) · [K06 · Görsel stil](../output/styles/README.md) · [U06 · Girdiler](PARITY.md#u06--adlandırılmış-eylemler)
+
+## UI08 · Native kod paneli
+
+B ve yerel dil hizmeti A onaylandı. **Kod**, proje kaynaklarını ve salt okunur motor örneklerini native pencerede açar. Kullanıcı dosyası açmak derleme başlatmaz. TS için projenin kaydedilmemiş tamponları yerel Node sürecinde TypeScript dil servisine, Rust için resmî rust-analyzer sürecine stdio ile verilir. [Kod yazma ve kısayollar](../output/workbench/README.md#kod-yazma) ile [hizmet denetimleri](../scripts/projects/language.test.mjs) iki dilde tamamlama ve tanıma gitmeyi gösterir. Kurulu dil servisi yoksa kaynak kodu yine düzenlenebilir. Bir web editörü, genel eklenti hostu veya yeni oyun bağımlılığı eklenmedi.
+
+## UI09 · Proje ve sahne işlemleri
+
+A seçildi. [Hazır sahneler](../output/workbench/scenes-1280.png) bağımsız projelerle yerleşik örnekleri ayırır. **Kod** ve **Girdiler** geçişleri belge ve oyun kimliğini birlikte korur. Sahne seçimi harf ve rakamlardan kaldırıldı. Açık projede [sahne seçici](../src/editor/panel/scenes.rs) başlıktan veya ⌘O ile açılır. `Game.json` listesini her açılışta yeniden okur. Sözcükle süzme, oklarla seçim ve Enter ile açma aynı geçiş denetimini kullanır. Açık sahneyi tekrar seçmek kaydedilmemiş değişiklikleri korur. Q W E R ile araç seçilir, F seçime odaklanır, ⌘F aramayı açar. Editörde görüntü seçenekleri menüde ve ayarlardadır. Kısayollar yazı alanlarını ve oynatılan sahneyi korur. D1 ağacı görünen satırları çizer. Modelin yüzeye bırakılması, seçilmesi ve geri alınması tek işlemdir. Kamera, içerik veya sahne değişiminde [bekleme](../src/editor/standby.rs) sonlanır. **Ayarlar → Kalite → Sürekli çizim** açıkken, oynatırken, stüdyoda, etkin ölçümde veya MCP paylaşımında bekleme yoktur.
+
+## A03 · Sahnede kuralla dağıtım
+
+Onaylanan A, editörde yeni bir D1 grubu hazırlar. [Dağıtım kılavuzunda](../output/workbench/README.md#kuraldan-harita-nesneleri-üretme) alan, çizgi, ağırlıklı modeller, engeller ve tohum anlatılır. Çalışma zamanında dağıtım grafiği çalıştırmak yerine önceden oluşturulan normal düğümlerin ortak model yüklemesini kullanır. Üst düğümde isteğe bağlı sürümlü kural, aday sırası, kalıcı kimlikler ve son çocuk sürümü vardır. Kural çocukları değiştirmeden kaldırılabilir. **Uygula** tek geri alma adımıdır. [Örnekleme](../src/editor/level/scatter/points.rs) ile [yüzey taraması](../src/editor_scatter.rs) editörde kalır.
+
+## K06 · Kamerada görsel stil
+
+A seçildi. D1 kamerasının **Ayrıntılar → Görsel stil** bölümünde standart, çizgi veya baskı görünümü seçilir. Kontur şiddeti, ton sayısı ve özel renk dizisi aynı belgeye kaydedilir. TS için `scene.camera({style: {preset:'line', contour:93, tones:7}})` alanlarını [konum ve hedefle birlikte](../output/styles/README.md#kendi-oyununa-ekle) kullan. Rust için [kamera ayarlarına](../scripts/pier/game.rs) karşılık gelir. Belge alanı yoksa standart görünüm korunur. Oyun arayüzü ayrı çizilir.
+
+[Hazır sahneler → Rıhtım 07](../output/styles/README.md) aynı sokakta üç görünümü karşılaştırır. Bu seçenekler var olan son görüntü geçişinde çalışır. Kullanıcı tanımlı çizim kodu J02’de ayrıca değerlendirilir.
+
 [UI06 · Kamera, araçlar ve düzenler](#ui06--gelişmiş-native-çalışma-alanı) · [UI05 · Nesne ve ışık](#ui05--nesne-ve-ışık-yerleştirme) · [UI04 · Çalışma alanı](#ui04--native-editör-çalışma-alanı) · [UI03 · Sahne düzenleme](#ui03--native-sahne-editörü)
 
 [UI02 · Oyuncu arayüzü](#ui02--oyun-içi-menü-ve-göstergeler) · [UI01 · Native masaüstü editörü](#ui01--native-masaüstü-editörü) · [UI07 · Bağımsız proje sahneleri](#ui07--bağımsız-oyunun-sahnesini-düzenleme)

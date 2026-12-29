@@ -2,6 +2,25 @@ use super::*;
 use crate::editor::{Editor, Panel, dock::Tab, inspect::Inspector, tools::Tools};
 
 impl Editor {
+    #[cfg(luma_editor_check)]
+    pub fn trace_studio(&mut self) {
+        self.gui.panel.level.as_mut().unwrap().studio_requested = true;
+    }
+
+    pub fn reset_view(&mut self, engine: &mut Engine) {
+        if self
+            .gui
+            .panel
+            .level
+            .as_deref_mut()
+            .is_some_and(Level::recenter_ride)
+        {
+            engine.reset_frame_history();
+        } else {
+            engine.reset_camera();
+        }
+    }
+
     pub fn is_document(&self) -> bool {
         self.gui.panel.level.is_some()
     }
@@ -27,6 +46,9 @@ impl Editor {
         };
         let mut next = Level::open(&path, &key)?;
         next.apply(engine, next.current.clone(), true, false)?;
+        self.gui
+            .hub
+            .follow_document(&path, self.gui.panel.layout.lang);
         self.selected(None);
         self.set_paused(false);
         let p = &mut self.gui.panel;
@@ -65,6 +87,8 @@ impl Editor {
         camera: [f32; 4],
         dt: f32,
     ) -> Result<(), String> {
+        let mut camera = camera;
+        self.tune_camera(&mut camera);
         if let Some(level) = self.gui.panel.level.as_mut() {
             level.drive(engine, extra, camera, dt)?;
         }
@@ -74,6 +98,15 @@ impl Editor {
         let p = &mut self.gui.panel;
         let l = p.level.as_mut()?;
         let t = &mut p.tools;
+        let spawn = t.spawn.take();
+        if l.distributing() {
+            t.gizmo.cancel();
+            t.delta = None;
+            t.cancel = false;
+            l.update_distribution(engine);
+            self.gui.drawn = None;
+            return None;
+        }
         let finished = !self.gui.ctx.input(|i| i.pointer.primary_down());
         let update = (|| -> Result<(), String> {
             if std::mem::take(&mut t.cancel) {
@@ -89,6 +122,14 @@ impl Editor {
                     v.move_world(&key, change.pose)?;
                     l.change(engine, v, change.finished)?;
                 }
+            } else if let Some((item, at)) = spawn
+                && t.editing
+                && t.confirm.is_none()
+                && !l.reviewing
+            {
+                l.place(engine, item, at)?;
+                t.gizmo.cancel();
+                self.gui.drawn = None;
             } else if let Some(next) = l.next.take() {
                 l.change(engine, next, finished)?;
             } else if finished {
@@ -158,6 +199,7 @@ impl Panel {
             level.current.selected = id
                 .and_then(|n| level.current.doc.nodes.get(engine.editor_document_node(n)?))
                 .map(|n| n.id.clone());
+            level.reveal_node = level.current.selected.is_some();
             self.tools.gizmo.cancel();
             self.tab(Tab::Details);
         }

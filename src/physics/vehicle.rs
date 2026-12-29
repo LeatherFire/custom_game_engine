@@ -11,6 +11,8 @@ use rapier3d_f64::{
     prelude::{Ball, ColliderHandle, MassProperties, QueryFilter, Ray, Rotation},
 };
 use std::f64::consts::{PI, TAU};
+mod damage;
+pub(crate) use damage::{Particle, ParticleKind};
 mod driveline;
 mod effects;
 mod instruments;
@@ -20,6 +22,28 @@ pub(crate) use panels::PanelParts;
 mod suspension;
 mod tire;
 use driveline::Powertrain;
+
+impl Object {
+    /// A parked suspension never sleeps in Rapier. Compare to the last
+    /// *displayed* pose, so sub-micrometre solver noise can't invalidate all
+    /// shadow/probe caches. Motion accumulates and a rebase always wins.
+    /// This doesn't touch contacts, integration, telemetry or the 120 Hz step.
+    pub(super) fn place_rig(&mut self, position: DVec3, transform: Mat4) -> bool {
+        // A very short suspension arm magnifies that same roundoff in
+        // its unit axes. Keep translation (including rebase) stricter
+        // than angular noise: 10 µrad at 1 m is 0.01 mm.
+        if self.position.abs_diff_eq(position, 1.0e-6)
+            && self.transform.w_axis.abs_diff_eq(transform.w_axis, 1.0e-6)
+            && self.transform.abs_diff_eq(transform, 1.0e-5)
+        {
+            return false;
+        }
+        let changed = self.transform != transform;
+        self.position = position;
+        self.transform = transform;
+        changed
+    }
+}
 
 #[derive(Default)]
 pub(crate) struct VehicleParts {
@@ -80,6 +104,7 @@ fn link_pose(
 
 pub(super) struct Rig {
     pub handle: RigidBodyHandle,
+    pub(super) crash: damage::Crash,
     root: Entity,
     parts: Vec<WheelParts>,
     panels: Vec<Panel>,
@@ -130,6 +155,7 @@ impl Physics {
                     m,
                     inertia,
                 ))
+                .collision_groups(damage::chassis_groups())
                 .friction(0.45)
                 .restitution(0.05);
         let handle = self
@@ -181,6 +207,7 @@ impl Physics {
         let scale = m * 9.81 / preload.iter().sum::<f64>();
         preload.iter_mut().for_each(|f| *f *= scale);
         let mut rig = Rig {
+            crash: Default::default(),
             handle,
             root,
             parts: pieces.wheels,
@@ -200,6 +227,7 @@ impl Physics {
             displayed_lamps: (false, false),
             drive: Drive::default(),
             state: Telemetry {
+                damage: spec.damage.as_ref().map(|_| Default::default()),
                 wheels: vec![WheelState::default(); n],
                 ..Default::default()
             },
@@ -230,6 +258,8 @@ impl Physics {
         body.set_linvel(Vector::ZERO, true);
         body.set_angvel(Vector::ZERO, true);
         self.bindings.get_mut(&rig.root).unwrap().previous = next;
+        rig.crash.clear(&mut self.world);
+        rig.state.damage = rig.spec.damage.as_ref().map(|_| Default::default());
         rig.power = Powertrain::new(&rig.spec);
         rig.drive = Drive::default();
         rig.fx = effects::Signals::default();
@@ -360,6 +390,7 @@ fn contact(
     dirty: bool,
 ) -> Option<Support> {
     let filter = QueryFilter::default()
+        .groups(damage::chassis_groups())
         .exclude_sensors()
         .exclude_rigid_body(handle);
     let start = hub + up * w.raise;
@@ -371,7 +402,9 @@ fn contact(
                 world
                     .colliders
                     .iter_enabled()
-                    .filter(|(_, c)| !c.is_sensor() && c.parent() != Some(handle))
+                    .filter(|(_, c)| {
+                        !c.is_sensor() && !damage::scrap(c) && c.parent() != Some(handle)
+                    })
                     .filter_map(|(key, c)| {
                         c.shape()
                             .cast_ray_and_get_normal(c.position(), &ray, len + w.radius, false)
@@ -400,7 +433,9 @@ fn contact(
                 world
                     .colliders
                     .iter_enabled()
-                    .filter(|(_, c)| !c.is_sensor() && c.parent() != Some(handle))
+                    .filter(|(_, c)| {
+                        !c.is_sensor() && !damage::scrap(c) && c.parent() != Some(handle)
+                    })
                     .filter_map(|(key, c)| {
                         let hit = cast_shapes(
                             c.position(),
@@ -457,6 +492,10 @@ impl Rig {
         let up = q * DVec3::Y;
         let s = &self.spec;
         for (i, w) in s.wheels.iter().enumerate() {
+            if self.crash.wheel(i) {
+                self.support[i] = None;
+                continue;
+            }
             self.support[i] = contact(
                 world,
                 self.handle,
@@ -515,7 +554,19 @@ impl Rig {
         for (panel, spec) in self.panels.iter_mut().zip(&s.panels) {
             panel.step(spec);
         }
-        let drive = self.power.step(s, self.drive, speed, &self.state.wheels);
+        self.crash.before(world);
+        let disabled = self.disabled();
+        let mut input = self.drive;
+        if disabled {
+            input.throttle = 0.;
+            input.gear = Some(0);
+            input.clutch = 1.;
+        }
+        let mut drive = self.power.step(s, input, speed, &self.state.wheels);
+        if disabled {
+            drive.torque.fill(0.);
+            drive.load = 0.;
+        }
         if s.instruments.is_some() {
             self.instruments
                 .sample(self.state.speed, drive.steer, s.max_steer_deg.to_radians());
@@ -533,6 +584,9 @@ impl Rig {
         for (i, w) in s.wheels.iter().enumerate() {
             let state = &mut self.state.wheels[i];
             self.previous[i] = *state;
+            if self.crash.wheel(i) {
+                continue;
+            }
             let steering = w.steer * drive.steer;
             let tangent = ComplexField::tan(steering);
             state.steer = match s.steering {
@@ -552,7 +606,7 @@ impl Rig {
                 grip: state.grip,
             };
             let Some(hit) = self.support[i] else {
-                tire::solve(s, w, self.drive, state, patch, rest);
+                tire::solve(s, w, input, state, patch, rest);
                 continue;
             };
             let (sin, cos) = ComplexField::sin_cos(state.steer);
@@ -561,7 +615,7 @@ impl Rig {
             let tangent = hit.normal.cross(side);
             patch.forward = hit.velocity.dot(tangent);
             patch.side = hit.velocity.dot(side);
-            tire::solve(s, w, self.drive, state, patch, rest);
+            tire::solve(s, w, input, state, patch, rest);
             let force =
                 v(hit.normal * state.load + tangent * state.longitudinal + side * state.lateral);
             world.bodies[self.handle].add_force_at_point(force, v(hit.point), true);
@@ -569,7 +623,9 @@ impl Rig {
                 world.bodies[other].apply_impulse_at_point(-force * STEP, v(hit.point), true);
             }
         }
-        self.power.couple(s, &mut self.state.wheels);
+        if !disabled {
+            self.power.couple(s, &mut self.state.wheels);
+        }
     }
     pub(super) fn finish(&mut self, world: &PhysicsWorld, anchor: DVec3) {
         self.sample(world, anchor, false);
@@ -581,15 +637,16 @@ impl Rig {
         let q = DQuat::from_array(body.rotation().to_array());
         let pos = gv(body.translation()) + anchor;
         let forward = q * DVec3::NEG_Z;
+        let disabled = self.disabled();
         let st = &mut self.state;
         st.position = pos.to_array();
         st.rotation = q.to_array();
         st.velocity = body.linvel().to_array();
         st.forward = forward.to_array();
         st.speed = gv(body.linvel()).dot(forward);
-        st.rpm = self.power.rpm();
-        st.gear = self.power.gear();
-        st.shifting = self.power.shifting();
+        st.rpm = if disabled { 0. } else { self.power.rpm() };
+        st.gear = if disabled { 0 } else { self.power.gear() };
+        st.shifting = !disabled && self.power.shifting();
         for (w, state) in self.spec.wheels.iter().zip(&mut st.wheels) {
             state.center =
                 (pos + q * (DVec3::from_array(w.center) + DVec3::Y * state.compression)).to_array();
@@ -601,7 +658,10 @@ impl Rig {
         let q = root.rigid_rotation();
         drop(root);
         let mut changed = self.draw_instruments(objects, pos, q, origin, alpha);
-        for (panel, spec) in self.panels.iter().zip(&self.spec.panels) {
+        for (index, (panel, spec)) in self.panels.iter().zip(&self.spec.panels).enumerate() {
+            if self.crash.panel(index) {
+                continue;
+            }
             changed |= panel.draw(spec, objects, pos, q, origin, alpha);
         }
         for (i, parts) in self.parts.iter().enumerate() {
@@ -621,6 +681,9 @@ impl Rig {
             for (e, rolling) in
                 std::iter::once((parts.wheel, true)).chain(parts.upright.map(|e| (e, false)))
             {
+                if rolling && self.crash.wheel(i) {
+                    continue;
+                }
                 let scale = if rolling && w.model.is_none() && self.spec.wheel_model.is_none() {
                     Vec3::new(
                         w.width as f32,
@@ -641,9 +704,7 @@ impl Rig {
                     rot.as_quat(),
                     (hub - origin).as_vec3(),
                 );
-                changed |= obj.transform != m;
-                obj.position = hub;
-                obj.transform = m;
+                changed |= obj.place_rig(hub, m);
             }
             for (&entity, link) in parts.links.iter().zip(&w.links) {
                 let (p, rot, scale) = link_pose(link, pos, q, hub, yaw);
@@ -653,9 +714,7 @@ impl Rig {
                     rot.as_quat(),
                     (p - origin).as_vec3(),
                 );
-                changed |= obj.transform != m;
-                obj.position = p;
-                obj.transform = m;
+                changed |= obj.place_rig(p, m);
             }
         }
         changed

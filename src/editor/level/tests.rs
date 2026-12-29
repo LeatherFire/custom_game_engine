@@ -2,7 +2,7 @@ use super::*;
 use crate::editor::support::Capture;
 use std::fs;
 
-fn sandbox(label: &str) -> std::path::PathBuf {
+pub(super) fn sandbox(label: &str) -> std::path::PathBuf {
     let path = std::env::temp_dir().join(format!("luma-scene-{}-{label}", std::process::id()));
     fs::create_dir(&path).unwrap();
     let root = path.canonicalize().unwrap();
@@ -209,7 +209,10 @@ fn edit_save_reopen_with_metal() -> crate::editor::Result<()> {
     Ok(())
 }
 
-fn screenshot(target: &Capture, file: impl AsRef<std::path::Path>) -> crate::editor::Result<()> {
+pub(super) fn screenshot(
+    target: &Capture,
+    file: impl AsRef<std::path::Path>,
+) -> crate::editor::Result<()> {
     let size = target.view.texture().size();
     image::save_buffer(
         file,
@@ -388,12 +391,9 @@ fn drive_and_restore_with_metal() -> crate::editor::Result<()> {
         }
         let braking = frame >= 46 && landed;
         let throttle = !braking && !(43..46).contains(&frame);
-        level.drive(
-            &mut target.engine,
-            [u8::from(throttle) as f32, -1., -1., 0.],
-            [0., 0., 0., if braking { -1. } else { 0. }],
-            1. / 30.,
-        )?;
+        target.engine.action_key("KeyW", throttle);
+        target.engine.action_key("ArrowLeft", braking);
+        level.drive(&mut target.engine, [0.; 4], [0.; 4], 1. / 30.)?;
         target.engine.render(&target.view, &[], [0.; 4], 1. / 30.)?;
         let i = if frame < 46 { first } else { second };
         let id = target.engine.editor_vehicle(i as u32 + 1).unwrap();
@@ -573,7 +573,7 @@ fn studio_returns_to_unsaved_circuit_with_metal() -> crate::editor::Result<()> {
             for f in 0..18 {
                 let level = preview.gui.panel.level.as_mut().unwrap();
                 let drag = if angle == 2 && f == 0 {
-                    [0.12, 0.04, 0.15, 0.]
+                    [-38.4, 12.8, 21., 0.]
                 } else {
                     [0.; 4]
                 };
@@ -617,3 +617,77 @@ fn studio_returns_to_unsaved_circuit_with_metal() -> crate::editor::Result<()> {
 }
 
 mod panels;
+mod style;
+mod turning;
+
+#[test]
+#[ignore = "requires Metal"]
+fn document_drop_places_on_surface_and_undoes_with_metal() -> crate::editor::Result<()> {
+    let dir = models("document-drop")?;
+    let mut target = Capture::new(960, 540)?;
+    let engine = &mut target.engine;
+    let mut l = Level::open(&dir, "main")?;
+    l.apply(engine, l.current.clone(), true, false)?;
+    engine.render(&target.view, &[], [0.; 4], 0.)?;
+    let at = [0.26, 0.72];
+    let contact = engine.editor_place_point(at[0], at[1]).unwrap();
+    assert!(contact[0].abs() > 0.5 && contact[1].abs() < 1e-4);
+    let old = l.current.doc.clone();
+    let model = |path: &str| PlaceKind::Object(SpawnKind::Model { path: path.into() });
+    assert!(
+        l.place(engine, model("assets/unlisted.glb"), Some(at))
+            .is_err()
+    );
+    assert!(!l.can_undo() && !l.dirty());
+    l.place(engine, model("assets/moss-chair.glb"), Some(at))?;
+    let idx = l.selection().unwrap();
+    let pose = l.current.doc.nodes[idx].transform;
+    let bottom = engine.editor_scatter_bottom(l.current.doc.nodes[idx].mesh.as_ref().unwrap())?;
+    assert_eq!(pose.position[0], contact[0]);
+    assert_eq!(pose.position[2], contact[2]);
+    assert!((pose.position[1] + bottom).abs() < 1e-4);
+    assert_eq!(l.undo.len(), 1);
+    let id = l.current.selected.clone();
+    l.act(engine, Action::Undo)?;
+    assert_eq!(l.current.doc, old);
+    l.act(engine, Action::Redo)?;
+    assert_eq!(l.current.selected, id);
+    l.save()?;
+    assert_eq!(l.current.doc, Level::open(&dir, "main")?.current.doc);
+    l.act(engine, Action::AddBox)?;
+    l.act(engine, Action::AddPointLight)?;
+    assert!(l.current.doc.nodes[l.selection().unwrap()].light.is_some());
+    engine.editor_leave_document();
+    fs::remove_dir_all(dir)?;
+    Ok(())
+}
+
+pub(super) fn models(label: &str) -> crate::editor::Result<std::path::PathBuf> {
+    let dir = sandbox(label);
+    fs::create_dir_all(dir.join("assets"))?;
+    fs::create_dir_all(dir.join("licenses"))?;
+    fs::copy("assets/interiors/LICENSE.md", dir.join("licenses/items.md"))?;
+
+    for entry in fs::read_dir("assets/interiors/maps")? {
+        let entry = entry?;
+        if entry.file_type()?.is_file() {
+            fs::create_dir_all(dir.join("assets/maps"))?;
+            fs::copy(
+                entry.path(),
+                dir.join("assets/maps").join(entry.file_name()),
+            )?;
+        }
+    }
+    let mut game: serde_json::Value = serde_json::from_slice(&fs::read(dir.join("Game.json"))?)?;
+    for model in ["moss-chair", "floor-lamp"] {
+        let file = format!("assets/{model}.glb");
+        fs::copy(format!("assets/interiors/{model}.glb"), dir.join(&file))?;
+        game["assets"]
+            .as_array_mut()
+            .unwrap()
+            .push(serde_json::json!({"path":file,"license":"licenses/items.md"}));
+    }
+    fs::write(dir.join("Game.json"), serde_json::to_vec(&game)?)?;
+    files::create(&dir, "main")?;
+    Ok(dir)
+}

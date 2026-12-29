@@ -8,7 +8,9 @@ import { fileURLToPath } from 'node:url'
 
 assert.equal(process.platform, 'darwin', 'H01 Metal ölçümü macOS gerektirir')
 const player = process.argv.includes('--player')
-const bin = player ? 'luma-pairs' : 'luma-live'
+const editor = process.argv.includes('--editor')
+assert.ok(!editor || !player)
+const bin = editor ? 'luma-drive' : player ? 'luma-pairs' : 'luma-live'
 const root = fileURLToPath(new URL('../../', import.meta.url))
 const out = join(root, '.tools/h01')
 const work = join(out, 'metal-build')
@@ -37,7 +39,7 @@ function update(file, text) {
 
 mkdirSync(work, { recursive: true })
 assert.ok(lstatSync(work).isDirectory())
-for (const name of ['src', 'assets', 'examples', 'tests']) {
+for (const name of ['src', 'assets', 'examples', 'tests', 'ts', 'scripts']) {
   const link = join(work, name)
   const source = join(root, name)
   if (!lstatSync(link, { throwIfNoEntry: false })) symlinkSync(source, link, 'dir')
@@ -62,21 +64,40 @@ update(join(local, source), metal.replace(marker, marker + `
             static NEXT_PRESENT: atomic::AtomicUsize = atomic::AtomicUsize::new(0);
             let id = NEXT_PRESENT.fetch_add(1, atomic::Ordering::Relaxed);
             let handler = block::ConcreteBlock::new(move |drawable: &metal::DrawableRef| {
-                // SAFETY: only the H01 and H14 probes link this HAL copy. Its callback
+                // SAFETY: only the H01, H14 and H15 probes link this HAL copy. Its callback
                 // accepts concurrent delivery and preserves Metal's zero timestamp.
                 unsafe { luma_presented(id, drawable.presented_time()) };
             }).copy();
             texture.drawable.add_presented_handler(&handler);`))
+
+// Only the instrumented editor can compare the two CAMetalLayer pool sizes.
+// Keep the same engine, Fifo mode, device queue, assets and camera. Read back
+// the layer value so a rejected setting cannot masquerade as a comparison.
+const surfaceFile = 'src/metal/surface.rs'
+const surface = read(join(registry, surfaceFile))
+const count = 'render_layer.set_maximum_drawable_count(config.maximum_frame_latency as u64 + 1);'
+assert.equal(surface.split(count).length, 2)
+update(join(local, surfaceFile), editor ? surface.replace(count, `if let Some(value) = std::env::var_os("LUMA_PROBE_DRAWABLES") {
+            let measured = match value.to_str() {
+                Some("2") => 2,
+                Some("3") => 3,
+                _ => panic!("LUMA_PROBE_DRAWABLES must be 2 or 3"),
+            };
+            render_layer.set_maximum_drawable_count(measured);
+            eprintln!("LUMA_PROBE_DRAWABLES={}", render_layer.maximum_drawable_count());
+        } else {
+            ${count}
+        }`) : surface)
 
 // Ölçüm callback'i yalnız yürütülebilir dosyadadır. Ayrı bir cdylib üretme.
 // Cargo'ya kayıtlı sürümün yerel kopyasını kullanmasını söyle.
 const project = read(join(root, 'Cargo.toml'))
 assert.ok(project.includes('crate-type = ["cdylib", "rlib"]'))
 update(manifest, project.replace('[package]', '[package]\nautobins = false')
-  .replace('default-run = "luma-engine"', 'default-run = "luma-live"')
+  .replace('default-run = "luma-engine"', `default-run = "${editor ? "luma-drive" : "luma-live"}"`)
   .replace('crate-type = ["cdylib", "rlib"]', 'crate-type = ["rlib"]') + `
 [[bin]]
-name = "luma-live"
+name = "${editor ? 'luma-drive' : 'luma-live'}"
 path = "src/main.rs"
 
 [[bin]]
@@ -97,7 +118,8 @@ update(join(work, 'Cargo.lock'), lock.replace(entry, id))
 
 execFileSync('cargo', [
   'rustc', '--release', '--offline', '--locked', '--manifest-path', manifest,
-  '--target-dir', target, '--bin', bin, '--features', 'live-check', '--', '--cfg', 'luma_presented',
+  '--target-dir', target, '--bin', bin, '--features', editor ? 'live-check,editor' : 'live-check',
+  '--', '--cfg', editor ? 'luma_editor_check' : 'luma_presented',
 ], { cwd: root, stdio: 'inherit' })
 copyFileSync(join(target, 'release', bin), join(out, bin))
-console.log(`${player ? 'H14' : 'H01'} · Metal sunum ölçümü için .tools/h01/${bin} hazır.`)
+console.log(`${editor ? 'H15' : player ? 'H14' : 'H01'} · Metal sunum ölçümü için .tools/h01/${bin} hazır.`)

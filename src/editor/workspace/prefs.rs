@@ -113,6 +113,7 @@ impl Snap {
 #[serde(default, deny_unknown_fields)]
 pub(in crate::editor) struct Preferences {
     pub snap: Snap,
+    pub continuous: bool,
     pub orbit: f32,
     pub zoom: f32,
     pub pan: f32,
@@ -140,6 +141,7 @@ impl Default for Preferences {
     fn default() -> Self {
         Self {
             snap: Snap::default(),
+            continuous: false,
             orbit: 1.,
             zoom: 1.,
             pan: 1.,

@@ -4,6 +4,11 @@
 mod editor;
 #[cfg(all(luma_presented, target_os = "macos"))]
 mod live;
+#[cfg(all(
+    target_os = "macos",
+    any(luma_presented, all(luma_editor_check, feature = "live-check"))
+))]
+mod presentation_probe;
 #[cfg(not(target_os = "macos"))]
 fn main() {
     eprintln!("The native host requires macOS. Use npm run web for WebGPU.");
@@ -110,40 +115,6 @@ mod native {
         let name = SCENES[slot as usize];
         matches!(name, "input" | "walk") || name.starts_with("night")
     }
-    const KEYS: [KeyCode; SCENES.len()] = [
-        KeyCode::Digit1,
-        KeyCode::Digit2,
-        KeyCode::Digit3,
-        KeyCode::Digit4,
-        KeyCode::Digit5,
-        KeyCode::Digit6,
-        KeyCode::Digit7,
-        KeyCode::Digit8,
-        KeyCode::Digit9,
-        KeyCode::Digit0,
-        KeyCode::KeyT,
-        KeyCode::KeyY,
-        KeyCode::KeyP,
-        KeyCode::KeyJ,
-        KeyCode::KeyN,
-        KeyCode::KeyD,
-        KeyCode::KeyA,
-        KeyCode::KeyZ,
-        KeyCode::KeyX,
-        KeyCode::KeyE,
-        KeyCode::KeyQ,
-        KeyCode::Space,
-        KeyCode::Minus,
-        KeyCode::Equal,
-        KeyCode::BracketLeft,
-        KeyCode::BracketRight,
-        KeyCode::Semicolon,
-        KeyCode::Quote,
-        KeyCode::Comma,
-        KeyCode::Period,
-        KeyCode::Slash,
-    ];
-
     #[derive(Default)]
     struct Options {
         #[cfg(luma_presented)]
@@ -418,23 +389,29 @@ mod native {
 
         #[cfg(feature = "editor")]
         fn about_to_wait(&mut self, events: &ActiveEventLoop) {
+            #[cfg(luma_editor_check)]
+            if self.state.is_some()
+                && let Some(command) = Editor::next_check_command()
+            {
+                self.check_command(events, &command);
+            }
             if let Some(live) = self.state.as_mut() {
-                #[cfg(luma_editor_check)]
-                if let Some(action) = live.editor.check_session(&live.engine) {
-                    live.action(action)
-                }
                 let before = live.editor.viewport(&live.window);
                 if let Some(action) = live.editor.native_action(&live.window, &live.engine) {
                     live.action(action);
                 }
                 let next = live.editor.viewport(&live.window);
                 if before != next {
-                    live.input.reset();
+                    live.input.reset_pointer();
                     live.input.leave();
                     live.engine.set_editor_viewport(next);
                 }
                 live.editor
                     .schedule(&live.window, events, live.drawable && !live.hidden);
+                if live.editor.resting() && live.drawable && !live.hidden {
+                    live.editor
+                        .schedule_standby(&live.window, events, &live.script, &live.engine);
+                }
                 if live.editor.quit {
                     events.exit();
                 }
@@ -456,7 +433,7 @@ mod native {
                         button: MouseButton::Left,
                         state,
                         ..
-                    } if state.is_pressed() => live.input.reset(),
+                    } if state.is_pressed() => live.input.reset_pointer(),
                     _ => {}
                 }
                 return;
@@ -476,6 +453,7 @@ mod native {
                     live.engine.reset_frame_history();
                     if hidden {
                         live.input = Input::default();
+                        live.engine.clear_actions();
                     }
                     #[cfg(feature = "editor")]
                     let muted = hidden
@@ -489,7 +467,10 @@ mod native {
                         live.window.request_redraw()
                     }
                 }
-                WindowEvent::Focused(false) => live.input = Input::default(),
+                WindowEvent::Focused(false) => {
+                    live.input = Input::default();
+                    live.engine.clear_actions();
+                }
                 WindowEvent::ModifiersChanged(mods) => live.input.modifiers = mods.state(),
                 WindowEvent::KeyboardInput {
                     event,
@@ -498,6 +479,22 @@ mod native {
                 } => {
                     let down = event.state.is_pressed();
                     if let PhysicalKey::Code(code) = event.physical_key {
+                        #[cfg(feature = "editor")]
+                        if live.editor.is_document()
+                            && !live.editor.editing()
+                            && code != KeyCode::Escape
+                        {
+                            if down && (is_synthetic || event.repeat) {
+                                return;
+                            }
+                            let mods = live.input.modifiers;
+                            if !down || !(mods.super_key() || mods.control_key() || mods.alt_key())
+                            {
+                                live.engine.action_code(code, down);
+                            }
+                            live.input.key(code, down, true);
+                            return;
+                        }
                         if (down && (is_synthetic || event.repeat))
                             || live.input.key(
                                 code,
@@ -520,21 +517,25 @@ mod native {
                             KeyCode::KeyU => live.action(Action::Hide),
                             #[cfg(feature = "editor")]
                             KeyCode::KeyK => live.action(Action::Reset),
+                            #[cfg(not(feature = "editor"))]
                             KeyCode::KeyW => {
                                 live.engine.set_wind(!live.engine.wind());
                                 live.update_title(None);
                             }
+                            #[cfg(not(feature = "editor"))]
                             KeyCode::KeyL => {
                                 let enabled = !live.engine.vegetation_lod();
                                 live.engine.set_vegetation_lod(enabled);
                                 live.engine.set_static_lod(enabled);
                                 live.update_title(None);
                             }
+                            #[cfg(not(feature = "editor"))]
                             KeyCode::KeyI => {
                                 live.engine
                                     .set_tree_impostors(!live.engine.tree_impostors());
                                 live.update_title(None);
                             }
+                            #[cfg(not(feature = "editor"))]
                             KeyCode::KeyO => {
                                 live.engine.set_occlusion(!live.engine.occlusion());
                                 live.update_title(None);
@@ -548,54 +549,38 @@ mod native {
                                 }
                                 live.update_title(None);
                             }
+                            #[cfg(not(feature = "editor"))]
                             KeyCode::KeyF => {
                                 live.engine
                                     .set_volumetric_fog(!live.engine.volumetric_fog());
                                 live.update_title(None);
                             }
+                            #[cfg(not(feature = "editor"))]
                             KeyCode::KeyB => {
                                 live.engine
                                     .set_depth_of_field(!live.engine.depth_of_field());
                                 live.update_title(None);
                             }
+                            #[cfg(not(feature = "editor"))]
                             KeyCode::KeyV => {
                                 live.engine.set_transmission(!live.engine.transmission());
                                 live.update_title(None);
                             }
+                            #[cfg(not(feature = "editor"))]
                             KeyCode::KeyC => {
                                 live.engine.set_dynamic_sky(!live.engine.dynamic_sky());
                                 live.update_title(None);
                             }
+                            #[cfg(not(feature = "editor"))]
                             KeyCode::KeyR => {
                                 live.engine
                                     .set_local_reflections(!live.engine.local_reflections());
                                 live.update_title(None);
                             }
+                            #[cfg(not(feature = "editor"))]
                             KeyCode::KeyG => {
                                 live.engine.set_probe_gi(!live.engine.probe_gi());
                                 live.update_title(None);
-                            }
-                            #[cfg(feature = "editor")]
-                            KeyCode::KeyM => {
-                                live.action(Action::Select(if live.engine.showing_model() {
-                                    live.script.slot() as usize
-                                } else {
-                                    SCENES.len()
-                                }))
-                            }
-                            #[cfg(not(feature = "editor"))]
-                            KeyCode::KeyM => {
-                                live.input.reset();
-                                live.engine.toggle_model();
-                                live.update_title(None);
-                            }
-                            key if KEYS.contains(&key) => {
-                                if let Some(slot) = KEYS.iter().position(|&k| k == key) {
-                                    #[cfg(feature = "editor")]
-                                    live.action(Action::Select(slot));
-                                    #[cfg(not(feature = "editor"))]
-                                    live.select_scene(slot as u8);
-                                }
                             }
                             _ => {}
                         }
@@ -606,7 +591,17 @@ mod native {
                     state,
                     ..
                 } => {
+                    live.engine.action_key("MouseLeft", state.is_pressed());
                     live.input.button(state.is_pressed());
+                }
+                WindowEvent::MouseInput { button, state, .. } => {
+                    if let Some(code) = match button {
+                        MouseButton::Right => Some("MouseRight"),
+                        MouseButton::Middle => Some("MouseMiddle"),
+                        _ => None,
+                    } {
+                        live.engine.action_key(code, state.is_pressed());
+                    }
                 }
                 WindowEvent::CursorLeft { .. } => live.input.leave(),
                 WindowEvent::CursorMoved { position, .. } => {
@@ -640,7 +635,11 @@ mod native {
                             return;
                         }
                         #[cfg(feature = "editor")]
-                        if live.editor.projects() {
+                        if live.editor.projects()
+                            || live
+                                .editor
+                                .can_hold(&live.engine, live.editor.viewport(&live.window))
+                        {
                             return;
                         }
                         live.window.request_redraw();
@@ -651,7 +650,14 @@ mod native {
         }
     }
 
+    #[cfg(luma_editor_check)]
+    mod drive_trace {
+        include!("editor/drive_trace.rs");
+    }
+
     struct Live {
+        #[cfg(luma_editor_check)]
+        ride_trace: Option<drive_trace::Trace>,
         #[cfg(luma_presented)]
         trace: crate::live::Run,
         #[cfg(luma_presented)]
@@ -731,6 +737,8 @@ mod native {
             window.request_redraw();
             #[allow(unused_mut)]
             let mut live = Self {
+                #[cfg(luma_editor_check)]
+                ride_trace: drive_trace::Trace::new(&mut engine, options.document.is_some())?,
                 #[cfg(luma_presented)]
                 trace: crate::live::Run::new(options.boot, options.profile)?,
                 #[cfg(luma_presented)]
@@ -772,6 +780,7 @@ mod native {
             Ok(live)
         }
 
+        #[cfg(feature = "editor")]
         fn select_scene(&mut self, slot: u8) -> bool {
             let candidate = Script::with_scene(slot);
             #[cfg(feature = "editor")]
@@ -807,8 +816,13 @@ mod native {
 
         #[cfg(feature = "editor")]
         fn action(&mut self, action: Action) {
+            if self.editor.resting() {
+                self.editor.wake();
+                self.window.request_redraw();
+            }
             let before = self.editor.viewport(&self.window);
-            if self.editor.projects() && !matches!(action, Action::Projects) {
+            let from_hub = self.editor.projects();
+            if from_hub && !matches!(action, Action::Projects) {
                 if action == Action::Quit && self.editor.cancel_before_exit() {
                     self.window.request_redraw();
                     return;
@@ -820,6 +834,11 @@ mod native {
                 self.previous_3d = Instant::now();
                 self.previous = self.previous_3d;
                 self.window.request_redraw();
+            }
+            // A viewport-only change should not release a held throttle or
+            // wait for an OS key repeat that the game intentionally ignores.
+            if !matches!(action, Action::Reset | Action::Toggle(_) | Action::Hide) {
+                self.engine.clear_actions();
             }
             if self.editor.guard(&self.window, action) {
                 if before != self.editor.viewport(&self.window) {
@@ -839,9 +858,21 @@ mod native {
                     self.window.request_redraw();
                 }
                 Action::Workspace => (),
+                Action::Code(_) | Action::Inputs => {
+                    self.editor.open_source(action);
+                    self.engine.pause_audio(true);
+                    self.engine.reset_frame_history();
+                    self.input = Input::default();
+                    self.window.request_redraw();
+                }
                 Action::OpenDocument => {
                     if let Err(e) = self.editor.open_document(&mut self.engine) {
-                        self.editor.error(e);
+                        if from_hub {
+                            self.editor.project_error(e);
+                            self.engine.pause_audio(true);
+                        } else {
+                            self.editor.error(e);
+                        }
                     } else {
                         self.first_packet = None;
                         self.script_error = None;
@@ -940,8 +971,8 @@ mod native {
                 }
                 Action::Reset => {
                     self.editor.record(action);
-                    self.input.reset();
-                    self.engine.reset_camera();
+                    self.input.reset_pointer();
+                    self.editor.reset_view(&mut self.engine);
                 }
                 Action::Hide => {
                     self.editor.toggle(&self.window);
@@ -952,7 +983,10 @@ mod native {
         }
 
         fn resize(&mut self, size: PhysicalSize<u32>) {
-            self.input.reset();
+            #[cfg(feature = "editor")]
+            self.editor.wake();
+            self.input.reset_pointer();
+            self.input.leave();
             self.drawable = size.width > 0 && size.height > 0;
             if self.drawable {
                 #[cfg(feature = "editor")]
@@ -1030,28 +1064,25 @@ mod native {
             if self.movement && !self.engine.showing_model() {
                 let name = SCENES[self.script.slot() as usize];
                 let controls = if name.starts_with("night") {
-                    "WASD Yürü · Sürükle Bak · Tıkla Kullan · / Tur"
+                    "WASD Yürü · Sürükle Bak · Tıkla Kullan"
                 } else if name == "walk" {
                     "WASD Yürü · Sürükle Bak · Tekerlek Yaklaş"
                 } else {
                     "WASD Hareket · Tıkla · Sürükle"
                 };
-                self.window.set_title(&format!(
-                    "{TITLE}{rate}  |  {controls}  |  ⇧W Rüzgâr  ⇧A Okyanus  ⇧D Koy"
-                ));
+                self.window
+                    .set_title(&format!("{TITLE}{rate}  |  {controls}"));
                 return;
             }
             #[cfg(not(feature = "editor"))]
             self.player_title(width, &rate);
         }
         #[cfg(not(feature = "editor"))]
-        fn player_title(&self, width: f64, rate: &str) {
-            let scenes = if width >= 1400. {
-                "1 Küp  2 Otomobil  3 Avlu  4 Orman  5/6 Işık  7 Krom  8 Gökyüzü  9 Gün batımı  0 Işık galerisi  T Cam atölyesi  Y Yakın plan  P Çam sırtı  J Orman Gölü  N Orman Nehri  D Ege Koyu  A Açık Okyanus  Z Dağ Vadisi  X Fizik Atölyesi  E Turna Göleti  Q Giriş  Boşluk Yürüyüş  -/= Salon  [/] Plak odası  M Fener"
-            } else if width >= 1080. {
-                "1–7 Sahneler  8 Gökyüzü  9 Gün batımı  0 Işık galerisi  T Cam atölyesi  Y Yakın plan  P Çam sırtı  J Orman Gölü  N Orman Nehri  D Ege Koyu  A Açık Okyanus  Z Dağ Vadisi  X Fizik Atölyesi  E Turna Göleti  Q Giriş  Boşluk Yürüyüş  -/= Salon  [/] Plak odası  M Fener"
+        fn player_title(&self, _width: f64, rate: &str) {
+            let scene = if self.engine.showing_model() {
+                "lantern"
             } else {
-                "1–9  0 Galeri  T Atölye  Y Yakın  P Çam sırtı  J Göl  N Nehir  D Deniz  A Okyanus  Z Vadi  X Fizik  E Turna  Q Giriş  Boşluk Yürüyüş  -/= Salon  [/] Plak odası  M Fener"
+                SCENES[self.script.slot() as usize]
             };
             let mode = if self.engine.probe_gi() {
                 "Hibrit GI"
@@ -1110,11 +1141,13 @@ mod native {
                 ""
             };
             self.window.set_title(&format!(
-                "{TITLE}{rate}{fg}  |  O {occlusion}  |  {profile}  |  {scenes}  |  W {wind}  L {lod}  V {glass}  F {fog}  B {lens}  G {mode}  R {specular}  C {sky}"
+                "{TITLE}{rate}{fg}  |  O {occlusion}  |  {profile}  |  {scene}  |  W {wind}  L {lod}  V {glass}  F {fog}  B {lens}  G {mode}  R {specular}  C {sky}"
             ));
         }
 
         fn draw(&mut self) -> Result<()> {
+            #[cfg(luma_editor_check)]
+            let draw_start = Instant::now();
             #[cfg(feature = "editor")]
             {
                 let s = self.window.inner_size();
@@ -1127,6 +1160,8 @@ mod native {
             }
             #[cfg(luma_presented)]
             let begin = crate::live::now();
+            #[cfg(feature = "editor")]
+            let wait = Instant::now();
             let frame = match self.surface.get_current_texture() {
                 Ok(frame) => frame,
                 Err(wgpu::SurfaceError::Outdated | wgpu::SurfaceError::Lost) => {
@@ -1149,13 +1184,7 @@ mod native {
                 self.stats_start = now;
                 self.frames = FrameCounts::default();
                 let view = frame.texture.create_view(&Default::default());
-                let action = self.editor.draw(
-                    &self.window,
-                    &mut self.engine,
-                    &view,
-                    elapsed,
-                    Presentation::Direct,
-                )?;
+                let action = self.editor.draw(&self.window, &mut self.engine, &view)?;
                 self.window.pre_present_notify();
                 frame.present();
                 if let Some(action) = action {
@@ -1201,15 +1230,11 @@ mod native {
                         self.editor
                             .share_held(&self.engine, &frame.texture, viewport);
                         #[cfg(feature = "editor")]
-                        let action = self.editor.draw(
-                            &self.window,
-                            &mut self.engine,
-                            &view,
-                            elapsed,
-                            Presentation::Held,
-                        )?;
+                        let action = self.editor.draw(&self.window, &mut self.engine, &view)?;
                         self.window.pre_present_notify();
                         frame.present();
+                        #[cfg(feature = "editor")]
+                        self.editor.presented(wait, now, Presentation::Held);
                         #[cfg(feature = "editor")]
                         if let Some(action) = action {
                             self.action(action);
@@ -1218,7 +1243,7 @@ mod native {
                         {
                             let next = self.editor.viewport(&self.window);
                             if next != viewport {
-                                self.input.reset();
+                                self.input.reset_pointer();
                                 self.input.leave();
                                 self.engine.set_editor_viewport(next);
                             }
@@ -1291,6 +1316,7 @@ mod native {
             let document = false;
             #[cfg(feature = "editor")]
             if document && !freeze && !self.editor.editing() {
+                self.engine.controller_input(self.window.has_focus());
                 self.editor
                     .document_drive(&mut self.engine, extra, game, dt)?;
             }
@@ -1340,7 +1366,39 @@ mod native {
             };
             #[cfg(luma_presented)]
             let scripted = crate::live::now();
+            #[cfg(luma_editor_check)]
+            let cpu_start = Instant::now();
             let view = frame.texture.create_view(&Default::default());
+            #[cfg(feature = "editor")]
+            if self.editor.resting() {
+                self.stats_start = now;
+                self.frames = FrameCounts::default();
+                if camera == [0.; 4]
+                    && packet.is_empty()
+                    && self.editor.can_hold(&self.engine, viewport)
+                    && self.engine.editor_redisplay(&view)?
+                {
+                    let action = self.editor.draw(&self.window, &mut self.engine, &view)?;
+                    self.window.pre_present_notify();
+                    frame.present();
+                    if let Some(a) = action {
+                        self.action(a);
+                    }
+                    let next = self.editor.viewport(&self.window);
+                    if next != viewport {
+                        self.editor.wake();
+                        self.input.reset_pointer();
+                        self.input.leave();
+                        self.engine.set_editor_viewport(next);
+                    }
+                    return Ok(());
+                }
+                self.editor.wake();
+            }
+            #[cfg(feature = "editor")]
+            let stable = packet.is_empty() && camera == [0.; 4] && self.engine.editor_settled();
+            #[cfg(luma_editor_check)]
+            let stable = stable && self.ride_trace.is_none();
             #[cfg(feature = "editor")]
             self.engine
                 .editor_render(&view, &packet, camera, dt, |engine| {
@@ -1373,13 +1431,33 @@ mod native {
                 },
             );
             #[cfg(feature = "editor")]
-            let action = self
-                .editor
-                .draw(&self.window, &mut self.engine, &view, elapsed, kind)?;
+            self.editor.rendered(&self.engine, viewport, stable);
+            #[cfg(luma_editor_check)]
+            let draw_done = Instant::now();
+            #[cfg(feature = "editor")]
+            let action = self.editor.draw(&self.window, &mut self.engine, &view)?;
+            #[cfg(luma_editor_check)]
+            let panel_done = Instant::now();
             #[cfg(luma_presented)]
             let rendered = crate::live::now();
             self.window.pre_present_notify();
             frame.present();
+            #[cfg(feature = "editor")]
+            self.editor.presented(wait, now, kind);
+            #[cfg(luma_editor_check)]
+            if self.trace_drive(
+                wait,
+                [
+                    draw_start,
+                    now,
+                    cpu_start,
+                    draw_done,
+                    panel_done,
+                    Instant::now(),
+                ],
+            )? {
+                self.editor.quit = true;
+            }
             #[cfg(luma_presented)]
             self.trace.record(
                 [begin, acquired, scripted, rendered, crate::live::now()],
@@ -1396,7 +1474,7 @@ mod native {
             {
                 let next = self.editor.viewport(&self.window);
                 if next != viewport {
-                    self.input.reset();
+                    self.input.reset_pointer();
                     self.input.leave();
                     self.engine.set_editor_viewport(next);
                 }

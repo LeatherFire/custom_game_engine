@@ -83,6 +83,10 @@ pub(crate) fn valid_sound_path(path: &str) -> bool {
             .is_some_and(|(stem, ext)| !stem.is_empty() && ext.eq_ignore_ascii_case("wav"))
 }
 
+/// All rigid meshes belonging to the same chassis share one reflection origin.
+#[derive(Clone, Copy)]
+pub(crate) struct Assembly(pub Entity);
+
 pub struct Object {
     /// Stable batch tie-breaker, independent of ECS storage and camera distance.
     pub id: u32,
@@ -984,8 +988,8 @@ impl Scene {
                     return Err("Invalid camera settings".into());
                 }
                 let mut view = View::world(eye, target, fov, settings);
-                if let Some(id) = mount {
-                    view = view.attached(self, id)?;
+                if let Some((id, horizon)) = mount {
+                    view = view.attached(self, id, horizon)?;
                 }
                 self.documents.camera = None;
                 *pose = Some(view);

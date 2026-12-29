@@ -272,7 +272,33 @@ fn project_center_reacts_to_pointer_and_renders_in_both_languages() -> Result<()
             draw(gui, vec![Event::PointerMoved(pos), event(true)])?;
             draw(gui, vec![event(false)])
         };
+        // These buttons open the saved project directly, unlike the template
+        // tiles above them. Check both layouts without accessing real samples.
+        gui.hub.samples = dir.join(format!("samples-{w}"));
+        let name = Template::Regent.name(Lang::En);
+        let regent = sample(&gui.hub.samples.join(name), name);
+        crate::editor::level::files::create(&regent.path, "main")?;
+        gui.hub.catalog = Catalog::load(dir.join(format!("shortcuts-{w}.json")));
         save(&mut gui, "welcome")?;
+        let (x, y) = if w == 2560 {
+            (320., 332.)
+        } else {
+            (160., 305.)
+        };
+        assert_eq!(click(&mut gui, x, y)?, Some(Action::OpenDocument));
+        assert_eq!(
+            gui.hub.open_scene.take(),
+            Some((regent.path, "main".into()))
+        );
+        assert!(!gui.hub.trusted());
+        gui.hub = Hub::new();
+        gui.hub.samples = dir.join(format!("samples-{w}"));
+        gui.hub.catalog = Catalog::load(dir.join("recent.json"));
+        gui.hub.selected = None;
+        gui.hub.show_projects(false);
+        for _ in 0..3 {
+            draw(&mut gui, vec![])?;
+        }
         if w == 2560 {
             for (x, name) in [(320., "night"), (590., "loft"), (860., "listening")] {
                 let Some(Action::Select(slot)) = click(&mut gui, x, 413.)? else {
@@ -280,7 +306,7 @@ fn project_center_reacts_to_pointer_and_renders_in_both_languages() -> Result<()
                 };
                 assert_eq!(crate::native::SCENES[slot], name);
             }
-            click(&mut gui, 487., 225.)?;
+            click(&mut gui, 416., 191.)?;
             assert_eq!(gui.hub.page, Page::Create);
             assert_eq!(gui.hub.template, Template::Lamp);
         }
@@ -291,16 +317,18 @@ fn project_center_reacts_to_pointer_and_renders_in_both_languages() -> Result<()
         }
         let choices = if w == 2560 {
             [
-                (889., 176., Template::Circuit),
-                (1036., 176., Template::Regent),
-                (1178., 176., Template::Studio),
-                (747., 176., Template::Rooms),
+                (787., 176., Template::Circuit),
+                (914., 176., Template::Regent),
+                (1045., 176., Template::Studio),
+                (1174., 176., Template::Pier),
+                (665., 176., Template::Rooms),
             ]
         } else {
             [
                 (169., 206., Template::Circuit),
                 (302., 141., Template::Regent),
                 (438., 141., Template::Studio),
+                (552., 141., Template::Pier),
                 (552., 91., Template::Rooms),
             ]
         };
@@ -333,8 +361,11 @@ fn project_center_reacts_to_pointer_and_renders_in_both_languages() -> Result<()
         }
         gui.hub.page = Page::Scenes;
         save(&mut gui, "scenes")?;
+        gui.panel.layout.lang = Lang::Tr;
+        save(&mut gui, "scenes-tr")?;
+        gui.panel.layout.lang = Lang::En;
         if w == 2560 {
-            for search in ["", "Gece", "night shift"] {
+            for search in ["Gece", "night shift"] {
                 gui.hub.search = search.into();
                 draw(&mut gui, vec![])?;
                 let Some(Action::Select(slot)) = click(&mut gui, 320., 216.)? else {
@@ -372,6 +403,71 @@ fn project_center_reacts_to_pointer_and_renders_in_both_languages() -> Result<()
             click(&mut gui, 500., 279.)?;
             assert_eq!(gui.hub.selected.as_ref().unwrap().title, "Kuzey Işığı");
         }
+        // Use a separate generated document. Open it through the real hub,
+        // not a standalone mock of the binding widget.
+        let path = dir.join(format!("sürüş-{w}"));
+        sample(&path, "Regent LX");
+        let manifest = path.join("Game.json");
+        let mut game: serde_json::Value = serde_json::from_slice(&fs::read(&manifest)?)?;
+        game["input"] = serde_json::json!({
+            "brake":[{"source":"ArrowDown"},{"source":"PadLeftTrigger","deadZone":0.04}],
+            "reset":[{"source":"KeyU"},{"source":"PadY"}],
+            "steer":[{"source":"KeyJ","scale":-1},{"source":"KeyL"},{"source":"PadLeftX","deadZone":0.13}],
+            "throttle":[{"source":"KeyI"},{"source":"KeyK","scale":-1},{"source":"PadRightTrigger","deadZone":0.04}]
+        });
+        fs::write(&manifest, serde_json::to_vec_pretty(&game)?)?;
+        gui.hub.selected = Some(Project::open(&path, Lang::Tr)?);
+        gui.hub.open_mapping(Lang::Tr, false);
+        assert!(gui.hub.mapping());
+        save(&mut gui, "bindings-tr")?;
+        gui.panel.layout.lang = Lang::En;
+        save(&mut gui, "bindings")?;
+        // Exercise both compact and regular layouts through actual pointer
+        // events, then feed the same physical code as WindowEvent does.
+        let (x, y) = if w == 2560 {
+            (385., 193.)
+        } else {
+            (291., 193.)
+        };
+        click(&mut gui, x, y)?;
+        gui.hub
+            .bindings
+            .as_mut()
+            .unwrap()
+            .record(winit::keyboard::KeyCode::KeyB, Lang::En);
+        draw(&mut gui, vec![])?;
+        click(&mut gui, w as f32 / scale - 55., 33.)?;
+        if gui.hub.mapping() {
+            save(&mut gui, "binding-problem")?;
+            panic!("mapping failed to close after saving");
+        }
+        let edited: serde_json::Value = serde_json::from_slice(&fs::read(&manifest)?)?;
+        game["input"]["brake"][0]["source"] = "KeyB".into();
+        assert_eq!(
+            luma_engine::actions::read(&edited)?,
+            luma_engine::actions::read(&game)?,
+            "only the chosen key should change"
+        );
+        assert_eq!(gui.hub.binding_edits.len(), 1);
+        // The one-click preset fills only missing actions. Exercise the
+        // real compact and regular layouts after changing a physical key.
+        gui.hub.open_mapping(Lang::En, false);
+        draw(&mut gui, vec![])?;
+        click(&mut gui, if w == 2560 { 430. } else { 353. }, 72.)?;
+        save(&mut gui, "driving")?;
+        assert_eq!(
+            serde_json::from_slice::<serde_json::Value>(&fs::read(&manifest)?)?,
+            edited
+        );
+        click(&mut gui, w as f32 / scale - 55., 33.)?;
+        assert!(!gui.hub.mapping());
+        let data = serde_json::from_slice(&fs::read(&manifest)?)?;
+        let mapped = luma_engine::actions::read(&data)?;
+        assert_eq!(mapped.len(), 9);
+        for (name, keys) in luma_engine::actions::read(&edited)? {
+            assert_eq!(mapped[&name], keys, "preserve {name}");
+        }
+        assert_eq!(mapped["camera"][0].source, "KeyC");
     }
     fs::remove_dir_all(dir)?;
     Ok(())
@@ -408,7 +504,7 @@ fn capture_job(hub: &mut Hub, tag: &str) -> Result<()> {
     Ok(())
 }
 
-fn await_job(hub: &mut Hub, expect_success: bool, stop: bool) {
+pub(super) fn await_job(hub: &mut Hub, expect_success: bool, stop: bool) {
     let start = Instant::now();
     assert!(hub.busy(), "{:?}", hub.output.result);
     let mut ready = None;
@@ -505,6 +601,8 @@ fn project_jobs_use_real_cli_and_keep_sources() -> Result<()> {
         hub.start(Task::Create, Lang::En);
         await_job(&mut hub, true, false);
         assert!(hub.trusted());
+        assert!(hub.coding());
+        hub.source = None;
         let p = hub.selected.clone().unwrap();
         assert_eq!(p.title, title);
         let path = p.path.join(p.entry());
@@ -558,5 +656,36 @@ fn project_jobs_use_real_cli_and_keep_sources() -> Result<()> {
     let recent = Catalog::load(dir.join("recents.json"));
     assert_eq!(recent.items.len(), 2);
     assert_eq!(recent.items[0].project.title, "Bakır Ada");
+    Ok(())
+}
+
+#[test]
+#[ignore = "Editable sample projects via Node"]
+fn editable_sample_cards_publish_once_and_reopen_without_trust() -> Result<()> {
+    let dir = root("sample-cards");
+    let mut hub = Hub::new();
+    hub.catalog = Catalog::load(dir.join("recent.json"));
+    hub.selected = None;
+    hub.title = "Oyun Taslağım".into();
+    hub.samples = dir.clone();
+    for template in Template::EDITABLE {
+        hub.page = Page::Scenes;
+        hub.sample_project(template, Lang::Tr)?;
+        await_job(&mut hub, true, false);
+        let p = hub.selected.clone().unwrap();
+        assert_eq!(hub.open_scene.take(), Some((p.path.clone(), "main".into())));
+        assert_eq!(hub.title, "Oyun Taslağım");
+        let scene = p.path.join("scenes/main.luma.scene.json");
+        let mut edited = fs::read(&scene)?;
+        edited.extend_from_slice(b"\n  ");
+        fs::write(&scene, &edited)?;
+        hub.sample_project(template, Lang::En)?;
+        assert!(!hub.busy() && !hub.trusted());
+        assert_eq!(hub.open_scene.take(), Some((p.path.clone(), "main".into())));
+        assert_eq!(fs::read(&scene)?, edited);
+        let source = crate::editor::level::files::Source::open(&p.path, "main")?;
+        assert_eq!(source.title, p.title);
+    }
+    fs::remove_dir_all(dir)?;
     Ok(())
 }

@@ -56,6 +56,8 @@ impl BodyView {
             high_key(&mut doc, spec, self);
         }
         let subject = doc.nodes[0].vehicle.as_mut().unwrap();
+        // The isolated inspection set has no destructive impacts.
+        subject.damage = None;
         if self != Self::Complete {
             subject
                 .panels

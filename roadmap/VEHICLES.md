@@ -37,7 +37,7 @@ Teker, poyra ve bağlantılar aynı fizik adımının önceki ve güncel konumla
 
 ## Sonuç ve açık kararlar
 
-[R03 ölçümleri](../output/vehicles/README.md) konfigürasyonu, sürüşü ve model yerleşimini ayrı değerlendirir. İki projeye dağıtılan aynı pist, 300 düğüm ve 41 modelden oluşur. İki araç için 32 koşu, 10.590 örnek ve 30/60/120 Hz güncelleme denendi. [Stüdyo](../output/vehicles/index.html) görsellerinin motor içindeki karşılığı seçili aracın kendi bileşenini kullanan geçici bir proje belgesidir. Projede kaydedilmiş pistin ışıklarını değiştirmez.
+[R03 ölçümleri](../output/vehicles/README.md) konfigürasyonu, sürüşü ve model yerleşimini ayrı değerlendirir. İki projenin ana pisti 300 düğümlüdür. [R08](../output/impact/README.md) ile ayrılabilir gövde modelleri ve ikinci bir çarpışma sahnesi geldi. [Varlık sayımı](../output/vehicles/inspection.json) iki sahnenin kullandığı tekil dosyaları içerir. İki araç için 32 koşu, 10.590 örnek ve 30/60/120 Hz güncelleme denendi. [Stüdyo](../output/vehicles/index.html) görsellerinin motor içindeki karşılığı seçili aracın kendi bileşenini kullanan geçici bir proje belgesidir. Projede kaydedilmiş pistin ışıklarını değiştirmez.
 
 ### R04 · Eşlenmiş araç karşılaştırması
 
@@ -61,7 +61,7 @@ Kullanıcı UE5 karşılaştırmasını tekrar açtığında, R03 için eşlenmi
 
 | Seçim | Davranış | Sınır |
 | --- | --- | --- |
-| `panels` ve `panel(id, açıklık)` | Dört kapı, kaput ve bagaj kapağı aynı şasinin yerel eksenlerine göre hareket eder. Sabit parçalar da tanımlanabilir. | Her hareketli panel ayrı bir GLB kullanır. Ayrı çarpışma, kilit veya hasar modeli yoktur. |
+| `panels` ve `panel(id, açıklık)` | Dört kapı, kaput ve bagaj kapağı aynı şasinin yerel eksenlerine göre hareket eder. Sabit parçalar da tanımlanabilir. | Her hareketli panel ayrı bir GLB kullanır. Kapı kilidi ve ayrı panel çarpıştırıcısı yoktur. Hasar ve kopma R08 ile isteğe bağlıdır. |
 | `instruments` | Direksiyon simidi, hız ibresi ve R/N/D işareti aynı aracın çözülen adımlarını gösterir. | Kadrandaki diğer işaretler ve düğmeler görsel ayrıntıdır. |
 | Kamera A | `scene.camera` içindeki `vehicle` ve Rust `vehicle_camera`, göz ve hedefi şasiye göre yerleştirir. Direksiyon, kaput ve teker yakın çekimleri aynı ara konumu kullanır. Duraklatırken bakışı değiştirirsen sürüşe döndüğünde önceki bağlantı geri gelir. | Bu bağlantı süspansiyon yumuşatma veya kamera çarpışma sistemi eklemez. Dünya kamerası önceki davranışını korur. |
 | Stüdyo | Tam gövde, kesit ve çıplak şasi aynı araçtan geçici olarak hazırlanır. Kontroller ve kamera açıları editöre aittir. | Eksik gövdelerde lamba bağlantıları devre dışı kalır. Şasi görünümü yeni bir fizik profili oluşturmaz. |
@@ -69,3 +69,28 @@ Kullanıcı UE5 karşılaştırmasını tekrar açtığında, R03 için eşlenmi
 Kamera karşılaştırmasında [önceki tahmin](../scripts/vehicles/predict.mjs) ayrı bir WebGPU kopyasında çalışır. [Sürücü koltuğundan](../output/vehicles/index.html#regent-seat) aynı zaman aralıklarında hızlanma ve freni izleyebilirsin. Amblemin görüntüde kayması, Metal'de koltuğun gerçek şasiye göre konumu ve canlı güncelleme süresi ayrı ölçümlerdir.
 
 Yalnız sabit bir model gösteren alternatif, sürüşten gelen durumu ve kısmi açılmayı iki dilde sınamaya yetmezdi. Kalıcı belgeye yazılanlar parça tanımlarıdır. Kullanıcının açtığı kapının o anki açısı çalışma zamanında kalır. WebGPU ve Metal'de aynı GLB'ler kullanılır. [Kaynak ve lisanslar](../assets/vehicles/LICENSE.md) · [Doğrulama](../output/vehicles/regent/README.md) · [Görüntüler](../output/vehicles/index.html#regent)
+
+### H15 · Sabit ufuk, tutuş ve kare süreleri
+
+**Kamera A ve düzenlemede bekleme A onaylandı.** TS `scene.camera({vehicle: car, horizon: true, position, target})`, Rust `Commands::vehicle_camera_horizon` dış çekimin gözünü ve hedefini çizilen pozun yatay doğrultusuna taşır. Mevcut `vehicle_camera` ve `horizon` alanı verilmeyen kameralar şasiyle birlikte eğilir. Kabin, kaput ve tekerlek için bu yolu koru. Dış çekimde eski hız tahminini kullanma. [Sürüş ve zamanlama](../output/handling/README.md) düz alanı, iki hedefte tam gaz ve tam yönü, hareketli gölgeyi, fren lambası ile arka boyayı ayrı inceler.
+
+Faredeki sıçramanın nedeni önizlemenin ham piksel farkını açı sanmasıydı. Takip, kabin ve stüdyo aynı [dönüşümü](../src/editor/level/vehicle/look.rs) kullanır. Fiziksel 10 piksel yaklaşık 1,79° döndürür. Aynı 240 pikseli farklı karelerde gönder, panel sınırından geç, fareyi bırakıp başka konumdan geri dön. Kayıt, son çizilen bakış doğrultusunu öncekiyle karşılaştırır. Eskiden doğrudan açı veren doğrulama rotaları artık fare hareketi birimini kullanır. [Uzun kareleri tekrar oynatırken](../output/handling/README.md#tam-dönüşte-uzun-kareler) W+A ve W+D basılıyken de bakışı çizilen aracın yönüne göre ölç. 353° dönüşte gövde geriye gitmedi. İki kare arasında 70 cm’ye varan ilerleme, sunum aralıklarının hâlâ önemli olduğunu gösteriyor.
+
+Güç altındaki lastikte çekiş denetimi sürücünün direksiyon girdisini korur ve kalan yanal tutuşa göre iletilen torku sınırlar. Sunumdaki küçük oynamalar için [son çizilen poz](../src/physics/vehicle.rs) esastır. Stüdyonun bekleyen aracı geçici dünyasında dengelenir. Sahneyi, oyuncuyu veya fizik saatini yavaşlatma. Düzenlemede 64 karenin ardından görüntüyü koru. Örnekleri tekrarlayıp sayaçta hız olarak gösterme. Oynat, hareketli stüdyo, ölçüm ve kullanıcı tercihiyle sürekli çizim ayrı kalır.
+
+Kamerayı araçtan bağımsız sıfırlamak için üst çubuğu kullan. Tuşlar oynatmada projeye aittir. Kamera sıfırlaması, panel üstünde tıklama ve pencere alanı değişimi gazı bırakmamalı. Duraklatma, oyun veya odak değişimi tuşları temizler. [Metal’de uzun kayıt](../output/handling/README.md#uzun-hareketsiz-çekim) yüzey bekleme süresini, GPU damgalarını ve diğer işlemlerin toplamını ayrı tutar.
+
+### H16 · Uzun sürüşlerde kesintisiz sunum
+
+H15’te **Beklemede** hareketsiz düzenlemeyi çözdü. Sürekli çizimde ve araç sürerken yüzey beklemek bazen tek başına 33,33 ms’yi geçti. **Performans → Grafiği tut** ile P95, en uzun aralık ve bekleme payı incelenebilir. En uzun sütunu kendiliğinden seçer. Kayıt tutulurken canlı FPS ve simülasyon sürer.
+
+[İki ve üç Metal yüzeyi](../output/handling/README.md#iki-veya-üç-metal-yüzeyi) Regent ve Sürüş Pisti’nde iki farklı sırayla sınandı. İki yüzey Regent’te gaz verirken iki seferde de daha yavaştı. Pistte uzun sunum boşlukları her iki ayarla tekrarlandı. Üç yüzey korundu. H16 için yeniden ele alma koşulu karşılaştırılabilir güç ve yükle aynı iki projede deneme yapabilmek. Sonraki deney sürücü girdisi, işlemci hazırlığı, GPU ve ekrana sunma zamanlarını aynı karede ilişkilendirmeli. Kuyruğu kısaltmanın bedelini hem görünür tepki hem uzun duraklamalar üzerinden ölç. Hız uğruna gölge, yansıma ve çözünürlükten vazgeçme. Beklemeyi veya aynı kareyi yeniden sunmayı hız olarak sayma. Bu bir öneri.
+
+### R08 · Çarpışma hasarı
+
+**A onaylandı.** [Araç ayarı](../src/vehicle/damage.rs), [120 Hz temas çözümü](../src/physics/vehicle/damage.rs), [duman, kıvılcım ve alev](../src/shaders/impact.wgsl) ile [deney](../output/impact/README.md) üç aracı kapsar. Yeni bir kırılma çözücüsü yerine var olan Rapier temas darbelerini ve model bağlarını kullanıyoruz. Bu yol küçük çarpıştırıcı bütçesiyle parça kaybını, sürüş ve ses değişimini sağlar. Sacın sürekli ezilmesi, lastik delinmesi veya fiziksel yanma hesabı yok.
+
+- `vehicle.damage` isteğe bağlı. Olmadığında eski aracın davranışı ve durum paketi korunur. `thresholdMps` varsayılan 3,5 ve `destroyMps` 23 m/s. Kora’nın üst eşiği 26 m/s. Ölçü şasinin bir adımındaki normal darbe toplamının kütleye oranıdır. Nokta, temasların darbe ağırlıklı merkezi, yön ise şasinin yerel ekseninde baskın normaldir. Eşiklerin arasındaki pay hasara eklenir ve toplam 1’de doyar. Aynı çarpışmanın hemen ardındaki 0,14 saniye yeniden sayılmaz.
+- `smokeAt` 0,32, `detachAt` 0,40 ve `disableAt` 0,78. `origin` duman ve alev konumudur. `explode` tam kayıpta tek patlamayı, `wheels` tekerlek kopmasını açar. Kopan teker lastik kuvveti üretemez. `damage.panels` içindeki her kimlik var olan bir panele, `center` ve `size` kapalı şaside metre cinsinden merkez ve tam boyuta karşılık gelir. Bağlantı yoksa panel kopmaz.
+- Hasar eşiğinde temas tarafındaki en yakın parça, patlamada en fazla dört parça ayrılabilir. Araç başına altı serbest gövde, 96 parçacık ve toplam 768 çizilen parçacık sınırı vardır. Ayrılan parça dünya ile çarpışır. Şasinin ana çarpıştırıcısı biçim değiştirmez. `reset` ve sahneyi kaldırma parçaları temizler.
+- TS `car.damage` veya `car.telemetry?.damage` ile ve Rust `world.vehicle(car)` içindeki `damage` ile hasar oranı, bölgesi, son darbe, kopan teker ve paneller ile motor durumunu oku. [D1 örneğinde](../scripts/vehicles/impact.mjs) engeller normal sabit kutulardır. `main` pist veya düz alan, `impact` ayrı ve düzenlenebilir test sahnesidir. Örneğin adına veya süresine bağlı efekt yoktur.

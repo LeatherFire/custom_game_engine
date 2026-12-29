@@ -10,7 +10,8 @@ function marks(pixels) {
   const x=avg(x=>x),y=avg((x,y)=>y)
   const xx=avg((i,j)=>(i-x)**2),yy=avg((i,j)=>(j-y)**2),xy=avg((i,j)=>(i-x)*(j-y))
   // Principal axis of the coloured pixels, in image space modulo 180°.
-  const round=v=>Math.round(v*100)/100
+  // JSON stores both +0 and -0 as 0. Keep the in-memory measurement identical.
+  const round=v=>Math.round(v*100)/100+0
   return {n,x:round(x),y:round(y),angle:round(Math.atan2(2*xy,xx-yy)*90/Math.PI)}
 }
 export function cluster(path){

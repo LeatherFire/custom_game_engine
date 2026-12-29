@@ -6,13 +6,13 @@
     600
   ],
   "lang": "rust",
-  "frames": 963,
+  "frames": 925,
   "stats": [
     {
-      "distance": 51.86613275173149,
-      "maxKmh": 74.46695827904944,
-      "maxSteer": 0.052412319350334094,
-      "maxRpm": 7208.010850524664,
+      "distance": 66.69805615756353,
+      "maxKmh": 83.70916826530816,
+      "maxSteer": 0.045170548633934535,
+      "maxRpm": 7246.297414029455,
       "abs": true,
       "tcs": true,
       "gears": [
@@ -27,10 +27,10 @@
       "braking": true
     },
     {
-      "distance": 236.93333273767738,
-      "maxKmh": 102.80935068037348,
+      "distance": 236.3250289452091,
+      "maxKmh": 102.82630710835814,
       "maxSteer": 0,
-      "maxRpm": 5724.778624708454,
+      "maxRpm": 5734.511175033971,
       "abs": true,
       "tcs": true,
       "gears": [
@@ -45,11 +45,11 @@
     }
   ],
   "audio": {
-    "blocks": 607,
-    "active": 606,
-    "peak": 0.6668084263801575,
-    "meanSquare": 4.968064773387211,
-    "stereo": 606,
+    "blocks": 769,
+    "active": 767,
+    "peak": 0.617868185043335,
+    "meanSquare": 6.0795738420332155,
+    "stereo": 767,
     "sampleRate": 48000,
     "files": [
       "kora-idle.wav",
@@ -61,16 +61,16 @@
     ]
   },
   "images": {
-    "start": "29fd3e897f5f5b87d9609f2e1b09af6dd2007847f059bbaba8b72799911b12b5",
-    "coast": "af4b69d521ba7a51192cdc34644e5183a107c917dd79149b56795764a5bf74ba",
-    "brake": "a05af22f6b19ccaeaf89b99e2edadcf57a42ca5088d17f226b12fc48427dc36c",
-    "reverse": "8b350dd440671a8a04f4b902c23352159a3c2a51268a22ae73aab4cb1a598dc2",
-    "coupe": "e0655ce2868991397af07c1c8fd4c8f2c9a140f1120656d622115e989421244b",
-    "kora": "35e57ee80cbd09daf89048abab875e6072a373784696eff83c170ed5cd84018c",
-    "jump": "2466a8bccce30f1369d9b7ea782de15b6e43d82f84f4bd5f330d348c8000a91b",
-    "camera": "e883d424665db071d1ff0256d1bbcd24f83fe09a14172e9cd97eb2c281d20b48",
-    "overhead": "b4d6240052aa11080c28b9459ae4ef79d49b33165867a2dc3551fd0e82ef3759",
-    "wheel": "6af9862d56b7fe1ef6f1954710641cc2facfeb9c72f4fc5f6e8695c27c1a00ba",
-    "exterior": "ad92712e8639fdb35d36f5e10b341d28848c289cf667722915d25d45230fc2a4"
+    "start": "e7e2cc7826538c59cbed031abb2fc6a0bfc1702c5dad4147eeb35a031af1f0d8",
+    "coast": "724b77f8f858254549685e686de9d199d54bae65d91c8afd7d5813ca9bc72b2b",
+    "brake": "bcd47a019afd170f64e56f62ab6acb2bfec58b0bea2b7d7c12ea0537bde0bb83",
+    "reverse": "b388324cf7356c0805e4eb388b19cf0fbdaa69814b21b6d03be384de34d7eeb4",
+    "coupe": "f66b45d5e31ab3f79db3b090896fb0af882aa8f0b7d69e85e80a0e5f77f97ce5",
+    "kora": "dac1188d2787b41d3a2ec735928419fb7e210fe7c80da42509479cf4b0e939c4",
+    "jump": "ccebbfe41ca036f94bc3970ca41ad883134d12d7dae18a06c3a63eb605409b99",
+    "camera": "164e1d7fd9db62c8b65d6a9a649e9909340f7de119a83d33f9f6cb887987a5ec",
+    "overhead": "eeb9d7f58e1824fb72f509ce4249d4a8281710677c53307c6378582441789c0c",
+    "wheel": "d8773a2fdef7dbc10620d0693811c5a6018a1b8247d637429c2fffc4720c6ebc",
+    "exterior": "60fb2f43c8a5eefccf44a816faa41a8891b39b3d640ea0ff33eae1bf8326b4aa"
   }
 }

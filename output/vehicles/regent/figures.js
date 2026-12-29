@@ -32,90 +32,90 @@ figures.regent = {
       "kmh": 4,
       "gear": 1,
       "abs": false,
-      "predictedPx": 1.256,
-      "tsPx": 0.301,
-      "rustPx": 0.97
+      "predictedPx": 1.251,
+      "tsPx": 0.216,
+      "rustPx": 0.304
     },
     {
       "ms": 880,
       "kmh": 7.8,
       "gear": 1,
       "abs": false,
-      "predictedPx": 4.861,
-      "tsPx": 0.424,
-      "rustPx": 0.775
+      "predictedPx": 4.706,
+      "tsPx": 0.352,
+      "rustPx": 0.473
     },
     {
       "ms": 1320,
       "kmh": 12.3,
       "gear": 1,
       "abs": false,
-      "predictedPx": 2.773,
-      "tsPx": 0.483,
-      "rustPx": 0.883
+      "predictedPx": 2.404,
+      "tsPx": 0.354,
+      "rustPx": 0.61
     },
     {
       "ms": 1760,
       "kmh": 17.5,
       "gear": 1,
       "abs": false,
-      "predictedPx": 3.71,
-      "tsPx": 0.431,
-      "rustPx": 1.122
+      "predictedPx": 3.391,
+      "tsPx": 0.375,
+      "rustPx": 0.4
     },
     {
       "ms": 2200,
       "kmh": 23,
       "gear": 1,
       "abs": false,
-      "predictedPx": 18.585,
-      "tsPx": 0.539,
-      "rustPx": 0.975
+      "predictedPx": 18.764,
+      "tsPx": 0.383,
+      "rustPx": 0.6
     },
     {
       "ms": 2640,
       "kmh": 28.7,
       "gear": 1,
       "abs": false,
-      "predictedPx": 3.683,
-      "tsPx": 0.558,
-      "rustPx": 1.005
+      "predictedPx": 3.464,
+      "tsPx": 0.413,
+      "rustPx": 0.41
     },
     {
       "ms": 3080,
       "kmh": 34.7,
       "gear": 1,
       "abs": false,
-      "predictedPx": 5.542,
-      "tsPx": 0.46,
-      "rustPx": 1.027
+      "predictedPx": 5.441,
+      "tsPx": 0.391,
+      "rustPx": 0.67
     },
     {
       "ms": 3520,
       "kmh": 40.9,
       "gear": 1,
       "abs": false,
-      "predictedPx": 19.627,
-      "tsPx": 0.569,
-      "rustPx": 1.005
+      "predictedPx": null,
+      "tsPx": 0.403,
+      "rustPx": 0.6
     },
     {
       "ms": 3960,
       "kmh": 47,
       "gear": 1,
       "abs": false,
-      "predictedPx": 18.067,
-      "tsPx": 0.474,
-      "rustPx": 1.014
+      "predictedPx": 18.421,
+      "tsPx": 0.43,
+      "rustPx": 0.49
     },
     {
       "ms": 4400,
       "kmh": 53,
       "gear": 1,
       "abs": false,
-      "predictedPx": 26.287,
-      "tsPx": 0.539,
-      "rustPx": 1.006
+      "predictedPx": 25.57,
+      "tsPx": 0.395,
+      "rustPx": 0.6
     },
     {
       "ms": 4840,
@@ -123,26 +123,26 @@ figures.regent = {
       "gear": 1,
       "abs": false,
       "predictedPx": null,
-      "tsPx": 0.592,
-      "rustPx": 0.901
+      "tsPx": 0.425,
+      "rustPx": 0.442
     },
     {
       "ms": 5280,
       "kmh": 64.1,
       "gear": 1,
       "abs": false,
-      "predictedPx": 21.283,
-      "tsPx": 0.439,
-      "rustPx": 1.003
+      "predictedPx": 21.211,
+      "tsPx": 0.433,
+      "rustPx": 0.59
     },
     {
       "ms": 5720,
       "kmh": 65.7,
       "gear": 2,
       "abs": false,
-      "predictedPx": 4.966,
-      "tsPx": 0.46,
-      "rustPx": 1.155
+      "predictedPx": 5.236,
+      "tsPx": 0.478,
+      "rustPx": 1.685
     },
     {
       "ms": 6160,
@@ -150,26 +150,26 @@ figures.regent = {
       "gear": 2,
       "abs": false,
       "predictedPx": null,
-      "tsPx": 0.488,
-      "rustPx": 1.37
+      "tsPx": 0.983,
+      "rustPx": 1.634
     },
     {
       "ms": 6600,
       "kmh": 74.5,
       "gear": 2,
       "abs": false,
-      "predictedPx": 3.128,
-      "tsPx": 0.654,
-      "rustPx": 1.48
+      "predictedPx": 3.293,
+      "tsPx": 1.032,
+      "rustPx": 0.611
     },
     {
       "ms": 7040,
       "kmh": 77.8,
       "gear": 2,
       "abs": false,
-      "predictedPx": 26.587,
-      "tsPx": 1.411,
-      "rustPx": 0.863
+      "predictedPx": 26.461,
+      "tsPx": 0.403,
+      "rustPx": 1.055
     },
     {
       "ms": 7480,
@@ -177,17 +177,17 @@ figures.regent = {
       "gear": 2,
       "abs": false,
       "predictedPx": null,
-      "tsPx": 1.306,
-      "rustPx": 1.911
+      "tsPx": 0.931,
+      "rustPx": 0.6
     },
     {
       "ms": 7920,
       "kmh": 84.7,
       "gear": 2,
       "abs": false,
-      "predictedPx": 24.933,
-      "tsPx": 0.522,
-      "rustPx": 1.133
+      "predictedPx": 24.88,
+      "tsPx": 0.407,
+      "rustPx": 1.182
     },
     {
       "ms": 8360,
@@ -195,8 +195,8 @@ figures.regent = {
       "gear": 2,
       "abs": false,
       "predictedPx": null,
-      "tsPx": 1.533,
-      "rustPx": 1.531
+      "tsPx": 0.734,
+      "rustPx": 1.129
     },
     {
       "ms": 8800,
@@ -204,8 +204,8 @@ figures.regent = {
       "gear": 2,
       "abs": false,
       "predictedPx": null,
-      "tsPx": 0.631,
-      "rustPx": 1.241
+      "tsPx": 0.676,
+      "rustPx": 0.611
     },
     {
       "ms": 9240,
@@ -213,8 +213,8 @@ figures.regent = {
       "gear": 2,
       "abs": false,
       "predictedPx": null,
-      "tsPx": 1.56,
-      "rustPx": 0.933
+      "tsPx": 0.408,
+      "rustPx": 0.736
     },
     {
       "ms": 9680,
@@ -222,8 +222,8 @@ figures.regent = {
       "gear": 2,
       "abs": false,
       "predictedPx": null,
-      "tsPx": 1.038,
-      "rustPx": 1.32
+      "tsPx": 0.411,
+      "rustPx": 0.563
     },
     {
       "ms": 10120,
@@ -231,17 +231,17 @@ figures.regent = {
       "gear": 2,
       "abs": false,
       "predictedPx": null,
-      "tsPx": 0.586,
-      "rustPx": 1.032
+      "tsPx": 0.376,
+      "rustPx": 1.426
     },
     {
       "ms": 10560,
       "kmh": 70.2,
       "gear": 2,
       "abs": true,
-      "predictedPx": 5.51,
-      "tsPx": 1.52,
-      "rustPx": 2.036
+      "predictedPx": 4.383,
+      "tsPx": 0.865,
+      "rustPx": 1.118
     },
     {
       "ms": 11000,
@@ -249,62 +249,62 @@ figures.regent = {
       "gear": 2,
       "abs": true,
       "predictedPx": null,
-      "tsPx": 0.573,
-      "rustPx": 1.869
+      "tsPx": 0.22,
+      "rustPx": 0.876
     },
     {
       "ms": 11440,
       "kmh": 42,
       "gear": 1,
       "abs": true,
-      "predictedPx": 9.073,
-      "tsPx": 0.587,
-      "rustPx": 1.072
+      "predictedPx": 7.866,
+      "tsPx": 0.307,
+      "rustPx": 0.674
     },
     {
       "ms": 11880,
       "kmh": 28.2,
       "gear": 1,
       "abs": true,
-      "predictedPx": 3.368,
-      "tsPx": 0.703,
-      "rustPx": 1.883
+      "predictedPx": 3.004,
+      "tsPx": 0.25,
+      "rustPx": 0.542
     },
     {
       "ms": 12320,
       "kmh": 14.8,
       "gear": 1,
       "abs": true,
-      "predictedPx": 6.463,
-      "tsPx": 0.53,
-      "rustPx": 1.072
+      "predictedPx": 6.264,
+      "tsPx": 0.357,
+      "rustPx": 0.875
     },
     {
       "ms": 12760,
       "kmh": 3,
       "gear": 1,
       "abs": false,
-      "predictedPx": 4.016,
-      "tsPx": 1.354,
-      "rustPx": 1.922
+      "predictedPx": 3.912,
+      "tsPx": 0.753,
+      "rustPx": 0.681
     },
     {
       "ms": 13200,
       "kmh": 0.1,
       "gear": 1,
       "abs": false,
-      "predictedPx": 1.094,
-      "tsPx": 0.556,
-      "rustPx": 1.029
+      "predictedPx": 0.336,
+      "tsPx": 0.68,
+      "rustPx": 1.494
     },
     {
       "ms": 13640,
       "kmh": 0,
       "gear": 1,
       "abs": false,
-      "predictedPx": 1.175,
-      "tsPx": 0.564,
-      "rustPx": 1.985
+      "predictedPx": 0.453,
+      "tsPx": 0.47,
+      "rustPx": 0.938
     }
   ]
 }

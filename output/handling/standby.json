@@ -1,0 +1,626 @@
+[
+  {
+    "ms": 6030,
+    "label": "settled",
+    "camera": {
+      "eye": [
+        -8.979999542236328,
+        1.7599999904632568,
+        -2.9600000381469727
+      ],
+      "fov": 20.5,
+      "target": [
+        -2.3299999237060547,
+        0.7699999809265137,
+        3.8499999046325684
+      ]
+    },
+    "continuous": false,
+    "dirty": false,
+    "draws": 65,
+    "editing": true,
+    "flags": [
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      true
+    ],
+    "idle": true,
+    "objects": 65,
+    "overlays": 1,
+    "speed": 0,
+    "throttle": false
+  },
+  {
+    "ms": 8286,
+    "label": "idle",
+    "camera": {
+      "eye": [
+        -8.979999542236328,
+        1.7599999904632568,
+        -2.9600000381469727
+      ],
+      "fov": 20.5,
+      "target": [
+        -2.3299999237060547,
+        0.7699999809265137,
+        3.8499999046325684
+      ]
+    },
+    "continuous": false,
+    "dirty": false,
+    "draws": 65,
+    "editing": true,
+    "flags": [
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      true
+    ],
+    "idle": true,
+    "objects": 65,
+    "overlays": 1,
+    "speed": 0,
+    "throttle": false
+  },
+  {
+    "ms": 8343,
+    "label": "overlay",
+    "camera": {
+      "eye": [
+        -8.979999542236328,
+        1.7599999904632568,
+        -2.9600000381469727
+      ],
+      "fov": 20.5,
+      "target": [
+        -2.3299999237060547,
+        0.7699999809265137,
+        3.8499999046325684
+      ]
+    },
+    "continuous": false,
+    "dirty": false,
+    "draws": 65,
+    "editing": true,
+    "flags": [
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      true
+    ],
+    "idle": true,
+    "objects": 65,
+    "overlays": 2,
+    "speed": 0,
+    "throttle": false
+  },
+  {
+    "ms": 8405,
+    "label": "new-light",
+    "camera": {
+      "eye": [
+        -8.979999542236328,
+        1.7599999904632568,
+        -2.9600000381469727
+      ],
+      "fov": 20.5,
+      "target": [
+        -2.3299999237060547,
+        0.7699999809265137,
+        3.8499999046325684
+      ]
+    },
+    "continuous": false,
+    "dirty": false,
+    "draws": 66,
+    "editing": true,
+    "flags": [
+      true,
+      false,
+      true,
+      false,
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      true
+    ],
+    "idle": false,
+    "objects": 65,
+    "overlays": 2,
+    "speed": 0,
+    "throttle": false
+  },
+  {
+    "ms": 9184,
+    "label": "settled-again",
+    "camera": {
+      "eye": [
+        -8.979999542236328,
+        1.7599999904632568,
+        -2.9600000381469727
+      ],
+      "fov": 20.5,
+      "target": [
+        -2.3299999237060547,
+        0.7699999809265137,
+        3.8499999046325684
+      ]
+    },
+    "continuous": false,
+    "dirty": false,
+    "draws": 130,
+    "editing": true,
+    "flags": [
+      true,
+      false,
+      true,
+      false,
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      true
+    ],
+    "idle": true,
+    "objects": 65,
+    "overlays": 3,
+    "speed": 0,
+    "throttle": false
+  },
+  {
+    "ms": 9909,
+    "label": "placed",
+    "camera": {
+      "eye": [
+        -8.979999542236328,
+        1.7599999904632568,
+        -2.9600000381469727
+      ],
+      "fov": 20.5,
+      "target": [
+        -2.3299999237060547,
+        0.7699999809265137,
+        3.8499999046325684
+      ]
+    },
+    "continuous": false,
+    "dirty": true,
+    "draws": 195,
+    "editing": true,
+    "flags": [
+      true,
+      false,
+      true,
+      false,
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      true
+    ],
+    "idle": true,
+    "objects": 66,
+    "overlays": 4,
+    "speed": 0,
+    "throttle": false
+  },
+  {
+    "ms": 10614,
+    "label": "camera",
+    "camera": {
+      "eye": [
+        -7.173406600952148,
+        1.9910484552383423,
+        -1.1099400520324707
+      ],
+      "fov": 20.5,
+      "target": [
+        -3.284113883972168,
+        1.4120409488677979,
+        2.872929811477661
+      ]
+    },
+    "continuous": false,
+    "dirty": true,
+    "draws": 260,
+    "editing": true,
+    "flags": [
+      true,
+      false,
+      true,
+      false,
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      true
+    ],
+    "idle": true,
+    "objects": 66,
+    "overlays": 6,
+    "speed": 0,
+    "throttle": false
+  },
+  {
+    "ms": 11335,
+    "label": "undo",
+    "camera": {
+      "eye": [
+        -7.173406600952148,
+        1.9910484552383423,
+        -1.1099400520324707
+      ],
+      "fov": 20.5,
+      "target": [
+        -3.284113883972168,
+        1.4120409488677979,
+        2.872929811477661
+      ]
+    },
+    "continuous": false,
+    "dirty": false,
+    "draws": 325,
+    "editing": true,
+    "flags": [
+      true,
+      false,
+      true,
+      false,
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      true
+    ],
+    "idle": true,
+    "objects": 65,
+    "overlays": 7,
+    "speed": 0,
+    "throttle": false
+  },
+  {
+    "ms": 12156,
+    "label": "continuous",
+    "camera": {
+      "eye": [
+        -7.173406600952148,
+        1.9910484552383423,
+        -1.1099400520324707
+      ],
+      "fov": 20.5,
+      "target": [
+        -3.284113883972168,
+        1.4120409488677979,
+        2.872929811477661
+      ]
+    },
+    "continuous": true,
+    "dirty": false,
+    "draws": 417,
+    "editing": true,
+    "flags": [
+      true,
+      false,
+      true,
+      false,
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      true
+    ],
+    "idle": false,
+    "objects": 65,
+    "overlays": 7,
+    "speed": 0,
+    "throttle": false
+  },
+  {
+    "ms": 12747,
+    "label": "back-to-idle",
+    "camera": {
+      "eye": [
+        -7.173406600952148,
+        1.9910484552383423,
+        -1.1099400520324707
+      ],
+      "fov": 20.5,
+      "target": [
+        -3.284113883972168,
+        1.4120409488677979,
+        2.872929811477661
+      ]
+    },
+    "continuous": false,
+    "dirty": false,
+    "draws": 482,
+    "editing": true,
+    "flags": [
+      true,
+      false,
+      true,
+      false,
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      true
+    ],
+    "idle": true,
+    "objects": 65,
+    "overlays": 8,
+    "speed": 0,
+    "throttle": false
+  },
+  {
+    "ms": 14159,
+    "label": "play",
+    "camera": {
+      "eye": [
+        -2.3299999237060547,
+        2.4860355854034424,
+        10.949999809265137
+      ],
+      "fov": 42,
+      "target": [
+        -2.3299999237060547,
+        1.046035647392273,
+        1.749999761581421
+      ]
+    },
+    "continuous": false,
+    "dirty": false,
+    "draws": 572,
+    "editing": false,
+    "flags": [
+      true,
+      false,
+      true,
+      false,
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      true
+    ],
+    "idle": false,
+    "objects": 65,
+    "overlays": 8,
+    "speed": -0.000002676614039977882,
+    "throttle": false
+  },
+  {
+    "ms": 14341,
+    "label": "past-inspector",
+    "camera": {
+      "eye": [
+        -6.999225616455078,
+        2.484482526779175,
+        9.073530197143555
+      ],
+      "fov": 42.09589767456055,
+      "target": [
+        -0.7281489372253418,
+        1.0444825887680054,
+        2.3419923782348633
+      ]
+    },
+    "continuous": false,
+    "dirty": false,
+    "draws": 586,
+    "editing": false,
+    "flags": [
+      true,
+      false,
+      true,
+      false,
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      true
+    ],
+    "idle": false,
+    "objects": 65,
+    "overlays": 8,
+    "speed": 0.44721935879449015,
+    "throttle": true
+  },
+  {
+    "ms": 14525,
+    "label": "regrab",
+    "camera": {
+      "eye": [
+        -2.3299999237060547,
+        2.483250379562378,
+        10.78698444366455
+      ],
+      "fov": 42.20695877075195,
+      "target": [
+        -2.3299999237060547,
+        1.043250322341919,
+        1.5869845151901245
+      ]
+    },
+    "continuous": false,
+    "dirty": false,
+    "draws": 600,
+    "editing": false,
+    "flags": [
+      true,
+      false,
+      true,
+      false,
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      true
+    ],
+    "idle": false,
+    "objects": 65,
+    "overlays": 8,
+    "speed": 0.9158341971308857,
+    "throttle": true
+  },
+  {
+    "ms": 14700,
+    "label": "away",
+    "camera": {
+      "eye": [
+        -6.999225616455078,
+        2.484257459640503,
+        8.751420021057129
+      ],
+      "fov": 42.30796813964844,
+      "target": [
+        -0.7281489372253418,
+        1.0442575216293335,
+        2.0198824405670166
+      ]
+    },
+    "continuous": false,
+    "dirty": false,
+    "draws": 613,
+    "editing": false,
+    "flags": [
+      true,
+      false,
+      true,
+      false,
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      true
+    ],
+    "idle": false,
+    "objects": 65,
+    "overlays": 8,
+    "speed": 1.3387083016078134,
+    "throttle": true
+  },
+  {
+    "ms": 14866,
+    "label": "toolbar-reset",
+    "camera": {
+      "eye": [
+        -2.3299999237060547,
+        2.484733819961548,
+        10.33283519744873
+      ],
+      "fov": 42.40648651123047,
+      "target": [
+        -2.3299999237060547,
+        1.0447337627410889,
+        1.1328349113464355
+      ]
+    },
+    "continuous": false,
+    "dirty": false,
+    "draws": 625,
+    "editing": false,
+    "flags": [
+      true,
+      false,
+      true,
+      false,
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      true
+    ],
+    "idle": false,
+    "objects": 65,
+    "overlays": 8,
+    "speed": 1.7353025643140843,
+    "throttle": true
+  },
+  {
+    "ms": 15566,
+    "label": "stop",
+    "camera": {
+      "eye": [
+        -7.173406600952148,
+        1.9910484552383423,
+        -1.1099400520324707
+      ],
+      "fov": 20.5,
+      "target": [
+        -3.284113883972168,
+        1.4120409488677979,
+        2.872929811477661
+      ]
+    },
+    "continuous": false,
+    "dirty": false,
+    "draws": 692,
+    "editing": true,
+    "flags": [
+      true,
+      false,
+      true,
+      false,
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      true
+    ],
+    "idle": true,
+    "objects": 65,
+    "overlays": 9,
+    "speed": 0,
+    "throttle": false
+  }
+]

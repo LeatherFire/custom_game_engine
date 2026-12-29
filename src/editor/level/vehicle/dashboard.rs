@@ -1,5 +1,43 @@
 //! Live contact measurements, controls and viewport markers.
 use super::*;
+use luma_engine::actions::Bindings;
+
+/// An explicitly deleted action must stay unbound. Only old manifests
+/// without an input field have implicit keys.
+pub(super) fn shortcut(map: Option<&Bindings>, action: &str, fallback: &str) -> String {
+    let Some(map) = map else {
+        return fallback.into();
+    };
+    let Some(list) = map.get(action) else {
+        return "—".into();
+    };
+    let pad_only = list.iter().all(|b| b.source.starts_with("Pad"));
+    let mut text = String::new();
+    for binding in list {
+        let code = binding.source.as_str();
+        if !pad_only && code.starts_with("Pad") {
+            continue;
+        }
+        if !text.is_empty() {
+            text.push('/');
+        }
+        text.push_str(match code {
+            "ArrowLeft" => "←",
+            "ArrowRight" => "→",
+            "ArrowUp" => "↑",
+            "ArrowDown" => "↓",
+            "PadLeftTrigger" => "LT",
+            "PadRightTrigger" => "RT",
+            "PadLeftX" => "LS X",
+            "PadRightX" => "RS X",
+            _ => code
+                .strip_prefix("Key")
+                .or_else(|| code.strip_prefix("Digit"))
+                .unwrap_or(code),
+        });
+    }
+    text
+}
 
 impl Preview {
     pub fn dashboard(&mut self, ui: &mut Ui, l: Lang, doc: &Document) {
@@ -19,11 +57,32 @@ impl Preview {
                 })
                 .font(bold(14.)),
             );
-            ui.label(Text::new("120 Hz").color(MUTED));
+            ui.label(Text::new(l.t("Fizik 120 Hz", "Physics 120 Hz")).color(MUTED))
+                .on_hover_text(l.t(
+                    "Saniyedeki fizik adımı. Kare hızı alt çubukta.",
+                    "Simulation steps per second. See the bottom bar for the frame rate.",
+                ));
         });
         ui.horizontal_wrapped(|ui| {
-            self.next |= ui.button(l.t("Araç", "Switch")).clicked();
-            self.reset |= ui.button(l.t("Sıfırla", "Reset")).clicked();
+            if doc
+                .nodes
+                .iter()
+                .filter(|n| n.vehicle.is_some())
+                .nth(1)
+                .is_some()
+            {
+                self.next |= ui
+                    .button(l.t("Araç", "Switch"))
+                    .on_hover_text(l.t("Sonraki araca geç", "Switch to the next vehicle"))
+                    .clicked();
+            }
+            self.reset |= ui
+                .button(l.t("Aracı sıfırla", "Reset car"))
+                .on_hover_text(l.t(
+                    "Aracı başlangıca getir ve hasarı temizle",
+                    "Return to the start and clear damage",
+                ))
+                .clicked();
             let labels = [
                 l.t("Takip", "Chase"),
                 l.t("Kaput", "Hood"),
@@ -51,14 +110,37 @@ impl Preview {
                         ui.selectable_value(&mut self.camera, i as u8, *label);
                     }
                 });
-            if before != self.camera {
-                self.orbit = 0.;
+            let center = ui
+                .small_button(l.t("Ortala", "Center"))
+                .on_hover_text(l.t(
+                    "Bakışı ve yakınlığı sıfırla. Aracı sürmeye devam et.",
+                    "Reset the view and zoom while driving.",
+                ))
+                .clicked();
+            if before != self.camera || center {
+                self.center_view();
+                self.last_view = None;
             }
         });
         ui.label(
+            Text::new(format!(
+                "{} {}   {} {}   {} {}   {} {}",
+                shortcut(self.mapped.as_ref(), "throttle", "W/S"),
+                l.t("gaz", "gas"),
+                shortcut(self.mapped.as_ref(), "steer", "A/D"),
+                l.t("yön", "steer"),
+                shortcut(self.mapped.as_ref(), "brake", "←"),
+                l.t("fren", "brake"),
+                shortcut(self.mapped.as_ref(), "handbrake", "→"),
+                l.t("el freni", "handbrake")
+            ))
+            .color(MUTED)
+            .size(12.),
+        );
+        ui.label(
             Text::new(l.t(
-                "WASD  ·  ← fren   → el freni",
-                "WASD  ·  ← brake   → handbrake",
+                "Sol sürükle · bakış     Kaydır · yakınlık",
+                "Left drag to look     Scroll to zoom",
             ))
             .color(MUTED)
             .size(12.),
@@ -102,6 +184,36 @@ impl Preview {
             );
         }
         let Some(t) = &self.state else { return };
+        if let Some(d) = &t.damage {
+            let status = if d.exploded {
+                l.t("Ağır hasar", "Wrecked")
+            } else if d.disabled {
+                l.t("Motor durdu", "Disabled")
+            } else if d.smoking {
+                l.t("Duman", "Smoking")
+            } else {
+                l.t("Hasar", "Damage")
+            };
+            ui.horizontal(|ui| {
+                ui.label(
+                    Text::new(format!("{status}   {:.0}%", d.amount * 100.))
+                        .color(if d.smoking || d.disabled { WARM } else { MUTED }),
+                );
+                if d.hits > 0 {
+                    ui.monospace(format!("Δv {:.1} m/s", d.last_impact_mps));
+                }
+            });
+            if d.hits > 0 {
+                let detached = d.detached_panels.len() + d.detached_wheels.len();
+                ui.small(format!(
+                    "{} {}   ·   {} {}",
+                    d.hits,
+                    l.t("darbe", "hits"),
+                    detached,
+                    l.t("kopan parça", "parts lost")
+                ));
+            }
+        }
         let Some(w) = t.wheels.get(self.wheel) else {
             return;
         };
@@ -326,4 +438,23 @@ fn friction(ui: &mut Ui, l: Lang, w: &luma_engine::vehicle::WheelState) {
         "—".into()
     };
     p.text(label + vec2(0., 10.), align, text, bold(17.), c);
+}
+
+#[test]
+fn driving_hints_follow_custom_keys_and_pad_only_bindings() {
+    let map: Bindings = serde_json::from_str(
+        r#"{
+        "throttle":[{"source":"KeyI"},{"source":"KeyK","scale":-1},{"source":"PadRightTrigger"}],
+        "steer":[{"source":"PadLeftX"}],
+        "brake":[{"source":"ArrowDown"}]
+    }"#,
+    )
+    .unwrap();
+    luma_engine::actions::validate(&map).unwrap();
+    assert_eq!(shortcut(Some(&map), "throttle", "W/S"), "I/K");
+    assert_eq!(shortcut(Some(&map), "steer", "A/D"), "LS X");
+    assert_eq!(shortcut(Some(&map), "brake", "←"), "↓");
+    assert_eq!(shortcut(Some(&map), "handbrake", "→"), "—");
+    assert_eq!(shortcut(None, "handbrake", "→"), "→");
+    assert_eq!(shortcut(Some(&Bindings::new()), "steer", "A/D"), "—");
 }

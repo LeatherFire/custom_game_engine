@@ -1,0 +1,97 @@
+{
+  "car": "kora",
+  "first": {
+    "speed": -0.7815733441837781,
+    "position": [
+      2.332954604286146,
+      0.8102357372481159,
+      -115.39165400686412
+    ],
+    "gear": 0,
+    "rpm": 0,
+    "damage": {
+      "amount": 1,
+      "hits": 1,
+      "lastImpactMps": 29.025107851966872,
+      "point": [
+        -0.012964140192869882,
+        -0.1606818040253746,
+        -2.0629960995136862
+      ],
+      "zone": "front",
+      "detachedPanels": [
+        "bonnet",
+        "mirror-left"
+      ],
+      "detachedWheels": [
+        0,
+        1
+      ],
+      "smoking": true,
+      "disabled": true,
+      "exploded": true
+    },
+    "contacts": 2
+  },
+  "stopped": {
+    "speed": 0.00009754797268672028,
+    "position": [
+      2.3406184754595736,
+      0.6742412778877279,
+      -115.1965656765444
+    ],
+    "gear": 0,
+    "rpm": 0,
+    "damage": {
+      "amount": 1,
+      "hits": 1,
+      "lastImpactMps": 29.025107851966872,
+      "point": [
+        -0.012964140192869882,
+        -0.1606818040253746,
+        -2.0629960995136862
+      ],
+      "zone": "front",
+      "detachedPanels": [
+        "bonnet",
+        "mirror-left"
+      ],
+      "detachedWheels": [
+        0,
+        1
+      ],
+      "smoking": true,
+      "disabled": true,
+      "exploded": true
+    },
+    "contacts": 2
+  },
+  "reset": {
+    "speed": 2.027779609953355,
+    "position": [
+      2.3300000004179506,
+      0.8086202149971911,
+      5.188194649442602
+    ],
+    "gear": 1,
+    "rpm": 1154.3535497007122,
+    "damage": {
+      "amount": 0,
+      "hits": 0,
+      "lastImpactMps": 0,
+      "point": [
+        0,
+        0,
+        0
+      ],
+      "zone": null,
+      "detachedPanels": [],
+      "detachedWheels": [],
+      "smoking": false,
+      "disabled": false,
+      "exploded": false
+    },
+    "contacts": 4
+  },
+  "errors": []
+}

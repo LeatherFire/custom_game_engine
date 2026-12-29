@@ -1,33 +1,12 @@
 //! H01 – only the instrumented macOS executable links the public Metal callback.
+use crate::presentation_probe::TIMES;
+pub use crate::presentation_probe::now;
 use luma_engine::Engine;
-use std::sync::Mutex;
-
-static TIMES: Mutex<Vec<Option<f64>>> = Mutex::new(Vec::new());
-
-#[unsafe(no_mangle)]
-pub extern "C" fn luma_presented(id: usize, seconds: f64) {
-    if let Ok(mut times) = TIMES.lock()
-        && let Some(slot) = times.get_mut(id)
-    {
-        *slot = Some(seconds);
-    }
-}
-
 use std::{
     io::Write,
     path::PathBuf,
     time::{Duration, Instant},
 };
-
-#[link(name = "QuartzCore", kind = "framework")]
-unsafe extern "C" {
-    fn CACurrentMediaTime() -> f64;
-}
-pub fn now() -> f64 {
-    // SAFETY: QuartzCore's monotonic clock takes no arguments and is also
-    // the clock domain of MTLDrawable.presentedTime.
-    unsafe { CACurrentMediaTime() * 1000. }
-}
 
 type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
 struct Segment {

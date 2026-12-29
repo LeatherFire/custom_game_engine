@@ -7,6 +7,8 @@ struct View {
     options: vec4f,   // temporal sequence, elapsed seconds, encode sRGB, reset
     lens: vec4f,      // focus distance, far blur radius, radius cap, camera cut
     grade: vec4f,     // exposure compensation multiplier, natural look, reserved
+    style: vec4f,     // 0 standard, 1 line, 2 print. Ink opacity and levels.
+    palette: array<vec4f,4>, // ink, shadows, paper and sky in display space
 }
 
 struct Pixel {

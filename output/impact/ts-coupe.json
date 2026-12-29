@@ -1,0 +1,97 @@
+{
+  "car": "coupe",
+  "first": {
+    "speed": -1.110211962891286,
+    "position": [
+      -2.36353396078098,
+      0.6180088904341949,
+      -115.0408424436382
+    ],
+    "gear": 0,
+    "rpm": 0,
+    "damage": {
+      "amount": 1,
+      "hits": 1,
+      "lastImpactMps": 36.58251424642059,
+      "point": [
+        0.14662202917937472,
+        -0.19707200515281043,
+        -2.2549985858836847
+      ],
+      "zone": "front",
+      "detachedPanels": [
+        "hood",
+        "door-right"
+      ],
+      "detachedWheels": [
+        1,
+        0
+      ],
+      "smoking": true,
+      "disabled": true,
+      "exploded": true
+    },
+    "contacts": 1
+  },
+  "stopped": {
+    "speed": -0.000020498667076741636,
+    "position": [
+      -2.773109306879259,
+      0.5651423496305126,
+      -114.85643991555368
+    ],
+    "gear": 0,
+    "rpm": 0,
+    "damage": {
+      "amount": 1,
+      "hits": 1,
+      "lastImpactMps": 36.58251424642059,
+      "point": [
+        0.14662202917937472,
+        -0.19707200515281043,
+        -2.2549985858836847
+      ],
+      "zone": "front",
+      "detachedPanels": [
+        "hood",
+        "door-right"
+      ],
+      "detachedWheels": [
+        1,
+        0
+      ],
+      "smoking": true,
+      "disabled": true,
+      "exploded": true
+    },
+    "contacts": 2
+  },
+  "reset": {
+    "speed": 2.0701767692610735,
+    "position": [
+      -2.3299999993458456,
+      0.6196227097402112,
+      3.674814918764942
+    ],
+    "gear": 1,
+    "rpm": 1443.7039265562532,
+    "damage": {
+      "amount": 0,
+      "hits": 0,
+      "lastImpactMps": 0,
+      "point": [
+        0,
+        0,
+        0
+      ],
+      "zone": null,
+      "detachedPanels": [],
+      "detachedWheels": [],
+      "smoking": false,
+      "disabled": false,
+      "exploded": false
+    },
+    "contacts": 4
+  },
+  "errors": []
+}

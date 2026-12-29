@@ -56,9 +56,7 @@ impl Rig {
             );
             let e = *entities.next().expect("Missing instrument entity");
             let mut obj = objects.get::<&mut Object>(e).unwrap();
-            changed |= obj.transform != m;
-            obj.position = pivot;
-            obj.transform = m;
+            changed |= obj.place_rig(pivot, m);
         };
         let mut dial = |d: &VehicleDial, amount: f64| {
             // Interpolate travel before rotation. A steering wheel can

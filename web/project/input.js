@@ -9,7 +9,30 @@ export function resize(canvas) {
   return true
 }
 
-export function controls(canvas, engine) {
+// W3C standard gamepad order, shared with actions/controller.rs.
+export function gamepadFrame(pads, values) {
+  values.fill(0)
+  for (const pad of pads ?? []) {
+    if (!pad?.connected || pad.mapping !== 'standard') continue
+    for (let i=0;i<17;i++) values[i]=pad.buttons[i]?.value ?? 0
+    for (let i=0;i<4;i++) values[17+i]=pad.axes[i] ?? 0
+    break
+  }
+  return values
+}
+
+export function controls(canvas, engine, bindings = typeof __LUMA_INPUT__ === 'undefined' ? null : __LUMA_INPUT__) {
+  if (bindings) engine.bind_input(JSON.stringify(bindings))
+  const bound = bindings && new Set(Object.values(bindings).flat().map(b=>b.source))
+  const pad = bound && [...bound].some(code=>code.startsWith('Pad')) ? new Float32Array(21) : null
+  function key(code,down) {
+    if (bound?.has(code)) return engine.action_key(code,down)
+    return false
+  }
+  function clear() {
+    held = pressed = 0
+    if (bound) engine.reset_actions()
+  }
   const bits = {KeyW:1, KeyA:2, KeyS:4, KeyD:8, ArrowLeft:16, ArrowRight:32}
   const idle = [-1,-1]
   let last, sleep, time = 0, held = 0, pressed = 0, dx = 0, dy = 0, zoom = 0
@@ -21,6 +44,7 @@ export function controls(canvas, engine) {
   function resetPointer(event = 'cancel') {
     if (active) engine.ui_pointer(event, -1, -1, 0)
     if (down && canvas.hasPointerCapture(down.pointerId)) canvas.releasePointerCapture(down.pointerId)
+    key('MouseLeft', false)
     down = click = undefined
     point = idle
     captured = dragging = false
@@ -28,7 +52,7 @@ export function controls(canvas, engine) {
   }
   function blur() {
     last = undefined
-    held = pressed = 0
+    clear()
     resetPointer('blur')
   }
   function visibility(hidden) {
@@ -46,24 +70,31 @@ export function controls(canvas, engine) {
   addEventListener('keydown', e => {
     if (document.hidden || e.metaKey || e.ctrlKey || e.altKey) return
     if (e.repeat) {
-      if (modal || (active && ['Tab','Space','ArrowUp','ArrowDown'].includes(e.code))) e.preventDefault()
+      if (modal || bound?.has(e.code) || (active && ['Tab','Space','ArrowUp','ArrowDown'].includes(e.code))) e.preventDefault()
       return
     }
     engine.enable_audio()
     const code = e.code === 'NumpadEnter' ? 'Enter' : e.code
     if ((active && engine.ui_key(code, !!e.shiftKey)) || modal) {
       e.preventDefault()
-      held = pressed = 0
+      clear()
       resetPointer()
       return
     }
     const bit = bits[code]
-    if (!bit || (bit < 16 && e.shiftKey && code !== 'KeyS')) return
+    if (key(code,true)) e.preventDefault()
+    if (!bit) return
     e.preventDefault()
     held |= bit
     pressed |= bit
   })
-  addEventListener('keyup', e => { held &= ~bits[e.code] })
+  addEventListener('keyup', e => { held &= ~bits[e.code]; key(e.code==='NumpadEnter'?'Enter':e.code,false) })
+  if (bound?.has('MouseRight') || bound?.has('MouseMiddle')) {
+    const button = e=>e.button===2?'MouseRight':e.button===1?'MouseMiddle':''
+    canvas.addEventListener('mousedown',e=>{if(!modal&&!paused&&key(button(e),true))e.preventDefault()})
+    addEventListener('mouseup',e=>key(button(e),false))
+    if (bound.has('MouseRight')) canvas.addEventListener('contextmenu',e=>e.preventDefault())
+  }
 
   // İki oyuncuda da canvas tüm pencereyi kaplar. Ölçek kesirliyken fiziksel
   // konum boyut yuvarlaması dahil, çizilen yüzeyin pikseline denk gelir.
@@ -76,7 +107,7 @@ export function controls(canvas, engine) {
       // Sahnede başlayıp menüye geçen bir basışı bile tıklamaya dönüştürme.
       if (down) captured = true
       if (event === 'down' || event === 'up') {
-        if (modal || paused) held = pressed = 0
+        if (modal || paused) clear()
         dx = dy = zoom = 0
         click = undefined
       }
@@ -99,7 +130,7 @@ export function controls(canvas, engine) {
     engine.enable_audio()
     if (e.isTrusted) canvas.setPointerCapture(e.pointerId)
     down = e
-    pointer('down', e)
+    key('MouseLeft', !pointer('down', e))
   }
   canvas.onpointermove = e => {
     if (!e.isPrimary || (down && down.pointerId !== e.pointerId)) return
@@ -108,6 +139,7 @@ export function controls(canvas, engine) {
   }
   canvas.onpointerup = e => {
     if (down?.pointerId !== e.pointerId || e.button !== 0) return
+    key('MouseLeft', false)
     if (!pointer('up', e) && !dragging && point !== idle) click = point
     down = undefined
     captured = dragging = false
@@ -136,6 +168,11 @@ export function controls(canvas, engine) {
     const elapsed = last === undefined ? 1/60 : Math.min(0.1, Math.max(0, (now - last) / 1000))
     last = now
     const dt = paused ? 0 : elapsed
+    if (pad && !modal && !paused) {
+      let pads
+      try { if (document.hasFocus() && !document.hidden) pads=navigator.getGamepads?.() } catch {}
+      engine.gamepad(gamepadFrame(pads,pad))
+    }
     const mask = held | pressed, axis = ((mask >> 5) - ((mask >> 4) & 1)) * dt
     const [x,y] = click ?? point
     const flags = Number(!!click) + 2 * Number(dragging)
@@ -152,7 +189,7 @@ export function controls(canvas, engine) {
     paused = engine.ui_paused()
     if (!paused) time += dt
     if (wasModal !== modal || wasPaused !== paused || (wasActive && !active)) {
-      held = 0
+      clear()
       resetPointer()
     }
   }

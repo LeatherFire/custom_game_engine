@@ -7,12 +7,12 @@ import { runInNewContext } from 'node:vm'
 import { build } from 'esbuild'
 
 // Yalnız tarayıcı olaylarını ve dil sınırını sınar. Gerçek WebGPU deneyi ayrı.
-async function player(language) {
+async function player(language, actions=null) {
   const entry = fileURLToPath(new URL('../../web/'+language+'/player.js', import.meta.url))
   const result = await build({
     entryPoints:[entry], bundle:true, write:false, external:['./game.js','./luma.js','./host.js'],
     format:'cjs', supported:{'dynamic-import':false},
-    define:{'import.meta.url':'"https://example.invalid/oyun/player.js"'},
+    define:{__LUMA_INPUT__:JSON.stringify(actions),'import.meta.url':'"https://example.invalid/oyun/player.js"'},
   })
   return result.outputFiles[0].text
 }
@@ -277,4 +277,59 @@ test('U05 · web kayıtları oyun kimliğine göre ayrılır, izin ve kota hatal
   assert.equal(map.size,0)
   map.set('luma.save.v1.game-a','ğ'.repeat(8193))
   assert.equal(a.read(),'invalid')
+})
+
+test('U06 · iki web oyuncusunda tuş birleştirme, ölü bölgeye girdi ve kopan kumanda', async () => {
+  const map={turn:[{source:'KeyA',scale:-1},{source:'PadLeftX',deadZone:.12}],gas:[{source:'KeyW'},{source:'PadRightTrigger'}]}
+  for (const host of ['project','rust']) {
+    const keys=[],pads=[]
+    let reset=0,bound,sent=false
+    const page=await start(false,{
+      bind_input(data){bound=JSON.parse(data)},
+      reset_actions(){reset++},
+      action_key(code,down){keys.push([code,down]); return true},
+      gamepad(values){pads.push([...values])},
+      action_frame:()=>'{"gas":[1,1]}',
+      binding_update(){if(!sent){sent=true;return JSON.stringify(map)}},
+    },await player(host,map))
+    assert.deepEqual(bound,map)
+    const pad={mapping:'standard',connected:true,axes:[-.04,.2,-.3,.6],buttons:[]}
+    pad.buttons[7]={value:.95}
+    page.document.hasFocus=()=>true
+    page.globals.navigator.getGamepads=()=>[null,{...pad,mapping:'',axes:[1]},pad]
+    const key=code=>({code,preventDefault(){}})
+    page.events.keydown(key('KeyW'))
+    page.events.keydown(key('KeyA'))
+    page.events.keydown({...key('KeyA'),repeat:true})
+    page.frame(0)
+    assert(Math.abs(pads[0][7]-.95)<1e-6)
+    assert(Math.abs(pads[0][17]+.04)<1e-6)
+    assert.equal(page.calls[0][host==='rust'?5:6],3)
+    if (host==='project') {
+      assert.equal(page.calls[0][14],'{"gas":[1,1]}')
+      assert.deepEqual(JSON.parse(page.calls[0][15]),map)
+    }
+    pad.connected=false
+    page.events.keyup(key('KeyA'))
+    page.frame(16)
+    assert(pads[1].every(n=>n===0))
+    if(host==='project')assert.equal(page.calls[1][15],undefined)
+    assert.equal(page.calls[1][host==='rust'?5:6],1)
+    assert.deepEqual(keys,[['KeyW',true],['KeyA',true],['KeyA',false]])
+    page.events.blur()
+    assert.equal(reset,1)
+    assert.deepEqual(page.errors,[])
+  }
+})
+
+test('J01 · a compiled Rust library needs the browser entry to publish',async()=>{
+  const {checkRustEntry}=await import('./build.mjs')
+  // (module (func (export "start"))) and a valid module without a game export.
+  const magic=[0,97,115,109,1,0,0,0]
+  const fixture=Uint8Array.from([...magic,1,4,1,96,0,0,3,2,1,0,
+    7,9,1,5,...Buffer.from('start'),0,0,10,4,1,2,0,11])
+  checkRustEntry(fixture)
+  assert.throws(()=>checkRustEntry(Uint8Array.from(magic)),/start\(canvas\)/)
+  fixture[22]=120
+  assert.throws(()=>checkRustEntry(fixture),/start\(canvas\)/)
 })

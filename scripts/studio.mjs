@@ -85,7 +85,9 @@ if(check) {
   assert.equal(process.platform,'darwin','Metal ve macOS gerekir')
   mkdirSync('.tools/ui06',{recursive:true})
   const dir=mkdtempSync(resolve('.tools/ui06/work-'))
+  const {createPier}=await import('./pier/create.mjs')
   const env={...process.env,LUMA_UI06_CAPTURE:dir,LUMA_UI06_SCENE:'main',
+    LUMA_STYLE_PROJECT:createPier(join(dir,'pier'),'ts'),LUMA_STYLE_CAPTURE:join(dir,'styles'),
     LUMA_OUTLINER_CAPTURE:join(dir,'outliner'),
     LUMA_EDITOR_LANG:'tr', LUMA_EDITOR_EDITS:join(dir,'edits'),
     LUMA_EDITOR_LAYOUT:join(dir,'layout'), LUMA_EDITOR_PROJECTS:join(dir,'projects')}
@@ -95,9 +97,12 @@ if(check) {
   const serial='--test-threads=1'
   run('npm','run','build')
   // These integration tests create and edit their own disposable projects.
-  // Run them through test:hub, test:scenes and test:vehicles respectively.
+  // Use test:hub, test:scenes, test:vehicles, test:sedan, test:impact and
+  // vehicle:look for fixtures that require their own projects.
   const projects=['project_jobs_use_real_cli_and_keep_sources','edit_save_reopen_with_metal',
-    'drive_and_restore_with_metal','studio_returns_to_unsaved_circuit_with_metal','panel_studio_restores_document_with_metal']
+    'drive_and_restore_with_metal','studio_returns_to_unsaved_circuit_with_metal',
+    'panel_studio_restores_document_with_metal','pointer_look_with_metal',
+    'timing_history_with_metal','impact_preview_with_metal','turning_look_with_metal']
   run('cargo','test',...build,'--bin','luma-engine','--','--include-ignored',serial,'--nocapture',
     ...projects.flatMap(name=>['--skip',name]))
   run('cargo','test',...build,'--lib','editor_pick','--','--include-ignored',serial,'--nocapture')

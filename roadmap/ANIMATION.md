@@ -46,7 +46,7 @@ scene.onUpdate(({ input }) => {
 })
 ```
 
-Varsayılan süre 0,35 saniye. Turna Göleti’nde otomatik geçişe geniş kanatlar için 0,55 saniye tanıdık. İkinci turna kendi temposunda devam ediyor. E ile otomatiğe dönülür. [Video](../output/transitions/flight.mp4) · [Geçiş ve kesinti ölçümleri](../output/transitions/README.md) · [Uygulama](../src/skin/playback.rs)
+Varsayılan süre 0,35 saniye. Turna Göleti’nde otomatik geçişe geniş kanatlar için 0,55 saniye tanıdık. İkinci turna kendi temposunda devam ediyor. Otomatik uçuşa dönmek için sahneyi yeniden başlat. [Video](../output/transitions/flight.mp4) · [Geçiş ve kesinti ölçümleri](../output/transitions/README.md) · [Uygulama](../src/skin/playback.rs)
 
 ## N03 · Animasyon durum makinesi
 

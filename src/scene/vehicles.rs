@@ -109,6 +109,11 @@ impl Scene {
             instruments,
         };
         physics.insert_vehicle(id, root, pieces, spec, (p.position, p.rotation));
+        for entity in physics.rig_entities(id).unwrap() {
+            self.world
+                .insert_one(entity, Assembly(root))
+                .expect("spawned vehicle");
+        }
         physics.sync_vehicle(id, &mut self.world, self.origin);
         Ok(())
     }
@@ -322,6 +327,103 @@ mod tests {
                 drive: [0.01, 0.1, -0.125],
             }),
         }
+    }
+
+    #[test]
+    fn parked_suspension_does_not_rerender_a_stationary_studio() {
+        let mut scene = Scene::default();
+        let mut c = Commands::default();
+        let spec: VehicleSpec =
+            serde_json::from_str(include_str!("../../scripts/vehicles/regent.json")).unwrap();
+        let height = spec
+            .wheels
+            .iter()
+            .map(|w| w.radius - w.center[1])
+            .fold(0., f64::max);
+        let id = c.vehicle(Vehicle::new(spec).at([0., height, 0.])).unwrap();
+        c.spawn(
+            game::Object::ground()
+                .body(game::Body::Fixed)
+                .size([220.; 3]),
+        );
+        c.drive_vehicle(
+            id,
+            game::Drive {
+                handbrake: 1.,
+                gear: Some(1),
+                ..Default::default()
+            },
+        );
+        scene.apply_commands(&mut c).unwrap();
+        let mut changes = [0; 12];
+        let mut prev = std::collections::BTreeMap::new();
+        let mut counts = std::collections::BTreeMap::new();
+        for (second, dirty) in changes.iter_mut().enumerate() {
+            for i in 0..60 {
+                scene.dirty = false;
+                scene.advance_physics([1. / 30., 1. / 120., 1. / 120.][i % 3]);
+                *dirty += usize::from(scene.dirty);
+                if second >= 3 {
+                    for (_, o) in scene.world.query::<&Object>().iter() {
+                        if let Some(old) = prev.insert(o.id, o.transform)
+                            && old != o.transform
+                        {
+                            *counts.entry(o.id).or_insert(0) += 1;
+                        }
+                    }
+                }
+            }
+        }
+        assert!(
+            changes[4..].iter().sum::<usize>() < 18,
+            "{changes:?} {counts:?}"
+        );
+    }
+
+    #[test]
+    fn parked_rig_stops_invalidating_depth_and_wakes_on_commands() {
+        let mut scene = Scene::default();
+        let mut c = Commands::default();
+        let spec = VehicleSpec {
+            instruments: Some(dashboard()),
+            ..panel_spec()
+        };
+        let id = c.vehicle(Vehicle::new(spec).at([0., 0.61, 0.])).unwrap();
+        c.spawn(
+            game::Object::ground()
+                .body(game::Body::Fixed)
+                .size([90.; 3]),
+        );
+        c.vehicle_camera_horizon(id, [0., 1., 6.], [0., 1., 0.], 45., Default::default());
+        scene.apply_commands(&mut c).unwrap();
+        for _ in 0..600 {
+            scene.advance_physics(1. / 60.);
+        }
+        let mut dirty = 0;
+        for _ in 0..180 {
+            scene.dirty = false;
+            scene.advance_physics(1. / 60.);
+            dirty += u32::from(scene.dirty);
+        }
+        assert!(dirty < 10, "unexpected invalidations {dirty}");
+        scene.dirty = false;
+        c.panel(id, "door", 1.);
+        scene.apply_commands(&mut c).unwrap();
+        scene.advance_physics(1. / 30.);
+        assert!(scene.dirty);
+        let before = scene.object(id.get()).unwrap().position;
+        c.drive_vehicle(
+            id,
+            game::Drive {
+                throttle: 1.,
+                ..Default::default()
+            },
+        );
+        scene.apply_commands(&mut c).unwrap();
+        for _ in 0..60 {
+            scene.advance_physics(1. / 60.);
+        }
+        assert!(before.distance(scene.object(id.get()).unwrap().position) > 0.4);
     }
 
     #[test]

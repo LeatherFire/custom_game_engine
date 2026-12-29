@@ -10,6 +10,8 @@ Gümüş renkli, dört kapılı sedanı kullanıcının verdiği on bir açıdan
 
 [Stüdyo](../../../examples/support/showcase.rs) 1920 × 1080, [sürüş](../../../examples/regent_check.rs) 1280 × 720. İkisi de saniyede 30 ayrı Metal karesiyle kaydedildi. Stüdyo sessizdir. Sürüşte 48 kHz stereo ses aynı zaman çizelgesinden hesaplandı. Galerideki Blender karşılıkları bu filmlere eklenmedi.
 
+**Proje Merkezi → Hazır sahneler → Regent LX** ile damalı alanı aç. Oynat modunda 3B alanı sol tuşla sürükle. **Ortala** bakışı ve yakınlığı, **Aracı sıfırla** aracı başlangıç durumuna döndürür.
+
 **Editörde** sahne ağacından **Regent LX / 2001** seç. **Stüdyo** düğmesi aracı yakından incelemeye alır. **Motor**, **Bagaj**, **Kabin**, **Kesit → Plan** ve **Çıplak şasi** aynı belgeden gelir. **Durdur** ile damalı alana dön. **Oynat → Sürücü → Gövde panelleri** ile kaputu hareket ettir. Sıfırlama otomobili kapalı gövdeyle başlangıç noktasına getirir. Deneme açıklıkları proje dosyasına yazılmaz.
 
 ## Damalı alan
@@ -92,7 +94,13 @@ Her adım 1/120 sn. 30, 60 ve 120 Hz güncellemelerle aynı girdiler yerel Rust 
 
 [Editör sınaması](../../../src/editor/level/tests/panels.rs) çizilen menteşe açılarını, sıfırlamayı ve durdurunca asıl sahneye dönüşü denetler. Kayıt sırasında pencerede görülen FPS sayacı canlı oyun hızı ölçümü için kullanılamaz.
 
-[Metal TS](ts-metal.json) ve [Metal Rust](rust-metal.json) koşularının her biri 820 kare sürdü. En yüksek hız 103,65 km/sa, en büyük simit açısı 122,52°, ibrenin son fizik hızına göre en büyük açı farkı 0,333°'nin altında. Gösterge panosunda mil/saat, arayüzde km/saat okunur. Açılma komutu verilen gerçek modellere bakıldığında 74. karede kaput 28,50°, 121. karede altı parça birden tam açık. 160. karede hepsi kapalı. [Geri vites](ts-metal-driver-r.png), [dönüş](ts-metal-turn.png), [hızlanma](ts-metal-speed.png) ve [fren](ts-metal-brake.png) kayıtları aynı sürüşten.
+<!-- instruments -->
+
+[Metal TS](ts-metal.json) ve [Metal Rust](rust-metal.json) koşularının her biri 820 kare sürdü. TS kaydında en yüksek hız 104,64 km/sa, en büyük simit açısı 122,37°, ibrenin son fizik hızına göre en büyük açı farkı 0,3327°.
+
+<!-- /instruments -->
+
+Gösterge panosunda mil/saat, arayüzde km/saat okunur. Açılma komutu verilen gerçek modellere bakıldığında 74. karede kaput 28,50°, 121. karede altı parça birden tam açık. 160. karede hepsi kapalı. [Geri vites](ts-metal-driver-r.png), [dönüş](ts-metal-turn.png), [hızlanma](ts-metal-speed.png) ve [fren](ts-metal-brake.png) kayıtları aynı sürüşten.
 
 ## Koltuğa bağlı kamera
 
@@ -106,8 +114,8 @@ Metal sürüşünde göz ile hedefi her dilde **184 kabin karesinde** çizilen �
 
 | Paket | [Önce](old-camera.json) | Şasi bağlantısıyla | İbrenin ekseni | D ve R arası | Değişken adımda en büyük sapma |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| [TypeScript](ts-web.json) | [43,58 px](old-camera-ts-speed.png) | [1,00 px](ts-web-speed.png) | −25,92° → 53,04° | [14,23 px](ts-web-driver-r.png) | [1,560 px](ts-seat.json) |
-| [Rust](rust-web.json) | [42,60 px](old-camera-rust-speed.png) | [0,14 px](rust-web-speed.png) | −26,03° → 52,80° | [14,50 px](rust-web-driver-r.png) | [2,036 px](rust-seat.json) |
+| [TypeScript](ts-web.json) | [43,58 px](old-camera-ts-speed.png) | [0,18 px](ts-web-speed.png) | −26,11° → 52,45° | [14,46 px](ts-web-driver-r.png) | [1,032 px](ts-seat.json) |
+| [Rust](rust-web.json) | [42,60 px](old-camera-rust-speed.png) | [0,37 px](rust-web-speed.png) | −25,53° → 52,50° | [14,46 px](rust-web-driver-r.png) | [1,685 px](rust-seat.json) |
 
 <!-- /camera -->
 
@@ -121,15 +129,19 @@ Metal sürüşünde göz ile hedefi her dilde **184 kabin karesinde** çizilen �
 
 | Kamera | Görünen kare | Ortanca sapma | En büyük sapma | En yüksek hızda | İlk ABS örneğinde |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| [TS · Önceki tahmin](predicted-seat.png) | 23 / 32 | 4,966 px | 26,587 px | Görünmüyor | 5,510 px |
-| [TS · Şasi](ts-seat.png) | 32 / 32 | 0,561 px | 1,560 px | 1,038 px | 1,520 px |
-| [Rust · Şasi](rust-seat.png) | 32 / 32 | 1,052 px | 2,036 px | 1,320 px | 2,036 px |
+| [TS · Önceki tahmin](predicted-seat.png) | 22 / 32 | 4,545 px | 26,461 px | Görünmüyor | 4,383 px |
+| [TS · Şasi](ts-seat.png) | 32 / 32 | 0,408 px | 1,032 px | 0,411 px | 0,865 px |
+| [Rust · Şasi](rust-seat.png) | 32 / 32 | 0,611 px | 1,685 px | 0,563 px | 1,118 px |
 
 <!-- /replay -->
 
-Önceki yöntemde 9 kesitte koltuk görüntüyü kapatıyor. Kumaştaki parlak piksellerin merkezi ilk hesapta amblem sanıldığı için 96 kesiti tekrar inceledik. Damalı alanda fren sırasında ön panelin üstündeki parlak şerit de yedi karede amblemi andırdı. [Piksel denetimi](../../../scripts/vehicles/dial.mjs) düz sürüşte önce aydınlık satır gruplarını ayırır. Yatay amblem için 25–66 piksel genişlik, 7–22 piksel yükseklik ve ikiden büyük en-boy oranı arar. Konumun ilk görüntüyle aynı olması gerekmez. [Ölçüm](../../../scripts/vehicles/seat.mjs) amblem bölgesinde 41–649 parlak piksel ve aynı kesitte vites işaretinde en az 3 kırmızı piksel ister. Gösterge görünmüyorsa o kesitte kayma hesaplamaz. Ortanca ve en büyük değer yalnız görüntüsü okunabilen örnekleri kapsar. Şasiye bağlı iki kamera da 32 kesitin tamamında okunabildi. Önceki TS ve yeni TS kayıtlarında örneklenen ileri konum farkı 0,000001 m, hız farkı 0,000001 m/sn altında kaldı.
+Önceki yöntemde koltuk bazı kesitlerde direksiyon göbeğini kapatıyor. Kumaştaki ve paneldeki parlak piksellerin amblemle karışmasını önlemek için 96 kesiti ayrı inceledik. [Piksel denetimi](../../../scripts/vehicles/dial.mjs) düz sürüşte önce aydınlık satır gruplarını ayırır. Yatay amblem için 25–66 piksel genişlik, 7–22 piksel yükseklik ve ikiden büyük en-boy oranı arar. Konumun ilk görüntüyle aynı olması gerekmez. [Ölçüm](../../../scripts/vehicles/seat.mjs) amblem bölgesinde 41–649 parlak piksel ve aynı kesitte vites işaretinde en az 3 kırmızı piksel ister. Gösterge görünmüyorsa o kesitte kayma hesaplamaz. Ortanca ve en büyük değer yalnız görüntüsü okunabilen örnekleri kapsar. Şasiye bağlı iki kamera da 32 kesitin tamamında okunabildi. [Karşılaştırma](../../../scripts/vehicles/seat.mjs) her durakta önceki ve yeni TS sürüşünün vites ve ABS durumunu, aynı kare aralıklarını, 0,001 m altındaki konum ve 0,001 m/sn altındaki hız farklarını doğrular.
 
-Eski tahminle en büyük ölçülebilen kayma 7,04 saniyede, 77,8 km/sa hızda görüldü. Aynı anda şasiye bağlı TS kamerasında 1,411 px ve Rust kamerasında 0,863 px kayma ölçtük.
+<!-- peak-shift -->
+
+Eski tahminle en büyük ölçülebilen kayma 7,04 saniyede, 77,8 km/sa hızda görüldü. Aynı anda şasiye bağlı TS kamerasında 0,403 px ve Rust kamerasında 1,055 px kayma ölçtük.
+
+<!-- /peak-shift -->
 
 [Değişken adım deneyinde](../../../scripts/vehicles/seat.mjs) iki dağıtım paketini aynı tuşlarla kullandık. Test ısınma sırasında kare başına 1/60 saniye ilerler. Sonra yalnız tarayıcının oyuncuya sunduğu kare zamanlarını değiştirir. 0–100 ms arasındaki 13 aralığın sırasını kaydırarak 403 kare ilerlettik. Sürüşün 9,68 saniyesinde hız 97,95 km/sa oldu. Sonraki 3,96 saniyede ABS etkinleşti ve araç durdu. İlk konum dahil 32 durakta 140 × 208 piksel kadran alanını kaydettik. Ölçümler bu 32 örnekle sınırlıdır. Bu deney canlı süre ölçmez. Koordinatlar ve adım dizileri JSON'da, kesitler soldan sağa ve yukarıdan aşağıya sırayla [önceki hesap](predicted-seat.png), [TS](ts-seat.png) ve [Rust](rust-seat.png) görüntülerinde.
 
@@ -143,8 +155,8 @@ Normal tarayıcı oturumlarında ikinci vites, geri vites, direksiyon ve ABS den
 
 | Paket | Kare | En yüksek hız | Yarım kaput | Tümü açık | Yeniden kapalı | Sesli blok / toplam | Stereo farkı olan blok |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| [TypeScript](ts-web.json) | 913 | 68,79 km/sa | [26.348](ts-web-half.png) | [60.010](ts-web-open.png) | [6](ts-web-shut.png) | 665 / 666 | 475 |
-| [Rust](rust-web.json) | 1.074 | 73,20 km/sa | [26.335](rust-web-half.png) | [60.172](rust-web-open.png) | [19](rust-web-shut.png) | 657 / 659 | 489 |
+| [TypeScript](ts-web.json) | 1.156 | 65,73 km/sa | [25.611](ts-web-half.png) | [48.414](ts-web-open.png) | [8](ts-web-shut.png) | 431 / 433 | 325 |
+| [Rust](rust-web.json) | 1.107 | 66,86 km/sa | [25.646](rust-web-half.png) | [48.358](rust-web-open.png) | [12](rust-web-shut.png) | 412 / 413 | 319 |
 
 <!-- /browser -->
 
@@ -158,8 +170,8 @@ Normal tarayıcı oturumlarında ikinci vites, geri vites, direksiyon ve ABS den
 
 | Hedef | Fren, kırmızı | Fren, beyaz | Geri, beyaz | Fren ve geri, kırmızı | Fren ve geri, beyaz |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| [Metal](regent-lamps.json) | [8.009 / 18](regent-lamps-brake.png) | 0 / 0 | [2.550 / 1](regent-lamps-reverse.png) | [8.135 / 40](regent-lamps-both.png) | 2.565 / 2 |
-| [WebGPU](regent-web-lamps.json) | [8.025 / 17](regent-web-lamps-brake.png) | 0 / 0 | [2.564 / 0](regent-web-lamps-reverse.png) | [8.134 / 53](regent-web-lamps-both.png) | 2.571 / 0 |
+| [Metal](regent-lamps.json) | [8.009 / 18](regent-lamps-brake.png) | 0 / 0 | [2.550 / 1](regent-lamps-reverse.png) | [8.138 / 40](regent-lamps-both.png) | 2.566 / 2 |
+| [WebGPU](regent-web-lamps.json) | [8.035 / 23](regent-web-lamps-brake.png) | 0 / 0 | [2.574 / 0](regent-web-lamps-reverse.png) | [8.118 / 44](regent-web-lamps-both.png) | 2.571 / 0 |
 
 <!-- /lamps -->
 
@@ -169,10 +181,18 @@ Kayıtlı cam, lamba, kaput, ibre ve amblem ölçümlerini oyunları başlatmada
 
 ## Paketler, tanı ve ses
 
-[TS](ts-package.json) ve [Rust](rust-package.json) projelerinde `main` aynı 4 düğümlü 25.620 baytlık belgeydi. Her dilde Mac uygulamasını ve WebGPU dizinini oluşturduk. 34 varlık ve yan dosyalarla birlikte 40 kaynak dosyasını paket içerikleriyle karşılaştırdık. Ayrı bir deneme belgesi, editör, MCP ve geliştirme kayıtları paketlere girmedi. İki Mac uygulaması da yerel imzayla doğrulandı ve 24 kare çalıştı. Bunlar Developer ID ve noter onayı değildir.
+<!-- package -->
+
+[TS](ts-package.json) ve [Rust](rust-package.json) projelerinde `main` aynı 4 düğümlü, 27.411 baytlık belgeydi. İki hedefe de ana sahneyle birlikte [çarpışma sahnesini](../../impact/README.md) koyduk. 34 varlık ve yan dosyalarla birlikte 41 kaynak dosyasını paketlerle karşılaştırdık.
+
+[Sesli sürüşte](regent.mp4) ilk 10 kareden sonra 810 kare ve kanal başına 1.296.000 örnek alındı. [Kira karışımının](audio.json) tepe değeri TS’de 0,464825, Rust’ta 0,464825. Diller arası örnek farkının kareli ortalama kökü 3,18 × 10⁻⁹. Metal sürüşünde 59 noktada TS ve Rust konum farkı 0 m.
+
+<!-- /package -->
+
+Ayrı bir deneme belgesi, editör, MCP ve geliştirme kayıtları paketlere girmedi. İki Mac uygulaması da yerel imzayla doğrulandı ve 24 kare çalıştı. Bunlar Developer ID ve noter onayı değildir.
 
 - TypeScript AI02 kareleri [Metal](ai02-metal.png) ve [WebGPU](ai02-web.png) için 28 araç dosyasının 64 örneğini içeriyor. [Salt okunur MCP](mcp.json) 4 düğüm, tek araç ve dört temas bildirdi. Rust AI02 derlemeyi denetler. Rust'ta gerçek oyun ayrıca [Metal](rust-metal-driver.png) ve [WebGPU](rust-web-driver.png) oyuncularında çalıştırıldı.
-- [Sesli sürüş](regent.mp4) için ilk on kareden sonra 810 kare ve kanal başına 1.296.000 örnek alındı. [Kira karışımında](audio.json) iki dilde de tepe 0,467'nin altında, diller arası örnek farkının kareli ortalama kökü 3,97 × 10⁻⁹. 59 örnek noktasında Metal TS ve Rust konum farkı 0 m. Kayıt sırasında rölanti, yük ve lastik katmanları kullanıldı. Bu rotada iniş darbesi yok. Darbe sesini [Kora'nın rampasında](../README.md#ses-ve-lambalar) ayrıca kontrol ettik.
+- Kayıt sırasında rölanti, yük ve lastik katmanları kullanıldı. Bu rotada iniş darbesi yok. Darbe sesini [Kora'nın rampasında](../README.md#ses-ve-lambalar) ayrıca kontrol ettik.
 - [TypeScript](ts-web.json) ve [Rust](rust-web.json) WebGPU kayıtlarındaki ses sayıları yazılım çıkışını ölçüyor. Fiziksel hoparlörleri ayrıca sınamadık.
 
 ## Canlı ölçüm
@@ -183,18 +203,18 @@ Kayıtlı cam, lamba, kaput, ibre ve amblem ölçümlerini oyunları başlatmada
 
 | Deneme | Aralık | Süre | Güncelleme/sn | Ortanca | p95 | 33,33 ms üzeri | Hız |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| [Metal 1 · Açık hava](live-1.json) | 181 | 8,025 sn | 22,56 | 33,16 ms | 99,82 ms | 87 | 98,32 km/sa |
-| [Metal 1 · Sisli](fog-live-1.json) | 188 | 8,046 sn | 23,37 | 32,61 ms | 91,73 ms | 87 | 98,57 km/sa |
-| [Metal 2 · Açık hava](live-2.json) | 193 | 7,963 sn | 24,24 | 25,14 ms | 99,97 ms | 79 | 98,45 km/sa |
-| [Metal 2 · Sisli](fog-live-2.json) | 184 | 8,029 sn | 22,92 | 25,37 ms | 99,14 ms | 83 | 98,32 km/sa |
-| [WebGPU 1 · Açık hava](live-1.json) | 211 | 8,064 sn | 26,16 | 26,70 ms | 83,90 ms | 93 | 98,39 km/sa |
-| [WebGPU 1 · Sisli](fog-live-1.json) | 205 | 8,050 sn | 25,47 | 26,30 ms | 85,60 ms | 91 | 98,63 km/sa |
-| [WebGPU 2 · Açık hava](live-2.json) | 284 | 8,129 sn | 34,94 | 17,00 ms | 75,70 ms | 69 | 98,51 km/sa |
-| [WebGPU 2 · Sisli](fog-live-2.json) | 204 | 7,975 sn | 25,58 | 28,10 ms | 83,00 ms | 92 | 98,75 km/sa |
+| [Metal 1 · Açık hava](live-1.json) | 164 | 10,241 sn | 16,01 | 41,54 ms | 192,31 ms | 86 | 98,69 km/sa |
+| [Metal 1 · Sisli](fog-live-1.json) | 626 | 7,950 sn | 78,74 | 16,21 ms | 17,00 ms | 0 | 98,39 km/sa |
+| [Metal 2 · Açık hava](live-2.json) | 627 | 7,946 sn | 78,90 | 16,08 ms | 17,07 ms | 0 | 98,39 km/sa |
+| [Metal 2 · Sisli](fog-live-2.json) | 146 | 10,755 sn | 13,58 | 50,07 ms | 212,52 ms | 93 | 98,32 km/sa |
+| [WebGPU 1 · Açık hava](live-1.json) | 477 | 7,950 sn | 60,00 | 16,70 ms | 17,60 ms | 0 | 98,39 km/sa |
+| [WebGPU 1 · Sisli](fog-live-1.json) | 475 | 7,950 sn | 59,75 | 16,70 ms | 17,20 ms | 1 | 98,39 km/sa |
+| [WebGPU 2 · Açık hava](live-2.json) | 477 | 7,949 sn | 60,01 | 16,70 ms | 17,50 ms | 0 | 98,39 km/sa |
+| [WebGPU 2 · Sisli](fog-live-2.json) | 477 | 7,950 sn | 60,00 | 16,70 ms | 17,50 ms | 0 | 98,39 km/sa |
 
 <!-- /timing -->
 
-İki Metal denemesinde sisin etkisi aynı yönde çıkmadı. WebGPU'da iki sissiz koşunun kendi arasındaki fark 8,77 güncelleme/sn oldu. Her iki platformda da 95. yüzdelik süre 33,33 ms'nin üstünde. Bu ölçümlerden tekrarlanabilir bir hız kazancı çıkaramıyoruz.
+Koşular arasında kare süreleri belirgin biçimde değişti. İki tekrar sisin maliyetini sistemdeki diğer yüklerden ayırmaya yetmiyor. [Editör ölçümü](../../handling/README.md) oynatma, stüdyo ve hareketsiz düzenlemeyi ayrı değerlendirir.
 
 [Kontrol 1](fog-live-1.json) ve [Kontrol 2](fog-live-2.json) aynı damalı alanın sis ayarını devralan kopyasında çalıştı. İki sürümde de varlık özetleri aynı. İlk çiftte sissiz, ikinci çiftte sisli koşu önce çalıştı. M3 Pro adaptöre bağlıydı. Başka uygulamalar açıktı, sistem yükü ve güç sınırı sabitlenmedi. Tek başına araç modelinin maliyetini bu sayılardan çıkaramayız. Zamanlar ekran sunum sıklığı, 120 Hz fizik adımı ve çevrimdışı videonun 30 kare/sn değerinden ayrı tutulmalı. Sabit 60 FPS, M1 ve eşlenmiş UE5 karşılaştırması açık.
 

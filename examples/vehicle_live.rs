@@ -2,6 +2,10 @@
 //! generated frames, forced time step or timing overlay. Nothing in this
 //! probe is linked into the editor or the distributed game.
 #[cfg(target_os = "macos")]
+#[path = "support/driver.rs"]
+#[allow(dead_code)]
+mod driver;
+#[cfg(target_os = "macos")]
 mod drive {
     use luma_engine::game::{Commands, FrameInput, Game, VehicleId, World};
     use std::{cell::RefCell, rc::Rc, time::Instant};
@@ -46,6 +50,7 @@ mod drive {
         id: Option<VehicleId>,
         track: Track,
         clock: Instant,
+        controls: luma_engine::actions::Map,
     }
     impl<G: Trial> Game for Run<G> {
         fn start(&mut self, scene: &mut Commands) -> Result<(), String> {
@@ -77,6 +82,9 @@ mod drive {
                     frame.axis = -1.
                 }
             }
+            self.controls.key("KeyW", frame.movement[1] < 0.);
+            self.controls.key("ArrowLeft", frame.axis < 0.);
+            frame.actions = self.controls.take();
             self.example.update(frame, world, scene)
         }
     }
@@ -101,6 +109,7 @@ mod drive {
                 id: None,
                 track: track.clone(),
                 clock: Instant::now(),
+                controls: super::driver::replay()?,
             },
             n,
         )?;

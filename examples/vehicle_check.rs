@@ -8,6 +8,10 @@ mod clip;
 mod demo;
 #[cfg(target_os = "macos")]
 #[allow(dead_code)]
+#[path = "support/driver.rs"]
+mod driver;
+#[cfg(target_os = "macos")]
+#[allow(dead_code)]
 mod support;
 #[cfg(not(target_os = "macos"))]
 fn main() {}
@@ -31,6 +35,7 @@ fn main() -> support::Result<()> {
         rust.register_scene("main", &fs::read_to_string("scenes/main.luma.scene.json")?)?;
     }
     let mut target = support::Capture::new(1280, 720)?;
+    target.engine.set_bindings(driver::bindings()?)?;
     target.engine.enable_offline_audio();
     let mut clip = clip::Clip::new(&out, args.next().as_deref() == Some("--movie"), true)?;
     let mut stats = Vec::new();
@@ -81,7 +86,12 @@ fn main() -> support::Result<()> {
         if frame == 193 {
             assert!(!e.ui_key("ArrowLeft", false));
         }
-        let camera = [desired - angle, 0., 0., if brake { -dt } else { 0. }];
+        let camera = [
+            (desired - angle) * 320.,
+            0.,
+            0.,
+            if brake { -dt } else { 0. },
+        ];
         angle = desired;
         let keys = u8::from(gas)
             + match frame {
@@ -90,6 +100,7 @@ fn main() -> support::Result<()> {
                 _ => 0,
             };
         let extra = [keys as f32, -1., -1., 0.];
+        driver::set(e, keys as u8, brake);
         if let Some(ref mut player) = game {
             player.render(e, &target.view, camera, extra, dt)?;
         } else {

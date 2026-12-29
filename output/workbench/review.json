@@ -1,0 +1,127 @@
+[
+  {
+    "title": "Kuzey Işığı",
+    "language": "ts",
+    "id": "game-103350b2-6907-45c9-99a7-2fc5f6c90d75",
+    "browser": {
+      "width": 960,
+      "height": 600,
+      "format": "bgra8unorm",
+      "title": "Kuzey Işığı",
+      "chrome": "Chrome/159.0.0.0",
+      "readyMs": 234,
+      "requests": [
+        "",
+        "player.js",
+        "luma.js",
+        "game.js",
+        "luma_bg.wasm"
+      ],
+      "errors": [],
+      "start": "e63c4cff544370e7a02fd5bfadfbc80e4579159d2b5f26a06932fb97af853bd6",
+      "move": "23a3b4c4c82a6ab85c54ff647462445ac736fa80420c65cdca91816ce4ca0c37"
+    },
+    "diagnostics": {
+      "metal": {
+        "kind": "frame",
+        "status": "ok",
+        "sha256": "ef36fbcb8013d05eb7435a5b9d7ded14bd365d20baf99a57ed34e558952452d2"
+      },
+      "web": {
+        "kind": "frame",
+        "status": "ok",
+        "sha256": "93ee38c37a1bc65b48b4ebbb2f60e0e2001ce9fc1ebc1eeb0b881dda104064c6"
+      }
+    },
+    "macModes": [
+      {
+        "enabled": false,
+        "rendered": 24,
+        "real": 24,
+        "generated": 0,
+        "submitted": 24
+      },
+      {
+        "enabled": true,
+        "rendered": 24,
+        "real": 24,
+        "generated": 21,
+        "submitted": 45
+      }
+    ],
+    "cli": {
+      "enabled": true,
+      "rendered": 24,
+      "real": 24,
+      "generated": 21,
+      "submitted": 45
+    },
+    "receipts": [
+      "3aeb2a81129280ed05db918c30d5af0468f64877f065d0a15dc886de4cad8c81",
+      "edc754370154bc0ddc95f7d6504ec274323fd757d74154efd9282ce9905a8125"
+    ],
+    "sameCliPackages": true,
+    "sourcesPreserved": true
+  },
+  {
+    "title": "Bakır Ada",
+    "language": "rust",
+    "id": "game-c81fcba0-186d-48f7-990d-d7182748c8dd",
+    "browser": {
+      "width": 960,
+      "height": 600,
+      "format": "bgra8unorm",
+      "title": "Bakır Ada",
+      "chrome": "Chrome/159.0.0.0",
+      "readyMs": 190,
+      "requests": [
+        "",
+        "player.js",
+        "game.js",
+        "game_bg.wasm"
+      ],
+      "errors": [],
+      "start": "2850ad8f1b6431f2f06510beaf450f394cfe54f5eaee83272dc3cf8762ddf2dc",
+      "move": "4f3179a174261970a70f9f19e18556d8f1655c52f549d84dee9f2dd6c62abf03"
+    },
+    "diagnostics": {
+      "metal": {
+        "kind": "cargo-check",
+        "status": "ok"
+      },
+      "web": {
+        "kind": "cargo-check",
+        "status": "ok"
+      }
+    },
+    "macModes": [
+      {
+        "enabled": false,
+        "rendered": 24,
+        "real": 24,
+        "generated": 0,
+        "submitted": 24
+      },
+      {
+        "enabled": true,
+        "rendered": 24,
+        "real": 24,
+        "generated": 21,
+        "submitted": 45
+      }
+    ],
+    "cli": {
+      "enabled": true,
+      "rendered": 24,
+      "real": 24,
+      "generated": 21,
+      "submitted": 45
+    },
+    "receipts": [
+      "f5bee1ccdee61ac4f5ad10ca4ec41949f4387d277ba622c481938110dcdf9f7e",
+      "62a2b70b9518cd594597d44da144c886fe82356b15da2cc898b29f183d863652"
+    ],
+    "sameCliPackages": true,
+    "sourcesPreserved": true
+  }
+]

@@ -4,8 +4,8 @@ export default [
   {
     id: 'K01', title: 'Klavyeyle dört yöne hareket etmek', scope: 'ready',
     ts: 'const ball = scene.sphere()\nlet x = 0, z = 0\nscene.onUpdate(({ input, dt }) => {\n  x += input.move.x * dt\n  z += input.move.y * dt\n  ball.set({ position: [x, 0, z] })\n})',
-    mac: ['Q sahnesinde küre WASD ile hareket ediyor. Çapraz yönlerin uzunluğu bir. JavaScriptCore deneyi ve Metal kaydı var.', 'output/input/README.md'],
-    web: ['Aynı TS kodunda W+D, kısa basışlar ve sahne kısayolları Chrome’da sınandı.', 'output/input/browser.json'],
+    mac: ['Giriş Deneyi’nde küre WASD ile hareket ediyor. Çapraz yönlerin uzunluğu bir. JavaScriptCore deneyi ve Metal kaydı var.', 'output/input/README.md'],
+    web: ['Chrome’da W+D ve kısa basışlar korundu. U06 ile Game.json tuşları değiştiğinde ayrı TS ve Rust oyunları aynı eylemi okur.', 'output/workbench/README.md'],
     three: ['FirstPersonControls eklentisi WASD ile kamera hareketi sağlar.', 'https://threejs.org/docs/pages/FirstPersonControls.html'],
     test: 'W ve D ile çapraz ilerle. Sahne değişmeden ve düz yürüyüşten hızlanmadan köşeye ulaş.',
   },

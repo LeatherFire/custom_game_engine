@@ -55,6 +55,7 @@ try {
     filter(file) {
       // The Circuit project is created from the engine kit by J01. No built-in
       // scene needs a second copy of its GLBs inside the editor or viewer.
+      if (resolve(file)===resolve('assets','pier')) return false
       if (dirname(resolve(file)) === resolve('assets','vehicles') && (file.endsWith('.glb') || ['audio', 'regent'].includes(basename(file)))) return false
       // The HDR panorama is compiled into the executable.
       if (file === join('assets', 'sky', 'day.hdr') || basename(file).startsWith('.')) return false

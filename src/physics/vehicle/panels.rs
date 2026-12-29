@@ -56,6 +56,9 @@ impl Panel {
             };
         }
     }
+    pub(super) fn local_rotation(&self, spec: &VehiclePanel) -> DQuat {
+        DQuat::from_axis_angle(self.axis, self.motion.opening * spec.angle_deg.to_radians())
+    }
     pub(super) fn draw(
         &self,
         spec: &VehiclePanel,
@@ -73,9 +76,7 @@ impl Panel {
         let mut changed = false;
         for entity in self.entities() {
             let mut obj = objects.get::<&mut Object>(entity).unwrap();
-            changed |= obj.transform != matrix;
-            obj.position = pivot;
-            obj.transform = matrix;
+            changed |= obj.place_rig(pivot, matrix);
         }
         changed
     }
@@ -96,6 +97,9 @@ impl Physics {
             .iter()
             .position(|p| p.id == key && p.angle_deg != 0.)
             .ok_or_else(|| format!("Hareketli panel bulunamadı · {key}"))?;
+        if rig.crash.panel(i) {
+            return Ok(());
+        }
         let m = &mut rig.panels[i].motion;
         // Holding a target every frame must not restart the stroke.
         if m.to != opening {

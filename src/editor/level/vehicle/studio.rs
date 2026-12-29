@@ -44,12 +44,14 @@ impl Level {
                     .position(|n| n.vehicle.is_some())
             })
             .ok_or("Araç bulunamadı")?;
+        let bindings = self.source.bindings()?;
         let view = engine.editor_viewpoint();
         let restore = self.current.selected.clone();
         self.enter_stage(engine, i, BodyView::Complete, false)?;
         self.view = Some(view);
         self.simulation = true;
         self.ride = Preview {
+            mapped: bindings.clone(),
             driver: engine.editor_vehicle(1),
             studio: Some(Studio {
                 index: i,
@@ -58,7 +60,8 @@ impl Level {
             }),
             ..Default::default()
         };
-        self.studio_view(engine, [0.; 4], [0.; 4], 0.)
+        engine.set_bindings(bindings.unwrap_or_default())?;
+        self.studio_view(engine, [0.; 4], Default::default(), 0.)
     }
     fn enter_stage(
         &mut self,
@@ -71,6 +74,8 @@ impl Level {
         let set = mode.setup(n.vehicle.as_ref().ok_or("Araç bulunamadı")?, paper);
         self.source.check(&set, false)?;
         engine.editor_document(&self.source.root, "vehicle-studio", &set, false, false)?;
+        let subject = engine.editor_vehicle(1).ok_or("Araç bulunamadı")?;
+        engine.editor_settle_vehicle(subject)?;
         self.current.selected = Some(n.id.clone());
         self.revision = luma_engine::editor_scene::revision(&serde_json::to_vec(&set).unwrap());
         self.message = None;
@@ -85,9 +90,11 @@ impl Level {
         &mut self,
         engine: &mut Engine,
         input: [f32; 4],
-        drag: [f32; 4],
+        drag: super::look::Motion,
         dt: f32,
     ) -> Result<(), String> {
+        let actions = engine.input_actions();
+        self.ride.next |= actions.pressed("change");
         let current = self.ride.studio.as_ref().unwrap().index;
         let nodes = &self.current.doc.nodes;
         let candidate = if std::mem::take(&mut self.ride.next) {
@@ -136,17 +143,18 @@ impl Level {
             s.zoom = 0.;
             engine.reset_frame_history();
         }
-        if drag[0] != 0. || drag[1] != 0. {
+        if drag.yaw != 0. || drag.pitch != 0. {
             s.spin = false;
         }
-        s.orbit += f64::from(drag[0])
+        // Studio uses a positive-Z offset, opposite to the chase camera's aim.
+        s.orbit += -drag.yaw
             + if s.spin {
                 0.33 * f64::from(dt.clamp(0., 0.1))
             } else {
                 0.
             };
-        s.pitch = (s.pitch + f64::from(drag[1])).clamp(-1.45, 1.45);
-        s.zoom = (s.zoom + f64::from(drag[2]) * 0.14).clamp(-1.0, 0.87);
+        s.pitch = (s.pitch + drag.pitch).clamp(-1.45, 1.45);
+        s.zoom = (s.zoom + drag.zoom).clamp(-1.0, 0.87);
         let (eye, target, fov, ev) = s.camera(spec, r.wheel);
         // Docking another panel may turn a landscape viewport into a square.
         let fit = (1.69 / engine.editor_aspect()).max(1.);
@@ -156,33 +164,46 @@ impl Level {
         let mut commands = Commands::default();
         commands.claim_movement();
         let keys = input[0] as u8;
-        let steer = if keys & 10 != 0 {
-            f64::from((keys >> 3) & 1) - f64::from((keys >> 1) & 1)
+        let control = if r.mapped.is_some() {
+            f64::from(actions.value("steer"))
         } else {
-            s.steer
+            f64::from((keys >> 3) & 1) - f64::from((keys >> 1) & 1)
         };
+        let steer = if control != 0. { control } else { s.steer };
         let id = r.driver.ok_or("Araç bulunamadı")?;
         s.panels.send(&mut commands, spec, id, s.shown);
         commands.drive_vehicle(
             id,
             Drive {
                 handbrake: 1.,
-                brake: f64::from(s.brake),
+                brake: f64::from(s.brake).max(f64::from(actions.value("brake"))),
                 gear: Some(if s.reverse { -1 } else { 1 }),
                 steer,
                 ..Default::default()
             },
         );
-        commands.camera_with(
-            eye,
-            target,
+        // Mount the view exactly as in Play. This keeps the reflection probe
+        // outside the vehicle's own meshes, even for close-up inspection.
+        let height = stage::dimensions(spec).1;
+        let local = |[x, y, z]: [f64; 3]| [x, y - height, z];
+        commands.vehicle_camera_horizon(
+            id,
+            local(eye),
+            local(target),
             fov,
             CameraSettings {
                 manual: true,
                 look: CameraLook::Natural,
                 exposure_ev: ev + s.bias,
                 ..Default::default()
-            },
+            }
+            .with_style(
+                self.current
+                    .doc
+                    .nodes
+                    .iter()
+                    .find_map(|n| n.camera.as_ref()?.style),
+            ),
         );
         engine.apply_commands(&mut commands)
     }
@@ -360,7 +381,8 @@ impl Preview {
                 }
             }
         });
-        if !spec.panels.is_empty() {
+        // Fixed breakaway panels alone do not imply an authored cutaway or cabin.
+        if spec.panels.iter().any(|p| p.cutaway || p.angle_deg != 0.) {
             s.bodywork(ui, l, spec);
         }
         if let Some(lamps) = &spec.lamps
@@ -388,9 +410,14 @@ impl Preview {
         }
         ui.add_space(6.);
         ui.label(
-            Text::new(l.t(
-                "Sürükle · döndür    Kaydır · yakınlaş    A/D · direksiyon",
-                "Drag to orbit    Scroll to zoom    A/D to steer",
+            Text::new(format!(
+                "{}    {} · {}",
+                l.t(
+                    "Sürükle · döndür    Kaydır · yakınlaş",
+                    "Drag to orbit    Scroll to zoom"
+                ),
+                dashboard::shortcut(self.mapped.as_ref(), "steer", "A/D"),
+                l.t("direksiyon", "steer")
             ))
             .color(MUTED)
             .size(12.),
@@ -406,12 +433,16 @@ impl Preview {
 }
 
 impl Studio {
+    pub(super) fn recenter(&mut self) {
+        self.last = None;
+        self.spin = false;
+    }
+
     /// A transverse hinge with a removable upper panel can expose the
     /// selected compartment. The document, opposite panel and doors stay put.
     pub(in crate::editor::level) fn inspect(&mut self, angle: usize, spec: &VehicleSpec) {
         self.angle = angle;
-        self.last = None;
-        self.spin = false;
+        self.recenter();
         if self.mode == BodyView::Complete && matches!(angle, 7 | 8) {
             for p in &spec.panels {
                 if p.cutaway

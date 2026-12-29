@@ -1,6 +1,8 @@
 //! U03 ile aynı ışın ve üçgenler. Editör malzeme/düğüm yerine hecs neslini
 //! döndürür. Oyun tarafındaki parça boyama ve örtme davranışı değişmez.
 use super::{Indices, Nearest, Part, Ray, Surface};
+#[path = "editor_scatter.rs"]
+mod scatter;
 use crate::{
     Engine,
     assets::Geometry,

@@ -58,15 +58,15 @@ export default [
   {
     id: 'INP', title: 'Girdi ve kontrol düzeni · Enhanced Input',
     source: 'https://dev.epicgames.com/documentation/en-us/unreal-engine/enhanced-input-in-unreal-engine',
-    lesson: 'Unreal giriş eşlemelerini bağlama ve önceliğe göre değiştirebilir. Luma’da U06 için menü açılırken yürüyüşün kesilmesi ve kapanırken takılı kalmaması iyi bir kabul sınavı.',
+    lesson: 'Klavye, fare ve kumanda bir eylemi paylaşır. Eşlemeler projede saklanır. Öncelikli bağlam yığını ve süre tabanlı tetikleyiciler açık.',
     rows: [
       ['01','Klavyeden iki eksenli hareket yönü almak','var','WASD çapraz yönde birim uzunluğu korur. Mac ve tarayıcı girişleri sınandı.',input],
-      ['02','Fareyle kamerayı döndürüp yakınlaştırmak','var','Sürükleme açıyı, tekerlek uzaklığı değiştirir.',walker,'https://dev.epicgames.com/documentation/en-us/unreal-engine/input-overview-in-unreal-engine'],
+      ['02','Fareyle kamerayı döndürüp yakınlaştırmak','var','Dönüş pikselden hesaplanır. Takip, kabin ve stüdyoda imleci bırakıp yeniden sürükleme 306 karede izlendi. Oyunlar başlangıç kamerasını ilk tıklamada değiştirmez.','output/handling/README.md','https://dev.epicgames.com/documentation/en-us/unreal-engine/input-overview-in-unreal-engine'],
       ['03','İşaretçi konumunda tıklama ve sürüklemeyi ayırmak','var','Kısa tıklama ve sürükleme ayrı alanlar verir. Aynı karede son tıklama tutulur.',input,'https://dev.epicgames.com/documentation/en-us/unreal-engine/input-overview-in-unreal-engine'],
-      ['04','Aynı eyleme klavye ve oyun kumandası atamak','eksik','WASD ve analog çubuk, oyun kodunda aynı hareket eylemini üretmeli.',api],
+      ['04','Aynı eyleme klavye ve oyun kumandası atamak','var','U06 ile Game.json içinde bir eyleme tuş, fare ve kumanda bağlanır. İki oyunda WASD ve IJKL, tarayıcıda sanal kumanda doğrulandı. Fiziksel kumanda deneyi açık.','output/workbench/README.md'],
       ['05','Çalışma sırasında öncelikli giriş bağlamlarını değiştirmek','kismi','Oyun ve görüntüleyici WASD kullanımını paylaşır. Genel bağlam yığını sunulmuyor.','ARCHITECTURE.md'],
-      ['06','Basılı tutma ve çift dokunma tetikleyicileri kurmak','eksik','Aynı fiziksel tuşta kısa basma ve uzun basma çakışmasın.',api],
-      ['07','Analog girişe ölü bölge ve tepki eğrisi uygulamak','eksik','Çubuk merkezdeyken sürüklenme olmasın, tam hareket erişilebilir kalsın.',api],
+      ['06','Basılı tutma ve çift dokunma tetikleyicileri kurmak','kismi','pressed, held ve released olayları var. Basma süresi eşiğini ve çift dokunmayı oyun hesaplar.','output/workbench/README.md'],
+      ['07','Analog girişe ölü bölge ve tepki eğrisi uygulamak','kismi','Girdi başına işaret, çarpan ve ölü bölge ayarlanır. Merkez ve bağlantı kesilmesi sınandı. Özel tepki eğrisi yok.','output/workbench/README.md'],
       ['08','Kumandaya süreli titreşim geri bildirimi vermek','eksik','Destekleyen bir aygıtta titreşimi oynat, duraklamada kes.',api,'https://dev.epicgames.com/documentation/unreal-engine/force-feedback-in-unreal-engine?lang=en-US'],
     ],
   },
@@ -194,10 +194,10 @@ export default [
   {
     id: 'VEH', title: 'Tekerlekli araçlar',
     source: 'https://dev.epicgames.com/documentation/unreal-engine/how-to-set-up-vehicles-in-unreal-engine',
-    lesson: 'Luma’da tek gövdeye uygulanan kuvvetler ve ayrı GLB bağlantıları var. Teker temasları, gövde ve aktarma organları üç araçta ölçülüyor. İsteğe bağlı ses, lambalar ve göstergeler aynı sürüş durumunu izliyor. Eşlenmiş Chaos deneyi, eklemli fizik, kopma ve ağ eşitlemesi açık.',
+    lesson: 'Luma üç araçta tek şasiye tekerlek kuvvetlerini uygular. Koptuğunda panel ve tekerlek basit birer fizik gövdesi olur. Eşlenmiş Chaos deneyi, sac deformasyonu, eklemli araçlar ve ağ eşitlemesi açık.',
     rows: [
       ['01','Tekerlek süspansiyonunu zeminle birlikte çalıştırmak','var','Vela ve Kora’da tek teker tümseğinde sol yay 58 ve 47,82 mm sıkıştı. Gövde 27,81 ve 22,09 mm yükseldi. Kora’nın 40 bağlantısı teker pozlarını izliyor. Boşta kalan teker kütle, yay ve sönümle açılıyor.','output/vehicles/README.md'],
-      ['02','Tahrik, direksiyon ve frenle aracı sürmek','var','Vela, Kora ve Regent için 120 Hz fizik, üç diferansiyel, viraj ve fren deneyi var. Regent damalı alanda açılır. Sürücü kamerası çizilen şasiyi, direksiyon simidi, hız ibresi ve vites işareti çözülen sürüş verisini izler. Altı menteşeli parça görseldir.','output/vehicles/regent/README.md'],
+      ['02','Tahrik, direksiyon ve frenle aracı sürmek','var','Üç araçta 120 Hz fizik, tam gazla sağ ve sol dönüş, fren ve sıfırlama sınandı. R08 ile panel ve lastik kopması, motor arızası ve ağır darbede patlama isteğe bağlıdır.','output/impact/README.md'],
     ],
   },
   {

@@ -1,0 +1,2237 @@
+{
+  "before": {
+    "timing": {
+      "viewport": [
+        0,
+        156,
+        1920,
+        972
+      ],
+      "warmupMsPerPhase": 750,
+      "columns": [
+        "events",
+        "acquire",
+        "script",
+        "render",
+        "panel",
+        "submit"
+      ],
+      "rows": [
+        {
+          "phase": "edit",
+          "frames": 744,
+          "seconds": 8.18,
+          "fps": 90.91,
+          "worst32fps": 79.7,
+          "medianMs": 8.71,
+          "p95Ms": 17.62,
+          "maxMs": 49.81,
+          "over33ms": 2,
+          "firstMs": 493.71,
+          "outOfFocus": 0,
+          "peakMps": 0,
+          "p95": [
+            0.12,
+            14.66,
+            0.02,
+            3.14,
+            1.11,
+            0.02
+          ],
+          "refresh": 1
+        },
+        {
+          "phase": "studio",
+          "frames": 179,
+          "seconds": 6.27,
+          "fps": 28.57,
+          "worst32fps": 27.68,
+          "medianMs": 33.69,
+          "p95Ms": 42.29,
+          "maxMs": 65.67,
+          "over33ms": 114,
+          "firstMs": 27.65,
+          "outOfFocus": 0,
+          "peakMps": 0,
+          "p95": [
+            0.06,
+            34.45,
+            0.04,
+            8.46,
+            1.28,
+            0.03
+          ],
+          "refresh": 179
+        },
+        {
+          "phase": "park",
+          "frames": 399,
+          "seconds": 6.25,
+          "fps": 63.84,
+          "worst32fps": 60.93,
+          "medianMs": 16.5,
+          "p95Ms": 23.05,
+          "maxMs": 26.94,
+          "over33ms": 0,
+          "firstMs": 39.49,
+          "outOfFocus": 0,
+          "peakMps": 0,
+          "p95": [
+            0.07,
+            16.58,
+            0.03,
+            7.82,
+            1.52,
+            0.03
+          ],
+          "refresh": 399
+        },
+        {
+          "phase": "drive",
+          "frames": 322,
+          "seconds": 5.25,
+          "fps": 61.29,
+          "worst32fps": 54.81,
+          "medianMs": 16.51,
+          "p95Ms": 23.69,
+          "maxMs": 60.33,
+          "over33ms": 1,
+          "firstMs": 16.16,
+          "outOfFocus": 0,
+          "peakMps": 19.14,
+          "p95": [
+            0.22,
+            15.84,
+            0.03,
+            8.12,
+            1.71,
+            0.03
+          ],
+          "refresh": 322
+        },
+        {
+          "phase": "brake",
+          "frames": 207,
+          "seconds": 3.24,
+          "fps": 63.86,
+          "worst32fps": 60.93,
+          "medianMs": 16.38,
+          "p95Ms": 22.25,
+          "maxMs": 26.66,
+          "over33ms": 0,
+          "firstMs": 14.83,
+          "outOfFocus": 0,
+          "peakMps": 12.62,
+          "p95": [
+            0.06,
+            15.88,
+            0.03,
+            7.45,
+            1.49,
+            0.02
+          ],
+          "refresh": 207
+        },
+        {
+          "phase": "rest",
+          "frames": 338,
+          "seconds": 5.24,
+          "fps": 64.5,
+          "worst32fps": 55.5,
+          "medianMs": 16.39,
+          "p95Ms": 23.04,
+          "maxMs": 34.4,
+          "over33ms": 1,
+          "firstMs": 23.66,
+          "outOfFocus": 0,
+          "peakMps": 0,
+          "p95": [
+            0.06,
+            12.74,
+            0.03,
+            6.73,
+            1.43,
+            0.02
+          ],
+          "refresh": 338
+        }
+      ]
+    },
+    "shadow": {
+      "travel": {
+        "paint": {
+          "mean": 94.295,
+          "pixelDelta": 0.858,
+          "maxPixelDelta": 5.873,
+          "meanDelta": 0.852
+        },
+        "lamp": {
+          "mean": 11.617,
+          "pixelDelta": 1.687,
+          "maxPixelDelta": 8.438,
+          "meanDelta": 0.732
+        },
+        "contact": {
+          "mean": 30.41,
+          "pixelDelta": 3.485,
+          "maxPixelDelta": 4.163,
+          "meanDelta": 0.335
+        },
+        "tail": {
+          "mean": 84.599,
+          "pixelDelta": 5.954,
+          "maxPixelDelta": 10.372,
+          "meanDelta": 4.134
+        },
+        "edge": {
+          "mean": 100.186,
+          "pixelDelta": 2.173,
+          "maxPixelDelta": 2.844,
+          "meanDelta": 0.76
+        },
+        "lit": {
+          "mean": 136.443,
+          "pixelDelta": 0.489,
+          "maxPixelDelta": 0.776,
+          "meanDelta": 0.049
+        }
+      },
+      "brake": {
+        "paint": {
+          "mean": 90.776,
+          "pixelDelta": 1.815,
+          "maxPixelDelta": 4.749,
+          "meanDelta": 1.413
+        },
+        "lamp": {
+          "mean": 70.844,
+          "pixelDelta": 1.895,
+          "maxPixelDelta": 3.358,
+          "meanDelta": 0.562
+        },
+        "contact": {
+          "mean": 31.23,
+          "pixelDelta": 3.02,
+          "maxPixelDelta": 3.828,
+          "meanDelta": 0.36
+        },
+        "tail": {
+          "mean": 68.367,
+          "pixelDelta": 6.589,
+          "maxPixelDelta": 12.242,
+          "meanDelta": 4.505
+        },
+        "edge": {
+          "mean": 94.638,
+          "pixelDelta": 2.05,
+          "maxPixelDelta": 2.799,
+          "meanDelta": 0.621
+        },
+        "lit": {
+          "mean": 136.252,
+          "pixelDelta": 0.443,
+          "maxPixelDelta": 0.548,
+          "meanDelta": 0.048
+        }
+      },
+      "stillOn": {
+        "paint": {
+          "mean": 93.832,
+          "pixelDelta": 0.031,
+          "maxPixelDelta": 0.158,
+          "meanDelta": 0.016
+        },
+        "lamp": {
+          "mean": 69.983,
+          "pixelDelta": 1.456,
+          "maxPixelDelta": 4.742,
+          "meanDelta": 0.273
+        },
+        "contact": {
+          "mean": 30.429,
+          "pixelDelta": 0.213,
+          "maxPixelDelta": 0.255,
+          "meanDelta": 0.011
+        },
+        "tail": {
+          "mean": 80.073,
+          "pixelDelta": 0.325,
+          "maxPixelDelta": 1.318,
+          "meanDelta": 0.162
+        },
+        "edge": {
+          "mean": 98.771,
+          "pixelDelta": 0.152,
+          "maxPixelDelta": 0.216,
+          "meanDelta": 0.032
+        },
+        "lit": {
+          "mean": 135.992,
+          "pixelDelta": 0.042,
+          "maxPixelDelta": 0.057,
+          "meanDelta": 0.005
+        }
+      },
+      "stillOff": {
+        "paint": {
+          "mean": 93.943,
+          "pixelDelta": 0.046,
+          "maxPixelDelta": 0.165,
+          "meanDelta": 0.024
+        },
+        "lamp": {
+          "mean": 25.027,
+          "pixelDelta": 0.988,
+          "maxPixelDelta": 1.25,
+          "meanDelta": 0.25
+        },
+        "contact": {
+          "mean": 30.451,
+          "pixelDelta": 0.221,
+          "maxPixelDelta": 0.275,
+          "meanDelta": 0.009
+        },
+        "tail": {
+          "mean": 80.352,
+          "pixelDelta": 0.249,
+          "maxPixelDelta": 0.315,
+          "meanDelta": 0.08
+        },
+        "edge": {
+          "mean": 98.668,
+          "pixelDelta": 0.16,
+          "maxPixelDelta": 0.185,
+          "meanDelta": 0.03
+        },
+        "lit": {
+          "mean": 135.971,
+          "pixelDelta": 0.047,
+          "maxPixelDelta": 0.057,
+          "meanDelta": 0.005
+        }
+      }
+    }
+  },
+  "after": {
+    "timing": {
+      "viewport": [
+        0,
+        156,
+        1920,
+        972
+      ],
+      "warmupMsPerPhase": 750,
+      "columns": [
+        "events",
+        "acquire",
+        "script",
+        "render",
+        "panel",
+        "submit"
+      ],
+      "rows": [
+        {
+          "phase": "edit",
+          "frames": 987,
+          "seconds": 8.25,
+          "fps": 119.69,
+          "worst32fps": 112.22,
+          "medianMs": 8.32,
+          "p95Ms": 9.4,
+          "maxMs": 18.69,
+          "over33ms": 0,
+          "firstMs": 408.29,
+          "outOfFocus": 0,
+          "peakMps": 0,
+          "p95": [
+            0.09,
+            6.73,
+            0.01,
+            2.37,
+            0.96,
+            0.02
+          ],
+          "refresh": 1
+        },
+        {
+          "phase": "studio",
+          "frames": 433,
+          "seconds": 6.25,
+          "fps": 69.31,
+          "worst32fps": 63.88,
+          "medianMs": 16.45,
+          "p95Ms": 17.93,
+          "maxMs": 46.34,
+          "over33ms": 1,
+          "firstMs": 25.69,
+          "outOfFocus": 0,
+          "peakMps": 0,
+          "p95": [
+            0.05,
+            14.02,
+            0.04,
+            2.97,
+            1.12,
+            0.02
+          ],
+          "refresh": 12
+        },
+        {
+          "phase": "park",
+          "frames": 684,
+          "seconds": 6.25,
+          "fps": 109.52,
+          "worst32fps": 74.16,
+          "medianMs": 8.38,
+          "p95Ms": 16.68,
+          "maxMs": 22.87,
+          "over33ms": 0,
+          "firstMs": 31.64,
+          "outOfFocus": 0,
+          "peakMps": 0,
+          "p95": [
+            0.09,
+            10.81,
+            0.04,
+            5.13,
+            2.06,
+            0.03
+          ],
+          "refresh": 99
+        },
+        {
+          "phase": "drive",
+          "frames": 412,
+          "seconds": 5.26,
+          "fps": 78.37,
+          "worst32fps": 73.63,
+          "medianMs": 14.7,
+          "p95Ms": 17.87,
+          "maxMs": 23.15,
+          "over33ms": 0,
+          "firstMs": 6.78,
+          "outOfFocus": 0,
+          "peakMps": 19.14,
+          "p95": [
+            0.06,
+            11.19,
+            0.04,
+            6.33,
+            1.58,
+            0.02
+          ],
+          "refresh": 412
+        },
+        {
+          "phase": "brake",
+          "frames": 223,
+          "seconds": 3.24,
+          "fps": 68.82,
+          "worst32fps": 66.25,
+          "medianMs": 16.27,
+          "p95Ms": 17.47,
+          "maxMs": 21.21,
+          "over33ms": 0,
+          "firstMs": 8,
+          "outOfFocus": 0,
+          "peakMps": 12.77,
+          "p95": [
+            0.06,
+            11,
+            0.04,
+            6.41,
+            1.53,
+            0.03
+          ],
+          "refresh": 222
+        },
+        {
+          "phase": "rest",
+          "frames": 592,
+          "seconds": 5.25,
+          "fps": 112.8,
+          "worst32fps": 85.6,
+          "medianMs": 8.45,
+          "p95Ms": 16.34,
+          "maxMs": 32.79,
+          "over33ms": 0,
+          "firstMs": 17.08,
+          "outOfFocus": 0,
+          "peakMps": 0,
+          "p95": [
+            0.06,
+            11.72,
+            0.04,
+            3.49,
+            1.43,
+            0.02
+          ],
+          "refresh": 26
+        }
+      ]
+    },
+    "shadow": {
+      "travel": {
+        "paint": {
+          "mean": 94.289,
+          "pixelDelta": 0.86,
+          "maxPixelDelta": 5.87,
+          "meanDelta": 0.852
+        },
+        "lamp": {
+          "mean": 11.616,
+          "pixelDelta": 1.688,
+          "maxPixelDelta": 8.454,
+          "meanDelta": 0.733
+        },
+        "contact": {
+          "mean": 30.404,
+          "pixelDelta": 2.008,
+          "maxPixelDelta": 2.78,
+          "meanDelta": 0.329
+        },
+        "tail": {
+          "mean": 84.523,
+          "pixelDelta": 3.945,
+          "maxPixelDelta": 8.139,
+          "meanDelta": 3.314
+        },
+        "edge": {
+          "mean": 100.288,
+          "pixelDelta": 0.955,
+          "maxPixelDelta": 1.871,
+          "meanDelta": 0.478
+        },
+        "lit": {
+          "mean": 136.43,
+          "pixelDelta": 0.22,
+          "maxPixelDelta": 0.439,
+          "meanDelta": 0.052
+        }
+      },
+      "brake": {
+        "paint": {
+          "mean": 90.771,
+          "pixelDelta": 1.815,
+          "maxPixelDelta": 4.745,
+          "meanDelta": 1.412
+        },
+        "lamp": {
+          "mean": 70.856,
+          "pixelDelta": 1.895,
+          "maxPixelDelta": 3.358,
+          "meanDelta": 0.562
+        },
+        "contact": {
+          "mean": 31.227,
+          "pixelDelta": 2.116,
+          "maxPixelDelta": 3.1,
+          "meanDelta": 0.362
+        },
+        "tail": {
+          "mean": 68.107,
+          "pixelDelta": 5.108,
+          "maxPixelDelta": 10.378,
+          "meanDelta": 3.718
+        },
+        "edge": {
+          "mean": 94.758,
+          "pixelDelta": 1.338,
+          "maxPixelDelta": 2.079,
+          "meanDelta": 0.309
+        },
+        "lit": {
+          "mean": 136.247,
+          "pixelDelta": 0.285,
+          "maxPixelDelta": 0.487,
+          "meanDelta": 0.05
+        }
+      },
+      "stillOn": {
+        "paint": {
+          "mean": 93.832,
+          "pixelDelta": 0.032,
+          "maxPixelDelta": 0.163,
+          "meanDelta": 0.017
+        },
+        "lamp": {
+          "mean": 69.979,
+          "pixelDelta": 1.451,
+          "maxPixelDelta": 4.729,
+          "meanDelta": 0.273
+        },
+        "contact": {
+          "mean": 30.43,
+          "pixelDelta": 0.214,
+          "maxPixelDelta": 0.27,
+          "meanDelta": 0.01
+        },
+        "tail": {
+          "mean": 80.069,
+          "pixelDelta": 0.323,
+          "maxPixelDelta": 1.324,
+          "meanDelta": 0.16
+        },
+        "edge": {
+          "mean": 98.785,
+          "pixelDelta": 0.152,
+          "maxPixelDelta": 0.218,
+          "meanDelta": 0.032
+        },
+        "lit": {
+          "mean": 135.994,
+          "pixelDelta": 0.042,
+          "maxPixelDelta": 0.053,
+          "meanDelta": 0.005
+        }
+      },
+      "stillOff": {
+        "paint": {
+          "mean": 93.945,
+          "pixelDelta": 0.045,
+          "maxPixelDelta": 0.165,
+          "meanDelta": 0.024
+        },
+        "lamp": {
+          "mean": 25.022,
+          "pixelDelta": 0.984,
+          "maxPixelDelta": 1.25,
+          "meanDelta": 0.249
+        },
+        "contact": {
+          "mean": 30.452,
+          "pixelDelta": 0.221,
+          "maxPixelDelta": 0.274,
+          "meanDelta": 0.009
+        },
+        "tail": {
+          "mean": 80.325,
+          "pixelDelta": 0.248,
+          "maxPixelDelta": 0.305,
+          "meanDelta": 0.08
+        },
+        "edge": {
+          "mean": 98.674,
+          "pixelDelta": 0.158,
+          "maxPixelDelta": 0.183,
+          "meanDelta": 0.03
+        },
+        "lit": {
+          "mean": 135.972,
+          "pixelDelta": 0.047,
+          "maxPixelDelta": 0.058,
+          "meanDelta": 0.005
+        }
+      }
+    }
+  },
+  "longEdit": {
+    "viewport": [
+      0,
+      156,
+      1920,
+      972
+    ],
+    "warmupMsPerPhase": 750,
+    "columns": [
+      "events",
+      "acquire",
+      "script",
+      "render",
+      "panel",
+      "submit"
+    ],
+    "rows": [
+      {
+        "phase": "edit",
+        "frames": 8217,
+        "seconds": 74.28,
+        "fps": 110.62,
+        "worst32fps": 16.13,
+        "medianMs": 8.36,
+        "p95Ms": 14.58,
+        "maxMs": 285.11,
+        "over33ms": 32,
+        "firstMs": 432.45,
+        "outOfFocus": 0,
+        "peakMps": 0,
+        "p95": [
+          0.07,
+          12.15,
+          0.01,
+          2.58,
+          1,
+          0.02
+        ]
+      }
+    ]
+  },
+  "idle105": {
+    "viewport": [
+      0,
+      156,
+      1920,
+      972
+    ],
+    "warmupMsPerPhase": 750,
+    "columns": [
+      "events",
+      "acquire",
+      "script",
+      "render",
+      "panel",
+      "submit"
+    ],
+    "rows": [
+      {
+        "phase": "edit",
+        "frames": 8866,
+        "seconds": 103.92,
+        "fps": 85.31,
+        "worst32fps": 10.27,
+        "medianMs": 8.43,
+        "p95Ms": 20.8,
+        "maxMs": 239.45,
+        "over33ms": 301,
+        "firstMs": 527.27,
+        "outOfFocus": 0,
+        "peakMps": 0,
+        "p95": [
+          0.08,
+          15.2,
+          0.02,
+          3.23,
+          1.03,
+          0.02
+        ],
+        "surfaceOver33": 274,
+        "surfacePeakMs": 234.518,
+        "preparePeakMs": 0.013,
+        "surfaceInLongestFrameMs": 234.518
+      }
+    ],
+    "windows": [
+      {
+        "startMs": 0,
+        "frames": 405,
+        "waitMs": 2785,
+        "samples": 25,
+        "editorMs": 2780,
+        "othersMs": 1307
+      },
+      {
+        "startMs": 5000,
+        "frames": 469,
+        "waitMs": 3382,
+        "samples": 22,
+        "editorMs": 3096,
+        "othersMs": 1436
+      },
+      {
+        "startMs": 10000,
+        "frames": 487,
+        "waitMs": 3625,
+        "samples": 25,
+        "editorMs": 3400,
+        "othersMs": 1461
+      },
+      {
+        "startMs": 15000,
+        "frames": 518,
+        "waitMs": 3792,
+        "samples": 25,
+        "editorMs": 3597,
+        "othersMs": 1214
+      },
+      {
+        "startMs": 20000,
+        "frames": 547,
+        "waitMs": 3885,
+        "samples": 25,
+        "editorMs": 3670,
+        "othersMs": 1219
+      },
+      {
+        "startMs": 25000,
+        "frames": 599,
+        "waitMs": 3942,
+        "samples": 24,
+        "editorMs": 3828,
+        "othersMs": 988
+      },
+      {
+        "startMs": 30000,
+        "frames": 600,
+        "waitMs": 3945,
+        "samples": 25,
+        "editorMs": 3973,
+        "othersMs": 1040
+      },
+      {
+        "startMs": 35000,
+        "frames": 327,
+        "waitMs": 4249,
+        "samples": 25,
+        "editorMs": 2998,
+        "othersMs": 2024
+      },
+      {
+        "startMs": 40000,
+        "frames": 78,
+        "waitMs": 4862,
+        "samples": 25,
+        "editorMs": 1778,
+        "othersMs": 3267
+      },
+      {
+        "startMs": 45000,
+        "frames": 187,
+        "waitMs": 4400,
+        "samples": 24,
+        "editorMs": 3049,
+        "othersMs": 1672
+      },
+      {
+        "startMs": 50000,
+        "frames": 74,
+        "waitMs": 4814,
+        "samples": 25,
+        "editorMs": 2212,
+        "othersMs": 2837
+      },
+      {
+        "startMs": 55000,
+        "frames": 271,
+        "waitMs": 4392,
+        "samples": 25,
+        "editorMs": 2555,
+        "othersMs": 2428
+      },
+      {
+        "startMs": 60000,
+        "frames": 274,
+        "waitMs": 4167,
+        "samples": 25,
+        "editorMs": 2863,
+        "othersMs": 1939
+      },
+      {
+        "startMs": 65000,
+        "frames": 116,
+        "waitMs": 4670,
+        "samples": 24,
+        "editorMs": 2111,
+        "othersMs": 2742
+      },
+      {
+        "startMs": 70000,
+        "frames": 415,
+        "waitMs": 4014,
+        "samples": 25,
+        "editorMs": 3301,
+        "othersMs": 1578
+      },
+      {
+        "startMs": 75000,
+        "frames": 596,
+        "waitMs": 3830,
+        "samples": 25,
+        "editorMs": 4004,
+        "othersMs": 1027
+      },
+      {
+        "startMs": 80000,
+        "frames": 579,
+        "waitMs": 3680,
+        "samples": 25,
+        "editorMs": 3989,
+        "othersMs": 920
+      },
+      {
+        "startMs": 85000,
+        "frames": 583,
+        "waitMs": 3651,
+        "samples": 25,
+        "editorMs": 4183,
+        "othersMs": 808
+      },
+      {
+        "startMs": 90000,
+        "frames": 584,
+        "waitMs": 3607,
+        "samples": 24,
+        "editorMs": 4021,
+        "othersMs": 747
+      },
+      {
+        "startMs": 95000,
+        "frames": 590,
+        "waitMs": 3647,
+        "samples": 25,
+        "editorMs": 4054,
+        "othersMs": 668
+      },
+      {
+        "startMs": 100000,
+        "frames": 568,
+        "waitMs": 3678,
+        "samples": 25,
+        "editorMs": 4037,
+        "othersMs": 847
+      }
+    ]
+  },
+  "profile": {
+    "viewport": [
+      0,
+      156,
+      1920,
+      972
+    ],
+    "warmupMsPerPhase": 750,
+    "columns": [
+      "events",
+      "acquire",
+      "script",
+      "render",
+      "panel",
+      "submit"
+    ],
+    "rows": [
+      {
+        "phase": "edit",
+        "frames": 937,
+        "seconds": 8.18,
+        "fps": 114.57,
+        "worst32fps": 90.35,
+        "medianMs": 8.42,
+        "p95Ms": 10.55,
+        "maxMs": 50.86,
+        "over33ms": 2,
+        "firstMs": 528.06,
+        "outOfFocus": 0,
+        "peakMps": 0,
+        "p95": [
+          0.12,
+          6.98,
+          0.02,
+          2.93,
+          1.03,
+          0.02
+        ],
+        "surfaceOver33": 1,
+        "surfacePeakMs": 47.16,
+        "preparePeakMs": 0.004,
+        "surfaceInLongestFrameMs": 47.16,
+        "gpuSamples": 933,
+        "gpuMedianMs": 7.99
+      },
+      {
+        "phase": "studio",
+        "frames": 390,
+        "seconds": 6.24,
+        "fps": 62.5,
+        "worst32fps": 58.19,
+        "medianMs": 16.57,
+        "p95Ms": 23.52,
+        "maxMs": 35.26,
+        "over33ms": 1,
+        "firstMs": 85.29,
+        "outOfFocus": 0,
+        "peakMps": 0,
+        "p95": [
+          0.06,
+          14.71,
+          0.05,
+          3.26,
+          1.25,
+          0.02
+        ],
+        "surfaceOver33": 0,
+        "surfacePeakMs": 26.825,
+        "preparePeakMs": 0.002,
+        "surfaceInLongestFrameMs": 26.825,
+        "gpuSamples": 387,
+        "gpuMedianMs": 15.66
+      },
+      {
+        "phase": "park",
+        "frames": 652,
+        "seconds": 6.25,
+        "fps": 104.28,
+        "worst32fps": 70.09,
+        "medianMs": 8.56,
+        "p95Ms": 17.25,
+        "maxMs": 31.79,
+        "over33ms": 0,
+        "firstMs": 22.86,
+        "outOfFocus": 0,
+        "peakMps": 0,
+        "p95": [
+          0.06,
+          12.5,
+          0.04,
+          5.47,
+          1.35,
+          0.02
+        ],
+        "surfaceOver33": 0,
+        "surfacePeakMs": 24.432,
+        "preparePeakMs": 0.002,
+        "surfaceInLongestFrameMs": 24.432,
+        "gpuSamples": 652,
+        "gpuMedianMs": 8.75
+      },
+      {
+        "phase": "drive",
+        "frames": 386,
+        "seconds": 5.26,
+        "fps": 73.39,
+        "worst32fps": 69.66,
+        "medianMs": 15.93,
+        "p95Ms": 17.66,
+        "maxMs": 26.2,
+        "over33ms": 0,
+        "firstMs": 9.39,
+        "outOfFocus": 0,
+        "peakMps": 19.14,
+        "p95": [
+          0.06,
+          12.35,
+          0.04,
+          5.27,
+          1.32,
+          0.02
+        ],
+        "surfaceOver33": 0,
+        "surfacePeakMs": 19.848,
+        "preparePeakMs": 0.002,
+        "surfaceInLongestFrameMs": 19.848,
+        "gpuSamples": 386,
+        "gpuMedianMs": 13.4
+      },
+      {
+        "phase": "brake",
+        "frames": 227,
+        "seconds": 3.24,
+        "fps": 70.05,
+        "worst32fps": 59.93,
+        "medianMs": 16.01,
+        "p95Ms": 19.27,
+        "maxMs": 27.04,
+        "over33ms": 0,
+        "firstMs": 15.3,
+        "outOfFocus": 0,
+        "peakMps": 12.7,
+        "p95": [
+          0.06,
+          12.43,
+          0.04,
+          6.1,
+          1.56,
+          0.02
+        ],
+        "surfaceOver33": 0,
+        "surfacePeakMs": 20.331,
+        "preparePeakMs": 0.002,
+        "surfaceInLongestFrameMs": 20.331,
+        "gpuSamples": 227,
+        "gpuMedianMs": 13.74
+      },
+      {
+        "phase": "rest",
+        "frames": 68,
+        "seconds": 5.26,
+        "fps": 12.92,
+        "worst32fps": 10.12,
+        "medianMs": 48.99,
+        "p95Ms": 204.76,
+        "maxMs": 247.96,
+        "over33ms": 49,
+        "firstMs": 8.51,
+        "outOfFocus": 0,
+        "peakMps": 0,
+        "p95": [
+          0.05,
+          201.03,
+          0.07,
+          5.19,
+          1.33,
+          0.03
+        ],
+        "surfaceOver33": 45,
+        "surfacePeakMs": 244.822,
+        "preparePeakMs": 0.002,
+        "surfaceInLongestFrameMs": 244.822,
+        "gpuSamples": 68,
+        "gpuMedianMs": 50.17
+      }
+    ],
+    "windows": [
+      {
+        "startMs": 0,
+        "frames": 467,
+        "waitMs": 2983,
+        "samples": 25,
+        "editorMs": 3353,
+        "othersMs": 981
+      },
+      {
+        "startMs": 5000,
+        "frames": 517,
+        "waitMs": 3599,
+        "samples": 24,
+        "editorMs": 3830,
+        "othersMs": 845
+      },
+      {
+        "startMs": 10000,
+        "frames": 314,
+        "waitMs": 3932,
+        "samples": 25,
+        "editorMs": 3849,
+        "othersMs": 1185
+      },
+      {
+        "startMs": 15000,
+        "frames": 420,
+        "waitMs": 3143,
+        "samples": 25,
+        "editorMs": 3922,
+        "othersMs": 1005
+      },
+      {
+        "startMs": 20000,
+        "frames": 493,
+        "waitMs": 3155,
+        "samples": 25,
+        "editorMs": 3934,
+        "othersMs": 974
+      },
+      {
+        "startMs": 25000,
+        "frames": 367,
+        "waitMs": 3069,
+        "samples": 24,
+        "editorMs": 4119,
+        "othersMs": 699
+      },
+      {
+        "startMs": 30000,
+        "frames": 263,
+        "waitMs": 3300,
+        "samples": 25,
+        "editorMs": 3781,
+        "othersMs": 1212
+      }
+    ]
+  },
+  "repeat": {
+    "viewport": [
+      0,
+      156,
+      1920,
+      972
+    ],
+    "warmupMsPerPhase": 750,
+    "columns": [
+      "events",
+      "acquire",
+      "script",
+      "render",
+      "panel",
+      "submit"
+    ],
+    "rows": [
+      {
+        "phase": "edit",
+        "frames": 984,
+        "seconds": 8.24,
+        "fps": 119.43,
+        "worst32fps": 109.51,
+        "medianMs": 8.33,
+        "p95Ms": 9.3,
+        "maxMs": 26.67,
+        "over33ms": 0,
+        "firstMs": 376.61,
+        "outOfFocus": 0,
+        "peakMps": 0,
+        "p95": [
+          0.08,
+          6.89,
+          0.01,
+          2.28,
+          0.86,
+          0.02
+        ],
+        "surfaceOver33": 0,
+        "surfacePeakMs": 23.249,
+        "preparePeakMs": 0.002,
+        "surfaceInLongestFrameMs": 23.249
+      },
+      {
+        "phase": "studio",
+        "frames": 292,
+        "seconds": 6.28,
+        "fps": 46.48,
+        "worst32fps": 14.14,
+        "medianMs": 16.54,
+        "p95Ms": 42.5,
+        "maxMs": 271.6,
+        "over33ms": 17,
+        "firstMs": 92.04,
+        "outOfFocus": 0,
+        "peakMps": 0,
+        "p95": [
+          0.05,
+          38.08,
+          0.06,
+          3.62,
+          1.23,
+          0.03
+        ],
+        "surfaceOver33": 17,
+        "surfacePeakMs": 264.709,
+        "preparePeakMs": 0.002,
+        "surfaceInLongestFrameMs": 264.709
+      },
+      {
+        "phase": "park",
+        "frames": 101,
+        "seconds": 6.22,
+        "fps": 16.25,
+        "worst32fps": 9.75,
+        "medianMs": 40.61,
+        "p95Ms": 169.27,
+        "maxMs": 296.31,
+        "over33ms": 55,
+        "firstMs": 90.22,
+        "outOfFocus": 0,
+        "peakMps": 0,
+        "p95": [
+          0.08,
+          164.44,
+          0.09,
+          6.69,
+          1.71,
+          0.04
+        ],
+        "surfaceOver33": 51,
+        "surfacePeakMs": 288.587,
+        "preparePeakMs": 0.002,
+        "surfaceInLongestFrameMs": 288.587
+      },
+      {
+        "phase": "drive",
+        "frames": 49,
+        "seconds": 5.28,
+        "fps": 9.28,
+        "worst32fps": 7.64,
+        "medianMs": 76.95,
+        "p95Ms": 239.93,
+        "maxMs": 254.65,
+        "over33ms": 45,
+        "firstMs": 14.27,
+        "outOfFocus": 0,
+        "peakMps": 14.56,
+        "p95": [
+          0.17,
+          228.35,
+          0.13,
+          10.34,
+          1.84,
+          0.04
+        ],
+        "surfaceOver33": 43,
+        "surfacePeakMs": 243.569,
+        "preparePeakMs": 0.001,
+        "surfaceInLongestFrameMs": 241.089
+      },
+      {
+        "phase": "brake",
+        "frames": 28,
+        "seconds": 3.29,
+        "fps": 8.5,
+        "worst32fps": null,
+        "medianMs": 97.16,
+        "p95Ms": 272.23,
+        "maxMs": 273.62,
+        "over33ms": 27,
+        "firstMs": 53.74,
+        "outOfFocus": 0,
+        "peakMps": 11.05,
+        "p95": [
+          0.21,
+          261.48,
+          0.08,
+          9.4,
+          1.89,
+          0.12
+        ],
+        "surfaceOver33": 27,
+        "surfacePeakMs": 263.168,
+        "preparePeakMs": 0.002,
+        "surfaceInLongestFrameMs": 261.477
+      },
+      {
+        "phase": "rest",
+        "frames": 444,
+        "seconds": 5.15,
+        "fps": 86.27,
+        "worst32fps": 22.34,
+        "medianMs": 8.56,
+        "p95Ms": 17.86,
+        "maxMs": 248.19,
+        "over33ms": 15,
+        "firstMs": 79.74,
+        "outOfFocus": 0,
+        "peakMps": 0,
+        "p95": [
+          0.07,
+          13.51,
+          0.05,
+          4.99,
+          1.58,
+          0.03
+        ],
+        "surfaceOver33": 14,
+        "surfacePeakMs": 225.866,
+        "preparePeakMs": 0.002,
+        "surfaceInLongestFrameMs": 225.866
+      }
+    ]
+  },
+  "repeatIdle": {
+    "viewport": [
+      0,
+      156,
+      1920,
+      972
+    ],
+    "warmupMsPerPhase": 750,
+    "columns": [
+      "events",
+      "acquire",
+      "script",
+      "render",
+      "panel",
+      "submit"
+    ],
+    "rows": [
+      {
+        "phase": "edit",
+        "frames": 9257,
+        "seconds": 104.19,
+        "fps": 88.85,
+        "worst32fps": 11.93,
+        "medianMs": 8.37,
+        "p95Ms": 17.52,
+        "maxMs": 221.24,
+        "over33ms": 314,
+        "firstMs": 392.8,
+        "outOfFocus": 0,
+        "peakMps": 0,
+        "p95": [
+          0.07,
+          14.68,
+          0.02,
+          2.83,
+          0.96,
+          0.02
+        ],
+        "surfaceOver33": 273,
+        "surfacePeakMs": 212.377,
+        "preparePeakMs": 0.009,
+        "surfaceInLongestFrameMs": 212.377
+      }
+    ]
+  },
+  "display": {
+    "viewport": [
+      0,
+      156,
+      1920,
+      972
+    ],
+    "warmupMsPerPhase": 750,
+    "columns": [
+      "events",
+      "acquire",
+      "script",
+      "render",
+      "panel",
+      "submit"
+    ],
+    "rows": [
+      {
+        "phase": "edit",
+        "frames": 880,
+        "seconds": 7.68,
+        "fps": 114.51,
+        "worst32fps": 98.5,
+        "medianMs": 8.36,
+        "p95Ms": 10.6,
+        "maxMs": 31.52,
+        "over33ms": 0,
+        "firstMs": 646.85,
+        "outOfFocus": 0,
+        "peakMps": 0,
+        "p95": [
+          0.12,
+          7.14,
+          0.02,
+          3.09,
+          1.01,
+          0.03
+        ],
+        "display": {
+          "shown": 880,
+          "duplicates": 0,
+          "zero": 0,
+          "missing": 0,
+          "fps": 114.53,
+          "medianMs": 8.33,
+          "p95Ms": 8.33,
+          "maxMs": 25,
+          "over33ms": 0,
+          "over50ms": 0,
+          "worst32fps": 98.46,
+          "medianSubmitToDisplayMs": 29.68,
+          "p95SubmitToDisplayMs": 37.49
+        },
+        "surfaceOver33": 0,
+        "surfacePeakMs": 28.967,
+        "preparePeakMs": 0.002,
+        "surfaceInLongestFrameMs": 28.967
+      },
+      {
+        "phase": "studio",
+        "frames": 398,
+        "seconds": 6.25,
+        "fps": 63.69,
+        "worst32fps": 57.36,
+        "medianMs": 16.54,
+        "p95Ms": 19.44,
+        "maxMs": 32.07,
+        "over33ms": 0,
+        "firstMs": 42.97,
+        "outOfFocus": 0,
+        "peakMps": 0,
+        "p95": [
+          0.05,
+          14.45,
+          0.05,
+          3.54,
+          1.18,
+          0.03
+        ],
+        "display": {
+          "shown": 398,
+          "duplicates": 0,
+          "zero": 0,
+          "missing": 0,
+          "fps": 63.78,
+          "medianMs": 16.67,
+          "p95Ms": 16.67,
+          "maxMs": 33.33,
+          "over33ms": 0,
+          "over50ms": 0,
+          "worst32fps": 58.18,
+          "medianSubmitToDisplayMs": 45.04,
+          "p95SubmitToDisplayMs": 50.82
+        },
+        "surfaceOver33": 0,
+        "surfacePeakMs": 28.788,
+        "preparePeakMs": 0.002,
+        "surfaceInLongestFrameMs": 28.788
+      },
+      {
+        "phase": "park",
+        "frames": 672,
+        "seconds": 6.25,
+        "fps": 107.6,
+        "worst32fps": 73.88,
+        "medianMs": 8.38,
+        "p95Ms": 16.82,
+        "maxMs": 26.11,
+        "over33ms": 0,
+        "firstMs": 13.88,
+        "outOfFocus": 0,
+        "peakMps": 0,
+        "p95": [
+          0.06,
+          11.78,
+          0.05,
+          4.53,
+          1.41,
+          0.03
+        ],
+        "display": {
+          "shown": 672,
+          "duplicates": 0,
+          "zero": 0,
+          "missing": 0,
+          "fps": 107.79,
+          "medianMs": 8.33,
+          "p95Ms": 16.67,
+          "maxMs": 25,
+          "over33ms": 0,
+          "over50ms": 0,
+          "worst32fps": 73.85,
+          "medianSubmitToDisplayMs": 28.7,
+          "p95SubmitToDisplayMs": 36.56
+        },
+        "surfaceOver33": 0,
+        "surfacePeakMs": 22.366,
+        "preparePeakMs": 0.002,
+        "surfaceInLongestFrameMs": 22.366
+      },
+      {
+        "phase": "drive",
+        "frames": 376,
+        "seconds": 5.25,
+        "fps": 71.56,
+        "worst32fps": 57.27,
+        "medianMs": 15.94,
+        "p95Ms": 19.5,
+        "maxMs": 44.81,
+        "over33ms": 4,
+        "firstMs": 8.41,
+        "outOfFocus": 0,
+        "peakMps": 19.12,
+        "p95": [
+          0.06,
+          12.36,
+          0.04,
+          8.68,
+          1.97,
+          0.02
+        ],
+        "display": {
+          "shown": 374,
+          "duplicates": 0,
+          "zero": 2,
+          "missing": 0,
+          "fps": 71.1,
+          "medianMs": 16.67,
+          "p95Ms": 16.67,
+          "maxMs": 41.67,
+          "over33ms": 2,
+          "over50ms": 0,
+          "worst32fps": 57.31,
+          "medianSubmitToDisplayMs": 35.28,
+          "p95SubmitToDisplayMs": 43.63
+        },
+        "surfaceOver33": 0,
+        "surfacePeakMs": 26.62,
+        "preparePeakMs": 0.002,
+        "surfaceInLongestFrameMs": 26.62
+      },
+      {
+        "phase": "brake",
+        "frames": 236,
+        "seconds": 3.25,
+        "fps": 72.61,
+        "worst32fps": 59.99,
+        "medianMs": 15.86,
+        "p95Ms": 17.68,
+        "maxMs": 124.65,
+        "over33ms": 1,
+        "firstMs": 25.58,
+        "outOfFocus": 0,
+        "peakMps": 12.68,
+        "p95": [
+          0.06,
+          12.38,
+          0.04,
+          6.35,
+          1.66,
+          0.02
+        ],
+        "display": {
+          "shown": 236,
+          "duplicates": 0,
+          "zero": 0,
+          "missing": 0,
+          "fps": 72.68,
+          "medianMs": 16.67,
+          "p95Ms": 16.67,
+          "maxMs": 125,
+          "over33ms": 1,
+          "over50ms": 1,
+          "worst32fps": 60,
+          "medianSubmitToDisplayMs": 35.22,
+          "p95SubmitToDisplayMs": 43.29
+        },
+        "surfaceOver33": 1,
+        "surfacePeakMs": 119.219,
+        "preparePeakMs": 0.002,
+        "surfaceInLongestFrameMs": 119.219
+      },
+      {
+        "phase": "rest",
+        "frames": 610,
+        "seconds": 5.25,
+        "fps": 116.27,
+        "worst32fps": 91.25,
+        "medianMs": 8.39,
+        "p95Ms": 9.8,
+        "maxMs": 25.82,
+        "over33ms": 0,
+        "firstMs": 8.69,
+        "outOfFocus": 0,
+        "peakMps": 0,
+        "p95": [
+          0.05,
+          6.14,
+          0.03,
+          2.82,
+          1.15,
+          0.02
+        ],
+        "display": {
+          "shown": 610,
+          "duplicates": 0,
+          "zero": 0,
+          "missing": 0,
+          "fps": 116.37,
+          "medianMs": 8.33,
+          "p95Ms": 8.33,
+          "maxMs": 25,
+          "over33ms": 0,
+          "over50ms": 0,
+          "worst32fps": 91.43,
+          "medianSubmitToDisplayMs": 29.04,
+          "p95SubmitToDisplayMs": 35.05
+        },
+        "surfaceOver33": 0,
+        "surfacePeakMs": 22.44,
+        "preparePeakMs": 0.002,
+        "surfaceInLongestFrameMs": 22.44
+      }
+    ]
+  },
+  "displayIdle": {
+    "viewport": [
+      0,
+      156,
+      1920,
+      972
+    ],
+    "warmupMsPerPhase": 750,
+    "columns": [
+      "events",
+      "acquire",
+      "script",
+      "render",
+      "panel",
+      "submit"
+    ],
+    "rows": [
+      {
+        "phase": "edit",
+        "frames": 9069,
+        "seconds": 103.57,
+        "fps": 87.57,
+        "worst32fps": 11.2,
+        "medianMs": 8.4,
+        "p95Ms": 18.9,
+        "maxMs": 215.72,
+        "over33ms": 337,
+        "firstMs": 489.32,
+        "outOfFocus": 0,
+        "peakMps": 0,
+        "p95": [
+          0.08,
+          14.98,
+          0.02,
+          2.77,
+          0.99,
+          0.02
+        ],
+        "display": {
+          "shown": 9062,
+          "duplicates": 0,
+          "zero": 7,
+          "missing": 0,
+          "fps": 87.48,
+          "medianMs": 8.33,
+          "p95Ms": 16.67,
+          "maxMs": 233.33,
+          "over33ms": 303,
+          "over50ms": 211,
+          "worst32fps": 10.61,
+          "medianSubmitToDisplayMs": 29.83,
+          "p95SubmitToDisplayMs": 62.42
+        },
+        "surfaceOver33": 299,
+        "surfacePeakMs": 212.863,
+        "preparePeakMs": 0.003,
+        "surfaceInLongestFrameMs": 212.863
+      }
+    ]
+  },
+  "pools": [
+    {
+      "run": "regent3a",
+      "drawables": 3,
+      "rows": [
+        {
+          "phase": "edit",
+          "frames": 966,
+          "seconds": 8.24,
+          "shown": 966,
+          "duplicates": 0,
+          "zero": 0,
+          "missing": 0,
+          "fps": 117.27,
+          "medianMs": 8.33,
+          "p95Ms": 8.33,
+          "maxMs": 33.33,
+          "over33ms": 0,
+          "over50ms": 0,
+          "worst32fps": 103.78,
+          "medianSubmitToDisplayMs": 29.79,
+          "p95SubmitToDisplayMs": 30.37
+        },
+        {
+          "phase": "studio",
+          "frames": 379,
+          "seconds": 6.26,
+          "shown": 379,
+          "duplicates": 0,
+          "zero": 0,
+          "missing": 0,
+          "fps": 60.44,
+          "medianMs": 16.67,
+          "p95Ms": 25,
+          "maxMs": 41.67,
+          "over33ms": 1,
+          "over50ms": 0,
+          "worst32fps": 56.47,
+          "medianSubmitToDisplayMs": 45.03,
+          "p95SubmitToDisplayMs": 52.9
+        },
+        {
+          "phase": "park",
+          "frames": 678,
+          "seconds": 6.25,
+          "shown": 678,
+          "duplicates": 0,
+          "zero": 0,
+          "missing": 0,
+          "fps": 108.76,
+          "medianMs": 8.33,
+          "p95Ms": 16.67,
+          "maxMs": 25,
+          "over33ms": 0,
+          "over50ms": 0,
+          "worst32fps": 75.29,
+          "medianSubmitToDisplayMs": 28.73,
+          "p95SubmitToDisplayMs": 36.71
+        },
+        {
+          "phase": "drive",
+          "frames": 375,
+          "seconds": 5.25,
+          "shown": 375,
+          "duplicates": 0,
+          "zero": 0,
+          "missing": 0,
+          "fps": 71.47,
+          "medianMs": 16.67,
+          "p95Ms": 16.67,
+          "maxMs": 41.67,
+          "over33ms": 1,
+          "over50ms": 0,
+          "worst32fps": 62.95,
+          "medianSubmitToDisplayMs": 34.89,
+          "p95SubmitToDisplayMs": 42.83
+        },
+        {
+          "phase": "brake",
+          "frames": 245,
+          "seconds": 3.24,
+          "shown": 245,
+          "duplicates": 0,
+          "zero": 0,
+          "missing": 0,
+          "fps": 75.66,
+          "medianMs": 16.67,
+          "p95Ms": 16.67,
+          "maxMs": 16.67,
+          "over33ms": 0,
+          "over50ms": 0,
+          "worst32fps": 73.85,
+          "medianSubmitToDisplayMs": 34.78,
+          "p95SubmitToDisplayMs": 42.63
+        },
+        {
+          "phase": "rest",
+          "frames": 601,
+          "seconds": 5.25,
+          "shown": 601,
+          "duplicates": 0,
+          "zero": 0,
+          "missing": 0,
+          "fps": 114.65,
+          "medianMs": 8.33,
+          "p95Ms": 8.33,
+          "maxMs": 25,
+          "over33ms": 0,
+          "over50ms": 0,
+          "worst32fps": 87.27,
+          "medianSubmitToDisplayMs": 28.64,
+          "p95SubmitToDisplayMs": 35.51
+        }
+      ]
+    },
+    {
+      "run": "regent2a",
+      "drawables": 2,
+      "rows": [
+        {
+          "phase": "edit",
+          "frames": 492,
+          "seconds": 8.25,
+          "shown": 492,
+          "duplicates": 0,
+          "zero": 0,
+          "missing": 0,
+          "fps": 59.64,
+          "medianMs": 16.67,
+          "p95Ms": 16.67,
+          "maxMs": 25,
+          "over33ms": 0,
+          "over50ms": 0,
+          "worst32fps": 57.31,
+          "medianSubmitToDisplayMs": 30.03,
+          "p95SubmitToDisplayMs": 30.43
+        },
+        {
+          "phase": "studio",
+          "frames": 249,
+          "seconds": 6.25,
+          "shown": 249,
+          "duplicates": 0,
+          "zero": 0,
+          "missing": 0,
+          "fps": 39.84,
+          "medianMs": 25,
+          "p95Ms": 33.33,
+          "maxMs": 33.33,
+          "over33ms": 0,
+          "over50ms": 0,
+          "worst32fps": 38.4,
+          "medianSubmitToDisplayMs": 37.44,
+          "p95SubmitToDisplayMs": 43.34
+        },
+        {
+          "phase": "park",
+          "frames": 356,
+          "seconds": 6.26,
+          "shown": 356,
+          "duplicates": 0,
+          "zero": 0,
+          "missing": 0,
+          "fps": 57.03,
+          "medianMs": 16.67,
+          "p95Ms": 25,
+          "maxMs": 33.33,
+          "over33ms": 0,
+          "over50ms": 0,
+          "worst32fps": 46.83,
+          "medianSubmitToDisplayMs": 29.24,
+          "p95SubmitToDisplayMs": 35.89
+        },
+        {
+          "phase": "drive",
+          "frames": 236,
+          "seconds": 5.65,
+          "shown": 234,
+          "duplicates": 0,
+          "zero": 2,
+          "missing": 0,
+          "fps": 44.88,
+          "medianMs": 25,
+          "p95Ms": 25,
+          "maxMs": 33.33,
+          "over33ms": 0,
+          "over50ms": 0,
+          "worst32fps": 40.42,
+          "medianSubmitToDisplayMs": 35.48,
+          "p95SubmitToDisplayMs": 36.39
+        },
+        {
+          "phase": "brake",
+          "frames": 28,
+          "seconds": 3.31,
+          "shown": 19,
+          "duplicates": 0,
+          "zero": 9,
+          "missing": 0,
+          "fps": 6.46,
+          "medianMs": 66.67,
+          "p95Ms": 687.5,
+          "maxMs": 687.5,
+          "over33ms": 18,
+          "over50ms": 17,
+          "worst32fps": null,
+          "medianSubmitToDisplayMs": 76.95,
+          "p95SubmitToDisplayMs": 207.98
+        },
+        {
+          "phase": "rest",
+          "frames": 92,
+          "seconds": 5.19,
+          "shown": 85,
+          "duplicates": 0,
+          "zero": 7,
+          "missing": 0,
+          "fps": 17.95,
+          "medianMs": 25,
+          "p95Ms": 162.5,
+          "maxMs": 787.5,
+          "over33ms": 33,
+          "over50ms": 23,
+          "worst32fps": 9.99,
+          "medianSubmitToDisplayMs": 40.65,
+          "p95SubmitToDisplayMs": 167.8
+        }
+      ]
+    },
+    {
+      "run": "circuit2a",
+      "drawables": 2,
+      "rows": [
+        {
+          "phase": "edit",
+          "frames": 1815,
+          "seconds": 45.89,
+          "shown": 1788,
+          "duplicates": 0,
+          "zero": 27,
+          "missing": 0,
+          "fps": 40.08,
+          "medianMs": 16.67,
+          "p95Ms": 58.33,
+          "maxMs": 537.5,
+          "over33ms": 186,
+          "over50ms": 110,
+          "worst32fps": 8.32,
+          "medianSubmitToDisplayMs": 29.78,
+          "p95SubmitToDisplayMs": 71.32
+        }
+      ]
+    },
+    {
+      "run": "circuit3a",
+      "drawables": 3,
+      "rows": [
+        {
+          "phase": "edit",
+          "frames": 4116,
+          "seconds": 46.18,
+          "shown": 4110,
+          "duplicates": 0,
+          "zero": 6,
+          "missing": 0,
+          "fps": 88.91,
+          "medianMs": 8.33,
+          "p95Ms": 16.67,
+          "maxMs": 325,
+          "over33ms": 50,
+          "over50ms": 36,
+          "worst32fps": 11.07,
+          "medianSubmitToDisplayMs": 30.02,
+          "p95SubmitToDisplayMs": 38.3
+        }
+      ]
+    },
+    {
+      "run": "regent2b",
+      "drawables": 2,
+      "rows": [
+        {
+          "phase": "edit",
+          "frames": 87,
+          "seconds": 7.4,
+          "shown": 80,
+          "duplicates": 0,
+          "zero": 7,
+          "missing": 0,
+          "fps": 11.07,
+          "medianMs": 66.67,
+          "p95Ms": 200,
+          "maxMs": 495.83,
+          "over33ms": 63,
+          "over50ms": 51,
+          "worst32fps": 8.61,
+          "medianSubmitToDisplayMs": 73.35,
+          "p95SubmitToDisplayMs": 190.54
+        },
+        {
+          "phase": "studio",
+          "frames": 195,
+          "seconds": 6.16,
+          "shown": 195,
+          "duplicates": 0,
+          "zero": 0,
+          "missing": 0,
+          "fps": 31.89,
+          "medianMs": 25,
+          "p95Ms": 58.33,
+          "maxMs": 166.67,
+          "over33ms": 20,
+          "over50ms": 13,
+          "worst32fps": 17.22,
+          "medianSubmitToDisplayMs": 36.94,
+          "p95SubmitToDisplayMs": 85.62
+        },
+        {
+          "phase": "park",
+          "frames": 97,
+          "seconds": 6.33,
+          "shown": 91,
+          "duplicates": 0,
+          "zero": 6,
+          "missing": 0,
+          "fps": 14.13,
+          "medianMs": 41.67,
+          "p95Ms": 170.83,
+          "maxMs": 795.83,
+          "over33ms": 52,
+          "over50ms": 34,
+          "worst32fps": 8.42,
+          "medianSubmitToDisplayMs": 54.16,
+          "p95SubmitToDisplayMs": 172.56
+        },
+        {
+          "phase": "drive",
+          "frames": 141,
+          "seconds": 5.22,
+          "shown": 139,
+          "duplicates": 0,
+          "zero": 2,
+          "missing": 0,
+          "fps": 27.72,
+          "medianMs": 25,
+          "p95Ms": 87.5,
+          "maxMs": 516.67,
+          "over33ms": 23,
+          "over50ms": 16,
+          "worst32fps": 15.27,
+          "medianSubmitToDisplayMs": 34.48,
+          "p95SubmitToDisplayMs": 98.42
+        },
+        {
+          "phase": "brake",
+          "frames": 132,
+          "seconds": 3.25,
+          "shown": 132,
+          "duplicates": 0,
+          "zero": 0,
+          "missing": 0,
+          "fps": 40.57,
+          "medianMs": 25,
+          "p95Ms": 25,
+          "maxMs": 37.5,
+          "over33ms": 1,
+          "over50ms": 0,
+          "worst32fps": 38.98,
+          "medianSubmitToDisplayMs": 34.6,
+          "p95SubmitToDisplayMs": 35.51
+        },
+        {
+          "phase": "rest",
+          "frames": 308,
+          "seconds": 5.25,
+          "shown": 308,
+          "duplicates": 0,
+          "zero": 0,
+          "missing": 0,
+          "fps": 58.66,
+          "medianMs": 16.67,
+          "p95Ms": 16.67,
+          "maxMs": 33.34,
+          "over33ms": 1,
+          "over50ms": 0,
+          "worst32fps": 55.65,
+          "medianSubmitToDisplayMs": 28.84,
+          "p95SubmitToDisplayMs": 29.28
+        }
+      ]
+    },
+    {
+      "run": "regent3b",
+      "drawables": 3,
+      "rows": [
+        {
+          "phase": "edit",
+          "frames": 952,
+          "seconds": 8.11,
+          "shown": 951,
+          "duplicates": 0,
+          "zero": 1,
+          "missing": 0,
+          "fps": 117.28,
+          "medianMs": 8.33,
+          "p95Ms": 8.33,
+          "maxMs": 41.67,
+          "over33ms": 1,
+          "over50ms": 0,
+          "worst32fps": 101.05,
+          "medianSubmitToDisplayMs": 29.97,
+          "p95SubmitToDisplayMs": 30.57
+        },
+        {
+          "phase": "studio",
+          "frames": 407,
+          "seconds": 6.25,
+          "shown": 407,
+          "duplicates": 0,
+          "zero": 0,
+          "missing": 0,
+          "fps": 65.22,
+          "medianMs": 16.67,
+          "p95Ms": 16.67,
+          "maxMs": 25,
+          "over33ms": 0,
+          "over50ms": 0,
+          "worst32fps": 61.94,
+          "medianSubmitToDisplayMs": 45.18,
+          "p95SubmitToDisplayMs": 52.75
+        },
+        {
+          "phase": "park",
+          "frames": 676,
+          "seconds": 6.25,
+          "shown": 676,
+          "duplicates": 0,
+          "zero": 0,
+          "missing": 0,
+          "fps": 108.43,
+          "medianMs": 8.33,
+          "p95Ms": 16.67,
+          "maxMs": 33.33,
+          "over33ms": 0,
+          "over50ms": 0,
+          "worst32fps": 73.85,
+          "medianSubmitToDisplayMs": 28.99,
+          "p95SubmitToDisplayMs": 36.81
+        },
+        {
+          "phase": "drive",
+          "frames": 380,
+          "seconds": 5.26,
+          "shown": 380,
+          "duplicates": 0,
+          "zero": 0,
+          "missing": 0,
+          "fps": 72.31,
+          "medianMs": 16.67,
+          "p95Ms": 16.67,
+          "maxMs": 25,
+          "over33ms": 0,
+          "over50ms": 0,
+          "worst32fps": 60.95,
+          "medianSubmitToDisplayMs": 35.35,
+          "p95SubmitToDisplayMs": 43.69
+        },
+        {
+          "phase": "brake",
+          "frames": 246,
+          "seconds": 3.25,
+          "shown": 246,
+          "duplicates": 0,
+          "zero": 0,
+          "missing": 0,
+          "fps": 75.77,
+          "medianMs": 16.67,
+          "p95Ms": 16.67,
+          "maxMs": 41.67,
+          "over33ms": 1,
+          "over50ms": 0,
+          "worst32fps": 69.82,
+          "medianSubmitToDisplayMs": 35.27,
+          "p95SubmitToDisplayMs": 42.98
+        },
+        {
+          "phase": "rest",
+          "frames": 611,
+          "seconds": 5.24,
+          "shown": 611,
+          "duplicates": 0,
+          "zero": 0,
+          "missing": 0,
+          "fps": 116.75,
+          "medianMs": 8.33,
+          "p95Ms": 8.33,
+          "maxMs": 16.67,
+          "over33ms": 0,
+          "over50ms": 0,
+          "worst32fps": 91.43,
+          "medianSubmitToDisplayMs": 29.13,
+          "p95SubmitToDisplayMs": 35.74
+        }
+      ]
+    },
+    {
+      "run": "circuit3b",
+      "drawables": 3,
+      "rows": [
+        {
+          "phase": "edit",
+          "frames": 1805,
+          "seconds": 46.15,
+          "shown": 1768,
+          "duplicates": 1,
+          "zero": 36,
+          "missing": 0,
+          "fps": 38.52,
+          "medianMs": 8.33,
+          "p95Ms": 116.67,
+          "maxMs": 833.33,
+          "over33ms": 240,
+          "over50ms": 182,
+          "worst32fps": 7.29,
+          "medianSubmitToDisplayMs": 37.03,
+          "p95SubmitToDisplayMs": 204.18
+        }
+      ]
+    },
+    {
+      "run": "circuit2b",
+      "drawables": 2,
+      "rows": [
+        {
+          "phase": "edit",
+          "frames": 2647,
+          "seconds": 45.95,
+          "shown": 2644,
+          "duplicates": 0,
+          "zero": 3,
+          "missing": 0,
+          "fps": 59.04,
+          "medianMs": 16.67,
+          "p95Ms": 16.67,
+          "maxMs": 208.33,
+          "over33ms": 5,
+          "over50ms": 3,
+          "worst32fps": 38.59,
+          "medianSubmitToDisplayMs": 29.7,
+          "p95SubmitToDisplayMs": 30.23
+        }
+      ]
+    }
+  ],
+  "chart": {
+    "first": 1582,
+    "count": 240,
+    "over": 88,
+    "peakMs": 221.24,
+    "p95Ms": 135.992,
+    "waitMs": 36.95,
+    "workMs": 2.85
+  }
+}

@@ -4,6 +4,7 @@ import {readFileSync,writeFileSync} from 'node:fs'
 import {join} from 'node:path'
 import {json} from '../projects/project.mjs'
 import {evidence} from '../scenes/report.mjs'
+import {impact} from './impact.mjs'
 import {track} from './regent.mjs'
 import {inventory} from './inventory.mjs'
 import {views,checkSedan,studioPng} from './sedan.mjs'
@@ -40,7 +41,7 @@ assert.equal(Object.keys(models).length,29)
 for(const [name,record] of Object.entries(models))assert.equal(source.files[name],record.sha256)
 const course=new Set(doc.nodes.map(n=>n.mesh?.model).filter(Boolean))
 const count=course.size+Object.keys(models).length+4
-for(const check of Object.values(delivery(doc,count))){
+for(const check of Object.values(delivery(doc,count,{impact:impact(doc)}))){
   assert.deepEqual(check.codes,[])
   assert.deepEqual([check.vehicleParts,check.vehicleAssets],[instances,files])
 }

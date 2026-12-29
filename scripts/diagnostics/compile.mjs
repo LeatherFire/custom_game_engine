@@ -95,11 +95,14 @@ export async function compile(root,entry,{production=false,project=production ||
       sources.set(f.fileName===api?engineFile:local(root,f.fileName),f.text)
     }
   }
-  let documents={}
+  let documents={}, diagnosticBindings
   if(project && existsSync(resolve(root,'Game.json'))) {
     try {
       const manifest=JSON.parse(readFileSync(file(root,'Game.json'),'utf8'))
       documents=readScenes(root,manifest)
+      // AI02 runs without a live player. Production gets the effective mapping
+      // directly from the host, including user overrides and hot reload.
+      if(!production && manifest.input) diagnosticBindings=JSON.stringify(manifest.input)
       for(const [name,source] of Object.entries(documents)) sources.set(sceneFile(name),source)
       validateScenes(root,manifest,documents)
     } catch(error) {
@@ -122,7 +125,7 @@ export async function compile(root,entry,{production=false,project=production ||
     const module=project?'luma':'./ts/engine'
     const result=await build({
       absWorkingDir:root,stdin:{resolveDir:root,loader:'ts',sourcefile:production?'game-entry.ts':'diagnostic-entry.ts',contents:
-        'import setup from '+JSON.stringify('./'+entry)+'; import {createScene} from "'+module+'"; export default (saved,slot,checkpoint)=>createScene(setup,saved,checkpoint,'+JSON.stringify(documents)+')'},
+        'import setup from '+JSON.stringify('./'+entry)+'; import {createScene} from "'+module+'"; export default (saved,slot,checkpoint)=>createScene(setup,saved,checkpoint,'+JSON.stringify(documents)+(diagnosticBindings?','+JSON.stringify(diagnosticBindings):'')+')'},
       platform:'neutral',format:'iife',globalName:'__game',target:'es2022',bundle:true,
       write:false,logLevel:'silent',footer:{js:production?'__game.default;':footer},outfile:'game.js',
       sourcemap:production?false:'external',sourcesContent:false,

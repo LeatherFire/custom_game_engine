@@ -370,7 +370,19 @@ impl Panel {
                 return;
             }
         }
-        if key(shift, Key::F) {
+        for (letter, tool) in [
+            (Key::Q, Tool::Select),
+            (Key::W, Tool::Move),
+            (Key::E, Tool::Rotate),
+            (Key::R, Tool::Scale),
+        ] {
+            if key(Modifiers::NONE, letter) {
+                self.tools.tool = tool;
+                self.tools.gizmo.cancel();
+                return;
+            }
+        }
+        if key(Modifiers::NONE, Key::F) || key(shift, Key::F) {
             self.space.frame = true
         }
         if key(shift, Key::G) {
@@ -396,9 +408,6 @@ impl Panel {
 
 impl Editor {
     pub fn tune_camera(&self, camera: &mut [f32; 4]) {
-        if !self.editing() {
-            return;
-        }
         let p = &self.gui.panel.space.prefs;
         camera[0] *= p.orbit;
         camera[1] *= if p.invert_y { -p.orbit } else { p.orbit };
@@ -416,6 +425,7 @@ impl Editor {
             return false;
         }
         code == F2
+            || (self.mods.is_empty() && matches!(code, KeyQ | KeyW | KeyE | KeyR | KeyF))
             || ((self.command || self.mods.shift_key())
                 && matches!(code, Digit1 | Digit2 | Digit3 | Digit4))
             || (self.mods.shift_key() && matches!(code, KeyF | KeyG | KeyX))

@@ -62,7 +62,14 @@ async function check(page, { url, screenshot, glass, door }) {
   await page.screenshot({ path: screenshot })
   await click(glass, 1, 'BodyWindshield', true)
   await click(door, 65, 'BodyDoorLColor1', true)
-  await click([20, 20], null)
+  // The scene selector now owns the top-left corner. A click on its label
+  // cannot leak to scene.pick(), but the empty canvas below it must still hit null.
+  await page.mouse.click(20, 20)
+  await page.keyboard.press('Escape')
+  if ((await frames()).some(s => (s.args[9] & 1) || s.packet.length)) {
+    throw Error('Sahne menüsündeki tıklama oyuna sızdı')
+  }
+  await click([20, 90], null)
   await click(hood, 44, 'BodyHood', false)
   await click(glass, 1, 'BodyWindshield', false)
   await click(door, 65, 'BodyDoorLColor1', false)

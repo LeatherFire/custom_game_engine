@@ -118,6 +118,9 @@ fn inventory(scene: &Scene, assets: &Assets) -> Value {
         && let Ok(root) = scene.world.get::<&Object>(mount.root)
     {
         data["camera"]["vehicle"] = root.id.into();
+        if mount.horizon {
+            data["camera"]["horizon"] = true.into();
+        }
         data["camera"]["up"] = mount.up.to_array().into();
     }
     // Only the game-owned lens belongs in the game inventory. Viewer
@@ -126,7 +129,10 @@ fn inventory(scene: &Scene, assets: &Assets) -> Value {
     if optics.manual {
         data["camera"]["controls"] = "manual".into();
     }
-    if optics.look == crate::game::CameraLook::Natural {
+    if let Some(style) = optics.style() {
+        data["camera"]["style"] = serde_json::json!(style);
+    }
+    if optics.natural() {
         data["camera"]["look"] = "natural".into();
     }
     if optics.exposure_ev != 0. {

@@ -6,13 +6,13 @@
     600
   ],
   "lang": "rust",
-  "frames": 1074,
+  "frames": 1107,
   "stats": [
     {
-      "distance": 101.17170626377627,
-      "maxKmh": 73.19617168668114,
-      "maxSteer": 0.19267885822683484,
-      "maxRpm": 5276.657117779719,
+      "distance": 75.80683395438054,
+      "maxKmh": 66.86123191640833,
+      "maxSteer": 0.21453748343606233,
+      "maxRpm": 5276.6432892980865,
       "abs": true,
       "tcs": true,
       "gears": [
@@ -27,11 +27,11 @@
     }
   ],
   "audio": {
-    "blocks": 659,
-    "active": 657,
-    "peak": 0.5099632143974304,
-    "meanSquare": 4.03449267413441,
-    "stereo": 489,
+    "blocks": 413,
+    "active": 412,
+    "peak": 0.4642326533794403,
+    "meanSquare": 2.9276787114729066,
+    "stereo": 319,
     "sampleRate": 48000,
     "files": [
       "idle.wav",
@@ -41,69 +41,69 @@
     ]
   },
   "panels": {
-    "half": 26335,
-    "open": 60172,
-    "shut": 19
+    "half": 25646,
+    "open": 48358,
+    "shut": 12
   },
   "cluster": {
     "badge": {
-      "n": 174,
-      "x": 479.49,
-      "y": 455.28,
-      "angle": -0.42
+      "n": 192,
+      "x": 479.7,
+      "y": 455.26,
+      "angle": 0.06
     },
     "fast": {
-      "n": 237,
-      "x": 479.36,
+      "n": 243,
+      "x": 479.33,
       "y": 455.32,
-      "angle": 0.14
+      "angle": 0.17
     },
     "steered": {
-      "n": 287,
-      "x": 477.97,
-      "y": 474.6,
-      "angle": 8.89
+      "n": 299,
+      "x": 488.89,
+      "y": 464.83,
+      "angle": 84.16
     },
     "needle": {
-      "n": 64,
-      "x": 465.41,
-      "y": 374,
-      "angle": -26.03
+      "n": 71,
+      "x": 464.85,
+      "y": 374.27,
+      "angle": -25.53
     },
     "lifted": {
-      "n": 71,
-      "x": 468.75,
-      "y": 352.48,
-      "angle": 52.8
+      "n": 77,
+      "x": 468.62,
+      "y": 352.65,
+      "angle": 52.5
     },
     "selector": {
-      "n": 12,
-      "x": 483.5,
-      "y": 391.5,
-      "angle": 0
+      "n": 11,
+      "x": 483.73,
+      "y": 391.45,
+      "angle": 3.06
     },
     "reverse": {
-      "n": 10,
-      "x": 469,
-      "y": 391.5,
-      "angle": 0
+      "n": 11,
+      "x": 469.27,
+      "y": 391.45,
+      "angle": -3.06
     }
   },
   "images": {
-    "start": "5cb2c720667bb3dfddc312506f5b6697fcf82245c62b32f02636a8d7a25d7095",
-    "closed": "e2fcd6ceb1dc131628290085567b96453c580646662b18a9ea968796275683d0",
-    "half": "c207f92ad410dcd4f9040e9480bedf6557c1a152124f8679ab9729021431fe1f",
-    "open": "1c0b804affad506339115b54769a42ae7429d6d5c108d7da0793a47482d02bf8",
-    "shut": "14b361f8de88c9d7b9e1aa32d9ebff4449a779f7da1c0ad6e2c900a8b1fbce21",
-    "coast": "8e207255a2c6d5926026b9b9319d825324c7b9fc61a646cb225ca2a3894c5c11",
-    "brake": "817d5dc65982d16ac6682d0183be03338dff34374ab69aff28c18e71057506b8",
-    "reverse": "01c41af16ac97d004cc74deba74190827a5437b45b8d0e0b61dde3c610b1e49e",
-    "driver-r": "9bd103880ed1500784bc100f381ec80b06b3ce9b216484a67b39ae4ad1f4c1bd",
-    "driver": "01800b437d28ba7fb1c5a038e828c21f33966a78db96eafb574927089f3bfb42",
-    "speed": "f7113a86202bac751d5d545aba60d545510c67a8728b39980ef946e0abf10a71",
-    "turn": "c745a0046f35206383dd6f4226a68c6b9e88dfdfc6d9f30b50447ee3306114e3",
-    "front": "fffaec32617b915171cde5bc48ef5327712f42161162233a9b98b03ab3f6a763",
-    "side": "b3b9bbfbd579663808c423134da9e0dd1b298e8edf2154efa7cc78546ec21a4b",
-    "back": "a4693f2b6065bf409ac835cb38640fee8271d38ec6a079d047e83bb50c05f6ad"
+    "start": "fe052893499db715411e3e01156fe5c8ea8d2ccb5eb36f3a39c1ba61c12619e9",
+    "closed": "6c6a4d5bcff45aa0f69610e16f04ebf2f1388d56d989f04c35bdfd59a96813cd",
+    "half": "129ff991a186b5c438bbd6c47a4f8ddee7b3bcbfebdccd6d776fd83ed1bbf11c",
+    "open": "fe3053bc1534cf163fa06574aa379232fd9309f2843fcf68e7e2efd02cd6ca8c",
+    "shut": "22a80b205767a73d6f6fd2270434ba648332be970e7f06ec85f755bbaa9fb642",
+    "coast": "1f5bdfb5783e99eff0e70e486405d289f5d51a603ab842f9a920af421916c655",
+    "brake": "af5e7bd8610044f61b442b30c0025cb8e18ebfec2f486c262e4b81479b12a1d6",
+    "reverse": "2d0b2235e7010aa7cfc461aa2bd90e4b87e9c14aad632485710b7db84962c50d",
+    "driver-r": "43ec0ac4bf176b2235890d0b68c71b1ba5048b0ceb77ef4c112094741ae654a0",
+    "driver": "6164966530daeb8e0fdbf5341a8dfdf6a12caf1071e59083248053988eed2dcc",
+    "speed": "f981608e3a0a0b72853fbb869d4b589ac548ff1966781832cf13930769856539",
+    "turn": "41f381352acd0cb7223270a5784f28e11cfdc8e92e5019db31ee90b5ee165806",
+    "front": "78dc0aa993c8649464d47b5d1a1a0aa3dfb8b4f923b9ba79b1c7ffb7e93407c0",
+    "side": "631aba135d86d606c1187f5e223a8c470ed69508fca11456aa001a1eaab8e91a",
+    "back": "7abc318bfc6820cd29dcacdd7b0adbb9a3d68a8de58f5cb18d29ed50722e59f5"
   }
 }

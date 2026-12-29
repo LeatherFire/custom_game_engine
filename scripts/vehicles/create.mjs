@@ -2,6 +2,7 @@ import {parseArgs} from 'node:util'
 import kora from './kora.json' with {type:'json'}
 import {project,camera,aim} from '../scenes/create.mjs'
 import {chord,arc,segments,radius} from './circuit.mjs'
+import {bodywork,bodyAssets} from './breakaway.mjs'
 const asset=name=>'assets/vehicles/'+name+'.glb'
 export function vehicle(offroad=false){
   const wheels=[]
@@ -24,6 +25,7 @@ export function vehicle(offroad=false){
   const audio='assets/vehicles/audio/'
   const engine=audio+(offroad?'kora':'vela')
   return {chassis:asset(name),wheelModel:asset(name+'-wheel'),
+    damage:{origin:offroad?[0,.55,1.23]:[0,.48,1.17],destroyMps:offroad?26:23},
     audio:{idle:engine+'-idle.wav',throttle:engine+'-load.wav',throttleRpm:offroad?3000:3840,
       skid:audio+'slip.wav',impact:audio+'landing.wav',volume:.94},
     lamps:{brake:{materials:offroad?['tail']:['Brakelight','tail','redline'],on:28,off:.65},
@@ -42,13 +44,23 @@ export function vehicle(offroad=false){
         upRpm:7240,downRpm:3020,shiftTime:.124,clutchTorque:835,differential:'limitedSlip',frontSplit:.27,bias:.52},
     wheels}
 }
-export function circuit(){
+export function racer(offroad,panels=true){
+  const spec=vehicle(offroad)
+  if(panels){
+    const {chassis,panels:parts,breakaway}=bodywork(offroad?'kora':'coupe')
+    spec.chassis=chassis
+    spec.panels=parts
+    spec.damage.panels=breakaway
+  }
+  return spec
+}
+export function circuit(panels=true){
   const view=camera([3.05,1.47,-5.59],[.012,1.47,5.26],36)
   view.camera.natural=false
   view.camera.exposureEV=-.22
   const nodes=[
-    {id:'coupe',parent:'fleet',name:'01   /   Vela GT',transform:{position:[-2.33,.62024,4.1]},vehicle:vehicle(false)},
-    {id:'kora',parent:'fleet',name:'02   /   Kora 4×4',transform:{position:[2.33,.812,5.64]},vehicle:vehicle(true)},
+    {id:'coupe',parent:'fleet',name:'01   /   Vela GT',transform:{position:[-2.33,.62024,4.1]},vehicle:racer(false,panels)},
+    {id:'kora',parent:'fleet',name:'02   /   Kora 4×4',transform:{position:[2.33,.812,5.64]},vehicle:racer(true,panels)},
     {id:'fleet',name:'Araçlar   /   Vehicles'},view,
     {id:'sun',transform:{rotation:aim([-4.1,-3.65,2.99])},sun:{intensity:1.1}},
     ...Object.entries({start:'Servis alanı   /   Pit lane',straight:'Ana düzlük   /   Straight',
@@ -124,11 +136,15 @@ export function circuit(){
   return {schema:1,nodes}
 }
 
+import {impact,grid,guide} from './impact.mjs'
+import {driving,withHints} from './bindings.mjs'
 export function createCircuit(dir,language='ts',title='Luma Circuit',id){
   const main=circuit()
   const paths=new Set(main.nodes.flatMap(n=>n.vehicle?[n.vehicle.chassis,n.vehicle.wheelModel,
+    ...n.vehicle.panels.map(p=>p.model),
     ...Object.values(n.vehicle.audio??{}).filter(v=>typeof v==='string'),...n.vehicle.wheels.flatMap(w=>[w.model,w.upright,...(w.links??[]).map(l=>l.model)]).filter(Boolean)]:n.mesh?[n.mesh.model]:[]))
-  return project(dir,language,title,{main},[...paths].map(p=>[p,'licenses/vehicles.md']),
+  paths.add(grid)
+  return withHints(project(dir,language,title,{main,impact:impact(main)},[...paths].map(p=>[p,'licenses/vehicles.md']),
     [['assets/vehicles/LICENSE.md','licenses/vehicles.md']],'scripts/vehicles/game',id,
     '**Oynat** ile başla. W gaz, A/D direksiyon, S fren ve otomatikte geri vites, ← fren, → el freni. **Araç** ile Kora’ya geç. '+
     'Sağ şeritte ıslak yüzey, tümsekler ve rampa var. Editörde **Takip → Teker** seçip 01–04 ile süspansiyona bak. '+
@@ -138,7 +154,7 @@ export function createCircuit(dir,language='ts',title='Luma Circuit',id){
     'Press **Play**. W accelerates, A/D steer, S brakes and reverses in automatic, ← brakes and → applies the handbrake. '+
     'Switch to Kora for the wet strip, bumps and jump in the right lane. Use the wheel camera and 01–04 to inspect the suspension in the editor. '+
     'In Studio, choose Rear and use Brake and Reverse to inspect the lamps. Engine and tyre sounds follow the car while driving. '+
-    'Cycle through five views in the game. Stop the preview to resume editing. Select **Studio** to inspect a vehicle with neutral lighting.')
+    'Cycle through five views in the game. Stop the preview to resume editing. Select **Studio** to inspect a vehicle with neutral lighting.\n\nGame.json → input · R / Reset · C / Camera · V / Vehicle · Q, E / Gears\n\n'+guide,driving(true),bodyAssets()),language)
 }
 if(import.meta.main){
   const {positionals,values}=parseArgs({allowPositionals:true,options:{lang:{type:'string',default:'ts'}}})

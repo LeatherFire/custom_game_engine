@@ -19,8 +19,8 @@
     "changed": true,
     "restored": true,
     "reloads": 2,
-    "bundle": "ab76966819ccedb6bf20272d0975245b1975624b6471d1d5d83c3591d2f246c0",
-    "updated": "1f715c87e1f14d8998cbb278c47dedcde98fa49897b16cb129b1460c05ef15ab"
+    "bundle": "d3219fa8d824a97c3039b5cd9047435e443c2b72cfe1e3b37449f01f553aa1df",
+    "updated": "8eee53c964fd4c70de4c78eb518fdda6dc20c48627f783b7dce69576d053b649"
   },
   "rust": {
     "source": "88f4e49f7d38dfba28b39e56859414385cd24e462ad849cb55fe306dce1d1446",

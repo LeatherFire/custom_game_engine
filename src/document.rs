@@ -1,5 +1,6 @@
 //! Sürümlü proje sahnesi. Dosya kimliği, oyun kimliği ve ECS kuşağı ayrıdır.
 //! Dönüşler radyan ve YXZ sırasındadır. Birim metredir, ileri yön -Z'dir.
+pub mod scatter;
 use crate::{game, scene::LightKind};
 use glam::{DMat4, DQuat, DVec3, EulerRot};
 use serde::{Deserialize, Serialize};
@@ -46,6 +47,8 @@ pub struct Node {
     pub sound: Option<Sound>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub vehicle: Option<crate::vehicle::VehicleSpec>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub scatter: Option<Box<scatter::Scatter>>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
@@ -163,6 +166,8 @@ pub struct Camera {
     pub distance: f64,
     pub manual: bool,
     pub natural: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub style: Option<game::CameraStyle>,
     #[serde(rename = "exposureEV")]
     pub exposure_ev: f32,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -177,6 +182,7 @@ impl Default for Camera {
             distance: 5.,
             manual: false,
             natural: false,
+            style: None,
             exposure_ev: 0.,
             focus_distance: None,
             f_stop: None,
@@ -231,7 +237,7 @@ pub(crate) fn asset(path: &str, extensions: &[&str]) -> bool {
             .rsplit_once('.')
             .is_some_and(|(_, e)| extensions.iter().any(|x| e.eq_ignore_ascii_case(x)))
 }
-fn color(c: &str) -> Result<[u8; 3], String> {
+pub(crate) fn color(c: &str) -> Result<[u8; 3], String> {
     if c.len() != 7 || !c.starts_with('#') || !c[1..].bytes().all(|b| b.is_ascii_hexdigit()) {
         return Err(format!("Renk #rrggbb biçiminde olmalı · {c}"));
     }
@@ -324,6 +330,7 @@ impl Camera {
             focus_distance: self.focus_distance,
             f_stop: self.f_stop,
         }
+        .with_style(self.style)
     }
 }
 impl Light {
@@ -381,6 +388,19 @@ impl Node {
         ))
     }
     fn validate(&self, p: Pose) -> Result<(), String> {
+        if let Some(recipe) = &self.scatter {
+            recipe.validate()?;
+            if self.mesh.is_some()
+                || self.vehicle.is_some()
+                || self.camera.is_some()
+                || self.light.is_some()
+                || self.sun.is_some()
+            {
+                return Err(
+                    "Dağıtım kuralı boş bir grup gerektirir / Scatter needs a group".into(),
+                );
+            }
+        }
         if self.name.len() > 256 || self.name.chars().any(char::is_control) {
             return Err("Geçersiz nesne adı".into());
         }

@@ -6,11 +6,11 @@
 
 | Alan | Başlık | Var | Kısmi | Eksik | Belirsiz | Toplam |
 |---|---:|---:|---:|---:|---:|---:|
-| Grafik ve film | 17 | 30 | 36 | 77 | 4 | 147 |
-| Dünya ve editör | 12 | 32 | 8 | 53 | 0 | 93 |
-| Oyun ve ses | 18 | 28 | 9 | 79 | 0 | 116 |
+| Grafik ve film | 17 | 31 | 39 | 73 | 4 | 147 |
+| Dünya ve editör | 12 | 32 | 9 | 52 | 0 | 93 |
+| Oyun ve ses | 18 | 29 | 11 | 76 | 0 | 116 |
 | Üretim ve araçlar | 11 | 25 | 15 | 30 | 6 | 76 |
-| **Toplam** | 58 | 115 | 68 | 239 | 10 | 432 |
+| **Toplam** | 58 | 117 | 74 | 231 | 10 | 432 |
 
 Var, dar kapsamda çalışan bir örnek veya kod yolu anlamına gelir. Kısmi, işin bir bölümünü karşılar. Eksik, incelenen arayüzde veya hatta destek bulamadığımızı gösterir. Belirsiz için kanıt yetersiz. Luma bağlantısı mevcut kanıta veya eksikliği incelediğimiz yere gider. Epic bağlantısı karşılaştırılan konuyu açar. Kabul deneylerine Luma’ya özgü koşullar da ekledik. Tüm satırlar iki motorda çalıştırılmış testler değildir.
 
@@ -73,7 +73,7 @@ Sanal gölge haritasında sayfa önbelleği ışık hareketi veya geniş nesne s
 
 | Kod | İş | Luma | Sınır veya kabul deneyi | İncele |
 |---|---|---|---|---|
-| SHD01 | Yakından uzağa güneş gölgesini kademelendir | Kısmi | Üç kademe kullanılıyor. Geçiş çizgisini yanal yürüyüşte farklı kamera açılarıyla kontrol et. | [Luma](../../src/shaders/lighting.wgsl) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/shadowing-in-unreal-engine) |
+| SHD01 | Yakından uzağa güneş gölgesini kademelendir | Kısmi | Güneşte üç kademe kullanılır. Hareketli kamera yakın kademeyi dengeler. Lastik temasındaki piksel farkı 3,485’ten 2,008’e indi. Tüm kademe geçişleri ölçülmedi. | [Luma](../../output/handling/README.md) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/shadowing-in-unreal-engine) |
 | SHD02 | Engel uzaklaştıkça gölge kenarını yumuşat | Kısmi | Yakın gölgede PCSS var. Farklı engel yüksekliklerinde yarı gölge genişliğini ayrıca ölç. | [Luma](../../src/shaders/lighting.wgsl) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/shadowing-in-unreal-engine) |
 | SHD03 | Değişmeyen gölge işini tekrar kullan | Kısmi | L09’da engel oynadığında nokta ışığının altı yüzünden biri yenilendi. Renk değiştiğinde altısı da korundu. Sanal sayfa yok. | [Luma](../../output/local-shadows/README.md) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/virtual-shadow-maps-in-unreal-engine) |
 | SHD04 | Yalnız görünen yüzeylerin gerektirdiği gölge sayfalarını ayır | Eksik | Yakın plan ve boş alan arasındaki fiziksel sayfa sayısını bellek sınırında izle. | [Luma](../../src/renderer.rs) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/virtual-shadow-maps-in-unreal-engine) |
@@ -196,9 +196,9 @@ Global pozlama karanlık iç mekân ile parlak dışarıyı tek başına dengele
 | POST05 | Parlak yüzeyin çevresine yumuşak ışık yay | Kısmi | Üç ölçekte bloom ve pozlama telafisi var. Küçük ışığın hareketinde parlamanın kararlılığını ölç. | [Luma](../../src/screen/display.wgsl) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/post-process-effects-in-unreal-engine) |
 | POST06 | Mercek kenarlarını hafifçe koyulaştır | Kısmi | İki görünümde sabit katsayılar kullanılıyor. Doğal görünüm kenarları daha az koyulaştırıyor. Serbest katsayı ayarı yok. | [Luma](../../src/screen/display.wgsl) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/post-process-effects-in-unreal-engine) |
 | POST07 | Kamera hacimler arasında geçerken renk düzenlerini karıştır | Eksik | İç ve dış renk ayarlarının çakıştığı bölgede öncelik ve ağırlığı dene. | [Luma](../../ts/engine.ts) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/post-process-effects-in-unreal-engine) |
-| POST08 | Renk derecelendirmesini gölge, orta ton ve parlak alana ayrı uygula | Eksik | Gri basamak kartında yalnız istenen ton aralığının değiştiğini ölç. | [Luma](../../ts/engine.ts) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/post-process-effects-in-unreal-engine) |
+| POST08 | Renk derecelendirmesini gölge, orta ton ve parlak alana ayrı uygula | Kısmi | Çizgi ve Baskı görünümlerinde palet, ton sayısı ve kontur ayarlanır. Üç parlaklık aralığı için bağımsız renk denetimi yok. | [Luma](../../output/styles/README.md) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/post-process-effects-in-unreal-engine) |
 | POST09 | Hareketli nesnede poz süresine bağlı bulanıklık üret | Eksik | Hareketli teker ve sabit zemin üzerinde izi zamansal filtre hayaletinden ayır. | [Luma](../../src/screen/temporal.wgsl) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/post-process-effects-in-unreal-engine) |
-| POST10 | Özel bir son işlem malzemesi bağla | Eksik | Seçili nesnenin çevresine özel efekt ekle ve işlemi geri çıkar. | [Luma](../../ts/engine.ts) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/post-process-effects-in-unreal-engine) |
+| POST10 | Özel bir son işlem malzemesi bağla | Eksik | K06 kameraya hazır görünüm bağlar. Oyun kendi son işlem malzemesini ekleyemez. | [Luma](../../output/styles/README.md) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/post-process-effects-in-unreal-engine) |
 
 ### AA · Kenar yumuşatma ve TSR
 
@@ -219,7 +219,7 @@ Aynı görüş açısı farklı sensör ve lens çiftleriyle elde edilir. Görü
 
 | Kod | İş | Luma | Sınır veya kabul deneyi | İncele |
 |---|---|---|---|---|
-| CAM01 | Hedefe bakarak konum ve görüş açısı belirle | Var | TS gökyüzü örneği kamera hedefiyle açılıyor. | [Luma](../../game/sky.ts) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/cinematic-cameras-in-unreal-engine) |
+| CAM01 | Hedefe bakarak konum ve görüş açısı belirle | Var | Sabit hedef, görüş açısı, şasiye göre yerel göz ve hedef veya ufku sabit takip tanımlanır. Fareyle hareket üç açıdan sınandı. | [Luma](../../output/handling/README.md) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/cinematic-cameras-in-unreal-engine) |
 | CAM02 | Hareket eden karakteri yumuşakça takip et | Var | Çam Geçidi’nde takip ve sütun çevresindeki hareket iki platformda sınandı. | [Luma](../../output/character/README.md) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/cinematic-cameras-in-unreal-engine) |
 | CAM03 | Odaklanan nesneyi net tutarken arka planı bulanıklaştır | Var | Heykel deneyine ek olarak 0,75 m ve 2,6 m netleme mesafelerinde ön ve arka plan keskinliği ayrı ölçüldü. | [Luma](../../output/night/optics/results.json) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/post-process-effects-in-unreal-engine) |
 | CAM04 | Sensör ölçüsü ve lens odak uzaklığıyla kadraj kur | Kısmi | Dikey görüş açısı ve 36 mm sabit sensör yüksekliği kullanılıyor. Kullanıcı sensörü veya lens profilini seçemiyor. | [Luma](../../src/screen.rs) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/cinematic-cameras-in-unreal-engine) |
@@ -229,13 +229,13 @@ Aynı görüş açısı farklı sensör ve lens çiftleriyle elde edilir. Görü
 
 ### FX · Niagara ve görsel efekt üretimi
 
-Niagara aynı efekt içinde birden çok yayıcı ve çizim biçimi kullanır. Luma’nın tek yüzeye özel efektlerini genel bir parçacık düzenleyicisiyle karıştırma. İlk ölçüt iki ayrı sahnede tekrar kullanılabilen bir efekt olsun. [Epic ↗](https://dev.epicgames.com/documentation/unreal-engine/overview-of-niagara-effects-for-unreal-engine)
+Luma R08 ile araçlarda sınırlı sayıda duman, ateş ve kıvılcım kartını çalıştırır. Niagara’daki genel amaçlı yayıcı ve modül düzenleme deneyimi açık. [Epic ↗](https://dev.epicgames.com/documentation/unreal-engine/overview-of-niagara-effects-for-unreal-engine)
 
 | Kod | İş | Luma | Sınır veya kabul deneyi | İncele |
 |---|---|---|---|---|
-| FX01 | Aynı efekt içine duman ve kıvılcım yayıcıları ekle | Eksik | İki yayıcıyı tek nesneye bağla. Yaşam sürelerini ayrı ayarla. | [Luma](../../ts/engine.ts) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/overview-of-niagara-effects-for-unreal-engine) |
-| FX02 | Parçacığın doğumunu ve kare başına hareketini ayrı yönet | Eksik | Doğum hızını değiştirirken mevcut parçacıkların hızını koru. | [Luma](../../ts/engine.ts) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/overview-of-niagara-effects-for-unreal-engine) |
-| FX03 | Parçacıkları kameraya dönük kart olarak çiz | Eksik | Duman kartlarının derinlik sırasını kamerayı döndürerek denetle. | [Luma](../../src/renderer.rs) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/overview-of-niagara-effects-for-unreal-engine) |
+| FX01 | Aynı efekt içine duman ve kıvılcım yayıcıları ekle | Kısmi | R08 üç araçta duman ve kıvılcımı aynı darbede üretir. Yayıcı ekleyen genel bir efekt düzenleyicisi yok. | [Luma](../../output/impact/README.md) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/overview-of-niagara-effects-for-unreal-engine) |
+| FX02 | Parçacığın doğumunu ve kare başına hareketini ayrı yönet | Kısmi | Araç etkilerinde parçacık üretimi ve 120 Hz hareket ayrı hesaplanır. Oyun kendi doğum ve güncelleme programını veremez. | [Luma](../../output/impact/README.md) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/overview-of-niagara-effects-for-unreal-engine) |
+| FX03 | Parçacıkları kameraya dönük kart olarak çiz | Var | Duman ve kıvılcımlar kameraya dönük, derinlikle sınanan kartlar olarak çizilir. Metal ve WebGPU araç çarpışmalarıyla doğrulandı. | [Luma](../../output/impact/README.md) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/overview-of-niagara-effects-for-unreal-engine) |
 | FX04 | Bir modelin kopyalarını parçacık olarak dağıt | Eksik | Her parçaya farklı dönme ve yaşam süresi ver. | [Luma](../../ts/engine.ts) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/overview-of-niagara-effects-for-unreal-engine) |
 | FX05 | Hareketli bir ucun arkasında sürekli şerit oluştur | Eksik | Hızlı dönüşte şeridin sırası ve genişliğini koru. | [Luma](../../src/renderer.rs) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/overview-of-niagara-effects-for-unreal-engine) |
 | FX06 | Çarpışan parçacıktan ikinci bir efekt başlat | Eksik | Zemine düşen her damla için tek sıçrama üret. | [Luma](../../ts/engine.ts) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/overview-of-niagara-effects-for-unreal-engine) |
@@ -354,16 +354,16 @@ Epic’in arazi bileşenleri küçüldükçe görünürlük elemesi hassaslaşı
 
 ### PCG · Kurallarla içerik üretimi
 
-Epic, küçük hücrelerin üretim yarıçapının büyük hücrelerinkini aşmamasını önerir. Önce büyük yapıları yerleştirip küçük ayrıntıları yerel üretmek tekrar işi azaltabilir. [Epic ↗](https://dev.epicgames.com/documentation/unreal-engine/procedural-content-generation-framework-node-reference-in-unreal-engine)
+Luma A03 ile elle çizilen yol ve alan üzerinde aday üretir. Düzenleyici normal proje nesneleri kaydeder. Hücrelere göre çalışma zamanı üretimi ve düğüm grafiği açık. [Epic ↗](https://dev.epicgames.com/documentation/unreal-engine/procedural-content-generation-framework-node-reference-in-unreal-engine)
 
 | Kod | İş | Luma | Sınır veya kabul deneyi | İncele |
 |---|---|---|---|---|
 | PCG01 | Aynı tohumla aynı araziyi yeniden üretmek | Var | Aynı tohumla konum ve normal özetleri eşleşti, farklı tohum ikisini de değiştirdi. | [Luma](../../output/valley/README.md) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/procedural-content-generation-framework-node-reference-in-unreal-engine) |
 | PCG02 | Eğim ve yüksekliğe göre bitki türlerini dağıtmak | Var | Vadi betiğinde aday konumları yükseklik ve eğimle süzüyoruz. Kurallar bu sahneye özgü. | [Luma](../../game/valley.ts) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/procedural-content-generation-framework-node-reference-in-unreal-engine) |
 | PCG03 | Modellerin tabanını örnekleyerek eğimli zemine oturtmak | Var | Örnek bitki ve kayalarda çok noktalı temas denetimi var. Model değişince taban örneklerini yeniden üretmek gerekiyor. | [Luma](../../output/contact/README.md) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/procedural-content-generation-framework-node-reference-in-unreal-engine) |
-| PCG04 | Üretim kurallarını bağlayıp ara sonuçlarını görsel olarak incelemek | Eksik | Yamaç filtresinin elediği noktaları model üretmeden önce görüntüle. | [Luma](../../src/editor/panel.rs) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/procedural-content-generation-framework-in-unreal-engine) |
+| PCG04 | Üretim kurallarını bağlayıp ara sonuçlarını görsel olarak incelemek | Kısmi | Alan veya çizgi boyunca tohum, aralık, eğim, ağırlıklı modeller ve engellerle önizleme ve yeniden üretme var. Birden çok kuralın bağlandığı düğüm grafiği yok. | [Luma](../../output/workbench/README.md) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/procedural-content-generation-framework-in-unreal-engine) |
 | PCG05 | Yaklaştıkça küçük ayrıntıları üretip uzaklaşınca silmek | Eksik | Sabit TS yerleşimi yerine yürüyüş çevresinde çalı üret, geri dönüşte kimlikleri ve sayıları karşılaştır. | [Luma](../../game/valley.ts) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/using-pcg-generation-modes-in-unreal-engine) |
-| PCG06 | Üretilen nesneleri kaynak katmanlarıyla birlikte yönetmek | Eksik | Kış katmanı devre dışıyken ona bağlı üretilen kar kümeleri ve uzak temsilleri de kaybolsun. | [Luma](../../src/stream.rs) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/using-pcg-with-world-partition-in-unreal-engine) |
+| PCG06 | Üretilen nesneleri kaynak katmanlarıyla birlikte yönetmek | Eksik | Kural ve üretilen nesneler aynı D1 grubunda saklanır. Veri katmanı açılıp kapandığında üretim ve uzak temsilleri henüz onu izlemez. | [Luma](../../output/workbench/README.md) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/using-pcg-with-world-partition-in-unreal-engine) |
 
 ### FOL · Bitki örtüsü, yerleştirme ve uzak görünüm
 
@@ -422,7 +422,7 @@ Epic arama ve koleksiyonları dosya yerleşiminden ayırır. Luma, örnek sahne 
 
 | Kod | İş | Luma | Sınır veya kabul deneyi | İncele |
 |---|---|---|---|---|
-| LIB01 | İçeriği ada ve türe göre aramak | Var | UI04’te yerel assets dizinindeki GLB modelleri ve WAV sesleri türe ve yola göre aranıyor. Sahneler iki dilde bulunuyor. UI05 katı modeli 3B görünüme bırakabiliyor. Bağımsız projeleri J06 merkezi açıyor. | [Luma](../../output/workspace/README.md) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/content-browser-in-unreal-engine) |
+| LIB01 | İçeriği ada ve türe göre aramak | Var | İçerikte proje varlıkları tür ve yola göre aranır. Modeli sürükleyip yerleştirme ile sahne ağacındaki seçim aynı belgeyi günceller. | [Luma](../../output/workbench/README.md) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/content-browser-in-unreal-engine) |
 | LIB02 | Dosya taşımadan paylaşılabilir bir koleksiyon oluşturmak | Eksik | Farklı dizinlerdeki malzeme ve modelleri tek koleksiyona ekle, ikinci çalışma kopyasından aç. | [Luma](../../src/editor/panel.rs) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/content-browser-in-unreal-engine) |
 | LIB03 | Bir dokunun bağlı olduğu modelleri geriye doğru bulmak | Eksik | Ortak dokudan onu kullanan iki modele ve sahnelere kadar bağımlılık zincirini göster. | [Luma](../../roadmap/UI.md) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/reference-viewer-in-unreal-engine) |
 | LIB04 | Referansları koruyarak bir varlığı yeniden adlandırmak | Eksik | Q03-B’de fern.glb → specimen.glb değişikliği tek başına rüzgârı kapattı. En uzak düzeyde 2.276 yerine 3.200 üçgen kaldı. Eski yolları kullanan sahneleri güncelleyen genel bir araç yok. | [Luma](../../output/models/wind.md) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/working-with-assets-in-unreal-engine) |
@@ -431,13 +431,13 @@ Epic arama ve koleksiyonları dosya yerleşiminden ayırır. Luma, örnek sahne 
 
 ### LEDIT · Yerel sahne editörü ve modelleme
 
-Epic seviye görünümünü, nesne ağacını ve özellik panelini aynı seçime bağlar. Luma’da UI07 proje sahnesini aynı native görünümde açar. Nesne kimliği, hiyerarşi ve bileşenler oyunun da okuduğu sürümlü belgede saklanır. Hazır sahnelerin ayrı UI03 kayıtları korunur. [Epic ↗](https://dev.epicgames.com/documentation/unreal-engine/level-editor-in-unreal-engine)
+Sahne seçimi, içerik, sahne ağacı, özellikler ve kaynaklar aynı native çalışma alanındadır. D1 projeleri düzenlenebilir. Hazır motor örnekleri ve oyunun kendi kaynakları ayrı tutulur. [Epic ↗](https://dev.epicgames.com/documentation/unreal-engine/level-editor-in-unreal-engine)
 
 | Kod | İş | Luma | Sınır veya kabul deneyi | İncele |
 |---|---|---|---|---|
-| LEDIT01 | Masaüstü panelinden hazır sahneler arasında geçmek | Var | 26 TS sahnesi ve Fener var. UI04’te arama ve sekme taşıma, UI06’da iki dilde iç mekânlar sınandı. | [Luma](../../output/preview-3/README.md) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/level-editor-in-unreal-engine) |
+| LEDIT01 | Masaüstü panelinden hazır sahneler arasında geçmek | Var | İki dilde hazır sahne kartları, arama ve dört düzenlenebilir örnek. İlk açılış yerel kopya oluşturur. Sonraki açılış düzenlenen sahneyi korur. | [Luma](../../output/workbench/README.md) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/level-editor-in-unreal-engine) |
 | LEDIT02 | Sahneyi izlerken rüzgârı, bulutları ve sisi değiştirmek | Var | Yerel panelde üç anahtar ve kamerayı sıfırlama sınandı. Değişiklikleri projeye yazma ayrı bir iş. | [Luma](../../src/editor/tests.rs) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/level-editor-in-unreal-engine) |
-| LEDIT03 | Yeni bir seviyeyi oluşturup kaydetmek ve yeniden açmak | Var | UI07 yeni proje sahnesi oluşturuyor. İki dilde ve iki hedefte bir koltuk ve iki ışık değişti. Oyun kaynakları korundu. | [Luma](../../output/scenes/README.md) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/working-with-levels-in-unreal-engine) |
+| LEDIT03 | Yeni bir seviyeyi oluşturup kaydetmek ve yeniden açmak | Var | UI07 ve UI09 ile belge içinde kimlikleri koruyarak düzenle, kaydet ve yeniden aç. A03 ile üretilen gruplar da aynı belgeye yazılır. | [Luma](../../output/workbench/README.md) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/working-with-levels-in-unreal-engine) |
 | LEDIT04 | Ağaçta ve 3B görünümde aynı nesneyi seçmek | Var | Ağaç ve 3B görünüm aynı kimliği seçer. Plak Odası’nda #L14 adla ve ışık filtresiyle bulundu. Bekleme listesinden çıkan #L19 seçili kaldı. | [Luma](../../output/studio/outliner/README.md) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/unreal-editor-interface) |
 | LEDIT05 | Seçilen nesnenin özelliklerini sayısal düzenlemek | Var | UI06 ile konum, derece, ölçek ve nesneye özgü malzeme çarpanları düzenleniyor. Ortak GLB kullanan iki nesne ayrı kaldı. | [Luma](../../output/studio/README.md) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/level-editor-details-panel-in-unreal-engine) |
 | LEDIT06 | Nesneyi sahne içinde taşıma, döndürme ve ölçek araçlarıyla düzenlemek | Var | UI06 ile taşıma, dönüş ve ölçek ayrı adımlarla çalışır. Sabit nesnelerde eksenler yerel veya dünya, ölçek yereldir. | [Luma](../../output/studio/README.md) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/unreal-editor-interface) |
@@ -510,17 +510,17 @@ Gameplay Ability System, bir etkinin sahibini, uygulanmasını ve sunumunu ayır
 
 ### INP · Girdi ve kontrol düzeni · Enhanced Input
 
-Unreal giriş eşlemelerini bağlama ve önceliğe göre değiştirebilir. Luma’da U06 için menü açılırken yürüyüşün kesilmesi ve kapanırken takılı kalmaması iyi bir kabul sınavı. [Epic ↗](https://dev.epicgames.com/documentation/en-us/unreal-engine/enhanced-input-in-unreal-engine)
+Klavye, fare ve kumanda bir eylemi paylaşır. Eşlemeler projede saklanır. Öncelikli bağlam yığını ve süre tabanlı tetikleyiciler açık. [Epic ↗](https://dev.epicgames.com/documentation/en-us/unreal-engine/enhanced-input-in-unreal-engine)
 
 | Kod | İş | Luma | Sınır veya kabul deneyi | İncele |
 |---|---|---|---|---|
 | INP01 | Klavyeden iki eksenli hareket yönü almak | Var | WASD çapraz yönde birim uzunluğu korur. Mac ve tarayıcı girişleri sınandı. | [Luma](../../output/input/README.md) · [Epic](https://dev.epicgames.com/documentation/en-us/unreal-engine/enhanced-input-in-unreal-engine) |
-| INP02 | Fareyle kamerayı döndürüp yakınlaştırmak | Var | Sürükleme açıyı, tekerlek uzaklığı değiştirir. | [Luma](../../output/character/README.md) · [Epic](https://dev.epicgames.com/documentation/en-us/unreal-engine/input-overview-in-unreal-engine) |
+| INP02 | Fareyle kamerayı döndürüp yakınlaştırmak | Var | Dönüş pikselden hesaplanır. Takip, kabin ve stüdyoda imleci bırakıp yeniden sürükleme 306 karede izlendi. Oyunlar başlangıç kamerasını ilk tıklamada değiştirmez. | [Luma](../../output/handling/README.md) · [Epic](https://dev.epicgames.com/documentation/en-us/unreal-engine/input-overview-in-unreal-engine) |
 | INP03 | İşaretçi konumunda tıklama ve sürüklemeyi ayırmak | Var | Kısa tıklama ve sürükleme ayrı alanlar verir. Aynı karede son tıklama tutulur. | [Luma](../../output/input/README.md) · [Epic](https://dev.epicgames.com/documentation/en-us/unreal-engine/input-overview-in-unreal-engine) |
-| INP04 | Aynı eyleme klavye ve oyun kumandası atamak | Eksik | WASD ve analog çubuk, oyun kodunda aynı hareket eylemini üretmeli. | [Luma](../../ts/engine.ts) · [Epic](https://dev.epicgames.com/documentation/en-us/unreal-engine/enhanced-input-in-unreal-engine) |
+| INP04 | Aynı eyleme klavye ve oyun kumandası atamak | Var | U06 ile Game.json içinde bir eyleme tuş, fare ve kumanda bağlanır. İki oyunda WASD ve IJKL, tarayıcıda sanal kumanda doğrulandı. Fiziksel kumanda deneyi açık. | [Luma](../../output/workbench/README.md) · [Epic](https://dev.epicgames.com/documentation/en-us/unreal-engine/enhanced-input-in-unreal-engine) |
 | INP05 | Çalışma sırasında öncelikli giriş bağlamlarını değiştirmek | Kısmi | Oyun ve görüntüleyici WASD kullanımını paylaşır. Genel bağlam yığını sunulmuyor. | [Luma](../../ARCHITECTURE.md) · [Epic](https://dev.epicgames.com/documentation/en-us/unreal-engine/enhanced-input-in-unreal-engine) |
-| INP06 | Basılı tutma ve çift dokunma tetikleyicileri kurmak | Eksik | Aynı fiziksel tuşta kısa basma ve uzun basma çakışmasın. | [Luma](../../ts/engine.ts) · [Epic](https://dev.epicgames.com/documentation/en-us/unreal-engine/enhanced-input-in-unreal-engine) |
-| INP07 | Analog girişe ölü bölge ve tepki eğrisi uygulamak | Eksik | Çubuk merkezdeyken sürüklenme olmasın, tam hareket erişilebilir kalsın. | [Luma](../../ts/engine.ts) · [Epic](https://dev.epicgames.com/documentation/en-us/unreal-engine/enhanced-input-in-unreal-engine) |
+| INP06 | Basılı tutma ve çift dokunma tetikleyicileri kurmak | Kısmi | pressed, held ve released olayları var. Basma süresi eşiğini ve çift dokunmayı oyun hesaplar. | [Luma](../../output/workbench/README.md) · [Epic](https://dev.epicgames.com/documentation/en-us/unreal-engine/enhanced-input-in-unreal-engine) |
+| INP07 | Analog girişe ölü bölge ve tepki eğrisi uygulamak | Kısmi | Girdi başına işaret, çarpan ve ölü bölge ayarlanır. Merkez ve bağlantı kesilmesi sınandı. Özel tepki eğrisi yok. | [Luma](../../output/workbench/README.md) · [Epic](https://dev.epicgames.com/documentation/en-us/unreal-engine/enhanced-input-in-unreal-engine) |
 | INP08 | Kumandaya süreli titreşim geri bildirimi vermek | Eksik | Destekleyen bir aygıtta titreşimi oynat, duraklamada kes. | [Luma](../../ts/engine.ts) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/force-feedback-in-unreal-engine?lang=en-US) |
 
 ### CTRL · Karakter hareketi ve kamera
@@ -646,12 +646,12 @@ Kumaş, kırılma ve karakter fiziği ayrı veri ister. Önce hareketli kemik il
 
 ### VEH · Tekerlekli araçlar
 
-Luma’da tek gövdeye uygulanan kuvvetler ve ayrı GLB bağlantıları var. Teker temasları, gövde ve aktarma organları üç araçta ölçülüyor. İsteğe bağlı ses, lambalar ve göstergeler aynı sürüş durumunu izliyor. Eşlenmiş Chaos deneyi, eklemli fizik, kopma ve ağ eşitlemesi açık. [Epic ↗](https://dev.epicgames.com/documentation/unreal-engine/how-to-set-up-vehicles-in-unreal-engine)
+Luma üç araçta tek şasiye tekerlek kuvvetlerini uygular. Koptuğunda panel ve tekerlek basit birer fizik gövdesi olur. Eşlenmiş Chaos deneyi, sac deformasyonu, eklemli araçlar ve ağ eşitlemesi açık. [Epic ↗](https://dev.epicgames.com/documentation/unreal-engine/how-to-set-up-vehicles-in-unreal-engine)
 
 | Kod | İş | Luma | Sınır veya kabul deneyi | İncele |
 |---|---|---|---|---|
 | VEH01 | Tekerlek süspansiyonunu zeminle birlikte çalıştırmak | Var | Vela ve Kora’da tek teker tümseğinde sol yay 58 ve 47,82 mm sıkıştı. Gövde 27,81 ve 22,09 mm yükseldi. Kora’nın 40 bağlantısı teker pozlarını izliyor. Boşta kalan teker kütle, yay ve sönümle açılıyor. | [Luma](../../output/vehicles/README.md) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/how-to-set-up-vehicles-in-unreal-engine) |
-| VEH02 | Tahrik, direksiyon ve frenle aracı sürmek | Var | Vela, Kora ve Regent için 120 Hz fizik, üç diferansiyel, viraj ve fren deneyi var. Regent damalı alanda açılır. Sürücü kamerası çizilen şasiyi, direksiyon simidi, hız ibresi ve vites işareti çözülen sürüş verisini izler. Altı menteşeli parça görseldir. | [Luma](../../output/vehicles/regent/README.md) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/how-to-set-up-vehicles-in-unreal-engine) |
+| VEH02 | Tahrik, direksiyon ve frenle aracı sürmek | Var | Üç araçta 120 Hz fizik, tam gazla sağ ve sol dönüş, fren ve sıfırlama sınandı. R08 ile panel ve lastik kopması, motor arızası ve ağır darbede patlama isteğe bağlıdır. | [Luma](../../output/impact/README.md) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/how-to-set-up-vehicles-in-unreal-engine) |
 
 ### CLIP · İskelet animasyonu ve geçişler
 
@@ -711,11 +711,11 @@ MetaSounds işlem düğümleriyle ses üretir. Quartz müziğin zamanlamasını 
 
 ### BP · Oyun mantığı · Blueprint ve kod
 
-Luma’da TypeScript ve Rust ayrı oyun girişleriyle aynı sahneyi ve çiziciyi kullanır. Blueprint benzeri bir araç planlanmıyor. Davranışı ikinci oyunda yeniden kullanma ve hata ayıklama ihtiyacı sürüyor. [Epic ↗](https://dev.epicgames.com/documentation/unreal-engine/overview-of-blueprints-visual-scripting-in-unreal-engine)
+Native Kod paneli TypeScript dil servisi ve rust-analyzer ile çalışır. Oyunlar aynı sahne ve çiziciyi kullanır. Blueprint benzeri bir araç planlanmıyor. Adım adım hata ayıklama açık. [Epic ↗](https://dev.epicgames.com/documentation/unreal-engine/overview-of-blueprints-visual-scripting-in-unreal-engine)
 
 | Kod | İş | Luma | Sınır veya kabul deneyi | İncele |
 |---|---|---|---|---|
-| BP01 | Motoru derlemeden temel bir sahne yaz | Var | Dört çağrılı TS örneği sıcak yenilenir. J05-B ile eklenen Rust oyununda kod değişirse oyun yeniden derlenir. | [Luma](../../game/main.ts) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/overview-of-blueprints-visual-scripting-in-unreal-engine) |
+| BP01 | Motoru derlemeden temel bir sahne yaz | Var | Yerel Kod panelinde proje dosyaları açık. TS sıcak yenilenir. Rust değişikliğinde oyun yeniden derlenir. Güvenilen projede tamamlama ve tanıma gitme var. | [Luma](../../output/workbench/README.md) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/overview-of-blueprints-visual-scripting-in-unreal-engine) |
 | BP02 | Zıplamayı yalnız zemindeyken tetikle | Var | Giriş örneğinde yükseklik koşulu havada yinelenen tıklamayı reddediyor. | [Luma](../../game/input.ts) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/overview-of-blueprints-visual-scripting-in-unreal-engine) |
 | BP03 | Aynı davranışı parametreli bir şablondan üret | Kısmi | TS işlevleri yeniden kullanılabilir. Editörden ayarlanabilen örnek ve kalıtım sözleşmesi yok. | [Luma](../../ts/entry.ts) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/overview-of-blueprints-visual-scripting-in-unreal-engine) |
 | BP04 | Kod yazmadan olay ve koşul düğümlerini bağla | Eksik | Panelde olay grafiği kurup çalıştırma yok. | [Luma](../../roadmap/UI.md) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/overview-of-blueprints-visual-scripting-in-unreal-engine) |
@@ -728,7 +728,7 @@ J06-A native proje merkezinde J01-B araçlarını kullanır. TS ve Rust kendi gi
 
 | Kod | İş | Luma | Sınır veya kabul deneyi | İncele |
 |---|---|---|---|---|
-| MOD01 | Motor dosyasına dokunmadan ikinci oyun oluştur | Var | J06 ile ayrı TS ve Rust oyunları oluşturuldu. Motorun hazır sahneleri değişmeden Mac ve web hedeflerinde çalıştılar. | [Luma](../../output/project-center/README.md) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/unreal-engine-directory-structure) |
+| MOD01 | Motor dosyasına dokunmadan ikinci oyun oluştur | Var | Native merkezden oluşturulan TS ve Rust oyunları bağımsız açıldı, düzenlendi ve iki hedefe paketlendi. Motor örneklerinin kodu salt okunur. | [Luma](../../output/workbench/README.md) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/unreal-engine-directory-structure) |
 | MOD02 | Editörü oyuncu paketinin dışında tut | Var | 3.1 güncellemesi 191 proje dosyasını korudu. Beş Mac ve beş WebGPU oyuncusunun dosya ve lisansları denetlendi. Editör ve MCP araçları oyuncuların dışında. | [Luma](../../output/preview-3/update/README.md) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/unreal-engine-modules) |
 | MOD03 | Derleme sırasında oyun modüllerinin bağımlılıklarını ayır | Var | Kehribar kendi Cargo.toml ve Cargo.lock dosyalarını kullanıyor. WASM bağımlılıkları ve macOS test araçları ayrı tanımlı. | [Luma](../../games/amber/Cargo.toml) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/unreal-engine-modules) |
 | MOD04 | Bileşeni eklentiyle ekle ve sürüm uyumunu denetle | Eksik | Oyun için sürümlü eklenti tanımı ve açılışta uyum denetimi yok. | [Luma](../../ts/engine.ts) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/plugins-in-unreal-engine) |
@@ -768,7 +768,7 @@ Bir zaman penceresi bekleme içerebilir. Oyun adımı, gönderim ve gerçek sunu
 
 | Kod | İş | Luma | Sınır veya kabul deneyi | İncele |
 |---|---|---|---|---|
-| TRACE01 | Canlı oyunda kare süresi dağılımını kaydet | Var | H12-B’de M3 Pro üzerinde sahne ve hedef başına iki çift tur kaydedildi. Çam Geçidi’nde iki hedefte de p95 yaklaşık 25 ms. 60 FPS hedefi açık. | [Luma](../../output/reflection-contribution/README.md) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/unreal-insights-in-unreal-engine) |
+| TRACE01 | Canlı oyunda kare süresi dağılımını kaydet | Var | H15 gerçek editör sunumlarını, düzenleme, stüdyo ve sürüş evrelerini ve 75 saniyelik uzun turu ayrı inceler. Beklemede tutulan görüntü FPS sayılmaz. | [Luma](../../output/handling/README.md) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/unreal-insights-in-unreal-engine) |
 | TRACE02 | Isınma ve ilk görünür kareyi ayır | Var | Açılış ve ölçüm aralıkları ayrı kaydedildi. | [Luma](../../output/live/README.md) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/unreal-insights-in-unreal-engine) |
 | TRACE03 | Anlık CPU ve GPU maliyetini çalışan oyunda göster | Kısmi | Panel ve profil dosyaları var. Tam zaman çizelgesi ayrı inceleniyor. | [Luma](../../output/editor.md) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/stat-commands-in-unreal-engine) |
 | TRACE04 | Bir takılmayı sunumdan oyun adımına geri izle | Kısmi | Metal’de 667 numaralı gönderim ayrıldı. Chrome için bire bir eşleme yok. | [Luma](../../output/reflection-cost/README.md) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/unreal-insights-in-unreal-engine) |

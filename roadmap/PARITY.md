@@ -6,9 +6,34 @@
 
 ## U02 · Ortak giriş tamamlandı
 
-**A1 onaylandı.** [Giriş Deneyi’nde](../output/input/README.md) Q ile aynı TypeScript sahnesi açılır. `input.move`, `input.pointer`, `input.clicked` ve `input.dragging` mevcut `frame.input` içinde okunur. Sürükleme farkları, yakınlaştırma ve ok ekseni korunur. Her karede tek oyun çağrısı ve tek komut paketi vardır. [Uygulama örneği](../game/input.ts) ve [hareket kaydı](../output/input/controls.mp4) aynı küreyi gösterir. Olay başına yeni bir JS çağrısı eklemeden mevcut giriş yolu genişletildi. Yeni bağımlılık eklenmedi.
+**A1 onaylandı.** [Giriş Deneyi’nde](../output/input/README.md) ve aynı TypeScript sahnesinin web sürümünde seçim menüsünü kullan. `input.move`, `input.pointer`, `input.clicked` ve `input.dragging` mevcut `frame.input` içinde okunur. Sürükleme farkları, yakınlaştırma ve ok ekseni korunur. Her karede tek oyun çağrısı ve tek komut paketi vardır. [Uygulama örneği](../game/input.ts) ve [hareket kaydı](../output/input/controls.mp4) aynı küreyi gösterir. Olay başına yeni bir JS çağrısı eklemeden mevcut giriş yolu genişletildi. Yeni bağımlılık eklenmedi.
 
-**U06 · A2 sonra değerlendirilecek.** Adlandırılmış eylemler yeniden tuş atamayı ve oyun kumandasını kolaylaştırabilir. Örneğin `input.pressed('select')` ancak eylem tanımı, ad denetimi ve platform eşlemesi tasarlandıktan sonra anlamlı olur. Bu kullanım henüz bir öneri. A1 kullanan oyunlar korunacak.
+## U06 · Adlandırılmış eylemler
+
+[Klavye ve kumanda deneyi](../output/workbench/README.md#tuşları-ve-kumandayı-değiştirme) · [Kayıt denetimi](../scripts/vehicles/input-report.mjs)
+
+A2 için onaylanan A ile eylemler oyunun `Game.json` dosyasında, `input` bölümünde tanımlanır. **Proje → Girdiler** veya sahnede **İçerik → Girdiler** ile ekle, değiştir ve kaydet. Yeni eşleme sonraki oynatmada veya yeni pakette geçerlidir. Eski A1 hareketi, işaretçi ve fareyle bakış korunur. Sahne değiştirmeyi harf veya rakam tuşlarına bağlama.
+
+```json
+{
+  "input": {
+    "reset": [{ "source": "KeyR" }, { "source": "PadY" }],
+    "steer": [
+      { "source": "KeyA", "scale": -1 },
+      { "source": "KeyD" },
+      { "source": "PadLeftX", "deadZone": 0.13 }
+    ]
+  }
+}
+```
+
+[TypeScript](../scripts/vehicles/regent.ts) ve [Rust](../scripts/vehicles/regent.rs) güncellemesinde `input.pressed("reset")` bir kez basmayı, `held` tutmayı, `released` bırakmayı, `value("steer")` −1 ile +1 arasındaki ekseni verir. Aynı karede kısa bir basıp bırakma iki kenarı da verir. Tanımsız eylemler sıfır veya yanlış döndürür. Aynı yöne birden çok cihaz komut verirse en güçlü değer seçilir. Ters yönler birbirinden çıkarılır. Odak kaybı ve duraklamada basılı durumlar temizlenir.
+
+Tuşları yazarken oyuna ikinci bir liste gömmeyin. TS ve Rust için `input.bindings("steer")` birden fazla aygıt bağlandığında bile tüm tanımları sırayla verir. Her kayıtta `source`, `scale`, TS için `deadZone` ve Rust için `dead_zone` bulunur. Varsayılan çarpan 1, ölü bölge 0. Bağlantı yoksa liste boştur. [TS ipuçları](../scripts/vehicles/hints.ts) ve [Rust ipuçları](../scripts/vehicles/hints.rs) her yön için birincil atamayı gösterir. Sadece kumanda atandıysa çubuk veya düğme görünür. Hangi aygıtın en son kullanıldığını otomatik saptama bu kapsamın dışında.
+
+[Kaynak adları ve sınırlar](../src/actions.rs) iki hedefte ortaktır. 64 eylem, her birinde 1–12 benzersiz giriş. `scale` sıfır hariç −1…1, `deadZone` 0…0,95. Eşik dışında kalan aralık yeniden ölçeklenir. Apple GameController genişletilmiş profili ile tarayıcının ilk bağlı standart Gamepad profili aynı 17 düğme ve dört eksen sırasını izler. Chrome’da otomatik denemede fiziksel tuş olayları ve sentetik kumanda verisi kullanıldı. Gerçek bir kumandayla bağlantı ve titreşimli geri bildirim doğrulanmadı.
+
+[Sürüş eşlemeleri](../scripts/vehicles/bindings.mjs) yalnız örnek varsayılanlarıdır. Bir proje kendi adlarını seçebilir. D1 editöründe **Oynat** yerleşik sürüş önizlemesi için bu örnek adlarını okur. Özel eylemlerini işleyen kendi programını **Kod → Çalıştır** ile dene. **+ Sürüş** yalnız eksik adları [ortak tanımdan](../scripts/vehicles/driving.json) ekler. Daha önce atanmış tuşları değiştirmez. `input` hiç tanımlanmamış eski projelerde editör WASD ve okları kullanır. Boş `input` dâhil açık bir eşlemede eksik eylemler devre dışıdır.
 
 ## U03 · Tıklanan parçayı seçmek ve boyamak
 

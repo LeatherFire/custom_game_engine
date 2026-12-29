@@ -101,6 +101,31 @@ impl Timeline {
     }
 }
 
+/// Clock, sun and eye are the only changing inputs to each cloud ray.
+/// Once every cell holds the same sample on both sides of its time interval,
+/// repeating it would only rewrite identical history, radiance and mipmaps.
+#[derive(Default)]
+struct StableTiles {
+    time: f64,
+    count: u8,
+}
+impl StableTiles {
+    fn reuse(&mut self, time: f64, same_view: bool, full: bool) -> bool {
+        if full {
+            self.time = time;
+            self.count = 32;
+        } else if !same_view || time != self.time {
+            self.time = time;
+            self.count = 1;
+        } else if self.count < 32 {
+            self.count += 1;
+        } else {
+            return true;
+        }
+        false
+    }
+}
+
 pub struct Clouds {
     pub view: TextureView,
     integrate: ComputePipeline,
@@ -119,6 +144,7 @@ pub struct Clouds {
     sun: Vec4,
     phase: u32,
     last_light: f64,
+    stationary: StableTiles,
 }
 fn tile(phase: u32, full: bool) -> [u32; 4] {
     if full {
@@ -231,6 +257,7 @@ impl Clouds {
             sun: Vec4::ZERO,
             phase: 0,
             last_light: 0.,
+            stationary: StableTiles::default(),
         }
     }
     // The sun disk and surface shading see the cloud texture every frame.
@@ -262,6 +289,13 @@ impl Clouds {
         }
         let full =
             self.invalid || sun.distance(self.sun) > 0.1 || self.center.distance(focus) > 40.;
+        if self
+            .stationary
+            .reuse(time, self.sun == sun && self.center == focus, full)
+        {
+            self.phase = self.phase.wrapping_add(1);
+            return;
+        }
         self.invalid = false;
         self.sun = sun;
         self.center = focus;
@@ -318,6 +352,19 @@ mod tests {
             seen[(x + y * sx) as usize] = true;
         }
         assert!(seen.into_iter().all(|s| s));
+    }
+    #[test]
+    fn paused_clouds_wait_for_both_samples_of_every_tile_and_resume_in_phase() {
+        let mut stable = StableTiles::default();
+        assert!(!stable.reuse(0., false, true));
+        assert!(stable.reuse(0., true, false));
+        for i in 0..32 {
+            assert!(!stable.reuse(0.1, i != 0, false));
+        }
+        assert!(stable.reuse(0.1, true, false));
+        assert!(!stable.reuse(0.1, false, false));
+        assert!(!stable.reuse(0.1, true, true));
+        assert!(!stable.reuse(0.2, true, false));
     }
     #[test]
     fn cloud_shaders_validate_on_webgpu() {

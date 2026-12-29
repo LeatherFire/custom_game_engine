@@ -46,7 +46,7 @@ scattering-check = []
 physics-check = []
 audio-check = []
 live-check = []
-editor = ["serde_json/raw_value", "dep:egui-winit", "dep:objc2", "dep:objc2-app-kit", "dep:objc2-foundation"]
+editor = ["serde_json/raw_value", "dep:egui-winit", "dep:objc2-app-kit", "dep:objc2-foundation"]
 
 [[example]]
 name = "editor_cards"
@@ -77,6 +77,14 @@ name = "vehicle_check"
 required-features = ["diagnostics","audio-check"]
 
 [[example]]
+name = "impact_check"
+required-features = ["editor","diagnostics","audio-check"]
+
+[[example]]
+name = "drive_quality"
+required-features = ["editor","diagnostics","audio-check"]
+
+[[example]]
 name = "regent_check"
 required-features = ["editor","diagnostics","audio-check"]
 
@@ -86,8 +94,8 @@ required-features = ["physics-check"]
 
 [target.'cfg(target_os = "macos")'.dependencies]
 egui-winit = { version = "=0.32.3", default-features = false, optional = true }
-# winit ile aynı AppKit bağları. Yalnız native menüler ve klasör seçici.
-objc2 = { version = "=0.5.3", optional = true }
+# GameController oyuncuda, AppKit menüleri ve klasör seçici yalnız editörde.
+objc2 = "=0.5.3"
 objc2-app-kit = { version = "=0.2.2", optional = true, features = ["NSApplication", "NSMenu", "NSMenuItem", "NSEvent", "NSResponder", "NSWindow", "NSPanel", "NSSavePanel", "NSOpenPanel", "NSPasteboard"] }
 objc2-foundation = { version = "=0.2.2", optional = true, features = ["NSObject", "NSString", "NSURL"] }
 

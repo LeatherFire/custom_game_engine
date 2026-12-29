@@ -2,7 +2,13 @@
 
 [Stüdyo ve sürüş görüntüleri](../../../output/vehicles/index.html#regent) · [Sürücü kamerası](../../../output/vehicles/index.html#regent-seat) · [Ölçümler](../../../output/vehicles/regent/README.md) · [TypeScript](../regent.ts) · [Rust](../regent.rs) · [Model ve ses kaynakları](../../../assets/vehicles/LICENSE.md)
 
+## Bakış ve tuşlar
+
+Sürüşte ve stüdyoda 3B görünümü sol tuşla sürükle. Tekerlekle mesafeyi veya görüş açısını değiştir. Kamera seçeneğiyle sürücü koltuğuna geçebilirsin. Editörde **Ortala** ve üst çubuktaki **Kamerayı sıfırla** bakışı ve yakınlığı düzeltir. Seçili çekimi, açık kapıları ve hızı korur. **Aracı sıfırla** sürüşü de baştan alır. **Proje → Girdiler** içinden atamaları değiştirip kaydet ve oyunu yeniden aç. İpuçları [TS](../hints.ts) ve [Rust](../hints.rs) kodunda `input.bindings("steer")` ile okunur.
+
 ## Editörde açma
+
+Hızlı başlangıç için **Hazır sahneler → Regent LX** seç. Dört düğümlü `main` damalı alandır. **⌘O → impact → Enter** ile engelli alana geç ve **Oynat** seç. Merkezde de **Sahneyi düzenle → impact** yolunu kullanabilirsin. **Araç → Darbe ve hasar** içinde eşikleri ve ayrılabilir panel kutularını düzenle. [Üç araçta hasar](../../../output/impact/README.md) ve [gölge, fren, ufuk ve kare süreleri](../../../output/handling/README.md) ayrı ölçülür. **Girdiler** ile gaz, yön, fren, el freni, sıfırlama ve kamera düğmelerini değiştirebilirsin.
 
 **Proje Merkezi → Yeni proje → Regent LX** yolundan TypeScript veya Rust seç. **Sahneyi düzenle / main** ile [damalı alana](../../../output/vehicles/index.html#regent-grid) gir. Sahne ağacından **Regent LX / 2001** aracını seç. Aynı projeyi komut satırında boş bir dizin için de oluşturabilirsin.
 
@@ -11,13 +17,13 @@ npm run sedan:demo -- "../Regent" --lang ts
 npm run editor -- --document "../Regent/scenes/main.luma.scene.json"
 ```
 
-Alan 8.192 × 8.192 m. Her dama 2 × 2 m, ince çizgiler birer metre aralıklıdır. Zeminin dört kenarı merkezden 4.096 m uzaklıktadır. Kenarı aşarsan **Sıfırla** ile geri dön. **Güneş → Ayrıntılar → Sahne sisi** başlangıçta kapalı. Yeni ayarı belgenle saklayabilirsin. [Zemin üreticisi](../checker.mjs) iki üçgeni ve tekrarlanan deseni tek GLB'ye yazar. Çarpışma kutusu yüzeyin tamamını kaplar. Lastikler kare sınırında yeni bir cisme geçmez.
+Alan 8.192 × 8.192 m. Her dama 2 × 2 m, ince çizgiler birer metre aralıklıdır. Zeminin dört kenarı merkezden 4.096 m uzaklıktadır. Kenarı aşarsan editörde **Aracı sıfırla**, bağımsız oyunda **Sıfırla** ile geri dön. **Güneş → Ayrıntılar → Sahne sisi** başlangıçta kapalı. Yeni ayarı belgenle saklayabilirsin. [Zemin üreticisi](../checker.mjs) iki üçgeni ve tekrarlanan deseni tek GLB'ye yazar. Çarpışma kutusu yüzeyin tamamını kaplar. Lastikler kare sınırında yeni bir cisme geçmez.
 
 - **Stüdyo → Tam gövde** içinde **Açık fon** ile gümüş boyayı, camları ve çıtaları incele. **Motor** kaputu, **Bagaj** arka kapağı açar. Her parçayı ayrı bir kaydırıcıyla veya **Tümünü aç** ile hareket ettir.
 - **Kesit** ile tavanı, cam çerçevelerini, kaputu ve bagaj kapağını çıkar. **Plan** motor bölmesini, iki koltuk sırasını ve bagajı aynı anda gösterir. Alt kapılar hâlâ açılabilir.
 - **Çıplak şasi** ile motor, şanzıman, egzozlar, tahrik mili, diferansiyel ve teker bağlantılarına bak. A ve D ile yönlendir. Teker döner, poyra yönlenir, kollar ve amortisörler kendi iki uçlarını izler.
 - **Durdur** ile sahneye dön. **Ayrıntılar → Gövde panelleri → grille** içinde `grille.glb` yerine `honeycomb.glb` seçersen yatay ızgara petekle değişir. Düzenlediğin ayarları korumak için belgeyi kaydet. Stüdyonun ışıkları, açılar ve kesit seçimi oyun sahnesine yazılmaz.
-- **Oynat → Sürücü** ile direksiyon simidini, hız ibresini ve vites işaretini sürüşte izle. Sağdaki **Gövde panelleri** bölümünden kaputu yarım açıp görüşü dene. **Sıfırla** ayrıca bu otomobilin tüm panellerini kapatır. W gaz, A ve D direksiyon, S otomatikte fren ve geri, sol ok servis freni, sağ ok el frenidir. Araç çalışırken hız göstergesi mil/saat, arayüz km/saat okur.
+- **Oynat → Sürücü** ile direksiyon simidini, hız ibresini ve vites işaretini sürüşte izle. Sağdaki **Gövde panelleri** bölümünden kaputu yarım açıp görüşü dene. **Aracı sıfırla** ayrıca bu otomobilin tüm panellerini kapatır. W gaz, A ve D direksiyon, S otomatikte fren ve geri, sol ok servis freni, sağ ok el frenidir. Araç çalışırken hız göstergesi mil/saat, arayüz km/saat okur.
 
 ## Projede kullanma
 

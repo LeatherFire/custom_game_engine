@@ -23,9 +23,9 @@ export default [
   {
     id:'BP', title:'Oyun mantığı · Blueprint ve kod',
     source:doc('overview-of-blueprints-visual-scripting'),
-    lesson:'Luma’da TypeScript ve Rust ayrı oyun girişleriyle aynı sahneyi ve çiziciyi kullanır. Blueprint benzeri bir araç planlanmıyor. Davranışı ikinci oyunda yeniden kullanma ve hata ayıklama ihtiyacı sürüyor.',
+    lesson:'Native Kod paneli TypeScript dil servisi ve rust-analyzer ile çalışır. Oyunlar aynı sahne ve çiziciyi kullanır. Blueprint benzeri bir araç planlanmıyor. Adım adım hata ayıklama açık.',
     rows:[
-      ['01','Motoru derlemeden temel bir sahne yaz','var','Dört çağrılı TS örneği sıcak yenilenir. J05-B ile eklenen Rust oyununda kod değişirse oyun yeniden derlenir.','game/main.ts'],
+      ['01','Motoru derlemeden temel bir sahne yaz','var','Yerel Kod panelinde proje dosyaları açık. TS sıcak yenilenir. Rust değişikliğinde oyun yeniden derlenir. Güvenilen projede tamamlama ve tanıma gitme var.','output/workbench/README.md'],
       ['02','Zıplamayı yalnız zemindeyken tetikle','var','Giriş örneğinde yükseklik koşulu havada yinelenen tıklamayı reddediyor.','game/input.ts'],
       ['03','Aynı davranışı parametreli bir şablondan üret','kismi','TS işlevleri yeniden kullanılabilir. Editörden ayarlanabilen örnek ve kalıtım sözleşmesi yok.','ts/entry.ts'],
       ['04','Kod yazmadan olay ve koşul düğümlerini bağla','eksik','Panelde olay grafiği kurup çalıştırma yok.',editor],
@@ -38,7 +38,7 @@ export default [
     source:doc('plugins'),
     lesson:'J06-A native proje merkezinde J01-B araçlarını kullanır. TS ve Rust kendi girişlerinden aynı şemayla çalışır. Motor sürümleri arasında taşıma ve eklenti uyumu açık.',
     rows:[
-      ['01','Motor dosyasına dokunmadan ikinci oyun oluştur','var','J06 ile ayrı TS ve Rust oyunları oluşturuldu. Motorun hazır sahneleri değişmeden Mac ve web hedeflerinde çalıştılar.',projects,epic('unreal-engine-directory-structure')],
+      ['01','Motor dosyasına dokunmadan ikinci oyun oluştur','var','Native merkezden oluşturulan TS ve Rust oyunları bağımsız açıldı, düzenlendi ve iki hedefe paketlendi. Motor örneklerinin kodu salt okunur.','output/workbench/README.md',epic('unreal-engine-directory-structure')],
       ['02','Editörü oyuncu paketinin dışında tut','var','3.1 güncellemesi 191 proje dosyasını korudu. Beş Mac ve beş WebGPU oyuncusunun dosya ve lisansları denetlendi. Editör ve MCP araçları oyuncuların dışında.',preview,epic('unreal-engine-modules')],
       ['03','Derleme sırasında oyun modüllerinin bağımlılıklarını ayır','var','Kehribar kendi Cargo.toml ve Cargo.lock dosyalarını kullanıyor. WASM bağımlılıkları ve macOS test araçları ayrı tanımlı.','games/amber/Cargo.toml',epic('unreal-engine-modules')],
       ['04','Bileşeni eklentiyle ekle ve sürüm uyumunu denetle','eksik','Oyun için sürümlü eklenti tanımı ve açılışta uyum denetimi yok.',api],
@@ -78,7 +78,7 @@ export default [
     source:insight,
     lesson:'Bir zaman penceresi bekleme içerebilir. Oyun adımı, gönderim ve gerçek sunum kayıtlarını ilişkilendirip ölçülemeyen aralıkları saklayalım.',
     rows:[
-      ['01','Canlı oyunda kare süresi dağılımını kaydet','var','H12-B’de M3 Pro üzerinde sahne ve hedef başına iki çift tur kaydedildi. Çam Geçidi’nde iki hedefte de p95 yaklaşık 25 ms. 60 FPS hedefi açık.',h12b],
+      ['01','Canlı oyunda kare süresi dağılımını kaydet','var','H15 gerçek editör sunumlarını, düzenleme, stüdyo ve sürüş evrelerini ve 75 saniyelik uzun turu ayrı inceler. Beklemede tutulan görüntü FPS sayılmaz.','output/handling/README.md'],
       ['02','Isınma ve ilk görünür kareyi ayır','var','Açılış ve ölçüm aralıkları ayrı kaydedildi.',run],
       ['03','Anlık CPU ve GPU maliyetini çalışan oyunda göster','kismi','Panel ve profil dosyaları var. Tam zaman çizelgesi ayrı inceleniyor.','output/editor.md',doc('stat-commands')],
       ['04','Bir takılmayı sunumdan oyun adımına geri izle','kismi','Metal’de 667 numaralı gönderim ayrıldı. Chrome için bire bir eşleme yok.',h11],

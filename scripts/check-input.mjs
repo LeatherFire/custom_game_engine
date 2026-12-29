@@ -20,7 +20,7 @@ async function check(page, url) {
   await page.setViewportSize({ width: 960, height: 540 })
   await page.goto(url)
   await page.waitForSelector('body[data-ready="true"]')
-  await page.keyboard.press('q')
+  await page.selectOption('#scene-select','input')
   await page.waitForSelector('body[data-scene="input"][data-ready="true"]')
   await page.evaluate(() => {
     const tick = globalThis.engineFrame
@@ -92,26 +92,17 @@ async function check(page, url) {
   await page.mouse.up()
   expect(resized.at(-1).args.slice(7).join() === '-1,-1,0' &&
     (await frames()).every(s => s.args[9] === 0), 'Boyut değişince sürükleme iptal edildi')
-  await page.keyboard.press('Shift+w')
-  expect(await wind() !== original && await scene() === 'input', 'Shift+W rüzgâr')
-  await page.keyboard.press('Shift+d')
-  expect(await scene() === 'sea', 'Shift+D koy')
-  await page.keyboard.press('q')
-  await page.waitForSelector('body[data-scene="input"][data-ready="true"]')
-  await page.keyboard.press('Shift+a')
-  expect(await scene() === 'ocean', 'Shift+A okyanus')
-  await page.keyboard.press('1')
-  await page.waitForSelector('body[data-scene="main"][data-ready="true"]')
-  await page.keyboard.press('w')
-  expect(await wind() === original, 'Eski sahnede W rüzgâr')
-  await page.keyboard.press('d')
-  expect(await scene() === 'sea', 'Eski sahnede D koy')
-  await page.keyboard.press('a')
-  expect(await scene() === 'ocean', 'Eski sahnede A okyanus')
-  await page.keyboard.press('q')
-  await page.waitForSelector('body[data-scene="input"][data-ready="true"]')
+  for (const key of ['Shift+w','Shift+d','Shift+a','a','d','1','2','0','x','e','q','m','Space','/','[',']']) {
+    await page.keyboard.press(key)
+    expect(await scene() === 'input' && await wind() === original, key + ' sahne ve rüzgârı değiştirmedi')
+  }
+  for (const name of ['sea','ocean','main','lantern','input']) {
+    await page.selectOption('#scene-select', name)
+    await page.waitForSelector('body[data-scene="'+name+'"][data-ready="true"]')
+    expect(await scene() === name, 'Menüden sahne seçildi · ' + name)
+  }
   expect((await frames()).every(s => s.args.length === 10), 'Tek oyun çağrısında 10 sayı')
-  await page.keyboard.press('Space')
+  await page.selectOption('#scene-select','walk')
   await page.waitForSelector('body[data-scene="walk"][data-ready="true"]')
   await frames()
   await page.keyboard.down('w')

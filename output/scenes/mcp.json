@@ -3,12 +3,12 @@
     "nodes": 46,
     "vehicles": [],
     "issues": 1,
-    "frameSha256": "98c90edb478a594bbdcdfddd8dbe33b2de7260cb84900966e863a0bebb844db6"
+    "frameSha256": "ba495ac04cb72dd681b18eda68882f9a4aaaf5d3a55c01a887e4ed888d3c9a4f"
   },
   "web": {
     "nodes": 46,
     "vehicles": [],
     "issues": 1,
-    "frameSha256": "5f6a9e02c3688149d673683cf8c8f5ccb25832eaba311239421f8de280d1e0dc"
+    "frameSha256": "71cd8de9c135839a3b304b0696ebbed4ee405bc1166cb993898e5fd55cf43152"
   }
 }

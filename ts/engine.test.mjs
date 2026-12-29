@@ -1578,6 +1578,10 @@ test('vehicle cameras retain controller identity, manual input and lens values i
   assert.deepEqual([...packet.subarray(0,9)],[6,a.id,...seat.position,...seat.target,2])
   assert.deepEqual([...packet.subarray(16)],[6,b.id,...seat.position,...seat.target,2,4,2,-1,1,1,65,0])
   assert.equal(tick(.015).length,0)
+  camera({...seat,vehicle:a,horizon:true})
+  assert.equal(tick(.016)[8],3)
+  assert.throws(()=>camera({...seat,horizon:true}),/horizon/)
+  assert.throws(()=>camera({...seat,vehicle:b,horizon:'sky'}),/horizon/)
   for(const vehicle of [null,foreign,{id:a.id},a.id,{...b}])
     assert.throws(()=>camera({...seat,vehicle}),/live vehicle/)
   a.remove()
@@ -1587,4 +1591,86 @@ test('vehicle cameras retain controller identity, manual input and lens values i
   tick(.02)
   camera(seat)
   assert.deepEqual([...tick(.02)],[6,0,...seat.position,...seat.target,0,1,1,1,0,1,65,0])
+})
+
+test('U06 · input.bindings exposes ordered frozen values and survives idle frames', () => {
+  let input
+  const game=createScene(scene=>scene.onUpdate(f=>{input=f.input}),'{}',undefined,{},
+    '{"constructor":[{"source":"KeyV"}]}')
+  const tick=raw=>game(0,0,0,0,0,0,0,-1,-1,0,undefined,undefined,undefined,undefined,undefined,raw)
+  tick()
+  assert.deepEqual(input.bindings('constructor'),[{source:'KeyV',scale:1,deadZone:0}])
+  const empty=input.bindings('steer')
+  assert.equal(empty,input.bindings('toString'))
+  assert(Object.isFrozen(empty))
+  tick('{"steer":[{"source":"KeyJ","scale":-1},{"source":"PadLeftX","deadZone":0.13}]}')
+  const list=input.bindings('steer')
+  assert.deepEqual(list,[{source:'KeyJ',scale:-1,deadZone:0},{source:'PadLeftX',scale:1,deadZone:.13}])
+  assert.throws(()=>{list[0].source='KeyQ'},TypeError)
+  assert.throws(()=>list.pop(),TypeError)
+  assert.equal(input.bindings('constructor'),empty)
+  tick()
+  assert.equal(input.bindings('steer'),list)
+  tick('{}')
+  assert.equal(input.bindings('steer'),empty)
+  assert.equal(list.length,2)
+})
+
+test('U06 · edge flags last one update, short taps and opposite signed input survive', () => {
+  const received=[]
+  const fn=createScene(scene=>scene.onUpdate(({input:i})=>{
+    received.push([i.pressed('reset'),i.held('reset'),i.released('reset'),i.value('steer'),i.held('steer')])
+    assert.equal(i.value('toString'),0)
+    assert.equal(i.pressed('constructor'),false)
+  }),'{}')
+  const tick=actions=>fn(0,0,0,0,0,0,0,-1,-1,0,undefined,undefined,undefined,undefined,actions)
+  tick('{"reset":[0,3],"steer":[-0.67,1]}')
+  tick('{"reset":[1,1],"steer":[0.4,0]}')
+  tick('{"reset":[1,0]}')
+  tick('{"reset":[0,2]}')
+  tick()
+  assert.deepEqual(received,[
+    [true,false,true,-.67,true],[true,true,false,.4,true],
+    [false,true,false,0,false],[false,false,true,0,false],[false,false,false,0,false],
+  ])
+})
+
+
+test('R08 · breakaway collision proxies validate before spawn, damage telemetry belongs to the vehicle',()=>{
+  const hood={id:'hood',model:'assets/hood.glb',pivot:[0,.42,-1.1]}
+  const part={id:'hood',center:[0,.32,-1.7],size:[1.55,.28,1.36]}
+  const damage={thresholdMps:3,destroyMps:23,wheels:true,panels:[part]}
+  const spec={panels:[hood],damage}
+  let car,second
+  const frame=createScene(s=>{car=s.vehicle(spec);second=s.vehicle({})},'{}')
+  frame(0)
+  const state={hits:1,amount:1,smoking:true,disabled:true,exploded:true,detachedPanels:['hood'],detachedWheels:[0]}
+  const feedback=JSON.stringify({character:null,vehicles:{1:{speed:0,damage:state}}})
+  frame(1/60,0,0,0,0,0,0,-1,-1,0,undefined,undefined,feedback)
+  assert.deepEqual(car.damage,state)
+  assert.equal(second.damage,undefined)
+  for (const bad of [
+    {thresholdMps:10,destroyMps:10},{wheels:2},{origin:[0,1,Infinity]},{smokeAt:0},{disableAt:1.1},
+    {panels:[part,part]},{panels:[{...part,id:'absent'}]},{panels:[{...part,size:[1,0,1]}]},
+  ]) assert.throws(()=>createScene(s=>s.vehicle({...spec,damage:bad}),'{}'),/Invalid (vehicle damage|breakaway)/)
+})
+
+test('K06 · styled camera packets keep 100 km residuals, palette, lens and reset',()=>{
+  const palette = ['#101223','#5a78fa','#000000','#fFffFf']
+  const pose={position:[100000.1234,1,4],target:[100000.001,0,0]}
+  const frame=createScene(s=>{
+    s.camera({...pose,style:{preset:'print',contour:63,tones:4,palette},look:'natural',exposureEV:.5})
+    s.camera({position:[1,2,3],style:{preset:'line'}})
+    s.camera(pose)
+  },'{}')
+  const data=Array.from(frame(0))
+  assert.equal(data[16],22)
+  assert.deepEqual(data.slice(27,32),[.5,2,1,45,7])
+  assert.deepEqual(data.slice(38,45),[2,63,4,...palette.map(c=>parseInt(c.slice(1),16))])
+  assert.deepEqual(data.slice(61,64),[1,80,6])
+  assert.deepEqual(data.slice(64),Array.from(createScene(s=>s.camera(pose),'{}')(0)).slice(16))
+  for(const style of [null,{preset:'other'},{preset:'line',tones:1},{preset:'print',tones:6.4},
+    {preset:'line',contour:-1},{preset:'line',contour:101},{preset:'line',palette:['#332222']},
+    {preset:'print',palette:['#445566','red','#000000','#aabbcc']}])
+    assert.throws(()=>createScene(s=>s.camera({...pose,style}),'{}'),/style/i)
 })

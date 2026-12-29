@@ -373,12 +373,12 @@ globalThis.lumaParity = {
       "scope": "ready",
       "ts": "const ball = scene.sphere()\nlet x = 0, z = 0\nscene.onUpdate(({ input, dt }) => {\n  x += input.move.x * dt\n  z += input.move.y * dt\n  ball.set({ position: [x, 0, z] })\n})",
       "mac": [
-        "Q sahnesinde küre WASD ile hareket ediyor. Çapraz yönlerin uzunluğu bir. JavaScriptCore deneyi ve Metal kaydı var.",
+        "Giriş Deneyi’nde küre WASD ile hareket ediyor. Çapraz yönlerin uzunluğu bir. JavaScriptCore deneyi ve Metal kaydı var.",
         "output/input/README.md"
       ],
       "web": [
-        "Aynı TS kodunda W+D, kısa basışlar ve sahne kısayolları Chrome’da sınandı.",
-        "output/input/browser.json"
+        "Chrome’da W+D ve kısa basışlar korundu. U06 ile Game.json tuşları değiştiğinde ayrı TS ve Rust oyunları aynı eylemi okur.",
+        "output/workbench/README.md"
       ],
       "three": [
         "FirstPersonControls eklentisi WASD ile kamera hareketi sağlar.",
@@ -574,7 +574,7 @@ globalThis.lumaParity = {
         "FirstPersonControls eklentisi yön ve hareketi yönetir. Zemini izleme oyun koduna kalır.",
         "https://threejs.org/docs/pages/FirstPersonControls.html"
       ],
-      "test": "W ve D ile çapraz ilerlerken fareyle sola bak. Ayar ve sahne kısayollarının tetiklenmediğini doğrula."
+      "test": "W ve D ile çapraz ilerlerken fareyle sola bak. Oyun hareket ederken editör ayarlarının ve açık sahnenin değişmediğini doğrula."
     },
     {
       "id": "G03",

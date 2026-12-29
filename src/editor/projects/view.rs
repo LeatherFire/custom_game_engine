@@ -6,7 +6,7 @@ use egui::{
     pos2, vec2,
 };
 
-// Keep scene IDs stable for shortcuts, saved edits and the player. Only
+// Keep scene IDs stable for saved edits and the player. Only
 // the project center puts the featured room at the front of both lists.
 const FEATURED: usize = 26;
 const SURFACE: Color = Color::from_rgb(27, 30, 36);
@@ -343,7 +343,9 @@ impl Hub {
                                 self.welcome(ui, l, &mut action)
                             }
                             Page::Projects => self.projects(ui, l, supported),
-                            Page::Scenes => self.scenes(ui, l, &mut action),
+                            Page::Scenes => {
+                                ui.add_enabled_ui(!busy, |ui| self.scenes(ui, l, &mut action));
+                            }
                             Page::Create => self.create(ui, l),
                             Page::Settings => self.settings(ui, l),
                         }
@@ -494,7 +496,7 @@ impl Hub {
     }
 
     fn templates(&mut self, ui: &mut Ui, l: Lang, choose: bool) {
-        // At 640 pt all seven choices fit in two short rows without hiding
+        // At 640 pt all eight choices fit in two short rows without hiding
         // the language or folder controls below the fold.
         let available = ui.available_width();
         let compact = available < 890.;
@@ -537,13 +539,84 @@ impl Hub {
     }
 
     fn sample(&mut self, ui: &mut Ui, l: Lang, i: usize, w: f32, action: &mut Option<Action>) {
-        let (tr, en, _, bytes) = content::SCENES[i];
+        let (tr, en, bytes) = content::SCENES[i];
         if self
             .tile(ui, en, bytes, w, (l.t(tr, en), None, false), false)
             .clicked()
         {
             *action = Some(Action::Select(i))
         }
+    }
+
+    fn open_sample(&mut self, response: Response, t: Template, l: Lang) {
+        if response
+            .on_hover_ui(|ui| {
+                ui.label(t.about(l));
+                ui.label(l.t(
+                    "İlk açılışta bir kopya oluşturulur. Sonraki açılışta kendi sahnen yüklenir.",
+                    "Creates a local copy once, then opens your saved scene.",
+                ));
+                ui.weak(self.samples.join(t.name(Lang::En)).display().to_string());
+            })
+            .clicked()
+            && let Err(e) = self.sample_project(t, l)
+        {
+            self.fail(e);
+        }
+    }
+
+    // Opening a saved sample and creating a project from its template are
+    // separate actions. Keep the same entry points on first and later visits.
+    fn quick_scenes(&mut self, ui: &mut Ui, l: Lang) {
+        ui.add_space(12.);
+        ui.horizontal(|ui| {
+            title(ui, l.t("Hazır sahneler", "Sample scenes"), 18.);
+            ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                if ui.link(l.t("Tümünü gör", "View all")).clicked() {
+                    self.search.clear();
+                    self.page = Page::Scenes;
+                }
+            });
+        });
+        ui.add_space(4.);
+        let n = if ui.available_width() >= 708. { 4 } else { 2 };
+        let gap = if n == 4 { 14. } else { 8. };
+        let w = ((ui.available_width() - gap * (n - 1) as f32) / n as f32).floor();
+        for row in Template::EDITABLE.chunks(n) {
+            ui.horizontal(|ui| {
+                ui.spacing_mut().item_spacing.x = gap;
+                for &t in row {
+                    let (r, resp) = ui.allocate_exact_size(vec2(w, 34.), Sense::click());
+                    resp.widget_info(|| {
+                        egui::WidgetInfo::labeled(egui::WidgetType::Button, true, t.name(l))
+                    });
+                    let p = ui.painter_at(r);
+                    let hot = resp.hovered() || resp.has_focus();
+                    p.rect_filled(r, 6, if hot { SELECTED } else { PANEL });
+                    icons::tab(
+                        &p,
+                        r.left_center() + vec2(19., 0.),
+                        crate::editor::dock::Tab::Content,
+                        ACCENT,
+                    );
+                    p.text(
+                        r.left_center() + vec2(36., 0.),
+                        Align2::LEFT_CENTER,
+                        t.name(l),
+                        bold(13.),
+                        TEXT,
+                    );
+                    icons::draw(
+                        &p,
+                        r.right_center() - vec2(16., 0.),
+                        icons::Icon::Next,
+                        if hot { ACCENT } else { MUTED },
+                    );
+                    self.open_sample(resp.on_hover_cursor(egui::CursorIcon::PointingHand), t, l);
+                }
+            });
+        }
+        ui.add_space(4.);
     }
 
     fn welcome(&mut self, ui: &mut Ui, l: Lang, action: &mut Option<Action>) {
@@ -557,16 +630,7 @@ impl Hub {
         );
         ui.add_space(5.);
         self.templates(ui, l, false);
-        ui.add_space(15.);
-        ui.horizontal(|ui| {
-            title(ui, l.t("Hazır sahneler", "Sample scenes"), 18.);
-            ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                if ui.link(l.t("Tümünü gör", "View all")).clicked() {
-                    self.page = Page::Scenes;
-                }
-            });
-        });
-        ui.add_space(4.);
+        ui.add_enabled_ui(!self.busy(), |ui| self.quick_scenes(ui, l));
         let count = if ui.available_width() > 840. {
             4
         } else if ui.available_width() > 620. {
@@ -603,11 +667,42 @@ impl Hub {
         let list: Vec<_> = std::iter::once(FEATURED)
             .chain((0..content::SCENES.len()).filter(|&i| i != FEATURED))
             .filter(|i| {
-                let (tr, en, _, _) = content::SCENES[*i];
+                let (tr, en, _) = content::SCENES[*i];
                 matches_text(tr, &self.search) || matches_text(en, &self.search)
             })
             .collect();
-        if list.is_empty() {
+        let projects = Template::EDITABLE
+            .into_iter()
+            .filter(|t| {
+                matches_text(t.name(Lang::En), &self.search)
+                    || matches_text(t.name(Lang::Tr), &self.search)
+                    || matches_text(t.key(), &self.search)
+                    || matches_text(t.about(l), &self.search)
+                    || (*t == Template::Circuit && matches_text("Kora 4×4 Vela GT", &self.search))
+                    || (*t == Template::Pier
+                        && matches_text("Vela GT Rıhtım Çizgi Baskı Line Print", &self.search))
+            })
+            .collect::<Vec<_>>();
+        if !projects.is_empty() {
+            title(ui, l.t("Düzenlenebilir projeler", "Editable projects"), 16.);
+            note(ui,l.t("İlk açılışta yerel bir kopya oluşturulur. Sonraki açılışta kendi düzenlemelerin yüklenir.",
+                "The first visit creates a local copy. Reopening it loads your edits."));
+            for group in projects.chunks(cols) {
+                ui.horizontal(|ui| {
+                    ui.spacing_mut().item_spacing.x = 14.;
+                    for &t in group {
+                        let resp =
+                            self.tile(ui, t.key(), t.image(), w, (t.name(l), None, false), false);
+                        self.open_sample(resp, t, l);
+                    }
+                });
+            }
+            ui.add_space(8.);
+            if !list.is_empty() {
+                title(ui, l.t("Motor sahneleri", "Engine scenes"), 16.);
+            }
+        }
+        if list.is_empty() && projects.is_empty() {
             note(ui, l.t("Sahne bulunamadı.", "No matching scenes."));
         }
         for group in list.chunks(cols) {
@@ -707,7 +802,7 @@ impl Hub {
             };
             let submit = |ui: &mut Ui| {
                 ui.add_enabled_ui(ok, |ui| {
-                    button(ui, l.t("Proje oluştur", "Create project"), true)
+                    button(ui, l.t("Oluştur ve aç", "Create and open"), true)
                 })
                 .inner
                 .clicked()
@@ -807,6 +902,7 @@ impl Hub {
             });
         }
         if !self.busy() && self.output.lines.is_empty() {
+            self.quick_scenes(ui, l);
             ui.add_space(10.);
             title(ui, l.t("Bir şablonla başla", "Start with a template"), 17.);
             self.templates(ui, l, false);
@@ -954,6 +1050,8 @@ impl Hub {
                 }
                 ui.add_space(4.);
                 ui.horizontal_wrapped(|ui| {
+                    if button(ui,l.t("</>  Kod","</>  Code"),false).clicked(){ self.open_source(l,false); }
+                    if button(ui,l.t("Girdiler","Input"),false).clicked(){self.open_mapping(l,false);}
                     if ui.link(l.t("Finder’da göster", "Show in Finder")).clicked() {
                         open(&p.path.to_string_lossy(), true);
                     }

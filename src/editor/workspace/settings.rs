@@ -654,6 +654,17 @@ impl Panel {
                 }
             }
             Page::Quality => {
+                setting!(
+                    "Sürekli çizim",
+                    "Continuous rendering",
+                    l.t(
+                        "Düzenlemede beklemeyi kapat",
+                        "Disable standby while editing"
+                    ),
+                    |ui| {
+                        toggle(ui, &mut prefs.continuous);
+                    }
+                );
                 for key in OptionKey::ALL {
                     let (caption, k) = key.label(l);
                     if show(
@@ -676,9 +687,6 @@ impl Panel {
                                         if toggle(ui, &mut value) {
                                             *out = Some(Action::Toggle(key))
                                         }
-                                        if !k.is_empty() {
-                                            ui.label(RichText::new(k).size(11.5).color(MUTED));
-                                        }
                                     });
                                 });
                             },
@@ -686,8 +694,8 @@ impl Panel {
                     }
                 }
                 if q.is_empty() {
-                    small_note(ui,l.t("Yalnız bu oturum. Yeniden açıldığında Quality kullanılır. MetalFX kare üretimi isteğe bağlıdır.",
-                    "Session only. Reopening restores Quality. MetalFX frame generation remains opt-in."));
+                    small_note(ui,l.t("Sürekli çizim tercihi saklanır. Diğer anahtarlar bu oturuma aittir. Yeniden açıldığında Quality kullanılır.",
+                    "Continuous rendering is saved. Other switches apply to this session. Reopening restores Quality."));
                 }
             }
             Page::Layout => {
@@ -756,9 +764,9 @@ impl Panel {
                     (
                         "Seç, taşı, döndür, ölçekle",
                         "Select, move, rotate, scale",
-                        "⇧ 1 – 4",
+                        "Q W E R  /  ⇧ 1 – 4",
                     ),
-                    ("Seçime odaklan", "Frame selection", "⇧ F"),
+                    ("Seçime odaklan", "Frame selection", "F  /  ⇧ F"),
                     ("Dünya ve yerel", "World and local", "⇧ X"),
                     ("Izgaraya hizala", "Align to grid", "⇧ G"),
                     (

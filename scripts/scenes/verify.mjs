@@ -95,15 +95,18 @@ export async function distribution(root,proof,lang){
   const files=resources(root,game)
   for(const dest of [web,mac]){
     assert.equal(digest(join(dest,sceneFile('main'))),expected)
-    assert.deepEqual(readdirSync(join(dest,'scenes')),['main.luma.scene.json'])
+    assert.deepEqual(readdirSync(join(dest,'scenes')).sort(),game.scenes.map(id=>id+'.luma.scene.json').sort())
+    for(const id of game.scenes)assert.equal(digest(join(dest,sceneFile(id))),digest(join(root,sceneFile(id))),id)
     for(const [path,original] of files) assert.equal(digest(join(dest,path)),digest(original),path)
     const notices=text(join(dest,'NOTICE.md')).match(/licenses\/[a-zA-Z_./-]+/g)??[]
     assert(notices.length>0 && notices.every(n=>existsSync(join(dest,n))))
     const names=readdirSync(dest,{recursive:true})
     assert(!names.some(n=>/(^|\/)(\.luma|\.git|src|editor|mcp|diagnostics|target)(\/|$)/.test(n)))
   }
-  if(lang==='rust')assert.deepEqual(load(join(mac,'scene-list.json')),['main'])
-  save(join(proof,lang+'-package.json'),{lang,scenes:game.scenes,bytes:readFileSync(join(web,sceneFile('main'))).length,
+  if(lang==='rust')assert.deepEqual(load(join(mac,'scene-list.json')),game.scenes)
+  save(join(proof,lang+'-package.json'),{lang,scenes:game.scenes,
+    ...(game.scenes.length>1?{sceneHashes:Object.fromEntries(game.scenes.map(id=>[id,digest(join(root,sceneFile(id)))]))}:{}),
+    bytes:readFileSync(join(web,sceneFile('main'))).length,
     sceneSha256:expected,nodes:doc.nodes.length,assets:game.assets.length,filesCompared:files.size,
     checks,signature:'ad-hoc',smoke:24})
   return {web,mac}

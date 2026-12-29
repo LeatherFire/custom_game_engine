@@ -154,9 +154,11 @@ fn panel_studio_restores_document_with_metal() -> crate::editor::Result<()> {
         .openings
         .insert(hood.id.clone(), 0.5);
     level.ride.camera = 5;
+    // Use the project's named actions without a fallback movement packet.
+    assert!(target.engine.action_key("KeyW", true));
     for _ in 0..24 {
         let level = preview.gui.panel.level.as_mut().unwrap();
-        level.drive(&mut target.engine, [1., 0., 0., 0.], [0.; 4], dt)?;
+        level.drive(&mut target.engine, [0.; 4], [0.; 4], dt)?;
         target.engine.render(&target.view, &[], [0.; 4], dt)?;
         preview.paint(&target.engine, &target.view, false)?;
     }
@@ -177,19 +179,24 @@ fn panel_studio_restores_document_with_metal() -> crate::editor::Result<()> {
         (opening - hood.angle_deg as f32 * 0.5).abs() < 0.25,
         "live hinge {opening}"
     );
-    level.ride.reset = true;
+    target.engine.action_key("KeyW", false);
+    assert!(target.engine.action_key("KeyR", true));
     level.drive(&mut target.engine, [0.; 4], [0.; 4], dt)?;
     target.engine.render(&target.view, &[], [0.; 4], dt)?;
     snap.sync(&target.engine);
     assert!(level.ride.panels.is_empty());
     assert!((rotation(&snap, &hood.model) - rotation(&snap, chassis)).abs() < 0.01);
     level.ride.camera = 5;
+    target.engine.action_key("KeyR", false);
+    target.engine.action_key("KeyW", true);
     let mut seat_error = 0_f64;
     for frame in 0..106 {
         let dt = [1. / 47., 1. / 30., 1. / 21., 1. / 29.][frame % 4];
         let level = preview.gui.panel.level.as_mut().unwrap();
-        let keys = if frame >= 102 { 9. } else { 1. };
-        level.drive(&mut target.engine, [keys, 0., 0., 0.], [0.; 4], dt)?;
+        if frame == 102 {
+            assert!(target.engine.action_key("KeyD", true));
+        }
+        level.drive(&mut target.engine, [0.; 4], [0.; 4], dt)?;
         target.engine.render(&target.view, &[], [0.; 4], dt)?;
         snap.sync(&target.engine);
         let body = snap
@@ -238,5 +245,346 @@ fn panel_studio_restores_document_with_metal() -> crate::editor::Result<()> {
     level.step(&mut target.engine, false)?;
     assert!(!level.dirty());
     assert_eq!(fs::read(&path)?, original);
+    Ok(())
+}
+
+#[test]
+#[ignore = "requires Metal and a disposable R07 project"]
+fn pointer_look_with_metal() -> crate::editor::Result<()> {
+    use luma_engine::input::Input;
+    use winit::dpi::{PhysicalPosition as Cursor, PhysicalSize};
+    let dir =
+        std::path::PathBuf::from(std::env::var("LUMA_VEHICLE_TEST_PROJECT")?).canonicalize()?;
+    let captures = std::path::PathBuf::from(std::env::var("LUMA_VEHICLE_CAPTURE")?);
+    fs::create_dir_all(&captures)?;
+    let size = PhysicalSize::new(1472, 900);
+    let mut target = Capture::new(size.width + EXTRA_WIDTH, size.height + EXTRA_HEIGHT)?;
+    target
+        .engine
+        .set_editor_viewport([0, VIEW_Y, size.width, size.height]);
+    let mut preview = Preview::new(&target.engine, 0, false, false)?;
+    preview.document(&mut target.engine, &dir, "main")?;
+    preview.gui.panel.layout.lang = Lang::Tr;
+    let mut report = Vec::new();
+    // Review the same sampled frames as the orientation assertions. No
+    // interpolation, cursor warp or simulated camera for the film.
+    let mut film = std::env::var_os("LUMA_DRAG_MOVIE")
+        .map(|_| fs::File::create_new(captures.join("orbit.rgba")))
+        .transpose()?;
+    for (name, camera, studio) in [("chase", 0, false), ("seat", 5, false), ("studio", 0, true)] {
+        let panel = &mut preview.gui.panel;
+        let level = panel.level.as_mut().unwrap();
+        level.studio_requested = studio;
+        level.set_running(&mut target.engine, true)?;
+        panel.tools.editing = false;
+        level.ride.camera = camera;
+        assert_eq!(level.in_studio(), studio);
+        let mut pointer = Input::default();
+        let mut yaw = 0.;
+        let mut delta = 0.;
+        let mut worst: f64 = 0.;
+        if !studio {
+            assert!(target.engine.action_key("KeyW", true));
+        }
+        // W remains down. Cross a dock boundary on the first drag, release
+        // and move freely before dragging back at a different refresh rate.
+        for f in 0..128 {
+            let dt = [1. / 120., 1. / 30., 1. / 47., 1. / 60.][f % 4];
+            match f {
+                24 => {
+                    pointer.motion(Cursor::new(1470., 310.), 2.);
+                    pointer.button(true);
+                }
+                25..=48 => {
+                    pointer.motion(Cursor::new(1470. + (f - 24) as f64 * 10., 310.), 2.);
+                    delta += 10.;
+                }
+                49 => {
+                    pointer.button(false);
+                    pointer.motion(Cursor::new(421., 415.), 2.);
+                }
+                58 => pointer.button(true),
+                59..=78 => {
+                    pointer.motion(Cursor::new(421. - (f - 58) as f64 * 12., 415.), 2.);
+                    delta -= 12.;
+                }
+                79 => pointer.button(false),
+                102 => pointer.button(true),
+                103 => {
+                    pointer.motion(Cursor::new(261., 455.), 2.);
+                    pointer.zoom = 180.;
+                    delta = 80.;
+                }
+                104 => pointer.button(false),
+                110 => {
+                    // Same camera-only reset as the toolbar. It must leave
+                    // the current shot, body state and held gas alone.
+                    pointer.reset_pointer();
+                    let level = preview.gui.panel.level.as_mut().unwrap();
+                    assert!(level.recenter_ride());
+                    assert_eq!(level.ride.camera, camera);
+                    if !studio {
+                        assert!(target.engine.input_actions().held("throttle"));
+                    }
+                    target.engine.reset_frame_history();
+                    delta = 0.;
+                }
+                _ => {}
+            }
+            let (pixels, extra) = pointer.take(dt, size);
+            let level = preview.gui.panel.level.as_mut().unwrap();
+            level.drive(&mut target.engine, extra, pixels, dt)?;
+            target.engine.render(&target.view, &[], pixels, dt)?;
+            preview.paint(&target.engine, &target.view, false)?;
+            let view = target.engine.editor_viewpoint();
+            let dir = glam::DVec3::from_array(view.target) - glam::DVec3::from_array(view.eye);
+            let heading = dir.x.atan2(-dir.z);
+            if f == 24 {
+                yaw = heading;
+            }
+            if f >= 24 {
+                let error = heading - yaw - delta / 320.;
+                let err_deg = error.sin().atan2(error.cos()).to_degrees().abs();
+                worst = worst.max(err_deg);
+                assert!(
+                    err_deg < 0.15,
+                    "{name} frame {f} {delta} px error {err_deg}°"
+                );
+            }
+            if (12..=101).contains(&f)
+                && let Some(output) = &mut film
+            {
+                use std::io::Write;
+                output.write_all(&target.read()?)?;
+            }
+            if let Some(s) = match f {
+                24 => Some("start"),
+                57 => Some("look"),
+                101 => Some("return"),
+                127 => Some("reset"),
+                _ => None,
+            } {
+                screenshot(&target, captures.join(format!("{name}-{s}.png")))?;
+            }
+        }
+        let level = preview.gui.panel.level.as_mut().unwrap();
+        let speed = level.ride.telemetry().unwrap().speed;
+        if !studio {
+            assert!(speed > 2.0);
+        }
+        report.push(serde_json::json!({"view":name,"maxErrorDeg":worst,"speedMps":speed,"frames":128,"reset":true}));
+        target.engine.action_key("KeyW", false);
+        level.set_running(&mut target.engine, false)?;
+        preview.gui.panel.tools.editing = true;
+    }
+    println!("Pointer · {report:?}");
+    fs::write(
+        captures.join("drag.json"),
+        serde_json::to_vec_pretty(&report)?,
+    )?;
+    Ok(())
+}
+
+#[test]
+#[ignore = "requires Metal, a disposable R07 project and a real H15 idle trace"]
+fn timing_history_with_metal() -> crate::editor::Result<()> {
+    use crate::editor::dock::Tab;
+    #[derive(serde::Deserialize)]
+    struct Interval {
+        age: u64,
+        us: [u64; 6],
+        #[serde(rename = "surfaceUs")]
+        surface: u64,
+    }
+    let dir =
+        std::path::PathBuf::from(std::env::var("LUMA_VEHICLE_TEST_PROJECT")?).canonicalize()?;
+    let captures = std::path::PathBuf::from(std::env::var("LUMA_VEHICLE_CAPTURE")?);
+    fs::create_dir_all(&captures)?;
+    let frames: Vec<Interval> =
+        serde_json::from_slice(&fs::read(std::env::var("LUMA_VEHICLE_TIMING")?)?)?;
+    // Replay 240 measured frames including the longest drawable wait after
+    // warm-up. This is a frozen history, independent of the offline render.
+    let start = frames
+        .iter()
+        .position(|f| f.age >= 5_000_000)
+        .ok_or("short trace")?;
+    let peak = frames
+        .iter()
+        .enumerate()
+        .skip(start)
+        .max_by_key(|(_, f)| f.surface)
+        .unwrap()
+        .0;
+    let begin = peak
+        .saturating_sub(120)
+        .min(frames.len().saturating_sub(240))
+        .max(start);
+    let mut target = Capture::new(1472 + EXTRA_WIDTH, 900 + EXTRA_HEIGHT)?;
+    target.engine.set_editor_viewport([0, VIEW_Y, 1472, 900]);
+    let mut preview = Preview::new(&target.engine, 0, false, false)?;
+    preview.document(&mut target.engine, &dir, "main")?;
+    let panel = &mut preview.gui.panel;
+    panel.tab(Tab::Stats);
+    for frame in &frames[begin..begin + 240] {
+        panel.rates.record(
+            frame.us.iter().sum::<u64>() as f32 / 1e6,
+            frame.surface as f32 / 1e6,
+            frame.us[2..].iter().sum::<u64>() as f32 / 1e6,
+        );
+    }
+    panel.rates.hold(true);
+    panel.rates.standby = true;
+    for _ in 0..64 {
+        target.engine.render(&target.view, &[], [0.; 4], 0.)?;
+    }
+    for (lang, file, scenes) in [
+        (Lang::Tr, "timing-tr.png", false),
+        (Lang::En, "timing-en.png", false),
+        (Lang::Tr, "picker-tr.png", true),
+        (Lang::En, "picker-en.png", true),
+    ] {
+        if scenes {
+            preview.gui.panel.tab(Tab::Content);
+            preview.gui.panel.open_scenes();
+        }
+        preview.gui.panel.layout.lang = lang;
+        // RawInput advances by 1/60 per draw. Let the foreground popup
+        // finish its opening animation in both language captures.
+        for _ in 0..if scenes { 16 } else { 3 } {
+            preview.gui.drawn = None;
+            target.engine.render(&target.view, &[], [0.; 4], 0.)?;
+            preview.paint(&target.engine, &target.view, false)?;
+        }
+        screenshot(&target, captures.join(file))?;
+    }
+    println!("Stats · frames {begin}..{} · peak {peak}", begin + 240);
+    Ok(())
+}
+
+// Run the editable impact document through the native preview, not a demo
+// player. Keep W down through the collision and the mapped reset.
+#[test]
+#[ignore = "requires Metal and a disposable vehicle project with an impact scene"]
+fn impact_preview_with_metal() -> crate::editor::Result<()> {
+    let dir =
+        std::path::PathBuf::from(std::env::var("LUMA_VEHICLE_TEST_PROJECT")?).canonicalize()?;
+    let captures = std::path::PathBuf::from(std::env::var("LUMA_VEHICLE_CAPTURE")?);
+    fs::create_dir_all(&captures)?;
+    let path = dir.join("scenes/impact.luma.scene.json");
+    let original = fs::read(&path)?;
+    let mut target = Capture::new(1472 + EXTRA_WIDTH, 900 + EXTRA_HEIGHT)?;
+    target.engine.set_editor_viewport([0, VIEW_Y, 1472, 900]);
+    let mut preview = Preview::new(&target.engine, 0, false, false)?;
+    preview.document(&mut target.engine, &dir, "impact")?;
+    let level = preview.gui.panel.level.as_mut().unwrap();
+    let cars = level
+        .current
+        .doc
+        .nodes
+        .iter()
+        .filter(|o| o.vehicle.is_some())
+        .map(|o| o.id.clone())
+        .collect::<Vec<_>>();
+    assert!(!cars.is_empty());
+    let dt = 1. / 30.;
+    for car in &cars {
+        let panel = &mut preview.gui.panel;
+        panel.layout.lang = if car == "coupe" { Lang::En } else { Lang::Tr };
+        let level = panel.level.as_mut().unwrap();
+        level.current.selected = Some(car.clone());
+        let starting = level.current.clone();
+        let eye = target.engine.editor_viewpoint();
+        level.set_running(&mut target.engine, true)?;
+        panel.tools.editing = false;
+        let driver = target
+            .engine
+            .editor_vehicle(starting.doc.index(car)? as u32 + 1)
+            .unwrap();
+        assert!(target.engine.action_key("KeyW", true));
+        let mut collision = None;
+        let mut samples = Vec::new();
+        for frame in 0..600 {
+            let age = collision.map_or(-1, |f: i32| frame - f);
+            if matches!(age, 90 | 91) {
+                assert!(target.engine.action_key("KeyR", age == 90));
+            }
+            let pixels = if (22..63).contains(&frame) {
+                [if car == "kora" { -6. } else { 6. }, 0., 0., 0.]
+            } else {
+                [0.; 4]
+            };
+            let level = preview.gui.panel.level.as_mut().unwrap();
+            level.drive(&mut target.engine, [0.; 4], pixels, dt)?;
+            target.engine.render(&target.view, &[], pixels, dt)?;
+            preview.paint(&target.engine, &target.view, false)?;
+            let level = preview.gui.panel.level.as_ref().unwrap();
+            let t = target.engine.world().vehicle(driver).unwrap().clone();
+            let d = t.damage.as_ref().unwrap();
+            if collision.is_none() && d.hits != 0 {
+                collision = Some(frame);
+            }
+            let shot = match age {
+                10 => Some("hit"),
+                76 => Some("disabled"),
+                116 => Some("reset"),
+                _ => None,
+            };
+            if let Some(name) = shot {
+                // The dashboard is painted from the current telemetry. It
+                // must agree with the simulated chassis, not a detached prop.
+                assert_eq!(level.ride.telemetry().unwrap().damage.as_ref(), Some(d));
+                if age == 116 {
+                    assert!(
+                        d.hits == 0
+                            && d.amount == 0.
+                            && !d.disabled
+                            && !d.exploded
+                            && !d.smoking
+                            && t.speed > 1.
+                    );
+                    assert!(d.detached_panels.is_empty() && d.detached_wheels.is_empty());
+                } else {
+                    assert!(d.disabled && d.exploded && d.smoking && t.rpm == 0.);
+                    assert!(!d.detached_panels.is_empty() && !d.detached_wheels.is_empty());
+                }
+                for other in cars.iter().filter(|other| *other != car) {
+                    let other_id = target
+                        .engine
+                        .editor_vehicle(starting.doc.index(other)? as u32 + 1)
+                        .unwrap();
+                    let world = target.engine.world();
+                    assert_eq!(
+                        world
+                            .vehicle(other_id)
+                            .unwrap()
+                            .damage
+                            .as_ref()
+                            .unwrap()
+                            .hits,
+                        0
+                    );
+                }
+                screenshot(&target, captures.join(format!("editor-{car}-{name}.png")))?;
+                samples.push(serde_json::json!({"frame":frame,"stage":name,"speed":t.speed,"rpm":t.rpm,"damage":d}));
+            }
+            if age == 116 {
+                break;
+            }
+        }
+        assert_eq!(samples.len(), 3, "{car} did not reach the wall");
+        target.engine.action_key("KeyW", false);
+        let panel = &mut preview.gui.panel;
+        let level = panel.level.as_mut().unwrap();
+        level.set_running(&mut target.engine, false)?;
+        panel.tools.editing = true;
+        assert!(level.current == starting);
+        assert!(!level.dirty() && !level.live_vehicle());
+        assert_eq!(target.engine.editor_viewpoint(), eye);
+        assert_eq!(fs::read(&path)?, original);
+        fs::write(
+            captures.join(format!("editor-{car}.json")),
+            serde_json::to_vec_pretty(&samples)?,
+        )?;
+    }
     Ok(())
 }

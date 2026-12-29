@@ -84,12 +84,12 @@ async function measure(page, url) {
     await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))))
     await page.keyboard.up(key)
   }
-  await page.keyboard.press('x')
+  await page.selectOption('#scene-select','physics')
   await ready('physics')
   const quiet = await page.evaluate(() => soundTest.ctx.currentTime + .5)
   await page.waitForFunction(t => soundTest.ctx.currentTime >= t + .5, quiet)
   const restart = await page.evaluate(() => soundTest.rows.length)
-  await page.keyboard.press('e')
+  await page.selectOption('#scene-select','flight')
   await ready('flight')
   await page.waitForFunction(n => soundTest.rows.slice(n).some(r => r.nonzero), restart)
   const result = await page.evaluate(({ t, quiet, restart }) => {

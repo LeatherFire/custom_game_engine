@@ -6,22 +6,44 @@ use crate::{
 
 /// Giriş verisi tek kare için geçerlidir. Dünya konumları metre, zaman saniye.
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub struct FrameInput {
+pub struct FrameInput<'a> {
     pub frame: u64,
     pub time: f64,
     pub dt: f32,
     /// +X sağa, -Z ileri. Çapraz hareket normalize edilir.
     pub movement: [f32; 2],
+    /// Physical pixel deltas accumulated for this frame, independent of dt.
     pub orbit: [f32; 2],
+    /// Wheel travel in pixels. Positive zooms out.
     pub zoom: f32,
     pub axis: f32,
     /// Sol üst [0,0], sağ alt [1,1]. Görüş alanının dışında None.
     pub pointer: Option<[f32; 2]>,
     pub clicked: bool,
     pub dragging: bool,
+    pub actions: crate::actions::Snapshot,
+    bindings: Option<&'a crate::actions::Bindings>,
 }
 
-impl FrameInput {
+impl FrameInput<'_> {
+    /// Effective Game.json bindings in project order. Unbound actions return an empty slice.
+    pub fn bindings(&self, name: &str) -> &[crate::actions::Binding] {
+        self.bindings
+            .and_then(|map| map.get(name))
+            .map_or(&[], Vec::as_slice)
+    }
+    pub fn value(&self, name: &str) -> f32 {
+        self.actions.value(name)
+    }
+    pub fn held(&self, name: &str) -> bool {
+        self.actions.held(name)
+    }
+    pub fn pressed(&self, name: &str) -> bool {
+        self.actions.pressed(name)
+    }
+    pub fn released(&self, name: &str) -> bool {
+        self.actions.released(name)
+    }
     fn sample(
         frame: u64,
         time: f64,
@@ -51,6 +73,8 @@ impl FrameInput {
             zoom: camera[2],
             axis: camera[3],
             pointer: ((0.0..=1.).contains(&x) && (0.0..=1.).contains(&y)).then_some([x, y]),
+            actions: Default::default(),
+            bindings: None,
             clicked: flags as u8 & 1 != 0,
             dragging: flags as u8 & 2 != 0,
         })
@@ -113,7 +137,9 @@ impl Player {
         extra: [f32; 4],
         dt: f32,
     ) -> Result<&mut Commands, String> {
-        let input = FrameInput::sample(self.frame, self.time, dt, camera, extra)?;
+        let mut input = FrameInput::sample(self.frame, self.time, dt, camera, extra)?;
+        input.actions = engine.input_actions();
+        input.bindings = Some(&engine.actions.bindings);
         let actions = engine.ui.take_actions();
         self.step(engine.world(), input, &actions)
     }
@@ -194,6 +220,21 @@ mod paused;
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn binding_view_borrows_the_validated_configuration_in_order() {
+        let map = crate::actions::read(&serde_json::json!({"input":{
+            "steer":[{"source":"KeyJ","scale":-1},{"source":"PadLeftX","deadZone":0.13}]
+        }}))
+        .unwrap();
+        let mut input = FrameInput::sample(0, 0., 0.016, [0.; 4], [0.; 4]).unwrap();
+        assert!(input.bindings("steer").is_empty());
+        input.bindings = Some(&map);
+        assert_eq!(input.bindings("steer"), map["steer"]);
+        assert_eq!(input.bindings("steer")[0].dead_zone, 0.);
+        assert_eq!(input.bindings("steer")[1].scale, 1.);
+        assert!(input.bindings("absent").is_empty());
+    }
 
     #[test]
     fn new_player_cannot_see_the_previous_game_on_the_same_engine() {

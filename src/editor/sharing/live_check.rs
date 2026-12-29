@@ -8,7 +8,7 @@ use std::{
 };
 
 impl Editor {
-    pub fn check_session(&mut self, engine: &Engine) -> Option<Action> {
+    pub fn next_check_command() -> Option<String> {
         thread_local! {
             static COMMANDS: Receiver<String>={
                 let (tx,rx)=mpsc::channel();
@@ -21,9 +21,11 @@ impl Editor {
                 rx
             };
         }
-        let command = COMMANDS.with(|r| r.try_recv()).ok()?;
+        COMMANDS.with(|r| r.try_recv()).ok()
+    }
+    pub fn check_session(&mut self, command: &str, engine: &Engine) -> Option<Action> {
         let p = &mut self.gui.panel;
-        match command.as_str() {
+        match command {
             "share" | "images" => {
                 assert!(!p.share.active());
                 let session = Session::start(
@@ -51,6 +53,32 @@ impl Editor {
                 println!("LUMA_TEST switched");
                 return Some(Action::Select(1));
             }
+            "standby" => {
+                println!(
+                    "LUMA_TEST {}",
+                    serde_json::json!({
+                        "idle":p.rates.standby,"draws":self.still.renders,
+                        "overlays":self.still.overlays,"editing":p.tools.editing,
+                        "objects":engine.editor_scene_key().2,
+                        "dirty":p.level.as_ref().is_some_and(|level| level.dirty()),
+                        "camera":engine.editor_viewpoint(),"flags":super::super::flags(engine),
+                        "throttle":engine.input_actions().held("throttle"),
+                        "speed":engine.editor_vehicle(1).and_then(|id| engine.world().vehicle(id).map(|v| v.speed)),
+                        "continuous":p.space.prefs.continuous
+                    })
+                );
+                return None;
+            }
+            "continuous" => p.space.prefs.continuous = !p.space.prefs.continuous,
+            "repaint" => self.still.repaint = Some(std::time::Instant::now()),
+            "focus" => {
+                p.space.frame = true;
+                self.still.repaint = Some(std::time::Instant::now());
+            }
+            "box" => return Some(Action::AddBox),
+            "undo" => return Some(Action::Undo),
+            "light" => return Some(Action::Toggle(crate::editor::OptionKey::Fog)),
+            "play" => return Some(Action::Play),
             "quit" => return Some(Action::Quit),
             _ => panic!("invalid test step"),
         }

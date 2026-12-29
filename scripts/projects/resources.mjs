@@ -136,10 +136,10 @@ export function readScenes(project,manifest) {
 }
 
 export function validateScenes(project,manifest,scenes=readScenes(project,manifest)) {
-  if (!Object.keys(scenes).length) return {}
+  if (!Object.keys(scenes).length && manifest.input===undefined) return {}
   // Oyuncu ve editörle aynı Rust denetimi. Komutu yalnız motor kökünde çalıştır.
   const result=spawnSync('cargo',['run','--release','--locked','--quiet','--bin','luma-scene-check'],{
-    cwd:engine,input:JSON.stringify(scenes),encoding:'utf8',maxBuffer:16*1024*1024,
+    cwd:engine,input:JSON.stringify({...scenes,$input:manifest.input}),encoding:'utf8',maxBuffer:16*1024*1024,
     env:{...process.env,CARGO_TARGET_DIR:join(engine,'target')},
   })
   if (result.status!==0) fail('SCENE_DOCUMENT','Game.json',result.stderr?.trim().split('\n').at(-1)||'Sahne denetlenemedi')

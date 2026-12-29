@@ -88,15 +88,31 @@ export type SoundOptions =
   | { follow?: Entity; loop?: boolean; clip?: never }
   /** Match a model's clip timing, loop and transitions. */
   | { follow: Model; clip: string; loop?: never }
+/** A validated Game.json input source, with defaults resolved. */
+export interface InputBinding {
+  readonly source: string
+  readonly scale: number
+  readonly deadZone: number
+}
 /** Read within onUpdate. Values are refreshed in place for each frame. */
 export interface Input {
+  /** Named Game.json actions. Edges last one frame, even for short taps. */
+  pressed(action: string): boolean
+  held(action: string): boolean
+  released(action: string): boolean
+  /** Signed, dead-zone adjusted input from -1 to 1. Unbound names return zero. */
+  value(action: string): number
+  /** All current bindings in project order, for hints and menus. Empty if unbound. */
+  bindings(action: string): readonly InputBinding[]
+  /** Accumulated physical pixel deltas. Convert to an angle once. Do not multiply by dt. */
   readonly orbitX: number
   readonly orbitY: number
+  /** Signed wheel distance in pixels. Positive zooms out. */
   readonly zoom: number
   /** Legacy left/right arrow delta, already scaled by dt. */
   readonly axis: number
   /** Unit direction, D = +X, W = -Y (forward along world -Z). Multiply by speed and dt.
-   * Read from the first update to claim WASD. Shift+W/A/D keeps the viewer shortcuts. */
+   * Read from the first update to claim WASD. Named axes are independent of this direction. */
   readonly move: { readonly x: number; readonly y: number }
   /** Viewport coordinates, (0,0) top left, (1,1) bottom right. Both -1 when unavailable.
    * On a click frame this is the release position, even if the pointer has moved on. */
@@ -206,13 +222,26 @@ export interface Light {
   set(options: SpotLightOptions): void
   remove(): void
 }
+/** Optional screen-space finish. Palette entries are #rrggbb ink, shadow,
+ * highlight and sky. Omitting the style restores the standard display. */
+export interface CameraStyle {
+  readonly preset: 'line' | 'print'
+  /** Ink strength in whole percent, 0–100. Default 80. */
+  readonly contour?: number
+  /** Perceptual tone levels, 2–12. Default 6. */
+  readonly tones?: number
+  readonly palette?: readonly [string, string, string, string]
+}
 export interface CameraOptions {
+  style?: CameraStyle
   position: Vec3
   target?: Vec3
   /** Mount on a live vehicle in this scene. Position and target are then in
    * chassis metres (+Y up, -Z forward). Follows the rendered body, including
    * roll. Implies manual controls. Omit in a later camera call to detach. */
   vehicle?: VehicleController
+  /** Track the rendered chassis heading and position, keeping the horizon level. */
+  horizon?: boolean
   /** Vertical field of view in degrees, from 5 to 120. Default 45. */
   fov?: number
   /** Deliver the input to the game without additional viewer orbit. */
@@ -336,7 +365,40 @@ export interface VehicleInstruments {
   fullScaleMps?: number
   selector?: VehicleSelector
 }
+/** A box in the closed chassis coordinate system. All sizes are full metres. */
+export interface Breakaway {
+  id: string
+  center: Vec3
+  size: Vec3
+}
+export interface VehicleDamage {
+  /** Minimum change in velocity caused by a contact, in m/s. Default 3.5. */
+  thresholdMps?: number
+  /** A single hit this strong exhausts the whole damage budget. Default 23. */
+  destroyMps?: number
+  smokeAt?: number
+  detachAt?: number
+  disableAt?: number
+  explode?: boolean
+  wheels?: boolean
+  /** Local smoke and fire source, in metres. */
+  origin?: Vec3
+  panels?: readonly Breakaway[]
+}
+export interface DamageState {
+  readonly amount: number
+  readonly hits: number
+  readonly lastImpactMps: number
+  readonly point: Vec3
+  readonly zone: 'front'|'rear'|'left'|'right'|'top'|'bottom'|null
+  readonly detachedPanels: readonly string[]
+  readonly detachedWheels: readonly number[]
+  readonly smoking: boolean
+  readonly disabled: boolean
+  readonly exploded: boolean
+}
 export interface VehicleOptions {
+  damage?: VehicleDamage
   instruments?: VehicleInstruments
   panels?: readonly VehiclePanel[]
   audio?: VehicleAudio
@@ -413,6 +475,7 @@ export interface WheelState {
   readonly tractionControl: boolean
 }
 export interface VehicleTelemetry {
+  readonly damage?: DamageState
   readonly position: Vec3
   readonly rotation: readonly [number,number,number,number]
   readonly velocity: Vec3
@@ -428,6 +491,7 @@ export interface VehicleController {
   readonly id: number
   /** Last completed simulation step. Undefined before the first step. */
   readonly telemetry: VehicleTelemetry | undefined
+  readonly damage: DamageState | undefined
   readonly speed: number
   readonly rpm: number
   readonly gear: number
@@ -448,7 +512,7 @@ export interface SceneComponents {
   readonly light?: Readonly<{kind?: 'point'|'spot', color?: string, range?: number, intensity?: number,
     angleDeg?: number, penumbra?: number, shadow?: boolean}>
   readonly camera?: Readonly<{distance?: number, fov?: number, manual?: boolean, natural?: boolean,
-    exposureEV?: number, focusDistance?: number, fStop?: number}>
+    exposureEV?: number, focusDistance?: number, fStop?: number, style?: CameraStyle}>
   readonly sun?: Readonly<{intensity: number}>
   readonly sound?: Readonly<{path: string, loop?: boolean}>
   readonly animation?: Readonly<{clip: string, speed?: number, loop?: boolean}>
@@ -562,6 +626,22 @@ function checkBodyTransform(op: number, p: Vec3, s: Vec3, yaw: number) {
   if (op === 2 && (s[0] !== s[1] || s[0] !== s[2])) {
     throw new RangeError('Sphere bodies require a uniform diameter')
   }
+}
+
+function packStyle(style: CameraStyle) {
+  if (!style || (style.preset !== 'line' && style.preset !== 'print')) throw new TypeError('Expected camera style line or print')
+  const { contour = 80, tones = 6, palette } = style
+  if (!Number.isInteger(contour) || contour < 0 || contour > 100) throw new RangeError('style.contour must be 0–100')
+  if (!Number.isInteger(tones) || tones < 2 || tones > 12) throw new RangeError('style.tones must be 2–12')
+  const values = [style.preset === 'line' ? 1 : 2, contour, tones]
+  if (palette !== undefined) {
+    if (!Array.isArray(palette) || palette.length !== 4) throw new TypeError('style.palette needs four colors')
+    for (const color of palette) {
+      if (typeof color !== 'string' || !/^#[a-f\d]{6}$/i.test(color)) throw new TypeError('style.palette expects #rrggbb')
+      values.push(Number.parseInt(color.slice(1), 16))
+    }
+  }
+  return values
 }
 
 function rgb(hex: string): Vec3 {
@@ -951,7 +1031,7 @@ function encodeRecord(data: Record<string, unknown>) {
 }
 
 export function createScene(setup: (scene: Scene) => void, saved: string, checkpoint?: string,
-                            documents: Readonly<Record<string, string>> = {}) {
+                            documents: Readonly<Record<string, string>> = {}, initialBindings?: string) {
   let walker: Vec3 | undefined
   let authoring = true
   let manualCamera = false
@@ -974,7 +1054,27 @@ export function createScene(setup: (scene: Scene) => void, saved: string, checkp
   let needsMove = false
   let moveClaimed = false
   let sentX = 0, sentY = 0
+  let mapped: Record<string, [number, number]> | undefined
+  // Cache immutable arrays, not the mutable action samples. Object keys such
+  // as "constructor" are legal IDs and must never expose prototype values.
+  const noBindings: readonly InputBinding[] = Object.freeze([])
+  const bindings = new Map<string, readonly InputBinding[]>()
+  function bind(raw: string) {
+    const map: Record<string, InputBinding[]> = JSON.parse(raw)
+    bindings.clear()
+    for (const [name, list] of Object.entries(map)) {
+      bindings.set(name, Object.freeze(list.map(({source, scale = 1, deadZone = 0}) =>
+        Object.freeze({ source, scale, deadZone }))))
+    }
+  }
+  if (initialBindings) bind(initialBindings)
+  const action = (id:string) => mapped && Object.prototype.hasOwnProperty.call(mapped,id) ? mapped[id] : undefined
   const input = {
+    pressed(id:string) { return !!((action(id)?.[1] ?? 0) & 1) },
+    released(id:string) { return !!((action(id)?.[1] ?? 0) & 2) },
+    held(id:string) { return (action(id)?.[0] ?? 0) !== 0 },
+    value(id:string) { return action(id)?.[0] ?? 0 },
+    bindings(id:string) { return bindings.get(id) ?? noBindings },
     orbitX: 0, orbitY: 0, zoom: 0, axis: 0,
     get move() { needsMove = true; return move },
     pointer: { x: -1, y: -1 }, clicked: false, dragging: false,
@@ -1345,6 +1445,22 @@ export function createScene(setup: (scene: Scene) => void, saved: string, checkp
           !Number.isFinite(seconds) || seconds < 0.01 || seconds > 60)
         throw new RangeError('Invalid vehicle panel hinge')
     }
+    if (spec.damage !== undefined) {
+      const {thresholdMps=3.5, destroyMps=23, smokeAt=.32, detachAt=.4, disableAt=.78,
+        explode=true, wheels=true, origin: source=[0,.38,-1.28], panels: pieces=[]}=spec.damage
+      if (![thresholdMps,destroyMps].every(Number.isFinite) || thresholdMps<.5 || thresholdMps>100 ||
+          destroyMps<thresholdMps+.5 || destroyMps>200 || !position3(source as Vec3,50) ||
+          ![smokeAt, detachAt, disableAt].every(x=>Number.isFinite(x)&&x>=.01&&x<=1) ||
+          typeof explode!=='boolean' || typeof wheels!=='boolean' || !Array.isArray(pieces) || pieces.length>panels.length)
+        throw new RangeError('Invalid vehicle damage thresholds, flags or emitter')
+      const used=new Set<string>()
+      for (const p of pieces as readonly Breakaway[]) {
+        if (!keys.has(p.id) || used.has(p.id) || !position3(p.center,50) ||
+            !position3(p.size,50) || p.size.some(x=>x<.025))
+          throw new RangeError('Invalid breakaway panel')
+        used.add(p.id)
+      }
+    }
     if (audio) {
       const {idle, throttle, skid, impact, volume = 1, throttleRpm = 3000} = audio
       for (const path of [idle, throttle, skid, impact]) {
@@ -1388,6 +1504,7 @@ export function createScene(setup: (scene: Scene) => void, saved: string, checkp
     const controller: VehicleController = {
       id,
       get telemetry() { check(); return vehicles[id] },
+      get damage() { return this.telemetry?.damage },
       get speed() { return this.telemetry?.speed ?? 0 },
       get rpm() { return this.telemetry?.rpm ?? 0 },
       get gear() { return this.telemetry?.gear ?? 0 },
@@ -1477,7 +1594,7 @@ export function createScene(setup: (scene: Scene) => void, saved: string, checkp
       }
     }
     for (let i = 0; i < doc.nodes.length; i++) {
-      const {id, parent, name: label, transform = {}, ...components} = doc.nodes[i]
+      const {id, parent, name: label, transform = {}, scatter: _authoring, ...components} = doc.nodes[i]
       if (typeof id !== 'string' || nodes.has(id)) throw new Error('Invalid or duplicate node · ' + id)
       if (components.vehicle) controllers.set(id, vehicleController(base+i, check,
         components.vehicle.transmission?.ratios?.length ?? 6, components.vehicle.panels))
@@ -1582,8 +1699,11 @@ export function createScene(setup: (scene: Scene) => void, saved: string, checkp
     },
     pointLight: (o = {}) => spawnLight(33, o),
     spotLight: (o = {}) => spawnLight(34, o),
-    camera({ position, target = origin, fov = 45, controls, look, exposureEV, focusDistance, fStop, vehicle }) {
+    camera({ position, target = origin, fov = 45, controls, look, exposureEV, focusDistance, fStop, vehicle, horizon, style }) {
       const mount = vehicle === undefined ? undefined : mounts.get(vehicle)
+      if (horizon !== undefined && (typeof horizon !== 'boolean' || !mount)) {
+        throw new TypeError('Camera horizon requires a boolean and a live vehicle')
+      }
       if (vehicle !== undefined && !mount) throw new TypeError('Camera requires a live vehicle from this scene')
       mount?.check()
       if (controls !== undefined && controls !== 'manual') throw new TypeError("Expected camera controls 'manual' or undefined")
@@ -1604,12 +1724,12 @@ export function createScene(setup: (scene: Scene) => void, saved: string, checkp
       }
       // The original wire decoder disregards the entity slot of both
       // world-space modes. A mount must opt in even when its ID is live.
-      const mode = mount ? 2 : controls === 'manual' ? 1 : 0
+      const mode = mount ? horizon ? 3 : 2 : controls === 'manual' ? 1 : 0
       // Camera records have no surface material. Mark the optional lens
       // fields in slot 12 so packets from existing games remain identical.
-      if (look || exposureEV !== undefined || focusDistance !== undefined || fStop !== undefined) {
+      if (style !== undefined || look || exposureEV !== undefined || focusDistance !== undefined || fStop !== undefined) {
         write(6, mount?.id ?? 0, position, target, mode, [focusDistance ?? 0, fStop ?? 0, exposureEV ?? 0],
-              1, look === 'natural' ? 1 : 0, fov)
+              style === undefined ? 1 : 2, look === 'natural' ? 1 : 0, fov, style === undefined ? undefined : packStyle(style))
       } else {
         write(6, mount?.id ?? 0, position, target, mode, one, 0, 1, fov)
       }
@@ -1642,8 +1762,10 @@ export function createScene(setup: (scene: Scene) => void, saved: string, checkp
   // The returned view stays valid until the next tick. No per-object FFI calls.
   return function tick(dt?: number, time = 0, x = 0, y = 0, zoom = 0, axis = 0,
                        keys = 0, px = -1, py = -1, flags = 0, hit?: string, events?: string,
-                       pose?: string, result?: string) {
+                       pose?: string, result?: string, actions?: string, bindingUpdate?: string) {
     if (dt === undefined) return JSON.stringify(scene.state)
+    if (bindingUpdate) bind(bindingUpdate)
+    mapped = actions ? JSON.parse(actions) : undefined
     const feedback = batch && pose ? JSON.parse(pose) : undefined
     vehicles = feedback?.vehicles ?? {}
     const character = Array.isArray(feedback) ? feedback : feedback?.character

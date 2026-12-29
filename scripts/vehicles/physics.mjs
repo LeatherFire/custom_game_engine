@@ -12,7 +12,7 @@ import {circuit} from './create.mjs'
 const rates=[30,60,120]
 const native=join(engine,'target/release/examples/physics_steps')
 const profile=['--locked','--release','--features','physics-check']
-function command(cmd,args,input){
+export function command(cmd,args,input){
   if(input==null)return execFileSync(cmd,args,{cwd:engine,stdio:['ignore','inherit','inherit']})
   // Both the scene and the replay can exceed a pipe buffer. A regular file
   // lets the probe read to EOF even during synchronous, repeated invocations.
@@ -28,7 +28,7 @@ function command(cmd,args,input){
   }finally{rmSync(work,{recursive:true})}
 }
 
-function build(out){
+export function build(out){
   command('cargo',['build',...profile,'--example','physics_steps'])
   command('cargo',['build',...profile,'--lib','--target','wasm32-unknown-unknown'])
   const bind=join(engine,'.tools/wasm-bindgen')

@@ -1,3 +1,4 @@
+mod hints;
 use luma_engine::{
     game::{
         CameraLook, CameraSettings, Commands, Drive, FrameInput, Game, Telemetry, VehicleId, Wheel,
@@ -30,16 +31,28 @@ pub struct Island {
 }
 
 impl Island {
-    fn view(&self, car: VehicleId, t: &Telemetry, c: &mut Commands, dt: f32) {
-        let lead = f64::from(dt).clamp(0., 0.1) - 1. / 120.;
-        let [x, y, z] = std::array::from_fn(|i| t.position[i] + t.velocity[i] * lead);
+    fn center_view(&mut self) {
+        self.yaw = 0.;
+        self.height = 1.86;
+        self.distance = 6.85;
+    }
+    fn view(&self, car: VehicleId, t: &Telemetry, c: &mut Commands) {
         let [_, height, length] = self.size[self.pick];
-        let angle =
-            t.forward[0].atan2(-t.forward[2]) + self.yaw + if self.camera == 5 { 2.46 } else { 0. };
+        let angle = self.yaw + if self.camera == 5 { 2.46 } else { 0. };
         let (dx, dz) = (angle.sin(), -angle.cos());
         let (d, h, look, fov) = match self.camera {
-            2 => (-length * 0.24, height * 0.78, 22., 65.),
-            3 => (10.3, 13.7, 2.35, 48.),
+            2 => (
+                -length * 0.24,
+                height * 0.78,
+                22.,
+                (65. * self.distance / 6.85).clamp(41., 83.) as f32,
+            ),
+            3 => (
+                10.3 * self.distance / 6.85,
+                13.7 + 3. * (self.height - 1.86),
+                2.35,
+                48.,
+            ),
             4 => (self.distance, self.height, 0., 38.),
             5 => (self.distance * length / 3.83, self.height - 0.64, 0., 23.5),
             _ => (
@@ -75,24 +88,24 @@ impl Island {
                 [0., h, d],
                 [
                     look * self.yaw.sin(),
-                    h - look * 0.06,
+                    h - look * (0.06 + (self.height - 1.86) * 0.25),
                     d - look * self.yaw.cos(),
                 ],
             )
         } else {
             (
-                [x - d * dx, y + h, z - d * dz],
+                [-d * dx, h, -d * dz],
                 [
-                    x + look * dx,
-                    y + if self.camera == 5 { 0.05 } else { 0.42 },
-                    z + look * dz,
+                    look * dx,
+                    if self.camera == 5 { 0.05 } else { 0.42 },
+                    look * dz,
                 ],
             )
         };
         if matches!(self.camera, 2 | 4) {
             c.vehicle_camera(car, eye, aim, fov, self.optics);
         } else {
-            c.camera_with(eye, aim, fov, self.optics);
+            c.vehicle_camera_horizon(car, eye, aim, fov, self.optics);
         }
     }
 }
@@ -110,8 +123,7 @@ impl Game for Island {
             self.gears[i] = 1;
         }
         scene.claim_movement();
-        self.height = 1.86;
-        self.distance = 6.85;
+        self.center_view();
         self.last_rpm = -1;
         let lens = level.node("camera")?.camera.clone().unwrap_or_default();
         self.optics = CameraSettings {
@@ -123,7 +135,8 @@ impl Game for Island {
             },
             exposure_ev: lens.exposure_ev,
             ..Default::default()
-        };
+        }
+        .with_style(lens.style);
         scene.ui().mount(
             Node::new("dash", Panel)
                 .anchor(Anchor::BottomLeft)
@@ -134,18 +147,18 @@ impl Game for Island {
                     Node::new("name", Text).text(NAMES[0]),
                     Node::new("speed", Heading).text("0 km/h    D1"),
                     Node::new("tach", Progress).text("970 rpm"),
-                    Node::new("road", Text).text("WASD   /   Sol ok fren   /   Sağ ok el freni"),
+                    Node::new("road", Text),
                 ]),
         );
         scene.ui().mount(
             Node::new("actions", Panel)
                 .anchor(Anchor::BottomRight)
-                .width(316.)
+                .width(338.)
                 .padding(9.)
                 .children([Node::new("buttons", Row).gap(6.).children([
-                    Node::new("change", Button).width(93.).text("Araç"),
-                    Node::new("camera", Button).width(93.).text("Kamera"),
-                    Node::new("reset", Button).width(93.).text("Sıfırla"),
+                    Node::new("change", Button).width(102.).text("Araç"),
+                    Node::new("camera", Button).width(102.).text("Kamera"),
+                    Node::new("reset", Button).width(102.).text("Sıfırla"),
                 ])]),
         );
         scene.ui().mount(
@@ -155,7 +168,7 @@ impl Game for Island {
                 .padding(9.)
                 .hidden(self.limits[self.pick] == 0)
                 .children([Node::new("shifts", Row).gap(6.).children([
-                    Node::new("down", Button).width(96.).text("−  Vites"),
+                    Node::new("down", Button).width(96.).text("-  Vites"),
                     Node::new("up", Button).width(96.).text("+  Vites"),
                 ])]),
         );
@@ -193,7 +206,7 @@ impl Game for Island {
             "camera" => self.camera = self.camera % 5 + 1,
             _ => return Ok(()),
         }
-        self.yaw = 0.;
+        self.center_view();
         Ok(())
     }
     fn update(
@@ -202,6 +215,20 @@ impl Game for Island {
         world: World<'_>,
         scene: &mut Commands,
     ) -> Result<(), String> {
+        if frame.frame == 0 {
+            hints::show(&frame, scene, true);
+        }
+        for id in ["change", "up", "down", "reset", "camera"] {
+            if frame.pressed(id) {
+                self.ui_action(
+                    &Action {
+                        id: id.into(),
+                        value: 1.,
+                    },
+                    scene,
+                )?;
+            }
+        }
         let car = self.cars.ok_or("main")?[self.pick];
         if let Some(parked) = self.parking
             && parked != car
@@ -217,36 +244,41 @@ impl Game for Island {
             );
             self.parking = None;
         }
-        let [x, y] = frame.movement;
+        let x = frame.value("steer");
+        let y = -frame.value("throttle");
         let manual = self.limits[self.pick] != 0;
-        let braked = frame.axis < 0. || (manual && y > 0.);
+        let brake = frame.value("brake").max(if manual { y } else { 0. });
         scene.drive_vehicle(
             car,
             Drive {
-                throttle: if braked { 0. } else { -f64::from(y) },
+                throttle: if brake > 0. { 0. } else { -f64::from(y) },
                 steer: f64::from(x),
-                brake: f64::from(braked),
-                handbrake: f64::from(frame.axis > 0.),
+                brake: f64::from(brake),
+                handbrake: f64::from(frame.held("handbrake")),
                 gear: manual.then_some(self.gears[self.pick]),
                 ..Default::default()
             },
         );
-        if x != 0. || y != 0. || frame.dragging || frame.zoom != 0. {
+        if x != 0. || y != 0. {
             self.camera = self.camera.max(1);
         }
-        self.yaw += f64::from(frame.orbit[0]);
-        self.height = (self.height + 3. * f64::from(frame.orbit[1])).clamp(1., 6.);
-        self.distance = (self.distance + f64::from(frame.zoom)).clamp(4.15, 14.);
+        if self.camera != 0 {
+            self.yaw += f64::from(frame.orbit[0]) / 320.;
+            self.height = (self.height + 3. * f64::from(frame.orbit[1]) / 320.).clamp(1., 6.);
+            self.distance =
+                (self.distance * (0.001 * f64::from(frame.zoom)).exp()).clamp(4.15, 14.);
+        }
         let Some(t) = world.vehicle(car) else {
             return Ok(());
         };
         if t.position[1] < -8. {
             scene.reset_vehicle(car, None);
-            self.yaw = 0.;
+            self.camera = 1;
+            self.center_view();
             return Ok(());
         }
         if self.camera != 0 {
-            self.view(car, t, scene, frame.dt);
+            self.view(car, t, scene);
         }
         let view = (self.pick, self.camera);
         if self.last_view.replace(view) != Some(view) {
@@ -273,10 +305,12 @@ impl Game for Island {
         } else {
             ""
         };
-        let next = format!(
-            "{} km/h    {gear}   {status}",
-            (t.speed.abs() * 3.6).round()
-        );
+        let kmh = (t.speed.abs() * 3.6).round();
+        let next = match &t.damage {
+            Some(d) if d.disabled => "Motor durdu · Sıfırla".to_owned(),
+            Some(d) if d.hits > 0 => format!("{kmh} km/h    {gear}   %{:.0}", d.amount * 100.),
+            _ => format!("{kmh} km/h    {gear}   {status}"),
+        };
         let rpm = (t.rpm / 10.).round() as i32 * 10;
         if rpm != self.last_rpm {
             scene.ui().text("tach", format!("{rpm} rpm"));

@@ -87,7 +87,7 @@ test('J06 · Başka bir düzenleyicide değişen kaynak yarım paket yayımlamaz
 
 test('J06 · Düzenlenebilir şablonlar iki dilde aynı belge ve taşınabilir varlıkları kurar',async t=>{
   const base=scratch(t)
-  for(const [template,names] of [['studio',[]],['circuit',['coupe','kora']],['regent',['regent']]]){
+  for(const [template,names] of [['studio',[]],['circuit',['coupe','kora']],['regent',['regent']],['pier',['vela']]]){
     let first
     for(const language of ['ts','rust']){
       const path=join(base,template+' '+language)
@@ -96,7 +96,14 @@ test('J06 · Düzenlenebilir şablonlar iki dilde aynı belge ve taşınabilir v
       const {game}=readProject(path)
       assert.equal(game.title,title)
       assert.equal(game.language,language)
-      assert.deepEqual(game.scenes,['main'])
+      const crash=template==='regent'||template==='circuit'
+      assert.deepEqual(game.scenes,crash?['main','impact']:['main'])
+      if(crash){
+        const other=JSON.parse(text(join(path,'scenes/impact.luma.scene.json')))
+        assert(other.nodes.find(n=>n.id==='run-stop')?.body)
+        assert.deepEqual(other.nodes.filter(n=>n.vehicle).map(n=>n.id),names)
+        assert(game.input.throttle.some(x=>x.source==='PadRightTrigger'))
+      }
       const scene=text(join(path,'scenes/main.luma.scene.json'))
       const assets=game.assets.map(a=>a.path).sort()
       first??={scene,assets}
@@ -110,12 +117,24 @@ test('J06 · Düzenlenebilir şablonlar iki dilde aynı belge ve taşınabilir v
       const cars=doc.nodes.filter(n=>n.vehicle)
       assert.deepEqual(cars.map(n=>n.id),names)
       for(const {vehicle:v} of cars){
+        assert(v.damage.panels.length>0)
+        for(const p of v.panels) assert(files.has(p.model))
         for(const k of ['idle','throttle','skid','impact'])assert(files.has(v.audio[k]))
         for(const k of ['brake','reverse'])assert(v.lamps[k].materials.length)
       }
+      if(template==='regent'||template==='circuit'){
+        const hints=language==='ts'?'src/hints.ts':'src/hints.rs'
+        assert(files.has(hints))
+        assert(text(join(path,hints)).includes('.bindings('))
+      }
       if(template==='circuit'){
         assert(!Object.hasOwn(doc,'fog'))
-        assert(files.has('assets/vehicles/ramp.glb') && !files.has('assets/vehicles/checker.glb'))
+        assert(files.has('assets/vehicles/ramp.glb') && files.has('assets/vehicles/checker.glb'))
+        assert(!doc.nodes.some(n=>n.mesh?.model==='assets/vehicles/checker.glb'))
+      }
+      if(template==='pier'){
+        assert.equal(doc.nodes.find(n=>n.camera).camera.style.preset,'line')
+        assert(files.has('assets/pier/palm.glb') && files.has('licenses/vehicles.md'))
       }
       if(template==='regent'){
         assert.equal(doc.fog,false)

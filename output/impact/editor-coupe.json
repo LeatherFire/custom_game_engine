@@ -1,0 +1,80 @@
+[
+  {
+    "damage": {
+      "amount": 1.0,
+      "detachedPanels": [
+        "hood",
+        "door-right"
+      ],
+      "detachedWheels": [
+        1,
+        0
+      ],
+      "disabled": true,
+      "exploded": true,
+      "hits": 1,
+      "lastImpactMps": 36.58488444687932,
+      "point": [
+        0.1466264569301914,
+        -0.19707108314207608,
+        -2.25499858588346
+      ],
+      "smoking": true,
+      "zone": "front"
+    },
+    "frame": 195,
+    "rpm": 0.0,
+    "speed": -0.12658287606001653,
+    "stage": "hit"
+  },
+  {
+    "damage": {
+      "amount": 1.0,
+      "detachedPanels": [
+        "hood",
+        "door-right"
+      ],
+      "detachedWheels": [
+        1,
+        0
+      ],
+      "disabled": true,
+      "exploded": true,
+      "hits": 1,
+      "lastImpactMps": 36.58488444687932,
+      "point": [
+        0.1466264569301914,
+        -0.19707108314207608,
+        -2.25499858588346
+      ],
+      "smoking": true,
+      "zone": "front"
+    },
+    "frame": 261,
+    "rpm": 0.0,
+    "speed": 9.77300901788209e-9,
+    "stage": "disabled"
+  },
+  {
+    "damage": {
+      "amount": 0.0,
+      "detachedPanels": [],
+      "detachedWheels": [],
+      "disabled": false,
+      "exploded": false,
+      "hits": 0,
+      "lastImpactMps": 0.0,
+      "point": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "smoking": false,
+      "zone": null
+    },
+    "frame": 301,
+    "rpm": 2836.8945238725137,
+    "speed": 5.082180880643235,
+    "stage": "reset"
+  }
+]

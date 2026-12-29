@@ -1,4 +1,5 @@
 //! Luma — one raster renderer for Metal and WebGPU.
+pub mod actions;
 mod assets;
 #[cfg(all(target_os = "macos", feature = "editor"))]
 pub mod editor_scene;
@@ -75,6 +76,7 @@ pub struct Engine {
     assets: assets::Assets,
     audio: audio::Output,
     game: Scene,
+    actions: actions::Map,
     ui: ui::Runtime,
     sample: Scene,
     show_sample: bool,
@@ -178,6 +180,7 @@ impl Engine {
             assets: Default::default(),
             audio: Default::default(),
             game: Scene::default(),
+            actions: Default::default(),
             ui: ui::Runtime::default(),
             sample: Scene::sample(),
             show_sample: false,

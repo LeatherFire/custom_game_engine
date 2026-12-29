@@ -1,0 +1,3128 @@
+[
+  {
+    "timeMs": 125,
+    "readMs": 61,
+    "editorUs": 0,
+    "otherUs": 58786
+  },
+  {
+    "timeMs": 327,
+    "readMs": 37,
+    "editorUs": 0,
+    "otherUs": 63136
+  },
+  {
+    "timeMs": 528,
+    "readMs": 88,
+    "editorUs": 13198,
+    "otherUs": 102735
+  },
+  {
+    "timeMs": 730,
+    "readMs": 28,
+    "editorUs": 13631,
+    "otherUs": 31142
+  },
+  {
+    "timeMs": 932,
+    "readMs": 33,
+    "editorUs": 0,
+    "otherUs": 74459
+  },
+  {
+    "timeMs": 1134,
+    "readMs": 65,
+    "editorUs": 58807,
+    "otherUs": 59522
+  },
+  {
+    "timeMs": 1336,
+    "readMs": 32,
+    "editorUs": 134093,
+    "otherUs": 43253
+  },
+  {
+    "timeMs": 1536,
+    "readMs": 97,
+    "editorUs": 124606,
+    "otherUs": 70473
+  },
+  {
+    "timeMs": 1739,
+    "readMs": 27,
+    "editorUs": 97528,
+    "otherUs": 41335
+  },
+  {
+    "timeMs": 1941,
+    "readMs": 28,
+    "editorUs": 146936,
+    "otherUs": 51364
+  },
+  {
+    "timeMs": 2142,
+    "readMs": 36,
+    "editorUs": 167312,
+    "otherUs": 36959
+  },
+  {
+    "timeMs": 2343,
+    "readMs": 55,
+    "editorUs": 156156,
+    "otherUs": 44090
+  },
+  {
+    "timeMs": 2545,
+    "readMs": 38,
+    "editorUs": 120833,
+    "otherUs": 43929
+  },
+  {
+    "timeMs": 2745,
+    "readMs": 23,
+    "editorUs": 143244,
+    "otherUs": 43635
+  },
+  {
+    "timeMs": 2948,
+    "readMs": 72,
+    "editorUs": 181302,
+    "otherUs": 48894
+  },
+  {
+    "timeMs": 3149,
+    "readMs": 68,
+    "editorUs": 134915,
+    "otherUs": 46462
+  },
+  {
+    "timeMs": 3350,
+    "readMs": 101,
+    "editorUs": 158270,
+    "otherUs": 57387
+  },
+  {
+    "timeMs": 3552,
+    "readMs": 21,
+    "editorUs": 90564,
+    "otherUs": 33425
+  },
+  {
+    "timeMs": 3752,
+    "readMs": 104,
+    "editorUs": 206195,
+    "otherUs": 63531
+  },
+  {
+    "timeMs": 3953,
+    "readMs": 50,
+    "editorUs": 107916,
+    "otherUs": 33846
+  },
+  {
+    "timeMs": 4153,
+    "readMs": 60,
+    "editorUs": 150421,
+    "otherUs": 37328
+  },
+  {
+    "timeMs": 4355,
+    "readMs": 66,
+    "editorUs": 159358,
+    "otherUs": 40012
+  },
+  {
+    "timeMs": 4555,
+    "readMs": 83,
+    "editorUs": 164128,
+    "otherUs": 49127
+  },
+  {
+    "timeMs": 4757,
+    "readMs": 31,
+    "editorUs": 94055,
+    "otherUs": 49715
+  },
+  {
+    "timeMs": 4959,
+    "readMs": 79,
+    "editorUs": 156529,
+    "otherUs": 82473
+  },
+  {
+    "timeMs": 5161,
+    "readMs": 54,
+    "editorUs": 111937,
+    "otherUs": 57524
+  },
+  {
+    "timeMs": 5363,
+    "readMs": 34,
+    "editorUs": 125392,
+    "otherUs": 41338
+  },
+  {
+    "timeMs": 5566,
+    "readMs": 59,
+    "editorUs": 157169,
+    "otherUs": 46582
+  },
+  {
+    "timeMs": 5769,
+    "readMs": 602,
+    "editorUs": 455532,
+    "otherUs": 185929
+  },
+  {
+    "timeMs": 6393,
+    "readMs": 127,
+    "editorUs": 107840,
+    "otherUs": 45029
+  },
+  {
+    "timeMs": 6594,
+    "readMs": 106,
+    "editorUs": 97260,
+    "otherUs": 72360
+  },
+  {
+    "timeMs": 6803,
+    "readMs": 109,
+    "editorUs": 137884,
+    "otherUs": 65497
+  },
+  {
+    "timeMs": 7005,
+    "readMs": 118,
+    "editorUs": 118189,
+    "otherUs": 67548
+  },
+  {
+    "timeMs": 7207,
+    "readMs": 77,
+    "editorUs": 87217,
+    "otherUs": 70846
+  },
+  {
+    "timeMs": 7408,
+    "readMs": 60,
+    "editorUs": 119841,
+    "otherUs": 66254
+  },
+  {
+    "timeMs": 7611,
+    "readMs": 58,
+    "editorUs": 117332,
+    "otherUs": 72287
+  },
+  {
+    "timeMs": 7813,
+    "readMs": 73,
+    "editorUs": 136840,
+    "otherUs": 64399
+  },
+  {
+    "timeMs": 8015,
+    "readMs": 178,
+    "editorUs": 183618,
+    "otherUs": 70791
+  },
+  {
+    "timeMs": 8217,
+    "readMs": 72,
+    "editorUs": 71228,
+    "otherUs": 50886
+  },
+  {
+    "timeMs": 8418,
+    "readMs": 69,
+    "editorUs": 134112,
+    "otherUs": 49492
+  },
+  {
+    "timeMs": 8620,
+    "readMs": 49,
+    "editorUs": 100138,
+    "otherUs": 75547
+  },
+  {
+    "timeMs": 8822,
+    "readMs": 40,
+    "editorUs": 120034,
+    "otherUs": 72024
+  },
+  {
+    "timeMs": 9024,
+    "readMs": 33,
+    "editorUs": 140048,
+    "otherUs": 46641
+  },
+  {
+    "timeMs": 9225,
+    "readMs": 30,
+    "editorUs": 144193,
+    "otherUs": 48594
+  },
+  {
+    "timeMs": 9426,
+    "readMs": 33,
+    "editorUs": 136233,
+    "otherUs": 57814
+  },
+  {
+    "timeMs": 9627,
+    "readMs": 37,
+    "editorUs": 146788,
+    "otherUs": 47765
+  },
+  {
+    "timeMs": 9828,
+    "readMs": 44,
+    "editorUs": 147226,
+    "otherUs": 61109
+  },
+  {
+    "timeMs": 10029,
+    "readMs": 54,
+    "editorUs": 149335,
+    "otherUs": 51890
+  },
+  {
+    "timeMs": 10234,
+    "readMs": 75,
+    "editorUs": 142663,
+    "otherUs": 70880
+  },
+  {
+    "timeMs": 10436,
+    "readMs": 71,
+    "editorUs": 133417,
+    "otherUs": 61514
+  },
+  {
+    "timeMs": 10638,
+    "readMs": 39,
+    "editorUs": 121557,
+    "otherUs": 40365
+  },
+  {
+    "timeMs": 10839,
+    "readMs": 60,
+    "editorUs": 146328,
+    "otherUs": 67545
+  },
+  {
+    "timeMs": 11041,
+    "readMs": 50,
+    "editorUs": 123453,
+    "otherUs": 62274
+  },
+  {
+    "timeMs": 11243,
+    "readMs": 36,
+    "editorUs": 122968,
+    "otherUs": 59686
+  },
+  {
+    "timeMs": 11446,
+    "readMs": 30,
+    "editorUs": 137097,
+    "otherUs": 56387
+  },
+  {
+    "timeMs": 11647,
+    "readMs": 24,
+    "editorUs": 136187,
+    "otherUs": 55099
+  },
+  {
+    "timeMs": 11850,
+    "readMs": 41,
+    "editorUs": 147166,
+    "otherUs": 68077
+  },
+  {
+    "timeMs": 12053,
+    "readMs": 29,
+    "editorUs": 136193,
+    "otherUs": 45531
+  },
+  {
+    "timeMs": 12255,
+    "readMs": 47,
+    "editorUs": 141024,
+    "otherUs": 64378
+  },
+  {
+    "timeMs": 12457,
+    "readMs": 44,
+    "editorUs": 152712,
+    "otherUs": 49234
+  },
+  {
+    "timeMs": 12659,
+    "readMs": 31,
+    "editorUs": 129894,
+    "otherUs": 57583
+  },
+  {
+    "timeMs": 12861,
+    "readMs": 38,
+    "editorUs": 139799,
+    "otherUs": 57112
+  },
+  {
+    "timeMs": 13062,
+    "readMs": 96,
+    "editorUs": 179797,
+    "otherUs": 61990
+  },
+  {
+    "timeMs": 13264,
+    "readMs": 112,
+    "editorUs": 124258,
+    "otherUs": 71221
+  },
+  {
+    "timeMs": 13466,
+    "readMs": 41,
+    "editorUs": 80507,
+    "otherUs": 51203
+  },
+  {
+    "timeMs": 13667,
+    "readMs": 69,
+    "editorUs": 149661,
+    "otherUs": 56957
+  },
+  {
+    "timeMs": 13868,
+    "readMs": 83,
+    "editorUs": 157757,
+    "otherUs": 57864
+  },
+  {
+    "timeMs": 14071,
+    "readMs": 99,
+    "editorUs": 148410,
+    "otherUs": 64250
+  },
+  {
+    "timeMs": 14273,
+    "readMs": 33,
+    "editorUs": 88168,
+    "otherUs": 50673
+  },
+  {
+    "timeMs": 14474,
+    "readMs": 33,
+    "editorUs": 131885,
+    "otherUs": 62114
+  },
+  {
+    "timeMs": 14676,
+    "readMs": 40,
+    "editorUs": 139210,
+    "otherUs": 63136
+  },
+  {
+    "timeMs": 14877,
+    "readMs": 47,
+    "editorUs": 140624,
+    "otherUs": 54520
+  },
+  {
+    "timeMs": 15089,
+    "readMs": 59,
+    "editorUs": 158060,
+    "otherUs": 54567
+  },
+  {
+    "timeMs": 15291,
+    "readMs": 81,
+    "editorUs": 142819,
+    "otherUs": 70294
+  },
+  {
+    "timeMs": 15493,
+    "readMs": 28,
+    "editorUs": 119086,
+    "otherUs": 28091
+  },
+  {
+    "timeMs": 15693,
+    "readMs": 41,
+    "editorUs": 154082,
+    "otherUs": 48984
+  },
+  {
+    "timeMs": 15895,
+    "readMs": 30,
+    "editorUs": 120284,
+    "otherUs": 57630
+  },
+  {
+    "timeMs": 16097,
+    "readMs": 26,
+    "editorUs": 149209,
+    "otherUs": 44655
+  },
+  {
+    "timeMs": 16299,
+    "readMs": 22,
+    "editorUs": 159291,
+    "otherUs": 39158
+  },
+  {
+    "timeMs": 16499,
+    "readMs": 23,
+    "editorUs": 152924,
+    "otherUs": 44585
+  },
+  {
+    "timeMs": 16700,
+    "readMs": 54,
+    "editorUs": 161886,
+    "otherUs": 45843
+  },
+  {
+    "timeMs": 16908,
+    "readMs": 44,
+    "editorUs": 144372,
+    "otherUs": 47706
+  },
+  {
+    "timeMs": 17110,
+    "readMs": 32,
+    "editorUs": 143789,
+    "otherUs": 38226
+  },
+  {
+    "timeMs": 17312,
+    "readMs": 49,
+    "editorUs": 150778,
+    "otherUs": 62592
+  },
+  {
+    "timeMs": 17514,
+    "readMs": 32,
+    "editorUs": 134619,
+    "otherUs": 46080
+  },
+  {
+    "timeMs": 17716,
+    "readMs": 43,
+    "editorUs": 144162,
+    "otherUs": 48284
+  },
+  {
+    "timeMs": 17917,
+    "readMs": 35,
+    "editorUs": 89922,
+    "otherUs": 54163
+  },
+  {
+    "timeMs": 18119,
+    "readMs": 22,
+    "editorUs": 129984,
+    "otherUs": 55745
+  },
+  {
+    "timeMs": 18321,
+    "readMs": 20,
+    "editorUs": 160518,
+    "otherUs": 40291
+  },
+  {
+    "timeMs": 18522,
+    "readMs": 20,
+    "editorUs": 157078,
+    "otherUs": 40369
+  },
+  {
+    "timeMs": 18724,
+    "readMs": 28,
+    "editorUs": 157469,
+    "otherUs": 46852
+  },
+  {
+    "timeMs": 18926,
+    "readMs": 22,
+    "editorUs": 156667,
+    "otherUs": 38006
+  },
+  {
+    "timeMs": 19128,
+    "readMs": 23,
+    "editorUs": 149659,
+    "otherUs": 48779
+  },
+  {
+    "timeMs": 19331,
+    "readMs": 29,
+    "editorUs": 154939,
+    "otherUs": 47291
+  },
+  {
+    "timeMs": 19533,
+    "readMs": 179,
+    "editorUs": 237675,
+    "otherUs": 87128
+  },
+  {
+    "timeMs": 19735,
+    "readMs": 55,
+    "editorUs": 56076,
+    "otherUs": 29846
+  },
+  {
+    "timeMs": 19937,
+    "readMs": 24,
+    "editorUs": 111769,
+    "otherUs": 49232
+  },
+  {
+    "timeMs": 20139,
+    "readMs": 26,
+    "editorUs": 156134,
+    "otherUs": 41139
+  },
+  {
+    "timeMs": 20341,
+    "readMs": 22,
+    "editorUs": 139935,
+    "otherUs": 51876
+  },
+  {
+    "timeMs": 20543,
+    "readMs": 29,
+    "editorUs": 149304,
+    "otherUs": 55034
+  },
+  {
+    "timeMs": 20745,
+    "readMs": 20,
+    "editorUs": 146202,
+    "otherUs": 42193
+  },
+  {
+    "timeMs": 20946,
+    "readMs": 24,
+    "editorUs": 146300,
+    "otherUs": 57394
+  },
+  {
+    "timeMs": 21148,
+    "readMs": 40,
+    "editorUs": 149111,
+    "otherUs": 59304
+  },
+  {
+    "timeMs": 21350,
+    "readMs": 21,
+    "editorUs": 146093,
+    "otherUs": 30885
+  },
+  {
+    "timeMs": 21552,
+    "readMs": 44,
+    "editorUs": 156886,
+    "otherUs": 49406
+  },
+  {
+    "timeMs": 21753,
+    "readMs": 22,
+    "editorUs": 117539,
+    "otherUs": 44594
+  },
+  {
+    "timeMs": 21955,
+    "readMs": 46,
+    "editorUs": 172095,
+    "otherUs": 50719
+  },
+  {
+    "timeMs": 22156,
+    "readMs": 43,
+    "editorUs": 106198,
+    "otherUs": 88759
+  },
+  {
+    "timeMs": 22358,
+    "readMs": 18,
+    "editorUs": 76129,
+    "otherUs": 104804
+  },
+  {
+    "timeMs": 22560,
+    "readMs": 40,
+    "editorUs": 174416,
+    "otherUs": 45056
+  },
+  {
+    "timeMs": 22763,
+    "readMs": 89,
+    "editorUs": 195103,
+    "otherUs": 44519
+  },
+  {
+    "timeMs": 22966,
+    "readMs": 51,
+    "editorUs": 121298,
+    "otherUs": 30356
+  },
+  {
+    "timeMs": 23169,
+    "readMs": 26,
+    "editorUs": 135065,
+    "otherUs": 43398
+  },
+  {
+    "timeMs": 23371,
+    "readMs": 20,
+    "editorUs": 155478,
+    "otherUs": 40835
+  },
+  {
+    "timeMs": 23573,
+    "readMs": 28,
+    "editorUs": 164349,
+    "otherUs": 40388
+  },
+  {
+    "timeMs": 23775,
+    "readMs": 26,
+    "editorUs": 158496,
+    "otherUs": 37720
+  },
+  {
+    "timeMs": 23977,
+    "readMs": 23,
+    "editorUs": 158530,
+    "otherUs": 43523
+  },
+  {
+    "timeMs": 24179,
+    "readMs": 21,
+    "editorUs": 117735,
+    "otherUs": 43506
+  },
+  {
+    "timeMs": 24381,
+    "readMs": 19,
+    "editorUs": 157699,
+    "otherUs": 42794
+  },
+  {
+    "timeMs": 24583,
+    "readMs": 21,
+    "editorUs": 156331,
+    "otherUs": 45438
+  },
+  {
+    "timeMs": 24785,
+    "readMs": 17,
+    "editorUs": 157199,
+    "otherUs": 40083
+  },
+  {
+    "timeMs": 24987,
+    "readMs": 19,
+    "editorUs": 156523,
+    "otherUs": 45059
+  },
+  {
+    "timeMs": 25189,
+    "readMs": 22,
+    "editorUs": 161552,
+    "otherUs": 44179
+  },
+  {
+    "timeMs": 25391,
+    "readMs": 18,
+    "editorUs": 167102,
+    "otherUs": 31101
+  },
+  {
+    "timeMs": 25593,
+    "readMs": 17,
+    "editorUs": 163197,
+    "otherUs": 35900
+  },
+  {
+    "timeMs": 25795,
+    "readMs": 18,
+    "editorUs": 161100,
+    "otherUs": 39233
+  },
+  {
+    "timeMs": 25997,
+    "readMs": 18,
+    "editorUs": 159218,
+    "otherUs": 42463
+  },
+  {
+    "timeMs": 26199,
+    "readMs": 18,
+    "editorUs": 160179,
+    "otherUs": 39946
+  },
+  {
+    "timeMs": 26399,
+    "readMs": 18,
+    "editorUs": 163176,
+    "otherUs": 35303
+  },
+  {
+    "timeMs": 26601,
+    "readMs": 18,
+    "editorUs": 150051,
+    "otherUs": 51278
+  },
+  {
+    "timeMs": 26803,
+    "readMs": 49,
+    "editorUs": 175786,
+    "otherUs": 52874
+  },
+  {
+    "timeMs": 27005,
+    "readMs": 20,
+    "editorUs": 134222,
+    "otherUs": 38673
+  },
+  {
+    "timeMs": 27207,
+    "readMs": 18,
+    "editorUs": 158467,
+    "otherUs": 41944
+  },
+  {
+    "timeMs": 27409,
+    "readMs": 24,
+    "editorUs": 163484,
+    "otherUs": 43850
+  },
+  {
+    "timeMs": 27611,
+    "readMs": 28,
+    "editorUs": 165012,
+    "otherUs": 39024
+  },
+  {
+    "timeMs": 27813,
+    "readMs": 18,
+    "editorUs": 156341,
+    "otherUs": 35537
+  },
+  {
+    "timeMs": 28016,
+    "readMs": 20,
+    "editorUs": 165350,
+    "otherUs": 35504
+  },
+  {
+    "timeMs": 28218,
+    "readMs": 18,
+    "editorUs": 167172,
+    "otherUs": 32475
+  },
+  {
+    "timeMs": 28420,
+    "readMs": 21,
+    "editorUs": 157517,
+    "otherUs": 47873
+  },
+  {
+    "timeMs": 28622,
+    "readMs": 17,
+    "editorUs": 154123,
+    "otherUs": 41660
+  },
+  {
+    "timeMs": 28824,
+    "readMs": 20,
+    "editorUs": 167404,
+    "otherUs": 37542
+  },
+  {
+    "timeMs": 29026,
+    "readMs": 19,
+    "editorUs": 159858,
+    "otherUs": 37225
+  },
+  {
+    "timeMs": 29226,
+    "readMs": 29,
+    "editorUs": 161041,
+    "otherUs": 48031
+  },
+  {
+    "timeMs": 29428,
+    "readMs": 20,
+    "editorUs": 144985,
+    "otherUs": 43239
+  },
+  {
+    "timeMs": 29630,
+    "readMs": 25,
+    "editorUs": 156298,
+    "otherUs": 52187
+  },
+  {
+    "timeMs": 29831,
+    "readMs": 21,
+    "editorUs": 154904,
+    "otherUs": 40938
+  },
+  {
+    "timeMs": 30033,
+    "readMs": 19,
+    "editorUs": 158845,
+    "otherUs": 39177
+  },
+  {
+    "timeMs": 30235,
+    "readMs": 18,
+    "editorUs": 163647,
+    "otherUs": 34995
+  },
+  {
+    "timeMs": 30437,
+    "readMs": 29,
+    "editorUs": 170087,
+    "otherUs": 40117
+  },
+  {
+    "timeMs": 30639,
+    "readMs": 18,
+    "editorUs": 147006,
+    "otherUs": 40650
+  },
+  {
+    "timeMs": 30841,
+    "readMs": 18,
+    "editorUs": 162141,
+    "otherUs": 39646
+  },
+  {
+    "timeMs": 31044,
+    "readMs": 18,
+    "editorUs": 162670,
+    "otherUs": 37410
+  },
+  {
+    "timeMs": 31246,
+    "readMs": 57,
+    "editorUs": 194894,
+    "otherUs": 44469
+  },
+  {
+    "timeMs": 31448,
+    "readMs": 44,
+    "editorUs": 149558,
+    "otherUs": 38843
+  },
+  {
+    "timeMs": 31651,
+    "readMs": 18,
+    "editorUs": 141439,
+    "otherUs": 31904
+  },
+  {
+    "timeMs": 31853,
+    "readMs": 18,
+    "editorUs": 147872,
+    "otherUs": 52521
+  },
+  {
+    "timeMs": 32055,
+    "readMs": 19,
+    "editorUs": 154703,
+    "otherUs": 45094
+  },
+  {
+    "timeMs": 32257,
+    "readMs": 23,
+    "editorUs": 162224,
+    "otherUs": 42409
+  },
+  {
+    "timeMs": 32457,
+    "readMs": 22,
+    "editorUs": 157597,
+    "otherUs": 41717
+  },
+  {
+    "timeMs": 32659,
+    "readMs": 18,
+    "editorUs": 156340,
+    "otherUs": 40783
+  },
+  {
+    "timeMs": 32861,
+    "readMs": 19,
+    "editorUs": 153610,
+    "otherUs": 48566
+  },
+  {
+    "timeMs": 33062,
+    "readMs": 20,
+    "editorUs": 157610,
+    "otherUs": 42287
+  },
+  {
+    "timeMs": 33264,
+    "readMs": 23,
+    "editorUs": 162625,
+    "otherUs": 44113
+  },
+  {
+    "timeMs": 33466,
+    "readMs": 19,
+    "editorUs": 158346,
+    "otherUs": 37312
+  },
+  {
+    "timeMs": 33667,
+    "readMs": 19,
+    "editorUs": 152628,
+    "otherUs": 49202
+  },
+  {
+    "timeMs": 33869,
+    "readMs": 18,
+    "editorUs": 156638,
+    "otherUs": 43327
+  },
+  {
+    "timeMs": 34071,
+    "readMs": 21,
+    "editorUs": 156959,
+    "otherUs": 46958
+  },
+  {
+    "timeMs": 34273,
+    "readMs": 18,
+    "editorUs": 167671,
+    "otherUs": 31316
+  },
+  {
+    "timeMs": 34475,
+    "readMs": 20,
+    "editorUs": 161333,
+    "otherUs": 41290
+  },
+  {
+    "timeMs": 34677,
+    "readMs": 31,
+    "editorUs": 167135,
+    "otherUs": 46880
+  },
+  {
+    "timeMs": 34879,
+    "readMs": 19,
+    "editorUs": 149416,
+    "otherUs": 39069
+  },
+  {
+    "timeMs": 35081,
+    "readMs": 19,
+    "editorUs": 151806,
+    "otherUs": 48154
+  },
+  {
+    "timeMs": 35282,
+    "readMs": 19,
+    "editorUs": 152603,
+    "otherUs": 47236
+  },
+  {
+    "timeMs": 35484,
+    "readMs": 63,
+    "editorUs": 187415,
+    "otherUs": 56996
+  },
+  {
+    "timeMs": 35686,
+    "readMs": 17,
+    "editorUs": 122327,
+    "otherUs": 33179
+  },
+  {
+    "timeMs": 35888,
+    "readMs": 19,
+    "editorUs": 154440,
+    "otherUs": 45976
+  },
+  {
+    "timeMs": 36090,
+    "readMs": 18,
+    "editorUs": 156902,
+    "otherUs": 43441
+  },
+  {
+    "timeMs": 36291,
+    "readMs": 21,
+    "editorUs": 167232,
+    "otherUs": 33228
+  },
+  {
+    "timeMs": 36493,
+    "readMs": 18,
+    "editorUs": 153509,
+    "otherUs": 43899
+  },
+  {
+    "timeMs": 36695,
+    "readMs": 46,
+    "editorUs": 176820,
+    "otherUs": 48428
+  },
+  {
+    "timeMs": 36897,
+    "readMs": 18,
+    "editorUs": 139778,
+    "otherUs": 34574
+  },
+  {
+    "timeMs": 37099,
+    "readMs": 21,
+    "editorUs": 159647,
+    "otherUs": 42349
+  },
+  {
+    "timeMs": 37301,
+    "readMs": 88,
+    "editorUs": 200299,
+    "otherUs": 67108
+  },
+  {
+    "timeMs": 37504,
+    "readMs": 33,
+    "editorUs": 51564,
+    "otherUs": 67193
+  },
+  {
+    "timeMs": 37706,
+    "readMs": 20,
+    "editorUs": 78698,
+    "otherUs": 120693
+  },
+  {
+    "timeMs": 37909,
+    "readMs": 20,
+    "editorUs": 101902,
+    "otherUs": 114005
+  },
+  {
+    "timeMs": 38111,
+    "readMs": 40,
+    "editorUs": 129618,
+    "otherUs": 84151
+  },
+  {
+    "timeMs": 38313,
+    "readMs": 22,
+    "editorUs": 66269,
+    "otherUs": 108107
+  },
+  {
+    "timeMs": 38513,
+    "readMs": 35,
+    "editorUs": 107002,
+    "otherUs": 122996
+  },
+  {
+    "timeMs": 38714,
+    "readMs": 19,
+    "editorUs": 37848,
+    "otherUs": 148887
+  },
+  {
+    "timeMs": 38916,
+    "readMs": 76,
+    "editorUs": 72185,
+    "otherUs": 184078
+  },
+  {
+    "timeMs": 39118,
+    "readMs": 22,
+    "editorUs": 37392,
+    "otherUs": 102866
+  },
+  {
+    "timeMs": 39319,
+    "readMs": 23,
+    "editorUs": 79074,
+    "otherUs": 133032
+  },
+  {
+    "timeMs": 39521,
+    "readMs": 20,
+    "editorUs": 112206,
+    "otherUs": 87354
+  },
+  {
+    "timeMs": 39723,
+    "readMs": 22,
+    "editorUs": 133197,
+    "otherUs": 71028
+  },
+  {
+    "timeMs": 39925,
+    "readMs": 23,
+    "editorUs": 67781,
+    "otherUs": 135020
+  },
+  {
+    "timeMs": 40127,
+    "readMs": 28,
+    "editorUs": 90906,
+    "otherUs": 113397
+  },
+  {
+    "timeMs": 40328,
+    "readMs": 26,
+    "editorUs": 125399,
+    "otherUs": 74738
+  },
+  {
+    "timeMs": 40529,
+    "readMs": 19,
+    "editorUs": 55823,
+    "otherUs": 139795
+  },
+  {
+    "timeMs": 40731,
+    "readMs": 72,
+    "editorUs": 67552,
+    "otherUs": 176719
+  },
+  {
+    "timeMs": 40933,
+    "readMs": 41,
+    "editorUs": 67550,
+    "otherUs": 107748
+  },
+  {
+    "timeMs": 41135,
+    "readMs": 25,
+    "editorUs": 74209,
+    "otherUs": 118198
+  },
+  {
+    "timeMs": 41335,
+    "readMs": 23,
+    "editorUs": 36292,
+    "otherUs": 161762
+  },
+  {
+    "timeMs": 41537,
+    "readMs": 21,
+    "editorUs": 77587,
+    "otherUs": 122781
+  },
+  {
+    "timeMs": 41739,
+    "readMs": 26,
+    "editorUs": 76797,
+    "otherUs": 122857
+  },
+  {
+    "timeMs": 41942,
+    "readMs": 20,
+    "editorUs": 48478,
+    "otherUs": 150938
+  },
+  {
+    "timeMs": 42144,
+    "readMs": 24,
+    "editorUs": 123372,
+    "otherUs": 88489
+  },
+  {
+    "timeMs": 42346,
+    "readMs": 48,
+    "editorUs": 84995,
+    "otherUs": 138812
+  },
+  {
+    "timeMs": 42548,
+    "readMs": 43,
+    "editorUs": 54819,
+    "otherUs": 136864
+  },
+  {
+    "timeMs": 42750,
+    "readMs": 20,
+    "editorUs": 94489,
+    "otherUs": 49022
+  },
+  {
+    "timeMs": 42952,
+    "readMs": 27,
+    "editorUs": 76072,
+    "otherUs": 175315
+  },
+  {
+    "timeMs": 43154,
+    "readMs": 39,
+    "editorUs": 115907,
+    "otherUs": 96548
+  },
+  {
+    "timeMs": 43356,
+    "readMs": 22,
+    "editorUs": 27050,
+    "otherUs": 160237
+  },
+  {
+    "timeMs": 43559,
+    "readMs": 38,
+    "editorUs": 77720,
+    "otherUs": 137053
+  },
+  {
+    "timeMs": 43760,
+    "readMs": 22,
+    "editorUs": 41461,
+    "otherUs": 147114
+  },
+  {
+    "timeMs": 43961,
+    "readMs": 21,
+    "editorUs": 53861,
+    "otherUs": 134379
+  },
+  {
+    "timeMs": 44163,
+    "readMs": 27,
+    "editorUs": 53385,
+    "otherUs": 150975
+  },
+  {
+    "timeMs": 44366,
+    "readMs": 26,
+    "editorUs": 49811,
+    "otherUs": 149287
+  },
+  {
+    "timeMs": 44568,
+    "readMs": 51,
+    "editorUs": 76792,
+    "otherUs": 139369
+  },
+  {
+    "timeMs": 44770,
+    "readMs": 20,
+    "editorUs": 30537,
+    "otherUs": 150888
+  },
+  {
+    "timeMs": 44970,
+    "readMs": 34,
+    "editorUs": 97473,
+    "otherUs": 123867
+  },
+  {
+    "timeMs": 45172,
+    "readMs": 21,
+    "editorUs": 150230,
+    "otherUs": 37390
+  },
+  {
+    "timeMs": 45374,
+    "readMs": 108,
+    "editorUs": 85759,
+    "otherUs": 189239
+  },
+  {
+    "timeMs": 45576,
+    "readMs": 42,
+    "editorUs": 89983,
+    "otherUs": 54528
+  },
+  {
+    "timeMs": 45777,
+    "readMs": 94,
+    "editorUs": 130206,
+    "otherUs": 116513
+  },
+  {
+    "timeMs": 45977,
+    "readMs": 40,
+    "editorUs": 50830,
+    "otherUs": 99789
+  },
+  {
+    "timeMs": 46179,
+    "readMs": 23,
+    "editorUs": 86635,
+    "otherUs": 100503
+  },
+  {
+    "timeMs": 46381,
+    "readMs": 112,
+    "editorUs": 196505,
+    "otherUs": 24138
+  },
+  {
+    "timeMs": 46583,
+    "readMs": 53,
+    "editorUs": 136917,
+    "otherUs": 8506
+  },
+  {
+    "timeMs": 46785,
+    "readMs": 51,
+    "editorUs": 173989,
+    "otherUs": 11528
+  },
+  {
+    "timeMs": 46987,
+    "readMs": 19,
+    "editorUs": 132411,
+    "otherUs": 15664
+  },
+  {
+    "timeMs": 47189,
+    "readMs": 66,
+    "editorUs": 147865,
+    "otherUs": 97141
+  },
+  {
+    "timeMs": 47391,
+    "readMs": 61,
+    "editorUs": 75975,
+    "otherUs": 141877
+  },
+  {
+    "timeMs": 47593,
+    "readMs": 39,
+    "editorUs": 119181,
+    "otherUs": 57968
+  },
+  {
+    "timeMs": 47795,
+    "readMs": 19,
+    "editorUs": 152655,
+    "otherUs": 29937
+  },
+  {
+    "timeMs": 47997,
+    "readMs": 35,
+    "editorUs": 100592,
+    "otherUs": 106873
+  },
+  {
+    "timeMs": 48198,
+    "readMs": 104,
+    "editorUs": 122706,
+    "otherUs": 153623
+  },
+  {
+    "timeMs": 48400,
+    "readMs": 26,
+    "editorUs": 73196,
+    "otherUs": 37610
+  },
+  {
+    "timeMs": 48600,
+    "readMs": 60,
+    "editorUs": 213095,
+    "otherUs": 37989
+  },
+  {
+    "timeMs": 48800,
+    "readMs": 43,
+    "editorUs": 151762,
+    "otherUs": 31406
+  },
+  {
+    "timeMs": 49002,
+    "readMs": 22,
+    "editorUs": 146716,
+    "otherUs": 35548
+  },
+  {
+    "timeMs": 49204,
+    "readMs": 46,
+    "editorUs": 179632,
+    "otherUs": 45490
+  },
+  {
+    "timeMs": 49406,
+    "readMs": 50,
+    "editorUs": 76513,
+    "otherUs": 97766
+  },
+  {
+    "timeMs": 49607,
+    "readMs": 19,
+    "editorUs": 80708,
+    "otherUs": 113308
+  },
+  {
+    "timeMs": 49809,
+    "readMs": 21,
+    "editorUs": 174597,
+    "otherUs": 28076
+  },
+  {
+    "timeMs": 50010,
+    "readMs": 25,
+    "editorUs": 101329,
+    "otherUs": 105115
+  },
+  {
+    "timeMs": 50213,
+    "readMs": 23,
+    "editorUs": 137982,
+    "otherUs": 64254
+  },
+  {
+    "timeMs": 50415,
+    "readMs": 26,
+    "editorUs": 102885,
+    "otherUs": 109530
+  },
+  {
+    "timeMs": 50617,
+    "readMs": 23,
+    "editorUs": 93750,
+    "otherUs": 89701
+  },
+  {
+    "timeMs": 50820,
+    "readMs": 19,
+    "editorUs": 109263,
+    "otherUs": 96155
+  },
+  {
+    "timeMs": 51021,
+    "readMs": 38,
+    "editorUs": 103327,
+    "otherUs": 121851
+  },
+  {
+    "timeMs": 51222,
+    "readMs": 63,
+    "editorUs": 128421,
+    "otherUs": 97311
+  },
+  {
+    "timeMs": 51424,
+    "readMs": 23,
+    "editorUs": 59174,
+    "otherUs": 86463
+  },
+  {
+    "timeMs": 51626,
+    "readMs": 28,
+    "editorUs": 132269,
+    "otherUs": 83600
+  },
+  {
+    "timeMs": 51828,
+    "readMs": 23,
+    "editorUs": 79431,
+    "otherUs": 124510
+  },
+  {
+    "timeMs": 52030,
+    "readMs": 26,
+    "editorUs": 119891,
+    "otherUs": 85914
+  },
+  {
+    "timeMs": 52232,
+    "readMs": 19,
+    "editorUs": 95458,
+    "otherUs": 100466
+  },
+  {
+    "timeMs": 52434,
+    "readMs": 20,
+    "editorUs": 93930,
+    "otherUs": 108362
+  },
+  {
+    "timeMs": 52636,
+    "readMs": 25,
+    "editorUs": 68340,
+    "otherUs": 132475
+  },
+  {
+    "timeMs": 52838,
+    "readMs": 19,
+    "editorUs": 44436,
+    "otherUs": 155878
+  },
+  {
+    "timeMs": 53040,
+    "readMs": 31,
+    "editorUs": 57954,
+    "otherUs": 155044
+  },
+  {
+    "timeMs": 53242,
+    "readMs": 21,
+    "editorUs": 98134,
+    "otherUs": 95662
+  },
+  {
+    "timeMs": 53444,
+    "readMs": 25,
+    "editorUs": 34927,
+    "otherUs": 161149
+  },
+  {
+    "timeMs": 53644,
+    "readMs": 31,
+    "editorUs": 58983,
+    "otherUs": 156243
+  },
+  {
+    "timeMs": 53845,
+    "readMs": 20,
+    "editorUs": 92053,
+    "otherUs": 97743
+  },
+  {
+    "timeMs": 54047,
+    "readMs": 29,
+    "editorUs": 96868,
+    "otherUs": 115398
+  },
+  {
+    "timeMs": 54249,
+    "readMs": 21,
+    "editorUs": 51885,
+    "otherUs": 138181
+  },
+  {
+    "timeMs": 54451,
+    "readMs": 21,
+    "editorUs": 93585,
+    "otherUs": 113864
+  },
+  {
+    "timeMs": 54652,
+    "readMs": 23,
+    "editorUs": 71652,
+    "otherUs": 126123
+  },
+  {
+    "timeMs": 54854,
+    "readMs": 19,
+    "editorUs": 86239,
+    "otherUs": 115851
+  },
+  {
+    "timeMs": 55056,
+    "readMs": 19,
+    "editorUs": 56359,
+    "otherUs": 146756
+  },
+  {
+    "timeMs": 55256,
+    "readMs": 26,
+    "editorUs": 92644,
+    "otherUs": 107815
+  },
+  {
+    "timeMs": 55458,
+    "readMs": 28,
+    "editorUs": 51556,
+    "otherUs": 152482
+  },
+  {
+    "timeMs": 55660,
+    "readMs": 27,
+    "editorUs": 84300,
+    "otherUs": 123492
+  },
+  {
+    "timeMs": 55862,
+    "readMs": 23,
+    "editorUs": 103486,
+    "otherUs": 93810
+  },
+  {
+    "timeMs": 56064,
+    "readMs": 25,
+    "editorUs": 87789,
+    "otherUs": 113958
+  },
+  {
+    "timeMs": 56267,
+    "readMs": 20,
+    "editorUs": 75284,
+    "otherUs": 120841
+  },
+  {
+    "timeMs": 56469,
+    "readMs": 27,
+    "editorUs": 103026,
+    "otherUs": 107646
+  },
+  {
+    "timeMs": 56674,
+    "readMs": 83,
+    "editorUs": 191353,
+    "otherUs": 69013
+  },
+  {
+    "timeMs": 56876,
+    "readMs": 23,
+    "editorUs": 90621,
+    "otherUs": 48874
+  },
+  {
+    "timeMs": 57078,
+    "readMs": 22,
+    "editorUs": 42908,
+    "otherUs": 158180
+  },
+  {
+    "timeMs": 57280,
+    "readMs": 19,
+    "editorUs": 70709,
+    "otherUs": 128458
+  },
+  {
+    "timeMs": 57482,
+    "readMs": 21,
+    "editorUs": 58390,
+    "otherUs": 120970
+  },
+  {
+    "timeMs": 57684,
+    "readMs": 19,
+    "editorUs": 120213,
+    "otherUs": 103664
+  },
+  {
+    "timeMs": 57886,
+    "readMs": 26,
+    "editorUs": 56444,
+    "otherUs": 145448
+  },
+  {
+    "timeMs": 58089,
+    "readMs": 19,
+    "editorUs": 68142,
+    "otherUs": 124885
+  },
+  {
+    "timeMs": 58290,
+    "readMs": 18,
+    "editorUs": 105498,
+    "otherUs": 100827
+  },
+  {
+    "timeMs": 58492,
+    "readMs": 20,
+    "editorUs": 124193,
+    "otherUs": 82526
+  },
+  {
+    "timeMs": 58693,
+    "readMs": 34,
+    "editorUs": 110621,
+    "otherUs": 44632
+  },
+  {
+    "timeMs": 58895,
+    "readMs": 25,
+    "editorUs": 152577,
+    "otherUs": 33836
+  },
+  {
+    "timeMs": 59097,
+    "readMs": 52,
+    "editorUs": 138190,
+    "otherUs": 82568
+  },
+  {
+    "timeMs": 59299,
+    "readMs": 20,
+    "editorUs": 77286,
+    "otherUs": 100400
+  },
+  {
+    "timeMs": 59501,
+    "readMs": 41,
+    "editorUs": 166450,
+    "otherUs": 38443
+  },
+  {
+    "timeMs": 59704,
+    "readMs": 52,
+    "editorUs": 172302,
+    "otherUs": 47330
+  },
+  {
+    "timeMs": 59906,
+    "readMs": 43,
+    "editorUs": 155014,
+    "otherUs": 31283
+  },
+  {
+    "timeMs": 60107,
+    "readMs": 32,
+    "editorUs": 152296,
+    "otherUs": 38599
+  },
+  {
+    "timeMs": 60309,
+    "readMs": 71,
+    "editorUs": 178906,
+    "otherUs": 48656
+  },
+  {
+    "timeMs": 60509,
+    "readMs": 42,
+    "editorUs": 130338,
+    "otherUs": 38327
+  },
+  {
+    "timeMs": 60712,
+    "readMs": 28,
+    "editorUs": 146676,
+    "otherUs": 37801
+  },
+  {
+    "timeMs": 60914,
+    "readMs": 50,
+    "editorUs": 162870,
+    "otherUs": 37990
+  },
+  {
+    "timeMs": 61116,
+    "readMs": 25,
+    "editorUs": 135339,
+    "otherUs": 34091
+  },
+  {
+    "timeMs": 61318,
+    "readMs": 25,
+    "editorUs": 149839,
+    "otherUs": 29759
+  },
+  {
+    "timeMs": 61538,
+    "readMs": 34,
+    "editorUs": 155471,
+    "otherUs": 40175
+  },
+  {
+    "timeMs": 61740,
+    "readMs": 90,
+    "editorUs": 145653,
+    "otherUs": 38143
+  },
+  {
+    "timeMs": 61942,
+    "readMs": 28,
+    "editorUs": 72913,
+    "otherUs": 32742
+  },
+  {
+    "timeMs": 62144,
+    "readMs": 22,
+    "editorUs": 151915,
+    "otherUs": 34943
+  },
+  {
+    "timeMs": 62346,
+    "readMs": 17,
+    "editorUs": 150663,
+    "otherUs": 42334
+  },
+  {
+    "timeMs": 62548,
+    "readMs": 21,
+    "editorUs": 59491,
+    "otherUs": 136424
+  },
+  {
+    "timeMs": 62748,
+    "readMs": 19,
+    "editorUs": 92400,
+    "otherUs": 108438
+  },
+  {
+    "timeMs": 62950,
+    "readMs": 22,
+    "editorUs": 104820,
+    "otherUs": 108240
+  },
+  {
+    "timeMs": 63152,
+    "readMs": 21,
+    "editorUs": 84633,
+    "otherUs": 118441
+  },
+  {
+    "timeMs": 63354,
+    "readMs": 24,
+    "editorUs": 93017,
+    "otherUs": 105681
+  },
+  {
+    "timeMs": 63555,
+    "readMs": 20,
+    "editorUs": 40453,
+    "otherUs": 160729
+  },
+  {
+    "timeMs": 63757,
+    "readMs": 20,
+    "editorUs": 94312,
+    "otherUs": 104884
+  },
+  {
+    "timeMs": 63959,
+    "readMs": 17,
+    "editorUs": 93286,
+    "otherUs": 112640
+  },
+  {
+    "timeMs": 64161,
+    "readMs": 19,
+    "editorUs": 108922,
+    "otherUs": 73321
+  },
+  {
+    "timeMs": 64363,
+    "readMs": 21,
+    "editorUs": 93881,
+    "otherUs": 129520
+  },
+  {
+    "timeMs": 64565,
+    "readMs": 18,
+    "editorUs": 57481,
+    "otherUs": 139848
+  },
+  {
+    "timeMs": 64765,
+    "readMs": 19,
+    "editorUs": 103770,
+    "otherUs": 98088
+  },
+  {
+    "timeMs": 64967,
+    "readMs": 19,
+    "editorUs": 103964,
+    "otherUs": 89366
+  },
+  {
+    "timeMs": 65169,
+    "readMs": 21,
+    "editorUs": 81285,
+    "otherUs": 131724
+  },
+  {
+    "timeMs": 65371,
+    "readMs": 28,
+    "editorUs": 98528,
+    "otherUs": 110746
+  },
+  {
+    "timeMs": 65573,
+    "readMs": 21,
+    "editorUs": 79114,
+    "otherUs": 115636
+  },
+  {
+    "timeMs": 65773,
+    "readMs": 19,
+    "editorUs": 36585,
+    "otherUs": 160402
+  },
+  {
+    "timeMs": 65974,
+    "readMs": 21,
+    "editorUs": 64519,
+    "otherUs": 137418
+  },
+  {
+    "timeMs": 66176,
+    "readMs": 20,
+    "editorUs": 70727,
+    "otherUs": 129244
+  },
+  {
+    "timeMs": 66378,
+    "readMs": 19,
+    "editorUs": 58215,
+    "otherUs": 147746
+  },
+  {
+    "timeMs": 66580,
+    "readMs": 71,
+    "editorUs": 156306,
+    "otherUs": 80597
+  },
+  {
+    "timeMs": 66785,
+    "readMs": 41,
+    "editorUs": 150141,
+    "otherUs": 28376
+  },
+  {
+    "timeMs": 66986,
+    "readMs": 30,
+    "editorUs": 99745,
+    "otherUs": 93270
+  },
+  {
+    "timeMs": 67191,
+    "readMs": 59,
+    "editorUs": 118014,
+    "otherUs": 116843
+  },
+  {
+    "timeMs": 67393,
+    "readMs": 27,
+    "editorUs": 50694,
+    "otherUs": 120694
+  },
+  {
+    "timeMs": 67595,
+    "readMs": 20,
+    "editorUs": 124274,
+    "otherUs": 74395
+  },
+  {
+    "timeMs": 67797,
+    "readMs": 19,
+    "editorUs": 86905,
+    "otherUs": 107891
+  },
+  {
+    "timeMs": 67999,
+    "readMs": 20,
+    "editorUs": 57756,
+    "otherUs": 148571
+  },
+  {
+    "timeMs": 68201,
+    "readMs": 19,
+    "editorUs": 99515,
+    "otherUs": 102641
+  },
+  {
+    "timeMs": 68403,
+    "readMs": 23,
+    "editorUs": 122232,
+    "otherUs": 75322
+  },
+  {
+    "timeMs": 68604,
+    "readMs": 20,
+    "editorUs": 63554,
+    "otherUs": 129808
+  },
+  {
+    "timeMs": 68804,
+    "readMs": 35,
+    "editorUs": 130433,
+    "otherUs": 96831
+  },
+  {
+    "timeMs": 69006,
+    "readMs": 22,
+    "editorUs": 90325,
+    "otherUs": 96464
+  },
+  {
+    "timeMs": 69207,
+    "readMs": 26,
+    "editorUs": 58182,
+    "otherUs": 149851
+  },
+  {
+    "timeMs": 69409,
+    "readMs": 25,
+    "editorUs": 69939,
+    "otherUs": 128024
+  },
+  {
+    "timeMs": 69611,
+    "readMs": 26,
+    "editorUs": 67292,
+    "otherUs": 114274
+  },
+  {
+    "timeMs": 69813,
+    "readMs": 27,
+    "editorUs": 76568,
+    "otherUs": 144990
+  },
+  {
+    "timeMs": 70015,
+    "readMs": 19,
+    "editorUs": 109166,
+    "otherUs": 88307
+  },
+  {
+    "timeMs": 70217,
+    "readMs": 19,
+    "editorUs": 97525,
+    "otherUs": 103759
+  },
+  {
+    "timeMs": 70418,
+    "readMs": 22,
+    "editorUs": 107742,
+    "otherUs": 101237
+  },
+  {
+    "timeMs": 70620,
+    "readMs": 20,
+    "editorUs": 66971,
+    "otherUs": 128585
+  },
+  {
+    "timeMs": 70822,
+    "readMs": 19,
+    "editorUs": 93047,
+    "otherUs": 112401
+  },
+  {
+    "timeMs": 71024,
+    "readMs": 66,
+    "editorUs": 185804,
+    "otherUs": 54500
+  },
+  {
+    "timeMs": 71226,
+    "readMs": 25,
+    "editorUs": 74001,
+    "otherUs": 61925
+  },
+  {
+    "timeMs": 71428,
+    "readMs": 20,
+    "editorUs": 86938,
+    "otherUs": 111933
+  },
+  {
+    "timeMs": 71630,
+    "readMs": 19,
+    "editorUs": 109396,
+    "otherUs": 89094
+  },
+  {
+    "timeMs": 71832,
+    "readMs": 19,
+    "editorUs": 100239,
+    "otherUs": 103812
+  },
+  {
+    "timeMs": 72034,
+    "readMs": 37,
+    "editorUs": 107858,
+    "otherUs": 106297
+  },
+  {
+    "timeMs": 72234,
+    "readMs": 151,
+    "editorUs": 229360,
+    "otherUs": 61877
+  },
+  {
+    "timeMs": 72435,
+    "readMs": 32,
+    "editorUs": 67186,
+    "otherUs": 17238
+  },
+  {
+    "timeMs": 72636,
+    "readMs": 95,
+    "editorUs": 157306,
+    "otherUs": 36653
+  },
+  {
+    "timeMs": 72838,
+    "readMs": 56,
+    "editorUs": 147397,
+    "otherUs": 10726
+  },
+  {
+    "timeMs": 73040,
+    "readMs": 21,
+    "editorUs": 118774,
+    "otherUs": 31386
+  },
+  {
+    "timeMs": 73241,
+    "readMs": 20,
+    "editorUs": 159437,
+    "otherUs": 38839
+  },
+  {
+    "timeMs": 73443,
+    "readMs": 22,
+    "editorUs": 158821,
+    "otherUs": 39954
+  },
+  {
+    "timeMs": 73645,
+    "readMs": 21,
+    "editorUs": 162440,
+    "otherUs": 39876
+  },
+  {
+    "timeMs": 73847,
+    "readMs": 63,
+    "editorUs": 193991,
+    "otherUs": 48400
+  },
+  {
+    "timeMs": 74049,
+    "readMs": 21,
+    "editorUs": 126185,
+    "otherUs": 32668
+  },
+  {
+    "timeMs": 74249,
+    "readMs": 22,
+    "editorUs": 166411,
+    "otherUs": 34270
+  },
+  {
+    "timeMs": 74451,
+    "readMs": 20,
+    "editorUs": 161436,
+    "otherUs": 38383
+  },
+  {
+    "timeMs": 74653,
+    "readMs": 22,
+    "editorUs": 154205,
+    "otherUs": 42113
+  },
+  {
+    "timeMs": 74856,
+    "readMs": 20,
+    "editorUs": 159053,
+    "otherUs": 43608
+  },
+  {
+    "timeMs": 75058,
+    "readMs": 66,
+    "editorUs": 198373,
+    "otherUs": 48404
+  },
+  {
+    "timeMs": 75259,
+    "readMs": 22,
+    "editorUs": 115544,
+    "otherUs": 36757
+  },
+  {
+    "timeMs": 75461,
+    "readMs": 28,
+    "editorUs": 167717,
+    "otherUs": 41849
+  },
+  {
+    "timeMs": 75663,
+    "readMs": 20,
+    "editorUs": 155842,
+    "otherUs": 35964
+  },
+  {
+    "timeMs": 75865,
+    "readMs": 23,
+    "editorUs": 161943,
+    "otherUs": 42488
+  },
+  {
+    "timeMs": 76066,
+    "readMs": 20,
+    "editorUs": 155341,
+    "otherUs": 36983
+  },
+  {
+    "timeMs": 76267,
+    "readMs": 31,
+    "editorUs": 164297,
+    "otherUs": 47435
+  },
+  {
+    "timeMs": 76469,
+    "readMs": 19,
+    "editorUs": 152261,
+    "otherUs": 39356
+  },
+  {
+    "timeMs": 76671,
+    "readMs": 20,
+    "editorUs": 155558,
+    "otherUs": 46786
+  },
+  {
+    "timeMs": 76873,
+    "readMs": 19,
+    "editorUs": 153379,
+    "otherUs": 46069
+  },
+  {
+    "timeMs": 77075,
+    "readMs": 18,
+    "editorUs": 160815,
+    "otherUs": 39971
+  },
+  {
+    "timeMs": 77277,
+    "readMs": 21,
+    "editorUs": 167670,
+    "otherUs": 34043
+  },
+  {
+    "timeMs": 77479,
+    "readMs": 22,
+    "editorUs": 168233,
+    "otherUs": 34928
+  },
+  {
+    "timeMs": 77681,
+    "readMs": 19,
+    "editorUs": 162330,
+    "otherUs": 35900
+  },
+  {
+    "timeMs": 77883,
+    "readMs": 36,
+    "editorUs": 169577,
+    "otherUs": 49206
+  },
+  {
+    "timeMs": 78085,
+    "readMs": 19,
+    "editorUs": 138656,
+    "otherUs": 39534
+  },
+  {
+    "timeMs": 78286,
+    "readMs": 19,
+    "editorUs": 161752,
+    "otherUs": 38631
+  },
+  {
+    "timeMs": 78487,
+    "readMs": 19,
+    "editorUs": 159912,
+    "otherUs": 39211
+  },
+  {
+    "timeMs": 78689,
+    "readMs": 19,
+    "editorUs": 159775,
+    "otherUs": 42102
+  },
+  {
+    "timeMs": 78891,
+    "readMs": 20,
+    "editorUs": 163280,
+    "otherUs": 36909
+  },
+  {
+    "timeMs": 79093,
+    "readMs": 19,
+    "editorUs": 160648,
+    "otherUs": 37706
+  },
+  {
+    "timeMs": 79295,
+    "readMs": 19,
+    "editorUs": 159904,
+    "otherUs": 40575
+  },
+  {
+    "timeMs": 79497,
+    "readMs": 20,
+    "editorUs": 160087,
+    "otherUs": 42825
+  },
+  {
+    "timeMs": 79698,
+    "readMs": 20,
+    "editorUs": 155040,
+    "otherUs": 45805
+  },
+  {
+    "timeMs": 79900,
+    "readMs": 47,
+    "editorUs": 175781,
+    "otherUs": 47322
+  },
+  {
+    "timeMs": 80102,
+    "readMs": 19,
+    "editorUs": 138854,
+    "otherUs": 36385
+  },
+  {
+    "timeMs": 80305,
+    "readMs": 20,
+    "editorUs": 154039,
+    "otherUs": 47078
+  },
+  {
+    "timeMs": 80505,
+    "readMs": 20,
+    "editorUs": 165180,
+    "otherUs": 33895
+  },
+  {
+    "timeMs": 80707,
+    "readMs": 18,
+    "editorUs": 165139,
+    "otherUs": 38575
+  },
+  {
+    "timeMs": 80908,
+    "readMs": 22,
+    "editorUs": 157088,
+    "otherUs": 45870
+  },
+  {
+    "timeMs": 81110,
+    "readMs": 20,
+    "editorUs": 156673,
+    "otherUs": 41023
+  },
+  {
+    "timeMs": 81312,
+    "readMs": 22,
+    "editorUs": 174274,
+    "otherUs": 29365
+  },
+  {
+    "timeMs": 81514,
+    "readMs": 24,
+    "editorUs": 163323,
+    "otherUs": 39192
+  },
+  {
+    "timeMs": 81714,
+    "readMs": 23,
+    "editorUs": 160863,
+    "otherUs": 32829
+  },
+  {
+    "timeMs": 81916,
+    "readMs": 23,
+    "editorUs": 159044,
+    "otherUs": 38655
+  },
+  {
+    "timeMs": 82119,
+    "readMs": 24,
+    "editorUs": 164822,
+    "otherUs": 36264
+  },
+  {
+    "timeMs": 82321,
+    "readMs": 27,
+    "editorUs": 155179,
+    "otherUs": 43268
+  },
+  {
+    "timeMs": 82523,
+    "readMs": 24,
+    "editorUs": 158513,
+    "otherUs": 38061
+  },
+  {
+    "timeMs": 82724,
+    "readMs": 21,
+    "editorUs": 158506,
+    "otherUs": 39593
+  },
+  {
+    "timeMs": 82924,
+    "readMs": 32,
+    "editorUs": 172747,
+    "otherUs": 38557
+  },
+  {
+    "timeMs": 83126,
+    "readMs": 20,
+    "editorUs": 145419,
+    "otherUs": 38886
+  },
+  {
+    "timeMs": 83328,
+    "readMs": 20,
+    "editorUs": 165327,
+    "otherUs": 35750
+  },
+  {
+    "timeMs": 83530,
+    "readMs": 117,
+    "editorUs": 189163,
+    "otherUs": 46178
+  },
+  {
+    "timeMs": 83731,
+    "readMs": 34,
+    "editorUs": 85196,
+    "otherUs": 28139
+  },
+  {
+    "timeMs": 83933,
+    "readMs": 23,
+    "editorUs": 157134,
+    "otherUs": 31849
+  },
+  {
+    "timeMs": 84135,
+    "readMs": 19,
+    "editorUs": 166094,
+    "otherUs": 33920
+  },
+  {
+    "timeMs": 84337,
+    "readMs": 20,
+    "editorUs": 171461,
+    "otherUs": 31987
+  },
+  {
+    "timeMs": 84539,
+    "readMs": 20,
+    "editorUs": 171382,
+    "otherUs": 30118
+  },
+  {
+    "timeMs": 84741,
+    "readMs": 24,
+    "editorUs": 170337,
+    "otherUs": 32020
+  },
+  {
+    "timeMs": 84943,
+    "readMs": 20,
+    "editorUs": 163262,
+    "otherUs": 32389
+  },
+  {
+    "timeMs": 85145,
+    "readMs": 19,
+    "editorUs": 164328,
+    "otherUs": 34198
+  },
+  {
+    "timeMs": 85347,
+    "readMs": 24,
+    "editorUs": 168844,
+    "otherUs": 33633
+  },
+  {
+    "timeMs": 85549,
+    "readMs": 25,
+    "editorUs": 175684,
+    "otherUs": 29422
+  },
+  {
+    "timeMs": 85751,
+    "readMs": 21,
+    "editorUs": 159650,
+    "otherUs": 34381
+  },
+  {
+    "timeMs": 85953,
+    "readMs": 19,
+    "editorUs": 174812,
+    "otherUs": 24368
+  },
+  {
+    "timeMs": 86155,
+    "readMs": 19,
+    "editorUs": 170831,
+    "otherUs": 30051
+  },
+  {
+    "timeMs": 86363,
+    "readMs": 20,
+    "editorUs": 171998,
+    "otherUs": 33175
+  },
+  {
+    "timeMs": 86566,
+    "readMs": 25,
+    "editorUs": 177079,
+    "otherUs": 30322
+  },
+  {
+    "timeMs": 86768,
+    "readMs": 21,
+    "editorUs": 159151,
+    "otherUs": 38047
+  },
+  {
+    "timeMs": 86970,
+    "readMs": 20,
+    "editorUs": 168191,
+    "otherUs": 34834
+  },
+  {
+    "timeMs": 87172,
+    "readMs": 20,
+    "editorUs": 159968,
+    "otherUs": 38872
+  },
+  {
+    "timeMs": 87374,
+    "readMs": 21,
+    "editorUs": 163294,
+    "otherUs": 38649
+  },
+  {
+    "timeMs": 87576,
+    "readMs": 20,
+    "editorUs": 162829,
+    "otherUs": 38750
+  },
+  {
+    "timeMs": 87776,
+    "readMs": 25,
+    "editorUs": 169229,
+    "otherUs": 32714
+  },
+  {
+    "timeMs": 87978,
+    "readMs": 25,
+    "editorUs": 148819,
+    "otherUs": 26208
+  },
+  {
+    "timeMs": 88180,
+    "readMs": 25,
+    "editorUs": 173133,
+    "otherUs": 30095
+  },
+  {
+    "timeMs": 88382,
+    "readMs": 21,
+    "editorUs": 164752,
+    "otherUs": 32601
+  },
+  {
+    "timeMs": 88584,
+    "readMs": 25,
+    "editorUs": 173578,
+    "otherUs": 30105
+  },
+  {
+    "timeMs": 88786,
+    "readMs": 43,
+    "editorUs": 186738,
+    "otherUs": 28810
+  },
+  {
+    "timeMs": 88988,
+    "readMs": 26,
+    "editorUs": 152254,
+    "otherUs": 33044
+  },
+  {
+    "timeMs": 89190,
+    "readMs": 21,
+    "editorUs": 169552,
+    "otherUs": 26069
+  },
+  {
+    "timeMs": 89392,
+    "readMs": 20,
+    "editorUs": 178886,
+    "otherUs": 23549
+  },
+  {
+    "timeMs": 89594,
+    "readMs": 20,
+    "editorUs": 174330,
+    "otherUs": 26641
+  },
+  {
+    "timeMs": 89796,
+    "readMs": 22,
+    "editorUs": 162570,
+    "otherUs": 38634
+  },
+  {
+    "timeMs": 89998,
+    "readMs": 21,
+    "editorUs": 152118,
+    "otherUs": 40501
+  },
+  {
+    "timeMs": 90200,
+    "readMs": 24,
+    "editorUs": 169816,
+    "otherUs": 34691
+  },
+  {
+    "timeMs": 90402,
+    "readMs": 21,
+    "editorUs": 154196,
+    "otherUs": 44544
+  },
+  {
+    "timeMs": 90605,
+    "readMs": 23,
+    "editorUs": 166256,
+    "otherUs": 36256
+  },
+  {
+    "timeMs": 90807,
+    "readMs": 20,
+    "editorUs": 165683,
+    "otherUs": 31226
+  },
+  {
+    "timeMs": 91009,
+    "readMs": 20,
+    "editorUs": 169837,
+    "otherUs": 29342
+  },
+  {
+    "timeMs": 91209,
+    "readMs": 57,
+    "editorUs": 191852,
+    "otherUs": 40359
+  },
+  {
+    "timeMs": 91411,
+    "readMs": 21,
+    "editorUs": 135575,
+    "otherUs": 30434
+  },
+  {
+    "timeMs": 91612,
+    "readMs": 21,
+    "editorUs": 166230,
+    "otherUs": 28815
+  },
+  {
+    "timeMs": 91814,
+    "readMs": 21,
+    "editorUs": 174156,
+    "otherUs": 26629
+  },
+  {
+    "timeMs": 92016,
+    "readMs": 23,
+    "editorUs": 179387,
+    "otherUs": 25916
+  },
+  {
+    "timeMs": 92218,
+    "readMs": 53,
+    "editorUs": 191090,
+    "otherUs": 34066
+  },
+  {
+    "timeMs": 92419,
+    "readMs": 54,
+    "editorUs": 160247,
+    "otherUs": 37451
+  },
+  {
+    "timeMs": 92620,
+    "readMs": 27,
+    "editorUs": 128895,
+    "otherUs": 38630
+  },
+  {
+    "timeMs": 92821,
+    "readMs": 24,
+    "editorUs": 156207,
+    "otherUs": 40293
+  },
+  {
+    "timeMs": 93024,
+    "readMs": 24,
+    "editorUs": 154761,
+    "otherUs": 44301
+  },
+  {
+    "timeMs": 93226,
+    "readMs": 24,
+    "editorUs": 162416,
+    "otherUs": 37657
+  },
+  {
+    "timeMs": 93427,
+    "readMs": 21,
+    "editorUs": 159460,
+    "otherUs": 38418
+  },
+  {
+    "timeMs": 93629,
+    "readMs": 20,
+    "editorUs": 159519,
+    "otherUs": 37089
+  },
+  {
+    "timeMs": 93832,
+    "readMs": 22,
+    "editorUs": 179184,
+    "otherUs": 23761
+  },
+  {
+    "timeMs": 94035,
+    "readMs": 47,
+    "editorUs": 192514,
+    "otherUs": 23430
+  },
+  {
+    "timeMs": 94237,
+    "readMs": 20,
+    "editorUs": 146285,
+    "otherUs": 12113
+  },
+  {
+    "timeMs": 94457,
+    "readMs": 157,
+    "editorUs": 303074,
+    "otherUs": 24527
+  },
+  {
+    "timeMs": 94659,
+    "readMs": 36,
+    "editorUs": 70768,
+    "otherUs": 5313
+  },
+  {
+    "timeMs": 94860,
+    "readMs": 60,
+    "editorUs": 183907,
+    "otherUs": 21756
+  },
+  {
+    "timeMs": 95061,
+    "readMs": 92,
+    "editorUs": 192107,
+    "otherUs": 29019
+  },
+  {
+    "timeMs": 95261,
+    "readMs": 103,
+    "editorUs": 149927,
+    "otherUs": 51328
+  },
+  {
+    "timeMs": 95462,
+    "readMs": 31,
+    "editorUs": 101670,
+    "otherUs": 30759
+  },
+  {
+    "timeMs": 95663,
+    "readMs": 26,
+    "editorUs": 166106,
+    "otherUs": 19648
+  },
+  {
+    "timeMs": 95865,
+    "readMs": 22,
+    "editorUs": 163292,
+    "otherUs": 22303
+  },
+  {
+    "timeMs": 96066,
+    "readMs": 30,
+    "editorUs": 170872,
+    "otherUs": 21705
+  },
+  {
+    "timeMs": 96268,
+    "readMs": 30,
+    "editorUs": 144002,
+    "otherUs": 53674
+  },
+  {
+    "timeMs": 96469,
+    "readMs": 27,
+    "editorUs": 146348,
+    "otherUs": 51911
+  },
+  {
+    "timeMs": 96670,
+    "readMs": 41,
+    "editorUs": 170655,
+    "otherUs": 38948
+  },
+  {
+    "timeMs": 96872,
+    "readMs": 21,
+    "editorUs": 155542,
+    "otherUs": 12872
+  },
+  {
+    "timeMs": 97072,
+    "readMs": 24,
+    "editorUs": 174038,
+    "otherUs": 19494
+  },
+  {
+    "timeMs": 97273,
+    "readMs": 48,
+    "editorUs": 192325,
+    "otherUs": 18468
+  },
+  {
+    "timeMs": 97475,
+    "readMs": 47,
+    "editorUs": 173883,
+    "otherUs": 16022
+  },
+  {
+    "timeMs": 97677,
+    "readMs": 19,
+    "editorUs": 145557,
+    "otherUs": 17687
+  },
+  {
+    "timeMs": 97879,
+    "readMs": 21,
+    "editorUs": 167091,
+    "otherUs": 20514
+  },
+  {
+    "timeMs": 98079,
+    "readMs": 67,
+    "editorUs": 208681,
+    "otherUs": 16670
+  },
+  {
+    "timeMs": 98281,
+    "readMs": 67,
+    "editorUs": 170356,
+    "otherUs": 20567
+  },
+  {
+    "timeMs": 98481,
+    "readMs": 25,
+    "editorUs": 135400,
+    "otherUs": 11463
+  },
+  {
+    "timeMs": 98683,
+    "readMs": 23,
+    "editorUs": 167858,
+    "otherUs": 19202
+  },
+  {
+    "timeMs": 98885,
+    "readMs": 27,
+    "editorUs": 170636,
+    "otherUs": 24293
+  },
+  {
+    "timeMs": 99086,
+    "readMs": 38,
+    "editorUs": 178873,
+    "otherUs": 15809
+  },
+  {
+    "timeMs": 99286,
+    "readMs": 25,
+    "editorUs": 153467,
+    "otherUs": 21802
+  },
+  {
+    "timeMs": 99486,
+    "readMs": 51,
+    "editorUs": 151826,
+    "otherUs": 51029
+  },
+  {
+    "timeMs": 99688,
+    "readMs": 24,
+    "editorUs": 143487,
+    "otherUs": 26758
+  },
+  {
+    "timeMs": 99889,
+    "readMs": 20,
+    "editorUs": 159791,
+    "otherUs": 36096
+  },
+  {
+    "timeMs": 100091,
+    "readMs": 25,
+    "editorUs": 180267,
+    "otherUs": 24253
+  },
+  {
+    "timeMs": 100291,
+    "readMs": 45,
+    "editorUs": 188294,
+    "otherUs": 31721
+  },
+  {
+    "timeMs": 100493,
+    "readMs": 24,
+    "editorUs": 158027,
+    "otherUs": 23572
+  },
+  {
+    "timeMs": 100695,
+    "readMs": 24,
+    "editorUs": 165108,
+    "otherUs": 32382
+  },
+  {
+    "timeMs": 100897,
+    "readMs": 21,
+    "editorUs": 169043,
+    "otherUs": 30007
+  },
+  {
+    "timeMs": 101099,
+    "readMs": 47,
+    "editorUs": 194636,
+    "otherUs": 27883
+  },
+  {
+    "timeMs": 101301,
+    "readMs": 24,
+    "editorUs": 148058,
+    "otherUs": 26702
+  },
+  {
+    "timeMs": 101502,
+    "readMs": 20,
+    "editorUs": 171586,
+    "otherUs": 25919
+  },
+  {
+    "timeMs": 101705,
+    "readMs": 20,
+    "editorUs": 172531,
+    "otherUs": 29416
+  },
+  {
+    "timeMs": 101908,
+    "readMs": 19,
+    "editorUs": 174138,
+    "otherUs": 26892
+  },
+  {
+    "timeMs": 102109,
+    "readMs": 136,
+    "editorUs": 213030,
+    "otherUs": 57443
+  },
+  {
+    "timeMs": 102311,
+    "readMs": 33,
+    "editorUs": 88573,
+    "otherUs": 15480
+  },
+  {
+    "timeMs": 102511,
+    "readMs": 21,
+    "editorUs": 151034,
+    "otherUs": 37296
+  },
+  {
+    "timeMs": 102713,
+    "readMs": 20,
+    "editorUs": 170241,
+    "otherUs": 30465
+  },
+  {
+    "timeMs": 102915,
+    "readMs": 34,
+    "editorUs": 169158,
+    "otherUs": 41499
+  },
+  {
+    "timeMs": 103117,
+    "readMs": 81,
+    "editorUs": 180737,
+    "otherUs": 39123
+  },
+  {
+    "timeMs": 103318,
+    "readMs": 39,
+    "editorUs": 101721,
+    "otherUs": 30817
+  },
+  {
+    "timeMs": 103518,
+    "readMs": 41,
+    "editorUs": 154339,
+    "otherUs": 45584
+  },
+  {
+    "timeMs": 103718,
+    "readMs": 33,
+    "editorUs": 149731,
+    "otherUs": 33837
+  },
+  {
+    "timeMs": 103920,
+    "readMs": 31,
+    "editorUs": 151313,
+    "otherUs": 37199
+  },
+  {
+    "timeMs": 104122,
+    "readMs": 21,
+    "editorUs": 147449,
+    "otherUs": 40142
+  },
+  {
+    "timeMs": 104324,
+    "readMs": 19,
+    "editorUs": 164737,
+    "otherUs": 35993
+  },
+  {
+    "timeMs": 104526,
+    "readMs": 22,
+    "editorUs": 163690,
+    "otherUs": 37207
+  },
+  {
+    "timeMs": 104728,
+    "readMs": 29,
+    "editorUs": 160599,
+    "otherUs": 44299
+  },
+  {
+    "timeMs": 104930,
+    "readMs": 20,
+    "editorUs": 149317,
+    "otherUs": 41872
+  },
+  {
+    "timeMs": 105132,
+    "readMs": 25,
+    "editorUs": 50880,
+    "otherUs": 56661
+  },
+  {
+    "timeMs": 105335,
+    "readMs": 22,
+    "editorUs": 0,
+    "otherUs": 56519
+  },
+  {
+    "timeMs": 105535,
+    "readMs": 28,
+    "editorUs": 0,
+    "otherUs": 54071
+  }
+]

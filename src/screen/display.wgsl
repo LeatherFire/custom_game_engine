@@ -48,6 +48,57 @@ fn agx(color: vec3f) -> vec3f {
     return saturate(TO_709 * pow(max(OUTSET * grade, vec3f(0)), vec3f(2.2)));
 }
 
+// Tone the final linear colour in a perceptual domain. Use the same five
+// image samples as sharpening. Resolve geometric silhouettes with curvature
+// of relative depth so a sloping road doesn't turn black near the horizon.
+fn depth_jump(z:f32, a:f32,b:f32)->f32 {
+    let edge=(a==0.)!=(z==0.) || (b==0.)!=(z==0.);
+    let error=abs((a-z)+(b-z))/max(0.12,z);
+    return select(smoothstep(0.014,0.11,error),1.,edge);
+}
+
+fn ink_finish(linear:vec3f, at:vec2i, uv:vec2f, z:f32, depths:vec4f, center:vec3f, blur:vec3f)->vec3f {
+    let ink=view.palette[0].xyz;
+    let shadow=view.palette[1].xyz;
+    let paper=view.palette[2].xyz;
+    let sky=view.palette[3].xyz;
+    let printing=view.style.x==2.;
+    let srgb=sqrt(max(linear,vec3f(0.)));
+    let y=luminance(srgb);
+    let scale=view.style.z-1.;
+    let level=y*scale;
+    let tone=(floor(level)+smoothstep(.40,.60,fract(level)))/scale;
+    let tint=mix(shadow,paper,smoothstep(.29,.94,tone));
+    let chroma=(srgb-y)*1.34;
+    let lit=vec3f(.09+.82*tone+.09*y)+chroma;
+    let tint_weight=.36-.18*max(max(abs(chroma.x),abs(chroma.y)),abs(chroma.z));
+    var color=mix(lit,tint,tint_weight);
+    color=mix(ink,color,smoothstep(.0,.34,y));
+
+    // Preserve real cloud variation, replacing the daylight cast with a
+    // warm gradient chosen by the scene author.
+    if z==0.{
+        color=mix(sky,paper,saturate(.17+.76*uv.y+1.9*(y-.74)));
+    }
+    if printing{
+        // Finite cells in output pixel coordinates. No random temporal
+        // phase. Fixed 3.6px dot pitch resists moire on distant meshes.
+        let coord=vec2f(at)+.5;
+        let dot_uv=vec2f(dot(coord,vec2f(.866,.5)),dot(coord,vec2f(-.5,.866)))/3.6;
+        let d=length(fract(dot_uv)-.5);
+        let radius=clamp((.92-y)*.54,0.,.51);
+        let film=(1.-smoothstep(radius-.11,radius+.11,d))*smoothstep(0.,.17,radius);
+        let duotone=mix(ink,mix(shadow,paper,smoothstep(.25,.95,tone)),smoothstep(0.,.38,y));
+        let printed=mix(color,duotone,select(.55,.17,z==0.));
+        color=mix(printed,ink,film*.55);
+    }
+    let silhouette=max(depth_jump(z,depths.x,depths.z),depth_jump(z,depths.y,depths.w));
+    let dark_edge=luminance(blur-center)/(0.06+luminance(center+blur));
+    let pen=max(silhouette,smoothstep(.085,.42,dark_edge));
+    let stroke=mix(color,ink,pen*view.style.y);
+    return saturate(stroke)*saturate(stroke);
+}
+
 @fragment
 fn display(pixel: Pixel) -> @location(0) vec4f {
     let glow = textureSampleLevel(bloom_near, bilinear, pixel.uv, 0).rgb * 0.4
@@ -55,17 +106,22 @@ fn display(pixel: Pixel) -> @location(0) vec4f {
         + textureSampleLevel(bloom_far, bilinear, pixel.uv, 0).rgb * 0.25;
     let size=vec2i(textureDimensions(image));
     let at=source_pixel(pixel,size);
-    let center=textureLoad(image,at,0).rgb;
-    let blur=.25*(textureLoad(image,max(at-vec2i(1,0),vec2i(0)),0).rgb
-        +textureLoad(image,max(at-vec2i(0,1),vec2i(0)),0).rgb
-        +textureLoad(image,min(at+vec2i(1,0),size-1),0).rgb
-        +textureLoad(image,min(at+vec2i(0,1),size-1),0).rgb);
+    let c0=textureLoad(image,at,0);
+    let a=textureLoad(image,max(at-vec2i(1,0),vec2i(0)),0);
+    let b=textureLoad(image,max(at-vec2i(0,1),vec2i(0)),0);
+    let u=textureLoad(image,min(at+vec2i(1,0),size-1),0);
+    let v=textureLoad(image,min(at+vec2i(0,1),size-1),0);
+    let center=c0.rgb;
+    let blur=.25*(a.rgb+b.rgb+u.rgb+v.rgb);
     // Recover high frequencies lost during temporal resampling.
     let natural=view.grade.y>0.;
     let hdr=center+clamp((center-blur)*select(.62,.31,natural),-.14*center,.14*center);
     let radial=pixel.uv-.5;
     let lens=1.-select(.56,.31,natural)*dot(radial,radial);
     var c = agx(hdr * lens * (exposure * view.grade.x) + 0.055 * glow);
+    if view.style.x>0. {
+        c=ink_finish(c,at,pixel.uv,c0.a,vec4f(a.a,b.a,u.a,v.a),center,blur);
+    }
     if (view.options.z > 0.0) {
         c = select(1.055 * pow(c, vec3f(1.0/2.4)) - 0.055, c * 12.92, c <= vec3f(0.0031308));
     }

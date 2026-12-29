@@ -12,6 +12,7 @@ use glam::{DVec3, Mat4, Vec3, Vec4};
 use std::ops::Range;
 use wgpu::{BindingResource as R, *};
 
+mod alpha;
 mod ambient;
 mod gi_cache;
 pub(crate) mod impostor;
@@ -19,6 +20,7 @@ mod lake;
 pub(crate) mod lake_ranges;
 pub(crate) mod lake_view;
 mod local_shadow;
+mod particles;
 #[cfg(any(feature = "editor", feature = "diagnostics"))]
 pub(crate) const SHADOW_FACES: usize = local_shadow::CAPACITY;
 
@@ -71,6 +73,7 @@ pub(crate) struct Frame {
     river_banks: [Vec4; 8],
     sea: Vec4,
     phase: Vec4,
+    shadow_shift: Vec4,
     ocean_phase: [Vec4; 3],
 }
 #[repr(C)]
@@ -229,6 +232,7 @@ impl Buffers {
 
 pub struct Renderer {
     pub profiler: Option<Profiler>,
+    particles: Option<particles::Particles>,
     pub(crate) poses: poses::Poses,
     pipes: Pipelines,
     buffers: Buffers,
@@ -278,7 +282,7 @@ pub struct Renderer {
     windy_cascades: [bool; 3],
     view_limited: [bool; 3],
     background: BindGroup,
-    screen: Screen,
+    pub(crate) screen: Screen,
     #[cfg(target_os = "macos")]
     format: TextureFormat,
     #[cfg(target_os = "macos")]
@@ -503,6 +507,17 @@ fn jittered_clip(camera: Camera, width: f32, height: f32, sample: u32) -> Mat4 {
     projection * Mat4::look_to_rh(camera.eye, dir, camera.up(dir))
 }
 
+// Inverse projection maps the opposite Halton offset to a world ray
+// delta per metre of view depth. Only for a translating/rotating camera.
+fn receiver_shift(clip: Mat4, previous: Mat4, width: f32, height: f32, sample: u32) -> Vec4 {
+    if clip == previous {
+        return Vec4::ZERO;
+    }
+    let inverse = clip.inverse();
+    let shift = inverse.x_axis * (-2. * halton(sample, 2) / width)
+        + inverse.y_axis * (-2. * halton(sample, 3) / height);
+    shift.with_w(1.)
+}
 fn camera_cut(previous: Camera, camera: Camera) -> bool {
     let before = previous.focus - previous.eye;
     let now = camera.focus - camera.eye;
@@ -536,11 +551,25 @@ fn cascades(sun: Vec3, focus: Vec3) -> [Mat4; 3] {
 
 // A shift by an integer number of metres isn't generally an integer number
 // of shadow texels after rotation into light space. Preserve that fraction.
+#[cfg(test)]
 fn anchored_cascades(sun: Vec3, focus: Vec3, offset: DVec3) -> [Mat4; 3] {
+    focused_cascades(sun, focus, offset, None)
+}
+
+fn focused_cascades(sun: Vec3, focus: Vec3, offset: DVec3, carrier: Option<Vec3>) -> [Mat4; 3] {
     let rotation = Mat4::look_to_rh(Vec3::ZERO, -sun, up(sun));
     let center = rotation.transform_point3(focus);
     let rotated = rotation.as_dmat4().transform_vector3(offset);
     SUN_RADII.map(|r| {
+        // On a moving mount, align only the nearest footprint in carrier
+        // space. The other two cascades remain locked to the world grid.
+        let rotated = if r == SUN_RADII[0]
+            && let Some(p) = carrier
+        {
+            rotation.as_dmat4().transform_vector3(-p.as_dvec3())
+        } else {
+            rotated
+        };
         let texel = 2. * r / MAP_SIZE as f32;
         let align = |v: f32, delta: f64| {
             let sub = (delta % f64::from(texel)) as f32;
@@ -793,6 +822,7 @@ impl Renderer {
             shadows,
             maps,
             local_shadow: None,
+            particles: None,
             ambient,
             sky,
             clouds,
@@ -976,6 +1006,10 @@ impl Renderer {
         // A polished convex object is an ideal capture centre. Prefer a
         // large, smooth metal sphere near the focus, otherwise use the focus.
         let mut center = scene.camera.focus;
+        let mounted = scene.camera.mount.and_then(|m| {
+            let body = scene.world.get::<&Object>(m.root).ok()?;
+            Some((m.root, body.transform.w_axis.truncate()))
+        });
         let mut score = 0.;
         let mut glossy = false;
         let mut lake = None;
@@ -1127,6 +1161,13 @@ impl Renderer {
                 }
             }
         }
+        // A probe inside a moving assembly would see the inside of its own
+        // doors, gauges and tyres. Exclude the owner as a unit, not by model
+        // name, while keeping the other instances, SSR, GI and shadows intact.
+        let capture_owner = mounted.filter(|_| score == 0.).map(|(owner, pos)| {
+            center = pos;
+            owner
+        });
         assets.end_batch();
         let leaving_valley = valley.is_none() && assets.valley_active;
         let mut page_changed = false;
@@ -1331,8 +1372,10 @@ impl Renderer {
             clip,
             previous_clip,
             inverse: clip.inverse(),
+            shadow_shift: receiver_shift(clip, previous_clip, width, height, sample),
             shadows: {
-                let [near, mid, far] = anchored_cascades(scene.sun, camera.focus, phase);
+                let [near, mid, far] =
+                    focused_cascades(scene.sun, camera.focus, phase, mounted.map(|(_, p)| p));
                 // Without a built-in floor, use the same AO layer to estimate
                 // how much of the sky is blocked by a canopy or a roof.
                 let top = camera.focus + Vec3::Y * 50.;
@@ -1410,7 +1453,33 @@ impl Renderer {
         let mut woods = woods::Woods::new(width, height);
         let use_trunks = self.plant_culling && self.occlusion;
         let mut canopy = 0.;
-        for (entity, o) in scene.world.query_mut::<&mut Object>() {
+        // A free camera may also focus inside a vehicle. Apply the existing
+        // small-object exclusion to its attached meshes together, even when
+        // artists export the doors and glass as separate files. Loose debris
+        // and other copies of the mesh continue to reflect in the bodywork.
+        let capture_rig = scene
+            .physics
+            .as_ref()
+            .filter(|_| update_requested && refresh_surfaces && score == 0.)
+            .and_then(|physics| {
+                physics.reflection_rig(|root| {
+                    if let Some(owner) = capture_owner {
+                        return root == owner;
+                    }
+                    let Ok(body) = scene.world.get::<&Object>(root) else {
+                        return false;
+                    };
+                    matches!(body.shape, Shape::Model(_))
+                        && assets
+                            .meshes
+                            .get(&body.shape)
+                            .is_some_and(|parts| encloses_capture(body.transform, parts, center))
+                })
+            });
+        for (entity, (o, assembly)) in scene
+            .world
+            .query_mut::<(&mut Object, Option<&crate::scene::Assembly>)>()
+        {
             if o.shape == Shape::Ground {
                 frame.ground = o.color.extend(o.transform.w_axis.y);
                 frame.shadows[3] = floor_view(camera.focus, frame.ground.w);
@@ -1425,8 +1494,12 @@ impl Renderer {
                         || scene.physics.as_ref().is_some_and(|p| p.is_dynamic(entity)));
                 let skip_capture = update_requested
                     && refresh_surfaces
-                    && matches!(o.shape, Shape::Model(_) | Shape::Lantern)
-                    && encloses_capture(o.transform, meshes, center);
+                    && (assembly.is_some_and(|a| {
+                        capture_rig
+                            .as_ref()
+                            .is_some_and(|(owner, loose)| a.0 == *owner && !loose.contains(&entity))
+                    }) || (matches!(o.shape, Shape::Model(_) | Shape::Lantern)
+                        && encloses_capture(o.transform, meshes, center)));
                 let mut item = InstanceData {
                     model: o.transform,
                     previous: o.previous,
@@ -1470,6 +1543,7 @@ impl Renderer {
                     }
                     o.lod = crate::lod::select(plant, density, o.id, if reset { 0 } else { o.lod });
                 } else if self.static_lod
+                    && assembly.is_none()
                     && o.previous == o.transform
                     && let Some(extent) = meshes.first().and_then(|m| m.rigid_extent)
                 {
@@ -2092,6 +2166,7 @@ impl Renderer {
             tree_batches::compact(&mut lists[0], &mut instances);
             tree_batches::compact(&mut lists[LAKE], &mut instances);
         }
+        alpha::order(&mut lists[0], &instances, camera.eye);
         if mirrored.is_some() {
             self.lake_work[3] = u64::from(sw) * u64::from(sh);
             for b in &lists[LAKE] {
@@ -2443,6 +2518,7 @@ impl Renderer {
                     eye: center.extend(0.),
                     // A stored cube face has no temporal resolve of its own.
                     panorama: frame.panorama.with_z(0.),
+                    shadow_shift: Vec4::ZERO,
                     ..frame
                 };
                 queue.write_buffer(&view.0, 0, bytes_of(&cube));
@@ -2517,6 +2593,7 @@ impl Renderer {
                 clip: clip * mirror,
                 previous_clip: previous_clip * mirror,
                 inverse: mirror * frame.inverse,
+                shadow_shift: Vec4::ZERO,
                 eye: mirror.transform_point3(camera.eye).extend(-1.),
                 ..frame
             };
@@ -2648,6 +2725,19 @@ impl Renderer {
             rp.set_bind_group(2, &self.env, &[]);
             rp.draw(0..3, 0..1);
         }
+        // Build the optional pipeline while loading the vehicle. Normal
+        // driving does not encode a particle pass or touch the GPU buffer.
+        let impacts = if let Some(physics) = &scene.physics
+            && physics.telemetry().any(|(_, t)| t.damage.is_some())
+        {
+            let fx = self
+                .particles
+                .get_or_insert_with(|| particles::Particles::new(device, &self.depth));
+            fx.update(queue, physics.debris_effects(), &frame, scene.origin);
+            Some(fx)
+        } else {
+            None
+        };
         let sky_to_previous =
             previous_clip * Mat4::from_translation(previous.eye - camera.eye) * frame.inverse;
         let cut = camera_cut(previous, camera);
@@ -2768,6 +2858,9 @@ impl Renderer {
                     rp.set_bind_group(2, &self.env, &[]);
                     rp.set_bind_group(3, &self.background, &[]);
                     draw(&mut rp, batches, 1);
+                }
+                if let Some(fx) = impacts {
+                    fx.draw(encoder, timings, lit);
                 }
             },
         );
@@ -2955,6 +3048,50 @@ mod tests {
         }
     }
 
+    #[test]
+    fn mounted_shadow_grid_tracks_translation_but_not_the_outer_cascades() {
+        let sun = Vec3::new(-2.8, 3.3, 3.6).normalize();
+        let root = Vec3::new(-2.33, 0.62, 4.1);
+        let aim = root - Vec3::Z * 2.14;
+        let before = focused_cascades(sun, aim, DVec3::ZERO, Some(root));
+        for delta in [
+            Vec3::Z * 0.0917,
+            Vec3::new(1.1, 0.1, -0.3),
+            Vec3::new(-48., 48., 48.),
+        ] {
+            let after = focused_cascades(sun, aim + delta, DVec3::ZERO, Some(root + delta));
+            let base = cascades(sun, aim + delta);
+            assert_eq!(base[1..], after[1..]);
+            let p = root + Vec3::new(0.8, 0.2, 1.1);
+            assert!(
+                before[0]
+                    .transform_point3(p)
+                    .abs_diff_eq(after[0].transform_point3(p + delta), 0.000004)
+            );
+        }
+    }
+    #[test]
+    fn centred_receiver_cancels_jitter_without_altering_the_camera() {
+        let w = 1280.;
+        let h = 720.;
+        let c = Camera {
+            eye: Vec3::new(-1., 2., 6.),
+            focus: Vec3::new(0., 0.5, -1.),
+            fov: 41.,
+            ..Default::default()
+        };
+        for k in 1..=16 {
+            let jitter = jittered_clip(c, w, h, k);
+            assert_eq!(receiver_shift(jitter, jitter, w, h, k), Vec4::ZERO);
+            let d = receiver_shift(jitter, Mat4::IDENTITY, w, h, k);
+            let v = c.focus;
+            let depth = (jitter * v.extend(1.)).w;
+            let on_ray = jitter.project_point3(v);
+            let centered = jitter.project_point3(v + d.truncate() * depth);
+            assert!((centered.x - on_ray.x + 2. * halton(k, 2) / w).abs() < 0.000001);
+            assert!((centered.y - on_ray.y + 2. * halton(k, 3) / h).abs() < 0.000001);
+        }
+    }
     #[test]
     fn moving_origin_keeps_the_solar_texel_grid() {
         let sun = Vec3::new(-2.8, 3.3, 3.6).normalize();

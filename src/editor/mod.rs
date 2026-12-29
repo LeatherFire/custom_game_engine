@@ -13,6 +13,7 @@ mod mac_menu;
 mod panel;
 mod projects;
 mod sharing;
+mod standby;
 pub(crate) use sharing::Rendered;
 #[cfg(test)]
 #[allow(dead_code)]
@@ -46,6 +47,7 @@ pub struct Editor {
     pub visible: bool,
     scene: u8,
     gui: Gui,
+    still: standby::Standby,
     events: egui_winit::State,
     pointer: Option<winit::dpi::PhysicalPosition<f64>>,
     pressed_in_panel: bool,
@@ -99,6 +101,7 @@ impl Editor {
             saved: layout,
             scene,
             gui,
+            still: Default::default(),
             events,
             pointer: None,
             pressed_in_panel: false,
@@ -115,6 +118,19 @@ impl Editor {
         } else {
             [0, 0, s.width.max(1), s.height.max(1)]
         }
+    }
+    pub fn presented(
+        &mut self,
+        wait: Instant,
+        acquired: Instant,
+        kind: crate::native::Presentation,
+    ) {
+        let end = Instant::now();
+        if std::mem::take(&mut self.still.skip_interval) || !self.visible || self.resting() {
+            self.gui.panel.rates.end = None;
+            return;
+        }
+        self.gui.panel.rates.submit(wait, acquired, end, kind);
     }
     pub fn lang(&self) -> bool {
         self.gui.panel.layout.lang == theme::Lang::En
@@ -205,7 +221,32 @@ impl Editor {
         self.gui.ctx.memory_mut(|m| m.stop_text_input());
         self.gui.drawn = None;
     }
+    pub fn open_source(&mut self, action: Action) {
+        self.open_projects(true);
+        let l = self.gui.panel.layout.lang;
+        if let Some(level) = &self.gui.panel.level {
+            self.gui.hub.follow_document(&level.source.root, l);
+            if action == Action::Inputs {
+                self.gui.hub.open_mapping(l, true);
+            } else {
+                self.gui.hub.open_source(l, true);
+            }
+        } else if let Action::Code(slot) = action {
+            self.gui.hub.open_example(slot, l);
+        }
+    }
+    pub fn project_error(&mut self, message: String) {
+        self.open_projects(true);
+        self.gui.hub.fail(message);
+    }
     pub fn leave_projects(&mut self) {
+        for edit in self.gui.hub.binding_edits.drain(..) {
+            if let Some(level) = self.gui.panel.level.as_mut() {
+                level
+                    .source
+                    .accept_binding(&edit.path, &edit.before, edit.after);
+            }
+        }
         self.gui.hub.active = false;
         self.gui.hub.closing = false;
         self.gui.ctx.memory_mut(|m| m.stop_text_input());
@@ -213,6 +254,9 @@ impl Editor {
         self.gui.panel.rates = Default::default();
     }
     pub fn cancel_before_exit(&mut self) -> bool {
+        if self.projects() && self.gui.hub.confirm_source_quit() {
+            return true;
+        }
         if self.projects() && self.gui.hub.busy() {
             self.gui.hub.cancel();
             self.gui.hub.closing = true;
@@ -253,6 +297,14 @@ impl Editor {
 
     pub fn event(&mut self, window: &Window, event: &WindowEvent, pressed_in_game: bool) -> bool {
         if self.projects() {
+            if self
+                .gui
+                .hub
+                .capture_binding(event, self.gui.panel.layout.lang)
+            {
+                window.request_redraw();
+                return true;
+            }
             let response = self.events.on_window_event(window, event);
             if let WindowEvent::DroppedFile(path) = event {
                 self.gui.hub.select_dir(path, self.gui.panel.layout.lang);
@@ -269,6 +321,25 @@ impl Editor {
                     | WindowEvent::ScaleFactorChanged { .. }
                     | WindowEvent::RedrawRequested
             );
+        }
+        if self.resting()
+            && matches!(
+                event,
+                WindowEvent::CursorMoved { .. }
+                    | WindowEvent::CursorEntered { .. }
+                    | WindowEvent::CursorLeft { .. }
+                    | WindowEvent::MouseInput { .. }
+                    | WindowEvent::MouseWheel { .. }
+                    | WindowEvent::KeyboardInput { .. }
+                    | WindowEvent::Focused(_)
+                    | WindowEvent::Ime(_)
+                    | WindowEvent::ModifiersChanged(_)
+                    | WindowEvent::ScaleFactorChanged { .. }
+                    | WindowEvent::PinchGesture { .. }
+                    | WindowEvent::PanGesture { .. }
+            )
+        {
+            window.request_redraw();
         }
         match event {
             WindowEvent::CursorMoved { position, .. } => self.pointer = Some(*position),
@@ -345,6 +416,11 @@ impl Editor {
                     std::mem::take(&mut self.pressed_in_panel)
                 }
             }
+            // Never start an assigned right/middle action on an editor widget.
+            // Releases still reach the player if the press began in the view.
+            WindowEvent::MouseInput { state, .. } => {
+                state.is_pressed() && (over || self.pressed_in_panel)
+            }
             WindowEvent::MouseWheel { .. } => over || self.pressed_in_panel,
             WindowEvent::CursorMoved { .. } => self.pressed_in_panel || (over && !pressed_in_game),
             WindowEvent::KeyboardInput { event, .. } if event.state.is_pressed() => {
@@ -403,8 +479,6 @@ impl Editor {
         window: &Window,
         engine: &mut Engine,
         view: &wgpu::TextureView,
-        elapsed: Duration,
-        submission: crate::native::Presentation,
     ) -> Result<Option<Action>> {
         if !self.projects() && !self.visible {
             if engine.frame_generation() {
@@ -413,12 +487,14 @@ impl Editor {
             }
             return Ok(self.after_paint(engine));
         }
-        if !self.projects() {
-            self.gui.panel.rates.tick(elapsed.as_secs_f32(), submission);
+        #[cfg(luma_editor_check)]
+        if self.resting() {
+            self.still.overlays += 1;
         }
         let input = self.events.take_egui_input(window);
         let waiting_for_switch = self.gui.panel.tools.confirm == Some(Action::OpenDocument);
         let (action, platform) = self.gui.paint(engine, view, self.scene, input, None)?;
+        self.still.repaint = self.gui.repaint;
         if waiting_for_switch
             && self.gui.panel.tools.confirm.is_none()
             && self.gui.panel.tools.resolution.is_none()
@@ -471,6 +547,7 @@ fn flags(engine: &Engine) -> [bool; OptionKey::ALL.len()] {
 struct Gui {
     hub: projects::Hub,
     paused: bool,
+    repaint: Option<Instant>,
     ctx: egui::Context,
     panel: Panel,
     renderer: RenderPass,
@@ -496,6 +573,7 @@ impl Gui {
             panel: Panel::new(&ctx)?,
             hub: projects::Hub::new(),
             paused: false,
+            repaint: None,
             ctx,
             drawn: None,
             badge_drawn: None,
@@ -586,7 +664,6 @@ impl Gui {
             } else {
                 slot.into()
             },
-            movement: engine.wants_movement(),
             paused: self.paused,
             revision: engine.editor_scene_key(),
             flags: flags(engine),
@@ -645,6 +722,10 @@ impl Gui {
                 })
             };
 
+            self.repaint = output
+                .viewport_output
+                .get(&egui::ViewportId::ROOT)
+                .and_then(|v| Instant::now().checked_add(v.repaint_delay));
             self.jobs = self.ctx.tessellate(output.shapes, output.pixels_per_point);
             self.renderer
                 .add_textures(device, queue, &output.textures_delta)?;

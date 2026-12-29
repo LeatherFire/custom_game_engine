@@ -138,12 +138,17 @@ impl ProjectPlayer {
         };
         let events = engine.ui_events();
         let pose = engine.character_frame();
-        let result = self.script.frame_with_feedback(
+        if let Some(bindings) = engine.actions.binding_update() {
+            self.script.bind_input(bindings);
+        }
+        let mapped = engine.actions.packet();
+        let result = self.script.frame_with_actions(
             dt,
             self.time,
             camera,
             extra,
             [hit.as_deref(), events.as_deref(), pose.as_deref()],
+            mapped.as_deref(),
         );
         let packet = match result {
             Ok(packet) => {
@@ -270,8 +275,14 @@ impl ApplicationHandler for App<'_> {
                 if let PhysicalKey::Code(code) = event.physical_key {
                     if down && live.ui_key(code) {
                         live.reset_controls("cancel");
-                    } else if !live.input.key(code, down, true) && code == KeyCode::Escape {
-                        events.exit();
+                    } else {
+                        let mods = live.input.modifiers;
+                        let mapped = (!down
+                            || !(mods.super_key() || mods.alt_key() || mods.control_key()))
+                            && live.engine.action_code(code, down);
+                        if !live.input.key(code, down, true) && !mapped && code == KeyCode::Escape {
+                            events.exit();
+                        }
                     }
                 }
             }
@@ -281,6 +292,18 @@ impl ApplicationHandler for App<'_> {
                 ..
             } => {
                 live.button(state.is_pressed());
+            }
+            WindowEvent::MouseInput { button, state, .. } => {
+                let source = match button {
+                    MouseButton::Right => "MouseRight",
+                    MouseButton::Middle => "MouseMiddle",
+                    _ => return,
+                };
+                if !state.is_pressed()
+                    || !(live.ui_capture || live.engine.ui_modal() || live.engine.ui_paused())
+                {
+                    live.engine.action_key(source, state.is_pressed());
+                }
             }
             WindowEvent::CursorLeft { .. } => {
                 live.cursor = None;
@@ -399,6 +422,15 @@ impl Live {
             size.height.max(1),
         ))?;
         engine.ui_scale(window.scale_factor() as f32);
+        if std::path::Path::new("input.json").is_file() {
+            let raw = std::fs::read("input.json").map_err(|e| e.to_string())?;
+            engine.set_bindings(serde_json::from_slice(&raw).map_err(|e| e.to_string())?)?;
+        } else if std::path::Path::new("Game.json").is_file() {
+            let raw = std::fs::read("Game.json").map_err(|e| e.to_string())?;
+            engine.set_bindings(crate::actions::read(
+                &serde_json::from_slice(&raw).map_err(|e| e.to_string())?,
+            )?)?;
+        }
         engine.enable_audio();
         let requested_fg = std::env::args_os().skip(1).any(|a| a == "--frame-gen");
         if requested_fg {
@@ -462,6 +494,8 @@ impl Live {
     fn button(&mut self, down: bool) {
         let used = self.ui_pointer(if down { "down" } else { "up" }, 0.);
         let captured = std::mem::replace(&mut self.ui_capture, down && used);
+        self.engine
+            .action_key("MouseLeft", down && !captured && !used);
         if captured || used {
             if self.engine.ui_modal() || self.engine.ui_paused() {
                 self.input.reset();
@@ -479,6 +513,7 @@ impl Live {
 
     fn reset_controls(&mut self, event: &str) {
         self.ui_pointer(event, 0.);
+        self.engine.clear_actions();
         self.ui_capture = false;
         self.input.reset();
         self.input.leave();
@@ -581,6 +616,11 @@ impl Live {
         let (camera, extra) = self
             .input
             .take(dt, PhysicalSize::new(size.width, size.height));
+        if modal || paused {
+            self.engine.clear_actions();
+        } else {
+            self.engine.controller_input(self.window.has_focus());
+        }
         player(&mut self.engine, &view, camera, extra, dt)?;
         if modal != self.engine.ui_modal() || paused != self.engine.ui_paused() {
             self.reset_controls("cancel");

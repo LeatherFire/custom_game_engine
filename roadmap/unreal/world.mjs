@@ -85,14 +85,14 @@ export default [
   {
     id: 'PCG', title: 'Kurallarla içerik üretimi',
     source: doc('procedural-content-generation-framework-node-reference'),
-    lesson: 'Epic, küçük hücrelerin üretim yarıçapının büyük hücrelerinkini aşmamasını önerir. Önce büyük yapıları yerleştirip küçük ayrıntıları yerel üretmek tekrar işi azaltabilir.',
+    lesson: 'Luma A03 ile elle çizilen yol ve alan üzerinde aday üretir. Düzenleyici normal proje nesneleri kaydeder. Hücrelere göre çalışma zamanı üretimi ve düğüm grafiği açık.',
     rows: [
       ['01', 'Aynı tohumla aynı araziyi yeniden üretmek', 'var', 'Aynı tohumla konum ve normal özetleri eşleşti, farklı tohum ikisini de değiştirdi.', valley],
       ['02', 'Eğim ve yüksekliğe göre bitki türlerini dağıtmak', 'var', 'Vadi betiğinde aday konumları yükseklik ve eğimle süzüyoruz. Kurallar bu sahneye özgü.', 'game/valley.ts'],
       ['03', 'Modellerin tabanını örnekleyerek eğimli zemine oturtmak', 'var', 'Örnek bitki ve kayalarda çok noktalı temas denetimi var. Model değişince taban örneklerini yeniden üretmek gerekiyor.', 'output/contact/README.md'],
-      ['04', 'Üretim kurallarını bağlayıp ara sonuçlarını görsel olarak incelemek', 'eksik', 'Yamaç filtresinin elediği noktaları model üretmeden önce görüntüle.', panel, doc('procedural-content-generation-framework')],
+      ['04', 'Üretim kurallarını bağlayıp ara sonuçlarını görsel olarak incelemek', 'kismi', 'Alan veya çizgi boyunca tohum, aralık, eğim, ağırlıklı modeller ve engellerle önizleme ve yeniden üretme var. Birden çok kuralın bağlandığı düğüm grafiği yok.', 'output/workbench/README.md', doc('procedural-content-generation-framework')],
       ['05', 'Yaklaştıkça küçük ayrıntıları üretip uzaklaşınca silmek', 'eksik', 'Sabit TS yerleşimi yerine yürüyüş çevresinde çalı üret, geri dönüşte kimlikleri ve sayıları karşılaştır.', 'game/valley.ts', doc('using-pcg-generation-modes')],
-      ['06', 'Üretilen nesneleri kaynak katmanlarıyla birlikte yönetmek', 'eksik', 'Kış katmanı devre dışıyken ona bağlı üretilen kar kümeleri ve uzak temsilleri de kaybolsun.', 'src/stream.rs', doc('using-pcg-with-world-partition')],
+      ['06', 'Üretilen nesneleri kaynak katmanlarıyla birlikte yönetmek', 'eksik', 'Kural ve üretilen nesneler aynı D1 grubunda saklanır. Veri katmanı açılıp kapandığında üretim ve uzak temsilleri henüz onu izlemez.', 'output/workbench/README.md', doc('using-pcg-with-world-partition')],
     ],
   },
   {
@@ -151,7 +151,7 @@ export default [
     source: doc('content-browser'),
     lesson: 'Epic arama ve koleksiyonları dosya yerleşiminden ayırır. Luma, örnek sahne listesinden bağımsız bir varlık dizininde kaynakları ve onları kullanan sahneleri birlikte göstermeli.',
     rows: [
-      ['01', 'İçeriği ada ve türe göre aramak', 'var', 'UI04’te yerel assets dizinindeki GLB modelleri ve WAV sesleri türe ve yola göre aranıyor. Sahneler iki dilde bulunuyor. UI05 katı modeli 3B görünüme bırakabiliyor. Bağımsız projeleri J06 merkezi açıyor.', 'output/workspace/README.md'],
+      ['01', 'İçeriği ada ve türe göre aramak', 'var', 'İçerikte proje varlıkları tür ve yola göre aranır. Modeli sürükleyip yerleştirme ile sahne ağacındaki seçim aynı belgeyi günceller.', 'output/workbench/README.md'],
       ['02', 'Dosya taşımadan paylaşılabilir bir koleksiyon oluşturmak', 'eksik', 'Farklı dizinlerdeki malzeme ve modelleri tek koleksiyona ekle, ikinci çalışma kopyasından aç.', panel],
       ['03', 'Bir dokunun bağlı olduğu modelleri geriye doğru bulmak', 'eksik', 'Ortak dokudan onu kullanan iki modele ve sahnelere kadar bağımlılık zincirini göster.', editor, doc('reference-viewer')],
       ['04', 'Referansları koruyarak bir varlığı yeniden adlandırmak', 'eksik', 'Q03-B’de fern.glb → specimen.glb değişikliği tek başına rüzgârı kapattı. En uzak düzeyde 2.276 yerine 3.200 üçgen kaldı. Eski yolları kullanan sahneleri güncelleyen genel bir araç yok.', 'output/models/wind.md', doc('working-with-assets')],
@@ -162,11 +162,11 @@ export default [
   {
     id: 'LEDIT', title: 'Yerel sahne editörü ve modelleme',
     source: doc('level-editor'),
-    lesson: 'Epic seviye görünümünü, nesne ağacını ve özellik panelini aynı seçime bağlar. Luma’da UI07 proje sahnesini aynı native görünümde açar. Nesne kimliği, hiyerarşi ve bileşenler oyunun da okuduğu sürümlü belgede saklanır. Hazır sahnelerin ayrı UI03 kayıtları korunur.',
+    lesson: 'Sahne seçimi, içerik, sahne ağacı, özellikler ve kaynaklar aynı native çalışma alanındadır. D1 projeleri düzenlenebilir. Hazır motor örnekleri ve oyunun kendi kaynakları ayrı tutulur.',
     rows: [
-      ['01', 'Masaüstü panelinden hazır sahneler arasında geçmek', 'var', '26 TS sahnesi ve Fener var. UI04’te arama ve sekme taşıma, UI06’da iki dilde iç mekânlar sınandı.', 'output/preview-3/README.md'],
+      ['01', 'Masaüstü panelinden hazır sahneler arasında geçmek', 'var', 'İki dilde hazır sahne kartları, arama ve dört düzenlenebilir örnek. İlk açılış yerel kopya oluşturur. Sonraki açılış düzenlenen sahneyi korur.', 'output/workbench/README.md'],
       ['02', 'Sahneyi izlerken rüzgârı, bulutları ve sisi değiştirmek', 'var', 'Yerel panelde üç anahtar ve kamerayı sıfırlama sınandı. Değişiklikleri projeye yazma ayrı bir iş.', 'src/editor/tests.rs'],
-      ['03', 'Yeni bir seviyeyi oluşturup kaydetmek ve yeniden açmak', 'var', 'UI07 yeni proje sahnesi oluşturuyor. İki dilde ve iki hedefte bir koltuk ve iki ışık değişti. Oyun kaynakları korundu.', 'output/scenes/README.md', doc('working-with-levels')],
+      ['03', 'Yeni bir seviyeyi oluşturup kaydetmek ve yeniden açmak', 'var', 'UI07 ve UI09 ile belge içinde kimlikleri koruyarak düzenle, kaydet ve yeniden aç. A03 ile üretilen gruplar da aynı belgeye yazılır.', 'output/workbench/README.md', doc('working-with-levels')],
       ['04', 'Ağaçta ve 3B görünümde aynı nesneyi seçmek', 'var', 'Ağaç ve 3B görünüm aynı kimliği seçer. Plak Odası’nda #L14 adla ve ışık filtresiyle bulundu. Bekleme listesinden çıkan #L19 seçili kaldı.', 'output/studio/outliner/README.md', epic('unreal-editor-interface')],
       ['05', 'Seçilen nesnenin özelliklerini sayısal düzenlemek', 'var', 'UI06 ile konum, derece, ölçek ve nesneye özgü malzeme çarpanları düzenleniyor. Ortak GLB kullanan iki nesne ayrı kaldı.', studio, doc('level-editor-details-panel')],
       ['06', 'Nesneyi sahne içinde taşıma, döndürme ve ölçek araçlarıyla düzenlemek', 'var', 'UI06 ile taşıma, dönüş ve ölçek ayrı adımlarla çalışır. Sabit nesnelerde eksenler yerel veya dünya, ölçek yereldir.', studio, epic('unreal-editor-interface')],

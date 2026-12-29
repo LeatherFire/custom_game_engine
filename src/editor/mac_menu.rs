@@ -42,6 +42,7 @@ pub(super) enum Command {
 pub(super) struct State {
     pub lang: Lang,
     pub projects: bool,
+    pub source: bool,
     pub busy: bool,
     pub paused: bool,
     pub visible: bool,
@@ -66,6 +67,7 @@ impl Command {
             NewProject => l.t("Yeni proje…", "New Project…"),
             Open if s.projects => l.t("Proje aç…", "Open Project…"),
             Open => l.t("Sahne Aç…", "Open Scene…"),
+            Save if s.source => l.t("Kodu Kaydet", "Save Code"),
             Save => l.t("Sahneyi Kaydet", "Save Scene"),
             Undo => l.t("Geri Al", "Undo"),
             Redo => l.t("Yinele", "Redo"),
@@ -97,6 +99,11 @@ impl Command {
     }
 
     fn enabled(self, s: State) -> bool {
+        if s.projects && s.source {
+            return matches!(self, Self::Language(_))
+                || (self == Self::Save && s.can_save)
+                || (self == Self::Projects && !s.busy);
+        }
         if s.projects {
             return matches!(self, Self::Language(_))
                 || (!s.busy && matches!(self, Self::Open | Self::Projects | Self::NewProject));

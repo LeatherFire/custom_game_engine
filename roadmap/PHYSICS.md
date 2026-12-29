@@ -22,7 +22,7 @@ scene.sphere({ position: [1, 4.5, 0], body: 'dynamic' })
 
 Kutu ve kürede sabit veya dinamik, zeminde yalnız sabit gövde kullanılabilir. `body` yoksa fizik kapalı kalır. Su etkileşimi, karakter kontrolü, yeni TS çağrıları ve glTF çarpışma şekilleri ayrı kararlar.
 
-**R02 tamamlandı** · [Fizik Atölyesi](../game/physics.ts) X ile açılır ve yeniden başlatılır. Dinamik bir nesnede `set` nesneyi oyun kodunun verdiği poza sıfır hızla yerleştirir. Sıcak yenileme başarılıysa fizik sıfırdan başlar. [Mimari ve sınırlar](../ARCHITECTURE.md#r02--katı-cisimler) · [Lisanslar](../licenses/physics/THIRD-PARTY.txt)
+**R02 tamamlandı** · [Fizik Atölyesi](../game/physics.ts) hazır sahnelerden açılır. Tekrar denemek için sahneyi yeniden başlat. Dinamik bir nesnede `set` nesneyi oyun kodunun verdiği poza sıfır hızla yerleştirir. Sıcak yenileme başarılıysa fizik sıfırdan başlar. [Mimari ve sınırlar](../ARCHITECTURE.md#r02--katı-cisimler) · [Lisanslar](../licenses/physics/THIRD-PARTY.txt)
 
 N01 için [iskelet ve klipler](ANIMATION.md) ayrı bir karar bekliyor.
 

@@ -702,6 +702,10 @@ fn inspect_catalogue(collection: &str, scenes: &[(&str, &str, &str)]) -> Result<
                 }
             }
         }
+        // Without a PNG readback the test still submits several full editor
+        // frames on a disposable Metal device. Finish the work and report any
+        // error here, before teardown of the last queue reference.
+        target.engine.device.poll(wgpu::PollType::Wait)?;
     }
     fs::remove_dir_all(dir)?;
     Ok(())

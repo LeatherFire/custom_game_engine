@@ -9,6 +9,7 @@ pub(crate) struct CameraMount {
     pub(crate) eye: DVec3,
     focus: DVec3,
     pub(crate) up: Vec3,
+    pub(crate) horizon: bool,
 }
 
 /// World coordinates are also the fallback if a document containing the
@@ -38,7 +39,12 @@ impl View {
         }
     }
 
-    pub(super) fn attached(mut self, scene: &Scene, id: game::VehicleId) -> Result<Self, String> {
+    pub(super) fn attached(
+        mut self,
+        scene: &Scene,
+        id: game::VehicleId,
+        horizon: bool,
+    ) -> Result<Self, String> {
         let key = id.get();
         scene.vehicle(key).ok_or("Camera requires a live vehicle")?;
         let root = *scene.ids.get(&key).ok_or("Missing camera chassis")?;
@@ -47,6 +53,7 @@ impl View {
             eye: self.eye,
             focus: self.focus,
             up: Vec3::Y,
+            horizon,
         });
         // Resolve here as well as after integration. The same packet may
         // immediately remove the car or cover this view with another camera.
@@ -60,7 +67,24 @@ impl View {
             self.mount = None;
             return;
         };
-        let q = chassis.rigid_rotation();
+        let mut q = chassis.rigid_rotation();
+        if m.horizon {
+            // Use exactly the same interpolated pose as the meshes. When a car
+            // points vertically its forward projection has no defined heading.
+            let forward = q * DVec3::NEG_Z;
+            let horizontal = DVec3::new(forward.x, 0., forward.z);
+            let side = q * DVec3::X;
+            let heading = if horizontal.length_squared() > 1e-10 {
+                horizontal.normalize()
+            } else {
+                DVec3::Y.cross(side).normalize_or(DVec3::NEG_Z)
+            };
+            q = glam::DQuat::from_mat3(&glam::DMat3::from_cols(
+                heading.cross(DVec3::Y),
+                DVec3::Y,
+                -heading,
+            ));
+        }
         let local = (m.focus - m.eye).normalize().as_vec3();
         m.up = (q * crate::renderer::up(local).as_dvec3()).as_vec3();
         self.eye = chassis.position + q * m.eye;
@@ -127,6 +151,32 @@ mod tests {
         let up = s.camera.mount.unwrap().up;
         assert!((q.inverse() * up.as_dvec3()).abs_diff_eq(DVec3::Y, 1e-6));
         assert!(s.camera_settings.manual);
+    }
+
+    #[test]
+    fn chase_follows_displayed_heading_without_rack_or_speed_prediction() {
+        let mut s = Scene::default();
+        let mut c = Commands::default();
+        let id = c
+            .vehicle(Vehicle {
+                position: [100_000.125, 70., 0.],
+                rotation: [0.41, -0.83, 0.74],
+                ..Default::default()
+            })
+            .unwrap();
+        c.vehicle_camera_horizon(id, [0., 2., 7.], [0., 2., -1.], 44., Default::default());
+        s.apply_commands(&mut c).unwrap();
+        for dt in [0., 1. / 120., 0.09, 0.005, 0.06, 1. / 240., 0.016] {
+            s.update_view([0.; 4], dt);
+            let body = s.object(id.get()).unwrap();
+            let axis = body.rigid_rotation() * DVec3::NEG_Z;
+            let forward = DVec3::new(axis.x, 0., axis.z).normalize();
+            let actual = s.camera.eye.as_dvec3() + s.origin;
+            let aim = s.camera.focus.as_dvec3() + s.origin;
+            assert!(actual.abs_diff_eq(body.position + DVec3::Y * 2. - forward * 7., 1.0e-5));
+            assert!(aim.abs_diff_eq(body.position + DVec3::Y * 2. + forward, 1.0e-5));
+            assert!(s.camera.mount.unwrap().up.abs_diff_eq(Vec3::Y, 0.000002));
+        }
     }
 
     #[test]

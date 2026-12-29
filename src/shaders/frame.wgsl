@@ -18,6 +18,7 @@ struct Frame {
     river_banks: array<vec4f,8>,
     sea: vec4f, // seconds, wind, domain (1 cove, 2 open, -2 dry open), time since previous frame
     phase: vec4f, // XYZ to water model space, W to atmospheric height
+    shadow_shift: vec4f, // World ray offset to the output pixel centre
     ocean_phase: array<vec4f,3>, // XY periodic FFT domains, first ZW analytic wave phase
 };
 @group(0) @binding(0) var<uniform> frame: Frame;

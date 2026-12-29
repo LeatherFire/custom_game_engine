@@ -46,6 +46,10 @@ pub(crate) struct Part {
 }
 
 impl Part {
+    pub(crate) fn center(&self) -> Vec3 {
+        (self.min + self.max) * 0.5
+    }
+
     pub(crate) fn new(node: u32, name: String, indices: Range<u32>) -> Self {
         Self {
             node,

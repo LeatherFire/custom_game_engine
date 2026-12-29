@@ -16,13 +16,16 @@ export function evidence(dir){
     if(expected)assert.deepEqual(size,expected,name)
     return sha(b)
   }
-  function delivery(doc,assets){
+  function delivery(doc,assets,extra={}){
+    const documents={main:doc,...extra}
     const ipc=read('mcp.json')
     const counts={}
     const ts=read('ts-package.json'),rust=read('rust-package.json')
     for(const [lang,data] of [['ts',ts],['rust',rust]]){
       assert.equal(data.lang,lang)
-      assert.deepEqual(data.scenes,['main'])
+      assert.deepEqual(data.scenes,Object.keys(documents))
+      if(data.scenes.length>1)assert.deepEqual(data.sceneHashes,Object.fromEntries(
+        Object.entries(documents).map(([id,d])=>[id,sha(json(d))])))
       assert.equal(data.bytes,Buffer.byteLength(json(doc)))
       assert.equal(data.sceneSha256,sha(json(doc)))
       assert.equal(data.nodes,doc.nodes.length)
@@ -47,7 +50,7 @@ export function evidence(dir){
     return counts
   }
   function fingerprint(){
-    const names=readdirSync(dir).filter(f=>/\.(json|png|mp4)$/.test(f)&&f!=='record.json').sort()
+    const names=readdirSync(dir).filter(f=>/\.(json|png|mp4|gz)$/.test(f)&&f!=='record.json').sort()
     const hashes={}
     for(const file of names){
       const b=bytes(file)

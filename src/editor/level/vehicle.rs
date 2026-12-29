@@ -1,6 +1,7 @@
 //! R03 · Only document data is simulated here. No script or game code is run.
 mod dashboard;
 mod inspector;
+mod look;
 mod measure;
 mod panels;
 pub(super) mod stage;
@@ -20,6 +21,7 @@ pub(super) struct Preview {
     pub(in crate::editor::level) studio: Option<studio::Studio>,
     pub(super) panels: std::collections::BTreeMap<u32, panels::PanelControls>,
     driver: Option<VehicleId>,
+    mapped: Option<luma_engine::actions::Bindings>,
     parking: Vec<VehicleId>,
     state: Option<Telemetry>,
     pub wheel: usize,
@@ -35,9 +37,32 @@ pub(super) struct Preview {
     height: f64,
     distance: f64,
 }
+impl Preview {
+    // Look offsets are relative to a specific rig. Never carry a wheel-camera
+    // zoom, or a downwards glance at the pedals, across a cut or reset.
+    fn center_view(&mut self) {
+        self.orbit = 0.;
+        self.height = 1.86;
+        self.distance = 6.85;
+    }
+}
+
 impl Level {
     pub(in crate::editor) fn live_vehicle(&self) -> bool {
         self.simulation && self.ride.active()
+    }
+    /// Reset only the selected shot, preserving the vehicle, running speed,
+    /// selected wheel and any open body panels.
+    pub(super) fn recenter_ride(&mut self) -> bool {
+        if let Some(studio) = &mut self.ride.studio {
+            studio.recenter();
+        } else if self.live_vehicle() {
+            self.ride.center_view();
+            self.ride.last_view = None;
+        } else {
+            return false;
+        }
+        true
     }
     pub(super) fn set_running(&mut self, engine: &mut Engine, start: bool) -> Result<(), String> {
         self.finish();
@@ -48,7 +73,10 @@ impl Level {
         let mut next = self.current.clone();
         self.restore_studio_selection(&mut next);
         self.apply(engine, next, false, false)?;
+        let bindings = self.source.bindings()?;
         self.start_preview(engine, start)?;
+        self.ride.mapped = bindings.clone();
+        engine.set_bindings(bindings.unwrap_or_default())?;
         if start {
             self.view = Some(view);
         } else if let Some(original) = self.view.take()
@@ -105,8 +133,9 @@ impl Level {
         camera: [f32; 4],
         dt: f32,
     ) -> Result<(), String> {
+        let motion = look::Motion::from_pixels(camera);
         if self.in_studio() {
-            return self.studio_view(engine, extra, camera, dt);
+            return self.studio_view(engine, extra, motion, dt);
         }
         let Some(mut id) = self.ride.driver else {
             return Ok(());
@@ -114,6 +143,13 @@ impl Level {
         let selected = self.selection();
         let r = &mut self.ride;
         let mut c = Commands::default();
+        let actions = engine.input_actions();
+        r.reset |= actions.pressed("reset");
+        r.next |= actions.pressed("change");
+        if actions.pressed("camera") {
+            r.camera = (r.camera + 1) % 6;
+            r.center_view();
+        }
         let current = id.get() as usize - 1;
         let nodes = &self.current.doc.nodes;
         let pick = if std::mem::take(&mut r.next) {
@@ -140,7 +176,7 @@ impl Level {
                 .ok_or("Araç bulunamadı")?;
             r.driver = Some(id);
             self.current.selected = Some(nodes[i].id.clone());
-            r.orbit = 0.;
+            r.center_view();
             r.wheel = 0;
             r.gear = 1;
             r.clutch = 0.;
@@ -174,7 +210,7 @@ impl Level {
             r.gear = 1;
             r.clutch = 0.;
             r.state = None;
-            r.orbit = 0.;
+            r.center_view();
             engine.apply_commands(&mut c)?;
             engine.reset_frame_history();
         }
@@ -192,23 +228,37 @@ impl Level {
             .and_then(|i| i.steering_wheel.as_ref());
         if r.camera == 5 && steering.is_none() {
             r.camera = 0;
+            r.center_view();
         }
         let manual = !spec.transmission.automatic;
-        let brake = camera[3] < 0. || (manual && bit(2) > 0.);
+        let axis = |name: &str, fallback: f64| {
+            if r.mapped.is_some() {
+                f64::from(actions.value(name))
+            } else {
+                fallback
+            }
+        };
+        let throttle = axis("throttle", bit(0) - bit(2));
+        let brake =
+            axis("brake", f64::from(camera[3] < 0.)).max(if manual { -throttle } else { 0. });
+        if manual {
+            let shift = i8::from(actions.pressed("up")) - i8::from(actions.pressed("down"));
+            r.gear = (r.gear + shift).clamp(-1, spec.transmission.ratios.len() as i8);
+        }
         c.drive_vehicle(
             id,
             Drive {
-                throttle: if brake { 0. } else { bit(0) - bit(2) },
-                steer: bit(3) - bit(1),
-                brake: f64::from(brake),
-                handbrake: f64::from(camera[3] > 0.),
+                throttle: if brake > 0. { 0. } else { throttle },
+                steer: axis("steer", bit(3) - bit(1)),
+                brake,
+                handbrake: axis("handbrake", f64::from(camera[3] > 0.)),
                 gear: manual.then_some(r.gear),
                 clutch: if manual { r.clutch } else { 0. },
             },
         );
-        r.orbit += f64::from(camera[0]);
-        r.height = (r.height + 3. * f64::from(camera[1])).clamp(1., 6.);
-        r.distance = (r.distance + f64::from(camera[2])).clamp(4.15, 14.);
+        r.orbit += motion.yaw;
+        r.height = (r.height + 3. * motion.pitch).clamp(1., 6.);
+        r.distance = (r.distance * motion.zoom.exp()).clamp(4.15, 14.);
         let shot = (r.camera, if r.camera == 3 { r.wheel } else { 0 });
         if r.last_view.replace(shot) != Some(shot) {
             engine.reset_frame_history();
@@ -216,8 +266,18 @@ impl Level {
         if let Some(t) = engine.world().vehicle(id) {
             let lens = nodes.iter().find_map(|n| n.camera.as_ref());
             let (d, h, l, fov) = match r.camera {
-                1 => (-spec.size[2] * 0.24, spec.size[1] * 0.78, 22., 65.),
-                2 => (10.3, 13.7, 2.35, 48.),
+                1 => (
+                    -spec.size[2] * 0.24,
+                    spec.size[1] * 0.78,
+                    22.,
+                    (65. * r.distance / 6.85).clamp(41., 83.) as f32,
+                ),
+                2 => (
+                    10.3 * r.distance / 6.85,
+                    13.7 + 3. * (r.height - 1.86),
+                    2.35,
+                    48.,
+                ),
                 3 => (r.distance, r.height, 0., 38.),
                 4 => (r.distance * spec.size[2] / 3.83, r.height - 0.64, 0., 23.5),
                 5 => (0., 0., 0., (65. * r.distance / 6.85).clamp(41., 83.) as f32),
@@ -257,24 +317,18 @@ impl Level {
             } else if r.camera == 1 {
                 (
                     [0., h, d],
-                    [l * r.orbit.sin(), h - l * 0.06, d - l * r.orbit.cos()],
+                    [
+                        l * r.orbit.sin(),
+                        h - l * (0.06 + (r.height - 1.86) * 0.25),
+                        d - l * r.orbit.cos(),
+                    ],
                 )
             } else {
-                // World-level exterior shots lead the last telemetry sample.
-                // Hood, wheel and driver shots above use only local coordinates.
-                let lead = f64::from(dt).clamp(0., 0.1) - 1. / 120.;
-                let [x, y, z] = std::array::from_fn(|i| t.position[i] + lead * t.velocity[i]);
-                let angle = t.forward[0].atan2(-t.forward[2])
-                    + r.orbit
-                    + if r.camera == 4 { 2.46 } else { 0. };
+                let angle = r.orbit + if r.camera == 4 { 2.46 } else { 0. };
                 let (dx, dz) = (angle.sin(), -angle.cos());
                 (
-                    [x - d * dx, y + h, z - d * dz],
-                    [
-                        x + l * dx,
-                        y + if r.camera == 4 { 0.05 } else { 0.42 },
-                        z + l * dz,
-                    ],
+                    [-d * dx, h, -d * dz],
+                    [l * dx, if r.camera == 4 { 0.05 } else { 0.42 }, l * dz],
                 )
             };
             let settings = CameraSettings {
@@ -286,11 +340,12 @@ impl Level {
                 },
                 exposure_ev: lens.map_or(0., |c| c.exposure_ev),
                 ..Default::default()
-            };
+            }
+            .with_style(lens.and_then(|c| c.style));
             if matches!(r.camera, 1 | 3 | 5) {
                 c.vehicle_camera(id, eye, aim, fov, settings);
             } else {
-                c.camera_with(eye, aim, fov, settings);
+                c.vehicle_camera_horizon(id, eye, aim, fov, settings);
             }
         }
         engine.apply_commands(&mut c)

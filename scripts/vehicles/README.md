@@ -2,7 +2,7 @@
 
 **[Regent LX · 2001](sedan/README.md)** ayrı bir proje şablonudur. Kabin, motor, açılan kapılar, bagaj, kesit ve çıplak şasi için bu şablonu seç. Regent damalı düz bir alanda açılır. Sürüş Pisti'nde Vela GT ve Kora 4×4 yer alır.
 
-Luma Editor içinde **Proje Merkezi → Yeni proje → Sürüş Pisti** yolunu izle. TypeScript veya Rust seç. Boş bir dizinde oluştur, **Sahneyi düzenle / main** ile aç. Sahne ağacında Vela GT'yi veya Kora 4×4'ü seç. **Oynat** ile sürüşe geç.
+Hızlı deneme için **Hazır sahneler → Sürüş Pisti** seç. Kendine ait ayrı bir oyun oluşturmak için **Proje Merkezi → Yeni proje → Sürüş Pisti** yolunu izle. TypeScript veya Rust seç. Boş bir dizinde oluştur, **Sahneyi düzenle / main** ile aç. Sahne ağacında Vela GT'yi veya Kora 4×4'ü seç. **Oynat** ile sürüşe geç.
 
 | İşlem | Kullanım |
 |---|---|
@@ -10,7 +10,7 @@ Luma Editor içinde **Proje Merkezi → Yeni proje → Sürüş Pisti** yolunu i
 | Fren | Sol ok ayak frenini, sağ ok el frenini çalıştırır. El freni arka aksa etki eder. |
 | Stüdyoda inceleme | Düzenleme sırasında bir araç seç. Üstteki **Stüdyo** düğmesiyle veya Ayrıntılar içinden aç. **Durdur** ile sahneye dön. |
 | Araç ve kamera | **Araç** diğer otomobile geçer. Editörde **Takip** listesinden kaput, yukarıdan, teker veya dış çekim seç. Bağımsız oyunda **Kamera** ile aynı beş görünüm arasında geç. Sürükleyerek bak, tekerlekle yaklaş. |
-| Baştan dene | **Sıfırla** aracı belgedeki konumuna taşır. **Durdur** düzenleme görünümüne ve kayıt öncesi değişikliklerine döner. |
+| Baştan dene | **Aracı sıfırla** ile belgedeki başlangıç konumuna dön. **Durdur** düzenleme görünümüne ve kayıt öncesi değişikliklerine döner. |
 | Manuel vites | Düzenlerken **Şanzıman ve diferansiyel → Otomatik** seçimini kaldır. Önizleme sırasında R, N veya ileri vitesi seç. Debriyajı kaydırıcıyla ayarla. Manuel sürüşte W seçili vitese gaz verir, S fren yapar. |
 
 **Teker** görünümünde kamera şasiyle hareket eder. Editörde 01–04 arasından bir teker seç. Tümseğe girerken pistonun hareketini, kaliperin yönünü ve yayın boyunu görebilirsin. Oyun örneği son tekeri izler. **Dış çekim** daha dar açılıdır. Sürükleyerek aracı çevreleyen bir açı seç. Yakın çekimlerde kamerayı koruyacak bir engel testi yoktur.
@@ -18,6 +18,14 @@ Luma Editor içinde **Proje Merkezi → Yeni proje → Sürüş Pisti** yolunu i
 **Sol şerit** düzlükten fren levhalarına gider. **Sağ şeritte** ıslak yüzey, ardışık tümsekler ve rampa var. Virajdan dönünce slalom ve farklı tutuşlu yüzeyleri dene. Araçlar, zeminler, engeller ve bariyerler aynı [proje belgesinde](../scenes/README.md). İşaret levhaları ve koniler görsel referanslardır. Konum ve çarpışma için yolun `body` bileşenini incele.
 
 ![Editörde seçili otomobil](../../output/vehicles/tuning.png)
+
+## Tuşlar ve çarpışma
+
+**Girdiler** ile `Game.json` içindeki [başlangıç atamalarını](driving.json) değiştir. Kendi projen için **+ Sürüş** eksik araç eylemlerini ekler ve var olan ayarlarını korur. W/S gaz ve geri, A/D yön, sol ok fren, sağ ok veya boşluk el frenidir. R sıfırlar, C kamerayı değiştirir. Pistte V aracı değiştirir. Manuel viteste E yükseltir, Q düşürür. [Oyun girdisi](../../roadmap/PARITY.md#u06--adlandırılmış-eylemler) ve [takip kamerası](../../output/handling/README.md) aynı araç ve sahne belgesini kullanır.
+
+Açık projede **⌘O → impact → Enter**, merkezde **Sahneyi düzenle → impact** ile çarpışma alanını aç. **Oynat** seç. Ortadaki turuncu şeritte tam gazla duvara çarp. Sağdaki dar mavi engele ya da soldaki kısa sarı şeride de geç. **Araç → Darbe ve hasar** içinden motor, duman ve kopma eşiklerini değiştir. Sıfırlayınca parçalar geri gelir. Kendi aracında [hasar ayarlarını](../../roadmap/VEHICLES.md#r08--çarpışma-hasarı) açabilirsin. Bağımsız oyunda çarpışma sahnesini çalıştırmak için giriş kodunda `main` yerine `impact` yükle. [Deney ve sınırlar](../../output/impact/README.md)
+
+Bakış için 3B alanı sol tuşla sürükle. Yakınlığı fare tekerleğiyle ayarla. Editörde **Ortala** bakışı ve yakınlığı sıfırlar, seçili kamerayla sürüşe devam edersin. Sürüş sırasında aynı hareketi oyun kodunda yeniden yorumlayabilirsin. Ham değerleri açıya bir kez çevir. Örneklerde 320 fiziksel piksel bir radyan. [TS](hints.ts) ve [Rust](hints.rs) ipuçları `input.bindings("steer")` ile aynı ayarlardan üretilir. İpuçları ve sürüş kodu projenin `src/` klasöründedir.
 
 ## Stüdyo
 
@@ -131,6 +139,8 @@ Kaput ve teker kameraları, `scene.camera({vehicle: car, position, target})` ile
 ## Yeniden üretme
 
 Node 25 ile `npm run vehicle:assets -- --check` pist modellerini yeniden hesaplar ve dışa aktarılan araçların SHA-256 değerlerini kaynaklarıyla karşılaştırır. Pisti değiştirdiysen `--check` olmadan çalıştır. Düzenlenmiş kullanıcı projelerinin üzerine yazılmaz.
+
+Özgün Blender koleksiyonlarından kopabilen parçaları yeniden belirlemek için `Blender -b --factory-startup -t 2 --python-exit-code 1 -P scripts/vehicles/breakaway.py -- YENI.json` çalıştır. Yeni çıktıyı [grup kaydı](breakaway.json) ile karşılaştır. [Proje oluşturucu](breakaway.mjs) bu grupları yalnız yeni projelerde ayrı GLB dosyalarına ayırır. Kaynak ikilileri değişmez. `node scripts/vehicles/partition.mjs` görünür üçgenleri, köşe verilerini, sıra yönünü, dönüşümleri, malzemeleri ve dokuları denetler.
 
 #### Blender'da açma
 

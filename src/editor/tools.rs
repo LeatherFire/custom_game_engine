@@ -271,7 +271,7 @@ impl Tools {
     ) {
         let dirty = level.map_or_else(|| self.doc.dirty(), |s| s.dirty());
         let p = ui.painter().clone();
-        let small = w < 970. || self.icons_only;
+        let small = w < 1040. || self.icons_only;
         let mut x = 108.;
         let y = 17.;
         let mut button = |icon: Icon, text: &str, tip: &str, active: bool, enabled: bool| {
@@ -326,13 +326,19 @@ impl Tools {
             }
             clicked
         };
-        for (mode, icon, name) in [
-            (Tool::Select, Icon::Pointer, l.t("Seç", "Select")),
-            (Tool::Move, Icon::Move, l.t("Taşı", "Move")),
-            (Tool::Rotate, Icon::Rotate, l.t("Döndür", "Rotate")),
-            (Tool::Scale, Icon::Scale, l.t("Ölçek", "Scale")),
+        for (mode, icon, name, shortcut) in [
+            (Tool::Select, Icon::Pointer, l.t("Seç", "Select"), "Q"),
+            (Tool::Move, Icon::Move, l.t("Taşı", "Move"), "W"),
+            (Tool::Rotate, Icon::Rotate, l.t("Döndür", "Rotate"), "E"),
+            (Tool::Scale, Icon::Scale, l.t("Ölçek", "Scale"), "R"),
         ] {
-            if button(icon, name, name, self.tool == mode, self.editing) {
+            if button(
+                icon,
+                name,
+                &format!("{name}   {shortcut}"),
+                self.tool == mode,
+                self.editing,
+            ) {
                 self.tool = mode;
                 self.gizmo.cancel();
             }
@@ -399,7 +405,7 @@ impl Tools {
         ) {
             *out = Some(Action::Save)
         }
-        if w >= 720. {
+        if w >= 782. {
             if button(
                 Icon::AddBox,
                 "",
@@ -437,7 +443,7 @@ impl Tools {
                 *out = Some(Action::Delete);
             }
         }
-        if w - x > 252. {
+        if w - x > 323. {
             let (label, color) = if self.doc.blocked() {
                 (l.t("Çakışma", "Conflict"), WARM)
             } else if dirty {
@@ -449,7 +455,7 @@ impl Tools {
             } else {
                 (l.t("Önizleme", "Preview"), GREEN)
             };
-            let r = Rect::from_min_max(pos2(x + 4., 4.), pos2(w - 145., 30.));
+            let r = Rect::from_min_max(pos2(x + 4., 4.), pos2(w - 221., 30.));
             p.text(
                 r.right_center(),
                 Align2::RIGHT_CENTER,

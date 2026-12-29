@@ -7,8 +7,8 @@ pub(super) struct Signals {
     pub braking: bool,
     pub load: f64,
     scrub: f64,
-    hit: Option<(f64, f32)>,
-    cooldown: f64,
+    pub(super) hit: Option<(f64, f32)>,
+    pub(super) cooldown: f64,
 }
 
 impl Default for Signals {
@@ -80,6 +80,9 @@ impl Rig {
     }
 
     fn layer(&self, kind: VoiceKind) -> Option<(f64, f32)> {
+        if self.disabled() && matches!(kind, VoiceKind::Idle | VoiceKind::Throttle) {
+            return None;
+        }
         let a = self.spec.audio.as_ref()?;
         let e = &self.spec.engine;
         let rpm = self.state.rpm;

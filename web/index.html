@@ -11,6 +11,13 @@
     canvas:active { cursor: grabbing }
     #status { position: fixed; inset: 0; align-content: center; text-align: center; background: #151515;
       white-space: pre-wrap; overflow-wrap: anywhere; padding: 6vw; overflow: auto }
+    #scene-browser {
+      position: fixed; left: 14px; top: 14px; padding: 7px 10px; font: 12px system-ui;
+      color: #aac0d1; background: #101921eb; border: 1px solid #ffffff24; border-radius: 7px;
+      box-shadow: 0 2px 10px #030b1728;
+    }
+    #scene-select { margin-left: 6px; color: white; background: #233344; font: 500 13px system-ui;
+      padding: 4px 6px; border: none; border-radius: 4px; max-width: 52vw }
     #gpu-profile {
       position: fixed; top: 14px; right: 14px; pointer-events: none; user-select: none;
       width: min(282px, 100vw - 28px); box-sizing: border-box; padding: 13px 16px;
@@ -47,7 +54,10 @@
   </style>
 </head>
 <body>
-  <canvas aria-label="3B sahne. Sürükleyerek kamerayı döndürün, tekerlekle yaklaşın. 1 küp ve küre, 2 otomobil, 3 avlu, 4 orman, 5 kırmızı ve 6 mavi duvarlı ışık odası, 7 krom, 8 gökyüzü, 9 gün batımı, 0 ışık galerisi, T cam atölyesi, Y yakın plan, P çam sırtı, J Orman Gölü, N Orman Nehri, D Ege Koyu, A Açık Okyanus, Z Dağ Vadisi, X Fizik Atölyesi, E Turna Göleti, Q Giriş Deneyi, Boşluk Çam Geçidi, M fener. Eksi ve eşittir ile Bahçe Salonu ve yakın planı, sol ve sağ köşeli ayraç ile Plak Odası ve yakın planı açılır. Gece Vardiyası için noktalı virgül giriş, tek tırnak konsol, virgül pencere, nokta üstten görünüm, eğik çizgi kamera turudur. Çam Geçidi ve Gece Vardiyası’nda WASD ile yürüyün, sürükleyerek etrafınıza bakın. Gece Vardiyası’nda nesnelere tıklayarak onları kullanın. Giriş Deneyi’nde WASD ile hareket edin, tıklayarak küreyi zıplatın. Eski kısayollar için Shift ile W, A veya D kullanın. V ile saydam ve opak cam, F ile hacimsel ve basit sis arasında geçiş yapın. B ile alan derinliğini, C ile hareketli bulutları, R ile yerel yansımaları, G ile hibrit ışığı, H ile GPU ölçümlerini açıp kapatın."></canvas>
+  <canvas aria-label="3B sahne. Sürükleyerek bakın, tekerlekle yaklaşın. Yürüyüş sahnelerinde WASD ile hareket edin. H ile GPU sürelerini inceleyin."></canvas>
+  <label id="scene-browser" hidden>Sahne
+    <select id="scene-select"></select>
+  </label>
   <aside id="gpu-profile" aria-label="GPU zaman ölçümü" hidden>
     <header>GPU süresi <kbd>H</kbd></header>
     <p></p>

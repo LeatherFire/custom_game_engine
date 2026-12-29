@@ -1,7 +1,9 @@
 //! J06. Proje merkezi aynı egui bağlamını ve Metal yüzeyini kullanır.
 mod catalog;
 mod jobs;
+mod mapping;
 mod preview;
+mod source;
 #[cfg(test)]
 mod tests;
 mod view;
@@ -62,9 +64,10 @@ enum Template {
     Studio,
     Circuit,
     Regent,
+    Pier,
 }
 impl Template {
-    const ALL: [Self; 7] = [
+    const ALL: [Self; 8] = [
         Self::Island,
         Self::Lamp,
         Self::Shore,
@@ -72,13 +75,16 @@ impl Template {
         Self::Circuit,
         Self::Regent,
         Self::Studio,
+        Self::Pier,
     ];
+    const EDITABLE: [Self; 4] = [Self::Regent, Self::Circuit, Self::Pier, Self::Studio];
     fn key(self) -> &'static str {
         match self {
             Self::Island => "island",
             Self::Lamp => "lamp",
             Self::Shore => "shore",
             Self::Rooms => "rooms",
+            Self::Pier => "pier",
             Self::Studio => "studio",
             Self::Regent => "regent",
             Self::Circuit => "circuit",
@@ -91,6 +97,7 @@ impl Template {
             Self::Shore => l.t("Kıyı Nöbeti", "Shore Watch"),
             Self::Rooms => l.t("İki Oda", "Two Rooms"),
             Self::Studio => l.t("Sahne Atölyesi", "Scene Studio"),
+            Self::Pier => l.t("Rıhtım 07", "Pier 07"),
             Self::Regent => "Regent LX",
             Self::Circuit => l.t("Sürüş Pisti", "Luma Circuit"),
         }
@@ -102,6 +109,10 @@ impl Template {
             Self::Shore => l.t("Karakter, ses ve kayıt", "Character, audio and saves"),
             Self::Rooms => l.t("Mobilya, ışık ve gölge", "Furniture, lights and shadows"),
             Self::Studio => l.t("Düzenlenebilir iç mekân", "Editable interior"),
+            Self::Pier => l.t(
+                "Çizgi, baskı ve sahil yolu",
+                "Line art, print and a harbour drive",
+            ),
             Self::Regent => l.t(
                 "Açılır paneller, kesit ve sürüş",
                 "Hinges, cutaway and driving",
@@ -119,6 +130,7 @@ impl Template {
             Self::Shore => include_bytes!("../previews/shore-project.jpg"),
             Self::Rooms => include_bytes!("../previews/loft-detail.jpg"),
             Self::Studio => include_bytes!("../previews/scene-studio.jpg"),
+            Self::Pier => include_bytes!("../previews/pier.jpg"),
             Self::Regent => include_bytes!("../previews/regent.jpg"),
             Self::Circuit => include_bytes!("../previews/circuit.jpg"),
         }
@@ -236,8 +248,12 @@ impl Output {
 
 pub(super) struct Hub {
     pub active: bool,
+    source: Option<source::Workspace>,
+    bindings: Option<mapping::Editor>,
+    pub(in crate::editor) binding_edits: Vec<mapping::Edit>,
     pub open_scene: Option<(PathBuf, String)>,
     scene_name: String,
+    samples: PathBuf,
     create_scene: bool,
     pub returning: bool,
     page: Page,
@@ -285,8 +301,12 @@ impl Hub {
         }
         Self {
             active: false,
+            source: None,
+            bindings: None,
+            binding_edits: vec![],
             open_scene: None,
             scene_name: "main".into(),
+            samples: Self::samples_dir(),
             create_scene: false,
             returning: false,
             page: Page::Projects,
@@ -318,13 +338,14 @@ impl Hub {
         self.job.is_some()
     }
     pub fn show_projects(&mut self, returning: bool) {
+        self.open_scene = None;
         self.active = true;
         self.returning = returning;
         self.page = Page::Projects;
         self.search.clear();
     }
     pub fn select_dir(&mut self, path: &Path, l: Lang) {
-        if self.busy() {
+        if self.source.is_some() || self.mapping() || self.busy() {
             return;
         }
         match Project::open(path, l) {
@@ -402,8 +423,83 @@ impl Hub {
     fn trusted(&self) -> bool {
         self.selected.is_some() && self.selected == self.trusted
     }
-    fn fail(&mut self, error: impl Into<String>) {
+    pub(super) fn fail(&mut self, error: impl Into<String>) {
         self.output.result = Some((false, error.into()));
+    }
+
+    pub(super) fn follow_document(&mut self, path: &Path, l: Lang) {
+        match Project::open(path, l) {
+            Ok(p) if self.selected.as_ref() != Some(&p) => {
+                self.select(p, false);
+                self.remember();
+            }
+            Err(e) => {
+                self.trusted = None;
+                self.selected = None;
+                self.fail(e);
+            }
+            _ => {}
+        }
+    }
+
+    fn samples_dir() -> PathBuf {
+        std::env::var_os("LUMA_EDITOR_SAMPLES")
+            .map(PathBuf::from)
+            .unwrap_or_else(|| catalog::home().join("Luma Projects/Samples"))
+    }
+
+    // The first click creates a real independent project. Reopening a sample
+    // always reads its saved document and never implicitly trusts its code.
+    fn sample_project(&mut self, template: Template, l: Lang) -> Result<(), String> {
+        if self.busy() || !Template::EDITABLE.contains(&template) {
+            return Ok(());
+        }
+        let title = template.name(Lang::En);
+        let parent = &self.samples;
+        if !parent.is_absolute() {
+            return Err("Invalid sample folder".into());
+        }
+        std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;
+        let root = parent.join(title);
+        if root.symlink_metadata().is_ok() {
+            let p = Project::open(&root, l)?;
+            if p.title != title
+                || !super::level::files::list(&p.path)?
+                    .iter()
+                    .any(|key| key == "main")
+            {
+                return Err(format!(
+                    "{} · {}",
+                    l.t(
+                        "Mevcut klasör korundu. Yeni proje ile ayrı bir kopya oluştur.",
+                        "Existing folder preserved. Create a separate copy via New project."
+                    ),
+                    root.display()
+                ));
+            }
+            self.open_scene = Some((p.path.clone(), "main".into()));
+            self.select(p, false);
+            self.remember();
+        } else {
+            self.output = Output::default();
+            self.job = Some(Job::start(
+                Request {
+                    engine: &self.engine,
+                    task: Task::Create,
+                    project: Some(&Project {
+                        path: root,
+                        title: title.into(),
+                        language: "ts".into(),
+                        id: String::new(),
+                    }),
+                    platform: Platform::Metal,
+                    frame_gen: false,
+                    template: template.key(),
+                },
+                l,
+            )?);
+        }
+        Ok(())
     }
 
     fn start(&mut self, task: Task, l: Lang) {
@@ -472,9 +568,21 @@ impl Hub {
             match result {
                 Ok(created) => {
                     if let Some(p) = created {
+                        let sample = self.page == Page::Scenes;
+                        if let Ok(keys) = super::level::files::list(&p.path)
+                            && let Some(key) =
+                                keys.iter().find(|key| *key == "main").or(keys.first())
+                        {
+                            self.open_scene = Some((p.path.clone(), key.clone()));
+                        }
                         self.select(p, true);
                         self.remember();
-                        self.title.clear();
+                        if self.open_scene.is_none() {
+                            self.open_source(l, false);
+                        }
+                        if !sample {
+                            self.title.clear();
+                        }
                     }
                     self.output.result = Some((
                         true,
@@ -501,7 +609,13 @@ impl Hub {
 
     pub fn update(&mut self, ctx: &egui::Context, l: &mut Lang, supported: bool) -> Option<Action> {
         self.poll(*l);
-        let out = self.ui(ctx, l, supported);
+        let out = if self.mapping() {
+            self.mapping_ui(ctx, *l)
+        } else if self.source.is_some() {
+            self.source_ui(ctx, l)
+        } else {
+            self.ui(ctx, l, supported)
+        };
         if self.open_scene.is_some() {
             return Some(Action::OpenDocument);
         }

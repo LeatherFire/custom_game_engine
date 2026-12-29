@@ -259,12 +259,12 @@ scene.onUpdate(({ time }) => scene.camera({ position: [0, 2, 29 - Math.min(time,
 - [Mac](../../game/input.ts) — WASD yönü oyun koduna ulaşır. Göz hizasında yürüyüş ve zemin takibi hazır değil.
 - [Web](../../ts/engine.ts) — Fare ve iki eksen var. Hazır birinci şahıs denetimi yok.
 - [Three.js](https://threejs.org/docs/pages/FirstPersonControls.html) — FirstPersonControls eklentisi yön ve hareketi yönetir. Zemini izleme oyun koduna kalır.
-- Önerilen deney — W ve D ile çapraz ilerlerken fareyle sola bak. Ayar ve sahne kısayollarının tetiklenmediğini doğrula.
+- Önerilen deney — W ve D ile çapraz ilerlerken fareyle sola bak. Oyun hareket ederken editör ayarlarının ve açık sahnenin değişmediğini doğrula.
 
 #### U01/K01 · Klavyeyle dört yöne hareket etmek — Hazır
 
-- [Mac](../../output/input/README.md) — Q sahnesinde küre WASD ile hareket ediyor. Çapraz yönlerin uzunluğu bir. JavaScriptCore deneyi ve Metal kaydı var.
-- [Web](../../output/input/browser.json) — Aynı TS kodunda W+D, kısa basışlar ve sahne kısayolları Chrome’da sınandı.
+- [Mac](../../output/input/README.md) — Giriş Deneyi’nde küre WASD ile hareket ediyor. Çapraz yönlerin uzunluğu bir. JavaScriptCore deneyi ve Metal kaydı var.
+- [Web](../../output/workbench/README.md) — Chrome’da W+D ve kısa basışlar korundu. U06 ile Game.json tuşları değiştiğinde ayrı TS ve Rust oyunları aynı eylemi okur.
 - [Three.js](https://threejs.org/docs/pages/FirstPersonControls.html) — FirstPersonControls eklentisi WASD ile kamera hareketi sağlar.
 - Önerilen deney — W ve D ile çapraz ilerle. Sahne değişmeden ve düz yürüyüşten hızlanmadan köşeye ulaş.
 

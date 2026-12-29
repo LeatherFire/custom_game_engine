@@ -13,7 +13,7 @@ const MAX_STEPS: usize = 12;
 mod character;
 mod vehicle;
 pub use character::CharacterPose;
-pub(crate) use vehicle::{PanelParts, VehicleParts, WheelParts};
+pub(crate) use vehicle::{PanelParts, Particle, ParticleKind, VehicleParts, WheelParts};
 
 #[cfg(feature = "physics-check")]
 mod trace;
@@ -177,7 +177,14 @@ impl Physics {
 
     pub fn remove(&mut self, entity: Entity) {
         if let Some(binding) = self.bindings.remove(&entity) {
-            self.vehicles.retain(|_, rig| rig.handle != binding.handle);
+            self.vehicles.retain(|_, rig| {
+                if rig.handle == binding.handle {
+                    rig.crash.clear(&mut self.world);
+                    false
+                } else {
+                    true
+                }
+            });
             self.world.remove_body(binding.handle);
             self.settled = false;
             self.queries_dirty = true;
@@ -283,6 +290,7 @@ impl Physics {
                 self.world.step();
                 for rig in self.vehicles.values_mut() {
                     rig.finish(&self.world, self.anchor);
+                    rig.impact(&mut self.world, self.anchor);
                 }
                 self.queries_dirty = false;
             }
@@ -313,18 +321,24 @@ impl Physics {
             let object = objects
                 .query_one_mut::<&mut Object>(entity)
                 .expect("stale physics entity");
-            object.position = self.anchor + DVec3::from_array(pose.translation.to_array());
+            let position = self.anchor + DVec3::from_array(pose.translation.to_array());
             let rotation = DQuat::from_array(pose.rotation.to_array()).as_quat();
             let transform = Mat4::from_scale_rotation_translation(
                 binding.size,
                 rotation,
-                (object.position - origin).as_vec3(),
+                (position - origin).as_vec3(),
             );
-            changed |= object.transform != transform;
-            object.transform = transform;
+            if self.vehicles.contains_key(&object.id) {
+                changed |= object.place_rig(position, transform);
+            } else {
+                changed |= object.transform != transform;
+                object.position = position;
+                object.transform = transform;
+            }
         }
         for rig in self.vehicles.values() {
             changed |= rig.render(objects, origin, alpha);
+            changed |= rig.draw_debris(&self.world, objects, self.anchor, origin, alpha);
         }
         changed
     }

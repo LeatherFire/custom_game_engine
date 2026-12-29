@@ -6,13 +6,13 @@ import {join} from 'node:path'
 import {sha} from '../diagnostics/compile.mjs'
 import {json} from '../projects/project.mjs'
 
-export function reviewedModels({read},assets,expected,report='inspection.json'){
+export function reviewedModels({read},assets,expected,report='inspection.json',generated=new Map()){
   const {files,validator}=read(report)
   assert.equal(validator,'2.0.0-dev.3.10')
   const names=expected?[...new Set(expected)].sort():readdirSync(assets).filter(x=>x.endsWith('.glb')).sort()
   assert.deepEqual(Object.keys(files).sort(),names)
   for(const [name,test] of Object.entries(files)){
-    const b=readFileSync(join(assets,name))
+    const b=generated.get(join(assets,name))??readFileSync(join(assets,name))
     assert.equal(test.sha256,sha(b),name)
     assert.equal(test.bytes,b.length)
     assert.equal(test.luma,'ok')

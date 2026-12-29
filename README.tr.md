@@ -34,11 +34,21 @@ npm ci
 npm run editor
 ```
 
-Bu komutlar yaklaşık 2,4 GiB tutan doğrulama görsellerini ve videoları atlar. Motor ve örnek sahnelerin varlıkları hazır gelir. Galerinin tamamı ve kanıt denetimleri için `git lfs pull` çalıştır.
+Bu komutlar yaklaşık 2,6 GiB tutan doğrulama görsellerini ve videoları atlar. Motor ve örnek sahnelerin varlıkları hazır gelir. Galerinin tamamı ve kanıt denetimleri için `git lfs pull` çalıştır.
 
 İlk açılışta **Projeler** ekranı gelir. Bir şablon seç, `Game.json` içeren klasörü bırak veya **Hazır sahneler** bölümüne geç. Oyunu başlatmak için **Mac** ya da **WebGPU** seç. **İkisi → Tanı al** iki hedefi denetler ve TypeScript’in son karelerini yan yana gösterir.
 
-[![Proje merkezinde yedi başlangıç şablonu ve sekiz hazır sahne](docs/images/projects.tr.jpg)](roadmap/PROJECTS.md)
+[![Native proje merkezinde aranabilen hazır sahneler](docs/images/projects.tr.jpg)](output/workbench/README.md)
+
+**Hazır sahneler** içinden **Regent LX**, **Sürüş Pisti**, **Rıhtım 07** veya **Sahne Atölyesi** seç. İlk açılışta yerel bir proje oluşur. Yeniden açtığında kendi düzenlemelerine dönersin. **Yeni proje** bölümünde sekiz şablon ve desteklenen diller bulunur.
+
+| Editörde | Denenecek işlem |
+| --- | --- |
+| [Kod](output/workbench/README.md#kod-yazma) | `src/main.ts` ya da `src/lib.rs` dosyasını aç. ⌘J ile tamamlama iste, F12 ile tanıma git. Dil servisleri güvenilen projelerde yerel çalışır. Rust için `rustup component add rust-analyzer rust-src` kullan. |
+| [Girdiler](roadmap/PARITY.md#u06--adlandırılmış-eylemler) | Klavye, fare ve kumanda atamalarını `Game.json` dosyasına kaydet. Oyunda göstereceğin tuşları `input.bindings("steer")` ile oku. |
+| [Dağıtım · PCG](output/workbench/README.md#kuraldan-harita-nesneleri-üretme) | İçerik panelinden modelleri seç. Çizgi veya alan çiz. Aralık, eğim ve engellerle sonucu önizle. Tek adımda uygula veya geri al. |
+| [Proje sahneleri](output/workbench/README.md#proje-ve-sahne) | ⌘O ile açık projedeki sahneleri ara. İstediğin satıra tıkla veya Enter’a bas. ⌘⇧P ile Proje Merkezi’ne dön. |
+| Oynat ve Çalıştır | **Oynat** açık sahneyi önizler. **Kod → Çalıştır** projeyi kendi oyun koduyla başlatır. |
 
 [![Native Luma Editor içinde 3B görünüm, sahne ağacı, ayrıntılar ve içerik](docs/images/editor.tr.jpg)](output/studio/README.md)
 
@@ -81,15 +91,23 @@ npm run editor -- --document "../Pist/scenes/main.luma.scene.json"
 
 *Görüntüler Luma'da çizildi. Vela GT, Eric Chadwick'in [Car Concept](assets/vehicles/LICENSE.md) modelinden uyarlandı. © 2024 Darmstadt Graphics Group GmbH, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Kora ve pist Luma için üretildi.*
 
+İki sürüş projesinden birini aç. **⌘O** ile `impact` sahnesini ara ve Enter’a bas. **Oynat** düğmesine basıp çizgili bariyere sür. Her aracın kopabilen parçaları farklı. [Kaputu kopsa da çalışan Regent](output/impact/partial-regent-76.png) ile [ağır darbe sonrası motorun durduğu kaydı](output/impact/metal-regent.mp4) karşılaştır. Etrafa bakmak için görünümde [sol tuşla sürükle](output/handling/drag/orbit.mp4). Tekerlekle yakınlaş. **Ayrıntılar → Ortala** ile sürüşü kesmeden bakışı sıfırla. [Hasar modeli](roadmap/VEHICLES.md#r08--çarpışma-hasarı) · [Kare süresi ve direksiyon](output/handling/README.md)
+
 ### Oyun sahnesini düzenle
 
 **Sahne Atölyesi** mobilyalı bir oda açar. Bir koltuğu taşı, nesneleri grupla, ışıkları değiştir, farkı incele ve kaydet. Editör ve oyun [aynı sürümlü JSON belgesini](scripts/scenes/README.md) kullanır. Kurulumda TypeScript ile `scene.load('main')`, Rust ile `commands.load("main")?` çağır. Kodla eklenen etkileşimler için projeyi çalıştır. [İki hedefteki değişikliği incele](output/scenes/README.md).
+
+### Rıhtım 07
+
+[![WebGPU oyunundan Rıhtım 07, çizgi görünümü](docs/images/pier.jpg)](output/styles/ts/line-street.png)
+
+Kamerayı seç ve **Ayrıntılar → Görsel stil** bölümünü aç. [Aynı sokakta](output/styles/README.md) Standart, Çizgi ve Baskı’yı karşılaştır. Konturu, ton sayısını ve paleti değiştir. Görsel stil kameraya bağlı olduğu için oyun arayüzü okunaklı kalır. [Sahne](scripts/pier/create.mjs) · [Özgün modeller](assets/pier/LICENSE.md) · [Vela GT atfı](assets/vehicles/LICENSE.md)
 
 ### Gece Vardiyası · Oda 16
 
 [![Luma’da yağmurlu gece. Yuvarlak pencereden süzülen ışık, yatak, çalışma masası ve kaide üzerindeki zırh.](docs/images/night.jpg)](output/night/README.md)
 
-**[Proje Merkezi → Hazır sahneler → Gece Vardiyası 16](output/night/editor-tr.png)**. İlk kartı seçerek odayı düzenleme modunda aç. Sahne ağacından zırhı seç, konumunu değiştir veya ışıkları ayarla. Kaynak dizininden doğrudan açmak için şu komutu çalıştır.
+**[Proje Merkezi → Hazır sahneler → Gece Vardiyası 16](output/night/editor-tr.png)**. **Motor sahneleri** bölümünden seç veya odanın adını ara. Sahne ağacından zırhı seç, konumunu değiştir veya ışıkları ayarla. Kaynak dizininden doğrudan açmak için şu komutu çalıştır.
 
 ```sh
 npm run editor -- --scene night

@@ -3,8 +3,15 @@ use luma_engine::document::{Document, valid_id};
 use std::collections::{BTreeMap, BTreeSet};
 
 fn check() -> Result<(), String> {
-    let input: BTreeMap<String, String> =
+    let mut request: serde_json::Value =
         serde_json::from_reader(std::io::stdin().lock()).map_err(|e| e.to_string())?;
+    if let Some(map) = request.as_object_mut().and_then(|m| m.remove("$input")) {
+        let bindings =
+            serde_json::from_value(map).map_err(|e| format!("Game.json · input · {e}"))?;
+        luma_engine::actions::validate(&bindings)?;
+    }
+    let input: BTreeMap<String, String> =
+        serde_json::from_value(request).map_err(|e| e.to_string())?;
     let mut report = BTreeMap::new();
     for (name, source) in input {
         if !valid_id(&name) {

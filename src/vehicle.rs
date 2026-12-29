@@ -1,6 +1,8 @@
 //! R03 · Ortak araç tanımı. SI birimleri, gövde merkezinden yerel ofsetler,
 //! +Y yukarı, +X sağ ve -Z ileri. Dışa açık direksiyon sınırı derecedir.
+mod damage;
 mod effects;
+pub use damage::{Breakaway, DamageState, ImpactZone, VehicleDamage};
 mod instruments;
 mod panels;
 use crate::document::asset;
@@ -216,6 +218,8 @@ impl Default for Transmission {
 #[serde(default, deny_unknown_fields, rename_all = "camelCase")]
 pub struct VehicleSpec {
     #[serde(skip_serializing_if = "Option::is_none")]
+    pub damage: Option<VehicleDamage>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub audio: Option<VehicleAudio>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub lamps: Option<VehicleLamps>,
@@ -245,6 +249,7 @@ pub struct VehicleSpec {
 impl Default for VehicleSpec {
     fn default() -> Self {
         Self {
+            damage: None,
             audio: None,
             lamps: None,
             panels: Vec::new(),
@@ -321,6 +326,9 @@ impl VehicleSpec {
         };
         let in_range = |v: f64, min: f64, max: f64| v >= min && v <= max;
         self.check_panels()?;
+        if let Some(d) = &self.damage {
+            d.validate(self)?;
+        }
         if let Some(instruments) = &self.instruments {
             instruments.check()?;
         }
@@ -475,6 +483,8 @@ pub struct WheelState {
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Telemetry {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub damage: Option<DamageState>,
     pub position: [f64; 3],
     /// Unit quaternion, xyzw.
     pub rotation: [f64; 4],

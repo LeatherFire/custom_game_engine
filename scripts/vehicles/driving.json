@@ -1,0 +1,92 @@
+{
+  "throttle": [
+    {
+      "source": "KeyW"
+    },
+    {
+      "source": "KeyS",
+      "scale": -1
+    },
+    {
+      "source": "PadRightTrigger",
+      "deadZone": 0.04
+    },
+    {
+      "source": "PadB",
+      "scale": -1
+    }
+  ],
+  "steer": [
+    {
+      "source": "KeyA",
+      "scale": -1
+    },
+    {
+      "source": "KeyD"
+    },
+    {
+      "source": "PadLeftX",
+      "deadZone": 0.13
+    }
+  ],
+  "brake": [
+    {
+      "source": "ArrowLeft"
+    },
+    {
+      "source": "PadLeftTrigger",
+      "deadZone": 0.04
+    }
+  ],
+  "handbrake": [
+    {
+      "source": "ArrowRight"
+    },
+    {
+      "source": "Space"
+    },
+    {
+      "source": "PadA"
+    }
+  ],
+  "reset": [
+    {
+      "source": "KeyR"
+    },
+    {
+      "source": "PadY"
+    }
+  ],
+  "camera": [
+    {
+      "source": "KeyC"
+    },
+    {
+      "source": "PadX"
+    }
+  ],
+  "change": [
+    {
+      "source": "KeyV"
+    },
+    {
+      "source": "PadSelect"
+    }
+  ],
+  "up": [
+    {
+      "source": "KeyE"
+    },
+    {
+      "source": "PadRightShoulder"
+    }
+  ],
+  "down": [
+    {
+      "source": "KeyQ"
+    },
+    {
+      "source": "PadLeftShoulder"
+    }
+  ]
+}

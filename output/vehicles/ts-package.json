@@ -1,25 +1,30 @@
 {
   "lang": "ts",
   "scenes": [
-    "main"
+    "main",
+    "impact"
   ],
-  "bytes": 147785,
-  "sceneSha256": "c6e3f7543110353706b0c5af51f434092fc6e7f6d8e4abd8f4f66df44af16cfd",
+  "sceneHashes": {
+    "main": "bafa42c75d76c94d04d186301033a4a079f5197261ae5ee372c5b15c0ef06006",
+    "impact": "1c5a8a9531259f16fcbf476c7b831bce5607a7edb375930b59cf3134ef683815"
+  },
+  "bytes": 151424,
+  "sceneSha256": "bafa42c75d76c94d04d186301033a4a079f5197261ae5ee372c5b15c0ef06006",
   "nodes": 300,
-  "assets": 47,
-  "filesCompared": 53,
+  "assets": 56,
+  "filesCompared": 63,
   "checks": {
     "metal": {
       "status": "ok",
       "codes": [],
-      "vehicleAssets": 15,
-      "vehicleParts": 62
+      "vehicleAssets": 23,
+      "vehicleParts": 70
     },
     "web": {
       "status": "ok",
       "codes": [],
-      "vehicleAssets": 15,
-      "vehicleParts": 62
+      "vehicleAssets": 23,
+      "vehicleParts": 70
     }
   },
   "signature": "ad-hoc",

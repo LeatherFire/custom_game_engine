@@ -111,6 +111,36 @@ impl Engine {
     pub fn editor_aspect(&self) -> f32 {
         self.size.0 as f32 / self.size.1.max(1) as f32
     }
+    /// Seat the tyres on the inspection floor before drawing the first
+    /// turntable frame. The caller has mounted an isolated, stationary rig.
+    /// No game time, GPU work, animation or audio events are advanced.
+    pub fn editor_settle_vehicle(&mut self, id: crate::vehicle::VehicleId) -> Result<(), String> {
+        let mut commands = Commands::default();
+        commands.drive_vehicle(
+            id,
+            crate::vehicle::Drive {
+                handbrake: 1.,
+                gear: Some(1),
+                ..Default::default()
+            },
+        );
+        self.game.apply_commands(&mut commands)?;
+        let mut quiet = 0;
+        for _ in 0..480 {
+            self.game.dirty = false;
+            self.game.advance_physics(1. / 120.);
+            if self.game.dirty {
+                quiet = 0;
+            } else {
+                quiet += 1;
+                if quiet >= 30 {
+                    break;
+                }
+            }
+        }
+        self.game.dirty = true;
+        Ok(())
+    }
     pub fn editor_vehicle(&self, id: u32) -> Option<crate::vehicle::VehicleId> {
         self.game.vehicle(id).map(|_| crate::vehicle::VehicleId(id))
     }

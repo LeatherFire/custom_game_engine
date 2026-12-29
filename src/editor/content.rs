@@ -16,68 +16,53 @@ pub(super) enum PlaceKind {
 }
 
 macro_rules! scenes {
-    ($(($tr:literal, $en:literal, $key:literal, $file:literal)),* $(,)?) => {
-        pub(super) const SCENES: [(&str, &str, &str, &[u8]); crate::native::SCENES.len()+1] = [
-            $(($tr, $en, $key, include_bytes!(concat!("previews/", $file, ".jpg")))),*
+    ($(($tr:literal, $en:literal, $file:literal)),* $(,)?) => {
+        pub(super) const SCENES: [(&str, &str, &[u8]); crate::native::SCENES.len()+1] = [
+            $(($tr, $en, include_bytes!(concat!("previews/", $file, ".jpg")))),*
         ];
     };
 }
 scenes![
-    ("Küp ve küre", "Cube and Sphere", "1", "metal"),
-    ("Otomobil", "Car", "2", "car"),
-    ("Avlu", "Courtyard", "3", "architecture"),
-    ("Orman", "Forest", "4", "nature"),
-    ("Işık odası · Kırmızı", "Light Room · Red", "5", "studio"),
-    ("Işık odası · Mavi", "Light Room · Blue", "6", "studio-blue"),
-    ("Krom", "Chrome", "7", "chrome"),
-    ("Teras · Gündüz", "Terrace · Day", "8", "sky"),
-    ("Teras · Gün batımı", "Terrace · Sunset", "9", "sunset"),
-    ("Işık galerisi", "Light Gallery", "0", "hall"),
-    ("Cam atölyesi", "Glass Studio", "T", "atelier"),
-    (
-        "Atölye · Yakın plan",
-        "Studio · Close-up",
-        "Y",
-        "atelier-detail"
-    ),
-    ("Çam sırtı", "Pine Ridge", "P", "ridge"),
-    ("Orman Gölü", "Forest Lake", "J", "lake"),
-    ("Orman Nehri", "Forest River", "N", "river"),
-    ("Ege Koyu", "Aegean Bay", "D", "sea"),
-    ("Açık Okyanus", "Open Ocean", "A", "ocean"),
-    ("Dağ Vadisi", "Mountain Valley", "Z", "valley"),
-    ("Fizik Atölyesi", "Physics Workshop", "X", "physics"),
-    ("Turna Göleti", "Crane Pond", "E", "flight"),
-    ("Giriş Deneyi", "Input Lab", "Q", "input"),
-    ("Çam Geçidi", "Pine Pass", "Boşluk", "walk"),
-    ("Bahçe Salonu", "Garden Room", "-", "loft"),
-    ("Salon · Yakın plan", "Room · Close-up", "=", "loft-detail"),
-    ("Plak Odası", "Listening Room", "[", "listening"),
+    ("Küp ve küre", "Cube and Sphere", "metal"),
+    ("Otomobil", "Car", "car"),
+    ("Avlu", "Courtyard", "architecture"),
+    ("Orman", "Forest", "nature"),
+    ("Işık odası · Kırmızı", "Light Room · Red", "studio"),
+    ("Işık odası · Mavi", "Light Room · Blue", "studio-blue"),
+    ("Krom", "Chrome", "chrome"),
+    ("Teras · Gündüz", "Terrace · Day", "sky"),
+    ("Teras · Gün batımı", "Terrace · Sunset", "sunset"),
+    ("Işık galerisi", "Light Gallery", "hall"),
+    ("Cam atölyesi", "Glass Studio", "atelier"),
+    ("Atölye · Yakın plan", "Studio · Close-up", "atelier-detail"),
+    ("Çam sırtı", "Pine Ridge", "ridge"),
+    ("Orman Gölü", "Forest Lake", "lake"),
+    ("Orman Nehri", "Forest River", "river"),
+    ("Ege Koyu", "Aegean Bay", "sea"),
+    ("Açık Okyanus", "Open Ocean", "ocean"),
+    ("Dağ Vadisi", "Mountain Valley", "valley"),
+    ("Fizik Atölyesi", "Physics Workshop", "physics"),
+    ("Turna Göleti", "Crane Pond", "flight"),
+    ("Giriş Deneyi", "Input Lab", "input"),
+    ("Çam Geçidi", "Pine Pass", "walk"),
+    ("Bahçe Salonu", "Garden Room", "loft"),
+    ("Salon · Yakın plan", "Room · Close-up", "loft-detail"),
+    ("Plak Odası", "Listening Room", "listening"),
     (
         "Pikap · Yakın plan",
         "Turntable · Close-up",
-        "]",
         "listening-detail"
     ),
-    ("Gece Vardiyası 16", "Night Shift 16", ";", "night"),
-    ("16 · Konsol", "16 · Console", "'", "night-desk"),
-    ("16 · Pencere", "16 · Window", ",", "night-window"),
-    ("16 · Plan", "16 · Floor plan", ".", "night-plan"),
-    ("16 · Kamera turu", "16 · Camera tour", "/", "night-tour"),
-    ("Fener", "Lantern", "M", "lantern"),
+    ("Gece Vardiyası 16", "Night Shift 16", "night"),
+    ("16 · Konsol", "16 · Console", "night-desk"),
+    ("16 · Pencere", "16 · Window", "night-window"),
+    ("16 · Plan", "16 · Floor plan", "night-plan"),
+    ("16 · Kamera turu", "16 · Camera tour", "night-tour"),
+    ("Fener", "Lantern", "lantern"),
 ];
 
 pub(super) fn name(i: usize, lang: Lang) -> &'static str {
     lang.t(SCENES[i].0, SCENES[i].1)
-}
-
-fn shortcut(i: usize, lang: Lang, movement: bool) -> &'static str {
-    match SCENES[i].2 {
-        "A" if movement => "⇧A",
-        "D" if movement => "⇧D",
-        "Boşluk" => lang.t("Boşluk", "Space"),
-        key => key,
-    }
 }
 
 #[derive(Clone, Copy, Hash, PartialEq, Eq)]
@@ -226,7 +211,7 @@ fn scan(directory: &Path, files: &mut Vec<Asset>) {
 }
 
 // İngilizce klavyede "isik", "gol" veya "cam gecidi" yazmak da yeterlidir.
-fn fold(s: &str) -> String {
+pub(super) fn fold(s: &str) -> String {
     s.chars()
         .map(|c| match c {
             'Ç' | 'ç' => 'c',
@@ -261,7 +246,7 @@ pub(super) struct Content {
 impl Content {
     pub(super) fn new(ctx: &Context) -> Result<Self, String> {
         let mut previews = Vec::with_capacity(SCENES.len());
-        for (name, _, _, bytes) in SCENES {
+        for (name, _, bytes) in SCENES {
             let image = image::load_from_memory(bytes)
                 .map_err(|e| format!("{name} · {e}"))?
                 .into_rgb8();
@@ -335,6 +320,19 @@ impl Content {
     pub(super) fn cancel_drag(&mut self) {
         self.dragging = None;
         self.pending_spawn = None;
+    }
+
+    pub(super) fn placement(
+        &mut self,
+        response: Response,
+        title: &str,
+        item: impl FnOnce() -> PlaceKind,
+    ) {
+        if response.drag_started() {
+            self.dragging = Some((item(), title.into()));
+        } else if response.clicked() {
+            self.pending_spawn = Some(item());
+        }
     }
 
     pub(super) fn finish_drag(
@@ -460,7 +458,7 @@ impl Content {
             SCENES
                 .iter()
                 .enumerate()
-                .filter_map(|(i, (tr, en, _, _))| {
+                .filter_map(|(i, (tr, en, _))| {
                     let id = crate::native::SCENES.get(i).copied().unwrap_or("lantern");
                     (q.is_empty()
                         || fold(tr).contains(&q)
@@ -480,13 +478,7 @@ impl Content {
         }
     }
 
-    pub(super) fn show(
-        &mut self,
-        ui: &mut Ui,
-        lang: Lang,
-        scene: usize,
-        movement: bool,
-    ) -> Option<usize> {
+    pub(super) fn show(&mut self, ui: &mut Ui, lang: Lang, scene: usize) -> Option<usize> {
         let bounds = ui.available_rect_before_wrap();
         if bounds.width() < 100. || bounds.height() < 34. {
             return None;
@@ -631,7 +623,7 @@ impl Content {
                             } else {
                                 lang.t("Sahne", "Scene")
                             };
-                            (label, shortcut(i, lang, movement))
+                            (label, "")
                         } else {
                             let file = &self.files[i];
                             if let Some(c) = file.card {
@@ -1132,14 +1124,11 @@ mod tests {
     use egui::{Event, Modifiers, PointerButton, RawInput};
 
     #[test]
-    fn catalogue_keeps_native_slots_and_shortcuts() {
+    fn catalogue_keeps_native_slots() {
         let ctx = Context::default();
         let mut content = Content::new(&ctx).unwrap();
         assert_eq!(content.previews.len(), crate::native::SCENES.len() + 1);
         assert_eq!(name(crate::native::SCENES.len(), Lang::En), "Lantern");
-        assert_eq!(shortcut(16, Lang::En, true), "⇧A");
-        assert_eq!(shortcut(15, Lang::Tr, false), "D");
-        assert_eq!(shortcut(21, Lang::En, true), "Space");
         for (query, slot) in [
             ("çam geçİDİ", 21),
             ("FOREST LAKE", 13),
@@ -1236,7 +1225,7 @@ mod tests {
                     egui::CentralPanel::default()
                         .frame(egui::Frame::NONE)
                         .show(ctx, |ui| {
-                            result = browser.show(ui, Lang::Tr, crate::native::SCENES.len(), false);
+                            result = browser.show(ui, Lang::Tr, crate::native::SCENES.len());
                         });
                 });
                 result

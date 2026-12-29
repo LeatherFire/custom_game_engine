@@ -1,4 +1,5 @@
 import type { Scene, Vec3, VehicleTelemetry, UiNode } from 'luma'
+import { hints } from './hints'
 
 // Regent LX · 2001. All meshes, hinges, lamps, engine settings and mounting
 // points live in main.luma.scene.json. This file owns only inputs and views.
@@ -25,12 +26,12 @@ export default function start(scene: Scene) {
     { id:'title', kind:'text', text:'REGENT LX    /    2001' },
     { id:'speed', kind:'heading', text:'0 km/sa     D1' },
     { id:'rev', kind:'progress', text:'675 rpm', value:0 },
-    { id:'drive', kind:'text', text:'WASD  ·  Sol ok fren  ·  Sağ ok el freni' },
+    { id:'drive', kind:'text', text:'' },
   ] })
-  ui.mount({ id:'actions', kind:'panel', anchor:'bottomRight', width:305, padding:9, children:[
+  ui.mount({ id:'actions', kind:'panel', anchor:'bottomRight', width:338, padding:9, children:[
     { id:'toolbar', kind:'row', gap:6, children:buttons([
       ['camera','Kamera'],['panels','Paneller'],['reset','Sıfırla'],
-    ],91) },
+    ],102) },
   ] })
   ui.mount({ id:'body', kind:'panel', anchor:'topRight', width:222, padding:10, gap:4, hidden:true, children:[
     { id:'head', kind:'text', text:'GÖVDE    /    AÇIKLIK' },
@@ -43,6 +44,7 @@ export default function start(scene: Scene) {
 
   let camera = 0, drawer = false, yaw = 0, rise = 0, scale = 1
   let lastShot = -1, lastSpeed = '', lastRpm = -1
+  const style = main.node('camera').components.camera?.style
   const exposureEV = main.node('camera').components.camera?.exposureEV ?? 0
   function setAll(value: number) {
     for (const panel of panels) {
@@ -57,7 +59,8 @@ export default function start(scene: Scene) {
     yaw=rise=0
     scale=1
   }
-  ui.onAction(({id,value}) => {
+  ui.onAction(({id,value})=>perform(id,value))
+  function perform(id:string,value=0) {
     if (id.startsWith('leaf-')) {
       sedan.panel(id.slice(5), value)
       ui.set(id, {value})
@@ -70,45 +73,53 @@ export default function start(scene: Scene) {
       scale=1
     } else if (id === 'open' || id === 'close') setAll(Number(id === 'open'))
     else if (id === 'reset') reset()
-  })
+  }
 
-  function lens(t: VehicleTelemetry, dt: number) {
+  function lens(t: VehicleTelemetry) {
     if (camera === 2) {
       const [a,b,c] = mount
       scene.camera({
         vehicle:sedan,
         position:[a,b+.302,c+.557],
         target:[a+Math.sin(yaw),b+.138-rise*.25,c+.557-Math.cos(yaw)],
-        fov:limited(65*scale,41,83), look:'natural', exposureEV,
+        fov:limited(65*scale,41,83), look:'natural', style, exposureEV,
       })
       return
     }
-    const lead = Math.min(dt, .1) - 1/120
-    const [x,y,z] = t.position.map((p,i) => p+lead*t.velocity[i]!) as [number,number,number]
-    const angle = Math.atan2(t.forward[0],-t.forward[2]) + yaw
     const chase = camera===1
-    const orbit = angle + (camera===3 ? 2.51 : camera===4 ? Math.PI/2 : camera===5 ? -.42 : 0)
+    const orbit = yaw + (camera===3 ? 2.51 : camera===4 ? Math.PI/2 : camera===5 ? -.42 : 0)
     const distance = (chase ? 7.37 : 8.64)*scale
-    const position: Vec3 = [x-distance*Math.sin(orbit),y+(chase?1.97:1.18)+rise,z+distance*Math.cos(orbit)]
-    const target: Vec3 = [x+(chase?2.14*t.forward[0]:0),y+(chase?.38:.19),z+(chase?2.14*t.forward[2]:0)]
+    const position: Vec3 = [-distance*Math.sin(orbit),(chase?1.97:1.18)+rise,distance*Math.cos(orbit)]
+    const target: Vec3 = chase ? [2.14*Math.sin(orbit),.38,-2.14*Math.cos(orbit)] : [0,.19,0]
     const fov = chase ? 41+Math.min(9,Math.abs(t.speed)*.25) : 24
-    scene.camera({position, target, fov, controls:'manual', look:'natural', exposureEV})
+    scene.camera({vehicle:sedan, horizon:true, position, target, fov, look:'natural', style, exposureEV})
   }
 
-  scene.onUpdate(({input,dt}) => {
-    const {x,y}=input.move
-    const braking=input.axis<0
-    sedan.drive({throttle:braking?0:-y, steer:x, brake:Number(braking), handbrake:input.axis>0})
-    if (!camera && (x||y||input.dragging||input.zoom)) camera = x||y ? 1 : 3
-    yaw+=input.orbitX
-    rise=limited(rise+input.orbitY*3,-.84,4.2)
-    scale=limited(scale+input.zoom*.14,.53,1.6)
+  const hotkeys=['reset','camera']
+  let showHints = true
+  scene.onUpdate(({input})=>{
+    if (showHints) {
+      hints(input, ui, false)
+      showHints = false
+    }
+    for(const key of hotkeys) if(input.pressed(key)) perform(key)
+    const x=input.value('steer'), y=-input.value('throttle')
+    const brake=input.value('brake')
+    sedan.drive({throttle:brake?0:-y,steer:x,brake,handbrake:input.held('handbrake')})
+    // Let the document's own orbit handle the opening shot until driving.
+    if (!camera && (x||y)) camera = 1
+    if (camera) {
+      yaw+=input.orbitX/320
+      rise=limited(rise+input.orbitY*3/320,-.84,4.2)
+      scale=limited(scale*Math.exp(input.zoom*.001),.53,1.6)
+    }
     const t=sedan.telemetry
     if (!t) return
     if (t.position[1]<-8) { reset(); return }
-    if (camera) lens(t,dt)
+    if (camera) lens(t)
     const gear=t.gear<0?'R':t.gear?'D'+t.gear:'N'
-    const kmh=Math.round(Math.abs(t.speed)*3.6)+' km/sa     '+gear
+    const loss=t.damage?.hits?'   %'+Math.round(t.damage.amount*100):''
+    const kmh=t.damage?.disabled?'Motor durdu · Sıfırla':Math.round(Math.abs(t.speed)*3.6)+' km/sa     '+gear+loss
     const rev=10*Math.round(t.rpm/10)
     if (camera!==lastShot) {
       ui.set('title',{text:'REGENT LX    /    '+shots[camera]})

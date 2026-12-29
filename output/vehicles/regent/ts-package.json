@@ -1,13 +1,18 @@
 {
   "lang": "ts",
   "scenes": [
-    "main"
+    "main",
+    "impact"
   ],
-  "bytes": 25620,
-  "sceneSha256": "499107e441f616bc3450e8c478b3c8cd2f4c3a28881fe8842f3976f5fa3d0a29",
+  "sceneHashes": {
+    "main": "189c0fcbbb7c8291a9cb07c2eff777c3af7ac7fa90d76fe99d8c83f971e023c9",
+    "impact": "d9308900d131baa4bdb30913e631ded1ede05c2d56207d2aac8e5e8dcc4f198c"
+  },
+  "bytes": 27411,
+  "sceneSha256": "189c0fcbbb7c8291a9cb07c2eff777c3af7ac7fa90d76fe99d8c83f971e023c9",
   "nodes": 4,
   "assets": 34,
-  "filesCompared": 40,
+  "filesCompared": 41,
   "checks": {
     "metal": {
       "status": "ok",

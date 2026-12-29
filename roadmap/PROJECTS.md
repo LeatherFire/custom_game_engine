@@ -94,7 +94,7 @@ Paketleyici iki hedefin Cargo bildirimlerini ayrı üretir. Motor ve oyun dış�
 
 27 Aralık 2026 · **C ve J06-A** · [Native pencere ve proje deneyi](../output/project-center/README.md) · [Kullanım](../GUIDE.tr.md#proje-merkezi)
 
-Luma Editor aynı macOS penceresinde proje merkeziyle açılır. `npm run editor -- --scene nature` doğrudan sahne çalışma alanını açar. **⌘⇧P** ile merkeze dön, **⌘N** ile yeni oyun oluştur, merkezde **⌘O** ile mevcut projeyi aç. Son projeler aranır, sabitlenir ve listeden çıkarılır. Taşınmış bir oyunu yeniden bulmak için oyun kimliği ve dil eşleşmelidir. Sabitleme korunur. Yeni konuma taşınınca güveni yeniden seçin. Listeden çıkarmak oyun dosyalarını silmez. Paketli örneklerin ilk listedeki yerleri yalnızca kayıt dosyası yokken hazırlanır. **Hazır sahneler** editörün kendi düzenleme kayıtlarıyla çalışır.
+Luma Editor aynı macOS penceresinde proje merkeziyle açılır. `npm run editor -- --scene nature` doğrudan sahne çalışma alanını açar. **⌘⇧P** ile merkeze dön, **⌘N** ile yeni oyun oluştur, merkezde **⌘O** ile mevcut projeyi aç. Son projeler aranır, sabitlenir ve listeden çıkarılır. Taşınmış bir oyunu yeniden bulmak için oyun kimliği ve dil eşleşmelidir. Sabitleme korunur. Yeni konuma taşınınca güveni yeniden seçin. Listeden çıkarmak oyun dosyalarını silmez. Paketli örneklerin ilk listedeki yerleri yalnızca kayıt dosyası yokken hazırlanır. **Hazır sahneler** içinde ilk dört kart bağımsız, düzenlenebilir TS projeleridir. [İlk tıklama](../output/workbench/README.md) kullanıcı klasörüne bir kopya oluşturur. Daha sonra aynı dosyaları tekrar açar. Eski motor sahnelerinin UI03 düzenlemeleri ayrı tutulur.
 
 | Şablon | Dil | Başlangıç |
 | --- | --- | --- |
@@ -102,6 +102,14 @@ Luma Editor aynı macOS penceresinde proje merkeziyle açılır. `npm run editor
 | Fener Rotası | TS veya Rust | UI02 menü, görevler ve duraklatma |
 | Kıyı Nöbeti | TS | U05 karakter, ses ve proje kaydı |
 | İki Oda | TS veya Rust | I01 sahne geçişi, kameralar, L09 ışık ve gölgeler |
+| Sahne Atölyesi | TS veya Rust | D1 düzenleme, yüzeye yerleştirme ve dağıtım |
+| Sürüş Pisti | TS veya Rust | Vela GT ve Kora 4×4, pist ve çarpışma testi |
+| Regent LX | TS veya Rust | Damalı zemin, stüdyo, göstergeler ve çarpışma testi |
+| Rıhtım 07 | TS veya Rust | Çizgi, baskı ve standart görünümlü sahil caddesi |
+
+[Şablon deneyi](../scripts/projects/verify-templates.mjs) proje merkezinin oluşturma komutunu temiz bir motor kopyasında çağırır. [Sekiz TS ve yedi Rust projesi](../output/workbench/templates.json) için başlatıcı, varlık seçimi, sahne belgeleri ve dil kontrolleri geçti. [Çalışan oyunlar](../output/workbench/README.md#proje-ve-sahne) ve ertelenen ikinci cihaz kabulü ayrı değerlendirilir.
+
+Yeni projenin ilk sahnesi veya kodu aynı pencerede açılır. **Kod** ve **Girdiler** araçlarına proje işlemlerinden de ulaşılır. Yalnızca güvenilen projelerde dil hizmetleri, derleme ve çalıştırma açıktır. Rust WebGPU paketlemesi başlatma işlevi eksikse çalışan sürümün üzerine yazmadan önce durur. [Derleme denetimi](../scripts/projects/build.mjs) ve [oyuncu testleri](../scripts/projects/web.test.mjs) bu durumu sınar.
 
 [Proje oluşturma](../scripts/projects/project.mjs), [çalıştırma](../scripts/projects/run.mjs), [derleme](../scripts/projects/build.mjs), [paket koruması](../scripts/projects/publish.mjs) ve AI02 aynı `Game.json` kimliğini kullanır. [Native denetleyici](../src/editor/projects/mod.rs) tek bir arka plan işi açar. [Ortak araç](../scripts/projects/hub.mjs) kurulu SDK içinden çağrılır. Oyun klasöründeki `luma.mjs` içe aktarılmaz. CLI ile çalışan eski projeler aynı şemayla açılır.
 

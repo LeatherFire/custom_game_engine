@@ -1,0 +1,42 @@
+[
+  {
+    "degrees": -353.05618143081665,
+    "key": "KeyA",
+    "longestStepM": 0.700107684903561,
+    "maxBackM": 0.0,
+    "maxDriftM": 2.1825765496412103e-6,
+    "maxYawErrorDeg": 0.000016180473412443464,
+    "speedMps": 7.006663519505285,
+    "view": "chase"
+  },
+  {
+    "degrees": 353.05618095397955,
+    "key": "KeyD",
+    "longestStepM": 0.7001076882632217,
+    "maxBackM": 0.0,
+    "maxDriftM": 1.691269335748033e-6,
+    "maxYawErrorDeg": 0.000016929610371896153,
+    "speedMps": 7.006663544835066,
+    "view": "chase"
+  },
+  {
+    "degrees": -353.05618143081665,
+    "key": "KeyA",
+    "longestStepM": 0.700107684903561,
+    "maxBackM": 0.0,
+    "maxDriftM": 5.511518094103099e-7,
+    "maxYawErrorDeg": 0.00005210828996017905,
+    "speedMps": 7.006663519505285,
+    "view": "seat"
+  },
+  {
+    "degrees": 353.05618095397955,
+    "key": "KeyD",
+    "longestStepM": 0.7001076882632217,
+    "maxBackM": 0.0,
+    "maxDriftM": 4.857472410364315e-7,
+    "maxYawErrorDeg": 0.00004645827412552445,
+    "speedMps": 7.006663544835066,
+    "view": "seat"
+  }
+]

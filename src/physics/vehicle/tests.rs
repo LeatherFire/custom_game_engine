@@ -490,3 +490,156 @@ fn vehicle_audio_pitches_from_rpm_cuts_in_air_and_hits_once() {
     }
     assert_eq!(hits.len(), 1, "{hits:?}");
 }
+
+fn crash_into_wall(
+    axis: DVec3,
+    speed: f64,
+    hz: usize,
+    explode: bool,
+) -> (
+    crate::scene::Scene,
+    crate::game::Commands,
+    crate::game::VehicleId,
+) {
+    use crate::game::{Body, Breakaway, Object, Vehicle, VehicleDamage, VehiclePanel};
+    let mut scene = crate::scene::Scene::default();
+    let mut c = crate::game::Commands::default();
+    let far = DVec3::new(100_000.12, 0., -50_000.);
+    c.camera(
+        (far + DVec3::new(0., 4., 8.)).to_array(),
+        far.to_array(),
+        42.,
+    );
+    let mut panel = VehiclePanel::new("hood", "assets/bonnet.glb").hinge(
+        [0., 0.3, -0.9],
+        [1., 0., 0.],
+        55.,
+        0.5,
+    );
+    panel.upper_model = Some("assets/metal.glb".into());
+    let spec = VehicleSpec {
+        damage: Some(VehicleDamage {
+            explode,
+            panels: vec![Breakaway {
+                id: "hood".into(),
+                center: [0., 0.32, -1.59],
+                size: [1.5, 0.1, 1.28],
+            }],
+            ..Default::default()
+        }),
+        panels: vec![panel],
+        ..Default::default()
+    };
+    let id = c
+        .vehicle(Vehicle::new(spec).at((far + DVec3::Y * 0.6).to_array()))
+        .unwrap();
+    c.spawn(
+        Object::ground()
+            .body(Body::Fixed)
+            .at(far.to_array())
+            .size([90.; 3]),
+    );
+    let side = axis.x != 0.;
+    c.spawn(
+        Object::cube()
+            .body(Body::Fixed)
+            .at((far + axis * if side { 1.4 } else { 2.66 } + DVec3::Y).to_array())
+            .size(if side { [0.56, 2., 7.] } else { [7., 2., 0.56] }),
+    );
+    scene.apply_commands(&mut c).unwrap();
+    for _ in 0..hz {
+        scene.advance_physics(1. / hz as f32);
+    }
+    let p = scene.physics.as_mut().unwrap();
+    let handle = p.vehicles[&id.get()].handle;
+    p.world.bodies[handle].set_linvel(v(axis * speed), true);
+    for _ in 0..hz / 4 {
+        scene.advance_physics(1. / hz as f32);
+    }
+    (scene, c, id)
+}
+#[test]
+fn damage_requires_a_contact_above_threshold_and_only_drops_impacted_parts() {
+    use crate::vehicle::ImpactZone;
+    for hz in [30, 60, 120] {
+        for (axis, speed, zone) in [
+            (DVec3::NEG_Z, 2., None),
+            (DVec3::NEG_Z, 15., Some(ImpactZone::Front)),
+            (DVec3::X, 17., Some(ImpactZone::Right)),
+            (DVec3::Z, 14., Some(ImpactZone::Rear)),
+        ] {
+            let (s, _, id) = crash_into_wall(axis, speed, hz, true);
+            let d = s.vehicle(id.get()).unwrap().damage.as_ref().unwrap();
+            assert_eq!(d.zone, zone, "{hz} Hz {axis:?} · {d:?}");
+            if zone.is_none() {
+                assert_eq!(d.hits, 0);
+                continue;
+            }
+            assert!(d.smoking && !d.exploded && d.hits == 1, "{d:?}");
+            if zone == Some(ImpactZone::Front) {
+                assert_eq!(d.detached_panels, ["hood"]);
+            } else {
+                assert!(
+                    d.detached_panels.is_empty() && d.detached_wheels.len() == 1,
+                    "{d:?}"
+                );
+            }
+        }
+    }
+}
+#[test]
+fn damage_stops_engine_bounds_debris_and_clears_on_reset_or_removal() {
+    for explode in [false, true] {
+        let (mut s, mut c, id) = crash_into_wall(DVec3::NEG_Z, 32., 60, explode);
+        let d = s.vehicle(id.get()).unwrap().damage.as_ref().unwrap();
+        assert!(d.disabled && d.exploded == explode && d.smoking, "{d:?}");
+        assert_eq!(
+            s.physics.as_ref().unwrap().world.bodies.len(),
+            3 + if explode { 4 } else { 1 }
+        );
+        let physics = s.physics.as_ref().unwrap();
+        assert!(physics.debris_effects().count() <= 96);
+        let all = physics.rig_entities(id.get()).unwrap();
+        let (owner, loose) = physics.reflection_rig(|root| root == all[0]).unwrap();
+        assert!(!loose.contains(&owner));
+        assert!(loose.iter().all(|e| all.contains(e)));
+        assert!(loose.len() >= d.detached_panels.len() + d.detached_wheels.len());
+        assert!(!loose.is_empty() && physics.reflection_rig(|_| false).is_none());
+        c.drive_vehicle(id, gas(-1.));
+        s.apply_commands(&mut c).unwrap();
+        for _ in 0..240 {
+            s.advance_physics(1. / 60.);
+        }
+        let t = s.vehicle(id.get()).unwrap();
+        assert!(t.rpm == 0. && t.gear == 0 && t.wheels.iter().all(|w| w.drive_torque == 0.));
+        if explode {
+            c.reset_vehicle(id, None);
+            s.apply_commands(&mut c).unwrap();
+            assert_eq!(s.physics.as_ref().unwrap().world.bodies.len(), 3);
+            assert!(
+                s.physics
+                    .as_ref()
+                    .unwrap()
+                    .reflection_rig(|root| root == owner)
+                    .unwrap()
+                    .1
+                    .is_empty()
+            );
+            assert!(
+                s.physics
+                    .as_ref()
+                    .unwrap()
+                    .debris_effects()
+                    .next()
+                    .is_none()
+            );
+            assert_eq!(
+                s.vehicle(id.get()).unwrap().damage.as_ref().unwrap(),
+                &Default::default()
+            );
+        }
+        c.remove_vehicle(id);
+        s.apply_commands(&mut c).unwrap();
+        assert_eq!(s.physics.as_ref().unwrap().world.bodies.len(), 2);
+    }
+}

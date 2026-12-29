@@ -6,6 +6,7 @@ use super::{
     inspect::Inspector,
     theme::*,
 };
+mod scenes;
 use crate::native::Presentation;
 use egui::{
     Align2, Color32 as Color, Context, FontId, Pos2, Rect, Response, Sense, Stroke, StrokeKind, Ui,
@@ -16,6 +17,8 @@ use egui::{
 pub enum Action {
     Projects,
     OpenDocument,
+    Code(usize),
+    Inputs,
     Workspace,
     Select(usize),
     Reset,
@@ -69,24 +72,59 @@ impl OptionKey {
     pub(super) fn label(self, l: Lang) -> (&'static str, &'static str) {
         use OptionKey::*;
         match self {
-            Wind => (l.t("Rüzgâr", "Wind"), "W"),
-            Fog => (l.t("Hacimsel sis", "Volumetric fog"), "F"),
-            Clouds => (l.t("Dinamik gökyüzü", "Dynamic sky"), "C"),
-            Focus => (l.t("Alan derinliği", "Depth of field"), "B"),
-            Transmission => (l.t("Işık geçirgenliği", "Transmission"), "V"),
-            Reflections => (l.t("Yerel yansımalar", "Local reflections"), "R"),
-            Gi => (l.t("Dolaylı ışık · DDGI", "Indirect light · DDGI"), "G"),
-            FrameGen => (l.t("Kare üretimi · MetalFX", "Frame gen · MetalFX"), ""),
-            Lod => (l.t("Ayrıntı seviyeleri", "Level of detail"), "L"),
-            Occlusion => (l.t("Örtülme elemesi", "Occlusion culling"), "O"),
-            Impostors => (l.t("Uzak ağaçlar", "Tree impostors"), "I"),
+            Wind => (
+                l.t("Rüzgâr", "Wind"),
+                l.t("Bitki hareketi", "Vegetation movement"),
+            ),
+            Fog => (
+                l.t("Hacimsel sis", "Volumetric fog"),
+                l.t("Havadaki ışık saçılması", "Scattered light in the air"),
+            ),
+            Clouds => (
+                l.t("Dinamik gökyüzü", "Dynamic sky"),
+                l.t("Bulutlar ve gökyüzü", "Clouds and sky"),
+            ),
+            Focus => (
+                l.t("Alan derinliği", "Depth of field"),
+                l.t("Odak dışı bulanıklık", "Out-of-focus blur"),
+            ),
+            Transmission => (
+                l.t("Işık geçirgenliği", "Transmission"),
+                l.t("Cam ve saydam yüzeyler", "Glass and transparent surfaces"),
+            ),
+            Reflections => (
+                l.t("Yerel yansımalar", "Local reflections"),
+                l.t("Yerel yansıma küpleri", "Local reflection probes"),
+            ),
+            Gi => (
+                l.t("Dolaylı ışık · DDGI", "Indirect light · DDGI"),
+                l.t("Yüzeylerden seken ışık", "Light bouncing off surfaces"),
+            ),
+            FrameGen => (
+                l.t("Kare üretimi · MetalFX", "Frame gen · MetalFX"),
+                l.t("Ek sunum kareleri", "Extra presentation frames"),
+            ),
+            Lod => (
+                l.t("Ayrıntı seviyeleri", "Level of detail"),
+                l.t(
+                    "Bitki ve sabit model ayrıntısı",
+                    "Plant and static mesh detail",
+                ),
+            ),
+            Occlusion => (
+                l.t("Örtülme elemesi", "Occlusion culling"),
+                l.t("Örtülü nesneleri atla", "Skip occluded geometry"),
+            ),
+            Impostors => (
+                l.t("Uzak ağaçlar", "Tree impostors"),
+                l.t("Uzak ağaç temsilleri", "Distant tree representations"),
+            ),
         }
     }
 }
 #[derive(Clone, Copy, PartialEq, Default)]
 pub(super) struct State {
     pub scene: usize,
-    pub movement: bool,
     pub paused: bool,
     pub flags: [bool; OptionKey::ALL.len()],
     pub frame_gen_supported: bool,
@@ -98,11 +136,85 @@ pub(super) struct State {
 // A short rolling average avoids strobing numbers at high refresh rates.
 #[derive(Default)]
 pub struct Rates {
+    pub(super) standby: bool,
+    pub(super) end: Option<std::time::Instant>,
     frames: std::collections::VecDeque<(f32, Presentation)>,
     seconds: f32,
     pub revision: u64,
+    // Wall clock only, no GPU readback. Keep spikes longer than the FPS label.
+    history: std::collections::VecDeque<Sample>,
+    pinned: Option<std::collections::VecDeque<Sample>>,
+}
+
+#[derive(Clone, Copy)]
+struct Sample {
+    ms: [f32; 3],
+    generated: bool,
 }
 impl Rates {
+    // Use one completed submission for the frame interval, drawable wait and
+    // CPU work. Comparing acquire-to-acquire with current CPU work attributes
+    // a spike to two different frames, especially after a long drawable wait.
+    pub(super) fn submit(
+        &mut self,
+        wait: std::time::Instant,
+        acquired: std::time::Instant,
+        end: std::time::Instant,
+        kind: Presentation,
+    ) {
+        let Some(previous) = self.end.replace(end) else {
+            return;
+        };
+        let interval = (end - previous).as_secs_f32();
+        self.tick(interval, kind);
+        self.record(
+            interval,
+            (acquired - wait).as_secs_f32(),
+            (end - acquired).as_secs_f32(),
+        );
+    }
+    pub(super) fn record(&mut self, interval: f32, wait: f32, work: f32) {
+        if !interval.is_finite() || interval <= 0. {
+            return;
+        }
+        if self.history.len() == 240 {
+            self.history.pop_front();
+        }
+        self.history.push_back(Sample {
+            ms: [interval * 1000., wait * 1000., work * 1000.],
+            generated: self
+                .frames
+                .back()
+                .is_some_and(|f| f.1 == Presentation::Interpolated),
+        });
+    }
+    pub(super) fn hold(&mut self, hold: bool) {
+        self.pinned = hold.then(|| self.history.clone());
+    }
+    fn view(&self) -> &std::collections::VecDeque<Sample> {
+        self.pinned.as_ref().unwrap_or(&self.history)
+    }
+    fn stats(&self) -> Option<[f32; 4]> {
+        let n = self.view().len();
+        if n < 3 {
+            return None;
+        }
+        let mut samples = [0f32; 240];
+        let (mut acquiring, mut recording) = (0., 0.);
+        for (i, frame) in self.view().iter().enumerate() {
+            let [time, wait, work] = frame.ms;
+            samples[i] = time;
+            acquiring += wait;
+            recording += work;
+        }
+        samples[..n].sort_unstable_by(f32::total_cmp);
+        Some([
+            samples[(n * 95).div_ceil(100) - 1],
+            samples[n - 1],
+            acquiring / n as f32,
+            recording / n as f32,
+        ])
+    }
     pub fn tick(&mut self, seconds: f32, submission: Presentation) {
         if seconds <= 0. || !seconds.is_finite() {
             return;
@@ -143,6 +255,40 @@ fn rates_separate_submissions_interpolation_and_3d_work() {
     }
 }
 
+#[test]
+fn frame_stats_match_the_submit_that_encountered_the_delay() {
+    use std::time::{Duration, Instant};
+    let start = Instant::now();
+    let at = |ms| start + Duration::from_millis(ms);
+    let mut r = Rates::default();
+    r.submit(at(0), at(1), at(3), Presentation::Direct);
+    r.submit(at(5), at(106), at(109), Presentation::Direct);
+    r.submit(at(110), at(111), at(120), Presentation::Direct);
+    assert_eq!(r.history.len(), 2);
+    assert_eq!(r.history[0].ms, [106., 101., 3.]);
+    assert_eq!(r.history[1].ms, [11., 1., 9.]);
+    r.end = None;
+    r.submit(at(4000), at(4002), at(4006), Presentation::Direct);
+    assert_eq!(r.history.len(), 2);
+}
+
+#[test]
+fn spikes_survive_a_short_fps_window_but_expire_and_remain_separate_from_cpu() {
+    let mut r = Rates::default();
+    r.record(0.1, 0.03, 0.02);
+    for _ in 0..239 {
+        r.record(0.008, 0.002, 0.004);
+    }
+    let [p95, worst, wait, work] = r.stats().unwrap();
+    assert_eq!((p95, worst), (8., 100.));
+    assert!(wait > 2. && work > 4.);
+    r.pinned = Some(r.history.clone());
+    r.record(0.008, 0.002, 0.004);
+    assert_eq!(r.stats().unwrap()[1], 100.);
+    r.pinned = None;
+    assert_eq!(r.stats().unwrap(), [8., 8., 2., 4.]);
+}
+
 fn hit(ui: &mut Ui, rect: Rect, key: impl std::hash::Hash, label: &str) -> Response {
     let response = ui
         .interact(rect, ui.id().with(key), Sense::click())
@@ -164,6 +310,7 @@ fn hit(ui: &mut Ui, rect: Rect, key: impl std::hash::Hash, label: &str) -> Respo
 
 #[derive(Copy, Clone, PartialEq)]
 enum Menu {
+    Scenes,
     Window,
     Help,
 }
@@ -187,6 +334,7 @@ pub(super) struct Panel {
     pub drag: Drag,
     content: Content,
     menu: Option<(Menu, Pos2)>,
+    project_scenes: scenes::Picker,
     log: std::collections::VecDeque<(std::time::Duration, Entry)>,
     start: std::time::Instant,
     pub last: Option<State>,
@@ -205,13 +353,16 @@ impl Panel {
             content: Content::new(ctx)?,
             drag: Drag::default(),
             menu: None,
+            project_scenes: scenes::Picker::default(),
             log: [(std::time::Duration::ZERO, Entry::Ready)].into(),
             start: std::time::Instant::now(),
             last: None,
         })
     }
     pub fn modal(&self) -> bool {
-        self.level.as_ref().is_some_and(|l| l.reviewing)
+        self.level
+            .as_ref()
+            .is_some_and(|l| l.reviewing || l.distributing())
             || self.space.open
             || self.share.open
             || self.menu.is_some()
@@ -268,8 +419,13 @@ impl Panel {
         self.menu = Some((Menu::Help, pos2(110., 34.)));
     }
     pub fn open_scenes(&mut self) {
-        self.tab(Tab::Content);
-        self.content.focus_scenes();
+        if let Some(level) = &self.level {
+            self.project_scenes = scenes::Picker::read(level);
+            self.menu = Some((Menu::Scenes, pos2(12., 72.)));
+        } else {
+            self.tab(Tab::Content);
+            self.content.focus_scenes();
+        }
     }
     #[cfg(test)]
     pub(super) fn selected_asset(&self) -> Option<&str> {
@@ -305,7 +461,11 @@ impl Panel {
     }
     pub fn search(&mut self) {
         self.tab(Tab::Content);
-        self.content.focus_search();
+        if let Some(doc) = self.level.as_mut() {
+            doc.find_model = true;
+        } else {
+            self.content.focus_search();
+        }
     }
     pub fn show_fg_badge_only(&self, ctx: &Context) {
         let view = ctx.screen_rect();
@@ -324,7 +484,10 @@ impl Panel {
         } else {
             self.notify(s);
         }
-        self.shortcuts(ctx, s);
+        let distributing = self.level.as_ref().is_some_and(|l| l.distributing());
+        if !distributing {
+            self.shortcuts(ctx, s);
+        }
         let g = self.layout.geometry(ctx.screen_rect());
         let mut action = None;
         let lang = self.layout.lang;
@@ -332,6 +495,9 @@ impl Panel {
         egui::CentralPanel::default()
             .frame(egui::Frame::NONE)
             .show(ctx, |ui| {
+                if distributing {
+                    ui.disable();
+                }
                 self.top(ui, s, &mut action);
                 self.status(ui, s);
                 if s.flags[OptionKey::FrameGen as usize] {
@@ -358,7 +524,7 @@ impl Panel {
                     self.tools.overlay(ui, g.view, self.inspector.lights());
                 }
                 let tools = &mut self.tools;
-                let rates = &self.rates;
+                let rates = &mut self.rates;
                 let log = &mut self.log;
                 let inspector = &mut self.inspector;
                 let content = &mut self.content;
@@ -369,7 +535,7 @@ impl Panel {
                     .panels(ui, g, &mut self.drag, |tab, ui| match tab {
                         Tab::Tree | Tab::Details | Tab::Content if level.is_some() => {
                             let scene = level.as_mut().unwrap();
-                            scene.panel(tab, ui, lang, tools.editing, &mut action);
+                            scene.panel(tab, ui, lang, tools.editing, &mut action, content);
                         }
                         Tab::Tree => {
                             if inspector.tree(ui, lang, &tools.doc) && tools.editing {
@@ -409,7 +575,7 @@ impl Panel {
                         }
                         Tab::World => world(ui, lang, s, &mut action),
                         Tab::Content => {
-                            if let Some(slot) = content.show(ui, lang, s.scene, s.movement) {
+                            if let Some(slot) = content.show(ui, lang, s.scene) {
                                 action = Some(Action::Select(slot))
                             }
                         }
@@ -430,6 +596,10 @@ impl Panel {
                 }
             });
         if let Some(s) = self.level.as_mut() {
+            if s.distributing() {
+                s.distribution_dialog(ctx, lang, g.view);
+                return None;
+            }
             if s.reviewing || self.tools.confirm.is_some() {
                 s.review(ctx, lang, &mut self.tools);
                 return None;
@@ -464,7 +634,7 @@ impl Panel {
                 .show(ctx, |ui| {
                     egui::Frame::popup(ui.style())
                         .inner_margin(7)
-                        .show(ui, |ui| self.popup_items(ui, menu))
+                        .show(ui, |ui| self.popup_items(ui, menu, &mut action))
                         .inner
                 });
             // The release which opened or switched a menu is outside the popup.
@@ -488,6 +658,17 @@ impl Panel {
         p.text(pos2(46., 17.), Align2::LEFT_CENTER, "Luma", bold(16.), TEXT);
         self.tools.icons_only = !self.space.prefs.labels;
         self.tools.toolbar(ui, l, w, out, self.level.as_deref());
+        let code = rect(w - 211., 4., 73., 26.);
+        let label = l.t("</>  Kod", "</>  Code");
+        let response = hit(ui, code, "source-tab", label);
+        p.rect_filled(code, 4, if response.hovered() { HOVER } else { FIELD });
+        p.text(code.center(), Align2::CENTER_CENTER, label, bold(12.), BLUE);
+        if response
+            .on_hover_text(l.t("Oyun kaynaklarını aç", "Open game source"))
+            .clicked()
+        {
+            *out = Some(Action::Code(s.scene));
+        }
         let gear = rect(w - 132., 4., 28., 26.);
         let resp = hit(
             ui,
@@ -547,7 +728,7 @@ impl Panel {
         let caption = self
             .level
             .as_ref()
-            .map(|s| format!("{}   /   {}", s.source.title, s.source.key));
+            .map(|s| format!("{}   /   {}", s.source.key, s.source.title));
         let name = caption
             .as_deref()
             .unwrap_or_else(|| content::name(s.scene, l));
@@ -570,11 +751,7 @@ impl Panel {
         ))
         .clicked()
         {
-            if self.level.is_some() {
-                *out = Some(Action::Projects)
-            } else {
-                self.open_scenes();
-            }
+            self.open_scenes();
         }
         for (index, icon, tip, slot) in [
             (
@@ -614,7 +791,11 @@ impl Panel {
                 ui,
                 pos2(x, y),
                 Icon::Camera,
-                l.t("Kamerayı sıfırla · K", "Reset camera · K"),
+                if self.level.is_some() && !self.tools.editing {
+                    l.t("Kamerayı sıfırla", "Reset camera")
+                } else {
+                    l.t("Kamerayı sıfırla · K", "Reset camera · K")
+                },
                 false,
             ) {
                 *out = Some(Action::Reset);
@@ -862,10 +1043,13 @@ impl Panel {
         }
         self.share
             .status(ui, if w > 850. { x + 156. } else { x }, y, l);
-        let rate = self
-            .rates
-            .average()
-            .map_or_else(|| "— FPS".into(), |fps| format!("{fps:.1} FPS"));
+        let rate = if self.rates.standby {
+            l.t("Beklemede", "Standby").to_owned()
+        } else {
+            self.rates
+                .average()
+                .map_or_else(|| "— FPS".into(), |fps| format!("{fps:.1} FPS"))
+        };
         let backend = if s.flags[OptionKey::FrameGen as usize] {
             "Metal + FG"
         } else {
@@ -895,10 +1079,10 @@ impl Panel {
             self.tab(Tab::Stats);
         }
     }
-    fn popup_items(&mut self, ui: &mut Ui, kind: Menu) -> bool {
+    fn popup_items(&mut self, ui: &mut Ui, kind: Menu, out: &mut Option<Action>) -> bool {
         let l = self.layout.lang;
         let mut close = false;
-        ui.set_width(226.);
+        ui.set_width(if kind == Menu::Scenes { 312. } else { 226. });
         let mut item = |text: &str, shortcut: &str, enabled: bool| {
             let r = ui.add_enabled(
                 enabled,
@@ -919,6 +1103,12 @@ impl Panel {
             r.clicked()
         };
         match kind {
+            Menu::Scenes => {
+                let Some(level) = self.level.as_mut() else {
+                    return true;
+                };
+                return self.project_scenes.show(ui, l, level, out);
+            }
             Menu::Window => {
                 for t in Tab::ALL {
                     if item(
@@ -1050,7 +1240,7 @@ fn world(ui: &mut Ui, l: Lang, s: State, action: &mut Option<Action>) {
                         MUTED,
                     );
                 }
-                let (title, keycap) = key.label(l);
+                let (title, explanation) = key.label(l);
                 let supported = key != OptionKey::FrameGen || s.frame_gen_supported;
                 let (r, res) =
                     ui.allocate_exact_size(vec2(ui.available_width(), 27.), Sense::click());
@@ -1059,7 +1249,7 @@ fn world(ui: &mut Ui, l: Lang, s: State, action: &mut Option<Action>) {
                     p.rect_filled(r, 3, HOVER);
                 }
                 let mut label = r.shrink2(vec2(8., 0.));
-                label.max.x -= 65.;
+                label.max.x -= 42.;
                 p.with_clip_rect(label).text(
                     label.left_center(),
                     Align2::LEFT_CENTER,
@@ -1067,18 +1257,7 @@ fn world(ui: &mut Ui, l: Lang, s: State, action: &mut Option<Action>) {
                     FontId::proportional(12.5),
                     if supported { TEXT } else { MUTED },
                 );
-                let cap = if key == OptionKey::Wind && s.movement {
-                    "⇧W"
-                } else {
-                    keycap
-                };
-                p.text(
-                    r.right_center() - vec2(48., 0.),
-                    Align2::RIGHT_CENTER,
-                    cap,
-                    FontId::monospace(11.),
-                    MUTED,
-                );
+                let res = res.on_hover_text(explanation);
                 let on = supported && s.flags[key as usize];
                 let c = r.right_center() - vec2(23., 0.);
                 p.rect_filled(
@@ -1180,7 +1359,7 @@ fn journal(
             }
         });
 }
-fn metrics(ui: &mut Ui, l: Lang, s: State, rates: &Rates, count: usize) {
+fn metrics(ui: &mut Ui, l: Lang, s: State, rates: &mut Rates, count: usize) {
     let fg = s.flags[OptionKey::FrameGen as usize];
     let backend = if fg { "MetalFX FG" } else { "Metal" };
     egui::ScrollArea::vertical().show(ui, |ui| {
@@ -1194,7 +1373,9 @@ fn metrics(ui: &mut Ui, l: Lang, s: State, rates: &Rates, count: usize) {
                 ))
                 .strong(),
             );
-            if fg {
+            if rates.standby{
+                ui.colored_label(GREEN,l.t("Beklemede · Son etkin kareler","Standby · Last active frames"));
+            }else if fg {
                 for (label, rate, color) in [
                     (
                         l.t("Gerçek 3B", "3D renders"),
@@ -1222,51 +1403,115 @@ fn metrics(ui: &mut Ui, l: Lang, s: State, rates: &Rates, count: usize) {
                 );
             }
         });
-        let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), 78.), Sense::hover());
-        let p = ui.painter();
-        p.rect_filled(r, 3, FIELD);
-        for i in 1..4 {
-            p.hline(
-                r.x_range(),
-                r.top() + r.height() * i as f32 / 4.,
-                Stroke::new(0.5, LINE),
-            );
-        }
-        let max = rates.frames.iter().map(|(t, _)| *t).fold(0.0333, f32::max);
-        let values = rates
-            .frames
-            .iter()
-            .enumerate()
-            .map(|(i, (t, _))| {
-                pos2(
-                    r.left() + r.width() * i as f32 / 31.,
-                    r.bottom() - r.height() * t / max,
-                )
-            })
-            .collect::<Vec<_>>();
-        if values.len() > 1 {
-            p.add(egui::Shape::line(values.clone(), Stroke::new(1.6, BLUE)));
-            if fg {
-                for (&pt, &(_, submission)) in values.iter().zip(rates.frames.iter()) {
-                    if submission == Presentation::Interpolated {
-                        p.circle_filled(pt, 2.2, GREEN);
-                    }
-                }
+        ui.horizontal_wrapped(|ui| {
+            let paused=rates.pinned.is_some();
+            let label=if paused {l.t("Canlıya dön","Resume graph")}else{l.t("Grafiği tut","Hold graph")};
+            if ui.add_enabled(rates.history.len()>=3,egui::Button::new(label)).on_hover_text(
+                l.t("Grafiğin bir kopyasını tut. Oynatma ve ölçüm sürer.","Hold a snapshot. The simulation and timing continue.")).clicked() {
+                rates.hold(!paused);
             }
+            if paused {ui.colored_label(WARM,l.t("Sabit grafik","Graph held"));}
+            let missed=rates.view().iter().filter(|s|s.ms[0]>1000./30.).count();
+            if !rates.view().is_empty(){
+                ui.colored_label(if missed>0 {WARM}else{MUTED},
+                    format!("{}  {missed} / {}",l.t("33,3 ms üzeri","Over 33.3 ms"),rates.view().len()));
+            }
+        });
+        if let Some([p95,worst,acquire,work])=rates.stats(){
+            ui.horizontal_wrapped(|ui|{
+                let row=|ui:&mut Ui,label:&str,v:f32,peak:bool,detail:&str|{
+                    let color=if peak && v > 1000./30. {WARM} else {TEXT};
+                    ui.colored_label(color, format!("{label}  {v:.2} ms")).on_hover_text(detail);
+                    ui.add_space(8.);
+                };
+                row(ui,"P95",p95,true,l.t("Karelerin %95'i bu sürenin altında veya eşit.","95% of intervals are at or below this duration."));
+                row(ui,l.t("En uzun","Max"),worst,true,l.t("Sunum istekleri arasındaki en uzun süre","Longest interval between submissions"));
+                row(ui,l.t("Yüzey bekleme","Surface wait"),acquire,false,l.t("Yeni görüntü yüzeyini bekleme ortalaması. Ekran eşitlemesi dahildir.","Average time acquiring a surface, including display throttling."));
+                row(ui,l.t("Hazırlık ve sunum","Build and present"),work,false,l.t("Yüzey alındıktan sonra sunuma kadar geçen ortalama süre. GPU süresi ayrı ölçülür.","Mean wall time from acquisition through submission. GPU time is separate."));
+            });
         }
-        ui.label(
-            egui::RichText::new(if fg {
-                l.t(
-                    "Son 32 sunum isteği · Yeşil noktalar ara kareleri gösterir",
-                    "Last 32 submissions · Green dots mark generated frames",
-                )
-            } else {
-                l.t(
-                    "Son 32 kare · Pencere sunumu ve editör dahil",
-                    "Last 32 frames · Includes presentation and editor",
-                )
-            })
-            .color(MUTED),
-        );
+        if rates.view().len()>=3 {
+            timing_chart(ui,l,rates);
+        }
     });
+}
+
+fn timing_chart(ui: &mut Ui, l: Lang, rates: &Rates) {
+    let series = rates.view();
+    let n = series.len();
+    let (peak, largest) = series
+        .iter()
+        .enumerate()
+        .max_by(|a, b| a.1.ms[0].total_cmp(&b.1.ms[0]))
+        .unwrap();
+    let height = (ui.available_height() - 28.).clamp(50., 112.);
+    let (area, response) =
+        ui.allocate_exact_size(vec2(ui.available_width(), height), Sense::hover());
+    let p = ui.painter();
+    p.rect_filled(area, 3, FIELD);
+    let plot = area.shrink2(vec2(3., 5.));
+    let step = plot.width() / n as f32;
+    let scale = plot.height() / largest.ms[0].max(38.);
+    let hovered = response
+        .hover_pos()
+        .map(|pos| (((pos.x - plot.left()) / step) as usize).min(n - 1));
+    let selected = hovered.unwrap_or(peak);
+    let mut has_generated = false;
+    for (i, frame) in series.iter().enumerate() {
+        let x = plot.left() + (i as f32 + 0.5) * step;
+        let [time, wait, build] = frame.ms;
+        let mut base = plot.bottom();
+        for (ms, color) in [
+            (build, BLUE),
+            (wait, WARM),
+            ((time - wait - build).max(0.), MUTED),
+        ] {
+            let y = base - ms * scale;
+            if ms > 0. {
+                let width = if step > 3. { step - 1. } else { step.max(0.5) };
+                p.vline(x, y..=base, Stroke::new(width, color));
+            }
+            base = y;
+        }
+        if frame.generated {
+            p.circle_filled(pos2(x, base - 2.), 1.7, GREEN);
+            has_generated = true;
+        }
+        if i == selected {
+            p.vline(x, plot.y_range(), Stroke::new(1., TEXT));
+            p.circle_filled(pos2(x, base), 2.6, TEXT);
+        }
+    }
+    for hz in [60., 30.] {
+        let y = plot.bottom() - scale * 1000. / hz;
+        p.hline(
+            plot.x_range(),
+            y,
+            Stroke::new(0.65, Color::from_white_alpha(83)),
+        );
+    }
+    let [total, wait, build] = series[selected].ms;
+    ui.horizontal_wrapped(|ui| {
+        let label = if hovered.is_some() {
+            l.t("Kare", "Frame")
+        } else {
+            l.t("En uzun", "Longest")
+        };
+        ui.strong(format!("{label}  {}  ·  {total:.2} ms", selected + 1));
+        ui.colored_label(WARM, format!("{}  {wait:.2} ms", l.t("Yüzey", "Surface")));
+        ui.colored_label(BLUE, format!("{}  {build:.2} ms", l.t("Hazırlık", "Build")));
+        ui.colored_label(
+            MUTED,
+            format!(
+                "{}  {:.2} ms",
+                l.t("Diğer", "Other"),
+                (total - wait - build).max(0.)
+            ),
+        );
+        if has_generated {
+            ui.colored_label(GREEN, l.t("• Ara kare", "• Generated"));
+        }
+    });
+    response.on_hover_text(l.t("Görüntü yüzeyi, hazırlık ve diğer pencere işlemleri. Çizgiler 60 ve 30 FPS. GPU süreleri ayrıca ölçülür.",
+        "Drawable wait, build and other window work. Guides at 60 and 30 FPS. GPU timing is separate."));
 }

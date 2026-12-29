@@ -7,7 +7,7 @@
     60,
     120
   ],
-  "circuitSha256": "c6e3f7543110353706b0c5af51f434092fc6e7f6d8e4abd8f4f66df44af16cfd",
+  "circuitSha256": "bafa42c75d76c94d04d186301033a4a079f5197261ae5ee372c5b15c0ef06006",
   "log": [
     {
       "id": "coupe",
@@ -242,10 +242,11 @@
         "zero100": null,
         "gears": [
           1,
-          2
+          2,
+          0
         ],
         "abs": 0,
-        "traction": 19,
+        "traction": 3,
         "forwardTravel": 35.716,
         "nearest": -31.616
       },
@@ -255,10 +256,11 @@
         "zero100": null,
         "gears": [
           1,
-          2
+          2,
+          0
         ],
         "abs": 0,
-        "traction": 19,
+        "traction": 3,
         "forwardTravel": 35.716,
         "nearest": -31.616
       },

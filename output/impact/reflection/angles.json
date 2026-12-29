@@ -1,0 +1,81 @@
+{
+  "coupe-back": {
+    "all": {
+      "pixels": 3686400,
+      "meanRGB": 0.0016,
+      "meanGreen": 0.0017,
+      "above20": 4,
+      "max": 39
+    },
+    "window": {
+      "pixels": 12480,
+      "meanRGB": 0.0088,
+      "meanGreen": 0.0105,
+      "above20": 0,
+      "max": 6
+    }
+  },
+  "coupe-front": {
+    "all": {
+      "pixels": 3686400,
+      "meanRGB": 0.0017,
+      "meanGreen": 0.0018,
+      "above20": 4,
+      "max": 43
+    }
+  },
+  "coupe-profile": {
+    "all": {
+      "pixels": 3686400,
+      "meanRGB": 0.0017,
+      "meanGreen": 0.0019,
+      "above20": 18,
+      "max": 37
+    }
+  },
+  "coupe-top": {
+    "all": {
+      "pixels": 3686400,
+      "meanRGB": 0.0028,
+      "meanGreen": 0.0033,
+      "above20": 28,
+      "max": 33
+    }
+  },
+  "kora-back": {
+    "all": {
+      "pixels": 3686400,
+      "meanRGB": 0.0007,
+      "meanGreen": 0.0007,
+      "above20": 0,
+      "max": 8
+    }
+  },
+  "kora-front": {
+    "all": {
+      "pixels": 3686400,
+      "meanRGB": 0.0009,
+      "meanGreen": 0.0009,
+      "above20": 0,
+      "max": 19
+    }
+  },
+  "kora-profile": {
+    "all": {
+      "pixels": 3686400,
+      "meanRGB": 0.0004,
+      "meanGreen": 0.0004,
+      "above20": 0,
+      "max": 8
+    }
+  },
+  "kora-top": {
+    "all": {
+      "pixels": 3686400,
+      "meanRGB": 0.001,
+      "meanGreen": 0.001,
+      "above20": 0,
+      "max": 12
+    }
+  }
+}

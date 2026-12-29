@@ -25,7 +25,7 @@ function geometry(bytes){
   return {sha256:sha(bytes),bytes:bytes.length,triangles,materials:doc.materials.length}
 }
 
-export function inventory(document,root=engine,review=(v,id)=>checkFit(v,id==='kora')){
+export function inventory(document,root=engine,review=(v,id)=>checkFit(v,id==='kora'),generated=new Map()){
   const files={},cars={}
   for(const node of document.nodes){
     const v=node.vehicle
@@ -38,7 +38,7 @@ export function inventory(document,root=engine,review=(v,id)=>checkFit(v,id==='k
       instances.push(w.model??v.wheelModel,w.upright,...w.links.map(l=>l.model))
     }
     const distinct=[...new Set(instances)]
-    for(const file of distinct) files[file]??=geometry(readFileSync(join(root,file)))
+    for(const file of distinct) files[file]??=geometry(generated.get(file)??readFileSync(join(root,file)))
     cars[node.id]={fit,instances:instances.length,files:distinct.length,
       links:v.wheels.reduce((n,w)=>n+w.links.length,0),
       triangles:instances.reduce((n,file)=>n+files[file].triangles,0),

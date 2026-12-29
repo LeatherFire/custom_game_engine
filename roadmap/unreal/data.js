@@ -252,8 +252,8 @@ globalThis.lumaUnreal = {
        "01",
        "Yakından uzağa güneş gölgesini kademelendir",
        "kismi",
-       "Üç kademe kullanılıyor. Geçiş çizgisini yanal yürüyüşte farklı kamera açılarıyla kontrol et.",
-       "src/shaders/lighting.wgsl",
+       "Güneşte üç kademe kullanılır. Hareketli kamera yakın kademeyi dengeler. Lastik temasındaki piksel farkı 3,485’ten 2,008’e indi. Tüm kademe geçişleri ölçülmedi.",
+       "output/handling/README.md",
        "https://dev.epicgames.com/documentation/unreal-engine/shadowing-in-unreal-engine"
       ],
       [
@@ -866,9 +866,9 @@ globalThis.lumaUnreal = {
       [
        "08",
        "Renk derecelendirmesini gölge, orta ton ve parlak alana ayrı uygula",
-       "eksik",
-       "Gri basamak kartında yalnız istenen ton aralığının değiştiğini ölç.",
-       "ts/engine.ts"
+       "kismi",
+       "Çizgi ve Baskı görünümlerinde palet, ton sayısı ve kontur ayarlanır. Üç parlaklık aralığı için bağımsız renk denetimi yok.",
+       "output/styles/README.md"
       ],
       [
        "09",
@@ -881,8 +881,8 @@ globalThis.lumaUnreal = {
        "10",
        "Özel bir son işlem malzemesi bağla",
        "eksik",
-       "Seçili nesnenin çevresine özel efekt ekle ve işlemi geri çıkar.",
-       "ts/engine.ts"
+       "K06 kameraya hazır görünüm bağlar. Oyun kendi son işlem malzemesini ekleyemez.",
+       "output/styles/README.md"
       ]
      ]
     },
@@ -947,8 +947,8 @@ globalThis.lumaUnreal = {
        "01",
        "Hedefe bakarak konum ve görüş açısı belirle",
        "var",
-       "TS gökyüzü örneği kamera hedefiyle açılıyor.",
-       "game/sky.ts"
+       "Sabit hedef, görüş açısı, şasiye göre yerel göz ve hedef veya ufku sabit takip tanımlanır. Fareyle hareket üç açıdan sınandı.",
+       "output/handling/README.md"
       ],
       [
        "02",
@@ -999,28 +999,28 @@ globalThis.lumaUnreal = {
      "id": "FX",
      "title": "Niagara ve görsel efekt üretimi",
      "source": "https://dev.epicgames.com/documentation/unreal-engine/overview-of-niagara-effects-for-unreal-engine",
-     "lesson": "Niagara aynı efekt içinde birden çok yayıcı ve çizim biçimi kullanır. Luma’nın tek yüzeye özel efektlerini genel bir parçacık düzenleyicisiyle karıştırma. İlk ölçüt iki ayrı sahnede tekrar kullanılabilen bir efekt olsun.",
+     "lesson": "Luma R08 ile araçlarda sınırlı sayıda duman, ateş ve kıvılcım kartını çalıştırır. Niagara’daki genel amaçlı yayıcı ve modül düzenleme deneyimi açık.",
      "rows": [
       [
        "01",
        "Aynı efekt içine duman ve kıvılcım yayıcıları ekle",
-       "eksik",
-       "İki yayıcıyı tek nesneye bağla. Yaşam sürelerini ayrı ayarla.",
-       "ts/engine.ts"
+       "kismi",
+       "R08 üç araçta duman ve kıvılcımı aynı darbede üretir. Yayıcı ekleyen genel bir efekt düzenleyicisi yok.",
+       "output/impact/README.md"
       ],
       [
        "02",
        "Parçacığın doğumunu ve kare başına hareketini ayrı yönet",
-       "eksik",
-       "Doğum hızını değiştirirken mevcut parçacıkların hızını koru.",
-       "ts/engine.ts"
+       "kismi",
+       "Araç etkilerinde parçacık üretimi ve 120 Hz hareket ayrı hesaplanır. Oyun kendi doğum ve güncelleme programını veremez.",
+       "output/impact/README.md"
       ],
       [
        "03",
        "Parçacıkları kameraya dönük kart olarak çiz",
-       "eksik",
-       "Duman kartlarının derinlik sırasını kamerayı döndürerek denetle.",
-       "src/renderer.rs"
+       "var",
+       "Duman ve kıvılcımlar kameraya dönük, derinlikle sınanan kartlar olarak çizilir. Metal ve WebGPU araç çarpışmalarıyla doğrulandı.",
+       "output/impact/README.md"
       ],
       [
        "04",
@@ -1512,7 +1512,7 @@ globalThis.lumaUnreal = {
      "id": "PCG",
      "title": "Kurallarla içerik üretimi",
      "source": "https://dev.epicgames.com/documentation/unreal-engine/procedural-content-generation-framework-node-reference-in-unreal-engine",
-     "lesson": "Epic, küçük hücrelerin üretim yarıçapının büyük hücrelerinkini aşmamasını önerir. Önce büyük yapıları yerleştirip küçük ayrıntıları yerel üretmek tekrar işi azaltabilir.",
+     "lesson": "Luma A03 ile elle çizilen yol ve alan üzerinde aday üretir. Düzenleyici normal proje nesneleri kaydeder. Hücrelere göre çalışma zamanı üretimi ve düğüm grafiği açık.",
      "rows": [
       [
        "01",
@@ -1538,9 +1538,9 @@ globalThis.lumaUnreal = {
       [
        "04",
        "Üretim kurallarını bağlayıp ara sonuçlarını görsel olarak incelemek",
-       "eksik",
-       "Yamaç filtresinin elediği noktaları model üretmeden önce görüntüle.",
-       "src/editor/panel.rs",
+       "kismi",
+       "Alan veya çizgi boyunca tohum, aralık, eğim, ağırlıklı modeller ve engellerle önizleme ve yeniden üretme var. Birden çok kuralın bağlandığı düğüm grafiği yok.",
+       "output/workbench/README.md",
        "https://dev.epicgames.com/documentation/unreal-engine/procedural-content-generation-framework-in-unreal-engine"
       ],
       [
@@ -1555,8 +1555,8 @@ globalThis.lumaUnreal = {
        "06",
        "Üretilen nesneleri kaynak katmanlarıyla birlikte yönetmek",
        "eksik",
-       "Kış katmanı devre dışıyken ona bağlı üretilen kar kümeleri ve uzak temsilleri de kaybolsun.",
-       "src/stream.rs",
+       "Kural ve üretilen nesneler aynı D1 grubunda saklanır. Veri katmanı açılıp kapandığında üretim ve uzak temsilleri henüz onu izlemez.",
+       "output/workbench/README.md",
        "https://dev.epicgames.com/documentation/unreal-engine/using-pcg-with-world-partition-in-unreal-engine"
       ]
      ]
@@ -1826,8 +1826,8 @@ globalThis.lumaUnreal = {
        "01",
        "İçeriği ada ve türe göre aramak",
        "var",
-       "UI04’te yerel assets dizinindeki GLB modelleri ve WAV sesleri türe ve yola göre aranıyor. Sahneler iki dilde bulunuyor. UI05 katı modeli 3B görünüme bırakabiliyor. Bağımsız projeleri J06 merkezi açıyor.",
-       "output/workspace/README.md"
+       "İçerikte proje varlıkları tür ve yola göre aranır. Modeli sürükleyip yerleştirme ile sahne ağacındaki seçim aynı belgeyi günceller.",
+       "output/workbench/README.md"
       ],
       [
        "02",
@@ -1874,14 +1874,14 @@ globalThis.lumaUnreal = {
      "id": "LEDIT",
      "title": "Yerel sahne editörü ve modelleme",
      "source": "https://dev.epicgames.com/documentation/unreal-engine/level-editor-in-unreal-engine",
-     "lesson": "Epic seviye görünümünü, nesne ağacını ve özellik panelini aynı seçime bağlar. Luma’da UI07 proje sahnesini aynı native görünümde açar. Nesne kimliği, hiyerarşi ve bileşenler oyunun da okuduğu sürümlü belgede saklanır. Hazır sahnelerin ayrı UI03 kayıtları korunur.",
+     "lesson": "Sahne seçimi, içerik, sahne ağacı, özellikler ve kaynaklar aynı native çalışma alanındadır. D1 projeleri düzenlenebilir. Hazır motor örnekleri ve oyunun kendi kaynakları ayrı tutulur.",
      "rows": [
       [
        "01",
        "Masaüstü panelinden hazır sahneler arasında geçmek",
        "var",
-       "26 TS sahnesi ve Fener var. UI04’te arama ve sekme taşıma, UI06’da iki dilde iç mekânlar sınandı.",
-       "output/preview-3/README.md"
+       "İki dilde hazır sahne kartları, arama ve dört düzenlenebilir örnek. İlk açılış yerel kopya oluşturur. Sonraki açılış düzenlenen sahneyi korur.",
+       "output/workbench/README.md"
       ],
       [
        "02",
@@ -1894,8 +1894,8 @@ globalThis.lumaUnreal = {
        "03",
        "Yeni bir seviyeyi oluşturup kaydetmek ve yeniden açmak",
        "var",
-       "UI07 yeni proje sahnesi oluşturuyor. İki dilde ve iki hedefte bir koltuk ve iki ışık değişti. Oyun kaynakları korundu.",
-       "output/scenes/README.md",
+       "UI07 ve UI09 ile belge içinde kimlikleri koruyarak düzenle, kaydet ve yeniden aç. A03 ile üretilen gruplar da aynı belgeye yazılır.",
+       "output/workbench/README.md",
        "https://dev.epicgames.com/documentation/unreal-engine/working-with-levels-in-unreal-engine"
       ],
       [
@@ -2235,7 +2235,7 @@ globalThis.lumaUnreal = {
      "id": "INP",
      "title": "Girdi ve kontrol düzeni · Enhanced Input",
      "source": "https://dev.epicgames.com/documentation/en-us/unreal-engine/enhanced-input-in-unreal-engine",
-     "lesson": "Unreal giriş eşlemelerini bağlama ve önceliğe göre değiştirebilir. Luma’da U06 için menü açılırken yürüyüşün kesilmesi ve kapanırken takılı kalmaması iyi bir kabul sınavı.",
+     "lesson": "Klavye, fare ve kumanda bir eylemi paylaşır. Eşlemeler projede saklanır. Öncelikli bağlam yığını ve süre tabanlı tetikleyiciler açık.",
      "rows": [
       [
        "01",
@@ -2248,8 +2248,8 @@ globalThis.lumaUnreal = {
        "02",
        "Fareyle kamerayı döndürüp yakınlaştırmak",
        "var",
-       "Sürükleme açıyı, tekerlek uzaklığı değiştirir.",
-       "output/character/README.md",
+       "Dönüş pikselden hesaplanır. Takip, kabin ve stüdyoda imleci bırakıp yeniden sürükleme 306 karede izlendi. Oyunlar başlangıç kamerasını ilk tıklamada değiştirmez.",
+       "output/handling/README.md",
        "https://dev.epicgames.com/documentation/en-us/unreal-engine/input-overview-in-unreal-engine"
       ],
       [
@@ -2263,9 +2263,9 @@ globalThis.lumaUnreal = {
       [
        "04",
        "Aynı eyleme klavye ve oyun kumandası atamak",
-       "eksik",
-       "WASD ve analog çubuk, oyun kodunda aynı hareket eylemini üretmeli.",
-       "ts/engine.ts"
+       "var",
+       "U06 ile Game.json içinde bir eyleme tuş, fare ve kumanda bağlanır. İki oyunda WASD ve IJKL, tarayıcıda sanal kumanda doğrulandı. Fiziksel kumanda deneyi açık.",
+       "output/workbench/README.md"
       ],
       [
        "05",
@@ -2277,16 +2277,16 @@ globalThis.lumaUnreal = {
       [
        "06",
        "Basılı tutma ve çift dokunma tetikleyicileri kurmak",
-       "eksik",
-       "Aynı fiziksel tuşta kısa basma ve uzun basma çakışmasın.",
-       "ts/engine.ts"
+       "kismi",
+       "pressed, held ve released olayları var. Basma süresi eşiğini ve çift dokunmayı oyun hesaplar.",
+       "output/workbench/README.md"
       ],
       [
        "07",
        "Analog girişe ölü bölge ve tepki eğrisi uygulamak",
-       "eksik",
-       "Çubuk merkezdeyken sürüklenme olmasın, tam hareket erişilebilir kalsın.",
-       "ts/engine.ts"
+       "kismi",
+       "Girdi başına işaret, çarpan ve ölü bölge ayarlanır. Merkez ve bağlantı kesilmesi sınandı. Özel tepki eğrisi yok.",
+       "output/workbench/README.md"
       ],
       [
        "08",
@@ -2805,7 +2805,7 @@ globalThis.lumaUnreal = {
      "id": "VEH",
      "title": "Tekerlekli araçlar",
      "source": "https://dev.epicgames.com/documentation/unreal-engine/how-to-set-up-vehicles-in-unreal-engine",
-     "lesson": "Luma’da tek gövdeye uygulanan kuvvetler ve ayrı GLB bağlantıları var. Teker temasları, gövde ve aktarma organları üç araçta ölçülüyor. İsteğe bağlı ses, lambalar ve göstergeler aynı sürüş durumunu izliyor. Eşlenmiş Chaos deneyi, eklemli fizik, kopma ve ağ eşitlemesi açık.",
+     "lesson": "Luma üç araçta tek şasiye tekerlek kuvvetlerini uygular. Koptuğunda panel ve tekerlek basit birer fizik gövdesi olur. Eşlenmiş Chaos deneyi, sac deformasyonu, eklemli araçlar ve ağ eşitlemesi açık.",
      "rows": [
       [
        "01",
@@ -2818,8 +2818,8 @@ globalThis.lumaUnreal = {
        "02",
        "Tahrik, direksiyon ve frenle aracı sürmek",
        "var",
-       "Vela, Kora ve Regent için 120 Hz fizik, üç diferansiyel, viraj ve fren deneyi var. Regent damalı alanda açılır. Sürücü kamerası çizilen şasiyi, direksiyon simidi, hız ibresi ve vites işareti çözülen sürüş verisini izler. Altı menteşeli parça görseldir.",
-       "output/vehicles/regent/README.md"
+       "Üç araçta 120 Hz fizik, tam gazla sağ ve sol dönüş, fren ve sıfırlama sınandı. R08 ile panel ve lastik kopması, motor arızası ve ağır darbede patlama isteğe bağlıdır.",
+       "output/impact/README.md"
       ]
      ]
     },
@@ -3059,14 +3059,14 @@ globalThis.lumaUnreal = {
      "id": "BP",
      "title": "Oyun mantığı · Blueprint ve kod",
      "source": "https://dev.epicgames.com/documentation/unreal-engine/overview-of-blueprints-visual-scripting-in-unreal-engine",
-     "lesson": "Luma’da TypeScript ve Rust ayrı oyun girişleriyle aynı sahneyi ve çiziciyi kullanır. Blueprint benzeri bir araç planlanmıyor. Davranışı ikinci oyunda yeniden kullanma ve hata ayıklama ihtiyacı sürüyor.",
+     "lesson": "Native Kod paneli TypeScript dil servisi ve rust-analyzer ile çalışır. Oyunlar aynı sahne ve çiziciyi kullanır. Blueprint benzeri bir araç planlanmıyor. Adım adım hata ayıklama açık.",
      "rows": [
       [
        "01",
        "Motoru derlemeden temel bir sahne yaz",
        "var",
-       "Dört çağrılı TS örneği sıcak yenilenir. J05-B ile eklenen Rust oyununda kod değişirse oyun yeniden derlenir.",
-       "game/main.ts"
+       "Yerel Kod panelinde proje dosyaları açık. TS sıcak yenilenir. Rust değişikliğinde oyun yeniden derlenir. Güvenilen projede tamamlama ve tanıma gitme var.",
+       "output/workbench/README.md"
       ],
       [
        "02",
@@ -3117,8 +3117,8 @@ globalThis.lumaUnreal = {
        "01",
        "Motor dosyasına dokunmadan ikinci oyun oluştur",
        "var",
-       "J06 ile ayrı TS ve Rust oyunları oluşturuldu. Motorun hazır sahneleri değişmeden Mac ve web hedeflerinde çalıştılar.",
-       "output/project-center/README.md",
+       "Native merkezden oluşturulan TS ve Rust oyunları bağımsız açıldı, düzenlendi ve iki hedefe paketlendi. Motor örneklerinin kodu salt okunur.",
+       "output/workbench/README.md",
        "https://dev.epicgames.com/documentation/unreal-engine/unreal-engine-directory-structure"
       ],
       [
@@ -3280,8 +3280,8 @@ globalThis.lumaUnreal = {
        "01",
        "Canlı oyunda kare süresi dağılımını kaydet",
        "var",
-       "H12-B’de M3 Pro üzerinde sahne ve hedef başına iki çift tur kaydedildi. Çam Geçidi’nde iki hedefte de p95 yaklaşık 25 ms. 60 FPS hedefi açık.",
-       "output/reflection-contribution/README.md"
+       "H15 gerçek editör sunumlarını, düzenleme, stüdyo ve sürüş evrelerini ve 75 saniyelik uzun turu ayrı inceler. Beklemede tutulan görüntü FPS sayılmaz.",
+       "output/handling/README.md"
       ],
       [
        "02",
@@ -3714,9 +3714,9 @@ globalThis.lumaUnreal = {
   }
  ],
  "totals": [
-  115,
-  68,
-  239,
+  117,
+  74,
+  231,
   10
  ],
  "index": [

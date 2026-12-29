@@ -77,6 +77,12 @@ impl Editor {
 
     // Called for keyboard shortcuts, window close, toolbar and native menus.
     pub fn guard(&mut self, window: &Window, action: Action) -> bool {
+        if let Some(level) = self.gui.panel.level.as_mut().filter(|s| s.distributing()) {
+            if action == Action::Quit {
+                level.cancel_distribution();
+            }
+            return true;
+        }
         if self.gui.panel.tools.confirmed.take() == Some(action) {
             return false;
         }
@@ -379,17 +385,21 @@ impl Editor {
         }
         self.menu.sync(mac_menu::State {
             projects: self.projects(),
-            busy: self.gui.hub.busy(),
+            source: self.gui.hub.coding() && !self.gui.hub.mapping(),
+            busy: self.gui.hub.busy() || self.gui.hub.mapping(),
             lang: p.layout.lang,
             paused: self.paused(),
             visible: self.visible,
             flags: super::flags(engine),
             frame_gen_supported: engine.frame_generation_supported(),
             tabs: Tab::ALL.map(|tab| p.layout.current(tab)),
-            can_save: p
-                .level
-                .as_ref()
-                .map_or_else(|| t.doc.can_save(), |s| editing && s.dirty()),
+            can_save: if self.gui.hub.coding() {
+                self.gui.hub.source_dirty()
+            } else {
+                p.level
+                    .as_ref()
+                    .map_or_else(|| t.doc.can_save(), |s| editing && s.dirty())
+            },
             can_undo: editing
                 && p.level
                     .as_ref()
@@ -410,6 +420,8 @@ impl Editor {
         self.gui.drawn = None;
         if self.projects() {
             match command {
+                Command::Save => self.gui.hub.save_source(),
+                Command::Projects if self.gui.hub.coding() => self.gui.hub.source_home(),
                 Command::NewProject => self.gui.hub.new_project(),
                 Command::Projects => self.gui.hub.show_projects(self.gui.hub.returning),
                 Command::Open => self.gui.hub.choose(self.gui.panel.layout.lang),

@@ -196,16 +196,16 @@ pub(crate) fn decode(packet: &mut &[f32]) -> Result<Command, String> {
             let (manual, mount) = match c[8] {
                 0. => (false, None),
                 1. => (true, None),
-                2. if id.0 != 0 => (true, Some(super::VehicleId(id.0))),
-                2. => return Err("Vehicle camera requires a vehicle ID".into()),
+                2. | 3. if id.0 != 0 => (true, Some((super::VehicleId(id.0), c[8] == 3.))),
+                2. | 3. => return Err("Vehicle camera requires a vehicle ID".into()),
                 _ => return Err("Invalid camera controls".into()),
             };
-            let settings = match c[12] {
+            let mut settings = match c[12] {
                 0. => CameraSettings {
                     manual,
                     ..Default::default()
                 },
-                1. => CameraSettings {
+                1. | 2. => CameraSettings {
                     manual,
                     focus_distance: (c[9] != 0.).then_some(c[9]),
                     f_stop: (c[10] != 0.).then_some(c[10]),
@@ -218,6 +218,34 @@ pub(crate) fn decode(packet: &mut &[f32]) -> Result<Command, String> {
                 },
                 _ => return Err("Invalid camera flags".into()),
             };
+            if c[12] == 2. {
+                use super::{CameraStyle, StylePreset};
+                if !matches!(c[15], 3. | 7.) {
+                    return Err("Invalid camera style length".into());
+                }
+                let style = take(packet, c[15] as usize, "Truncated camera style")?;
+                if !style.iter().all(|&n| uint(n))
+                    || style[1] > 100.
+                    || !(2.0..=12.).contains(&style[2])
+                {
+                    return Err("Invalid camera style".into());
+                }
+                settings = settings.with_style(Some(CameraStyle {
+                    preset: match style[0] {
+                        1. => StylePreset::Line,
+                        2. => StylePreset::Print,
+                        _ => return Err("Invalid camera style preset".into()),
+                    },
+                    contour: style[1] as u8,
+                    tones: style[2] as u8,
+                    palette: (style.len() == 7).then(|| {
+                        std::array::from_fn(|i| {
+                            let [_, r, g, b] = (style[3 + i] as u32).to_be_bytes();
+                            [r, g, b]
+                        })
+                    }),
+                }));
+            }
             Command::Camera(
                 position.to_array(),
                 target.to_array(),

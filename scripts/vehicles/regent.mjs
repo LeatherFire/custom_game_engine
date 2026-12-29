@@ -10,12 +10,21 @@ export function regent() {
   const base='assets/vehicles/'
   spec.audio={idle:base+'regent/idle.wav',throttle:base+'regent/load.wav',throttleRpm:2520,
     skid:base+'audio/slip.wav',impact:base+'audio/landing.wav',volume:.92}
+  // Closed bounds of the moving GLBs in metres, including the upper sash.
+  spec.damage={origin:[0,.42,-1.54],panels:[
+    {id:'hood',center:[0,.317,-1.774],size:[1.555,.275,1.359]},
+    {id:'trunk',center:[0,.204,1.98],size:[1.301,.571,.973]},
+    ...[-1,1].flatMap(s=>[
+      {id:s<0?'front-left':'front-right',center:[s*.9,.274,-.415],size:[.421,1.19,1.318]},
+      {id:s<0?'rear-left':'rear-right',center:[s*.838,.274,.679],size:[.3,1.191,.97]},
+    ]),
+  ]}
   return spec
 }
 
 export function track(){
   const lens=camera([-8.98,1.76,-2.96],[-2.33,.77,3.85],20.5)
-  Object.assign(lens.camera,{manual:true,natural:true,exposureEV:-.14})
+  Object.assign(lens.camera,{natural:true,exposureEV:-.14})
   return {schema:1,fog:false,nodes:[
     {id:'regent',name:'Regent LX   /   2001',transform:{position:[-2.33,.626,4.10]},vehicle:regent()},
     lens,
@@ -52,6 +61,8 @@ standalone sample use WASD, left arrow to brake and right for the handbrake.
 **Kamera** changes cameras, **Paneller** opens individual panel controls and
 **Sıfırla** resets the car. Moving panels do not have individual colliders.`
 
+import {impact,guide as crashGuide} from './impact.mjs'
+import {driving,withHints} from './bindings.mjs'
 export function createRegent(dir,language='ts',title='Regent LX 2001',id){
   const main=track()
   const v=main.nodes[0].vehicle
@@ -63,8 +74,8 @@ export function createRegent(dir,language='ts',title='Regent LX 2001',id){
     ...Object.values(v.audio).filter(path=>typeof path==='string'),
     'assets/vehicles/regent/honeycomb.glb',
   ])
-  return project(dir,language,title,{main},[...files].map(path=>[path,'licenses/vehicles.md']),
-    [['assets/vehicles/LICENSE.md','licenses/vehicles.md']],'scripts/vehicles/regent',id,guide)
+  return withHints(project(dir,language,title,{main,impact:impact(main)},[...files].map(path=>[path,'licenses/vehicles.md']),
+    [['assets/vehicles/LICENSE.md','licenses/vehicles.md']],'scripts/vehicles/regent',id,guide+'\n'+crashGuide+'\n\nGame.json → input · R / Reset · C / Camera',driving()),language)
 }
 
 if(import.meta.main){

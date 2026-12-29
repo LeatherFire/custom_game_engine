@@ -138,7 +138,7 @@ impl Drop for Stage {
     }
 }
 
-fn binaries() -> Result<std::ffi::OsString, String> {
+pub(super) fn binaries() -> Result<std::ffi::OsString, String> {
     let mut paths = env::split_paths(&env::var_os("PATH").unwrap_or_default())
         .filter(|p| p.is_absolute())
         .collect::<Vec<_>>();

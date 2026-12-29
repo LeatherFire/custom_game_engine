@@ -1,6 +1,6 @@
 // Her iki hedef aynı seçilmiş kaynakları alır. Yalnız geliştirme dizinindeki JS değişebilir.
 import {execFileSync} from 'node:child_process'
-import {copyFileSync, existsSync, mkdirSync, mkdtempSync, renameSync, rmSync, writeFileSync} from 'node:fs'
+import {copyFileSync, existsSync, readFileSync, mkdirSync, mkdtempSync, renameSync, rmSync, writeFileSync} from 'node:fs'
 import {dirname, join, relative} from 'node:path'
 import {buildSync} from 'esbuild'
 import {compile} from '../diagnostics/compile.mjs'
@@ -84,12 +84,21 @@ export function writeBundle(dir,source,platform) {
   renameSync(next,join(folder,'game.js'))
 }
 
+// A Rust library with no #[wasm_bindgen] entry still compiles. Refuse
+// to publish such a build over a working package.
+export function checkRustEntry(bytes) {
+  const exports=WebAssembly.Module.exports(new WebAssembly.Module(bytes))
+  if(!exports.some(e=>e.kind==='function' && e.name==='start'))
+    throw Error('Rust WebGPU · src/lib.rs içinde #[wasm_bindgen] ile start(canvas) dışa aktarılmalı. Missing web entry point.')
+}
+
 function webPlayer(info, dir, artifact, dev) {
   const ts = !info.rust
   const base = join(engine,'web',ts ? 'project' : 'rust')
   const cli = join(engine,'.tools/wasm-bindgen')
   run(existsSync(cli) ? cli : 'wasm-bindgen','--target','web','--no-typescript',
     '--out-name',ts ? 'luma' : 'game','--out-dir',dir,artifact)
+  if(!ts)checkRustEntry(readFileSync(join(dir,'game_bg.wasm')))
   let html = text(file(base,'index.html')).replaceAll('__GAME_TITLE__',info.game.title)
   if (!dev) html = html.replace('<title>', '<link rel="license" href="./licenses/runtime.txt">\n<title>')
   if (dev && ts) {
@@ -104,7 +113,7 @@ function webPlayer(info, dir, artifact, dev) {
     absWorkingDir:engine,
     entryPoints:[file(base,'player.js')], outfile:join(dir,'player.js'),
     bundle:true, format:'esm', target:'es2022', charset:'utf8',
-    define: {__LUMA_SCENES__: JSON.stringify(info.game.scenes ?? [])},
+    define: {__LUMA_SCENES__: JSON.stringify(info.game.scenes ?? []),__LUMA_INPUT__:JSON.stringify(info.game.input??null)},
     external:['./game.js','./luma.js','./host.js'],
   })
 }
@@ -155,6 +164,7 @@ export async function prepare(project, platforms, dev=false) {
         const dest = web || dev ? dir : join(dir,'Contents/Resources')
         mkdirSync(dest,{recursive:true})
         stageFiles([...selected.keys()].map(path => [path,join(tmp,path)]),dest)
+        if (!web && game.input) writeFileSync(join(dest,'input.json'),JSON.stringify(game.input))
         if (info.rust && !web && game.scenes?.length) writeFileSync(join(dest,'scene-list.json'),JSON.stringify(game.scenes))
         if (!info.rust) {
           writeBundle(dest,source,platform)

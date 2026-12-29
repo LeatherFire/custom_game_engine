@@ -1,11 +1,67 @@
 use super::*;
-use crate::editor::{dock::Tab, theme::*, tools::Tools};
+use crate::editor::{
+    content::{Content, fold},
+    dock::Tab,
+    theme::*,
+    tools::Tools,
+};
 use egui::{Color32, ComboBox, DragValue, RichText as Text, ScrollArea, Ui, vec2};
 use luma_engine::document::{Animation, Body, Camera, Material, Sound, Sun};
 
 fn title(ui: &mut Ui, text: &str) {
     ui.add_space(5.);
     ui.label(Text::new(text).font(bold(13.)).color(TEXT));
+}
+fn illustrated(ui: &mut Ui, l: Lang, c: &mut Camera) {
+    use luma_engine::game::{CameraStyle, StylePreset};
+    ui.separator();
+    ui.label(Text::new(l.t("Görsel stil", "Visual style")).strong());
+    let old = c.style.map(|s| s.preset);
+    let mut next = old;
+    ui.horizontal_wrapped(|ui| {
+        ui.selectable_value(&mut next, None, l.t("Standart", "Standard"));
+        ui.selectable_value(&mut next, Some(StylePreset::Line), l.t("Çizgi", "Line"));
+        ui.selectable_value(&mut next, Some(StylePreset::Print), l.t("Baskı", "Print"));
+    });
+    if old != next {
+        c.style = next.map(|preset| CameraStyle {
+            preset,
+            ..c.style.unwrap_or_else(CameraStyle::line)
+        });
+    }
+    if let Some(s) = &mut c.style {
+        ui.add(
+            egui::Slider::new(&mut s.contour, 0..=100)
+                .suffix("%")
+                .text(l.t("Kontur", "Outline")),
+        );
+        ui.add(egui::Slider::new(&mut s.tones, 2..=12).text(l.t("Ton sayısı", "Tones")));
+        let mut colors = s.colors();
+        ui.horizontal_wrapped(|ui| {
+            ui.label(l.t("Palet", "Palette"));
+            for (i, label) in [
+                l.t("Mürekkep", "Ink"),
+                l.t("Gölge", "Shade"),
+                l.t("Aydınlık", "Light"),
+                l.t("Gökyüzü", "Sky"),
+            ]
+            .into_iter()
+            .enumerate()
+            {
+                if ui
+                    .color_edit_button_srgb(&mut colors[i])
+                    .on_hover_text(label)
+                    .changed()
+                {
+                    s.palette = Some(colors);
+                }
+            }
+            if s.palette.is_some() && ui.small_button(l.t("Sıfırla", "Reset")).clicked() {
+                s.palette = None;
+            }
+        });
+    }
+    ui.separator();
 }
 fn scene_fog(ui: &mut Ui, l: Lang, fog: &mut Option<bool>) {
     let name = |value| match value {
@@ -110,7 +166,15 @@ fn remove(ui: &mut Ui, name: &str, l: Lang) -> bool {
     });
     delete
 }
-fn tree_order(doc: &Document) -> Vec<(usize, usize)> {
+// Traverse iteratively. A large PCG branch can be collapsed without changing
+// the saved scene, and a query always searches inside collapsed branches.
+fn tree_order(
+    doc: &Document,
+    folded: &HashSet<String>,
+    filter: &str,
+    l: Lang,
+    studio: bool,
+) -> Vec<(usize, usize, bool)> {
     let mut children = HashMap::<Option<&str>, Vec<usize>>::new();
     for (i, n) in doc.nodes.iter().enumerate() {
         children.entry(n.parent.as_deref()).or_default().push(i);
@@ -122,14 +186,47 @@ fn tree_order(doc: &Document) -> Vec<(usize, usize)> {
         .rev()
         .map(|i| (i, 0))
         .collect();
-    let mut result = Vec::new();
+    let mut rows = Vec::new();
+    let flat = studio || !filter.is_empty();
     while let Some((i, depth)) = stack.pop() {
-        result.push((i, depth));
-        if let Some(branch) = children.remove(&Some(doc.nodes[i].id.as_str())) {
+        let n = &doc.nodes[i];
+        let branch = children.remove(&Some(n.id.as_str()));
+        if (!studio || n.vehicle.is_some())
+            && (filter.is_empty()
+                || fold(&format!(
+                    "{} {} {} {}",
+                    kind(n, l).0,
+                    kind(n, Lang::En).0,
+                    n.id,
+                    n.name
+                ))
+                .contains(filter))
+        {
+            rows.push((i, if flat { 0 } else { depth }, !flat && branch.is_some()));
+        }
+        if (flat || !folded.contains(&n.id))
+            && let Some(branch) = branch
+        {
             stack.extend(branch.into_iter().rev().map(|k| (k, depth + 1)));
         }
     }
-    result
+    rows
+}
+
+fn reveal(doc: &Document, id: &str, folded: &mut HashSet<String>) {
+    if folded.is_empty() {
+        return;
+    }
+    let parents = doc
+        .nodes
+        .iter()
+        .filter_map(|n| Some((n.id.as_str(), n.parent.as_deref()?)))
+        .collect::<HashMap<_, _>>();
+    let mut next = id;
+    while let Some(parent) = parents.get(next) {
+        folded.remove(*parent);
+        next = parent;
+    }
 }
 
 impl Level {
@@ -153,11 +250,12 @@ impl Level {
         l: Lang,
         editing: bool,
         action: &mut Option<Action>,
+        assets: &mut Content,
     ) {
         ui.spacing_mut().item_spacing = vec2(5., 4.);
         egui::Frame::new().inner_margin(7).show(ui, |ui| match tab {
             Tab::Tree => self.tree(ui, l, editing),
-            Tab::Content => self.content(ui, l, editing, action),
+            Tab::Content => self.content(ui, l, editing, action, assets),
             Tab::Details => self.details(ui, l, editing),
             _ => {}
         });
@@ -190,89 +288,166 @@ impl Level {
                 .color(BLUE),
             );
         });
-        ui.add(
-            egui::TextEdit::singleline(&mut self.query)
-                .hint_text(l.t("Ada veya bileşene göre ara", "Filter name or component"))
-                .desired_width(f32::INFINITY),
-        );
-        let query = self.query.trim().to_lowercase();
-        let doc = &self.current.doc;
-        let mut reparent = None;
         let studio = self.in_studio();
-        ScrollArea::vertical()
-            .id_salt("project-tree")
-            .auto_shrink([false; 2])
-            .show(ui, |ui| {
-                let r = ui.label(
-                    Text::new(l.t("Sahne kökü", "Scene root"))
-                        .small()
-                        .color(MUTED),
-                );
-                if let Some(id) = r.dnd_release_payload::<String>() {
-                    reparent = Some((id, None));
+        let doc = &self.current.doc;
+        ui.horizontal(|ui| {
+            let groups = !studio && doc.nodes.iter().any(|n| n.parent.is_some());
+            let w = (ui.available_width()
+                - if groups { 32. } else { 0. }
+                - if self.query.is_empty() { 0. } else { 25. })
+            .max(62.);
+            ui.add(
+                egui::TextEdit::singleline(&mut self.query)
+                    .hint_text(l.t("Ada veya bileşene göre ara", "Filter name or component"))
+                    .desired_width(w),
+            );
+            if !self.query.is_empty()
+                && ui
+                    .small_button("×")
+                    .on_hover_text(l.t("Filtreyi temizle", "Clear filter"))
+                    .clicked()
+            {
+                self.query.clear();
+                self.reveal_node = true;
+            }
+            if groups {
+                let open = self.folded.is_empty();
+                let tip = if open {
+                    l.t("Tümünü daralt", "Collapse all")
+                } else {
+                    l.t("Tümünü genişlet", "Expand all")
+                };
+                if ui
+                    .add_enabled(
+                        self.query.trim().is_empty(),
+                        egui::Button::new(if open { "−" } else { "+" }),
+                    )
+                    .on_hover_text(tip)
+                    .clicked()
+                {
+                    if open {
+                        self.folded = doc.nodes.iter().filter_map(|n| n.parent.clone()).collect();
+                    } else {
+                        self.folded.clear();
+                    }
                 }
-                for (i, depth) in tree_order(doc) {
-                    let n = &doc.nodes[i];
-                    if studio && n.vehicle.is_none() {
-                        continue;
-                    }
-                    let (k, tint) = kind(n, l);
-                    if !query.is_empty()
-                        && !format!("{k} {} {}", n.id, n.name)
-                            .to_lowercase()
-                            .contains(&query)
-                    {
-                        continue;
-                    }
-                    let selected = self.current.selected.as_deref() == Some(&n.id);
-                    let (rect, r) = ui.allocate_exact_size(
-                        vec2(ui.available_width(), 23.),
-                        egui::Sense::click_and_drag(),
+            }
+        });
+        let query = fold(self.query.trim());
+        let focus = self.reveal_node && query.is_empty() && !studio;
+        if focus {
+            self.reveal_node = false;
+            if let Some(id) = self.current.selected.as_deref() {
+                reveal(doc, id, &mut self.folded);
+            }
+        }
+        let rows = tree_order(doc, &self.folded, &query, l, studio);
+        let mut reparent = None;
+        let mut scroll = ScrollArea::vertical()
+            .id_salt("project-tree")
+            .auto_shrink([false; 2]);
+        let height = 23.;
+        let stride = height + ui.spacing().item_spacing.y;
+        if focus
+            && let Some(id) = self.current.selected.as_deref()
+            && let Some(index) = rows.iter().position(|(i, _, _)| doc.nodes[*i].id == id)
+        {
+            scroll = scroll.vertical_scroll_offset(
+                ((index as f32 + 1.5) * stride - ui.available_height() * 0.5).max(0.),
+            );
+        }
+        scroll.show_rows(ui, height, rows.len() + 1, |ui, visible| {
+            for row in visible {
+                if row == 0 {
+                    let name = if rows.is_empty() {
+                        l.t("Eşleşen nesne yok", "No matching objects")
+                    } else {
+                        l.t("Sahne kökü", "Scene root")
+                    };
+                    let r = ui.add_sized(
+                        [ui.available_width(), height],
+                        egui::Label::new(Text::new(name).small().color(MUTED))
+                            .sense(egui::Sense::click()),
                     );
-                    if r.clicked() || r.double_clicked() {
+                    if editing && r.clicked() {
+                        self.current.selected = None;
+                    }
+                    if editing && let Some(id) = r.dnd_release_payload::<String>() {
+                        reparent = Some((id, None));
+                    }
+                    continue;
+                }
+                let (i, depth, group) = rows[row - 1];
+                let n = &doc.nodes[i];
+                let (k, tint) = kind(n, l);
+                let selected = self.current.selected.as_deref() == Some(&n.id);
+                let (rect, r) = ui.allocate_exact_size(
+                    vec2(ui.available_width(), 23.),
+                    egui::Sense::click_and_drag(),
+                );
+                let at = rect.left_center() + vec2(9. + depth.min(7) as f32 * 12., 0.);
+                if r.clicked() || r.double_clicked() {
+                    if group && r.interact_pointer_pos().is_some_and(|p| p.x < at.x + 8.) {
+                        if !self.folded.remove(&n.id) {
+                            self.folded.insert(n.id.clone());
+                        }
+                    } else {
                         self.current.selected = Some(n.id.clone());
                         self.focus = !studio && r.double_clicked();
-                        ui.ctx().request_repaint();
                     }
-                    if editing {
-                        r.dnd_set_drag_payload(n.id.clone());
-                        if let Some(id) = r.dnd_release_payload::<String>() {
-                            reparent = Some((id, Some(n.id.clone())));
-                        }
-                    }
-                    let p = ui.painter().with_clip_rect(rect.intersect(ui.clip_rect()));
-                    if selected || r.hovered() || r.dnd_hover_payload::<String>().is_some() {
-                        p.rect_filled(
-                            rect,
-                            3,
-                            if selected {
-                                Color32::from_rgb(43, 69, 100)
-                            } else {
-                                HOVER
-                            },
-                        );
-                    }
-                    let at = rect.left_center() + vec2(9. + depth.min(7) as f32 * 12., 0.);
-                    p.circle_filled(at, 3., tint);
-                    let mut left = p.clip_rect();
-                    left.max.x = rect.right() - 59.;
-                    p.with_clip_rect(left).text(
-                        at + vec2(10., 0.),
-                        egui::Align2::LEFT_CENTER,
-                        label(n),
-                        egui::FontId::proportional(12.5),
-                        TEXT,
-                    );
-                    p.text(
-                        rect.right_center() - vec2(5., 0.),
-                        egui::Align2::RIGHT_CENTER,
-                        k,
-                        egui::FontId::proportional(11.),
-                        tint,
-                    );
-                    r.on_hover_text(&n.id);
+                    ui.ctx().request_repaint();
                 }
-            });
+                if editing {
+                    r.dnd_set_drag_payload(n.id.clone());
+                    if let Some(id) = r.dnd_release_payload::<String>() {
+                        reparent = Some((id, Some(n.id.clone())));
+                    }
+                }
+                let p = ui.painter().with_clip_rect(rect.intersect(ui.clip_rect()));
+                if selected || r.hovered() || r.dnd_hover_payload::<String>().is_some() {
+                    p.rect_filled(
+                        rect,
+                        3,
+                        if selected {
+                            Color32::from_rgb(43, 69, 100)
+                        } else {
+                            HOVER
+                        },
+                    );
+                }
+                if group {
+                    let triangle = if self.folded.contains(&n.id) {
+                        vec![at + vec2(-3., -4.), at + vec2(3., 0.), at + vec2(-3., 4.)]
+                    } else {
+                        vec![at + vec2(-4., -3.), at + vec2(4., -3.), at + vec2(0., 3.)]
+                    };
+                    p.add(egui::Shape::convex_polygon(
+                        triangle,
+                        TEXT,
+                        egui::Stroke::NONE,
+                    ));
+                } else {
+                    p.circle_filled(at, 3., tint);
+                }
+                let mut left = p.clip_rect();
+                left.max.x = rect.right() - 59.;
+                p.with_clip_rect(left).text(
+                    at + vec2(10., 0.),
+                    egui::Align2::LEFT_CENTER,
+                    label(n),
+                    egui::FontId::proportional(12.5),
+                    TEXT,
+                );
+                p.text(
+                    rect.right_center() - vec2(5., 0.),
+                    egui::Align2::RIGHT_CENTER,
+                    k,
+                    egui::FontId::proportional(11.),
+                    tint,
+                );
+                r.on_hover_text(&n.id);
+            }
+        });
         if editing && let Some((id, parent)) = reparent {
             let mut v = self.current.clone();
             match v.doc.reparent(&id, parent.as_deref()) {
@@ -284,10 +459,32 @@ impl Level {
             }
         }
     }
-    fn content(&mut self, ui: &mut Ui, l: Lang, editing: bool, action: &mut Option<Action>) {
+    fn content(
+        &mut self,
+        ui: &mut Ui,
+        l: Lang,
+        editing: bool,
+        action: &mut Option<Action>,
+        assets: &mut Content,
+    ) {
         ui.horizontal_wrapped(|ui| {
             if ui.button(l.t("Projeler", "Projects")).clicked() {
                 *action = Some(Action::Projects);
+            }
+            if ui
+                .add_enabled(editing, egui::Button::new(l.t("Girdiler", "Input")))
+                .clicked()
+            {
+                *action = Some(Action::Inputs);
+            }
+            if ui
+                .add_enabled(
+                    editing,
+                    egui::Button::new(l.t("Dağıtım  ·  PCG", "Scatter  ·  PCG")),
+                )
+                .clicked()
+            {
+                self.distribute(None);
             }
             ui.colored_label(BLUE, &self.source.title);
             ui.label(
@@ -320,51 +517,75 @@ impl Level {
                     );
                     self.next = Some(v);
                 }
-                for (label, a) in [
-                    (l.t("+ Kutu", "+ Box"), Action::AddBox),
-                    (l.t("+ Küre", "+ Sphere"), Action::AddSphere),
-                    (l.t("+ Nokta", "+ Point"), Action::AddPointLight),
-                    ("+ Spot", Action::AddSpotLight),
+                for (text, kind) in [
+                    (l.t("+ Kutu", "+ Box"), PlaceKind::Object(SpawnKind::Box)),
+                    (
+                        l.t("+ Küre", "+ Sphere"),
+                        PlaceKind::Object(SpawnKind::Sphere),
+                    ),
+                    (
+                        l.t("+ Nokta", "+ Point"),
+                        PlaceKind::Light(LightKind::Point),
+                    ),
+                    ("+ Spot", PlaceKind::Light(LightKind::Spot)),
                 ] {
-                    if ui.button(label).clicked() {
-                        *action = Some(a);
-                    }
+                    let r = ui
+                        .add(egui::Button::new(text).sense(egui::Sense::click_and_drag()))
+                        .on_hover_text(l.t(
+                            "Görünüme sürükle veya merkeze eklemek için tıkla",
+                            "Drag into the viewport or click to add at its centre",
+                        ));
+                    assets.placement(r, text, || kind);
                 }
-                ui.add(
+                let search = ui.add(
                     egui::TextEdit::singleline(&mut self.filter)
                         .hint_text(l.t("Model ara", "Search models"))
                         .desired_width(134.),
                 );
+                if std::mem::take(&mut self.find_model) {
+                    search.request_focus();
+                    ui.ctx().request_repaint();
+                }
+                if !self.filter.is_empty()
+                    && ui
+                        .small_button("×")
+                        .on_hover_text(l.t("Filtreyi temizle", "Clear filter"))
+                        .clicked()
+                {
+                    self.filter.clear();
+                }
             });
-            let query = self.filter.to_lowercase();
+            let query = fold(self.filter.trim());
             ScrollArea::vertical()
                 .id_salt("project-content")
                 .show(ui, |ui| {
                     ui.horizontal_wrapped(|ui| {
+                        let mut matched = false;
                         for file in &self.source.models {
-                            if !file.to_lowercase().contains(&query) {
+                            if !query.is_empty() && !fold(file).contains(&query) {
                                 continue;
                             }
+                            matched = true;
                             let stem = file.rsplit('/').next().unwrap_or(file);
-                            if ui
+                            let r = ui
                                 .add(
                                     egui::Button::new(Text::new(format!("＋  {stem}")).color(BLUE))
-                                        .min_size(vec2(90., 30.)),
+                                        .min_size(vec2(90., 30.))
+                                        .sense(egui::Sense::click_and_drag()),
                                 )
-                                .on_hover_text(file)
-                                .clicked()
-                            {
-                                let mut v = self.current.clone();
-                                v.add(
-                                    "model",
-                                    Node {
-                                        name: stem.into(),
-                                        mesh: Some(Mesh::Model(file.clone())),
-                                        ..Default::default()
-                                    },
-                                );
-                                self.next = Some(v);
-                            }
+                                .on_hover_ui(|ui| {
+                                    ui.strong(file);
+                                    ui.label(l.t(
+                                        "Görünüme sürükle veya merkeze eklemek için tıkla",
+                                        "Drag into the viewport or click to add at its centre",
+                                    ));
+                                });
+                            assets.placement(r, stem, || {
+                                PlaceKind::Object(SpawnKind::Model { path: file.clone() })
+                            });
+                        }
+                        if !matched && !self.source.models.is_empty() {
+                            ui.label(l.t("Eşleşen model yok.", "No matching models."));
                         }
                         if self.source.models.is_empty() {
                             ui.label(l.t(
@@ -402,6 +623,23 @@ impl Level {
             return;
         };
         let mut n = self.current.doc.nodes[i].clone();
+        if editing && n.scatter.is_some() {
+            ui.horizontal_wrapped(|ui| {
+                if ui.button(l.t("Kuralı düzenle", "Edit scatter")).clicked() {
+                    self.distribute(Some(n.id.clone()));
+                }
+                if ui
+                    .button(l.t("Tek tek düzenle", "Make independent"))
+                    .on_hover_text(l.t(
+                        "Nesneler ve kimlikleri korunur. Kural kaldırılır.",
+                        "Remove the rule, keep the objects and their IDs.",
+                    ))
+                    .clicked()
+                {
+                    n.scatter = None;
+                }
+            });
+        }
         let mut parent = n.parent.clone();
         let mut frame = false;
         let rename = std::mem::take(&mut self.rename);
@@ -647,6 +885,7 @@ impl Level {
                             .on_hover_text(l.t("Hedef mesafesi", "Target distance"));
                             ui.checkbox(&mut c.manual, l.t("Oyun kontrolü", "Game controls"));
                             ui.checkbox(&mut c.natural, l.t("Doğal görünüm", "Natural look"));
+                            illustrated(ui, l, c);
                             number(
                                 ui,
                                 l.t("Pozlama  /  EV", "Exposure  /  EV"),
@@ -858,4 +1097,37 @@ impl Level {
                 });
         }
     }
+}
+
+#[test]
+fn tree_finds_closed_branches_without_changing_the_scene() {
+    let mut doc = Document::parse(
+        r#"{"schema":1,"nodes":[
+        {"id":"road"},{"id":"lamps","parent":"road"},{"id":"canal"}]}"#,
+    )
+    .unwrap();
+    for i in 0..4096 {
+        doc.nodes.push(Node {
+            id: format!("pole-{i}"),
+            name: format!("Işık / {i}"),
+            parent: Some("lamps".into()),
+            ..Default::default()
+        });
+    }
+    let mut closed = HashSet::from(["road".to_string(), "lamps".to_string()]);
+    assert_eq!(
+        tree_order(&doc, &closed, "", Lang::Tr, false),
+        [(0, 0, true), (2, 0, false)]
+    );
+    assert_eq!(
+        tree_order(&doc, &closed, "isik / 3001", Lang::Tr, false),
+        [(3004, 0, false)]
+    );
+    assert_eq!(closed.len(), 2);
+    reveal(&doc, "pole-3888", &mut closed);
+    let rows = tree_order(&doc, &closed, "", Lang::Tr, false);
+    assert!(closed.is_empty());
+    assert_eq!(rows.len(), 4099);
+    assert_eq!(rows[3890], (3891, 2, false));
+    assert_eq!(rows[4098], (2, 0, false));
 }

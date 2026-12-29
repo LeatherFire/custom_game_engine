@@ -19,7 +19,7 @@ fn read(root: &Path, file: &str) -> Result<Vec<u8>, String> {
     fs::read(path).map_err(|e| e.to_string())
 }
 
-fn replace(
+pub(in crate::editor) fn replace(
     root: &Path,
     name: &str,
     previous: &[u8],
@@ -284,9 +284,26 @@ impl Source {
         }
         Ok(())
     }
+    pub fn accept_binding(&mut self, root: &Path, before: &[u8], after: Vec<u8>) {
+        if self.root == root && self.manifest == before {
+            self.manifest = after;
+        }
+    }
+    // Only a project predating U06 has implicit driving controls. An
+    // explicitly empty input object means the player has unbound all actions.
+    pub fn bindings(&self) -> Result<Option<luma_engine::actions::Bindings>, String> {
+        let game: serde_json::Value =
+            serde_json::from_slice(&self.manifest).map_err(|e| e.to_string())?;
+        game.get("input")
+            .map(|_| luma_engine::actions::read(&game))
+            .transpose()
+    }
+    pub(super) fn encoded(&self, next: &Document) -> Result<Vec<u8>, String> {
+        super::write::update(&self.disk, &self.baseline, next)
+    }
     pub fn save(&mut self, next: &Document) -> Result<(), String> {
         self.check(next, true)?;
-        let data = super::write::update(&self.disk, &self.baseline, next)?;
+        let data = self.encoded(next)?;
         // Two different scenes can grow concurrently in two windows. Share
         // the short commit lock with scene creation to protect the total.
         let project =

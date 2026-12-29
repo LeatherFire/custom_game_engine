@@ -49,6 +49,7 @@ struct View {
     options: [f32; 4],
     lens: [f32; 4],
     grade: [f32; 4],
+    style: [[f32; 4]; 5],
 }
 
 // Large-format lens, 36 mm image height. Default aperture f/1.2. The circle at infinity
@@ -97,6 +98,8 @@ pub struct Screen {
     down: gpu::RenderPipeline,
     blur: [gpu::BindGroup; 2],
     display: gpu::RenderPipeline,
+    #[cfg(all(target_os = "macos", feature = "editor"))]
+    last_display: Option<(bool, usize)>,
 }
 
 fn fullscreen<'a>(
@@ -292,6 +295,8 @@ impl Screen {
             history,
             glow,
             inputs: None,
+            #[cfg(all(target_os = "macos", feature = "editor"))]
+            last_display: None,
             indirect,
             temporal,
             near_bounds,
@@ -399,10 +404,11 @@ impl Screen {
                 lens: optics,
                 grade: [
                     camera.exposure_ev.exp2(),
-                    f32::from(camera.look == crate::game::CameraLook::Natural),
+                    f32::from(camera.natural()),
                     0.,
                     0.,
                 ],
+                style: camera.style().map_or([[0.; 4]; 5], |s| s.uniform()),
                 options: [
                     (frame % 1024) as f32,
                     dt.clamp(0.0, 0.25),
@@ -495,19 +501,71 @@ impl Screen {
             )
             .draw(0..3, 0..1);
         }
+        #[cfg(all(target_os = "macos", feature = "editor"))]
+        {
+            self.last_display = Some((focus_distance.is_some(), parity));
+        }
+        self.present(
+            encoder,
+            timings,
+            &display.display,
+            output,
+            #[cfg(all(target_os = "macos", feature = "editor"))]
+            editor_origin,
+        );
+    }
+
+    /// Only on a UI repaint. Read the last finished HDR, focus, bloom and
+    /// exposure in place. No drawable copy, GPU readback, or history advance.
+    #[cfg(all(target_os = "macos", feature = "editor"))]
+    pub(crate) fn redisplay(
+        &self,
+        device: &gpu::Device,
+        queue: &gpu::Queue,
+        output: &TextureView,
+        origin: [u32; 2],
+    ) -> bool {
+        let Some((focused, i)) = self.last_display else {
+            return false;
+        };
+        let group = if focused {
+            &self.focused
+        } else {
+            &self.history[i].direct
+        };
+        let mut encoder = device.create_command_encoder(&Default::default());
+        self.present(
+            &mut encoder,
+            &mut Timings::begin(None, device, queue),
+            &group.display,
+            output,
+            origin,
+        );
+        queue.submit([encoder.finish()]);
+        true
+    }
+
+    fn present(
+        &self,
+        encoder: &mut gpu::CommandEncoder,
+        timings: &mut Timings<'_>,
+        group: &gpu::BindGroup,
+        output: &TextureView,
+        #[cfg(all(target_os = "macos", feature = "editor"))] editor_origin: [u32; 2],
+    ) {
         let mut pass = fullscreen(
             encoder,
             timings,
             Stage::Display,
             "AgX display",
             &self.display,
-            &display.display,
+            group,
             output,
         );
         // Yalnız son geçişi kaydır. Geçmişler ve tüm 3B geçişler yerel kalır.
         #[cfg(all(target_os = "macos", feature = "editor"))]
         {
-            let extent = hdr.texture().size();
+            let extent = self.lit.texture().size();
             let surface = output.texture().size();
             if extent != surface {
                 let (w, h) = (extent.width, extent.height);

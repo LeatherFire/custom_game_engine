@@ -14,11 +14,11 @@
         ],
         "contacts": 0
       },
-      "instances": 13,
-      "files": 5,
+      "instances": 16,
+      "files": 8,
       "links": 4,
       "triangles": 450569,
-      "bytes": 10507944
+      "bytes": 10988652
     },
     "kora": {
       "fit": {
@@ -37,19 +37,37 @@
         ],
         "contacts": 0
       },
-      "instances": 49,
-      "files": 11,
+      "instances": 54,
+      "files": 16,
       "links": 40,
       "triangles": 694250,
-      "bytes": 15869152
+      "bytes": 16168280
     }
   },
   "files": {
-    "assets/vehicles/coupe.glb": {
-      "sha256": "5f9a840c46f02ba681ac81eff566657229c7bf180ccb72f9d3ce451701d78046",
-      "bytes": 8557460,
-      "triangles": 264585,
-      "materials": 36
+    "assets/vehicles/coupe-shell.glb": {
+      "sha256": "5f2a3b9a9e68bc77e2ef7ccb8277c7f0517bceec9f94280cb3c955f6b532293b",
+      "bytes": 7042844,
+      "triangles": 220281,
+      "materials": 34
+    },
+    "assets/vehicles/coupe-hood.glb": {
+      "sha256": "729f4185843b3f73c8ac0fba76dfaff19d10187d865c4d8d0ea9c4117f7a4ff3",
+      "bytes": 700312,
+      "triangles": 20360,
+      "materials": 4
+    },
+    "assets/vehicles/coupe-door-right.glb": {
+      "sha256": "c692a9cf2e35d6eb9c110796fa8f6fce3f6e5792deac44d32cac40d583af074f",
+      "bytes": 647464,
+      "triangles": 11904,
+      "materials": 9
+    },
+    "assets/vehicles/coupe-door-left.glb": {
+      "sha256": "e359561b72b87f38646695fd0d45b1db10c220f2092fdc26ca639cb1495aa263",
+      "bytes": 647548,
+      "triangles": 12040,
+      "materials": 9
     },
     "assets/vehicles/coupe-wheel.glb": {
       "sha256": "79c4945c69b7b9a2fcbac55306a3c42294df32027a6180e1b092e11ad8bcafde",
@@ -75,11 +93,41 @@
       "triangles": 2624,
       "materials": 3
     },
-    "assets/vehicles/kora.glb": {
-      "sha256": "88aa2c74604caa55ff1d25f5955b94fd506c5355a6f8eaef19cf70d8bf6e6b22",
-      "bytes": 10919992,
-      "triangles": 365834,
-      "materials": 29
+    "assets/vehicles/kora-shell.glb": {
+      "sha256": "a1ff779ec4ab63861c395e5fb1552ae7e3b415cf5cb22e6822aef54469e18503",
+      "bytes": 8612404,
+      "triangles": 289046,
+      "materials": 28
+    },
+    "assets/vehicles/kora-bonnet.glb": {
+      "sha256": "1ade3333a7a325a89f253c66b5449d17153d9c0db42fbdacc1f46d7fdf4da033",
+      "bytes": 1942604,
+      "triangles": 60580,
+      "materials": 10
+    },
+    "assets/vehicles/kora-light-bar.glb": {
+      "sha256": "dfb0faa5be1da32408a9a2ee42d595b6081dcbf7cc923c3ca79f9c99ca321f4d",
+      "bytes": 147736,
+      "triangles": 4928,
+      "materials": 6
+    },
+    "assets/vehicles/kora-wing.glb": {
+      "sha256": "b1eec08260cb6b168e53aec232f8fff6aec90b2e0c36bfb3bfa37f8719aa5cec",
+      "bytes": 436344,
+      "triangles": 9248,
+      "materials": 7
+    },
+    "assets/vehicles/kora-mirror-left.glb": {
+      "sha256": "495fbbfd3a0e0d68958ff0a4906c0195e1edb511b375b0acab88c15fc38827cf",
+      "bytes": 40020,
+      "triangles": 1016,
+      "materials": 4
+    },
+    "assets/vehicles/kora-mirror-right.glb": {
+      "sha256": "26bc819dbc3e6d9d8b29a3b9654977b524f44ccd4905523ead55c36fde4d4972",
+      "bytes": 40012,
+      "triangles": 1016,
+      "materials": 4
     },
     "assets/vehicles/kora-wheel.glb": {
       "sha256": "346186a9d0d65351c2ffb99a4d920c530638dc2006a328e7db5aac562d2872ac",

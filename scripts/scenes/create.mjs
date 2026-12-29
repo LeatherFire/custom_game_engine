@@ -40,7 +40,7 @@ export function studio(){
   return {schema:1,nodes:[...chairs,...nodes]}
 }
 
-export function project(dir,language,title,documents,assets,credits,code,id,guide){
+export function project(dir,language,title,documents,assets,credits,code,id,guide,input,embedded=new Map()){
   const {root,game}=create(dir,language,title,{starterCharacter:false,id})
   const write=(path,body)=>writeFileSync(join(root,path),body)
   const copy=(from,to=from)=>{
@@ -49,14 +49,21 @@ export function project(dir,language,title,documents,assets,credits,code,id,guid
   }
   mkdirSync(join(root,'scenes'))
   game.scenes=Object.keys(documents)
+  if(input) game.input=input
   for(const [name,doc] of Object.entries(documents))write(sceneFile(name),json(doc))
   const files=new Set()
   for(const [path,license] of assets){
     game.assets.push({path,license})
     files.add(path)
+    if(embedded.has(path))continue
     if(/\.gl(b|tf)$/i.test(path))for(const sidecar of sidecars(path,join(engine,path)))files.add(sidecar)
   }
-  for(const file of files)copy(file)
+  for(const file of files){
+    if(embedded.has(file)){
+      mkdirSync(dirname(join(root,file)),{recursive:true})
+      write(file,embedded.get(file))
+    }else copy(file)
+  }
   for(const [path,target] of credits)copy(path,target)
   const rust=language==='rust'
   const entry=rust?'src/lib.rs':'src/main.ts'

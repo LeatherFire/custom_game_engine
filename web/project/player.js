@@ -111,8 +111,10 @@ async function main() {
       const events = engine.ui_events()
       const ack = result
       result = undefined
-      packet = pose || ack
-        ? update(dt, time, dx, dy, zoom, axis, keys, x, y, flags, hit, events, pose, ack)
+      const actions = engine.action_frame?.()
+      const bindings = engine.binding_update?.()
+      packet = pose || ack || actions || bindings
+        ? update(dt, time, dx, dy, zoom, axis, keys, x, y, flags, hit, events, pose, ack, actions, bindings)
         : update(dt, time, dx, dy, zoom, axis, keys, x, y, flags, hit, events)
       if (scriptError !== undefined) status.textContent = loadingText
       scriptError = undefined

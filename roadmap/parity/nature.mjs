@@ -14,7 +14,7 @@ export default [
     mac: ['WASD yönü oyun koduna ulaşır. Göz hizasında yürüyüş ve zemin takibi hazır değil.', 'game/input.ts'],
     web: ['Fare ve iki eksen var. Hazır birinci şahıs denetimi yok.', 'ts/engine.ts'],
     three: ['FirstPersonControls eklentisi yön ve hareketi yönetir. Zemini izleme oyun koduna kalır.', 'https://threejs.org/docs/pages/FirstPersonControls.html'],
-    test: 'W ve D ile çapraz ilerlerken fareyle sola bak. Ayar ve sahne kısayollarının tetiklenmediğini doğrula.',
+    test: 'W ve D ile çapraz ilerlerken fareyle sola bak. Oyun hareket ederken editör ayarlarının ve açık sahnenin değişmediğini doğrula.',
   },
   {
     id: 'G03', title: 'Tohumdan arazi üretmek', scope: 'limited',

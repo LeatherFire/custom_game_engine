@@ -700,6 +700,46 @@ impl Pose {
 impl Engine {
     // Apply the delta before the *first* physics and rendering step. Never
     // draw an unedited frame or apply an old edit to a new entity generation.
+    /// A panel edit can invalidate the scene between rendering and presenting.
+    /// Never idle on pending uploads, a cut or a stale lighting/material state.
+    pub fn editor_settled(&self) -> bool {
+        let s = self.editor_source();
+        let pending = self.stream_stats()[1];
+        !(s.reset
+            || s.dirty
+            || s.models_changed
+            || s.repainted
+            || s.lights_dirty
+            || self.has_pending_generated_frame())
+            && pending == 0
+    }
+    pub fn editor_redisplay(&mut self, output: &wgpu::TextureView) -> Result<bool, String> {
+        if !self.editor_settled()
+            || !self.renderer.screen.redisplay(
+                &self.device,
+                &self.queue,
+                output,
+                self.renderer.editor_origin,
+            )
+        {
+            return Ok(false);
+        }
+        let scene = if self.show_sample {
+            &mut self.sample
+        } else {
+            &mut self.game
+        };
+        self.ui.draw(
+            &self.device,
+            &self.queue,
+            self.format,
+            output,
+            self.size,
+            scene,
+        )?;
+        Ok(true)
+    }
+
     pub fn editor_render(
         &mut self,
         output: &wgpu::TextureView,
@@ -768,7 +808,7 @@ impl Engine {
         self.editor_spawn_shape(spec).map(|_| ())
     }
 
-    fn editor_spawn_shape(&mut self, spec: &SpawnSpec) -> Result<Shape, String> {
+    pub(crate) fn editor_spawn_shape(&mut self, spec: &SpawnSpec) -> Result<Shape, String> {
         if !spec.valid() {
             return Err("Invalid object specification".into());
         }

@@ -1,0 +1,97 @@
+{
+  "car": "regent",
+  "first": {
+    "speed": -0.5555013548078406,
+    "position": [
+      -2.377698333522405,
+      0.6204451738573995,
+      -114.82941205177403
+    ],
+    "gear": 0,
+    "rpm": 0,
+    "damage": {
+      "amount": 1,
+      "hits": 1,
+      "lastImpactMps": 26.051710474047148,
+      "point": [
+        0.08594482036104291,
+        -0.11608461563265446,
+        -2.444998869374427
+      ],
+      "zone": "front",
+      "detachedPanels": [
+        "hood",
+        "front-right"
+      ],
+      "detachedWheels": [
+        1,
+        0
+      ],
+      "smoking": true,
+      "disabled": true,
+      "exploded": true
+    },
+    "contacts": 2
+  },
+  "stopped": {
+    "speed": -3.758246821627608e-10,
+    "position": [
+      -2.468654592267287,
+      0.5126680120661354,
+      -114.77030058510589
+    ],
+    "gear": 0,
+    "rpm": 0,
+    "damage": {
+      "amount": 1,
+      "hits": 1,
+      "lastImpactMps": 26.051710474047148,
+      "point": [
+        0.08594482036104291,
+        -0.11608461563265446,
+        -2.444998869374427
+      ],
+      "zone": "front",
+      "detachedPanels": [
+        "hood",
+        "front-right"
+      ],
+      "detachedWheels": [
+        1,
+        0
+      ],
+      "smoking": true,
+      "disabled": true,
+      "exploded": true
+    },
+    "contacts": 2
+  },
+  "reset": {
+    "speed": 2.0236415169361135,
+    "position": [
+      -2.329999999852925,
+      0.6244547391582218,
+      3.261726740777212
+    ],
+    "gear": 1,
+    "rpm": 937.7805991921464,
+    "damage": {
+      "amount": 0,
+      "hits": 0,
+      "lastImpactMps": 0,
+      "point": [
+        0,
+        0,
+        0
+      ],
+      "zone": null,
+      "detachedPanels": [],
+      "detachedWheels": [],
+      "smoking": false,
+      "disabled": false,
+      "exploded": false
+    },
+    "contacts": 4
+  },
+  "errors": []
+}

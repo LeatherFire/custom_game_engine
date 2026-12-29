@@ -34,11 +34,21 @@ npm ci
 npm run editor
 ```
 
-This skips roughly 2.4 GiB of reference images and videos. The engine and sample assets are included. Run `git lfs pull` for the full gallery and evidence checks.
+This skips roughly 2.6 GiB of reference images and videos. The engine and sample assets are included. Run `git lfs pull` for the full gallery and evidence checks.
 
 **Projects** opens first. Start from a template, drop a folder with `Game.json` or choose **Sample scenes**. Select **Mac** or **WebGPU** to play. **Both → Diagnose** checks both targets and shows the latest TypeScript frames side by side.
 
-[![The native project center with seven starter templates and eight sample scenes](docs/images/projects.jpg)](roadmap/PROJECTS.md)
+[![Searchable sample scenes in the native project center](docs/images/projects.jpg)](output/workbench/README.md)
+
+Choose **Sample scenes → Regent LX**, **Luma Circuit**, **Pier 07** or **Scene Studio**. Your first visit creates a local project. Open it again to keep working on your copy. **New project** offers eight templates, including TypeScript and Rust variants.
+
+| In the editor | What to try |
+| --- | --- |
+| [Code](output/workbench/README.md#kod-yazma) | Edit `src/main.ts` or `src/lib.rs`. Press ⌘J for completion or F12 for the definition. In trusted projects the language services run locally. Rust needs `rustup component add rust-analyzer rust-src`. |
+| [Input](roadmap/PARITY.md#u06--adlandırılmış-eylemler) | Bind keys, mouse buttons and gamepad controls in `Game.json`. Read `input.bindings("steer")` for the labels to show in your game. |
+| [Scatter · PCG](output/workbench/README.md#kuraldan-harita-nesneleri-üretme) | Choose models in Content, draw a line or area and preview the spacing, slope and exclusion zones. Apply the group in one undo step. |
+| [Project scenes](output/workbench/README.md#proje-ve-sahne) | Press ⌘O to filter the scenes in your project. Pick a row or press Enter. ⌘⇧P opens the Project Center. |
+| Play and Run | **Play** previews the current scene. **Code → Run** starts your project with its own gameplay code. |
 
 [![The native Luma editor with the viewport, outliner, inspector and content browser](docs/images/editor.jpg)](output/studio/README.md)
 
@@ -50,7 +60,7 @@ This skips roughly 2.4 GiB of reference images and videos. The engine and sample
 
 [![Regent LX on the Metal studio set](docs/images/regent.jpg)](output/vehicles/regent/metal-hero.png)
 
-**Regent LX · 2001** is a rear-wheel-drive sedan built for Luma. Create a **Regent LX** project in TypeScript or Rust. It opens on a [flat, fog-free grid](output/vehicles/index.html#regent-grid) with two-metre squares. Open **Edit scene / main**, select the sedan and enter **Studio**. Try **Engine**, **Cabin**, **Section** and **Rolling chassis**. Use **Play → Driver** to see the steering wheel, speedometer and gear marker react to the drive. The camera moves with the chassis. Open the hood, trunk or any door with **Body panels**.
+**Regent LX · 2001** is a rear-wheel-drive sedan built for Luma. Create a **Regent LX** project in TypeScript or Rust. It opens on a [flat, fog-free grid](output/vehicles/index.html#regent-grid) with two-metre squares. Open **Edit scene / main**, select the sedan and enter **Studio**. Try **Engine**, **Cabin**, **Section** and **Rolling chassis**. Use **Play → Driver** to see the steering wheel, speedometer and gear marker react to the drive. The camera moves with the chassis. **Details → Center** restores your view while you drive. Open the hood, trunk or any door with **Body panels**.
 
 | [![Regent interior](docs/images/regent-room.jpg)](output/vehicles/regent/metal-room.png) | [![Engine and running gear](docs/images/regent-chassis.jpg)](output/vehicles/regent/metal-chassis.png) |
 | --- | --- |
@@ -81,15 +91,23 @@ npm run editor -- --document "../Circuit/scenes/main.luma.scene.json"
 
 *Rendered in Luma. Vela GT adapts [Car Concept](assets/vehicles/LICENSE.md) by Eric Chadwick, © 2024 Darmstadt Graphics Group GmbH, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Kora and the circuit are original Luma assets.*
 
+With either driving project open, press **⌘O**, type `impact`, then press Enter. Choose **Play** and drive into the striped barrier. Each vehicle has its own detachable parts. Compare [a Regent that lost its hood and still runs](output/impact/partial-regent-76.png) and [an engine shut down by a severe hit](output/impact/metal-regent.mp4). [Drag in the viewport](output/handling/drag/orbit.mp4) to look around and scroll to zoom. [How the damage model works](roadmap/VEHICLES.md#r08--çarpışma-hasarı) · [Frame timing and steering](output/handling/README.md)
+
 ### Edit a game scene
 
 **Scene Studio** starts with a furnished room. Move one chair, regroup objects, change the lights, review the diff and save. The editor and game share [one versioned JSON document](scripts/scenes/README.md). The game loads it during setup with `scene.load('main')` in TypeScript or `commands.load("main")?` in Rust. Run the project to try the scripted interactions. [See the edit in both builds](output/scenes/README.md).
+
+### Pier 07
+
+[![Pier 07 in the Line preset, captured from the WebGPU game](docs/images/pier.jpg)](output/styles/ts/line-street.png)
+
+Select the camera and open **Details → Visual style**. Try Standard, Line and Print on the [same street](output/styles/README.md). Change the outline, tone count and palette. The camera owns the style, so the game HUD stays legible. [Editable scene](scripts/pier/create.mjs) · [Original street assets](assets/pier/LICENSE.md) · [Vela GT model credits](assets/vehicles/LICENSE.md)
 
 ### Night Shift · Room 16
 
 [![Night Shift rendered by Luma. The city lights a rain-streaked porthole, a bed and a workstation beside a suit of armour.](docs/images/night.jpg)](output/night/README.md)
 
-Open **[Project Center → Sample scenes → Night Shift 16](output/night/editor-en.png)**. The first card opens the room in edit mode. Select the armour in the Outliner, move it or adjust a light. To open the scene directly from the source tree, run the following command.
+Open **[Project Center → Sample scenes → Night Shift 16](output/night/editor-en.png)**. Look under **Engine scenes** or search for the room by name. Select the armour in the Outliner, move it or adjust a light. To open the scene directly from the source tree, run the following command.
 
 ```sh
 npm run editor -- --scene night

@@ -62,14 +62,33 @@ pub(super) fn solve(
     let drive_slip = slip * p.torque.signum();
     let stopping = -slip * speed.signum();
     let abs = s.abs && p.brake > 0. && speed.abs() > 2. && stopping > w.slip_peak && peak > 0.;
-    let tc = s.traction_control && p.torque.abs() > 1. && drive_slip > w.slip_peak && peak > 0.;
-    let torque = if tc {
+    // Steering consumes part of the friction circle. Rear drive must leave
+    // enough lateral grip to follow the front axle even before wheelspin.
+    // No steering override, pose correction, or assistance in the air.
+    let powered = s.traction_control
+        && p.torque.abs() > 1.
+        && peak > 0.
+        && p.torque * control.throttle > 0.
+        && control.handbrake == 0.;
+    let corner = if powered {
+        let lateral = (slip_angle.abs() / w.corner_peak_deg.to_radians()).min(1.);
+        let capacity = peak * w.radius * (1. - lateral * lateral).sqrt();
+        // Do not change the straight-line clutch launch on low or split grip.
+        let mix = ((lateral - 0.1) * 3.).clamp(0., 1.);
+        p.torque + mix * (p.torque.clamp(-capacity, capacity) - p.torque)
+    } else {
+        p.torque
+    };
+    let spinning =
+        s.traction_control && p.torque.abs() > 1. && drive_slip > w.slip_peak && peak > 0.;
+    let tc = spinning || (corner - p.torque).abs() > 0.1;
+    let torque = if spinning {
         let limit = (peak * w.radius
             - (drive_slip - w.slip_peak) * denominator / (w.radius * inv_i * STEP) * 0.45)
             .max(0.);
-        p.torque.clamp(-limit, limit)
+        corner.clamp(-limit, limit)
     } else {
-        p.torque
+        corner
     };
     // Release brake pressure when wheel speed falls behind the target
     // slip. In particular, after a jump a locked wheel must spin back up

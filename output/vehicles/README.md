@@ -2,7 +2,7 @@
 
 [Ses ve lambalar](#ses-ve-lambalar) · [Canlı ölçüm](#canlı-ölçüm) · [Regent LX stüdyosu](index.html#regent)
 
-28 Aralık 2026 · [Aracı ayarla veya sür](../../scripts/vehicles/README.md) · [Blender kaynakları](../../scripts/vehicles/README.md#blenderda-açma) · [B, P1 ve parça bağlantısı](../../roadmap/VEHICLES.md) · [Lisanslar](../../assets/vehicles/LICENSE.md)
+29 Aralık 2026 · [Aracı ayarla veya sür](../../scripts/vehicles/README.md) · [Blender kaynakları](../../scripts/vehicles/README.md#blenderda-açma) · [B, P1 ve parça bağlantısı](../../roadmap/VEHICLES.md) · [Lisanslar](../../assets/vehicles/LICENSE.md)
 
 [![Kora 4×4, Luma Metal](kora-hero.png)](studio.mp4)
 
@@ -12,7 +12,7 @@ Galeriyi yerel kopyada tarayıcıyla aç. Depoyu Git LFS içeriği olmadan indir
 
 ## Editörde aç
 
-**Proje Merkezi → Yeni proje → Sürüş Pisti → Sahneyi düzenle / main**. Sol şeritte Vela, sağda Kora var. Üstteki **Stüdyo** ile seçili aracı tek başına incele. **Durdur** ile piste dön. **Oynat** ile sür. W gaz, S fren ve otomatik geri vites, A ve D direksiyon, sol ok fren, sağ ok el freni. **Araç** düğmesi araç değiştirir. **Takip → Teker** ile yay ve kolları yolda izle.
+**Proje Merkezi → Hazır sahneler → Sürüş Pisti** ile aç. Yeni bir kopya için **Yeni proje → Sürüş Pisti → Sahneyi düzenle / main** yolunu izle. Sol şeritte Vela, sağda Kora var. Üstteki **Stüdyo** ile seçili aracı tek başına incele. **Durdur** ile piste dön. **Oynat** ile sür. W gaz, S fren ve otomatik geri vites, A ve D direksiyon, sol ok fren, sağ ok el freni. **Araç** düğmesi araç değiştirir. **Takip → Teker** ile yay ve kolları yolda izle. **Ortala** bakış ve yakınlığı geri getirir. Gazı tutarak [fareyle çevreye bakabilirsin](../handling/README.md). **Girdiler** ekranında atamaları değiştir.
 
 [![Sürüş Pisti düzenlenirken](tuning.png)](circuit.png)
 
@@ -62,22 +62,28 @@ Duran Kora'da uçlar arası 793,4 mm. Pistte 40 karelik kontrol aralığında 61
 
 ## Parçalar ve açıklıklar
 
+<!-- inventory -->
+
 | [Kaynak geometri](models.json) | Kora 4×4 | Vela GT |
 |---|---:|---:|
-| Araç başına model dosyası | 11 | 5 |
-| Model örneği | 49 | 13 |
+| Araç başına model dosyası | 16 | 8 |
+| Model örneği | 54 | 16 |
 | İki noktaya bağlanan parça | 40 | 4 |
 | Kurulu araçta üçgen | 694.250 | 450.569 |
-| Tekil dosyaların toplamı | 15.869.152 bayt | 10.507.944 bayt |
+| Tekil dosyaların toplamı | 16.168.280 bayt | 10.988.652 bayt |
 | Taranan teker durumu | 560 | 256 |
 | Nominal direksiyon sınırı | ±39° | ±35° |
 | Düşey hareket aralığı | −264 … +189 mm | −118 … +58 mm |
 
-İki araç yarım aks modelini paylaşır. Bu yüzden ortak araç dosyası sayısı 15. Üçgen sayısı tekerlerin ve kolların tekrarını içerir. Bir kameranın kare başına çizdiği üçgen sayısı ayrıca ölçülmelidir.
+İki araç yarım aks modelini paylaşır. Toplam 23 farklı araç dosyası var. Üçgen sayısı tekerlerin ve kolların tekrarını içerir. Bir kameranın kare başına çizdiği üçgen sayısı ayrıca ölçülmelidir.
+
+[Pist, çarpışma sahnesi ve araçlardaki 50 GLB](inspection.json) toplam 61.668.052 bayt. Khronos glTF Validator 2.0.0-dev.3.10 hata, uyarı, bilgi veya ipucu üretmedi. Luma tüm dosyaları kabul etti. [Ek denetim](../../scripts/vehicles/inspect.mjs) 87 normal haritalı bölümde 244.272 teğet çerçevesini ve kalınlık kullanan camın malzemesini sınadı.
+
+<!-- /inventory -->
 
 [Blender taraması](../../roadmap/VEHICLES.md#tekerlek-ile-model-arasındaki-bağlantı) seçilen örneklerde istenmeyen kesişme bulmadı. Kora amortisörünün uçları arasında 581–1087 mm ölçüldü. Montaj yüzeyleri, ortak mafsallar ve milin kendi kovanının içine girmesi beklenen temaslar. Taramalar sürekli hareket boyunca açıklık garantisi vermez.
 
-[Pist ve iki araçta 41 GLB](inspection.json) toplam 60.882.972 bayt. Khronos glTF Validator 2.0.0-dev.3.10 hata, uyarı, bilgi veya ipucu üretmedi. Luma model incelemesi 41 dosyayı kabul etti. [Ek denetim](../../scripts/vehicles/inspect.mjs) 81 normal haritalı geometri bölümünde 244.272 teğet çerçevesini ve kalınlık kullanan camın malzemesini sınadı.
+[Parça denetimi](../impact/README.md#parçalara-ayrılan-modelin-görünümü) bölünmüş gövdeyi kaynak modelle aynı açılarda karşılaştırır.
 
 ## Sürüş deneyleri
 
@@ -107,42 +113,58 @@ Her araca 16 senaryo uygulandı. Rapier f64 adımı 1/120 saniye, kayıt örnekl
 
 ## Oyun, tanı ve paketler
 
+<!-- delivery -->
+
 | Deney | TypeScript | Rust |
 |---|---|---|
 | Mac ve web | [Paket raporu](ts-package.json) | [Paket raporu](rust-package.json) |
 | Metal, 820 kontrollü güncelleme | [Sürüş](ts-metal.json) · [Vela](ts-metal-coupe.png) · [Kora](ts-metal-jump.png) | [Sürüş](rust-metal.json) · [Vela](rust-metal-coupe.png) · [Kora](rust-metal-jump.png) |
-| Chrome 159, 960 × 600 | [985 kare](ts-web.json) · [Teker](ts-web-wheel.png) · [Uçuş](ts-web-jump.png) | [963 kare](rust-web.json) · [Teker](rust-web-wheel.png) · [Uçuş](rust-web-jump.png) |
+| Chrome 159, 960 × 600 | [1.129 kare](ts-web.json) · [Teker](ts-web-wheel.png) · [Uçuş](ts-web-jump.png) | [925 kare](rust-web.json) · [Teker](rust-web-wheel.png) · [Uçuş](rust-web-jump.png) |
 | Elle vites değiştirme | [Sıra](ts-manual.json) · [Geri](ts-manual-reverse.png) | [Sıra](rust-manual.json) · [İkinci](rust-manual-second.png) |
 
-İki Mac uygulamasında yerel imza ve 24 karelik açılış denendi. Developer ID ve noter onayı yok. Arşivdeki 300 düğüm, 147.785 baytlık tek belge, 41 model ve altı ses dosyası aynıydı. Her dilde 53 dosya karşılaştırıldı. Kayıt dışı taslak, geliştirme kodu, MCP ve tanı araçları dağıtıma girmedi.
+Paketlerdeki ana belge 300 düğüm ve 151.424 bayt içeriyor. Ayrı [çarpışma sahnesi](../impact/README.md) ve 56 varlık dâhil her dilde 63 kaynak dosyası karşılaştırıldı. [AI02](ts-package.json) iki hedefte 23 araç dosyası ve 70 araç parçası buldu.
 
-**Sabit girişle Metal.** [Yerel deney](../../examples/vehicle_check.rs) paket kaynakları içinden JavaScriptCore oyununu ve aynı Rust oyun kaynağını ayrı çalıştırır. 28 konum örneğinin en büyük farkı 0 m. Vela 110,84, Kora 102,83 km/sa hız gördü. İki dilde de iki araç üçüncü vitese çıktı ve frenledi. Kora 1,37 sn havada kaldı. Her iki aracın da son hızı 0,03 km/sa altında.
+**Sabit girişle Metal.** [Yerel deney](../../examples/vehicle_check.rs) JavaScriptCore oyunuyla Rust sürümünü ayrı çalıştırır. 28 konum örneğinin en büyük farkı 0 m. Vela 111,31, Kora 102,83 km/sa hız gördü. Kora 1,37 sn havada kaldı.
+
+<!-- /delivery -->
+
+İki Mac uygulamasında yerel imza ve 24 karelik açılış denendi. Developer ID ve noter onayı yok. Kayıt dışı taslak, geliştirme kodu, MCP ve tanı araçları dağıtıma girmedi.
 
 **Etkileşimli WebGPU.** [Tarayıcı deneyi](../../scripts/vehicles/browser.mjs) dağıtım oyuncusuna klavye ve tıklama gönderir. Sürüş, ABS, araç değişimi, beş kamera, sağ şerit, iniş, fren ve sıfırlama çalıştı. [Manuel deney](../../scripts/vehicles/manual.mjs) otomatik vitesi kapatıp 1 → 2 → 1 → N → R → 1 geçişini iki dilde de sınadı. Tarayıcı zamanlaması değişkendir.
 
-**Tanı.** TS için [Metal](ai02-metal.png) ve [WebGPU](ai02-web.png) tarafında 15 araç modeli ve 62 araç parçası sayıldı. [MCP](mcp.json) her iki hedefte 300 düğüm ve dört tekeri de temas eden iki aracı okudu. Salt okunur erişim korunuyor. Rust tanısı derleme düzeyinde.
+**Tanı.** TS için [Metal](ai02-metal.png) ve [WebGPU](ai02-web.png) kareleri kaydedildi. [MCP](mcp.json) her iki hedefte 300 düğüm ve dört tekeri de temas eden iki aracı okudu. Salt okunur erişim korunuyor. Rust tanısı derleme düzeyinde.
 
 ## Ses ve lambalar
 
 **R05.** [Pist filminde](circuit.mp4) 0–9. saniyelerde Vela'nın hızlanmasını ve frenini, 10. saniyeden sonra Kora'nın motorunu dinle. [Kira kaydında](audio.json) tümseklerde sekiz ayrı darbe var. Araç 589. karede havalanıyor. Sonraki darbe 630. karede, yani inişte. Film numaraları on hazırlık karesi çıkarıldıktan sonra sıfırdan başlıyor. Bu sesler [motor devri, yük, kayma ve süspansiyon](../../roadmap/VEHICLES.md#r05--devir-ve-tutuşa-bağlı-araç-sesi) ile sürülüyor. Kaynaklar [sentezlenmiş döngüler ve darbe](../../scripts/vehicles/audio.mjs).
 
+<!-- mix -->
+
 | 48 kHz stereo | TypeScript | Rust |
 |---|---:|---:|
-| [Çevrimdışı karışım](../../scripts/vehicles/mix.mjs), tepe | 0,652634 | 0,652634 |
+| [Çevrimdışı karışım](../../scripts/vehicles/mix.mjs), tepe | 0,644932 | 0,644932 |
 | Aynı 810 karede ortalama güç, dBFS | −20,92 | −20,92 |
-| Web Audio, stereo farkı olan blok / tüm bloklar | [619 / 620](ts-web.json) | [606 / 607](rust-web.json) |
-| Web Audio, tepe | 0,6864 | 0,6668 |
+| Web Audio, stereo farkı olan blok / tüm bloklar | [684 / 686](ts-web.json) | [767 / 769](rust-web.json) |
+| Web Audio, tepe | 0,6452 | 0,6179 |
 
-Sabit girdide sol ve sağ kanalların TS ve Rust arasındaki RMS farkı 5,66 × 10⁻⁹. Tarayıcı ilk etkileşimden sonra altı kaynağı kullandı. Blok sayısı, içerik ve tepe değerleri gerçek zamanlı sürüşle değişir. Donanım çıkışı veya kulaklık gecikmesi ölçülmedi.
+Sabit girdide sol ve sağ kanalların TS ve Rust arasındaki RMS farkı 5,37 × 10⁻⁹.
+
+<!-- /mix -->
+
+Tarayıcı ilk etkileşimden sonra altı kaynağı kullandı. Blok sayısı, içerik ve tepe değerleri gerçek zamanlı sürüşle değişir. Donanım çıkışı veya kulaklık gecikmesi ölçülmedi.
 
 **R06.** Aynı modelin iki örneğinden yalnız soldaki araca komut verildi. Soldaki ve sağdaki sayılar, ilk duruma göre değişen piksel sayısı. [Renk eşikleri](../../scripts/vehicles/lamps.mjs) araçların bulunduğu 225–600. satırlara uygulanıyor. Yerdeki yansımalar ayrı. Ortam, yansıma ve bir önceki kare küçük farklar bırakabiliyor.
 
+<!-- lamps -->
+
 | İki örnek | Fren, kırmızı | Geri vites, beyaz | İkisi birlikte | Sıfırlama |
 |---|---:|---:|---|---|
-| [Vela · Metal](coupe-lamps.json) | [14.977 / 130](coupe-lamps-brake.png) | [261 / 0](coupe-lamps-reverse.png) | [Fren + geri](coupe-lamps-both.png) | [D1](coupe-lamps-reset.png) |
-| [Vela · WebGPU](coupe-web-lamps.json) | [15.367 / 101](coupe-web-lamps-brake.png) | [272 / 0](coupe-web-lamps-reverse.png) | [Fren + geri](coupe-web-lamps-both.png) | [D1](coupe-web-lamps-reset.png) |
-| [Kora · Metal](kora-lamps.json) | [5.764 / 69](kora-lamps-brake.png) | [285 / 0](kora-lamps-reverse.png) | [Fren + geri](kora-lamps-both.png) | [D1](kora-lamps-reset.png) |
-| [Kora · WebGPU](kora-web-lamps.json) | [6.315 / 61](kora-web-lamps-brake.png) | [299 / 0](kora-web-lamps-reverse.png) | [Fren + geri](kora-web-lamps-both.png) | [D1](kora-web-lamps-reset.png) |
+| [Vela · Metal](coupe-lamps.json) | [14.979 / 130](coupe-lamps-brake.png) | [261 / 0](coupe-lamps-reverse.png) | [Fren + geri](coupe-lamps-both.png) | [D1](coupe-lamps-reset.png) |
+| [Vela · WebGPU](coupe-web-lamps.json) | [15.231 / 106](coupe-web-lamps-brake.png) | [267 / 1](coupe-web-lamps-reverse.png) | [Fren + geri](coupe-web-lamps-both.png) | [D1](coupe-web-lamps-reset.png) |
+| [Kora · Metal](kora-lamps.json) | [5.764 / 69](kora-lamps-brake.png) | [286 / 0](kora-lamps-reverse.png) | [Fren + geri](kora-lamps-both.png) | [D1](kora-lamps-reset.png) |
+| [Kora · WebGPU](kora-web-lamps.json) | [5.912 / 61](kora-web-lamps-brake.png) | [294 / 0](kora-web-lamps-reverse.png) | [Fren + geri](kora-web-lamps-both.png) | [D1](kora-web-lamps-reset.png) |
+
+<!-- /lamps -->
 
 Malzeme emisyonu araç örneğine bağlı. Freni bırakmak geri vites lambasını söndürmez. Sağdaki araç geri vitese geçmedi. Sıfırlama iki komutu da bıraktı. Arka lambalara ayrı bir ışık konisi eklenmedi. [Regent deneyi](regent/README.md#ön-cam-ve-arka-lambalar) üçüncü bir modelde ve üçüncü stopta aynı bağlantıyı kullanıyor.
 
@@ -157,15 +179,24 @@ Malzeme emisyonu araç örneğine bağlı. Freni bırakmak geri vites lambasın�
 | Güncel çevre, ses ve lambalar eklenmeden önce | 30,25 (83,30) · 37,65 (74,33) | 37,84 (69,9) · 31,68 (80,4) | [1](quiet-live-1.json) · [2](quiet-live-2.json) |
 | Ses ve lamba bağlantıları açık | 24,23 (83,42) · 33,48 (74,83) | 46,20 (48,6) · 40,31 (58,2) | [1](sound-live-1.json) · [2](sound-live-2.json) |
 
-Son iki satırda sahne belgesiyle birlikte kullanılan varlıkların da özeti kaydedildi. İlk iki satırın yalnız belge özeti var. Cihaz adaptördeydi. Diğer uygulamalar, derleyici ve termal durum sabitlenmedi. İki tekrarda bile süreler değişti. Sesin, yeni modellerin veya kameranın tek başına süreye etkisi bu ölçümden çıkarılamaz. 120 Hz fizik, saniyede 30 görüntü içeren video ve ekranın gerçek sunum sıklığı ayrı değerlerdir. M1 MacBook, sürekli 60 FPS ve eşlenmiş Chaos karşılaştırması açık.
+<!-- impact-live -->
+
+| Parçalar ve hasar | Metal | WebGPU | Ham aralıklar |
+|---|---:|---:|---|
+| Koşu 1 | 56,45 (25,20) | 55,65 (20,70) | [Kayıt](impact-live-1.json) |
+| Koşu 2 | 55,46 (25,22) | 25,93 (158,00) | [Kayıt](impact-live-2.json) |
+
+<!-- /impact-live -->
+
+İlk iki satırda yalnız belge özeti var. Sonraki denemelerde varlıkların özeti de saklandı. Parça ayrımı ve takip kamerası değiştiği için son iki koşu aynı sürümde kendi aralarında karşılaştırılmalı. Cihaz adaptördeydi. Diğer uygulamalar, derleyici ve termal durum sabitlenmedi. İki tekrarda bile süreler değişti. Sesin, yeni modellerin veya kameranın tek başına süreye etkisi bu ölçümden çıkarılamaz. 120 Hz fizik, saniyede 30 görüntü içeren video ve ekranın gerçek sunum sıklığı ayrı değerlerdir. M1 MacBook, sürekli 60 FPS ve eşlenmiş Chaos karşılaştırması açık.
 
 ## Tekrarlama
 
 [Kurulum ve araç ayarlarını](../../scripts/vehicles/README.md) izleyerek `npm run test:vehicles -- --movie` çalıştır. Yeni dizindeki iki projeyi ve `proof` klasörünü incele. Canlı süre için `CALISMA` değişkenini bu dizine ayarla. Her çalışmada yeni bir çıkış yolu kullan.
 
 ```sh
-LUMA_LIVE_FRAMES=1500 npm run vehicle:live -- "$CALISMA/ts" "$CALISMA/sound-live-1.json"
-LUMA_LIVE_FRAMES=1500 npm run vehicle:live -- "$CALISMA/ts" "$CALISMA/sound-live-2.json"
+LUMA_LIVE_FRAMES=1500 npm run vehicle:live -- "$CALISMA/ts" "$CALISMA/proof/impact-live-1.json"
+LUMA_LIVE_FRAMES=1500 npm run vehicle:live -- "$CALISMA/ts" "$CALISMA/proof/impact-live-2.json"
 node scripts/vehicles/report.mjs
 node scripts/vehicles/pixels.mjs
 npm run test:vehicle-gallery

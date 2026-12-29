@@ -495,6 +495,9 @@ impl Preview {
                 v.lamps = None;
             }
         }
+        ui.collapsing(l.t("Darbe ve hasar", "Impact and damage"), |ui| {
+            damage(ui, l, v)
+        });
         ui.collapsing(l.t("Araç sesleri", "Vehicle audio"), |ui| {
             audio(ui, l, v, &source.sounds)
         });
@@ -848,12 +851,19 @@ fn panels(ui: &mut Ui, l: Lang, v: &mut VehicleSpec, models: &[String]) {
             egui::CollapsingHeader::new(format!("{}    {:+.1}°", panel.id, panel.angle_deg))
                 .id_salt("body-panel")
                 .show(ui, |ui| {
+                    let previous = panel.id.clone();
                     ui.label(l.t("Kalıcı kimlik", "Stable ID"));
                     ui.add(
                         egui::TextEdit::singleline(&mut panel.id)
                             .char_limit(80)
                             .desired_width(ui.available_width()),
                     );
+                    if previous != panel.id
+                        && let Some(d) = v.damage.as_mut()
+                        && let Some(p) = d.panels.iter_mut().find(|p| p.id == previous)
+                    {
+                        p.id.clone_from(&panel.id);
+                    }
                     ui.label(l.t("Panel modeli", "Panel model"));
                     ComboBox::from_id_salt("panel-model")
                         .width(ui.available_width())
@@ -915,7 +925,10 @@ fn panels(ui: &mut Ui, l: Lang, v: &mut VehicleSpec, models: &[String]) {
         });
     }
     if let Some(i) = remove {
-        v.panels.remove(i);
+        let panel = v.panels.remove(i);
+        if let Some(d) = &mut v.damage {
+            d.panels.retain(|p| p.id != panel.id);
+        }
     }
     if v.panels.len() < MAX_PANELS {
         let label = l.t("Panel ekle", "Add panel");
@@ -1043,4 +1056,107 @@ fn instruments(ui: &mut Ui, l: Lang, v: &mut VehicleSpec, models: &[String]) {
     }
     let enabled = controls.models().next().is_some();
     v.instruments = enabled.then_some(controls);
+}
+
+fn damage(ui: &mut Ui, l: Lang, v: &mut VehicleSpec) {
+    use luma_engine::vehicle::Breakaway;
+    let mut on = v.damage.is_some();
+    if ui
+        .checkbox(&mut on, l.t("Hasar alabilir", "Enable damage"))
+        .changed()
+    {
+        v.damage = on.then(Default::default);
+    }
+    let Some(d) = v.damage.as_mut() else { return };
+    ui.label(
+        Text::new(l.t(
+            "Darbe, gövdenin temas anındaki hız değişiminden hesaplanır.",
+            "Impact uses the change in chassis velocity at contact.",
+        ))
+        .small()
+        .color(MUTED),
+    );
+    field(
+        ui,
+        l.t("Alt sınır / m/s", "Threshold / m/s"),
+        &mut d.threshold_mps,
+        0.5,
+        (d.destroy_mps - 0.5).min(100.),
+        0.1,
+    );
+    field(
+        ui,
+        l.t("Tam hasar / m/s", "Total loss / m/s"),
+        &mut d.destroy_mps,
+        d.threshold_mps + 0.5,
+        200.,
+        0.1,
+    );
+    for (label, value) in [
+        (l.t("Duman", "Smoke"), &mut d.smoke_at),
+        (l.t("Parça kopması", "Detach"), &mut d.detach_at),
+        (l.t("Motor arızası", "Disable engine"), &mut d.disable_at),
+    ] {
+        let mut pct = *value * 100.;
+        if ui
+            .add(
+                egui::Slider::new(&mut pct, 1.0..=100.)
+                    .text(label)
+                    .suffix("%"),
+            )
+            .changed()
+        {
+            *value = pct / 100.;
+        }
+    }
+    ui.checkbox(
+        &mut d.wheels,
+        l.t("Tekerlekler kopabilir", "Breakaway wheels"),
+    );
+    ui.checkbox(
+        &mut d.explode,
+        l.t("Tam hasarda patlama", "Explode at total loss"),
+    );
+    view::axis(
+        ui,
+        l.t("Duman kaynağı / m", "Smoke origin / m"),
+        &mut d.origin,
+        0.01,
+        false,
+    );
+    if v.panels.is_empty() {
+        return;
+    }
+    ui.separator();
+    ui.label(l.t("Kopabilir paneller", "Breakaway panels"));
+    ui.small(l.t(
+        "Kapalı panelin merkezini ve tam boyutunu şasiye göre gir.",
+        "Enter the closed panel centre and full extents relative to the chassis.",
+    ));
+    for panel in &v.panels {
+        ui.push_id(&panel.id, |ui| {
+            let mut allowed = d.panels.iter().any(|p| p.id == panel.id);
+            if ui.checkbox(&mut allowed, &panel.id).changed() {
+                if allowed {
+                    d.panels.push(Breakaway {
+                        id: panel.id.clone(),
+                        center: panel.pivot,
+                        size: [0.12, 0.85, 0.95],
+                    });
+                } else {
+                    d.panels.retain(|p| p.id != panel.id);
+                }
+            }
+            if let Some(p) = d.panels.iter_mut().find(|p| p.id == panel.id) {
+                view::axis(
+                    ui,
+                    l.t("Merkez / m", "Centre / m"),
+                    &mut p.center,
+                    0.01,
+                    false,
+                );
+                view::axis(ui, l.t("Boyut / m", "Size / m"), &mut p.size, 0.01, true);
+            }
+        });
+    }
 }

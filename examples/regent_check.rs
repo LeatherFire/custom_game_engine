@@ -9,6 +9,10 @@ mod clip;
 mod demo;
 #[cfg(target_os = "macos")]
 #[allow(dead_code)]
+#[path = "support/driver.rs"]
+mod driver;
+#[cfg(target_os = "macos")]
+#[allow(dead_code)]
 mod support;
 #[cfg(not(target_os = "macos"))]
 fn main() {}
@@ -51,6 +55,7 @@ fn main() -> support::Result<()> {
         _ => return Err("ts | rust".into()),
     };
     let mut target = support::Capture::new(1280, 720)?;
+    target.engine.set_bindings(driver::bindings()?)?;
     target.engine.enable_offline_audio();
     let mut snap = Snapshot::default();
     let mut positions = Vec::new();
@@ -103,8 +108,9 @@ fn main() -> support::Result<()> {
             784..=819 => -0.008,
             _ => 0.,
         };
-        let camera = [yaw, 0., 0., if brake { -DT } else { 0. }];
+        let camera = [yaw * 320., 0., 0., if brake { -DT } else { 0. }];
         let extra = [keys as f32, -1., -1., 0.];
+        driver::set(e, keys as u8, brake);
         if let Some(ref mut player) = js {
             player.render(e, &target.view, camera, extra, DT)?;
         } else {

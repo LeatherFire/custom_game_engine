@@ -1,13 +1,15 @@
 //! Rust oyunlarının tipli kare komutları ve önceki adımın salt okunur verileri.
 //! Konumlar metre, +Y yukarı, nesne açıları radyan. Renkler 8 bit sRGB.
 mod documents;
+mod style;
+pub use style::{CameraStyle, Palette, StylePreset};
 #[cfg(test)]
 mod tests;
 pub(crate) mod wire;
 pub use crate::vehicle::{
-    Drive, LinkMount, Telemetry, Vehicle, VehicleAudio, VehicleDial, VehicleId, VehicleInstruments,
-    VehicleLamp, VehicleLamps, VehiclePanel, VehicleSelector, VehicleSpec, Wheel, WheelLink,
-    WheelState,
+    Breakaway, DamageState, Drive, ImpactZone, LinkMount, Telemetry, Vehicle, VehicleAudio,
+    VehicleDamage, VehicleDial, VehicleId, VehicleInstruments, VehicleLamp, VehicleLamps,
+    VehiclePanel, VehicleSelector, VehicleSpec, Wheel, WheelLink, WheelState,
 };
 pub use documents::LoadedScene;
 pub(crate) use documents::Mount;
@@ -316,6 +318,10 @@ pub enum CameraLook {
     #[default]
     Standard,
     Natural,
+    Styled {
+        natural: bool,
+        style: CameraStyle,
+    },
 }
 
 /// Kamera komutu, o kareden sonraki kamera komutuna kadar bu ayarları taşır.
@@ -339,7 +345,8 @@ impl CameraSettings {
     }
 
     pub(crate) fn valid(self) -> bool {
-        (-8.0..=8.0).contains(&self.exposure_ev)
+        self.style().is_none_or(CameraStyle::valid)
+            && (-8.0..=8.0).contains(&self.exposure_ev)
             && self
                 .focus_distance
                 .is_none_or(|d| (0.01..=1_000_000.0).contains(&d))
@@ -363,7 +370,13 @@ pub(crate) enum Command {
     Set(Id, Transform),
     Remove(Id),
     Sun([f32; 3], f32),
-    Camera([f64; 3], [f64; 3], f32, CameraSettings, Option<VehicleId>),
+    Camera(
+        [f64; 3],
+        [f64; 3],
+        f32,
+        CameraSettings,
+        Option<(VehicleId, bool)>,
+    ),
     Animate(Id, Animation),
     Play(Id, String, f32),
     Animator(Id, AnimationMachine),
@@ -499,8 +512,32 @@ impl Commands {
         mut settings: CameraSettings,
     ) {
         settings.manual = true;
-        self.pending
-            .push(Command::Camera(eye, target, fov, settings, Some(vehicle)));
+        self.pending.push(Command::Camera(
+            eye,
+            target,
+            fov,
+            settings,
+            Some((vehicle, false)),
+        ));
+    }
+    /// Dış çekim için aynı şasi konumunu ve yatay yönü izle. Süspansiyonun
+    /// eğimi ve gövdenin yatışı kamerayı döndürmez.
+    pub fn vehicle_camera_horizon(
+        &mut self,
+        vehicle: VehicleId,
+        eye: [f64; 3],
+        target: [f64; 3],
+        fov: f32,
+        mut settings: CameraSettings,
+    ) {
+        settings.manual = true;
+        self.pending.push(Command::Camera(
+            eye,
+            target,
+            fov,
+            settings,
+            Some((vehicle, true)),
+        ));
     }
     pub fn animate(&mut self, id: Id, animation: Animation) {
         self.pending.push(Command::Animate(id, animation));

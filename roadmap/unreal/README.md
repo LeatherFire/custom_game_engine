@@ -1,12 +1,16 @@
 # Luma, Unreal ile karşılaştırıldığında nerede?
 
-29 Aralık 2026 · R07, R06, R05, R03, UI07, I02, L09, I01, AI03, UI06, J06-A, J07, L08 ve H14 · [Karşılaştırmada ara](../index.html#sample) · [Bütün satırları oku](catalog.md) · [İş planı](../../ROADMAP.md)
+29 Aralık 2026 · UI08, UI09, U06, H15, R08, A03, K06, R07, R06, R05, R03, UI07, I02, L09, I01, AI03, UI06, J06-A, J07, L08 ve H14 · [Karşılaştırmada ara](../index.html#sample) · [Bütün satırları oku](catalog.md) · [İş planı](../../ROADMAP.md)
 
 **İki platformda çalışan, belirli sahnelerde güçlü bir 3B motor çekirdeğimiz var. Bağımsız oyun üretiminde henüz erken aşamadayız.** [J01-B](../../output/projects/README.md) ile TS ve Rust oyunları için motor dışında proje oluşturma ve iki hedefe dağıtım çalışıyor. [UI02-C](../../output/ui/README.md) ile oynanabilir menü, [UI04](../../output/workspace/README.md) ile iki dilli native çalışma alanı ve [UI03-B](../../output/editing/README.md) ile kalıcı nesne düzenleme hazır. [UI07-C](../../output/scenes/README.md) projeye ait düzenlenebilir seviye, [R03](../../output/vehicles/README.md) iki araç ve bir sürüş pisti ekledi. [J07-S1](../../output/preview-3/README.md) ile üçüncü önizlemede beş oyun ve editör çalıştı. Temiz Mac kurulumu ve bağımsız bir geliştiricinin ilk denemesi açık.
 
 | Soru | Kanıt ve karar |
 |---|---|
 | İlk hedeflere ne kadar yakınız? | [Dört kabulün ikisi](../../ROADMAP.md#dört-başarı-ölçütü) doğrulandı. Aynı TS ve özgün fener çalışıyor. Eşlenmiş UE karesi ve M1 deneyi ertelendi. |
+| Kaynak kodunu nerede düzenlerim? | [Kod](../../output/workbench/README.md#kod-yazma) paneli TS ve Rust dosyalarını açar. Yerel dil servisleri güvenilir projelerde tamamlama ve tanıma gitme sağlar. Blueprint ile görsel programlama kapsam dışında. |
+| Girdi ve araç davranışını kim belirler? | [U06](../../output/workbench/README.md#tuşları-ve-kumandayı-değiştirme) eşlemeleri Game.json içindedir. [R08](../../output/impact/README.md) motor arızası ve kopan parçaları olan üç örnekte çalışır. Gerçek kumanda deneyi, sac deformasyonu ve eşlenmiş Chaos deneyi açık. |
+| Haritayı ve görünümü nasıl değiştiririm? | [A03](../../output/workbench/README.md#kuraldan-harita-nesneleri-üretme) çizgi ve alanda tek kuraldan düzenlenebilir nesneler üretir. [K06](../../output/styles/README.md) standart, çizgi ve baskı görünümünü destekler. PCG düğüm grafiği ve özel son işlem malzemeleri açık. |
+| Sürüşteki düşüşler bitti mi? | [H15](../../output/handling/README.md) kısa ve uzun turları ayrı ölçer. Duran düzenleme görünümü gerektiğinde yeniden çizilir. Hareket sırasında gecikmeler hâlâ ölçülebilir. |
 | Projeyi nereden açarım? | [J06-A](../../output/project-center/README.md) TypeScript ve Rust projelerini aynı native pencereden açar. [UI05](../../output/placement/README.md) hazır sahnelerde nesne ve ışık yerleştirir. Yeni projede [Sahne Atölyesi](../../scripts/scenes/README.md) veya [Sürüş Pisti](../../scripts/vehicles/README.md) seçip **Sahneyi düzenle / main** ile aç. |
 | Editörde neyi değiştirebilirim? | [UI06-B](../../output/studio/README.md) ile hazır sahnede dönüşüm, nesne malzemesi ve ışık. [Nesne adı ve gölge süzgeci](../../output/studio/outliner/README.md) seçimi kolaylaştırır. Kişisel kamera ve yerleşim saklanır. Proje sahnesinde hiyerarşi ve bileşenleri düzenleyip oyunun okuduğu belgeyi kaydedebilirsin. Hazır sahnelerin eski yan kayıtlarını aktarma açık. |
 | Yerel ışıklar ne kadar hazır? | LIT03 ve LIT04 için [iki noktayı hareket ettirdik ve spotun kenarını ölçtük](../../output/lights/README.md). [L09](../../output/local-shadows/README.md) ile SHD07 doğrulandı. LIT11 kısmi. Aynı anda 64 ışık ve 16 gölge yüzü var. |
@@ -18,7 +22,7 @@
 | Rust ile oyun yazabilir miyim? | [Kehribar](../../games/amber/src/lib.rs) bağımsız bir Rust projesi. TypeScript sıcak yenileniyor. Rust kodu değişince oyunu yeniden derleyip başlatmak gerekiyor. İki dil aynı çiziciyi kullanıyor. |
 | Dış modeller nasıl görünüyor? | [12 yeni modelin Metal ve WebGPU ilk karelerinde](../../output/models/index.html) 6 model beklendiği gibi göründü. 2 model eksik özellik uyarısıyla açıldı. Çoklu UV ve zorunlu Draco kullanan 2 dosya tanı ile reddedildi. 2 modelde uyarısız görsel risk var. Tilki soluk, kehribarın içindeki sivrisinek zor seçiliyor. [Ek hata ve ad değiştirme deneyleri](../../output/models/results.json) bu sayıya dahil değil. |
 | Ajan ekranda ne olduğunu anlayabiliyor mu? | [AI02-B](../../output/diagnostics/index.html) yerel tanı oturumundaki sahne, nesne, kaynak, hata ve görüntüyü eşliyor. [AI03](../../output/mcp/README.md) yerel MCP istemcisine açıkça paylaşılan sahneyi, seçimi, kare süresini ve istendiğinde görüntüyü veriyor. |
-| Kaç özellik? | [58 başlık ve 432 iş](catalog.md) içinde **115 var, 68 kısmi, 239 eksik, 10 belirsiz**. Bir menü düğmesiyle bir dünya sistemi aynı emek değildir. Unreal’ın toplam iş sayısı bilinmiyor. Bir yüzde çıkarmak yanıltır. |
+| Kaç özellik? | [58 başlık ve 432 iş](catalog.md) içinde **117 var, 74 kısmi, 231 eksik, 10 belirsiz**. Bir menü düğmesiyle bir dünya sistemi aynı emek değildir. Unreal’ın toplam iş sayısı bilinmiyor. Bir yüzde çıkarmak yanıltır. |
 
 ## Hangi Unreal?
 

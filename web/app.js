@@ -2,7 +2,6 @@ const canvas = document.querySelector('canvas')
 const status = document.getElementById('status')
 const scenes = ['main', 'car', 'architecture', 'nature', 'studio', 'studio-blue', 'chrome', 'sky', 'sunset', 'hall', 'atelier', 'atelier-detail', 'ridge', 'lake', 'river', 'sea', 'ocean', 'valley', 'physics', 'flight', 'input', 'walk', 'loft', 'loft-detail', 'listening', 'listening-detail', 'night', 'night-desk', 'night-window', 'night-plan', 'night-tour']
 const labels = ['Küp ve küre', 'Otomobil', 'Avlu', 'Orman', 'Işık odası', 'Işık odası · Mavi', 'Krom', 'Gökyüzü', 'Gün batımı', 'Işık galerisi', 'Cam atölyesi', 'Yakın plan', 'Çam sırtı', 'Orman Gölü', 'Orman Nehri', 'Ege Koyu', 'Açık Okyanus', 'Dağ Vadisi', 'Fizik Atölyesi', 'Turna Göleti', 'Giriş Deneyi', 'Çam Geçidi', 'Bahçe Salonu', 'Salon · Yakın plan', 'Plak Odası', 'Pikap · Yakın plan', 'Gece Vardiyası 16', '16 · Konsol', '16 · Pencere', '16 · Plan', '16 · Kamera turu']
-const sceneKeys = [...Array.from('1234567890', digit => 'Digit' + digit), 'KeyT', 'KeyY', 'KeyP', 'KeyJ', 'KeyN', 'KeyD', 'KeyA', 'KeyZ', 'KeyX', 'KeyE', 'KeyQ', 'Space', 'Minus', 'Equal', 'BracketLeft', 'BracketRight', 'Semicolon', 'Quote', 'Comma', 'Period', 'Slash']
 const keyBits = { KeyW: 1, KeyA: 2, KeyS: 4, KeyD: 8, ArrowLeft: 16, ArrowRight: 32 }
 const wasd = 15
 const params = new URLSearchParams(location.search)
@@ -195,9 +194,9 @@ async function start() {
   }
   function updateTitle(hidden) {
     if (wantsMovement()) {
-      const controls = scenes[slot].startsWith('night') ? 'WASD Yürü · Sürükle Bak · Tıkla Kullan · / Tur'
+      const controls = scenes[slot].startsWith('night') ? 'WASD Yürü · Sürükle Bak · Tıkla Kullan'
         : scenes[slot] === 'walk' ? 'WASD Yürü · Sürükle Bak · Tekerlek Yaklaş' : 'WASD Hareket · Tıkla · Sürükle'
-      document.title = ['Luma', labels[slot], controls, '⇧W Rüzgâr · ⇧A Okyanus · ⇧D Koy'].join(' · ')
+      document.title = ['Luma', labels[slot], controls].join(' · ')
       return
     }
     const label = hidden === undefined ? 'Eleme açık' : hidden + ' nesne elendi'
@@ -225,6 +224,16 @@ async function start() {
   }
   let settledFrames = 0
   let slot = 0, lantern = false
+  const sceneSelect = document.getElementById('scene-select')
+  if (!capture) {
+    scenes.forEach((name, i) => sceneSelect.add(new Option(labels[i], name)))
+    sceneSelect.add(new Option('Fener', 'lantern'))
+    sceneSelect.addEventListener('change', () => {
+      select(sceneSelect.value)
+      sceneSelect.blur()
+    })
+    document.getElementById('scene-browser').hidden = false
+  }
   function select(name) {
     const index = scenes.indexOf(name)
     lantern = name === 'lantern'
@@ -243,6 +252,7 @@ async function start() {
     history.replaceState(null, '', url)
     lighting()
     document.body.dataset.ready = 'false'
+    sceneSelect.value = active
     document.body.dataset.scene = active
     status.hidden = false
   }
@@ -307,9 +317,8 @@ async function start() {
   addEventListener('keydown', event => {
     if (capture || document.hidden || event.repeat || event.metaKey || event.ctrlKey || event.altKey) return
     const bit = keyBits[event.code]
-    // Shift+W/A/D keeps viewer shortcuts available even when the game owns movement.
-    const shortcut = event.shiftKey && bit !== keyBits.KeyS
-    if (bit && (!(bit & wasd) || (!shortcut && wantsMovement()))) {
+    if (event.target === sceneSelect) return
+    if (bit && (!(bit & wasd) || wantsMovement())) {
       held |= bit
       pressed |= bit
       return
@@ -354,12 +363,6 @@ async function start() {
     if (event.code === 'KeyG') {
       probes = !probes
       lighting()
-    }
-    if (event.code === 'KeyM') select(lantern ? null : 'lantern')
-    const index = sceneKeys.indexOf(event.code)
-    if (index >= 0) {
-      if (event.code === 'Space') event.preventDefault()
-      select(scenes[index])
     }
   })
   addEventListener('keyup', event => {
@@ -486,8 +489,15 @@ async function start() {
           packet = globalThis.engineFrame(dt, t, 0, 0, 0, 0, 0, -1, -1, 0)
         } else {
           const hit = clicked && !firstFrame ? engine.pick(clickX, clickY) : undefined
-          packet = globalThis.engineFrame(dt, t, dx, dy, wheel, key, keys & wasd,
-            clicked ? clickX : px, clicked ? clickY : py, flags, hit, undefined, engine.character_frame())
+          const x = clicked ? clickX : px, y = clicked ? clickY : py
+          const pose = engine.character_frame()
+          // Preserve the ten-number idle ABI. A pick and simulation feedback
+          // are optional and never require a second call into the game.
+          packet = pose
+            ? globalThis.engineFrame(dt, t, dx, dy, wheel, key, keys & wasd, x, y, flags, hit, undefined, pose)
+            : typeof hit === 'string'
+              ? globalThis.engineFrame(dt, t, dx, dy, wheel, key, keys & wasd, x, y, flags, hit)
+              : globalThis.engineFrame(dt, t, dx, dy, wheel, key, keys & wasd, x, y, flags)
         }
         scriptError = undefined
       } catch (error) {

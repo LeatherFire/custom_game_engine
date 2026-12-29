@@ -1,15 +1,16 @@
 //! UI07 · Proje belgesi. UI03'ün kişisel kayıtlarının dışındadır.
 mod controller;
 pub(super) mod files;
+mod scatter;
 mod vehicle;
 mod view;
 mod write;
-use super::Action;
+use super::{Action, content::PlaceKind};
 use files::Source;
 use luma_engine::{
     Engine,
     document::{Document, Light, Local, Mesh, Node},
-    editor_scene::{Pose, Viewpoint},
+    editor_scene::{Pose, SpawnKind, Viewpoint},
     game::LightKind,
 };
 use std::{
@@ -19,7 +20,7 @@ use std::{
     rc::Rc,
 };
 
-#[derive(Default, PartialEq)]
+#[derive(Clone, Default, PartialEq)]
 struct Ids {
     existing: HashSet<String>,
     next: HashMap<String, usize>,
@@ -82,6 +83,9 @@ impl Version {
         let start = self.doc.nodes.len();
         let mut remap = HashMap::new();
         for n in &mut copies {
+            // Duplicated nodes are independent. A copy cannot own the
+            // original group's source IDs or replace its children.
+            n.scatter = None;
             let next = self.next_id(&n.id);
             remap.insert(n.id.clone(), next.clone());
             if n.id == id {
@@ -135,10 +139,14 @@ pub(super) struct Level {
     pub message: Option<String>,
     pub focus: bool,
     pub query: String,
+    folded: HashSet<String>,
+    reveal_node: bool,
     pub filter: String,
+    pub find_model: bool,
     pub simulation: bool,
     pub(in crate::editor) studio_requested: bool,
     ride: vehicle::Preview,
+    distribution: Option<scatter::Tool>,
     pub switch: Option<String>,
     pub view: Option<Viewpoint>,
     pub rename: bool,
@@ -175,10 +183,14 @@ impl Level {
             message: None,
             focus: false,
             query: String::new(),
+            folded: HashSet::new(),
+            reveal_node: false,
             filter: String::new(),
+            find_model: false,
             simulation: false,
             studio_requested: false,
             ride: vehicle::Preview::default(),
+            distribution: None,
             switch: None,
             view: None,
             rename: false,
@@ -215,11 +227,16 @@ impl Level {
                 value(self.current.doc.fog)
             ));
         }
+        let mut previous = saved
+            .nodes
+            .iter()
+            .map(|n| (n.id.as_str(), n))
+            .collect::<HashMap<_, _>>();
         for n in &self.current.doc.nodes {
-            match saved.index(&n.id) {
-                Err(_) => rows.push(format!("+  {}", n.id)),
-                Ok(i) if saved.nodes[i] != *n => {
-                    let before = serde_json::to_value(&saved.nodes[i]).unwrap();
+            match previous.remove(n.id.as_str()) {
+                None => rows.push(format!("+  {}", n.id)),
+                Some(old) if old != n => {
+                    let before = serde_json::to_value(old).unwrap();
                     let after = serde_json::to_value(n).unwrap();
                     let fields = [
                         "name",
@@ -234,6 +251,7 @@ impl Level {
                         "animation",
                         "sound",
                         "vehicle",
+                        "scatter",
                     ];
                     let changed = fields
                         .into_iter()
@@ -245,7 +263,7 @@ impl Level {
             }
         }
         for n in &saved.nodes {
-            if self.current.doc.index(&n.id).is_err() {
+            if previous.contains_key(n.id.as_str()) {
                 rows.push(format!("−  {}", n.id))
             }
         }
@@ -267,6 +285,7 @@ impl Level {
             keep_view,
         )?;
         self.revision = luma_engine::editor_scene::revision(&serde_json::to_vec(&v.doc).unwrap());
+        self.reveal_node |= v.selected != self.current.selected && v.selected.is_some();
         self.current = v;
         self.message = None;
         Ok(())
@@ -313,6 +332,60 @@ impl Level {
             self.redo.push(old);
         }
         Ok(())
+    }
+    // Use the same world ray and dragged preview as the built-in editor.
+    // Only the final drop is a document transaction. Check the model before
+    // allocating an ID so a failed drop does not disturb undo history.
+    fn place(
+        &mut self,
+        engine: &mut Engine,
+        item: PlaceKind,
+        at: Option<[f32; 2]>,
+    ) -> Result<(), String> {
+        let [x, y] = at.unwrap_or([0.5, 0.5]);
+        let mut node = Node::default();
+        node.transform.position = engine
+            .editor_place_point(x, y)
+            .ok_or("Yerleştirme alanı yok / No drop position")?;
+        let stem = match item {
+            PlaceKind::Light(kind) => {
+                node.light = Some(Light {
+                    kind,
+                    ..Default::default()
+                });
+                node.transform.rotation[0] = -std::f64::consts::FRAC_PI_2;
+                node.transform.position[1] += 1.5;
+                "light"
+            }
+            PlaceKind::Object(shape) => {
+                let (stem, mesh) = match shape {
+                    SpawnKind::Box => ("box", Mesh::Box),
+                    SpawnKind::Sphere => ("sphere", Mesh::Sphere),
+                    SpawnKind::Model { path } => {
+                        if !self.source.models.contains(&path) {
+                            return Err(format!(
+                                "Proje modeli bulunamadı / Missing project model   ·   {path}"
+                            ));
+                        }
+                        node.name = path
+                            .rsplit('/')
+                            .next()
+                            .unwrap_or(&path)
+                            .chars()
+                            .take(80)
+                            .collect();
+                        ("model", Mesh::Model(path))
+                    }
+                };
+                node.transform.position[1] -= engine.editor_scatter_bottom(&mesh)?;
+                node.mesh = Some(mesh);
+                stem
+            }
+        };
+        self.finish();
+        let mut v = self.current.clone();
+        v.add(stem, node);
+        self.change(engine, v, true)
     }
     fn act(&mut self, engine: &mut Engine, a: Action) -> Result<(), String> {
         self.finish();
@@ -373,32 +446,13 @@ impl Level {
                 }
             }
             Action::AddBox | Action::AddSphere | Action::AddPointLight | Action::AddSpotLight => {
-                let mut n = Node::default();
-                let stem = match a {
-                    Action::AddBox => {
-                        n.mesh = Some(Mesh::Box);
-                        "box"
-                    }
-                    Action::AddSphere => {
-                        n.mesh = Some(Mesh::Sphere);
-                        "sphere"
-                    }
-                    _ => {
-                        n.light = Some(Light {
-                            kind: if a == Action::AddPointLight {
-                                LightKind::Point
-                            } else {
-                                LightKind::Spot
-                            },
-                            ..Default::default()
-                        });
-                        n.transform.rotation[0] = -std::f64::consts::FRAC_PI_2;
-                        "light"
-                    }
+                let item = match a {
+                    Action::AddBox => PlaceKind::Object(SpawnKind::Box),
+                    Action::AddSphere => PlaceKind::Object(SpawnKind::Sphere),
+                    Action::AddPointLight => PlaceKind::Light(LightKind::Point),
+                    _ => PlaceKind::Light(LightKind::Spot),
                 };
-                n.transform.position = engine.editor_viewpoint().target;
-                n.transform.position[1] += if n.light.is_some() { 2. } else { 0.5 };
-                v.add(stem, n);
+                return self.place(engine, item, None);
             }
             _ => return Ok(()),
         }

@@ -118,28 +118,42 @@ Tab ve Enter ile menüde gezin. WASD ile küreyi sür, üç altın küpü topla.
 
 ## Proje merkezi
 
-`npm run editor` ya da **Luma Editor.app** ile açın. **Yeni proje** (⌘N) için bir şablon, dil, ad ve üst klasör seçin. **İlk Işık** ile hareket eden bir küre, **Fener Rotası** ile görevler ve menü gelir. **İki Oda** ile kamerayı, güneşi ve lambaları kontrol edebilirsiniz. **Sahne Atölyesi** sürümlü bir oda, **Sürüş Pisti** iki araçlı bir deneme alanı oluşturur. Bu beş şablon hem TypeScript hem Rust destekler. **Kıyı Nöbeti** karakter, ses ve kayıt içeren bir TypeScript oyunudur. Klasör zaten varsa editör durur ve içindekileri korur.
+`npm run editor` ya da **Luma Editor.app** ile açın. **Yeni proje** (⌘N) için bir şablon, dil, ad ve üst klasör seçin. **İlk Işık** ile hareket eden bir küre, **Fener Rotası** ile görevler ve menü gelir. **İki Oda** ile kamerayı, güneşi ve lambaları kontrol edebilirsiniz. **Sahne Atölyesi** sürümlü bir oda, **Sürüş Pisti** iki araçlı bir deneme alanı oluşturur. Bu beş şablona ek olarak **Regent LX** ile damalı alan, **Rıhtım 07** ile çizgi görünümlü bir sahil sokağı oluşturabilirsiniz. Bu yedi şablon hem TypeScript hem Rust destekler. **Kıyı Nöbeti** karakter, ses ve kayıt içeren bir TypeScript oyunudur. Klasör zaten varsa editör durur ve içindekileri korur.
 
 1. **Proje aç** (⌘O) ile `Game.json` içeren klasörü seçin veya pencereye bırakın. Son projeleri arayabilir, sabitleyebilir ya da dosyaları koruyarak listeden çıkarabilirsiniz. Taşınan klasörü aynı oyun kimliğiyle yeniden bulun.
 2. Kaynağını bildiğiniz projelere oturum için güvenin. Oyun kodu ve Cargo betikleri Mac üzerinde çalışır. Projeyi listede görmek kodu çalıştırmaz.
-3. **Mac** veya **WebGPU** seçin ve oynatın. Oyun ayrı bir pencerede veya yerel tarayıcı sekmesinde çalışır. **Durdur** ile oturumu kapatın. TypeScript için `src/main.ts`, Rust için `src/lib.rs` dosyasını kendi kod editörünüzde düzenleyin. Mac’teki TypeScript oyuncusu çalışırken değişiklikleri yeniler. Rust yeniden derlenir.
+3. **Mac** veya **WebGPU** seçin ve oynatın. Oyun ayrı bir pencerede veya yerel tarayıcı sekmesinde çalışır. **Durdur** ile oturumu kapatın. TypeScript için `src/main.ts`, Rust için `src/lib.rs` dosyasını **Kod** ile düzenleyin. Harici editörünüzü de kullanabilirsiniz. Mac’teki TypeScript oyuncusu çalışırken değişiklikleri yeniler. Rust yeniden derlenir.
 4. **İkisi → Tanı al** ile AI02 kayıtlarını açın. TypeScript’in son denemesine ait Metal ve WebGPU karelerine tıklayarak Finder’da gösterin. Rust tanısı derlemeyi kontrol eder. **İkisi → Paketle** Mac uygulaması ve web dizinini projenin `dist/` klasöründe oluşturur. İki hedef birlikte seçiliyken oynatmak Mac’i açar.
 5. Projede **Sahneyi düzenle / main** ile seçilen belgeyi açın. Yeni bir belge oluşturmak için **Yeni sahne** kullanın.
 6. **Hazır sahneler** ile editör çalışma alanına geçin. **⌘⇧P** ile merkeze dönün. Merkez açıkken sahne durur. **Esc** ile geri dönebilirsiniz. Sahneye ekledikleriniz düzenleme kaydında saklanır. Bağımsız oyunun kaynağına aktarılmaz.
 
 Arşivdeki Önizleme 3.1, daha önce proje listesi oluşturmamış kullanıcılara beş örneği ilk açılışta gösterir. Mevcut bir listeniz varsa **Proje aç** ile `Games` içindeki oyunun klasörünü seçin. Paketli önizlemede **Ayarlar → npm bağımlılıklarını kur** ve **Kurulumu denetle** ilk geliştirme adımlarıdır. Editörü taşıdıysanız aynı ekrandan güvenilir motor klasörünü seçin. Oyun projesinin bağlandığı motorla eşleşmesi gerekir. [J06 kararı](roadmap/PROJECTS.md#j06--c-seçeneği-native-proje-yöneticisi) · [Doğrulama](output/project-center/README.md)
 
+## Kaynak, giriş ve harita
+
+**Hazır sahneler** içinden Regent LX, Sürüş Pisti, Rıhtım 07 veya Sahne Atölyesi seçildiğinde ilk açılışta `~/Luma Projects/Samples` altında bir TypeScript projesi oluşturulur. Aynı karta yeniden basınca düzenlediğiniz dosyalar açılır. Dil, ad ve konum seçmek için **Yeni proje** kullanın. İşlemler [yerel proje merkeziyle](output/workbench/README.md) yapılır.
+
+- **Kod** ile `src/main.ts` veya `src/lib.rs` açın. **+** ile dosya ekleyin. ⌘F ile arayın, ⌘J ile tamamlama isteyin ve F12 ile tanıma gidin. ⌘S ile kaydedin. Dil servisi yalnız güvendiğiniz projede çalışır. Rust için `rustup component add rust-analyzer rust-src` gerekir. Proje kodunu çalıştırmak için **Kod → Çalıştır** kullanın. Yerleşik sahnelerin motor kaynağı salt okunur.
+- **Proje → Girdiler** üzerinden tuş, düğme, eksen ve ölü bölgeyi `Game.json` içine kaydedin. **+ Sürüş**, daha önce ayarladığınız tuşları koruyarak eksik araç eylemlerini ekler. [Eylem örneği](roadmap/PARITY.md#u06--adlandırılmış-eylemler) ile `input.pressed('reset')`, `held`, `released` ve `value` çağrılarını kullanın. Tuş ipuçları için TS’de `input.bindings('steer')`, Rust’ta `input.bindings("steer")` geçerli atamaları verir. Düzeni kaydedince açık oyunu yeniden başlatın. Sahne değiştirmek için menü veya kart kullanın.
+- **İçerik → Dağıtım · PCG** içinde bir alan veya çizgi çizin. [Kuralı önizleyip](output/workbench/pcg-tr.png) model, ağırlık, tohum, aralık, eğim, yüzey ve engelleri değiştirin. **Uygula** sonucunu tek seferde geri alabilirsiniz. Grubu seçerek yeniden üretin veya **Tek tek düzenle** ile kuralı ayırın.
+- **Kamera → Görsel stil** ayarında [Standart, Çizgi ve Baskı](output/styles/README.md) arasından seçim yapın. Rıhtım 07’de sıcak gök ve soğuk gölge paletini değiştirmeyi deneyin.
+- Kamera ve sahne sabitleşince tam kalite görüntü **Beklemede** kalır. **Ayarlar → Kalite → Sürekli çizim** bunu kapatır. Oynat ve hareketli stüdyo canlı kalır. **Performans → Grafiği tut** ile son 240 karenin grafiğini sabitleyin. Fareyi bir sütunun üzerine getirin. Turuncu bölüm yeni çizim yüzeyini beklerken, mavi bölüm kareyi hazırlayıp sunarken geçen süreyi gösterir. **Canlıya dön** güncel ölçümleri açar. [Kare süreleri ve doğrulama](output/handling/README.md)
+
 ## Proje sahnesi ve sürüş
+
+**Projede sahne geçişi** için üst çubukta açık sahnenin adına tıklayın veya **⌘O** tuşlarına basın. Liste, projenin `Game.json` dosyasındaki sahneleri gösterir. Ada göre arayın, ↑ ve ↓ ile seçip Enter ile açın. Esc listeyi kapatır. Aynı dosyaya dönmek için açık satırı seçin. Başka bir projeye geçmek için **⌘⇧P** kullanın.
 
 Tek otomobilde ayrıntıları görmek için **Yeni proje → Regent LX** seçin. Sürüş alanında her dama 2 × 2 metredir. Sahne ağacında **Güneş → Ayrıntılar → Sahne sisi** ile sisi açıp kapatabilirsiniz. **Devral** önceki sahnenin seçimini kullanır. Kora ve Vela'nın parkuru için **Sürüş Pisti** şablonunu seçin. **Sahneyi düzenle / main** yoluyla sahneyi açın. Regent'i seçip **Stüdyo** düğmesine basın. **Motor**, **Bagaj**, **Kabin**, **Kesit → Plan** ve **Çıplak şasi** görünümlerini deneyin. Tam gövdede altı menteşeyi, fren ve geri vites lambalarını ayrı ayarlayabilirsiniz. **Durdur** ile geri dönün. **Oynat** ile sürüşe geçip kamera listesinden **Sürücü** seçin. **Gövde panelleri** bölümünde sürüşe ara vermeden açıklıkları değiştirebilirsiniz. **Ayrıntılar** içinden sesleri, panelleri, göstergeleri ve ışıklı malzemeleri düzenleyebilirsiniz. [Regent kılavuzu](scripts/vehicles/sedan/README.md) iki dilde kullanım ve Blender'da açma adımlarını içerir. [Çevrimdışı galeride](output/vehicles/index.html#regent-seat) hız eğrisini sürükleyerek TypeScript ve Rust kadranlarını aynı anda inceleyin.
 
 Güncel kaynak sürümünde iki araçlı örnek için **Yeni proje → Sürüş Pisti** seçin. Projeyi oluşturup **Sahneyi düzenle / main** ile açın. Önizleme 3.1 arşivi bu eklemelerden önce hazırlandı.
 
+İki araç projesinde de **Sahneyi düzenle → impact → Oynat** ile [çarpışma alanını](output/impact/README.md) açabilirsiniz. Ortadaki uzun şeritte gazı basılı tutun. Sarı şeritte daha kısa mesafeden, mavi engelde yan taraftan çarpın. Aracı sıfırlayın. **Araç → Darbe ve hasar** ile etkileri değiştirin. Bağımsız oyuncu, kodun yüklediği sahneyle başlar. `main` ile `impact` arasındaki seçimi oradan yapabilirsiniz.
+
 [![Araç bileşeni ve sürüş pisti](output/vehicles/tuning.png)](scripts/vehicles/README.md)
 
 - **Yakından inceleme** için sahne ağacından Kora 4×4 veya Vela GT'yi seçin. Üstte ya da Ayrıntılar'da **Stüdyo** ile açın. A ve D direksiyonu çevirir. 01–04 ile ilgili tekeri seçin. **Durdur** ile pistteki seçime ve kaydetmediğiniz ayarlara dönün.
 - **Süspansiyonu ölç** seçeneğini Stüdyo'da veya sürüşte açın. Kora'da **04** ve **09 / kora-spring** seçildiğinde şasi ve poyra arasındaki gerçek yay bağlantıları işaretlenir. [Görüntüler ve ölçümler](output/vehicles/README.md#editörde-bağlantı-ölçümü).
-- **Sürüş** için **Oynat** düğmesine basın. W gaz, S fren ve otomatikte geri, A ve D direksiyon, sol ok fren, sağ ok el freni. **Araç** ile Kora'ya geçin. Sağ şeritte ıslak zemin, tümsekler ve rampa bulunur. **Takip → Teker** süspansiyonu gösterir. **Sıfırla** aracı başlangıca getirir.
+- **Sürüş** için **Oynat** düğmesine basın. W gaz, S fren ve otomatikte geri, A ve D direksiyon, sol ok fren, sağ ok el freni. **Araç** ile Kora'ya geçin. Sağ şeritte ıslak zemin, tümsekler ve rampa bulunur. **Takip → Teker** süspansiyonu gösterir. Etrafa bakmak için sol fare düğmesini 3B görünümde basılı tutup sürükleyin. Tekerlekle yakınlaşın. Editörde **Ayarlar** içinden kamera hassasiyetini ve yönünü değiştirin. **Ayrıntılar → Ortala** ile [bakışı ve yakınlığı](output/handling/drag/orbit.mp4) sürüşü kesmeden sıfırlayın. Geniş pencerede üst çubuktaki kamera simgesi de aynı işlemi yapar. **Aracı sıfırla** aracı başlangıca getirir.
 - **Araç ayarı** için önizlemeyi durdurun. Ayrıntılar içinden tork eğrisini, vites oranlarını, teker ve amortisör ayarlarını değiştirin. [Kılavuz ve Blender kaynakları](scripts/vehicles/README.md) ile [ölçümler](output/vehicles/README.md) her bağlantıyı açıklar.
 - **Sahne düzenleme** için yeni bir **Sahne Atölyesi** projesinde bir koltuk seçin. Üst nesneyi, konumu ve ışıkları düzenleyin. **Değişiklikleri göster** ile farkları inceleyin. Kaydınız `scenes/main.luma.scene.json` içinde kalır. Editörde **Oynat** belgeyi simüle eder. Oyunun kendi davranışlarını ayrıca Proje Merkezi'nden çalıştırın.
 
@@ -167,7 +181,7 @@ Ekrandaki hareket yumuşarken oyun daha seyrek güncellenebilir. [M3 Pro’da 14
 
 ## Gece Vardiyası 16
 
-[Proje Merkezi → Hazır sahneler](output/night/editor-tr.png) bölümünde ilk kart **Gece Vardiyası 16**. İngilizce adı **Night Shift 16**. Sahneyi seçtiğinde [düzenleme modunda](output/night/check/night-tr.png) açılır. Çalışma alanındaysan **⌘⇧P** ile Proje Merkezi’ne dön. Mac paketini kaynak dizininden güncellemek için `npm run editor:app` çalıştır, ardından `output/Luma Editor.app` dosyasını aç. Önizleme 3.1’in arşivindeki editör bu sahneyi içermez.
+[Proje Merkezi → Hazır sahneler](output/night/editor-tr.png) bölümünde **Gece Vardiyası 16** kartını seçin. İngilizce adı **Night Shift 16**. Sahneyi seçtiğinde [düzenleme modunda](output/night/check/night-tr.png) açılır. Çalışma alanındaysan **⌘⇧P** ile Proje Merkezi’ne dön. Mac paketini kaynak dizininden güncellemek için `npm run editor:app` çalıştır, ardından `output/Luma Editor.app` dosyasını aç. Önizleme 3.1’in arşivindeki editör bu sahneyi içermez.
 
 [Kısa filmi](output/night/night.mp4) izle veya doğrudan bu sahneyi düzenlemek için motor dizininde aşağıdaki komutu çalıştır.
 
@@ -177,13 +191,13 @@ npm run editor -- --scene night
 
 Editörde **⌘↩** ile oynamaya başla. **WASD** ile yürü, sürükleyerek bak, kaydırarak görüş açısını değiştir. Pencerenin önündeki koltuğa tıkla. Kalkmak için yürü. Telsiz, fan, ekranlar, tavan lambaları ve zırhla etkileşebilirsin. Sehpanın üzerindeki kartı al, koridordaki kapıya ya da yanındaki okuyucuya tıkla. Asansöre adım attığında vardiya biter. Keşfetmeye devam edebilirsin.
 
-| Bakış | `--scene` veya `?scene=` | ABD klavyesindeki fiziksel tuş |
-| --- | --- | --- |
-| Giriş | `night` | `;` |
-| Konsol | `night-desk` | `'` |
-| Pencere | `night-window` | `,` |
-| Üstten | `night-plan` | `.` |
-| 48 saniyelik kamera turu | `night-tour` | `/` |
+| Bakış | `--scene` veya `?scene=` |
+| --- | --- |
+| Giriş | `night` |
+| Konsol | `night-desk` |
+| Pencere | `night-window` |
+| Üstten | `night-plan` |
+| 48 saniyelik kamera turu | `night-tour` |
 
 Tur sırasında tıkla, yürü veya sürükle. Oyun turda değiştirdiği anahtarları eski konumuna getirir. Küçük Türkçe ve İngilizce rehberle oynamak için yeni bir proje oluştur.
 
@@ -229,12 +243,12 @@ commands.camera_with(
 
 **Projeler → Hazır sahneler** içinden seçim yapın veya `npm run editor -- --scene loft` çalıştırın. [İki oda](output/interiors/README.md) için geniş açı ve ayrıntı aynı modelleri, ışıkları ve yüzeyleri kullanır. Kısayollar ABD fiziksel tuş konumlarıdır. Diğer klavye düzenlerinde sahne adını seçebilirsiniz.
 
-| Görünüm | Komut satırı ve web `?scene=` değeri | Fiziksel tuş |
-|---|---|---|
-| Bahçe Salonu | `loft` | `-` |
-| Sehpa | `loft-detail` | `=` |
-| Plak Odası | `listening` | `[` |
-| Pikap | `listening-detail` | `]` |
+| Görünüm | Komut satırı ve web `?scene=` değeri |
+|---|---|
+| Bahçe Salonu | `loft` |
+| Sehpa | `loft-detail` |
+| Plak Odası | `listening` |
+| Pikap | `listening-detail` |
 
 Sahne ağacında koltuğu seçin ve **⌘B** tuşlarına basın. **Ayrıntılar → İçerikte bul** da aynı dosyayı gösterir. Küçük resme gelince metre cinsinden boyut ve üçgen sayısı görünür. Modeli başka bir sahneye sürükleyebilirsiniz. Kaydedilen editör değişiklikleri iki hazır bakışta ayrı tutulur.
 
@@ -314,9 +328,9 @@ open "output/Luma Editor.app"
 |---|---|
 | Ad ver | Düzenlenebilir bir nesne veya ışık seç. **F2** veya Ayrıntılar’daki kalemle yaz. **Enter** uygular, **Esc** vazgeçer. Boş bırakıp onaylayınca özgün ad geri gelir. **⌘S** ile editör kaydına yaz. |
 | Gölgeyi bul | Sahne ağacında filtreyi açıp **Işık → Gölgeli** seç. Spot için 1, nokta için 6 yüz görürsün. **Sırada** filtresi, gölgeye yer bulamayan etkin lambaları gösterir. [Örnek](output/studio/outliner/README.md) |
-| Seçime yaklaş | Sahne ağacında nesneye çift tıkla veya **⇧F** kullan. Sağ tuşla sürüklemek kadrajı kaydırır. |
+| Seçime yaklaş | Sahne ağacında nesneye çift tıkla veya **F** kullan. Sağ tuşla sürüklemek kadrajı kaydırır. |
 | Aynı açıya dön | **⇧⌘1…4** bakışı saklar, **⌘1…4** geri çağırır. Kamera sayfasında konum, hedef ve görüş açısı ayarlanır. |
-| Yerleştir | **⇧1…4** araç, **⇧X** dünya veya yerel eksen seçer. 3B görünümün üstündeki uzunluk, açı ve yüzde düğmeleri adımları açar. |
+| Yerleştir | **Q W E R** seçme, taşıma, dönme ve ölçekleme araçlarını seçer. **⇧1…4** de çalışır. **⇧X** dünya veya yerel eksen seçer. 3B görünümün üstündeki uzunluk, açı ve yüzde düğmeleri adımları açar. |
 | Kesin hizala | **⇧G** dünya konumunu taşıma adımına yuvarlar. **Option + oklar** yatay adım, **Option + Page Up / Down** dikey adım verir. **Shift ile başka nesneye tıklamak** en yakın iki sınır kutusu köşesini birleştirir. |
 | Malzemeyi değiştir | **Ayrıntılar** altında renk kutusuna tıkla, sRGB değerini yaz veya renk seçiciyi sürükle. Metalik ve pürüzlülük seçilen nesneye uygulanır. Katı glTF'de bu değerler malzeme çarpanıdır. |
 | Işığı yerleştir | Spot veya nokta ışığını seç. Menzil ve koni kılavuzları yalnız editörde görünür. **Ayrıntılar → Işık → Gölge üret** ile seçili ışığın gölgesini aç veya kapat. **Bu kare** ve **Atlas** gerçek kullanımı gösterir. |
@@ -349,37 +363,39 @@ open output/Luma.app
 
 Derlemeden sonra **output/Luma.app** dosyasını Finder'da çift tıklayın. Paket kendi oyun kodunu, modellerini ve gökyüzünü içerir. Çalıştırmak için npm, internet veya tarayıcı gerekmez. Bu sürüm Apple Silicon için yerel olarak imzalandı. Apple noter onayı yoktur. Bu paket sahne oynatıcısıdır. Editör araçları ayrı Luma Editor paketinde bulunur.
 
-| Tuş | Sahne ve 1080p görüntü | TypeScript kaynağı |
-|---|---|---|
-| **1** | [Küp ve küre](output/metal.png) | [main.ts](game/main.ts) |
-| **2** | [Otomobil](output/car.png) | [car.ts](game/car.ts) |
-| **3** | [Avlu](output/architecture.png) | [architecture.ts](game/architecture.ts) |
-| **4** | [Orman](output/nature.png) | [nature.ts](game/nature.ts) |
-| **5** | [Işık odası, kırmızı duvar](output/studio.png) | [studio.ts](game/studio.ts) |
-| **6** | [Işık odası, mavi duvar](output/studio-blue.png) | [studio.ts](game/studio.ts) |
-| **7** | [Krom](output/chrome.png) | [chrome.ts](game/chrome.ts) |
-| **8** | [Teras, gündüz](output/sky.png) | [sky.ts](game/sky.ts) |
-| **9** | [Teras, gün batımı](output/sunset.png) | [sky.ts](game/sky.ts) |
-| **0** | [Işık galerisi](output/hall.png) | [hall.ts](game/hall.ts) |
-| **T** | [Cam atölyesi](output/atelier.png) | [atelier.ts](game/atelier.ts) |
-| **Y** | [Atölyede yakın plan](output/atelier-detail.png) | [atelier.ts](game/atelier.ts) |
-| **P** | [Çam sırtı](output/ridge.png) | [ridge.ts](game/ridge.ts) |
-| **J** | [Orman Gölü](output/lake/lake.png) | [lake.ts](game/lake.ts) |
-| **N** | [Orman Nehri](output/river/river.png) | [river.ts](game/river.ts) |
-| **D** | [Ege Koyu](output/ocean/sea.png) | [sea.ts](game/sea.ts) |
-| **A** | [Açık Okyanus](output/ocean/ocean.png) | [ocean.ts](game/ocean.ts) |
-| **Z** | [Dağ Vadisi](output/valley/valley.png) | [valley.ts](game/valley.ts) |
-| **X** | [Fizik Atölyesi](output/physics/workshop/physics.mp4) | [physics.ts](game/physics.ts) |
-| **E** | [Turna Göleti](output/sound/flight.mp4) | [flight.ts](game/flight.ts) |
-| **Q** | [Giriş Deneyi](output/input/controls.mp4) | [input.ts](game/input.ts) |
-| **Boşluk** | [Çam Geçidi](output/character/walk.mp4) | [walk.ts](game/walk.ts) |
-| **M** | [Fener](output/lantern.png) | [Yerleşik model görünümü](src/scene.rs) |
+Editörde **Sahne** menüsünü, tarayıcıda sahne listesini kullanın. Komut satırında `--scene`, tarayıcıda `?scene=` ile aşağıdaki kimlikleri seçebilirsiniz. Fener için Mac’te `--model` kullanın. Görüntüleyiciye ait ışık ve kalite tuşlarının karşılıkları native editörde **Ayarlar** içindedir.
 
-Sürükleyerek veya sağ ve sol ok tuşlarıyla kamerayı döndürün. Tekerlekle yaklaşın. Sayı tuşları sahneyi başlangıç kamerasıyla açar. **M** ile fenerden önceki sahneye dönün. **Esc** Mac penceresini kapatır.
+| Kimlik | Sahne ve 1080p görüntü | TypeScript kaynağı |
+|---|---|---|
+| `main` | [Küp ve küre](output/metal.png) | [main.ts](game/main.ts) |
+| `car` | [Otomobil](output/car.png) | [car.ts](game/car.ts) |
+| `architecture` | [Avlu](output/architecture.png) | [architecture.ts](game/architecture.ts) |
+| `nature` | [Orman](output/nature.png) | [nature.ts](game/nature.ts) |
+| `studio` | [Işık odası, kırmızı duvar](output/studio.png) | [studio.ts](game/studio.ts) |
+| `studio-blue` | [Işık odası, mavi duvar](output/studio-blue.png) | [studio.ts](game/studio.ts) |
+| `chrome` | [Krom](output/chrome.png) | [chrome.ts](game/chrome.ts) |
+| `sky` | [Teras, gündüz](output/sky.png) | [sky.ts](game/sky.ts) |
+| `sunset` | [Teras, gün batımı](output/sunset.png) | [sky.ts](game/sky.ts) |
+| `hall` | [Işık galerisi](output/hall.png) | [hall.ts](game/hall.ts) |
+| `atelier` | [Cam atölyesi](output/atelier.png) | [atelier.ts](game/atelier.ts) |
+| `atelier-detail` | [Atölyede yakın plan](output/atelier-detail.png) | [atelier.ts](game/atelier.ts) |
+| `ridge` | [Çam sırtı](output/ridge.png) | [ridge.ts](game/ridge.ts) |
+| `lake` | [Orman Gölü](output/lake/lake.png) | [lake.ts](game/lake.ts) |
+| `river` | [Orman Nehri](output/river/river.png) | [river.ts](game/river.ts) |
+| `sea` | [Ege Koyu](output/ocean/sea.png) | [sea.ts](game/sea.ts) |
+| `ocean` | [Açık Okyanus](output/ocean/ocean.png) | [ocean.ts](game/ocean.ts) |
+| `valley` | [Dağ Vadisi](output/valley/valley.png) | [valley.ts](game/valley.ts) |
+| `physics` | [Fizik Atölyesi](output/physics/workshop/physics.mp4) | [physics.ts](game/physics.ts) |
+| `flight` | [Turna Göleti](output/sound/flight.mp4) | [flight.ts](game/flight.ts) |
+| `input` | [Giriş Deneyi](output/input/controls.mp4) | [input.ts](game/input.ts) |
+| `walk` | [Çam Geçidi](output/character/walk.mp4) | [walk.ts](game/walk.ts) |
+| `lantern` | [Fener](output/lantern.png) | [Yerleşik model görünümü](src/scene.rs) |
+
+Sürükleyerek veya sağ ve sol ok tuşlarıyla kamerayı döndürün. Tekerlekle yaklaşın. **Esc** Mac penceresini kapatır.
 
 ## Otomobilde parça seçimi ve boya
 
-**2** ile otomobili açın. Kaputa tıklayınca kaput mavi olur. Aynı parçaya yeniden tıklayınca ilk rengi geri gelir. Kapı ve cam gibi başka parçaları bağımsız boyayabilirsiniz. Kamerayı sürüklemek ve boşluğa tıklamak boyayı değiştirmez. Örnekte sahne değişimi ve başarılı sıcak yenileme boyayı sıfırlar.
+`car` sahnesini açın. Kaputa tıklayınca kaput mavi olur. Aynı parçaya yeniden tıklayınca ilk rengi geri gelir. Kapı ve cam gibi başka parçaları bağımsız boyayabilirsiniz. Kamerayı sürüklemek ve boşluğa tıklamak boyayı değiştirmez. Örnekte sahne değişimi ve başarılı sıcak yenileme boyayı sıfırlar.
 
 ```ts
 const car = scene.model('assets/car/concept.glb')
@@ -397,7 +413,7 @@ scene.onUpdate(() => {
 
 ## Çam Geçidi
 
-**Boşluk** ile açın. **WASD** ile yürüyün. Görüntüyü sürükleyerek veya sağ ve sol ok tuşlarıyla yön değiştirin. Tekerlekle takip mesafesini ayarlayın. **W** ile merdivenden çıkıp kaideye kadar ilerleyin. Yürüyüşün durduğunu görünce W’yi bırakmadan **D** ekleyin. Karakter kenar boyunca kayar. **Shift+W**, **Shift+A** ve **Shift+D** görüntüleyici kısayollarını korur.
+`walk` sahnesini açın. **WASD** ile yürüyün. Görüntüyü sürükleyerek veya sağ ve sol ok tuşlarıyla yön değiştirin. Tekerlekle takip mesafesini ayarlayın. **W** ile merdivenden çıkıp kaideye kadar ilerleyin. Yürüyüşün durduğunu görünce W’yi bırakmadan **D** ekleyin. Karakter kenar boyunca kayar.
 
 Yeni bir oyun sahnesinde aşağıdaki çağrı yürüyüş ve takip kamerasını açar. Konum ayakların bastığı noktadır. `scene.character()` aynı örneği orijinde başlatır.
 
@@ -411,7 +427,7 @@ Mac’te `cargo run --release -- --scene walk` veya Luma Editor içindeki **Çam
 
 ## Giriş Deneyi
 
-**Q** ile açın. **WASD** bakır küreyi hareket ettirir. Sol tıklama zıplatır, sürükleme kamerayı döndürür. Tekerlekle yaklaşabilirsiniz. Rüzgâr, okyanus ve koy kısayolları bu sahnede **Shift+W**, **Shift+A** ve **Shift+D** olur. Hareket kullanmayan sahnelerde eski tuşlar çalışır.
+`input` sahnesini açın. **WASD** bakır küreyi hareket ettirir. Sol tıklama zıplatır, sürükleme kamerayı döndürür. Tekerlekle yaklaşabilirsiniz.
 
 [3 saniyelik video](output/input/controls.mp4) · [Editör](output/input/editor.png) · [Mac ve Chrome deneyi](output/input/README.md) · [Tam örnek](game/input.ts)
 
@@ -433,7 +449,7 @@ Editörde `npm run editor -- --scene input`, oyuncuda `target/release/luma-engin
 
 ## Turna Göleti
 
-**E** ile iki turnayı göl üzerinde takip edin. Turnalar sırayla süzülmeye geçer. **←** öndeki turnayı süzdürür, **→** yeniden kanat çırptırır. Geçişin ortasında yön değiştirebilirsiniz. Oklar bu sahnede kamerayı döndürmez. Sürüklemek veya yakınlaştırmak kamera takibini durdurur. **E** ile otomatik uçuş ve kamera takibi yeniden başlar.
+`flight` sahnesinde iki turnayı göl üzerinde takip edin. Turnalar sırayla süzülmeye geçer. **←** öndeki turnayı süzdürür, **→** yeniden kanat çırptırır. Geçişin ortasında yön değiştirebilirsiniz. Oklar bu sahnede kamerayı döndürmez. Sürüklemek veya yakınlaştırmak kamera takibini durdurur. Sahneyi yeniden başlattığınızda otomatik uçuş ve kamera takibi geri gelir.
 
 Editörde `npm run editor -- --scene flight`, oyuncuda `target/release/luma-engine --scene flight`, tarayıcıda [yerel oyun](http://127.0.0.1:5173/?scene=flight) ile açılır.
 
@@ -475,7 +491,7 @@ Hatalı bir sıcak yenilemede önceki oyun ve sesler devam eder. Geçerli sürü
 
 ## Fizik Atölyesi
 
-**X** ile açın, düşüşü yeniden başlatmak için tekrar **X** tuşuna basın. Mac'te `target/release/luma-engine --scene physics` ve tarayıcıda [yerel oyun](http://127.0.0.1:5173/?scene=physics) aynı [sahneyi](game/physics.ts) çalıştırır. Başlangıç konumu dünya merkezinden 100 km uzakta. Pirinç küre basamağa çarpıp domino taşlarını devirir. Hareketler fizik motorundan gelir.
+Düşüşü yeniden başlatmak için `physics` sahnesini yeniden açın. Mac'te `target/release/luma-engine --scene physics` ve tarayıcıda [yerel oyun](http://127.0.0.1:5173/?scene=physics) aynı [sahneyi](game/physics.ts) çalıştırır. Başlangıç konumu dünya merkezinden 100 km uzakta. Pirinç küre basamağa çarpıp domino taşlarını devirir. Hareketler fizik motorundan gelir.
 
 [1080p video](output/physics/workshop/physics.mp4) · [Mac ve web ölçümleri](output/physics/workshop/README.md) · [Teknik karar](roadmap/PHYSICS.md)
 
@@ -494,7 +510,7 @@ scene.sphere({ position: [1, 4.5, 0], body: 'dynamic' })
 
 [12 saniyelik kıyı turu](output/contact/bank.mp4) · [Önce ve sonra](output/contact/README.md) · [A01 manzarası](output/valley/valley.mp4) · [WebGPU kıyısı](output/valley/shore-webgpu.png) · [Yüksekten](output/valley/high.png) · [Editör](output/valley/editor.jpg) · [Karşılaştırma](output/valley/README.md)
 
-**Z** ile açın. Vadinin 256 parçası ortak kenarlarda aynı köşeleri kullanır. Ana kamera, güneş ve göl yansıması kendi görüş alanlarındaki parçaları çizer. İlk sürüm sabit bir alan kullanır. Mac’te `npm run editor -- --scene valley` ile veya `npm run web` ardından [tarayıcıda](http://127.0.0.1:5173/?scene=valley) açabilirsiniz.
+`valley` sahnesini açın. Vadinin 256 parçası ortak kenarlarda aynı köşeleri kullanır. Ana kamera, güneş ve göl yansıması kendi görüş alanlarındaki parçaları çizer. İlk sürüm sabit bir alan kullanır. Mac’te `npm run editor -- --scene valley` ile veya `npm run web` ardından [tarayıcıda](http://127.0.0.1:5173/?scene=valley) açabilirsiniz.
 
 Çam köklerini, taşları ve otsu bitkileri yerleştirirken modelin alt yüzeyini birden fazla noktada ölçüyoruz. Çakıllar su çizgisi boyunca kümeleniyor. [Denetimlerin tümü](output/contact/README.md#tekrarlama) Node 25 ile `npm run test:contact` komutunda çalışır. Kaynak GLB değişirse `node scripts/footprint.mjs` ile taban örneklerini yenileyin.
 
@@ -508,7 +524,7 @@ Arazi her mesafede aynı yükseklikleri kullanır. Kamera hareket ettikçe motor
 
 [13 saniyelik Metal kaydı](output/ocean/ocean.mp4) · [Yüksekten](output/ocean/high.png) · [Su hizası](output/ocean/low.png) · [WebGPU](output/ocean/ocean-webgpu.png) · [Editör](output/ocean/editor.jpg) · [Ölçümler ve sınırlar](output/ocean/README.md)
 
-**A** açık okyanusa, **D** aynı uzun dalgaların kıyıya ulaştığı koya geçer. **W** rüzgârı açar ve kapatır. Kısa dalgalar yatışırken uzun dalgalar sürer. Sahne yüklenince deniz zamanı baştan başlar.
+`ocean` açık okyanusu, `sea` aynı uzun dalgaların kıyıya ulaştığı koyu gösterir. **W** rüzgârı açar ve kapatır. Kısa dalgalar yatışırken uzun dalgalar sürer. Sahne yüklenince deniz zamanı baştan başlar.
 
 Geliştirmede `npm run editor -- --scene ocean` veya `npm run web` ardından [okyanusu](http://127.0.0.1:5173/?scene=ocean) açın. [Model](assets/nature/ocean.glb) hazırdır. Bazalt kemeri yeniden üretmek için Node 25 ile `node scripts/ocean-land.mjs` çalıştırın.
 
@@ -516,7 +532,7 @@ Geliştirmede `npm run editor -- --scene ocean` veya `npm run web` ardından [ok
 
 [13 saniyelik Metal kaydı](output/sea/sea.mp4) · [Dalga önü](output/sea/break.png) · [Kıyı, WebGPU](output/sea/shore-webgpu.png) · [Editör](output/sea/editor.jpg) · [Ölçümler ve sınırlar](output/sea/README.md)
 
-**D** ile koya geçin. **W** rüzgârı durdurur. Açık denizden gelen dalgalar devam eder. Kıyıda suyun nerelere kadar ulaştığını ve ıslak kumun kurumasını izleyin. Geliştirme için `npm run editor -- --scene sea` çalıştırın. Tarayıcı için `npm run web` ardından [denizi](http://127.0.0.1:5173/?scene=sea) veya [kuru koyu](http://127.0.0.1:5173/?scene=sea&water=off) açın.
+`sea` sahnesini açın. **W** rüzgârı durdurur. Açık denizden gelen dalgalar devam eder. Kıyıda suyun nerelere kadar ulaştığını ve ıslak kumun kurumasını izleyin. Geliştirme için `npm run editor -- --scene sea` çalıştırın. Tarayıcı için `npm run web` ardından [denizi](http://127.0.0.1:5173/?scene=sea) veya [kuru koyu](http://127.0.0.1:5173/?scene=sea&water=off) açın.
 
 [Koyun](game/sea.ts) tabanını veya sabit kayalarını değiştirince Node 25 ile `node scripts/sea-land.mjs` çalıştırın. Kum dokuları, taban ve yükseklik verileri aynı GLB’de taşınır. Dalga, akıntı, köpük ve kuruma GPU’da hesaplanır.
 
@@ -524,7 +540,7 @@ Geliştirmede `npm run editor -- --scene ocean` veya `npm run web` ardından [ok
 
 [11 saniyelik Metal kaydı](output/river/river.mp4) · [Kayaların çevresindeki akıntı](output/river/top.png) · [Islak kıyı](output/river/bank.png) · [WebGPU](output/river/low-webgpu.png) · [Testler ve ölçümler](output/river/README.md)
 
-**N** ile nehre geçin. **W** ile rüzgârı durdurduğunuzda su akmaya devam eder. Editörde `npm run editor -- --scene river`, tarayıcıda `npm run web` ardından [nehir](http://127.0.0.1:5173/?scene=river) veya [kuru yatak](http://127.0.0.1:5173/?scene=river&water=off) kullanılabilir.
+`river` sahnesini açın. **W** ile rüzgârı durdurduğunuzda su akmaya devam eder. Editörde `npm run editor -- --scene river`, tarayıcıda `npm run web` ardından [nehir](http://127.0.0.1:5173/?scene=river) veya [kuru yatak](http://127.0.0.1:5173/?scene=river&water=off) kullanılabilir.
 
 Nehir 36 metrede 3,6 metre alçalır. Akıntı sabit kayaların arasından geçer ve köpüğü aşağı taşır. Eğimde ekranda görülen yüzeyler yansır. Su düzleşirken gölün yansıma kamerası devreye girer. [Sahnedeki](game/river.ts) kayaları ya da yatağı değiştirince Node 25 ile `node scripts/river-land.mjs` çalıştırıp GLB içindeki akış haritasını yenileyin.
 
@@ -532,7 +548,7 @@ Nehir 36 metrede 3,6 metre alçalır. Akıntı sabit kayaların arasından geçe
 
 [11 saniyelik Metal kaydı](output/lake/lake.mp4) · [Sığ kıyı](output/lake/shore.png) · [Su hizasında WebGPU](output/lake/low-webgpu.png) · [İlk ölçümler](output/lake/README.md) · [Yansıma optimizasyonu ve güncel ölçümler](output/lake/visibility.md)
 
-Mac uygulamasında **J** tuşuyla göle geçin. **W** rüzgârı durdurduğunda dalgalar yatışır, **K** editörde ilk kameraya döner. Geliştirme için `npm run editor -- --scene lake` çalıştırın. Tarayıcı oyununda `npm run web` ile [gölü](http://127.0.0.1:5173/?scene=lake) veya [kuru yatağı](http://127.0.0.1:5173/?scene=lake&water=off) açın.
+`lake` sahnesini açın. **W** rüzgârı durdurduğunda dalgalar yatışır, **K** editörde ilk kameraya döner. Geliştirme için `npm run editor -- --scene lake` çalıştırın. Tarayıcı oyununda `npm run web` ile [gölü](http://127.0.0.1:5173/?scene=lake) veya [kuru yatağı](http://127.0.0.1:5173/?scene=lake&water=off) açın.
 
 [Sahne](game/lake.ts) normal bir GLB modeli yükler. Modeldeki boş `LumaLake` düğümü su seviyesini ve yüzeyin sınırlarını verir. Kıyıyı gerçek arazi ve kayaların suyla kesişimi belirler. [Teknik açıklama](ARCHITECTURE.md#orman-gölü)
 
@@ -556,7 +572,7 @@ Yerleşik zemine biraz gömülen nesnelerin temas gölgesi artık daha tutarlı.
 
 ## Temas gölgeleri ve yansımalar
 
-**1** ile küp ve küreyi, **5** ile ışık odasını, **7** ile krom küreyi açın. Karşılaştırma galerisinde **Işık, gölge ve yansımalar** seçeneği sekiz sahnenin önceki ve güncel aydınlatmasını gösterir. Kamera, model ve güneş sabit kalır. **Ayrıntı** iki görüntüde aynı bölgeyi büyütür. **Kaydır** geçiş çizgisini hareket ettirir.
+Sırayla `main`, `studio` ve `chrome` sahnelerini açın. Karşılaştırma galerisinde **Işık, gölge ve yansımalar** seçeneği sekiz sahnenin önceki ve güncel aydınlatmasını gösterir. Kamera, model ve güneş sabit kalır. **Ayrıntı** iki görüntüde aynı bölgeyi büyütür. **Kaydır** geçiş çizgisini hareket ettirir.
 
 [Küre altındaki gölge](http://127.0.0.1:5173/compare/?scene=main&mode=lighting&view=side&zoom=1) · [Pirinç ayağın çevresi](http://127.0.0.1:5173/compare/?scene=studio&mode=lighting&view=side&zoom=1) · [Krom küredeki yansımalar](http://127.0.0.1:5173/compare/?scene=chrome&mode=lighting&view=wipe&zoom=1) · [10 saniyelik Metal çekimi](output/chrome.mp4)
 
@@ -564,7 +580,7 @@ Yerleşik zemine biraz gömülen nesnelerin temas gölgesi artık daha tutarlı.
 
 ## Cam atölyesi
 
-**T** ile atölyeyi açın. Ortadaki kürede arka duvarın çinilerine ve pencere yansımasına bakın. Kamerayı hafifçe yana kaydırınca ikisinin farklı yönlere hareket ettiğini görebilirsiniz. **V** camdan geçen ışığı kapatır ve tekrar açar. **B** netliği tezgâhın ortasına toplar.
+`atelier` sahnesini açın. Ortadaki kürede arka duvarın çinilerine ve pencere yansımasına bakın. Kamerayı hafifçe yana kaydırınca ikisinin farklı yönlere hareket ettiğini görebilirsiniz. **V** camdan geçen ışığı kapatır ve tekrar açar. **B** netliği tezgâhın ortasına toplar.
 
 [10 saniyelik Metal çekimi](output/atelier.mp4) · [Canlı WebGPU sahnesi](http://127.0.0.1:5173/?scene=atelier) · [Opak ve saydam görünümü karşılaştır](http://127.0.0.1:5173/compare/?scene=atelier&mode=glass&view=wipe) · [Afterlight incelemesi](reference/AFTERLIGHT.md)
 
@@ -574,7 +590,7 @@ Yerleşik zemine biraz gömülen nesnelerin temas gölgesi artık daha tutarlı.
 
 ### Yüzeylere yakından bakış
 
-**Y** ile kırmızı küreye yaklaşın. Ceviz tezgâhta aşınan verniği, pirinçteki oksit izlerini ve turkuaz kavanozun sırındaki ince çatlakları görebilirsiniz. **T** ile genel görünüme dönün. İki kamera da aynı modeli ve güneşi kullanır.
+`atelier-detail` sahnesini açın. Ceviz tezgâhta aşınan verniği, pirinçteki oksit izlerini ve turkuaz kavanozun sırındaki ince çatlakları görebilirsiniz. `atelier` ile genel görünüme dönün. İki kamera da aynı modeli ve güneşi kullanır.
 
 [Yakın plan çekimi](output/atelier-detail.mp4) · [Canlı WebGPU sahnesi](http://127.0.0.1:5173/?scene=atelier-detail) · [Önce ve sonra](http://127.0.0.1:5173/compare/?scene=atelier-detail&mode=before&view=wipe)
 
@@ -590,7 +606,7 @@ Karşılaştırmada kamera ve güneş sabit. Eski kare önceki motor ve modelle 
 
 [Önceki orman karşılaştırmasında](output/forest-performance.md) M3 Pro üzerinde 1080p Quality ayarlarıyla altışar turun ortalaması 46,0 FPS’ten 48,6 FPS’e çıktı. Kadraj dışında kalan ağaç parçaları için kameraya %16,56 daha az bitki üçgeni gönderildi. Gölge filtresinde okuma düzeni değişti. Örnek sayıları ve görüntü çözünürlüğü korundu. 60 FPS hedefi açık.
 
-**4** ile ormanı açıp patikaya yaklaşın ve geri çekilin. LOD varsayılan olarak açık. **L** ile tam ayrıntıya geçip tekrar açabilirsiniz. Yakın planda özgün model kullanılır. Uzakta gövde, dal, ot ve yaprak yüzeylerindeki üçgen sayısı kademeli olarak azalır. Çamın iğnelerini taşıyan 2.520 yüzey her seviyede kalır.
+`nature` ile ormanı açıp patikaya yaklaşın ve geri çekilin. LOD varsayılan olarak açık. **L** ile tam ayrıntıya geçip tekrar açabilirsiniz. Yakın planda özgün model kullanılır. Uzakta gövde, dal, ot ve yaprak yüzeylerindeki üçgen sayısı kademeli olarak azalır. Çamın iğnelerini taşıyan 2.520 yüzey her seviyede kalır.
 
 [6 saniyelik kamera hareketi](output/lod.mp4) · [Canlı orman](http://127.0.0.1:5173/?scene=nature) · [Tam ayrıntı](http://127.0.0.1:5173/?scene=nature&lod=off) · [Görüntü ve maliyet ölçümleri](output/lod.txt)
 
@@ -598,7 +614,7 @@ Mac'te karşılaştırma için `--scene nature --no-lod`, tarayıcıda `?scene=n
 
 ### Çok uzaktaki çamlar
 
-**P** ile Çam sırtı sahnesini açın. Karşı yamaçtaki ağaçlara bakarken tekerlekle yaklaşın, sonra geri çekilin. **I** yalnızca uzak ağaçların görüntü tabanlı çizimini (Impostor Rendering) değiştirir. **L** kapalıyken her iki yöntem de devreden çıkar. Normal orman patikasında ağaçlar bu özelliği etkinleştirecek kadar uzakta olmayabilir.
+`ridge` ile Çam sırtı sahnesini açın. Karşı yamaçtaki ağaçlara bakarken tekerlekle yaklaşın, sonra geri çekilin. **I** yalnızca uzak ağaçların görüntü tabanlı çizimini (Impostor Rendering) değiştirir. **L** kapalıyken her iki yöntem de devreden çıkar. Normal orman patikasında ağaçlar bu özelliği etkinleştirecek kadar uzakta olmayabilir.
 
 [Canlı yamaç](http://127.0.0.1:5173/?scene=ridge) · [Yalnızca geometrik LOD](http://127.0.0.1:5173/?scene=ridge&impostors=off) · [11 saniyelik kamera kaydı](output/impostors.mp4) · [Görüntü ve hız ölçümleri](output/impostors.txt)
 
@@ -608,7 +624,7 @@ Motor aynı çamı 96 açıdan bir kez kaydeder. Her karede en yakın dört gör
 
 ### Tepe ve duvar arkasındaki nesneler
 
-**P** ile Çam sırtı sahnesini açıp kamerayı döndürün. **O** tuşu, tamamen örtülen nesnelerin ana kamera çiziminden çıkarılmasını (Occlusion Culling) açıp kapatır. Varsayılan olarak açıktır. Pencere veya sekme başlığındaki sayaç, görüş alanı kontrolünden sonra o karede kaç nesnenin elendiğini gösterir. Sayaç aralıklı yenilenir. Mac'te karşılaştırma için `--scene ridge --no-occlusion` kullanabilirsiniz.
+`ridge` ile Çam sırtı sahnesini açıp kamerayı döndürün. **O** tuşu, tamamen örtülen nesnelerin ana kamera çiziminden çıkarılmasını (Occlusion Culling) açıp kapatır. Varsayılan olarak açıktır. Pencere veya sekme başlığındaki sayaç, görüş alanı kontrolünden sonra o karede kaç nesnenin elendiğini gösterir. Sayaç aralıklı yenilenir. Mac'te karşılaştırma için `--scene ridge --no-occlusion` kullanabilirsiniz.
 
 [Sayaçlı 12 saniyelik kayıt](output/occlusion.mp4) · [Eleme açık](http://127.0.0.1:5173/?scene=ridge) · [Eleme kapalı](http://127.0.0.1:5173/?scene=ridge&occlusion=off) · [Hız ve görüntü ölçümleri](output/occlusion.txt)
 
@@ -616,7 +632,7 @@ Motor aynı çamı 96 açıdan bir kez kaydeder. Her karede en yakın dört gör
 
 ## Ormanda rüzgâr
 
-**4** ile ormanı açın. **W** rüzgârı kapatır ve tekrar açar. Varsayılan olarak açık gelir. Aynı esinti patikadan geçerken çimenler hızlı, eğrelti otları daha yumuşak, çam tepeleri daha ağır hareket eder. Kökler yerinde kalır. Dalların ve yaprakların güneş gölgeleri de onlarla birlikte hareket eder.
+`nature` ile ormanı açın. **W** rüzgârı kapatır ve tekrar açar. Varsayılan olarak açık gelir. Aynı esinti patikadan geçerken çimenler hızlı, eğrelti otları daha yumuşak, çam tepeleri daha ağır hareket eder. Kökler yerinde kalır. Dalların ve yaprakların güneş gölgeleri de onlarla birlikte hareket eder.
 
 [16 saniyelik Metal kaydı](output/wind.mp4) · [Canlı orman](http://127.0.0.1:5173/?scene=nature) · [Rüzgârsız orman](http://127.0.0.1:5173/?scene=nature&wind=off) · [Ölçümler](output/wind-check.txt)
 
@@ -628,7 +644,7 @@ Mac'te `--scene nature --no-wind`, tarayıcıda `?scene=nature&wind=off` ile har
 
 ## Yapraklardan süzülen ışık
 
-**4** ile ormanı açın. Patika kenarındaki eğrelti otlarının aydınlık uçlarına ve arkadaki ağaç gövdelerine bakın. Yapraklar güneşin yönüne ve kendi renklerine göre ışık geçirir. Yoğun ağaç örtüsünde zemine yakın pus, kameradan uzaklaştıkça belirginleşir. İki etki de kendiliğinden çalışır.
+`nature` ile ormanı açın. Patika kenarındaki eğrelti otlarının aydınlık uçlarına ve arkadaki ağaç gövdelerine bakın. Yapraklar güneşin yönüne ve kendi renklerine göre ışık geçirir. Yoğun ağaç örtüsünde zemine yakın pus, kameradan uzaklaştıkça belirginleşir. İki etki de kendiliğinden çalışır.
 
 [Karşılaştırma çizgisini kaydırın](http://127.0.0.1:5173/compare/?scene=nature&mode=before&view=wipe) · [Ormanı açın](http://127.0.0.1:5173/?scene=nature) · [Ölçümler](output/leaf-check.txt)
 
@@ -638,19 +654,19 @@ Orman örneğinde güneş yönü `[0, 2, -1]` oldu. İki sürümün görüntüle
 
 ## Işık huzmeleri ve netlik
 
-**0** ile ışık galerisine girin. Soldaki pencere aralıklarından geçip heykelin üzerinden sağ duvara uzanan güneş ışığını izleyin. **F** aynı kamerada hacimsel sis ile önceki basit sis arasında geçiş yapar. Hacimsel sis varsayılan olarak açıktır. Bu çalışma alanında başlamak için [Mac uygulamasını](#mac-uygulamasını-oluşturma) açabilirsiniz.
+`hall` ile ışık galerisine girin. Soldaki pencere aralıklarından geçip heykelin üzerinden sağ duvara uzanan güneş ışığını izleyin. **F** aynı kamerada hacimsel sis ile önceki basit sis arasında geçiş yapar. Hacimsel sis varsayılan olarak açıktır. Bu çalışma alanında başlamak için [Mac uygulamasını](#mac-uygulamasını-oluşturma) açabilirsiniz.
 
 [Galeride 10 saniyelik çekim](output/hall.mp4) · [Canlı galeri](http://127.0.0.1:5173/?scene=hall) · [İki sis yöntemini karşılaştır](http://127.0.0.1:5173/compare/?scene=hall&mode=fog&view=wipe)
 
 ![Aynı pencere açıklıkları ve güneşle basit ve hacimsel sis](output/playwright/fog-hall.png)
 
-**B** tuşu sığ alan derinliğini açar. Netlik düzlemi kameranın baktığı noktadan geçer. **4** ile ormana geçin. İlk plandaki eğrelti otları ve uzaktaki çamlar yumuşarken ortadaki patika net kalır. Bu özellik başlangıçta kapalıdır. F ve B tüm sahnelerde birbirinden bağımsız çalışır.
+**B** tuşu sığ alan derinliğini açar. Netlik düzlemi kameranın baktığı noktadan geçer. `nature` ile ormana geçin. İlk plandaki eğrelti otları ve uzaktaki çamlar yumuşarken ortadaki patika net kalır. Bu özellik başlangıçta kapalıdır. F ve B tüm sahnelerde birbirinden bağımsız çalışır.
 
 [Ormanda alan derinliği](http://127.0.0.1:5173/compare/?scene=nature&mode=dof&view=wipe) · [Canlı orman](http://127.0.0.1:5173/?scene=nature&dof=1)
 
 ## Gökyüzü ve gün batımı
 
-**8** ile terası açın. Büyük bulutun sağa ilerleyişini ve küredeki yansımasını izleyin. **9** ile aynı kameradan gün batımına geçin. İki sahnede yalnızca güneş yönü farklıdır. **C** tuşu kamerayı koruyarak eski HDR panorama ile hareketli gökyüzü arasında geçiş yapar. Bu tuş tüm sahnelerde çalışır.
+`sky` ile terası açın. Büyük bulutun sağa ilerleyişini ve küredeki yansımasını izleyin. `sunset` ile aynı kameradan gün batımına geçin. İki sahnede yalnızca güneş yönü farklıdır. **C** tuşu kamerayı koruyarak eski HDR panorama ile hareketli gökyüzü arasında geçiş yapar. Bu tuş tüm sahnelerde çalışır.
 
 [10 saniyelik hızlandırılmış kayıt](output/sky.mp4) · [Canlı gün batımı](http://127.0.0.1:5173/?scene=sunset) · [Gündüz ve gün batımı](http://127.0.0.1:5173/compare/?scene=sky&mode=sunset&view=wipe) · [20 saniyelik bulut hareketi](http://127.0.0.1:5173/compare/?scene=sky&mode=motion&view=wipe)
 
@@ -660,7 +676,7 @@ Bulutlar tüm sahnelerde kendiliğinden hareket eder. Güneşin yönü `scene.su
 
 ## Kadraj dışındaki yansımalar
 
-**7** tuşuyla Krom sahnesini açın. Başlangıç açısında kameranın arkasına dizilmiş 17 kiremit renkli sütunu kürenin içinde görebilirsiniz. **R** tuşuyla yerel yansımaları kapatıp açın. Her iki durumda da ekran uzayı yansımaları (SSR), gökyüzü, gölgeler ve dolaylı ışık çalışır. **2** tuşuyla otomobile geçip ön camdaki ve kaportadaki yansımaları karşılaştırın.
+`chrome` ile Krom sahnesini açın. Başlangıç açısında kameranın arkasına dizilmiş 17 kiremit renkli sütunu kürenin içinde görebilirsiniz. **R** tuşuyla yerel yansımaları kapatıp açın. Her iki durumda da ekran uzayı yansımaları (SSR), gökyüzü, gölgeler ve dolaylı ışık çalışır. `car` ile otomobile geçip ön camdaki ve kaportadaki yansımaları karşılaştırın.
 
 [Canlı Krom sahnesi](http://127.0.0.1:5173/?scene=chrome) · [Krom karşılaştırması](http://127.0.0.1:5173/compare/?scene=chrome&mode=reflection&view=wipe) · [Otomobil karşılaştırması](http://127.0.0.1:5173/compare/?scene=car&mode=reflection&view=wipe)
 
@@ -668,7 +684,7 @@ Bulutlar tüm sahnelerde kendiliğinden hareket eder. Güneşin yönü `scene.su
 
 ## Dolaylı ışığı gözle deneme
 
-**5** tuşuna basın. Sağdaki beyaz kaideye ve zemindeki gölgesine bakın. **6** tuşuyla kameranın sağında, görüntünün dışında kalan duvarı mavinin bir tonuna çevirin. Güneş, kamera, kaide ve arkada gördüğünüz kırmızı duvar aynı kalır. Gölgede duvardan seken ışığın rengi değişir.
+`studio` sahnesini açın. Sağdaki beyaz kaideye ve zemindeki gölgesine bakın. `studio-blue` ile kameranın sağında, görüntünün dışında kalan duvarı mavinin bir tonuna çevirin. Güneş, kamera, kaide ve arkada gördüğünüz kırmızı duvar aynı kalır. Gölgede duvardan seken ışığın rengi değişir.
 
 **G** tuşu kamerayı oynatmadan iki yöntem arasında geçiş yapar. Varsayılan hibrit GI, sahnenin içindeki 4.000 noktadan topladığı ışığı (DDGI) görüntüdeki yakın yüzeylerden hesaplanan ışıkla (SSGI) birleştirir. DDGI kapandığında gölgedeki renk farkı büyük ölçüde kaybolur. Parlak yüzeylerde duvarın yansımasını hâlâ görebilirsiniz. **R** ve **G** birbirinden bağımsızdır. Her geçişten sonra ışığın oturması için yaklaşık 30 kare bekleyin.
 
@@ -709,7 +725,7 @@ npm run web
 
 [Canlı sahne](http://127.0.0.1:5173/) ve [karşılaştırma](http://127.0.0.1:5173/compare/) aynı yerel sunucudan açılır. Karşılaştırma dosyası çevrimdışı da çalışır. Canlı sahne WebGPU ister. Chrome'da denendi.
 
-- Aynı tuşlar tarayıcıda da çalışır. Örneğin [avlu](http://127.0.0.1:5173/?scene=architecture) bağlantısı doğrudan ilgili sahneyi yükler.
+- Menü veya bağlantı üzerinden sahne seçebilirsiniz. Örneğin [avlu](http://127.0.0.1:5173/?scene=architecture) bağlantısı doğrudan ilgili sahneyi yükler.
 - Etkin sahnenin TypeScript dosyasını kaydedin. Oyun modülü iki platformda da otomatik değişir. Rust ve WGSL düzenlemeleri yeniden derleme gerektirir.
 - Oyun durumunu saklamak için `scene.state` kullanın. Başarılı yenilemede sahne tanımı tekrar çalışır. Yüklenmiş GPU modelleri önbellekte kalır. Eski nesne tanıtıcılarını saklamayın.
 - TypeScript veya ilk kurulum hatasında önceki oyun çalışır. Dosyası eksik modeller interaktif görünümde atlanır. Konsolu kontrol edin. Değiştirdiğiniz model dosyasını aynı adla yeniden yüklemek için uygulamayı yeniden başlatın.

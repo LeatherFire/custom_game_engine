@@ -18,7 +18,7 @@
       }
     ],
     "issues": 0,
-    "frameSha256": "06b553c06a6d1ea799ff134eccd2cafb00c4566c5145ae5520990483b1f7738e"
+    "frameSha256": "6a10be2443f80ed306adcc8986936f3d14fe07ac151b9fd11618d7570602fcf2"
   },
   "web": {
     "nodes": 300,
@@ -39,6 +39,6 @@
       }
     ],
     "issues": 0,
-    "frameSha256": "204caf5de938f80248048cdbb93075093d3c620d5b662e0e180fc1b819639980"
+    "frameSha256": "41d8e91448698c26868ab942cd1ccb72ef03f0f8fc11aa236d24d807482ff471"
   }
 }

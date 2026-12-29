@@ -1,0 +1,23 @@
+[
+  {
+    "frames": 128,
+    "maxErrorDeg": 2.68975162229231e-6,
+    "reset": true,
+    "speedMps": 7.624549185716022,
+    "view": "chase"
+  },
+  {
+    "frames": 128,
+    "maxErrorDeg": 0.05524008041790563,
+    "reset": true,
+    "speedMps": 7.624549185716022,
+    "view": "seat"
+  },
+  {
+    "frames": 128,
+    "maxErrorDeg": 2.0685449099521827e-6,
+    "reset": true,
+    "speedMps": 2.9290569750300133e-8,
+    "view": "studio"
+  }
+]

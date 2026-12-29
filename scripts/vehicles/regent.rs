@@ -1,4 +1,5 @@
 // Regent LX · 2001. The main scene owns all geometry, six hinges, audio and lamps.
+mod hints;
 use luma_engine::{
     game::{
         CameraLook, CameraSettings, Commands, Drive, FrameInput, Game, Telemetry, VehicleId, World,
@@ -58,7 +59,7 @@ impl Island {
         self.cut(1);
     }
 
-    fn lens(&self, car: VehicleId, t: &Telemetry, c: &mut Commands, dt: f32) {
+    fn lens(&self, car: VehicleId, t: &Telemetry, c: &mut Commands) {
         if self.camera == 2 {
             let [a, b, z] = self.mount;
             c.vehicle_camera(
@@ -74,8 +75,6 @@ impl Island {
             );
             return;
         }
-        let lead = f64::from(dt).min(0.1) - 1. / 120.;
-        let [x, y, z] = std::array::from_fn(|i| t.position[i] + t.velocity[i] * lead);
         let chase = self.camera == 1;
         let offset = match self.camera {
             3 => 2.51,
@@ -83,24 +82,24 @@ impl Island {
             5 => -0.42,
             _ => 0.,
         };
-        let orbit = t.forward[0].atan2(-t.forward[2]) + self.yaw + offset;
+        let orbit = self.yaw + offset;
         let (d, h, aim, fov) = if chase {
             (
                 7.37,
                 1.97,
-                [x + 2.14 * t.forward[0], y + 0.38, z + 2.14 * t.forward[2]],
+                [2.14 * orbit.sin(), 0.38, -2.14 * orbit.cos()],
                 41. + (t.speed.abs() * 0.25).min(9.),
             )
         } else {
-            (8.64, 1.18, [x, y + 0.19, z], 24.)
+            (8.64, 1.18, [0., 0.19, 0.], 24.)
         };
         let distance = d * self.scale;
         let eye = [
-            x - distance * orbit.sin(),
-            y + h + self.rise,
-            z + distance * orbit.cos(),
+            -distance * orbit.sin(),
+            h + self.rise,
+            distance * orbit.cos(),
         ];
-        c.camera_with(eye, aim, fov as f32, self.optics);
+        c.vehicle_camera_horizon(car, eye, aim, fov as f32, self.optics);
     }
 }
 
@@ -130,7 +129,8 @@ impl Game for Island {
                 .as_ref()
                 .map_or(0., |lens| lens.exposure_ev),
             ..Default::default()
-        };
+        }
+        .with_style(main.node("camera")?.camera.as_ref().and_then(|c| c.style));
         self.cut(0);
         self.last_rpm = -1;
         scene.claim_movement();
@@ -144,18 +144,18 @@ impl Game for Island {
                     Node::new("title", Text).text("REGENT LX    /    2001"),
                     Node::new("speed", Heading).text("0 km/sa     D1"),
                     Node::new("rev", Progress).text("675 rpm"),
-                    Node::new("drive", Text).text("WASD  ·  Sol ok fren  ·  Sağ ok el freni"),
+                    Node::new("drive", Text),
                 ]),
         );
         scene.ui().mount(
             Node::new("actions", Panel)
                 .anchor(Anchor::BottomRight)
-                .width(305.)
+                .width(338.)
                 .padding(9.)
                 .children([Node::new("toolbar", Row).gap(6.).children([
-                    Node::new("camera", Button).width(91.).text("Kamera"),
-                    Node::new("panels", Button).width(91.).text("Paneller"),
-                    Node::new("reset", Button).width(91.).text("Sıfırla"),
+                    Node::new("camera", Button).width(102.).text("Kamera"),
+                    Node::new("panels", Button).width(102.).text("Paneller"),
+                    Node::new("reset", Button).width(102.).text("Sıfırla"),
                 ])]),
         );
         let mut controls = vec![Node::new("head", Text).text("GÖVDE    /    AÇIKLIK")];
@@ -207,29 +207,43 @@ impl Game for Island {
         world: World<'_>,
         scene: &mut Commands,
     ) -> Result<(), String> {
+        if frame.frame == 0 {
+            hints::show(&frame, scene, false);
+        }
+        for id in ["reset", "camera"] {
+            if frame.pressed(id) {
+                self.ui_action(
+                    &Action {
+                        id: id.into(),
+                        value: 1.,
+                    },
+                    scene,
+                )?;
+            }
+        }
         let car = self.sedan.ok_or("main")?;
-        let [x, y] = frame.movement;
-        let braking = frame.axis < 0.;
+        let x = frame.value("steer");
+        let y = -frame.value("throttle");
+        let brake = frame.value("brake");
         scene.drive_vehicle(
             car,
             Drive {
-                throttle: if braking { 0. } else { -f64::from(y) },
+                throttle: if brake > 0. { 0. } else { -f64::from(y) },
                 steer: x.into(),
-                brake: f64::from(braking),
-                handbrake: f64::from(frame.axis > 0.),
+                brake: f64::from(brake),
+                handbrake: f64::from(frame.held("handbrake")),
                 ..Default::default()
             },
         );
-        if self.camera == 0 {
-            if x != 0. || y != 0. {
-                self.camera = 1;
-            } else if frame.dragging || frame.zoom != 0. {
-                self.camera = 3;
-            }
+        // Camera zero is the document's orbit. Do not consume its drag twice.
+        if self.camera == 0 && (x != 0. || y != 0.) {
+            self.camera = 1;
         }
-        self.yaw += f64::from(frame.orbit[0]);
-        self.rise = (self.rise + 3. * f64::from(frame.orbit[1])).clamp(-0.84, 4.2);
-        self.scale = (self.scale + 0.14 * f64::from(frame.zoom)).clamp(0.53, 1.6);
+        if self.camera != 0 {
+            self.yaw += f64::from(frame.orbit[0]) / 320.;
+            self.rise = (self.rise + 3. * f64::from(frame.orbit[1]) / 320.).clamp(-0.84, 4.2);
+            self.scale = (self.scale * (0.001 * f64::from(frame.zoom)).exp()).clamp(0.53, 1.6);
+        }
         let Some(t) = world.vehicle(car) else {
             return Ok(());
         };
@@ -238,14 +252,19 @@ impl Game for Island {
             return Ok(());
         }
         if self.camera != 0 {
-            self.lens(car, t, scene, frame.dt);
+            self.lens(car, t, scene);
         }
         let gear = match t.gear {
             -1 => "R".to_owned(),
             0 => "N".to_owned(),
             g => format!("D{g}"),
         };
-        let kmh = format!("{} km/sa     {gear}", (t.speed.abs() * 3.6).round());
+        let speed = (t.speed.abs() * 3.6).round();
+        let kmh = match &t.damage {
+            Some(d) if d.disabled => "Motor durdu · Sıfırla".to_owned(),
+            Some(d) if d.hits > 0 => format!("{speed} km/sa     {gear}   %{:.0}", d.amount * 100.),
+            _ => format!("{speed} km/sa     {gear}"),
+        };
         let rpm = 10 * (t.rpm / 10.).round() as i32;
         if self.last_shot.replace(self.camera) != Some(self.camera) {
             scene

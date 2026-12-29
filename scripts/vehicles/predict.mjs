@@ -9,11 +9,11 @@ import {captureSeat,compareSeat} from './seat.mjs'
 
 function predicted(source){
   const start=source.indexOf('    if (camera === 2) {')
-  const end=source.indexOf('    const lead =',start)
+  const end=source.indexOf('    const chase =',start)
   assert(start>0 && end>start)
   const cabin=source.slice(start,end)
   assert(cabin.includes('vehicle:sedan,'))
-  const lead=source.slice(end,source.indexOf('    const angle',end))
+  const lead='    const lead = Math.min(dt, .1) - 1/120\n    const [x,y,z] = t.position.map((p,i) => p+lead*t.velocity[i]!) as [number,number,number]\n'
   // Transform eye and target by the last simulated orientation. As in the
   // old project, extrapolate by a frame minus one 120 Hz physics step.
   const project=`      const [i,j,k,w]=t.rotation
@@ -27,7 +27,9 @@ function predicted(source){
     .replace('vehicle:sedan,',"controls:'manual',")
     .replace(/(position|target):\[([^\]]+)\]/g,'$1:local($2)')
   assert.equal(camera.match(/:local\(/g)?.length,2)
-  return source.slice(0,start)+lead+camera+source.slice(end+lead.length)
+  return (source.slice(0,start)+lead+camera+source.slice(end))
+    .replace('lens(t: VehicleTelemetry)', 'lens(t: VehicleTelemetry, dt:number)')
+    .replace('({input})', '({input,dt})').replace('if (camera) lens(t)', 'if (camera) lens(t,dt)')
 }
 
 export async function prediction(work,proof=join(work,'proof')){
@@ -39,7 +41,7 @@ export async function prediction(work,proof=join(work,'proof')){
     const web=join(test,'dist/web')
     mkdirSync(join(test,'src'))
     // The compiler reads the manifest to inline project documents.
-    for(const file of ['Game.json','tsconfig.json','src/main.ts','scenes/main.luma.scene.json'])
+    for(const file of ['Game.json','tsconfig.json','src/main.ts','src/hints.ts','scenes/main.luma.scene.json','scenes/impact.luma.scene.json'])
       cpSync(join(root,file),join(test,file))
     cpSync(join(root,'dist/web'),web,{recursive:true})
     cpSync(join(web,'assets'),join(test,'assets'),{recursive:true})

@@ -961,3 +961,144 @@ fn studio_shortcuts_distinguish_ansi_separators_and_text_focus() {
     assert!(ui.panel.space.open);
     assert_eq!(ui.panel.space.page, Page::Snap);
 }
+
+#[test]
+fn document_drop_events_use_the_project_browser() -> Result<()> {
+    use luma_engine::editor_scene::SpawnKind;
+    let dir = std::env::temp_dir().join(format!("luma-project-browser-{}", std::process::id()));
+    std::fs::create_dir(&dir)?;
+    let dir = dir.canonicalize()?;
+    std::fs::write(
+        dir.join("Game.json"),
+        r#"{"schema":1,"title":"Test","language":"ts","assets":[],"id":"test"}"#,
+    )?;
+    level::files::create(&dir, "main")?;
+    let mut ui = Fixture::new(2., 854.);
+    let mut level = level::Level::open(&dir, "main")?;
+    level.source.models = vec!["assets/street.glb".into(), "assets/çoğalt.glb".into()];
+    ui.panel.level = Some(Box::new(level));
+    ui.panel.tools.editing = true;
+    ui.panel.search();
+    ui.frame(vec![]);
+    assert!(ui.ctx.wants_keyboard_input());
+    ui.frame(vec![Event::Text("cogalt".into())]);
+    ui.frame(vec![]);
+    let card = pos2(55., 716.);
+    let drop = pos2(410., 315.);
+    let button = |pos, pressed| Event::PointerButton {
+        pos,
+        button: PointerButton::Primary,
+        pressed,
+        modifiers: Modifiers::NONE,
+    };
+    for release in [pos2(512., 768.), drop] {
+        ui.frame(vec![Event::PointerMoved(card), button(card, true)]);
+        ui.frame(vec![Event::PointerMoved(card - vec2(0., 20.))]);
+        ui.frame(vec![Event::PointerMoved(release)]);
+        assert!(ui.panel.dragging_content());
+        ui.frame(vec![button(release, false)]);
+        assert!(!ui.panel.dragging_content());
+        if release != drop {
+            assert!(ui.panel.tools.spawn.is_none());
+        }
+    }
+    let (kind, point) = ui
+        .panel
+        .tools
+        .spawn
+        .take()
+        .ok_or("Missing project placement")?;
+    assert_eq!(
+        kind,
+        content::PlaceKind::Object(SpawnKind::Model {
+            path: "assets/çoğalt.glb".into()
+        })
+    );
+    let [x, y] = point.unwrap();
+    assert!((0.40..0.45).contains(&x) && (0.41..0.46).contains(&y));
+    std::fs::remove_dir_all(dir)?;
+    Ok(())
+}
+
+#[test]
+fn transform_keys_stop_at_text_and_play_boundaries() {
+    use egui::Key;
+    use gizmo::Tool;
+    let mut ui = Fixture::new(2., 854.);
+    ui.panel.tools.editing = true;
+    for (key, tool) in [
+        (Key::W, Tool::Move),
+        (Key::E, Tool::Rotate),
+        (Key::R, Tool::Scale),
+        (Key::Q, Tool::Select),
+    ] {
+        assert!(ui.key(key).is_none());
+        assert_eq!(ui.panel.tools.tool, tool);
+    }
+    ui.panel.search();
+    ui.frame(vec![]);
+    assert!(ui.ctx.wants_keyboard_input());
+    ui.key(Key::W);
+    assert_eq!(ui.panel.tools.tool, Tool::Select);
+    ui.key(Key::Escape);
+    ui.panel.tools.editing = false;
+    ui.key(Key::E);
+    assert_eq!(ui.panel.tools.tool, Tool::Select);
+}
+
+#[test]
+fn scene_picker_filters_project_keys_without_consuming_edits() -> Result<()> {
+    let dir = std::env::temp_dir().join(format!("luma-picker-{}", std::process::id()));
+    std::fs::create_dir(&dir)?;
+    let dir = dir.canonicalize()?;
+    std::fs::write(
+        dir.join("Game.json"),
+        r#"{"schema":1,"title":"Test","language":"ts","assets":[],"id":"test"}"#,
+    )?;
+    level::files::create(&dir, "main")?;
+    level::files::create(&dir, "impact")?;
+    let path = dir.join("scenes/main.luma.scene.json");
+    let before = std::fs::read(&path)?;
+    for scale in [1., 2.] {
+        let mut ui = Fixture::new(scale, 640.);
+        let mut level = level::Level::open(&dir, "main")?;
+        level.current.doc.fog = Some(false);
+        assert!(level.dirty());
+        ui.panel.level = Some(Box::new(level));
+        ui.panel.tools.editing = true;
+        ui.frame(vec![]);
+        let open = |ui: &mut Fixture| {
+            assert_eq!(ui.click(79., 56.), None);
+            ui.frame(vec![]);
+            ui.frame(vec![]);
+            assert!(ui.panel.modal());
+        };
+        open(&mut ui);
+        ui.frame(vec![Event::Text("no-such-scene".into())]);
+        assert_eq!(ui.key(egui::Key::Enter), None);
+        assert!(ui.panel.modal());
+        ui.key(egui::Key::Escape);
+        assert!(!ui.panel.modal());
+        open(&mut ui);
+        // Selecting the open document must not reload it.
+        assert_eq!(ui.key(egui::Key::Enter), None);
+        assert!(!ui.panel.modal());
+        open(&mut ui);
+        ui.frame(vec![Event::Text("IMPA".into())]);
+        assert_eq!(ui.key(egui::Key::Enter), Some(Action::OpenDocument));
+        let level = ui.panel.level.as_mut().unwrap();
+        assert_eq!(level.switch.take().as_deref(), Some("impact"));
+        assert!(level.dirty());
+        assert_eq!(level.source.key, "main");
+        assert_eq!(std::fs::read(&path)?, before);
+        open(&mut ui);
+        ui.key(egui::Key::ArrowDown);
+        assert_eq!(ui.key(egui::Key::Enter), Some(Action::OpenDocument));
+        assert_eq!(
+            ui.panel.level.as_mut().unwrap().switch.take().as_deref(),
+            Some("impact")
+        );
+    }
+    std::fs::remove_dir_all(dir)?;
+    Ok(())
+}

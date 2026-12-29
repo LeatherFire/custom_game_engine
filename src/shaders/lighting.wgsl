@@ -95,14 +95,38 @@ fn rotation(phase:f32)->mat2x2f {
     let v=vec2f(cos(phase),sin(phase));
     return mat2x2f(v,vec2f(-v.y,v.x));
 }
+// Reproject the receiver with the same projection jitter. Even a static
+// road has large motion under a moving camera. In that case colour history
+// cannot integrate a new random rotation on each frame. Keep the spatially
+// stratified disk, but limit how far its taps can turn between frames.
+fn filter_history(p:vec3f,pixel:vec2f)->f32 {
+    if frame.shadow_shift.w==0. { return 1.; }
+    let prev=frame.previous_clip*vec4f(p,1.);
+    let px=(prev.xy/max(.0001,prev.w)*vec2f(.5,-.5)+.5)*frame.viewport.zw;
+    return 1.-smoothstep(.75,4.,length(px-pixel));
+}
+// When the fast receiver has little history, sample its tangent plane
+// at the pixel centre. The G-buffer, geometry jitter, and kernel counts
+// are untouched. Protect grazing views and keep the shift local.
+fn shadow_receiver(p:vec3f,n:vec3f,history:f32)->vec3f {
+    if history==1. {return p;}
+    let shift=frame.shadow_shift.xyz*((frame.clip*vec4f(p,1.)).w*(1.-history));
+    let ray=(p-frame.eye.xyz)+shift;
+    let denom=dot(ray,n);
+    if abs(denom)<.06*length(ray){return p;}
+    let offset=shift-ray*(dot(shift,n)/denom);
+    return p+offset*min(1.,.03/max(1e-6,length(offset)));
+}
 // Cascades are texel-snapped in light space. Depth spans 320 metres.
 fn visibility(p:vec3f,n:vec3f,ndotl:f32, pixel:vec2f) -> f32 {
     if frame.sunlight.w==0. {return 0.;}
+    let history=filter_history(p,pixel);
+    let receiver=shadow_receiver(p,n,history);
     var level=0;
     var sc=vec3f(0.);
     for(var c=0;c<3;c++){
         let offset=array<f32,3>(.003,.011,.04)[c];
-        sc=(frame.shadows[c]*vec4f(p+n*offset*(1.-ndotl),1.)).xyz;
+        sc=(frame.shadows[c]*vec4f(receiver+n*offset*(1.-ndotl),1.)).xyz;
         level=c;
         if max(abs(sc.x),abs(sc.y))<.96 {break;}
     }
@@ -111,7 +135,7 @@ fn visibility(p:vec3f,n:vec3f,ndotl:f32, pixel:vec2f) -> f32 {
     // Permute all 32 frame phases so the TAA history does not accumulate
     // the same edge pattern every frame.
     let phase=fract(52.982*fract(dot(pixel,vec2f(.06711056,.00583715)))
-        +frame.panorama.z*(13./32.))*2.*PI;
+        +fract(frame.panorama.z*(13./32.))*history)*2.*PI;
     let res=f32(textureDimensions(atlas).x);
     let z=sc.z-(.001+.003*(1.-ndotl))*array<f32,3>(1.,4.,18.)[level]/320.;
     let spin=rotation(phase);
@@ -215,7 +239,8 @@ fn sky_visibility(p:vec3f,n:vec3f,pixel:vec2f) -> f32 {
     let bounds=ao_limits(uv).zw;
     if bounds.x>0. && q.z-.003<bounds.x {return 1.;}
     if bounds.y>0. && q.z-.011>bounds.y {return 1.-.59*(1.-smoothstep(.78,1.,edge));}
-    let phase=fract(dot(pixel,vec2f(.7548777,.5698403))+frame.panorama.z*.618034)*2.*PI;
+    let phase=fract(dot(pixel,vec2f(.7548777,.5698403))
+        +fract(frame.panorama.z*.618034)*filter_history(p,pixel))*2.*PI;
     var occ=0.;
     let kernel=rotation(phase)*(2.45/sqrt(f32(SKY_TAPS)));
     for(var i=0;i<SKY_TAPS;i++){

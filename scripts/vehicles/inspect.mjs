@@ -9,6 +9,7 @@ import {validate} from '../models/validation.mjs'
 import {sha} from '../diagnostics/compile.mjs'
 import {engine} from '../projects/project.mjs'
 
+import {bodyAssets} from './breakaway.mjs'
 const dir='assets/vehicles'
 const binary=join(engine,'target/release/examples/model_check')
 
@@ -50,6 +51,7 @@ export async function audit(root, folder=dir){
   assert.equal(process.cwd(),engine)
   ensureValidator()
   execFileSync('cargo',['build','--locked','--release','--example','model_check'],{cwd:engine,stdio:'inherit'})
+  const generated=folder===dir && root!==engine ? bodyAssets() : new Map()
   const files={}
   const paths=readdirSync(join(root,folder)).filter(p=>p.endsWith('.glb')).sort()
   // The racing circuit and the flat grid share a source directory. Check
@@ -67,7 +69,7 @@ export async function audit(root, folder=dir){
     assert.equal(warnings+errors,0,name+' '+JSON.stringify(checked.messages.slice(0,2)))
     assert.equal(status.status,'ok',name+' '+JSON.stringify(status.issues))
     const bytes=readFileSync(path)
-    assert(bytes.equals(readFileSync(join(folder,name))),name+' differs from the source asset')
+    assert(bytes.equals(generated.get(join(folder,name))??readFileSync(join(folder,name))),name+' differs from the source asset')
     files[name]={sha256:sha(bytes),bytes:bytes.length,luma:status.status,errors,warnings,infos,hints,...materialFrames(bytes)}
   }
   console.log(folder,'·',paths.length,'GLBs · Khronos and Luma')

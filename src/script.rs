@@ -37,6 +37,11 @@ impl Script {
         Ok(script)
     }
 
+    pub(crate) fn bind_input(&mut self, bindings: String) {
+        self.current.bindings = Some(bindings);
+        self.current.send_bindings.set(true);
+    }
+
     pub(crate) fn acknowledge(&mut self, record: String, ok: bool) {
         if ok {
             self.current.checkpoint = Some(record);
@@ -117,7 +122,18 @@ impl Script {
         time: f32,
         input: [f32; 4],
         extra: [f32; 4],
+        feedback: [Option<&str>; 3],
+    ) -> Result<Vec<f32>, String> {
+        self.frame_with_actions(dt, time, input, extra, feedback, None)
+    }
+    pub fn frame_with_actions(
+        &mut self,
+        dt: f32,
+        time: f32,
+        input: [f32; 4],
+        extra: [f32; 4],
         [hit, events, pose]: [Option<&str>; 3],
+        actions: Option<&str>,
     ) -> Result<Vec<f32>, String> {
         let [x, y, z, w] = input;
         let [keys, px, py, buttons] = extra;
@@ -132,7 +148,7 @@ impl Script {
                 // Seçim ve arayüz eylemleri eski VM'ye ait. Aday bunları alamaz.
                 match fs::read_to_string(path)
                     .map_err(|e| e.to_string())
-                    .and_then(|source| self.reload(&source, args))
+                    .and_then(|source| self.reload_with_actions(&source, args, actions))
                 {
                     Ok(commands) => {
                         eprintln!("Reloaded {BUNDLE}");
@@ -150,6 +166,7 @@ impl Script {
                 events.filter(|s| !s.is_empty()),
                 pose,
                 ack,
+                actions,
             ],
         )
     }
@@ -157,7 +174,12 @@ impl Script {
     #[cfg(feature = "editor")]
     pub fn editor_first_packet(&self) -> Result<Vec<f32>, String> {
         self.current
-            .first_packet([0., 0., 0., 0., 0., 0., 0., -1., -1., 0.])
+            .first_packet([0., 0., 0., 0., 0., 0., 0., -1., -1., 0.], None)
+    }
+
+    #[cfg(feature = "editor")]
+    pub fn editor_changed(&self) -> bool {
+        modified(Path::new(BUNDLE)).is_ok_and(|stamp| stamp != self.modified)
     }
 
     // While editing, keep the VM frozen. Only evaluate a replacement bundle
@@ -180,8 +202,18 @@ impl Script {
         Ok(Vec::new())
     }
 
+    #[cfg(any(feature = "editor", test))]
     fn reload<const N: usize>(&mut self, source: &str, args: [f32; N]) -> Result<Vec<f32>, String> {
-        let result = self.try_reload(source, args);
+        self.reload_with_actions(source, args, None)
+    }
+
+    fn reload_with_actions<const N: usize>(
+        &mut self,
+        source: &str,
+        args: [f32; N],
+        actions: Option<&str>,
+    ) -> Result<Vec<f32>, String> {
+        let result = self.try_reload(source, args, actions);
         #[cfg(feature = "editor")]
         {
             self.editor_rejected = result.as_ref().err().map(|error| {
@@ -198,15 +230,20 @@ impl Script {
         &mut self,
         source: &str,
         args: [f32; N],
+        actions: Option<&str>,
     ) -> Result<Vec<f32>, String> {
         // Give the candidate its own VM, including its own mutable state.
-        let candidate = Vm::with_save(
+        let mut candidate = Vm::with_save(
             source,
             &self.current.save()?,
             self.slot,
             self.current.checkpoint.clone(),
         )?;
-        let commands = candidate.first_packet(args)?;
+        // A new VM receives the project mappings before its first update. Do not
+        // take them away from the previous VM if the candidate is rejected.
+        candidate.bindings.clone_from(&self.current.bindings);
+        candidate.send_bindings.set(candidate.bindings.is_some());
+        let commands = candidate.first_packet(args, actions)?;
         #[cfg(feature = "editor")]
         {
             self.editor_revision = crate::editor_scene::revision(source.as_bytes());
@@ -276,6 +313,8 @@ struct Vm {
     tick: Value,
     checkpoint: Option<String>,
     ack: Option<&'static str>,
+    bindings: Option<String>,
+    send_bindings: std::cell::Cell<bool>,
 }
 
 impl Drop for Vm {
@@ -316,6 +355,8 @@ impl Vm {
                 tick: null_mut(),
                 checkpoint,
                 ack: None,
+                bindings: None,
+                send_bindings: Default::default(),
             };
             let code = JSStringCreateWithUTF8CString(source.as_ptr());
             let mut exception = null_mut();
@@ -404,14 +445,19 @@ impl Vm {
     }
 
     // The complete first packet must be valid before replacing the live VM.
-    fn first_packet<const N: usize>(&self, args: [f32; N]) -> Result<Vec<f32>, String> {
-        let commands = self.frame(args)?;
+    fn first_packet<const N: usize>(
+        &self,
+        args: [f32; N],
+        actions: Option<&str>,
+    ) -> Result<Vec<f32>, String> {
+        let commands = self.frame_with_feedback(args, [None, None, None, None, actions])?;
         crate::scene::Scene::validate_reload(&commands)?;
         Ok(commands)
     }
 
+    #[cfg(test)]
     fn frame<const N: usize>(&self, values: [f32; N]) -> Result<Vec<f32>, String> {
-        self.frame_with_feedback(values, [None; 4])
+        self.frame_with_feedback(values, [None; 5])
     }
 
     fn string(&self, value: &str) -> Result<Value, String> {
@@ -431,27 +477,42 @@ impl Vm {
     fn frame_with_feedback<const N: usize>(
         &self,
         values: [f32; N],
-        feedback: [Option<&str>; 4],
+        feedback: [Option<&str>; 5],
     ) -> Result<Vec<f32>, String> {
         const { assert!(N <= 10) };
         // SAFETY: the engine ABI accepts only Float32Array. The backing store
         // pointer is borrowed until the next JSC call, so copy it immediately.
         unsafe {
-            let mut args = [null_mut(); 14];
+            let mut args = [null_mut(); 16];
             for (dest, value) in args.iter_mut().zip(values) {
                 *dest = JSValueMakeNumber(self.ctx, value.into());
             }
-            let extras = feedback
-                .iter()
-                .rposition(Option::is_some)
-                .map_or(0, |i| i + 1);
-            for (i, value) in feedback.into_iter().take(extras).enumerate() {
+            let bindings = if self.send_bindings.get() {
+                self.bindings.as_deref()
+            } else {
+                None
+            };
+            let extras = if bindings.is_some() {
+                6
+            } else {
+                feedback
+                    .iter()
+                    .rposition(Option::is_some)
+                    .map_or(0, |i| i + 1)
+            };
+            for (i, value) in feedback
+                .into_iter()
+                .chain([bindings])
+                .take(extras)
+                .enumerate()
+            {
                 args[N + i] = match value {
                     Some(text) => self.string(text)?,
                     None => JSValueMakeUndefined(self.ctx),
                 };
             }
             let result = self.call(self.tick, &args[..N + extras])?;
+            self.send_bindings.set(false);
             if JSValueGetTypedArrayType(self.ctx, result, null_mut()) != FLOAT32_ARRAY {
                 return Err("Game must return a Float32Array".into());
             }
@@ -496,9 +557,9 @@ impl DiagnosticSession {
         for i in 0..steps {
             let args = [dt, i as f32 * dt, 0., 0., 0., 0., 0., -1., -1., 0.];
             let packet = if i == 0 {
-                candidate.first_packet(args)?
+                candidate.first_packet(args, None)?
             } else {
-                candidate.frame_with_feedback(args, [None, None, pose.as_deref(), None])?
+                candidate.frame_with_feedback(args, [None, None, pose.as_deref(), None, None])?
             };
             pose = draw(&packet)?;
         }
@@ -562,6 +623,44 @@ mod tests {
         assert_eq!(script.reload(source, [0.; 10]).unwrap(), [0.; 16]);
         assert_eq!(script.current.save().unwrap(), r#"{"n":7}"#);
         assert_eq!(script.current.checkpoint.as_deref(), Some(record));
+    }
+
+    #[test]
+    fn named_input_bindings_reach_each_new_vm_once() {
+        let source = r#"() => (...args) => {
+            if (!args.length) return '{}'
+            const mapping = JSON.parse(args[15] ?? '{}')
+            if (mapping.steer?.[0].source !== 'KeyJ') throw Error('Missing mappings')
+            return new Float32Array(16)
+        }"#;
+        let mut script = Script {
+            #[cfg(feature = "editor")]
+            editor_rejected: None,
+            #[cfg(feature = "editor")]
+            editor_revision: String::new(),
+            current: Vm::start(source, "{}", 0).unwrap(),
+            slot: 0,
+            modified: SystemTime::now(),
+            last_check: Instant::now(),
+            watch: false,
+        };
+        script.bind_input(r#"{"steer":[{"source":"KeyJ"}]}"#.into());
+        assert!(script.current.frame([0.; 10]).is_ok());
+        assert!(script.current.frame([0.; 10]).is_err());
+        assert!(
+            script
+                .reload("() => () => {throw Error('broken')}", [0.; 10])
+                .is_err()
+        );
+        let next = source.replace("return new Float32Array(16)",
+            "if (JSON.parse(args[14]).steer[0] !== -1) throw Error('held input lost'); return new Float32Array(16)");
+        assert_eq!(
+            script
+                .reload_with_actions(&next, [0.; 10], Some(r#"{"steer":[-1,0]}"#))
+                .unwrap(),
+            [0.; 16]
+        );
+        assert!(script.current.frame([0.; 10]).is_err());
     }
 
     #[test]

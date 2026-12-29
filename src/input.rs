@@ -63,8 +63,7 @@ impl Input {
         if mods.super_key() || mods.control_key() || mods.alt_key() {
             return true;
         }
-        let shortcut = mods.shift_key() && code != KeyCode::KeyS;
-        if bit == 0 || (bit & WASD != 0 && (shortcut || !movement)) {
+        if bit == 0 || (bit & WASD != 0 && !movement) {
             return false;
         }
         self.held |= bit;
@@ -143,6 +142,24 @@ mod tests {
     const IDLE: [f32; 4] = [0., -1., -1., 0.];
 
     #[test]
+    fn viewport_actions_clear_mouse_but_keep_driving_keys() {
+        let mut input = Input::default();
+        input.key(KeyW, true, true);
+        input.key(KeyD, true, true);
+        input.motion(Point::new(156., 240.), 2.);
+        input.button(true);
+        input.motion(Point::new(300., 200.), 2.);
+        input.zoom = 4.;
+        input.reset_pointer();
+        input.leave();
+        assert_eq!(input.take(1. / 30., VIEW), ([0.; 4], [9., -1., -1., 0.]));
+        assert_eq!(input.take(1. / 60., VIEW).1[0], 9.);
+        input.key(KeyD, false, true);
+        input.key(KeyW, false, true);
+        assert_eq!(input.take(1. / 60., VIEW).1, IDLE);
+    }
+
+    #[test]
     fn quick_presses_and_held_diagonals_survive_sampling() {
         let mut state = Input::default();
         for key in [KeyW, KeyD, ArrowRight] {
@@ -174,11 +191,12 @@ mod tests {
         assert_eq!(state.take(0., VIEW).1[0], 1.);
         state.modifiers = ModifiersState::SHIFT;
         for key in [KeyW, KeyA, KeyD] {
-            assert!(!state.key(key, true, true));
+            assert!(state.key(key, true, true));
+            state.key(key, false, true);
         }
         assert!(state.key(KeyS, true, true));
         assert!(state.key(KeyS, false, true));
-        assert_eq!(state.take(0., VIEW).1[0], 5.);
+        assert_eq!(state.take(0., VIEW).1[0], 15.);
         state.modifiers = ModifiersState::SUPER;
         assert!(state.key(KeyW, false, false));
         assert!(state.key(KeyA, true, true));

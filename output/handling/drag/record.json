@@ -1,0 +1,22 @@
+{
+  "chase-look.png": "9c2bf7366db883a1ef1718e78b383b1ad48a3a9c8d2b51c9b327d34cbdc53292",
+  "chase-reset.png": "e0fe80b99cafba71f1b63442d7b52bc32c972366cf5bb6c2801c3cebb543f24a",
+  "chase-return.png": "2299abe9fc7791ccec90e94b69b3ea01fdcb2f948d5c4a3d255f2126bd4423ad",
+  "chase-start.png": "0976632d0866bdd333fc4a1d3528927fc898cd8943e52f21f480599f8b0be9bd",
+  "drag.json": "f869beafdfec0cd12f1815da629f1631409c0ee32c4e40e5972d840bbec15a18",
+  "intervals.json": "658e73e1db247df8ea49522cfe24f4c908ceb2318e14dfbeed54ad1b0bec3e3e",
+  "orbit.mp4": "7c543fddc2ad48912a4971a6cca05e7fe1d9ccb9d056fc2f53c218d0a2fb0a0e",
+  "seat-look.png": "459f4a7c2e8375680f510d0c4731974fa20a1d769590481471c8b02797ea03c5",
+  "seat-reset.png": "0e2054c5b6dc57132af04eb4da8bfcdd82f5bb8f8f2d61ac69547663462a3db6",
+  "seat-return.png": "c95acecbfad7828cec0792d9542c13b9c5a21c8d1eb1e93d17f669e31dc035f5",
+  "seat-start.png": "b07aebe1e08b546a61b14c81e841975fb609bb5f2926f5e40c276f0cc46a5fd7",
+  "studio-look.png": "1ebbe5ff57e58e768bb14a3ef3d25a1f98cd892dceb833b805a18fa1d6c6f909",
+  "studio-reset.png": "7fc25d3f728c1c61291c9b3e58a89b836589bba63f7d3b2fa340f901ed4a7c91",
+  "studio-return.png": "b4b6a9a1279e2ff28b0773288f1dbaf453e14d946f7aef7bb97bcc2fdd5caf70",
+  "studio-start.png": "9d0a47a0ab356983544b65006689b95947433d011405711a779baa8515fa6f48",
+  "turn-chase-left.png": "468eeb08b94132813cd7e5f2a190a15ac4a517b5fb49662c123da0d8653491f2",
+  "turn-chase-right.png": "27703607e4f161eabcf8bfe91a36e609e3cbcf2616cd8c3e1723dda31e31bbdb",
+  "turn-seat-left.png": "c86b80f1e0fe52a3ca970a4c936d6715942b620482f10bd5188ebf8d68ca0dc4",
+  "turn-seat-right.png": "ae8ed925ea14559a94b35ba1cb9c9f0b182ed4f56479c28762b90a7213e0e4fd",
+  "turning.json": "5bb735a8d5700f62bce14ecb455125fd1249132571b7c31ffe7f5dd1a8aec84c"
+}

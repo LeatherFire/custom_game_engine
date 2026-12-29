@@ -49,6 +49,26 @@ pub async fn create_engine(canvas: HtmlCanvasElement) -> Result<WebEngine, JsVal
 }
 #[wasm_bindgen]
 impl WebEngine {
+    pub fn bind_input(&mut self, data: &str) -> Result<(), JsValue> {
+        let bindings = serde_json::from_str(data).map_err(|e| e.to_string())?;
+        self.engine.set_bindings(bindings)?;
+        Ok(())
+    }
+    pub fn action_key(&mut self, code: &str, down: bool) -> bool {
+        self.engine.action_key(code, down)
+    }
+    pub fn reset_actions(&mut self) {
+        self.engine.clear_actions();
+    }
+    pub fn gamepad(&mut self, values: &[f32]) {
+        self.engine.action_gamepad(values);
+    }
+    pub fn binding_update(&self) -> Option<String> {
+        self.engine.actions.binding_update()
+    }
+    pub fn action_frame(&self) -> Option<String> {
+        self.engine.actions.packet()
+    }
     pub fn set_probe_gi(&mut self, enabled: bool) {
         self.engine.set_probe_gi(enabled);
     }

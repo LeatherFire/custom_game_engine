@@ -86,6 +86,18 @@
       "frames": 0,
       "thick": 0
     },
+    "checker.glb": {
+      "sha256": "2f3d1e805a8f1482c51ea6e0f1a043049c9199e541ba8ba1a45637a13eea9368",
+      "bytes": 5244,
+      "luma": "ok",
+      "errors": 0,
+      "warnings": 0,
+      "infos": 0,
+      "hints": 0,
+      "normals": 0,
+      "frames": 0,
+      "thick": 0
+    },
     "cone.glb": {
       "sha256": "af1a013951f0bbdf1f1274b7b055ebcdf94f42410dff7e020e51a0842a0f405d",
       "bytes": 11572,
@@ -122,6 +134,54 @@
       "frames": 0,
       "thick": 0
     },
+    "coupe-door-left.glb": {
+      "sha256": "e359561b72b87f38646695fd0d45b1db10c220f2092fdc26ca639cb1495aa263",
+      "bytes": 647548,
+      "luma": "ok",
+      "errors": 0,
+      "warnings": 0,
+      "infos": 0,
+      "hints": 0,
+      "normals": 11,
+      "frames": 5866,
+      "thick": 0
+    },
+    "coupe-door-right.glb": {
+      "sha256": "c692a9cf2e35d6eb9c110796fa8f6fce3f6e5792deac44d32cac40d583af074f",
+      "bytes": 647464,
+      "luma": "ok",
+      "errors": 0,
+      "warnings": 0,
+      "infos": 0,
+      "hints": 0,
+      "normals": 11,
+      "frames": 5923,
+      "thick": 0
+    },
+    "coupe-hood.glb": {
+      "sha256": "729f4185843b3f73c8ac0fba76dfaff19d10187d865c4d8d0ea9c4117f7a4ff3",
+      "bytes": 700312,
+      "luma": "ok",
+      "errors": 0,
+      "warnings": 0,
+      "infos": 0,
+      "hints": 0,
+      "normals": 2,
+      "frames": 9508,
+      "thick": 0
+    },
+    "coupe-shell.glb": {
+      "sha256": "5f2a3b9a9e68bc77e2ef7ccb8277c7f0517bceec9f94280cb3c955f6b532293b",
+      "bytes": 7042844,
+      "luma": "ok",
+      "errors": 0,
+      "warnings": 0,
+      "infos": 0,
+      "hints": 0,
+      "normals": 23,
+      "frames": 61288,
+      "thick": 0
+    },
     "coupe-wheel.glb": {
       "sha256": "79c4945c69b7b9a2fcbac55306a3c42294df32027a6180e1b092e11ad8bcafde",
       "bytes": 1738380,
@@ -132,18 +192,6 @@
       "hints": 0,
       "normals": 2,
       "frames": 1655,
-      "thick": 0
-    },
-    "coupe.glb": {
-      "sha256": "5f9a840c46f02ba681ac81eff566657229c7bf180ccb72f9d3ce451701d78046",
-      "bytes": 8557460,
-      "luma": "ok",
-      "errors": 0,
-      "warnings": 0,
-      "infos": 0,
-      "hints": 0,
-      "normals": 47,
-      "frames": 82585,
       "thick": 0
     },
     "fence.glb": {
@@ -230,6 +278,18 @@
       "frames": 38859,
       "thick": 0
     },
+    "kora-bonnet.glb": {
+      "sha256": "1ade3333a7a325a89f253c66b5449d17153d9c0db42fbdacc1f46d7fdf4da033",
+      "bytes": 1942604,
+      "luma": "ok",
+      "errors": 0,
+      "warnings": 0,
+      "infos": 0,
+      "hints": 0,
+      "normals": 3,
+      "frames": 16778,
+      "thick": 0
+    },
     "kora-cv.glb": {
       "sha256": "5c136eff8bbf33c4a1153e32bee8e06fef11e4efa0f72f5de8108af6abb8a06c",
       "bytes": 52284,
@@ -254,6 +314,18 @@
       "frames": 823,
       "thick": 0
     },
+    "kora-light-bar.glb": {
+      "sha256": "dfb0faa5be1da32408a9a2ee42d595b6081dcbf7cc923c3ca79f9c99ca321f4d",
+      "bytes": 147736,
+      "luma": "ok",
+      "errors": 0,
+      "warnings": 0,
+      "infos": 0,
+      "hints": 0,
+      "normals": 0,
+      "frames": 0,
+      "thick": 0
+    },
     "kora-lower.glb": {
       "sha256": "cc6f9a84ddc88a41cc2333f4ccdf5be19c810a275e8929c35c2b3b3b372f7251",
       "bytes": 178308,
@@ -264,6 +336,30 @@
       "hints": 0,
       "normals": 1,
       "frames": 429,
+      "thick": 0
+    },
+    "kora-mirror-left.glb": {
+      "sha256": "495fbbfd3a0e0d68958ff0a4906c0195e1edb511b375b0acab88c15fc38827cf",
+      "bytes": 40020,
+      "luma": "ok",
+      "errors": 0,
+      "warnings": 0,
+      "infos": 0,
+      "hints": 0,
+      "normals": 1,
+      "frames": 316,
+      "thick": 0
+    },
+    "kora-mirror-right.glb": {
+      "sha256": "26bc819dbc3e6d9d8b29a3b9654977b524f44ccd4905523ead55c36fde4d4972",
+      "bytes": 40012,
+      "luma": "ok",
+      "errors": 0,
+      "warnings": 0,
+      "infos": 0,
+      "hints": 0,
+      "normals": 1,
+      "frames": 316,
       "thick": 0
     },
     "kora-piston.glb": {
@@ -277,6 +373,18 @@
       "normals": 1,
       "frames": 102,
       "thick": 0
+    },
+    "kora-shell.glb": {
+      "sha256": "a1ff779ec4ab63861c395e5fb1552ae7e3b415cf5cb22e6822aef54469e18503",
+      "bytes": 8612404,
+      "luma": "ok",
+      "errors": 0,
+      "warnings": 0,
+      "infos": 0,
+      "hints": 0,
+      "normals": 5,
+      "frames": 53112,
+      "thick": 1
     },
     "kora-spring.glb": {
       "sha256": "c40f7dc5a8c5f3157ca3a325b04b588539334cf56b52ebef51ec299359d01e51",
@@ -350,17 +458,17 @@
       "frames": 14417,
       "thick": 0
     },
-    "kora.glb": {
-      "sha256": "88aa2c74604caa55ff1d25f5955b94fd506c5355a6f8eaef19cf70d8bf6e6b22",
-      "bytes": 10919992,
+    "kora-wing.glb": {
+      "sha256": "b1eec08260cb6b168e53aec232f8fff6aec90b2e0c36bfb3bfa37f8719aa5cec",
+      "bytes": 436344,
       "luma": "ok",
       "errors": 0,
       "warnings": 0,
       "infos": 0,
       "hints": 0,
-      "normals": 6,
-      "frames": 72460,
-      "thick": 1
+      "normals": 2,
+      "frames": 1938,
+      "thick": 0
     },
     "marker.glb": {
       "sha256": "139daa5970eae6fc9d5b9400b707c2571e2e69fc3eb246b0410d3c51e96e1ccd",

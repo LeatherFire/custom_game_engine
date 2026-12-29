@@ -1,12 +1,14 @@
 # UI07 · Projeye ait sahne
 
-28 Aralık 2026 · Apple M3 Pro · [D1 ve P1](../../roadmap/UI.md#ui07--bağımsız-oyunun-sahnesini-düzenleme) · [Kullanım](../../scripts/scenes/README.md) · [İkinci sahne ve araçlar](../vehicles/README.md)
+29 Aralık 2026 · Apple M3 Pro · [D1 ve P1](../../roadmap/UI.md#ui07--bağımsız-oyunun-sahnesini-düzenleme) · [Kullanım](../../scripts/scenes/README.md) · [İkinci sahne ve araçlar](../vehicles/README.md)
 
 **Proje Merkezi → Yeni proje → Sahne Atölyesi** bir oda ve bir oyun oluşturur. **Sahneyi düzenle / main** ile aç. Editörün kaydettiği `scenes/main.luma.scene.json` dosyasını oyun da yükler. Kaynak örnekler [TS](../../scripts/scenes/game.ts) ve [Rust](../../scripts/scenes/game.rs).
 
 ![Aynı sahnede kendi kimliğini taşıyan iki koltuk](ts-web-turn.png)
 
 ## Ne değişti?
+
+Sahne, proje içindeki diğer belgelerle birlikte **⌘O** ile aranabilir. [Güncel çalışma alanı](../workbench/README.md) hazır projeleri, sahne seçimini ve kaynak düzenlemeyi gösteriyor.
 
 [Metal deneyi](../../src/editor/level/tests.rs) aynı modeli paylaşan iki koltuktan sağdakini 22 cm taşıdı. Düzenlemeyi geri aldı, yeniden uyguladı, nokta ve spot ışığının gölge seçimini kaldırdı. Kaydedip yeniden açınca soldaki koltuk yerindeydi. Her dilde tam üç satır değişti. İki oyunun ürettiği son sahnenin SHA-256 değeri eşit. [Değişiklikler ve kaynak özetleri](editing.json).
 
