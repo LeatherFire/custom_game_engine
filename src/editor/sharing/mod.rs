@@ -77,6 +77,9 @@ struct Frame {
 }
 impl Panel {
     fn share_frame(&mut self, output: &wgpu::Texture, r: Rendered<'_>, paused: bool) {
+        if self.level.as_deref().is_some_and(|l| l.isolated()) {
+            return;
+        }
         let Some(session) = &self.share.session else {
             return;
         };

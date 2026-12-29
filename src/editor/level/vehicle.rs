@@ -67,6 +67,7 @@ impl Level {
     }
     pub(super) fn set_running(&mut self, engine: &mut Engine, start: bool) -> Result<(), String> {
         self.finish();
+        self.area.cancel();
         if std::mem::take(&mut self.studio_requested) && start {
             return self.open_studio(engine);
         }
@@ -76,12 +77,14 @@ impl Level {
             next.set_selection(self.ride.before_drive.clone());
         }
         self.restore_studio_selection(&mut next);
-        self.apply(engine, next, false, false)?;
         let bindings = self.source.bindings()?;
+        self.apply(engine, next, false, false)?;
         self.start_preview(engine, start)?;
         self.ride.mapped = bindings.clone();
         engine.set_bindings(bindings.unwrap_or_default())?;
         if start {
+            // The editor mask survives in the tab. The game gets the entire world.
+            engine.editor_isolate(None);
             self.view = Some(view);
         } else if let Some(original) = self.view.take()
             && original.valid()

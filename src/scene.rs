@@ -177,6 +177,8 @@ pub struct Scene {
     player: Option<Box<Player>>,
     pub(crate) checkpoint: Option<String>,
     pub(crate) hidden_avatar: Option<Entity>,
+    #[cfg(feature = "editor")]
+    pub(crate) editor_hidden: std::collections::HashSet<u32>,
     pub camera: Camera,
     pub(crate) camera_settings: game::CameraSettings,
     pub origin: DVec3,
@@ -232,6 +234,8 @@ impl Default for Scene {
             player: None,
             checkpoint: None,
             hidden_avatar: None,
+            #[cfg(feature = "editor")]
+            editor_hidden: Default::default(),
             camera: Camera::default(),
             camera_settings: game::CameraSettings::default(),
             origin: DVec3::ZERO,

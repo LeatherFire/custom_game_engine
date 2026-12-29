@@ -145,7 +145,9 @@ export async function obstacle(source,output){
     assert(fixed.lastHalfSecondPeakMps<.5)
     assert(visual.final.position[2]<z-clearance && visual.final.speedMps>4)
     assert.equal(visual.firstHit,null)
-    console.log('Regent LX · WebGPU · z (m) · sabit',fixed.final.position[2],'· kapalı',visual.final.position[2])
+    for(const [tag,drive] of [['fixed',fixed],['off',visual]]) {
+      console.log(`WebGPU · ${tag} · min Z ${drive.minZ.toFixed(3)} m · final Z ${drive.final.position[2].toFixed(3)} m · peak ${drive.peakMps.toFixed(3)} m/s · final ${drive.final.speedMps.toFixed(3)} m/s`)
+    }
   }finally{rmSync(tmp,{recursive:true,force:true})}
 }
 

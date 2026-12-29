@@ -42,6 +42,8 @@ For vehicles, run `npm run vehicle:assets -- --check` and `npm run test:vehicles
 
 For [Regent LX](scripts/vehicles/sedan/README.md), run `npm run sedan:atelier -- --check` and `npm run test:sedan -- --movie`. Use the [grid comparison](scripts/vehicles/compare-grid.mjs) for fog changes. Confirm that only the grid and sedan assets ship in the project. Review both grilles, the cutaway, all six hinges, wheel clearance, steering, speed and gear in motion. Compare the two lamp instances on both renderers. Check the engine loops, skid and landing separately. Verify that the driver camera tracks the rendered body under variable time steps and a moving origin. Keep the viewport, picking rays and stereo panning aligned when the chassis rolls. Preserve the vehicle component defaults for projects that omit these bindings. Use `--sedan` for the Regent live run. Keep reference images private.
 
+For box selection and isolation, run `npm run test:area` on macOS and inspect the [four Metal captures](output/area/README.md). Check the two selection modes on the same occluder and verify that Play restores the full world.
+
 For multi-selection, run `npm run test:selection` on macOS. Review [both editor captures](output/selection/README.md), check one undo per drag, and compare the saved TS and Rust scenes. Keep temporary selection IDs out of project files.
 
 For project placement, run `npm run test:obstacle -- .tools/obstacle-new` in a fresh folder. Inspect the [editor and player captures](output/assembly/README.md) with and without a fixed body. A visual-only object in an existing document must stay visual until edited.
@@ -57,6 +59,8 @@ For the [native workspace](output/workbench/README.md), keep the controls availa
 For camera styles, compare the [same scene](output/styles/README.md) across all presets with `npm run pier:assets` and `node scripts/pier/report.mjs --pixels`. For timing work, record real frames and retained frames separately. Include the display, viewport, power state, percentiles and the longest stalls.
 
 ## Türkçe katkı rehberi
+
+Alan seçimi ve yalıtım için macOS’ta `npm run test:area` çalıştırıp [dört Metal görüntüsünü](output/area/README.md) incele. Aynı engelin arkasını iki modda karşılaştır. Oynat sırasında tüm sahnenin geri geldiğini doğrula.
 
 Çoklu seçim için macOS’ta `npm run test:selection` çalıştır. [İki editör görüntüsünü](output/selection/README.md) incele. Tek sürüklemeyi tek adımda geri al ve iki dilde kaydedilen sahneleri karşılaştır. Geçici seçimi proje dosyasına yazma.
 

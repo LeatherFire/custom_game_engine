@@ -1,6 +1,8 @@
 //! U03 ile aynı ışın ve üçgenler. Editör malzeme/düğüm yerine hecs neslini
 //! döndürür. Oyun tarafındaki parça boyama ve örtme davranışı değişmez.
 use super::{Indices, Nearest, Part, Ray, Surface};
+#[path = "editor_area.rs"]
+mod area;
 #[path = "editor_scatter.rs"]
 mod scatter;
 use crate::{
@@ -137,7 +139,10 @@ impl Engine {
         let mut nearest = Nearest { depth, part: None };
         let mut hit = None;
         for (entity, object) in scene.world.query::<&Object>().iter() {
-            if Some(entity) == scene.hidden_avatar || Some(entity) == drop {
+            if Some(entity) == scene.hidden_avatar
+                || Some(entity) == drop
+                || scene.editor_hidden.contains(&object.id)
+            {
                 continue;
             }
             let Some(meshes) = self.assets.meshes.get(&object.shape) else {
@@ -189,7 +194,8 @@ impl Engine {
         let points = |key| -> Option<[DVec3; 8]> {
             let entity = Entity::from_bits(key)?;
             let object = scene.world.get::<&Object>(entity).ok()?;
-            if matches!(object.shape, crate::scene::Shape::Ground)
+            if scene.editor_hidden.contains(&object.id)
+                || matches!(object.shape, crate::scene::Shape::Ground)
                 || scene.controlled_avatar() == Some(entity)
                 || scene.world.satisfies::<&Playback>(entity).unwrap_or(false)
                 || scene.physics.as_ref().is_some_and(|p| p.is_dynamic(entity))

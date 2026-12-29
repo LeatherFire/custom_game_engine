@@ -8,7 +8,7 @@ const AXIS: [Color; 3] = [
     Color::from_rgb(124, 210, 145),
     Color::from_rgb(104, 165, 255),
 ];
-fn plate(p: &Painter, r: Rect) {
+pub(in crate::editor) fn plate(p: &Painter, r: Rect) {
     p.rect_filled(r.translate(vec2(0., 1.5)), 6, Color::from_black_alpha(46));
     p.rect(
         r,
@@ -81,25 +81,6 @@ impl Workspace {
                 }
                 if self.prefs.axes && view.width() > 280. && view.height() > 152. {
                     self.compass(ui, view, l);
-                }
-                if let Some(camera) = self.camera {
-                    let pan = ui.input(|i| {
-                        let mouse = &i.pointer;
-                        mouse.secondary_down()
-                            && mouse
-                                .press_origin()
-                                .is_some_and(|pos| view.contains(pos) && !self.hit(pos))
-                    });
-                    if pan {
-                        let delta = ui.input(|i| i.pointer.delta());
-                        ui.ctx().set_cursor_icon(egui::CursorIcon::Grabbing);
-                        if delta.length_sq() > 0. {
-                            self.next = Some((
-                                Self::nudge(camera, delta, view.height(), self.prefs.pan),
-                                false,
-                            ))
-                        }
-                    }
                 }
             }
         }
@@ -190,6 +171,32 @@ impl Workspace {
                 bold(11.5),
                 color,
             );
+        }
+    }
+
+    // Evaluate the press only after every viewport tool has registered its bounds.
+    pub(in crate::editor) fn pan(&mut self, ui: &Ui, view: Rect) {
+        if view.width() < 172. || view.height() < 92. {
+            return;
+        }
+        if let Some(camera) = self.camera {
+            let pan = ui.input(|i| {
+                let mouse = &i.pointer;
+                mouse.secondary_down()
+                    && mouse
+                        .press_origin()
+                        .is_some_and(|pos| view.contains(pos) && !self.hit(pos))
+            });
+            if pan {
+                let delta = ui.input(|i| i.pointer.delta());
+                ui.ctx().set_cursor_icon(egui::CursorIcon::Grabbing);
+                if delta.length_sq() > 0. {
+                    self.next = Some((
+                        Self::nudge(camera, delta, view.height(), self.prefs.pan),
+                        false,
+                    ))
+                }
+            }
         }
     }
 

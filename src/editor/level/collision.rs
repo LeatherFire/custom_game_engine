@@ -52,7 +52,11 @@ impl Level {
         let p = ui.painter().with_clip_rect(view);
         let (vp, origin) = tools.projection();
         let mut totals = [0; 4];
-        for (n, pose) in self.current.doc.nodes.iter().zip(poses) {
+        let visible = self.visible_mask();
+        for (i, (n, pose)) in self.current.doc.nodes.iter().zip(poses).enumerate() {
+            if visible.is_some_and(|mask| !mask[i]) {
+                continue;
+            }
             let Some((_, color)) = badge(n, l) else {
                 continue;
             };

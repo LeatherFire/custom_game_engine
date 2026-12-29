@@ -6,11 +6,17 @@
 
 ## Oyun geliştirme
 
+### UI12 · Örtme ve geçici yalıtma
+
+29 Aralık 2026. [Unreal Engine araç çubuğu](https://dev.epicgames.com/documentation/unreal-engine/quick-settings-in-the-unreal-engine-level-toolbar?lang=en-US) tam içerme ve arkada kalanları seçme koşullarını ayrı ele alıyor. [Unity 6 sahne görünürlüğü](https://docs.unity3d.com/6000.0/Documentation/Manual/SceneVisibility.html) seçili dalı alt nesnelerle birlikte yalıtıyor. Bunlar davranış referanslarıdır. Kod veya görsel aktarılmadı.
+
+Bir sınır kutusu testi tamamen örtülü nesneleri ayıramıyor. GPU kimlik tamponu U07 kapsamında ayrıca değerlendirilecek. Mevcut U03 yüzeylerini ve [egui 0.32.3](https://docs.rs/crate/egui/0.32.3) ile [glam 0.30.10](https://docs.rs/crate/glam/0.30.10) sürümlerini koruduk. İkisi de MIT veya Apache 2.0. Yeni bağımlılık yok. [Regent deneyinde](../output/area/README.md) aynı çerçeve, görünürlük koşuluna göre bir veya iki kutu seçti. Derinlik şeritleri yalnız bırakma anında hesaplanır.
+
 ### UI11 · Birden fazla nesneyi düzenleme
 
 29 Aralık 2026. [Unreal Engine 5.9 seçim kılavuzu](https://dev.epicgames.com/documentation/unreal-engine/selecting-actors-in-unreal-engine?lang=en-US) ile ağaçta aralık, 3B görünümde seçime ekleme ve ortak dönüşüm davranışlarını karşılaştırdık. [Unity 6 çoklu özellik denetimi](https://docs.unity3d.com/6000.0/Documentation/ScriptReference/SerializedProperty-hasMultipleDifferentValues.html) aynı alanın farklı değerlerini saptar. Luma’da bunu eksen ve bileşen düzeyinde hesaplıyoruz. İki kaynaktan kod veya içerik aktarılmadı.
 
-[transform-gizmo-egui 0.11.0](https://docs.rs/crate/transform-gizmo-egui/0.11.0) egui 0.36 gerektiriyor. [0.7.0](https://docs.rs/crate/transform-gizmo-egui/0.7.0) mevcut egui ile uyumlu. İkisi de MIT veya Apache 2.0 lisanslı. Her iki sürümde D1 üst ilişkilerini ve tek adımlık geçmişi ayrıca bağlamak gerekirdi. Bu yüzden UI03’ün mevcut eksenlerini, D1’in f64 hiyerarşisini ve sürüm geçmişini genişlettik. [egui 0.32.3](https://docs.rs/crate/egui/0.32.3) ve [glam 0.30.10](https://docs.rs/crate/glam/0.30.10) sürümleri Cargo.lock, MIT veya Apache 2.0 lisansları yerel Cargo kayıtlarından kontrol edildi. [Ölçüt](../output/selection/README.md) bir üst ve iki çocuk için 12 ara değer sonunda her nesnenin 12 cm ilerlemesi ve tek geri almadır. Çerçeve seçimi UI12 önerisinde kaldı.
+[transform-gizmo-egui 0.11.0](https://docs.rs/crate/transform-gizmo-egui/0.11.0) egui 0.36 gerektiriyor. [0.7.0](https://docs.rs/crate/transform-gizmo-egui/0.7.0) mevcut egui ile uyumlu. İkisi de MIT veya Apache 2.0 lisanslı. Her iki sürümde D1 üst ilişkilerini ve tek adımlık geçmişi ayrıca bağlamak gerekirdi. Bu yüzden UI03’ün mevcut eksenlerini, D1’in f64 hiyerarşisini ve sürüm geçmişini genişlettik. [egui 0.32.3](https://docs.rs/crate/egui/0.32.3) ve [glam 0.30.10](https://docs.rs/crate/glam/0.30.10) sürümleri Cargo.lock, MIT veya Apache 2.0 lisansları yerel Cargo kayıtlarından kontrol edildi. [Ölçüt](../output/selection/README.md) bir üst ve iki çocuk için 12 ara değer sonunda her nesnenin 12 cm ilerlemesi ve tek geri almadır.
 
 ### UI10 · Proje sahnesi ve fizik sınırları
 

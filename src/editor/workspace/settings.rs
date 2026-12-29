@@ -766,6 +766,17 @@ impl Panel {
                         "Select, move, rotate, scale",
                         "Q W E R  /  ⇧ 1 – 4",
                     ),
+                    ("Çerçeveyle seç", "Box select", "B"),
+                    (
+                        "Seçimi yalıt veya tümünü göster",
+                        "Isolate or show all",
+                        "I",
+                    ),
+                    (
+                        "Çerçeveden veya yalıtımdan çık",
+                        "Exit box or isolation",
+                        "Esc",
+                    ),
                     ("Seçime odaklan", "Frame selection", "F  /  ⇧ F"),
                     ("Dünya ve yerel", "World and local", "⇧ X"),
                     ("Izgaraya hizala", "Align to grid", "⇧ G"),

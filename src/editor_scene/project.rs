@@ -1,7 +1,10 @@
 //! Harici oyun dosyaları oturumla sınırlı. Editörün çalışma dizinini değiştirme.
 use super::*;
-use crate::{document::Document, game::Commands};
-use std::path::{Path, PathBuf};
+use crate::{document::Document, game::Commands, scene::Assembly};
+use std::{
+    collections::HashSet,
+    path::{Path, PathBuf},
+};
 
 pub fn project_file(root: &Path, name: &str) -> Result<PathBuf, String> {
     let mut p = root.to_owned();
@@ -39,7 +42,45 @@ pub struct WheelMeasure {
     pub pivots: Option<[[f64; 3]; 2]>,
 }
 
+// Belge yuvaları boş poyra gibi isteğe bağlı parçalar için de ayrılır.
+// Yalnız gerçek modelleri, takılı oldukları şasinin düğümüne göre filtrele.
+fn hidden_objects(scene: &Scene, visible: &[bool]) -> HashSet<u32> {
+    let Some(mount) = scene.documents.iter().next() else {
+        return HashSet::new();
+    };
+    if visible.len() != mount.doc.nodes.len() {
+        return HashSet::new();
+    }
+    scene
+        .world
+        .query::<(&Object, Option<&Assembly>)>()
+        .iter()
+        .filter_map(|(_, (object, assembly))| {
+            let owner = match assembly {
+                Some(rig) => scene.world.get::<&Object>(rig.0).ok()?.id,
+                None => object.id,
+            };
+            let index = owner.checked_sub(mount.base)? as usize;
+            (!*visible.get(index)?).then_some(object.id)
+        })
+        .collect()
+}
+
 impl Engine {
+    /// Yalnız açık proje belgesinin 3B görünümü. Maske D1 düğüm sırasındadır.
+    /// None, yeni belge veya oturumdan çıkış tam görünümü geri getirir.
+    pub fn editor_isolate(&mut self, visible: Option<&[bool]>) {
+        let hidden = visible
+            .map(|mask| hidden_objects(&self.game, mask))
+            .unwrap_or_default();
+        if self.game.editor_hidden != hidden {
+            self.game.editor_hidden = hidden;
+            self.game.dirty = true;
+            self.game.reset = true;
+            self.reset_frame_history();
+        }
+    }
+
     pub fn editor_wheel_measure(
         &self,
         id: crate::vehicle::VehicleId,
@@ -76,7 +117,7 @@ impl Engine {
             &mut self.assets
         };
         assets.retry_failed();
-        let mut seen = std::collections::HashSet::new();
+        let mut seen = HashSet::new();
         for (_, o) in scene.world.query::<&Object>().iter() {
             if seen.insert(o.shape.clone()) {
                 assets.prepare(
@@ -185,4 +226,31 @@ impl Engine {
             .iter()
             .find_map(|(e, o)| (o.id == id).then_some(e.to_bits().get()))
     }
+}
+
+#[test]
+fn editor_isolation_follows_each_chassis_and_leaves_other_objects_alone() -> Result<(), String> {
+    let document = Document::parse(
+        r#"{"schema":1,"nodes":[
+        {"id":"left","vehicle":{"panels":[{"id":"door","model":"assets/door.glb","upperModel":"assets/glass.glb"}]}},
+        {"id":"right","vehicle":{}},
+        {"id":"wall","mesh":"box"}
+    ]}"#,
+    )?;
+    let mut commands = Commands::default();
+    commands.spawn(crate::game::Object::cube()); // Belge ilk nesneden sonra başlar.
+    commands.mount("main", document.into())?;
+    let mut scene = Scene::default();
+    scene.apply_commands(&mut commands)?;
+    // İlk araçta dört teker, kapı ve cam var. Poyra yuvaları ayrılmış ama boş.
+    assert_eq!(
+        hidden_objects(&scene, &[false, true, true]),
+        HashSet::from([2, 5, 7, 9, 11, 13, 14])
+    );
+    assert_eq!(
+        hidden_objects(&scene, &[true, false, false]),
+        HashSet::from([3, 4, 15, 17, 19, 21])
+    );
+    assert!(hidden_objects(&scene, &[false]).is_empty());
+    Ok(())
 }

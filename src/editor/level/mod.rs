@@ -3,6 +3,8 @@ mod batch;
 mod collision;
 mod controller;
 pub(super) mod files;
+mod isolation;
+mod marquee;
 mod multi;
 mod scatter;
 mod selection;
@@ -141,6 +143,8 @@ pub(super) struct Level {
     tree_filter: Option<bool>,
     show_details: bool,
     pub(in crate::editor) colliders: bool,
+    pub(in crate::editor) area: marquee::Marquee,
+    isolation: Option<isolation::Isolation>,
     pub filter: String,
     pub find_model: bool,
     pub simulation: bool,
@@ -191,6 +195,8 @@ impl Level {
             tree_filter: None,
             show_details: false,
             colliders: false,
+            area: Default::default(),
+            isolation: None,
             filter: String::new(),
             find_model: false,
             simulation: false,
@@ -296,6 +302,7 @@ impl Level {
             self.rename = false;
         }
         self.reveal_node |= v.selected != self.current.selected && v.selected.is_some();
+        self.refresh_isolation(engine, &v);
         self.current = v;
         self.message = None;
         Ok(())

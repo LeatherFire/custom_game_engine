@@ -150,6 +150,15 @@ Arşivdeki Önizleme 3.1, daha önce proje listesi oluşturmamış kullanıcıla
 
 **İçerik** içinde klasörü seçip dosya adını arayın. Kartın üstünde bekleyince modelin büyütülmüş geometrisini, tam yolunu ve sahnedeki kullanım sayısını görebilirsiniz. Sağ tıkla dosya yolunu kopyalayın. Sahne ağacında sağ tıkla nesneye odaklanın, adını değiştirin veya çoğaltın.
 
+### Çerçeveyle seçim ve yalıtma
+
+**Proje Merkezi → Hazır sahneler → Regent LX** veya **Sahne Atölyesi** projesini düzenleme görünümünde açın. Araçlar 3B görünümde **Çarpışma** düğmesinin yanında yer alır. Dar pencerede simgelerin üzerinde bekleyerek adlarını görebilirsiniz.
+
+1. **B** tuşuna basın veya **Çerçeve** düğmesini seçin. Sol tuşla [bir dikdörtgen çizin](output/area/frame.png). Bıraktığınızda tamamen çerçevenin içinde kalan görünür nesneler seçilir. Araç bir kez çalışır. **Esc** çizimi iptal eder.
+2. Bir nesne diğerini tamamen örtüyorsa **Yalnız görünür** düğmesine tıklayıp **Arkadakiler dahil** moduna geçin. [Aynı alanı](output/area/through.png) yeniden seçin. Sürüklemeye başlamadan önce **Shift** basılıysa seçime eklenir. **⌘** basılıysa seçili olanlar çıkarılır ve diğerleri eklenir.
+3. **I** tuşuyla veya ağaçta sağ tıklayıp **Seçimi yalıt** ile [yalnızca seçilenleri ve çocuklarını](output/area/group.png) gösterin. **F** bunları kadraja alır. Yalıtım içinde seçimi değiştirebilir, çoğaltabilir ve geri alabilirsiniz.
+4. **I**, **Esc** veya **Tümünü göster** ile geri dönün. Yalıtım sahneye kaydedilmez. **Oynat** tüm sahneyi çalıştırır. Durdurunca yalıtım geri gelir. MCP paylaşımı veya kuralla dağıtım başlayınca yalıtım kapanır.
+
 ### Birden çok nesneyi düzenleme
 
 **Hazır sahneler → Sahne Atölyesi** ile projeyi açın. **Sahne ağacı** içinde **Oturma alanı** dalını genişletin. İlk koltuğa, sonra ⌘ basılıyken ikinci koltuğa tıklayın. [İki koltuğun seçildiği görünümde](output/selection/chairs.png) son seçilen koltuğun köşeleri sarı, diğerininkiler mavidir.

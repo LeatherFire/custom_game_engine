@@ -94,7 +94,10 @@ fn project_obstacle_with_metal() -> crate::editor::Result<()> {
         }
         target.engine.action_key("KeyW", false);
         let speed = rows.last().unwrap()[3];
-        eprintln!("{tag}  z {min_z:.3}  peak {max_speed:.3}  end {speed:.3}");
+        let end_z = rows.last().unwrap()[2];
+        eprintln!(
+            "Metal · {tag} · min Z {min_z:.3} m · final Z {end_z:.3} m · peak {max_speed:.3} m/s · final {speed:.3} m/s"
+        );
         assert!(max_speed > 4.);
         if fixed {
             let car_size = v.doc.nodes[car].vehicle.as_ref().unwrap().size[2];

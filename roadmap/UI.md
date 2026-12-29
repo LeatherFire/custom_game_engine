@@ -1,14 +1,22 @@
 # Luma arayüzleri
 
-[UI11 · Çoklu seçim](#ui11--çoklu-seçim) · [UI10 · Sahne kurma](#ui10--sahne-kurma-ve-çarpışma) · [UI08 · Kod](#ui08--native-kod-paneli) · [UI09 · Proje ve sahne](#ui09--proje-ve-sahne-işlemleri) · [A03 · Dağıtım](#a03--sahnede-kuralla-dağıtım) · [K06 · Görsel stil](#k06--kamerada-görsel-stil) · [K06 · Görsel stil](../output/styles/README.md) · [U06 · Girdiler](PARITY.md#u06--adlandırılmış-eylemler)
+[UI12 · Çerçeve ve yalıtma](#ui12--çerçeveyle-seçim-ve-geçici-yalıtma) · [UI11 · Çoklu seçim](#ui11--çoklu-seçim) · [UI10 · Sahne kurma](#ui10--sahne-kurma-ve-çarpışma) · [UI08 · Kod](#ui08--native-kod-paneli) · [UI09 · Proje ve sahne](#ui09--proje-ve-sahne-işlemleri) · [A03 · Dağıtım](#a03--sahnede-kuralla-dağıtım) · [K06 · Görsel stil](#k06--kamerada-görsel-stil) · [K06 · Görsel stil](../output/styles/README.md) · [U06 · Girdiler](PARITY.md#u06--adlandırılmış-eylemler)
+
+## UI12 · Çerçeveyle seçim ve geçici yalıtma
+
+UI11’in ardından kullanıcı alan seçimini ve yalıtmayı onayladı. [Regent LX ve Sahne Atölyesi](../output/area/README.md) aynı araçları kullanır. **B** ile çerçeve aracını açıp fareyle alanı belirle. Tamamı içinde kalan ve en az bir pikseli görünen nesneler seçilir. **Arkadakiler dahil** örtme koşulunu kaldırır. İki modda da sınırdan taşan araç, duvar veya zemin seçilmez. Görünen ışık simgesinin merkezi yeterlidir.
+
+**I** seçilenleri ve çocuklarını geçici olarak yalıtır. Bu sırada başka bir nesne seçmek yalıtılan grubu değiştirmez. **Tümünü göster** önceki görünümü geri getirir. D1 dosyasına bir görünürlük alanı eklenmedi. [Kullanım](../GUIDE.tr.md#çerçeveyle-seçim-ve-yalıtma) ve [sınırlar](../output/area/README.md#sınırlar).
+
+### UI13 · Öneri · Görünürlük ve seçim kilitleri
+
+Büyük haritalarda dekor ve zemin yanlışlıkla seçilebiliyor. Sahne ağacında bir nesneyi veya dalı gizleme ve görünür bırakıp seçime kapatma seçeneklerini birlikte değerlendirelim. Kullanıcı katmanlarla çalışmak istediğinde kişisel tercihlerin oturumlar arasında korunup korunmayacağını kararlaştıralım. Yalıtımı kapatınca önceki görünürlük ve kilitler geri gelmeli. Oyun, D1 ve MCP aynı kalmalı. Uygulama onayı bekliyor.
 
 ## UI11 · Çoklu seçim
 
 UI10’dan gelen öneri onaylandı. [Sahne Atölyesi ve Regent LX](../output/selection/README.md) aynı D1 araçlarını kullanır. ⌘ ile tek tek ekle veya çıkar. Shift ile ağaçta görünen aralığı seç. Ağaçtaki seçim menüsü filtrelenmiş nesnelerin tamamını seçebilir. Üst ve alt nesneleri birlikte seçtiğinde yalnızca en üstteki seçili dallar ortak merkez etrafında dönüşür. Tek sürükleme tek geçmiş kaydıdır.
 
 **Ayrıntılar** farklı değerleri çizgiyle, etkilenen nesne sayısını bölüm başlığında gösterir. Sayı girmek yerel bir alanı eşitler. Görünümde tutamacı çekmek ortak merkez üzerinden işler. Sağ tıkla gruplama, çoğaltma ve üst değiştirme sahneye yazılır. Oynatma ve stüdyo çıkışında seçim ve kaydedilmemiş belge geri gelir. [Kullanım](../GUIDE.tr.md#birden-çok-nesneyi-düzenleme).
-
-**UI12 önerisi** yoğun sahnelerde çerçeve çizerek alan seçmek ve seçilenleri geçici olarak tek başına göstermek. Kalabalık harita iş akışını ele alırken görünür nesneler ile arkada kalanların nasıl ayrılacağını kararlaştır. Ağaç filtrelerini, ⌘ ekleme ve çıkarma davranışını, seçim geçmişini ve oyun görünümünü koru. Uygulama onayı bekliyor.
 
 ## UI10 · Sahne kurma ve çarpışma
 

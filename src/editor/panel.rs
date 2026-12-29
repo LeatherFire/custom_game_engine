@@ -522,6 +522,36 @@ impl Panel {
                     self.tools.projection(),
                     self.level.as_mut().map(|level| &mut level.colliders),
                 );
+                self.tools.marquee = false;
+                if let Some(level) = self.level.as_deref_mut() {
+                    let isolated = level.isolated();
+                    if self.tools.editing
+                        && !blocked
+                        && !distributing
+                        && (self.space.prefs.toolbar || level.area.armed || isolated)
+                    {
+                        let count = level.selection_count();
+                        level.area.show(
+                            ui,
+                            g.view,
+                            lang,
+                            &mut self.space.zones,
+                            count,
+                            isolated,
+                            self.share.active(),
+                        );
+                        self.tools.marquee = level.area.armed || level.area.request.is_some();
+                    } else if level.area.dragging() {
+                        level.area.cancel();
+                    }
+                }
+                if self.tools.editing
+                    && !blocked
+                    && !self.tools.marquee
+                    && !egui::Popup::is_any_open(ui.ctx())
+                {
+                    self.space.pan(ui, g.view);
+                }
                 let covered =
                     ui.input(|i| i.pointer.press_origin().is_some_and(|p| self.space.hit(p)));
                 if !covered && !self.modal() && !self.drag.active() && !self.content.dragging() {
@@ -664,7 +694,13 @@ impl Panel {
         icons::logo(&p, pos2(23., 17.));
         p.text(pos2(46., 17.), Align2::LEFT_CENTER, "Luma", bold(16.), TEXT);
         self.tools.icons_only = !self.space.prefs.labels;
+        let previous = self.tools.tool;
         self.tools.toolbar(ui, l, w, out, self.level.as_deref());
+        if previous != self.tools.tool
+            && let Some(level) = self.level.as_mut()
+        {
+            level.area.cancel();
+        }
         let code = rect(w - 211., 4., 73., 26.);
         let label = l.t("</>  Kod", "</>  Code");
         let response = hit(ui, code, "source-tab", label);

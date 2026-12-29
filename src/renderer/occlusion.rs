@@ -178,6 +178,10 @@ impl<'a> Culling<'a> {
         let mut panels = Vec::new();
         let mut land = Vec::new();
         for (_, o) in scene.world.query_mut::<&Object>() {
+            #[cfg(feature = "editor")]
+            if scene.editor_hidden.contains(&o.id) {
+                continue;
+            }
             let Some(meshes) = assets.meshes.get(&o.shape) else {
                 continue;
             };

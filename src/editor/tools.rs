@@ -14,6 +14,7 @@ use luma_engine::{Engine, editor_scene::LightInstance, game::LightKind};
 pub(super) struct Tools {
     pub doc: Session,
     pub editing: bool,
+    pub marquee: bool,
     pub hide_bounds: bool,
     pub hide_lights: bool,
     pub light_radius: bool,
@@ -34,6 +35,7 @@ pub(super) struct Tools {
     pub saved: bool,
     pub blocked_message: Option<String>,
     light_view: Vec2,
+    pub visible_nodes: Vec<bool>,
     camera: Mat4,
     origin: [f64; 3],
     bounds: Option<[[f32; 3]; 8]>,
@@ -58,6 +60,7 @@ impl Tools {
         self.secondary.clear();
         self.markers.clear();
         self.selected = selected;
+        self.visible_nodes.clear();
         self.gizmo.selecting = false;
         self.selected_light = selected_light;
         self.bounds = selected.and_then(|(k, _)| engine.editor_bounds(k));
@@ -72,6 +75,7 @@ impl Tools {
         self.secondary.clear();
         self.markers.clear();
         self.selected = selected;
+        self.visible_nodes.clear();
         self.gizmo.selecting = true;
         self.selected_light = None;
         self.bounds = key.and_then(|k| engine.editor_bounds(k));
@@ -105,9 +109,18 @@ impl Tools {
         self.marker_at(view, pos2(x * view.width(), y * view.height()), lights)
     }
 
+    fn show_light(&self, id: u32) -> bool {
+        self.visible_nodes.is_empty()
+            || id
+                .checked_sub(1)
+                .and_then(|i| self.visible_nodes.get(i as usize))
+                .copied()
+                .unwrap_or(false)
+    }
     fn marker_at(&self, view: Rect, pointer: Pos2, lights: &[LightInstance]) -> Option<u32> {
         lights
             .iter()
+            .filter(|light| self.show_light(light.id))
             .filter_map(|light| {
                 let pos = self.project(view, light.spec.position)?;
                 let d = pointer.distance(pos);
@@ -131,6 +144,9 @@ impl Tools {
                 .filter(|pos| view.contains(*pos))
                 .and_then(|pos| self.marker_at(view, pos, lights));
             for light in lights {
+                if !self.show_light(light.id) {
+                    continue;
+                }
                 let Some(pos) = self.project(view, light.spec.position) else {
                     continue;
                 };
@@ -189,6 +205,9 @@ impl Tools {
             }
         }
         if let Some((id, spec)) = self.selected_light {
+            if self.marquee {
+                return;
+            }
             let mode = match self.tool {
                 Tool::Rotate if spec.kind == LightKind::Spot => Tool::Rotate,
                 Tool::Select => Tool::Select,
@@ -276,6 +295,9 @@ impl Tools {
                     }
                 }
             }
+        }
+        if self.marquee {
+            return;
         }
         if let Some(change) = self.gizmo.show(
             ui,

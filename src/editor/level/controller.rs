@@ -99,7 +99,18 @@ impl Editor {
         Ok(())
     }
     pub(in crate::editor) fn document_after(&mut self, engine: &mut Engine) -> Option<Action> {
+        if self
+            .gui
+            .panel
+            .level
+            .as_ref()
+            .is_some_and(|l| l.area.toggle_isolation || l.area.request.is_some())
+        {
+            self.gui.drawn = None;
+            self.wake();
+        }
         let p = &mut self.gui.panel;
+        p.process_area(engine);
         let l = p.level.as_mut()?;
         let t = &mut p.tools;
         let spawn = t.spawn.take();
@@ -211,6 +222,11 @@ impl Panel {
             if level.in_studio() {
                 return;
             }
+            // A pick may arrive before the first paint after a change of mask.
+            self.tools.visible_nodes.clear();
+            self.tools
+                .visible_nodes
+                .extend_from_slice(level.visible_mask().unwrap_or_default());
             let light = self.tools.pick_light(x, y, self.inspector.lights());
             let id = light.or_else(|| {
                 engine
@@ -218,7 +234,9 @@ impl Panel {
                     .and_then(|k| engine.editor_object_id(k))
             });
             let picked = id
-                .and_then(|n| level.current.doc.nodes.get(engine.editor_document_node(n)?))
+                .and_then(|n| engine.editor_document_node(n))
+                .filter(|&i| level.visible_mask().is_none_or(|m| m.get(i) == Some(&true)))
+                .and_then(|i| level.current.doc.nodes.get(i))
                 .map(|n| n.id.clone());
             level.choose(
                 picked,
@@ -283,6 +301,9 @@ impl Level {
             selected = Some((key.unwrap_or(u64::MAX - i as u64), pose));
         }
         tools.refresh_level(engine, selected, key);
+        if let Some(mask) = self.visible_mask() {
+            tools.visible_nodes.extend_from_slice(mask);
+        }
         if selected.is_some() && self.current.multiple() {
             self.mark_selection(engine, tools);
         }

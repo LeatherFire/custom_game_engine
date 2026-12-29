@@ -49,10 +49,26 @@ fn tree_order(
     filter: &str,
     collision: Option<bool>,
     studio: bool,
+    visible: Option<&[bool]>,
 ) -> Vec<(usize, usize, bool)> {
     let mut children = HashMap::<Option<&str>, Vec<usize>>::new();
+    let shown = visible.map(|mask| {
+        doc.nodes
+            .iter()
+            .zip(mask)
+            .filter(|(_, show)| **show)
+            .map(|(node, _)| node.id.as_str())
+            .collect::<HashSet<_>>()
+    });
     for (i, n) in doc.nodes.iter().enumerate() {
-        children.entry(n.parent.as_deref()).or_default().push(i);
+        if visible.is_some_and(|m| !m[i]) {
+            continue;
+        }
+        let parent = n
+            .parent
+            .as_deref()
+            .filter(|id| shown.as_ref().is_none_or(|ids| ids.contains(id)));
+        children.entry(parent).or_default().push(i);
     }
     let mut stack: Vec<_> = children
         .remove(&None)
@@ -554,6 +570,7 @@ impl Level {
             }
             let n = &self.current.doc.nodes[i];
             let multi = self.current.multiple();
+            let isolated = self.isolated();
             r.context_menu(|ui| {
                 ui.set_min_width(157.);
                 if multi {
@@ -574,6 +591,18 @@ impl Level {
                     .clicked()
                 {
                     self.focus = true;
+                    ui.close();
+                }
+                let label = if isolated {
+                    l.t("Tümünü göster", "Show all")
+                } else {
+                    l.t("Seçimi yalıt", "Isolate selection")
+                };
+                if ui
+                    .add(egui::Button::new(label).shortcut_text("I"))
+                    .clicked()
+                {
+                    self.area.toggle_isolation = true;
                     ui.close();
                 }
                 if multi && ui.button(l.t("Seçimi grupla", "Group selection")).clicked() {
@@ -754,8 +783,17 @@ impl Level {
                 reveal(doc, id, &mut self.folded);
             }
         }
-        let rows = tree_order(doc, &self.folded, &query, filter, studio);
-        let total = if studio {
+        let rows = tree_order(
+            doc,
+            &self.folded,
+            &query,
+            filter,
+            studio,
+            self.visible_mask(),
+        );
+        let total = if let Some(mask) = self.visible_mask() {
+            mask.iter().filter(|show| **show).count()
+        } else if studio {
             doc.nodes.iter().filter(|n| n.vehicle.is_some()).count()
         } else {
             doc.nodes.len()

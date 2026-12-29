@@ -1008,6 +1008,10 @@ impl Renderer {
         let mut center = scene.camera.focus;
         let mounted = scene.camera.mount.and_then(|m| {
             let body = scene.world.get::<&Object>(m.root).ok()?;
+            #[cfg(feature = "editor")]
+            if scene.editor_hidden.contains(&body.id) {
+                return None;
+            }
             Some((m.root, body.transform.w_axis.truncate()))
         });
         let mut score = 0.;
@@ -1097,6 +1101,10 @@ impl Renderer {
                     crate::audio::sample(&mut scene.sounds, entity, p);
                     p.advance(dt);
                 }
+            }
+            #[cfg(feature = "editor")]
+            if scene.editor_hidden.contains(&o.id) {
+                continue;
             }
             if let Some(mesh) = assets.meshes.get(&o.shape).and_then(|g| g.first()) {
                 if (mesh.lake.is_some() || mesh.river.is_some() || mesh.sea.is_some())
@@ -1469,6 +1477,10 @@ impl Renderer {
                     let Ok(body) = scene.world.get::<&Object>(root) else {
                         return false;
                     };
+                    #[cfg(feature = "editor")]
+                    if scene.editor_hidden.contains(&body.id) {
+                        return false;
+                    }
                     matches!(body.shape, Shape::Model(_))
                         && assets
                             .meshes
@@ -1480,6 +1492,12 @@ impl Renderer {
             .world
             .query_mut::<(&mut Object, Option<&crate::scene::Assembly>)>()
         {
+            // Yalıtımı ortak liste kurulurken uygula. Gölge, GI ve yansıma
+            // geçişleri de kamera ile aynı geometriden başlamalı.
+            #[cfg(feature = "editor")]
+            if scene.editor_hidden.contains(&o.id) {
+                continue;
+            }
             if o.shape == Shape::Ground {
                 frame.ground = o.color.extend(o.transform.w_axis.y);
                 frame.shadows[3] = floor_view(camera.focus, frame.ground.w);

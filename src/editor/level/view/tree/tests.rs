@@ -19,16 +19,27 @@ fn tree_finds_closed_branches_without_changing_the_scene() {
     }
     let mut closed = HashSet::from(["road".to_string(), "lamps".to_string()]);
     assert_eq!(
-        tree_order(&doc, &closed, "", None, false),
+        tree_order(&doc, &closed, "", None, false, None),
         [(0, 0, true), (2, 0, false)]
     );
     assert_eq!(
-        tree_order(&doc, &closed, "isik / 3001", None, false),
+        tree_order(&doc, &closed, "isik / 3001", None, false, None),
+        [(3004, 0, false)]
+    );
+    let mut mask = vec![false; doc.nodes.len()];
+    mask[1] = true;
+    mask[3004] = true;
+    assert_eq!(
+        tree_order(&doc, &closed, "", None, false, Some(&mask)),
+        [(1, 0, true)]
+    );
+    assert_eq!(
+        tree_order(&doc, &closed, "isik", None, false, Some(&mask)),
         [(3004, 0, false)]
     );
     assert_eq!(closed.len(), 2);
     reveal(&doc, "pole-3888", &mut closed);
-    let rows = tree_order(&doc, &closed, "", None, false);
+    let rows = tree_order(&doc, &closed, "", None, false, None);
     assert!(closed.is_empty());
     assert_eq!(rows.len(), 4099);
     assert_eq!(rows[3890], (3891, 2, false));
@@ -58,7 +69,7 @@ fn tree_filters_physical_and_visual_geometry_across_languages() {
         });
     }
     let closed = HashSet::from(["props".to_string()]);
-    let rows = |q, mode| tree_order(&doc, &closed, &fold(q), mode, false);
+    let rows = |q, mode| tree_order(&doc, &closed, &fold(q), mode, false, None);
     assert_eq!(rows("", None), [(0, 0, true)]);
     assert_eq!(rows("", Some(false)), [(3, 0, false)]);
     assert_eq!(rows("", Some(true)), [(1, 0, false), (2, 0, false)]);
@@ -72,7 +83,7 @@ fn tree_filters_physical_and_visual_geometry_across_languages() {
         assert_eq!(rows(q, None), [(3, 0, false)]);
         assert!(rows(q, Some(true)).is_empty());
     }
-    assert!(tree_order(&doc, &closed, "", None, true).is_empty());
+    assert!(tree_order(&doc, &closed, "", None, true, None).is_empty());
 }
 
 #[test]

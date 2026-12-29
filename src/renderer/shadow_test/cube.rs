@@ -19,6 +19,73 @@ fn object(op: f32, id: f32, x: f32, z: f32, w: f32, d: f32) -> [f32; 16] {
     cmd
 }
 
+#[cfg(feature = "editor")]
+#[test]
+#[ignore = "requires Metal"]
+fn editor_isolation_matches_removing_the_occluder() -> Result<(), Box<dyn std::error::Error>> {
+    use super::{read_depth, sized_target};
+    use crate::document::Document;
+    let (mut e, view) = sized_target(320, 180)?;
+    e.set_dynamic_sky(false);
+    let root = std::path::Path::new(".");
+    let mut doc = Document::parse(
+        r#"{"schema":1,"nodes":[
+        {"id":"eye","camera":{"manual":true,"distance":6},"transform":{"position":[0,0,6]}},
+        {"id":"wall","mesh":"box","transform":{"position":[0,0,3],"scale":[4,4,0.2]}},
+        {"id":"ball","mesh":"sphere","material":{"roughness":0.2},"transform":{"position":[0,0,-1]}},
+        {"id":"lamp","light":{"shadow":true,"range":9},"transform":{"position":[0,0,5]}}
+    ]}"#,
+    )?;
+    let read = |e: &Engine| -> Result<_, PollError> {
+        let shadows = e.renderer.shadows[0].texture();
+        let [_, planes] = face(e, 4)?;
+        Ok([
+            read_depth(e, e.renderer.depth.texture(), 0)?,
+            read_depth(e, shadows, 0)?,
+            read_depth(e, shadows, 4)?,
+            planes,
+        ])
+    };
+    e.editor_document(root, "main", &doc, true, false)?;
+    e.render(&view, &[], [0.; 4], 0.)?;
+    let full = read(&e)?;
+    let wall = e.editor_object_key(2).unwrap();
+    let ball = e.editor_object_key(3).unwrap();
+    let area = [0.4, 0.35, 0.6, 0.65];
+    assert!(e.editor_area_hits(area, false).is_empty());
+    assert_eq!(e.editor_area_hits(area, true), [3]);
+    assert_eq!(e.editor_pick(0.5, 0.5), Some(wall));
+    assert!(e.editor_place_point(0.5, 0.5).unwrap()[2] > 3.);
+    let mask = [false, false, true, false];
+    e.editor_isolate(Some(&mask));
+    assert_eq!(e.editor_area_hits(area, false), [3]);
+    assert_eq!(e.editor_pick(0.5, 0.5), Some(ball));
+    assert!(e.editor_place_point(0.5, 0.5).unwrap()[2] < 0.);
+    assert!(e.editor_corner_offset(ball, wall).is_none());
+    e.render(&view, &[], [0.; 4], 0.)?;
+    assert_eq!(e.renderer.frame, 1);
+    assert_eq!(e.renderer.shadow_usage(4).0, 6);
+    let isolated = read(&e)?;
+    for (i, (before, after)) in full.iter().zip(&isolated).enumerate() {
+        assert!(before != after, "Duvar kaldırılınca doku {i} değişmedi");
+    }
+    e.editor_isolate(Some(&mask));
+    assert!(!e.game.reset && !e.game.dirty);
+    e.editor_isolate(None);
+    e.render(&view, &[], [0.; 4], 0.)?;
+    assert!(full == read(&e)?, "Tam görünüm geri gelmedi");
+    e.editor_isolate(Some(&mask));
+    doc.nodes[1].mesh = None;
+    e.editor_document(root, "main", &doc, false, false)?;
+    assert!(e.game.editor_hidden.is_empty());
+    e.render(&view, &[], [0.; 4], 0.)?;
+    assert!(isolated == read(&e)?, "Yalıtım ile duvarsız sahne farklı");
+    e.editor_isolate(Some(&[false; 4]));
+    e.editor_leave_document();
+    assert!(e.game.editor_hidden.is_empty());
+    Ok(())
+}
+
 #[test]
 #[ignore = "requires Metal"]
 fn reflection_coverage_and_relight() -> Result<(), Box<dyn std::error::Error>> {

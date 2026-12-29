@@ -170,6 +170,9 @@ impl Editor {
         self.visible = !self.visible;
         if !self.visible {
             self.gui.panel.share.stop();
+            if let Some(level) = self.gui.panel.level.as_mut() {
+                level.area.cancel();
+            }
         }
         self.gui.panel.tools.gizmo.cancel();
         self.gui.panel.tools.cancel = self.gui.panel.tools.doc.pending();
@@ -350,7 +353,17 @@ impl Editor {
                 self.mods = m.state();
                 self.command = self.mods.super_key()
             }
+            WindowEvent::Resized(_) | WindowEvent::ScaleFactorChanged { .. } => {
+                if let Some(level) = self.gui.panel.level.as_mut()
+                    && level.area.dragging()
+                {
+                    level.area.cancel();
+                }
+            }
             WindowEvent::Focused(false) => {
+                if let Some(level) = self.gui.panel.level.as_mut() {
+                    level.area.cancel();
+                }
                 self.command = false;
                 self.mods = Default::default();
                 self.pick_mods = Default::default();
@@ -387,6 +400,7 @@ impl Editor {
         let _ = self.events.on_window_event(window, event);
         let [x, y, w, h] = self.viewport(window);
         let over = self.gui.panel.modal()
+            || egui::Popup::is_any_open(&self.gui.ctx)
             || self.pointer.is_some_and(|p| {
                 let pos = p.to_logical::<f32>(window.scale_factor());
                 if self.gui.panel.space.hit(egui::pos2(pos.x, pos.y))
@@ -424,8 +438,10 @@ impl Editor {
             } => {
                 if state.is_pressed() {
                     self.pick_mods = self.mods;
-                    self.pressed_in_panel = over;
-                    over
+                    self.pressed_in_panel = over
+                        || (self.editing()
+                            && self.gui.panel.level.as_ref().is_some_and(|l| l.area.armed));
+                    self.pressed_in_panel
                 } else {
                     std::mem::take(&mut self.pressed_in_panel)
                 }
@@ -445,6 +461,64 @@ impl Editor {
                         self.gui.panel.tools.confirm = None;
                     }
                     self.gui.drawn = None;
+                    return true;
+                }
+                if key == PhysicalKey::Code(KeyCode::Escape)
+                    && egui::Popup::is_any_open(&self.gui.ctx)
+                {
+                    self.gui.drawn = None;
+                    return true;
+                }
+                if key == PhysicalKey::Code(KeyCode::Escape)
+                    && self.editing()
+                    && !self.gui.panel.modal()
+                    && !self.gui.panel.drag.active()
+                    && !self.gui.panel.dragging_content()
+                    && !self.gui.panel.tools.gizmo.active()
+                    && self.gui.panel.space.join.is_none()
+                    && !self.gui.ctx.wants_keyboard_input()
+                    && let Some(level) = self.gui.panel.level.as_deref_mut()
+                    && !level.pending()
+                    && (level.area.armed || level.isolated())
+                {
+                    if !event.repeat {
+                        if level.area.armed {
+                            level.area.cancel();
+                        } else {
+                            level.area.toggle_isolation = true;
+                        }
+                    }
+                    self.gui.drawn = None;
+                    return true;
+                }
+                // Reserve the first drag even if the key and press arrive before
+                // the same redraw. egui still receives both events for text input.
+                if matches!(key, PhysicalKey::Code(KeyCode::KeyB | KeyCode::KeyI))
+                    && self.mods.is_empty()
+                    && self.editing()
+                    && !event.repeat
+                    && !pressed_in_game
+                    && !self.pressed_in_panel
+                    && !self.gui.panel.modal()
+                    && !self.gui.panel.drag.active()
+                    && !self.gui.panel.dragging_content()
+                    && !self.gui.panel.tools.gizmo.active()
+                    && !self.gui.ctx.wants_keyboard_input()
+                    && !self.gui.ctx.is_using_pointer()
+                    && !egui::Popup::is_any_open(&self.gui.ctx)
+                    && let Some(level) = self.gui.panel.level.as_mut()
+                    && !level.pending()
+                    && !level.area.dragging()
+                {
+                    if key == PhysicalKey::Code(KeyCode::KeyB) {
+                        let arm = !level.area.armed;
+                        level.area.cancel();
+                        level.area.armed = arm;
+                    } else {
+                        level.area.toggle_isolation = true;
+                    }
+                    self.gui.drawn = None;
+                    window.request_redraw();
                     return true;
                 }
                 if self.workspace_key(key) {

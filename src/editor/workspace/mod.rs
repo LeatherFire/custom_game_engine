@@ -15,7 +15,7 @@ use egui::{Key, Modifiers, Pos2, Rect};
 use glam::DVec3;
 use luma_engine::{Engine, editor_scene::Viewpoint};
 pub(super) use prefs::{Preferences, Snap, read_settings, save_settings};
-pub(super) use view::light_volume;
+pub(super) use view::{light_volume, plate};
 use winit::keyboard::{KeyCode, PhysicalKey};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
@@ -292,6 +292,10 @@ impl Panel {
 
     pub(in crate::editor) fn shortcuts(&mut self, ctx: &egui::Context, s: State) {
         if self.modal()
+            || self
+                .level
+                .as_ref()
+                .is_some_and(|level| level.area.dragging())
             || ctx.wants_keyboard_input()
             || self.tools.doc.pending()
             || self.drag.active()
@@ -375,6 +379,9 @@ impl Panel {
                 return;
             }
             if key(shift, num) {
+                if let Some(level) = self.level.as_mut() {
+                    level.area.cancel();
+                }
                 self.tools.tool = [Tool::Select, Tool::Move, Tool::Rotate, Tool::Scale][i];
                 self.tools.gizmo.cancel();
                 return;
@@ -387,6 +394,9 @@ impl Panel {
             (Key::R, Tool::Scale),
         ] {
             if key(Modifiers::NONE, letter) {
+                if let Some(level) = self.level.as_mut() {
+                    level.area.cancel();
+                }
                 self.tools.tool = tool;
                 self.tools.gizmo.cancel();
                 return;
@@ -435,6 +445,9 @@ impl Editor {
             return false;
         }
         code == F2
+            || (self.gui.panel.level.is_some()
+                && self.mods.is_empty()
+                && matches!(code, KeyB | KeyI))
             || (self.mods.is_empty() && matches!(code, KeyQ | KeyW | KeyE | KeyR | KeyF))
             || ((self.command || self.mods.shift_key())
                 && matches!(code, Digit1 | Digit2 | Digit3 | Digit4))

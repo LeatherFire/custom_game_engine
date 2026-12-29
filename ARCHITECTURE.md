@@ -592,6 +592,12 @@ Bir defada tek iş başlatılır. Node’a kabuk komutu yerine [bir istek](scrip
 - **Yayın.** Proje araçları yalnız listelenen belgeleri okuyup [ortak Rust denetleyicisinden](src/bin/luma-scene-check.rs) geçirir. Model ve sesler proje varlıkları içinde olmalıdır. Paketler geçersiz adaydan üretilmez. TS sıcak yenilemede son geçerli belge korunur. Rust oyuncusunda sahne listesi ve verisi kurulumdan önce kaydedilir. [Sahne Atölyesi deneyi](output/scenes/README.md) kaynakların değişmediğini ve iki hedefteki içeriği denetler.
 - **Tanı.** TS AI02 karelerindeki belge ve araç envanteri açıkça paylaşılan oturumdan veya seçilmiş kayıttan [AI03](scripts/mcp/README.md) ile okunabilir. Rust proje tanısı derlemedir. Editörün sahne simülasyonu proje kodunu başlatmaz.
 
+## UI12 · Çerçeve ve yalıtma
+
+[Çerçeve](src/editor/level/marquee.rs) yalnız D1 düzenleme görünümünde ilk basışın tuşlarını ve görünüm alanını saklar. Bırakınca [U03 seçim yüzeyleri](src/editor_area.rs) kaymasız kameraya izdüşürülür. Önce sınır kutusu, kararsız durumda kullanılan köşeler sınanır. Bir araca ait bütün parçaların sığması gerekir. Örtme açıksa sınırı aşan yüzeyler de derinlik hesabına girer. Fiziksel piksel merkezleri şeritlerle taranır. Derinlik ve kimlik tamponu en çok 16 MiB tutar. Görünür kimlikler belge sırasıyla UI11 seçimine aktarılır. Görünen ışık simgeleri merkezlerinden seçilir.
+
+[Yalıtım](src/editor/level/isolation.rs) sekmede kalıcı düğüm kimliklerini tutar. Düzenleme ile belge yeniden kurulduğunda alt dalları yeniden bulur. [Motor](src/editor_scene/project.rs) geometri ve araç parçalarını sahiplerine göre eler. Işık kaynakları aydınlatmaya devam eder. Çizim geçmişi görünürlük değiştiğinde sıfırlanır. Oynatma, stüdyo, paylaşım ve düzenleme farklı görünürlük ihtiyacına sahiptir. [Deney](output/area/README.md) geçişleri ve sınırları açıklar. Oyuna ve proje dosyasına filtre eklenmez.
+
 ## UI11 · Çoklu seçim
 
 [Sıralı seçim](src/editor/level/selection.rs) editörün belge sürümüne aittir. Son kimlik birincildir. Tek nesne bekleyen araçlar ve içerik araması bu kimliği kullanır. Ağaç ve 3B görünüm aynı işleve başvurur. Shift aralığı ağaçta görünen satır sırasından çıkar. Seçim değişikliği belgeyi kirletmez. Editörün geri alma kayıtları, oyun önizlemesi ve araç stüdyosu seçimin tamamını saklar. D1 biçimi, oyuncular ve MCP şeması aynı kalır.

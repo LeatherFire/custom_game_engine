@@ -1,7 +1,7 @@
 // npm run roadmap
 globalThis.lumaUnreal = {
  "date": "2026-12-29",
- "revision": "930bce6 + UI11",
+ "revision": "bdf35f0 + UI12",
  "version": "5.9",
  "states": {
   "var": "Var",
@@ -1902,8 +1902,8 @@ globalThis.lumaUnreal = {
        "04",
        "Ağaçta ve 3B görünümde aynı nesneyi seçmek",
        "var",
-       "UI11 ile D1 sahnesinde tek tek veya ağaçta aralık seçimi yapılır. Birincil nesne ve diğerleri ayrı renktedir. Çerçeveyle seçim açık.",
-       "output/selection/README.md",
+       "UI12 ile ağaç ve görünüm aynı seçimi izler. Çerçeveye tamamen sığan nesnelerden yalnız görünür olanları veya örtülenleri de seçmek mümkün. Yalıtım seçilen dalı gösterir.",
+       "output/area/README.md",
        "https://dev.epicgames.com/documentation/unreal-engine/selecting-actors-in-unreal-engine"
       ],
       [
@@ -1942,8 +1942,8 @@ globalThis.lumaUnreal = {
        "09",
        "Sahneyi oynatıp durdurunca düzenleme durumuna dönmek",
        "var",
-       "UI11 ile Regent LX önünde üç bariyer seçildi. Oynat ve Stüdyo çıkışında sırayla aynı üçlü, birincil seçim ve kaydedilmemiş düzenleme geri geldi.",
-       "output/selection/README.md",
+       "UI12 ile yalıtılan araç tek kimlik döndürdü. Oynat sırasında aynı açıdan dört kimlik görüldü. Durdurunca ve Stüdyo dönüşünde yalıtım geri geldi.",
+       "output/area/README.md",
        "https://dev.epicgames.com/documentation/unreal-engine/unreal-editor-interface"
       ],
       [
