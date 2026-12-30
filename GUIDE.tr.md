@@ -228,6 +228,8 @@ Güncel kaynak sürümünde iki araçlı örnek için **Yeni proje → Sürüş 
 
 **Ezikleri görmek için** [R09 örneğinde](output/impact/dents/README.md) Regent LX ile sarı kısa hatta orta hızda çarpın. Kaput koptuğunda fareyle etrafına bakın. Yerdeki parçaya tekrar sürün. Şasiye ulaşan parçalar çarpar, tekerin önündeki alçak panel itilir. Motor durduysa önce sıfırlamanız gerekir. Bu işlem enkazı da temizler. Kendi aracınızda **Darbe ve hasar** açıksa ilave model gerekmez. Panel ölçülerini ve menteşe konumunu metreyle girin. Görsel ezik ile çarpışma kutusu arasında küçük farklar olabilir.
 
+**Cam, far ve tamponu denemek için** Regent LX ile `impact` sahnesindeki çizgili engele yaklaşık 50 km/sa hızla girin. **C** ile kabine geçip çatlakları içeriden inceleyin. Dışarıda fareyle ön tarafa dönün. Hasar alan far kararır, tampon kısa süre sallanır ve sarkık kalır. **R** ile yeniden başlayın. Bunlar varsayılan tuşlardır. Kendi aracınıza [cam ve lamba malzemeleri](roadmap/VEHICLES.md#r10--kırılan-camlar-hasarlı-farlar-ve-gevşeyen-tamponlar) ekleyebilirsiniz. [Önceki ve yeni görünüm](output/impact/fracture/README.md).
+
 İki araç projesinde de **Sahneyi düzenle → impact → Oynat** ile [çarpışma alanını](output/impact/README.md) açabilirsiniz. Ortadaki uzun şeritte gazı basılı tutun. Sarı şeritte daha kısa mesafeden, mavi engelde yan taraftan çarpın. Aracı sıfırlayın. **Araç → Darbe ve hasar** ile etkileri değiştirin. Bağımsız oyuncu, kodun yüklediği sahneyle başlar. `main` ile `impact` arasındaki seçimi oradan yapabilirsiniz.
 
 [![Araç bileşeni ve sürüş pisti](output/vehicles/tuning.png)](scripts/vehicles/README.md)

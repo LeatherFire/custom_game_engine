@@ -29,6 +29,15 @@ async function drive(page,url,out,rust,car) {
   },{rust,car})
   const sample=()=>page.evaluate(()=>steps.at(-1))
   const snap=name=>page.screenshot({path:out+'/'+car+'-'+name+'.png'})
+  // The chase view looks at the tail. Check the actual windscreen from
+  // the driver's seat as well, using the project's normal camera action.
+  async function cabin(stage) {
+    if(car!=='regent')return
+    const frame=await page.evaluate(()=>steps.length)
+    await page.keyboard.press('c')
+    await page.waitForFunction(n=>steps.length>n+22,frame,{timeout:20000})
+    await snap('cabin-'+stage)
+  }
   await page.waitForFunction(()=>steps.length>=12)
   if(car==='kora')await page.keyboard.press('v')
   await page.keyboard.down('w')
@@ -42,6 +51,7 @@ async function drive(page,url,out,rust,car) {
     const stopped=await sample()
     await snap('smoke')
     await page.keyboard.up('w')
+    await cabin('broken')
     await page.keyboard.press('r')
     await page.waitForFunction(()=>!steps.at(-1).damage.hits&&steps.at(-1).position[2]>2)
     await page.keyboard.down('w')
@@ -49,6 +59,7 @@ async function drive(page,url,out,rust,car) {
     await page.keyboard.up('w')
     const reset=await sample()
     await snap('reset')
+    await cabin('reset')
     return 'R08-'+encodeURIComponent(JSON.stringify({car,first,stopped,reset,errors}))+'-end'
   }catch(e){
     await snap('error')

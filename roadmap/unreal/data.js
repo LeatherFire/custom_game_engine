@@ -1,7 +1,7 @@
 // npm run roadmap
 globalThis.lumaUnreal = {
  "date": "2026-12-30",
- "revision": "cdb86af + R09",
+ "revision": "c83d96f + R10",
  "version": "5.9",
  "states": {
   "var": "Var",
@@ -2818,8 +2818,8 @@ globalThis.lumaUnreal = {
        "02",
        "Tahrik, direksiyon ve frenle aracı sürmek",
        "var",
-       "Üç araçta 120 Hz fizik, tam gazla sağ ve sol dönüş, fren ve sıfırlama sınandı. R08 hasarı isteğe bağlıdır. R09’da kopan parçalar araçlara, zemine ve birbirine çarpar. Görsel ezikler ve boya izleri kopunca korunur.",
-       "output/impact/dents/README.md"
+       "Üç araçta 120 Hz fizik, tam gazla sağ ve sol dönüş, fren ve sıfırlama sınandı. R08 hasarı isteğe bağlıdır. R09’da kopan parçalar araçlara, zemine ve birbirine çarpar. Görsel ezikler ve boya izleri kopunca korunur. R10 ile cam çatlayıp kırılır, darbe alan far kararır ve tampon sarkar.",
+       "output/impact/fracture/README.md"
       ]
      ]
     },

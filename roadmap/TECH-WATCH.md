@@ -6,6 +6,12 @@
 
 ## Oyun geliştirme
 
+### R10 · Kırılma ve yerel ışık kaybı
+
+30 Aralık 2026. [wgpu 26.0.1](https://docs.rs/crate/wgpu/26.0.1) MIT veya Apache-2.0. [Khronos glTF 2.0 geçirgenlik tanımı](https://github.com/KhronosGroup/glTF/blob/main/extensions/2.0/Khronos/KHR_materials_transmission/README.md) camdaki ışık iletimiyle yüzeyin kapladığı alanı ayırır. [WGSL discard](https://www.w3.org/TR/WGSL/#discard-statement) kırılan bölümün renk ve derinlik yazımını birlikte kesmek için incelendi. Yeni bağımlılık, dış kod veya varlık eklenmedi.
+
+Kırılmış ayrı ağlar sanatçıya her modelde özgürlük verir. Ek modeller ve geçiş yönetimi gerektirir. R10’da R09’un iki izini ve mevcut örnek düzenini kullandık. Kamera değişse de desen darbe yerinde kalıyor ve ayrı bir çizim çağrısı açılmıyor. Hasarlı bölgelerde ek gölgelendirici hesabı var. [Altı çift ölçüm ve üç araç](../output/impact/fracture/README.md) bu maliyeti ve örnekler arasındaki farkı gösterir.
+
 ### R09 · Kopan parçada temas ve yüzey
 
 30 Aralık 2026. [Rapier](https://github.com/dimforge/rapier) 0.36.1, Apache-2.0. [Çarpışma grupları](https://rapier.rs/docs/user_guides/rust/collider_collision_groups/) ile hem şasi hem parça maskelerini denetledik. [Sürekli temas denetimi](https://rapier.rs/docs/user_guides/rust/rigid_body_ccd/) hızlı parçalarda açık. Deneyde 100 mm kalınlığında panel adım başına 1 metre ilerlerken 40 mm’lik engelde durdu. [GPU Gems, bölüm 42](https://developer.nvidia.com/gpugems/gpugems/part-vi-beyond-triangles/chapter-42-deformers) tepe konumunu ve normalini birlikte değiştirmenin matematiği için incelendi. Kod veya varlık aktarılmadı.

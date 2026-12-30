@@ -112,3 +112,19 @@ Kullanıcı hafif, görünür hasar ve kopan parçalarda temas istedi. UI17 sonr
 - Modelin her üçgenine temas veya sac malzemesinin fiziksel hesabı yapılmaz. Düşük ayrıntılı bir ağda eğilecek köşe sayısı azdır. Çıkıntılar, katlanan kenarlar ve çöken bölgeler sabit biçimli çarpıştırıcıyla tam örtüşmeyebilir. Görsel izler araç durumuyla yaşar, kaynak modele yazılmaz.
 
 [Karşılaştırma ve tekrar](../output/impact/dents/README.md) · [Temas sınamaları](../src/physics/vehicle/tests/debris.rs)
+
+### R10 · Kırılan camlar, hasarlı farlar ve gevşeyen tamponlar
+
+Kullanıcı R09 sonrası üç yüzeyin darbe yönüne göre tepki vermesini istedi. Mevcut `vehicle.damage` ve aynı iki darbe izi yeterli. Şablonlarda ve kişisel projelerde TS veya Rust çağrılarını değiştirmeye gerek yok. Sıfırlama eski durumu geri getirir.
+
+| Parça | Modelde yapılacak iş | Darbede görülen |
+|---|---|---|
+| Cam | Geçirgen veya `alphaMode: BLEND` malzemeye `Luma.Window` adını ver. | Küçük çatlaklar, artan şiddetle büyüyen kırık kenarı ve ortada açıklık. İç ve dış görünüm aynı izi kullanır. |
+| Far | Mercek, yansıtıcı ve yayıcı optik yüzeyler için `Luma.Lamp` kullan. | Darbe alan yüzeyin ışığı azalır ve mercekte kırıklar belirir. İki taraf aynı malzemeyi paylaşabilir. |
+| Tampon | Araç burnu ve arkasının alt kenarında kıvrılmaya yetecek ara köşeler bırak. | Önden ve arkadan geniş darbelerde alt kısım dışa ve aşağı esner. Kısa bir salınımdan sonra sarkık kalır. |
+
+[Ad eşleştirmesi](../src/mesh/vehicle_surface.rs) harf büyüklüğünü ve Blender’ın üç haneli sayısal son ekini yok sayar. `glass`, `windshield`, `lens` ve `headlight` gibi mevcut adlar tanınır. `led` ve `reverse` gibi kısa adlar ışık yayan malzemelerle sınırlıdır. Aynayı, torpido ışığını ve boyayı ayrı tut. Ayrı sahne ışıklarının şiddeti değişmez.
+
+Tampon maskesi, +Y yukarı ve −Z ileri olan araç düzeninde darbe çevresindeki alt şeridi tahmin eder. Uçtaki plaka ve ızgara da eğilebilir. Özel oranlı bir modelde camın konumunu ve alt uçtaki kıvrımları iki yönden incele. Cam parçaları ve tampon için ek çarpıştırıcı yok. Önceki kopan parçalar R09 temasını korur.
+
+[Metal ve WebGPU karşılaştırması](../output/impact/fracture/README.md) · [İşleyiş](../ARCHITECTURE.md#r10--cam-far-ve-tampon)

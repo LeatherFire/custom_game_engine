@@ -88,6 +88,7 @@ impl Crash {
         for p in &mut self.released {
             p.previous = *world.bodies[p.handle].position();
         }
+        self.dents.advance();
         self.cooldown = (self.cooldown - STEP).max(0.);
     }
     pub(in crate::physics) fn wheel(&self, i: usize) -> bool {

@@ -2,6 +2,8 @@
 
 Bu sayfa ilk kopma ve motor arızası denemelerini saklar. [R09 ile eklenen ezikler, boya aşınması ve enkaz çarpışmaları](dents/README.md) ayrı ölçüldü.
 
+[R10 karşılaştırması](fracture/README.md) üç araçta cam, far ve tamponun nasıl değiştiğini gösterir. Sürücü koltuğu, yakın planlar ve süre ölçümleri ayrı kaydedildi.
+
 [Regent LX](metal-regent.mp4) · [Vela GT](metal-coupe.mp4) · [Kora 4×4](metal-kora.mp4) · [Kural ve sınırlar](../../roadmap/VEHICLES.md#r08--çarpışma-hasarı)
 
 **Proje Merkezi → Hazır sahneler → Regent LX** veya **Sürüş Pisti** ile başla. Proje açıksa **⌘O** tuşlarına bas, **impact** yaz ve Enter ile aç. Merkezde **Sahneyi düzenle** listesinden de seçebilirsin. İstediğin aracı seç, **Oynat** ve gaz ver. Turuncu engel tam hız, sarı engel kısa mesafe, açık mavi engel tek taraftan temas içindir. Engelleri taşıyabilir ve hızını değiştirebilirsin. **Aracı sıfırla** ile başlangıca dön. Hasar, kopan parçalar ve duman temizlenir. **Durdur** sahne düzenlemeye döner.

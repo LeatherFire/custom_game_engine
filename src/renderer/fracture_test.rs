@@ -1,0 +1,118 @@
+//! R10 · Read back the same local surface functions used in the draw passes.
+use wgpu::*;
+
+const CHECK: &str = concat!(
+    include_str!("../shaders/frame.wgsl"),
+    include_str!("../shaders/swell.wgsl"),
+    include_str!("../shaders/coast.wgsl"),
+    include_str!("../shaders/dents.wgsl"),
+    include_str!("../shaders/fracture.wgsl"),
+    include_str!("../shaders/geometry.wgsl"),
+    r#"
+@group(0) @binding(4) var<storage,read_write> samples:array<vec4f>;
+
+// R09 packed presses on a 2 m wide chassis. The low bits select the
+// inward axis (+Z for the nose, -Z for the tail, +X for the left door).
+fn test_mark(p:vec3f,axis:f32,strength:f32)->vec4f {
+    let cm=round(200.*(.23+.53*strength));
+    return vec4f(p,-(cm*8.+axis+.875*strength));
+}
+@compute @workgroup_size(64)
+fn inspect(@builtin(global_invocation_id) id:vec3u) {
+    let nose=vec3f(0.,0.,-2.);
+    let hit=test_mark(nose,4.,1.);
+    if id.x==0u {
+        var obj:Instance;
+        obj.previous[0][3]=2.;
+        obj.wind=test_mark(vec3f(-.82,0.,-2.),4.,1.);
+        let left=failed_lamp(obj,vec3f(-.82,.08,-1.95));
+        let right=failed_lamp(obj,vec3f(.82,.08,-1.95));
+        let side=loose_lip(nose+vec3f(0.,-.2,0.),test_mark(nose,0.,1.));
+        let top=loose_lip(nose+vec3f(0.,.4,0.),hit);
+        samples[0]=vec4f(select(-1.,left,damaged_lamp(obj)),right,length(side.offset),length(top.offset));
+        let front=loose_lip(nose+vec3f(0.,-.2,.05),hit);
+        let rear=loose_lip(-nose+vec3f(0.,-.2,-.05),test_mark(-nose,5.,1.));
+        samples[1]=vec4f(front.offset.yz,rear.offset.yz);
+    }
+    // Sample matching grids on the windscreen and rear window. A single
+    // pixel could land between cracks even when the surrounding pane broke.
+    let uv=(vec2f(vec2u(id.x%32u,id.x/32u))+.5)/32.-.5;
+    let p=vec3f(1.5*uv.x,.65+.65*uv.y,-.5+.4*uv.y);
+    let strong=pane_damage(p,hit,.003);
+    let mild=pane_damage(p,test_mark(nose,4.,.6),.003);
+    let back=pane_damage(vec3f(p.xy,1.5),hit,.003);
+    samples[2u+id.x]=vec4f(strong.missing,mild.missing,mild.line,back.line+back.frost+back.missing);
+}
+"#
+);
+
+#[test]
+#[ignore = "requires Metal"]
+fn fracture_gpu() -> Result<(), Box<dyn std::error::Error>> {
+    let instance = Instance::new(&InstanceDescriptor {
+        backends: Backends::METAL,
+        ..Default::default()
+    });
+    let adapter = pollster::block_on(instance.request_adapter(&Default::default()))?;
+    let (device, queue) = pollster::block_on(adapter.request_device(&Default::default()))?;
+    let pipeline = device.create_compute_pipeline(&ComputePipelineDescriptor {
+        label: Some("Vehicle fracture samples"),
+        module: &device.create_shader_module(ShaderModuleDescriptor {
+            label: None,
+            source: ShaderSource::Wgsl(CHECK.into()),
+        }),
+        layout: None,
+        entry_point: Some("inspect"),
+        compilation_options: Default::default(),
+        cache: None,
+    });
+    const SIZE: u64 = (2 + 32 * 32) * 16;
+    let buffer = |usage| {
+        device.create_buffer(&BufferDescriptor {
+            label: None,
+            size: SIZE,
+            usage,
+            mapped_at_creation: false,
+        })
+    };
+    let output = buffer(BufferUsages::STORAGE | BufferUsages::COPY_SRC);
+    let copy = buffer(BufferUsages::MAP_READ | BufferUsages::COPY_DST);
+    let group = device.create_bind_group(&BindGroupDescriptor {
+        label: None,
+        layout: &pipeline.get_bind_group_layout(0),
+        entries: &[BindGroupEntry {
+            binding: 4,
+            resource: output.as_entire_binding(),
+        }],
+    });
+    let mut encoder = device.create_command_encoder(&Default::default());
+    {
+        let mut pass = encoder.begin_compute_pass(&Default::default());
+        pass.set_pipeline(&pipeline);
+        pass.set_bind_group(0, &group, &[]);
+        pass.dispatch_workgroups(16, 1, 1);
+    }
+    encoder.copy_buffer_to_buffer(&output, 0, &copy, 0, SIZE);
+    queue.submit([encoder.finish()]);
+    copy.slice(..).map_async(MapMode::Read, |r| r.unwrap());
+    device.poll(PollType::Wait)?;
+    let bytes = copy.slice(..).get_mapped_range();
+    let rows = bytemuck::cast_slice::<u8, [f32; 4]>(&bytes);
+    assert!(rows.iter().flatten().all(|v| v.is_finite()));
+    let [left, right, side, top] = rows[0];
+    let [fy, fz, ry, rz] = rows[1];
+    let count = |i: usize| rows[2..].iter().filter(|v| v[i] > 0.).count();
+    println!("lamp failure {left}/{right}, lip YZ {:?} m", rows[1]);
+    println!(
+        "glass /1024 strong holes {}, mild cracks {}, rear {}",
+        count(0),
+        count(2),
+        count(3)
+    );
+    assert!(left > 0.99 && right == 0.);
+    assert!(side == 0. && top == 0.);
+    assert!(fy < -0.05 && ry < -0.05 && fz < 0. && rz > 0.);
+    assert!((1..1024).contains(&count(0)));
+    assert!(count(1) == 0 && count(2) > 0 && count(3) == 0);
+    Ok(())
+}

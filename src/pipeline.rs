@@ -52,6 +52,7 @@ const SEA: &str = concat!(
 );
 const GEOMETRY: &str = concat!(
     include_str!("shaders/dents.wgsl"),
+    include_str!("shaders/fracture.wgsl"),
     include_str!("shaders/geometry.wgsl")
 );
 const TREES: &str = include_str!("shaders/impostor.wgsl");

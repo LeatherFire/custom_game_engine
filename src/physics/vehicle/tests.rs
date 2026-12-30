@@ -626,7 +626,7 @@ fn damage_stays_in_the_piece_frame_and_resets_with_the_rig() {
             p.rig_entities(uid)
                 .unwrap()
                 .into_iter()
-                .filter_map(|e| p.dents(uid, e).map(|(pair, _)| (e, pair)))
+                .filter_map(|e| p.dents(uid, e).map(|(pair, ..)| (e, pair)))
                 .collect::<Vec<_>>()
         };
         let start = marks(&scene);
@@ -634,12 +634,12 @@ fn damage_stays_in_the_piece_frame_and_resets_with_the_rig() {
             assert!(start.is_empty());
             continue;
         }
-        let (body, first) = physics.dents(uid, rig.root).unwrap();
+        let (body, first, motion) = physics.dents(uid, rig.root).unwrap();
         assert!(first);
-        let (hood, _) = physics.dents(uid, panel[0]).unwrap();
+        let (hood, ..) = physics.dents(uid, panel[0]).unwrap();
         let pivot = Vec3::from(rig.spec.panels[0].pivot.map(|v| v as f32));
         assert!((pivot + hood[0].truncate()).abs_diff_eq(body[0].truncate(), 1e-5));
-        assert_eq!(physics.dents(uid, panel[1]), Some((hood, true)));
+        assert_eq!(physics.dents(uid, panel[1]), Some((hood, true, motion)));
         assert_eq!(hood[1].w < 0., speed >= 15.);
         let (_, loose) = physics.reflection_rig(|e| e == rig.root).unwrap();
         assert!(loose.iter().all(|&e| physics.dents(uid, e).is_some()));

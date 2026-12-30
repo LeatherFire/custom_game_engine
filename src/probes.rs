@@ -27,6 +27,7 @@ macro_rules! surface_shader {
 }
 const SURFACES: &str = concat!(
     include_str!("shaders/dents.wgsl"),
+    include_str!("shaders/fracture.wgsl"),
     include_str!("shaders/geometry.wgsl"),
     include_str!("shaders/swell.wgsl"),
     include_str!("shaders/coast.wgsl"),

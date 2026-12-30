@@ -27,7 +27,7 @@ fn close_up(
     capture: &mut support::Capture,
     out: &std::path::Path,
     chassis: [f64; 3],
-    kora: bool,
+    car: &std::ffi::OsStr,
     mark: &str,
     without_barrier: &[bool],
 ) -> support::Result<()> {
@@ -36,7 +36,11 @@ fn close_up(
     let e = &capture.engine;
     let mut snapshot = Snapshot::default();
     snapshot.sync(e);
-    let suffix = if kora { "bonnet.glb" } else { "hood.glb" };
+    let suffix = if car == "kora" {
+        "bonnet.glb"
+    } else {
+        "hood.glb"
+    };
     let panel = snapshot
         .objects
         .iter()
@@ -57,21 +61,78 @@ fn close_up(
         center + (normal * 1.25 + front * 0.5 + DVec3::Y * 0.35).normalize() * radius * 2.9;
     let bay = DVec3::from(chassis) + DVec3::new(0., 0.16, -1.43);
     let nose = DVec3::from(chassis) + DVec3::new(0., 0.05, -1.94);
+    // Inspection cameras only. These three models have different ride
+    // heights and nose lengths. Vela and Kora carry the lamps on the
+    // detachable nose, so keep the view in its rendered frame after impact.
+    let origin = DVec3::from(chassis);
+    let (glass, lamp, bumper) = if car == "regent" {
+        (
+            DVec3::new(0., 0.67, -0.80),
+            DVec3::new(-0.60, 0.10, -2.42),
+            DVec3::new(-0.48, -0.17, -2.34),
+        )
+    } else if car == "coupe" {
+        (
+            DVec3::new(0., 0.37, -0.91),
+            DVec3::new(-0.67, 0.05, -2.18),
+            DVec3::new(-0.51, -0.29, -2.16),
+        )
+    } else {
+        (
+            DVec3::new(0., 0.60, -0.83),
+            DVec3::new(-0.68, 0.14, -2.10),
+            DVec3::new(-0.40, -0.27, -1.95),
+        )
+    };
+    let lamp_axes = if car == "regent" {
+        glam::DMat3::IDENTITY
+    } else {
+        glam::DMat3::from_cols(
+            (corners[1] - corners[0]).normalize(),
+            (corners[2] - corners[0]).normalize(),
+            -front,
+        )
+    };
+    let lamp_origin = if car == "regent" {
+        origin
+    } else {
+        DVec3::from(panel.position)
+    };
+    let lamp = lamp_origin + lamp_axes * lamp;
+    let mut lamp_eye = lamp + lamp_axes * DVec3::new(-0.36, 0.20, -0.79);
+    lamp_eye.y = lamp_eye.y.max(0.12);
+    let glass = origin + glass;
+    let bumper = origin + bumper;
+    // A loose nose can come to rest across the roll cage. Look under
+    // it from the front, with all of the vehicle geometry still present.
+    let glass_eye = glass
+        + if car == "kora" {
+            DVec3::new(-0.28, -0.15, -1.38)
+        } else {
+            DVec3::new(-0.40, 1.16, -1.54)
+        };
     let views = [
         ("panel", center, panel_eye),
         ("body", bay, bay + DVec3::new(-3.15, 2.32, 0.53)),
         ("front", nose, nose + DVec3::new(-1.05, 0.84, -2.94)),
+        ("glass", glass, glass_eye),
+        ("lamp", lamp, lamp_eye),
+        ("bumper", bumper, bumper + DVec3::new(-1.68, 0.17, -1.18)),
     ];
     for (tag, target, eye) in views {
+        let inspection = matches!(tag, "glass" | "lamp" | "bumper");
+        if inspection && !matches!(mark, "before" | "76") {
+            continue;
+        }
         let view = Viewpoint {
             eye: eye.to_array(),
             target: target.to_array(),
             fov: 39.,
         };
         let e = &mut capture.engine;
-        // Only the third inspection angle peers through the stop. Temporarily
-        // use the editor visibility mask, never remove colliders or step physics.
-        if tag == "front" {
+        // Hide the stop only for close inspections looking through it.
+        // Keep its collider and never advance the physics clock here.
+        if tag == "front" || inspection {
             e.editor_isolate(Some(without_barrier));
         }
         e.editor_set_viewpoint(view, true)?;
@@ -79,7 +140,7 @@ fn close_up(
             e.editor_render(&capture.view, &[], [0.; 4], 0., |_| {})?;
         }
         let pixels = capture.read()?;
-        if tag == "front" {
+        if tag == "front" || inspection {
             capture.engine.editor_isolate(None);
         }
         image::save_buffer(
@@ -239,7 +300,7 @@ fn main() -> support::Result<()> {
             } else {
                 "before".to_string()
             };
-            close_up(&mut capture, &out, chassis, kora, &mark, &without_barrier)?;
+            close_up(&mut capture, &out, chassis, &car, &mark, &without_barrier)?;
         }
         if frame >= 10 && !bench && !detail && (clip.filming() || save) {
             let pixels = capture.read()?;

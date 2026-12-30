@@ -11,6 +11,8 @@ use crate::skin::{Rig, Skin};
 
 pub(crate) mod diffuse;
 pub(crate) mod lightmap;
+mod vehicle_surface;
+pub(crate) use vehicle_surface::VehicleSurface;
 
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Pod, Zeroable)]
@@ -30,6 +32,7 @@ pub struct Mesh {
     /// glTF node spans in this material batch, before any LOD indices.
     pub(crate) parts: Vec<crate::picking::Part>,
     pub material: Material,
+    pub(crate) vehicle_surface: VehicleSurface,
     pub(crate) emissive_name: Option<std::sync::Arc<str>>,
     pub skin: Option<Box<Skin>>,
     /// Optional empty glTF node, retained once on the first material batch.
@@ -889,6 +892,12 @@ pub fn load_document(
                     }
                     material.thickness *= scale;
                     e.insert(Mesh {
+                        vehicle_surface: VehicleSurface::classify(
+                            name.as_deref(),
+                            material.transmission,
+                            material.alpha_cutoff,
+                            material.emissive != [0.; 3],
+                        ),
                         emissive_name: if material.emissive != [0.; 3] {
                             name
                         } else {

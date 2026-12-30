@@ -64,6 +64,8 @@ For preview changes, [build the kit](README.md#developer-preview-3) from a local
 
 For [vehicle damage](output/impact/dents/README.md), run `cargo test --release --locked --lib -- damage permanent_dents shader --test-threads=1`. Check the first impact, a detached panel, another vehicle and reset. Keep both the clean model and shared mesh intact. Compare the same camera and input on Metal and inspect the two WebGPU packages.
 
+For [glass, lamps and bumper motion](output/impact/fracture/README.md), run `cargo test --locked --release --lib fracture_gpu -- --ignored --nocapture --test-threads=1` on macOS. Verify the opposite lamp, the undamaged copy, the windshield from both sides and reset. Use the same driving inputs, camera and resolution for both builds. Preserve the Vela attribution when sharing captures.
+
 For the [native workspace](output/workbench/README.md), keep the controls available in both languages. Test a trusted project and a read-only example. Run `npm run test:studio` and `npm run test:hub` separately. Check text focus, undo, reload and external file conflicts. Use a new folder for `npm run test:controls -- .tools/input-check` and `npm run test:impact -- .tools/impact-check`. Compare physical mouse travel, held actions across reload and both key layouts. Synthetic gamepad input does not validate hardware.
 
 For camera styles, compare the [same scene](output/styles/README.md) across all presets with `npm run pier:assets` and `node scripts/pier/report.mjs --pixels`. For timing work, record real frames and retained frames separately. Include the display, viewport, power state, percentiles and the longest stalls.

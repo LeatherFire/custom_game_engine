@@ -109,7 +109,13 @@ fn rigid_vertex(v:Vertex,index:u32,obj:Instance,id:u32)->Raster {
     if obj.tint.w!=0. { previous=wind_position(v.pos,obj.tint.w,obj.previous_wind); }
     // First impact: the previous mesh was still straight. Later its folds
     // follow the part even while spinning. Restore the implicit affine W.
-    if obj.wind.w<0. && obj.previous[3].w==0. { previous=v.pos; }
+    if obj.wind.w<0. {
+        if obj.previous[3].w==0. { previous=v.pos; }
+        else if obj.previous[1].w!=obj.previous[2].w {
+            let scale=axis_scale(obj.model);
+            previous+=lip_motion(v.pos*scale,obj).offset*(obj.previous[2].w-obj.previous[1].w)/scale;
+        }
+    }
     let old_world=obj.previous*vec4f(previous,1.);
     o.prev=(frame.previous_clip*vec4f(old_world.xyz,1.)).xyw;
     return o;
@@ -258,7 +264,9 @@ fn material(v:Raster,front:bool,base:vec4f,dx:vec2f,dy:vec2f,curvature:f32) -> G
     var albedo=base.rgb*objects[v.instance].tint.rgb;
     var finish=1.;
     if objects[v.instance].wind.w<0. {
-        let wear=abrasions(objects[v.instance],v.world);
+        let obj=objects[v.instance];
+        let local=impact_local(obj,v.world);
+        let wear=abrasions(obj,local);
         finish=1.-wear.x;
         rough=mix(rough,.79,wear.x);
         if mat.optics.x>0. {
@@ -271,6 +279,17 @@ fn material(v:Raster,front:bool,base:vec4f,dx:vec2f,dy:vec2f,curvature:f32) -> G
             metal=mix(metal,.82,shine);
             rough=mix(rough,.41,shine);
             emissive*=finish;
+        }
+        if damaged_lamp(obj) {
+            let loss=failed_lamp(obj,local);
+            var shard=Fracture();
+            if mat.optics.x<=0. {shard=lens_damage(obj,local,loss,.001);}
+            emissive*=1.-loss;
+            finish*=1.-loss;
+            albedo=mix(albedo,vec3f(.022,.025,.031),loss*.96);
+            albedo+=vec3f(.28,.34,.38)*(shard.line+.12*shard.frost);
+            metal=mix(metal,.21,loss);
+            rough=mix(rough,.68,loss);
         }
     }
     var edge_haze=0.;
@@ -391,5 +410,7 @@ fn leaf_material(v:Raster,front:bool,clip_underwater:bool) -> GBuffer {
 @fragment fn exit_surface(v:Raster,@builtin(front_facing) front:bool)->@location(0) vec4f {
     let alpha=base_color(v.uv,v.color).a;
     if front || mat.optics.y<=0. || mat.optics.x<=0. || alpha<mat.pbr.z {discard;}
+    let obj=objects[v.instance];
+    if damaged_pane(obj) && broken_pane(obj,v.world,.001).missing>0. {discard;}
     return vec4f(normalize(v.normal),1./v.pos.w);
 }

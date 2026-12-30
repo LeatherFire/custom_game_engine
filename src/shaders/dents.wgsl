@@ -38,11 +38,46 @@ fn crease(p:vec3f,mark:vec4f) -> Crease {
     let grad=(a*slope.x+b*slope.y)*f-4.*d*(rim*s.strength*depth);
     return Crease(s.axis*(depth*f*s.radius),grad,s.axis);
 }
+// A loose bumper stays attached at the fenders. Weight only the shallow,
+// lower end band in the hit frame. Smooth ramps keep the joint continuous
+// across painted trim, grille, fasteners and separate draw calls.
+fn loose_lip(rest:vec3f, mark:vec4f) -> Crease {
+    let s=decode_press(mark.w);
+    if s.axis.z==0. || s.strength<=.48 || s.radius<.60 { return Crease(); }
+    let d=rest-mark.xyz;
+    let width=clamp(s.radius*.93,.65,1.45);
+    let x=d.x/width;
+    let z=d.z*s.axis.z;
+    if abs(x)>=1. || z>=.46 || d.y>=.092 { return Crease(); }
+    let end=clamp((.46-z)/.36,0.,1.);
+    let low=clamp((.092-d.y)/.20,0.,1.);
+    let mask=end*end*(3.-2.*end);
+    let height=low*low*(3.-2.*low);
+    let side=1.-x*x;
+    let leverage=.85-.15*x;
+    let span=side*leverage;
+    let drop=.134*smoothstep(.48,.84,s.strength);
+    let slope=vec3f(
+        height*mask*(-2.*x*leverage-.15*side)/width,
+        -span*mask*6.*low*(1.-low)/.20,
+        -span*height*6.*end*(1.-end)*s.axis.z/.36);
+    let direction=vec3f(0.,-1.,-.40*s.axis.z);
+    return Crease(direction*(span*mask*height*drop),slope*drop,direction);
+}
+fn lip_motion(rest:vec3f,obj:Instance) -> Crease {
+    let a=loose_lip(rest,obj.wind);
+    if obj.previous_wind.w<0. {
+        let b=loose_lip(rest,obj.previous_wind);
+        if b.offset.y<a.offset.y { return b; }
+    }
+    return a;
+}
 fn crushed_position(p:vec3f,obj:Instance) -> vec3f {
     let scale=axis_scale(obj.model);
     let rest=p*scale;
     var shift=crease(rest,obj.wind).offset;
     if obj.previous_wind.w<0. {shift+=crease(rest,obj.previous_wind).offset;}
+    shift+=lip_motion(rest,obj).offset*(1.+obj.previous[1].w);
     return p+shift/scale;
 }
 struct BentFrame {
@@ -54,13 +89,15 @@ fn crushed_frame(v:Vertex,obj:Instance)->BentFrame {
     let a=crease(rest,obj.wind);
     var b=Crease();
     if obj.previous_wind.w<0. {b=crease(rest,obj.previous_wind);}
+    let lip=lip_motion(rest,obj);
+    let rebound=1.+obj.previous[1].w;
     // Jacobian of rest + displacement. Its cofactor transforms the normal.
-    let x=vec3f(1.,0.,0.)+a.direction*a.gradient.x+b.direction*b.gradient.x;
-    let y=vec3f(0.,1.,0.)+a.direction*a.gradient.y+b.direction*b.gradient.y;
-    let z=vec3f(0.,0.,1.)+a.direction*a.gradient.z+b.direction*b.gradient.z;
+    let x=vec3f(1.,0.,0.)+a.direction*a.gradient.x+b.direction*b.gradient.x+lip.direction*(lip.gradient.x*rebound);
+    let y=vec3f(0.,1.,0.)+a.direction*a.gradient.y+b.direction*b.gradient.y+lip.direction*(lip.gradient.y*rebound);
+    let z=vec3f(0.,0.,1.)+a.direction*a.gradient.z+b.direction*b.gradient.z+lip.direction*(lip.gradient.z*rebound);
     let n=mat3x3f(cross(y,z),cross(z,x),cross(x,y))*(v.normal/scale);
     let t=mat3x3f(x,y,z)*(v.tangent.xyz*scale);
-    return BentFrame(v.pos+(a.offset+b.offset)/scale,n*scale,t/scale);
+    return BentFrame(v.pos+(a.offset+b.offset+lip.offset*rebound)/scale,n*scale,t/scale);
 }
 
 // Scraped primer, exposed metal and parallel score lines. Coordinates come
@@ -83,9 +120,11 @@ fn scuff(p:vec3f,mark:vec4f)->vec2f {
     let scrape=smoothstep(.79,.97,stroke+.06*chip)*smoothstep(.22,.61,mottling);
     return vec2f(cover*saturate(.27+worn*1.55+scrape), cover*(.67*scrape+.23*worn*flakes));
 }
-fn abrasions(obj:Instance,world:vec3f)->vec2f {
+fn impact_local(obj:Instance,world:vec3f)->vec3f {
     let axes=mat3x3f(obj.model[0].xyz,obj.model[1].xyz,obj.model[2].xyz);
-    let local=transpose(axes)*(world-obj.model[3].xyz)/axis_scale(obj.model);
+    return transpose(axes)*(world-obj.model[3].xyz)/axis_scale(obj.model);
+}
+fn abrasions(obj:Instance,local:vec3f)->vec2f {
     var marks=scuff(local,obj.wind);
     if obj.previous_wind.w<0. { marks=max(marks,scuff(local,obj.previous_wind)); }
     return marks;

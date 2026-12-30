@@ -10,6 +10,10 @@ pub(super) struct Dents {
     marks: HashMap<Entity, [Vec4; 2]>,
     last_drawn: u32,
     first_frame: bool,
+    // Fixed-step damped motion, shared by the lower lip and its trim.
+    // No extra bodies, joints or update work after settling.
+    remaining: u8,
+    display: [f32; 2],
 }
 
 // Rigid instances never use the two vegetation vectors. A negative W (plant
@@ -28,7 +32,23 @@ fn force(v: Vec4) -> f32 {
     (-v.w).fract()
 }
 
+const SETTLE: u8 = 90;
 impl Dents {
+    pub(super) fn advance(&mut self) {
+        self.remaining = self.remaining.saturating_sub(1);
+    }
+
+    fn present(&mut self) -> bool {
+        let now = if self.remaining == 0 {
+            0.
+        } else {
+            let t = f32::from(SETTLE - self.remaining) * STEP as f32;
+            -(-8. * t).exp() * (25. * t).cos()
+        };
+        self.display = [now, self.display[0]];
+        self.display[0] != self.display[1]
+    }
+
     fn add(&mut self, e: Entity, value: Vec4) {
         let pair = self.marks.entry(e).or_default();
         // A second blow to the same spot deepens it rather than erasing
@@ -104,6 +124,9 @@ impl Crash {
     ) {
         let r = (spec.size[0] * (0.23 + 0.53 * strength.sqrt())).clamp(0.18, 2.);
         let severity = strength.sqrt();
+        if hit.direction.abs().max_position() == 2 && severity > 0.48 {
+            self.dents.remaining = SETTLE;
+        }
         self.dents
             .add(root, press(hit.point, -hit.direction, r, severity));
         for (i, (panel, p)) in panels.iter().zip(&spec.panels).enumerate() {
@@ -147,21 +170,42 @@ impl Physics {
             }
             let hits = rig.state.damage.as_ref().unwrap().hits;
             any = true;
-            changed |= hits != marks.last_drawn;
+            changed |= marks.present() | (hits != marks.last_drawn);
             marks.first_frame = marks.last_drawn == 0;
             marks.last_drawn = hits;
         }
         (any, changed)
     }
-    pub(crate) fn dents(&self, id: u32, entity: Entity) -> Option<([Vec4; 2], bool)> {
+    pub(crate) fn dents(&self, id: u32, entity: Entity) -> Option<([Vec4; 2], bool, [f32; 2])> {
         let dents = &self.vehicles.get(&id)?.crash.dents;
-        Some((*dents.marks.get(&entity)?, dents.first_frame))
+        Some((*dents.marks.get(&entity)?, dents.first_frame, dents.display))
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn loose_bumper_rebounds_then_settles_without_a_render_clock() {
+        let mut marks = Dents {
+            remaining: SETTLE,
+            ..Default::default()
+        };
+        assert!(marks.present());
+        assert_eq!(marks.display, [-1., 0.]);
+        assert!(!marks.present());
+        for _ in 0..15 {
+            marks.advance();
+        }
+        assert!(marks.present());
+        assert!(marks.display[0] > 0.3 && marks.display[1] == -1.);
+        for _ in 0..120 {
+            marks.advance();
+        }
+        assert!(marks.present());
+        assert!(!marks.present());
+        assert_eq!(marks.display, [0.; 2]);
+    }
     #[test]
     fn dent_encoding_preserves_axis_radius_and_two_persistent_zones() {
         let mut objects = World::new();

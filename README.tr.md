@@ -100,6 +100,8 @@ npm run editor -- --document "../Pist/scenes/main.luma.scene.json"
 
 İki sürüş projesinden birini aç. **⌘O** ile `impact` sahnesini ara ve Enter’a bas. **Oynat** düğmesine basıp çizgili bariyere sür. [Kaputtaki ezikler ve boya aşınması](output/impact/dents/README.md) parça koptuktan sonra da görünür. Kopan parçalar araçlara ve birbirine çarpar. [Kaputu kopsa da çalışan Regent](output/impact/partial-regent-76.png) ile [ağır darbe sonrası motorun durduğu kaydı](output/impact/metal-regent.mp4) karşılaştır. Etrafa bakmak için görünümde [sol tuşla sürükle](output/handling/drag/orbit.mp4). Tekerlekle yakınlaş. **Ayrıntılar → Ortala** ile sürüşü kesmeden bakışı sıfırla. [Hasar modeli](roadmap/VEHICLES.md#r08--çarpışma-hasarı) · [Kare süresi ve direksiyon](output/handling/README.md)
 
+[Camı, farları ve tamponu](output/impact/fracture/README.md) yakından görmek için Regent LX ile yaklaşık 50 km/sa hızda çarp. **C** ile sürücü koltuğuna geç, **R** ile hasarı temizle. Aynı malzeme adlarını kendi modelinde de kullanabilirsin.
+
 ### Oyun sahnesini düzenle
 
 **Sahne Atölyesi** mobilyalı bir oda açar. Bir koltuğu taşı, nesneleri grupla, ışıkları değiştir, farkı incele ve kaydet. Editör ve oyun [aynı sürümlü JSON belgesini](scripts/scenes/README.md) kullanır. Kurulumda TypeScript ile `scene.load('main')`, Rust ile `commands.load("main")?` çağır. Kodla eklenen etkileşimler için projeyi çalıştır. [İki hedefteki değişikliği incele](output/scenes/README.md).

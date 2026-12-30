@@ -30,6 +30,7 @@ impl From<&InstanceData> for Surface {
 struct Dent {
     index: usize,
     marks: [[u32; 4]; 2],
+    flex: u32,
     pad: Vec3,
 }
 
@@ -51,6 +52,7 @@ impl Dent {
         Self::marks(item).map(|marks| Self {
             index,
             marks: marks.map(|m| *m),
+            flex: item.previous.y_axis.w.to_bits(),
             pad: item.dent_padding(),
         })
     }
@@ -126,7 +128,7 @@ impl SurfaceList {
                     &draw.material,
                     &draw.range,
                     bits(*item),
-                    dent.map(|d| d.marks.each_ref()),
+                    dent.map(|d| (d.marks.each_ref(), d.flex)),
                 );
                 prior.entry(key).or_insert((0usize, draw, item, dent)).0 += 1;
             }
@@ -143,7 +145,7 @@ impl SurfaceList {
                     &mesh.material,
                     &batch.indices,
                     bits(item),
-                    Dent::marks(instance),
+                    Dent::marks(instance).map(|m| (m, instance.previous.y_axis.w.to_bits())),
                 );
                 if let Some((count, ..)) = prior.get_mut(&key)
                     && *count > 0
@@ -228,6 +230,10 @@ mod tests {
         let first = Dent::read(0, &item).unwrap();
         assert!(first.pad.max_element() > 0.);
         assert_ne!(first, Dent::read(1, &item).unwrap());
+        item.previous.z_axis.w = 0.7;
+        assert_eq!(first, Dent::read(0, &item).unwrap());
+        item.previous.y_axis.w = 0.7;
+        assert_ne!(first, Dent::read(0, &item).unwrap());
         item.previous_wind = Vec4::new(0., 1., 0., -(50. * 8. + 2.5));
         let both = Dent::read(0, &item).unwrap();
         assert!(both.pad.cmpgt(first.pad).all());

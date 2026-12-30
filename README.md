@@ -100,6 +100,8 @@ npm run editor -- --document "../Circuit/scenes/main.luma.scene.json"
 
 With either driving project open, press **⌘O**, type `impact`, then press Enter. Choose **Play** and drive into the striped barrier. A [dented hood](output/impact/dents/README.md) keeps its folds and paint wear after separating. Loose parts collide with vehicles and each other. Compare [a Regent that lost its hood and still runs](output/impact/partial-regent-76.png) and [an engine shut down by a severe hit](output/impact/metal-regent.mp4). [Drag in the viewport](output/handling/drag/orbit.mp4) to look around and scroll to zoom. [How the damage model works](roadmap/VEHICLES.md#r08--çarpışma-hasarı) · [Frame timing and steering](output/handling/README.md)
 
+For a closer look at [glass, lights and bumper damage](output/impact/fracture/README.md), try the Regent LX at about 50 km/h. Press **C** for the driver's view and **R** to clear the damage. The same material conventions work on your own models.
+
 ### Edit a game scene
 
 **Scene Studio** starts with a furnished room. Move one chair, regroup objects, change the lights, review the diff and save. The editor and game share [one versioned JSON document](scripts/scenes/README.md). The game loads it during setup with `scene.load('main')` in TypeScript or `commands.load("main")?` in Rust. Run the project to try the scripted interactions. [See the edit in both builds](output/scenes/README.md).

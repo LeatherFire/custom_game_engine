@@ -25,6 +25,8 @@ Hızlı deneme için **Hazır sahneler → Sürüş Pisti** seç. Kendine ait ay
 
 Açık projede **⌘O → impact → Enter**, merkezde **Sahneyi düzenle → impact** ile çarpışma alanını aç. **Oynat** seç. Ortadaki turuncu şeritte tam gazla duvara çarp. Sağdaki dar mavi engele ya da soldaki kısa sarı şeride de geç. **Araç → Darbe ve hasar** içinden motor, duman ve kopma eşiklerini değiştir. Sıfırlayınca parçalar geri gelir. Kendi aracında [hasar ayarlarını](../../roadmap/VEHICLES.md#r08--çarpışma-hasarı) açabilirsin. Bağımsız oyunda çarpışma sahnesini çalıştırmak için giriş kodunda `main` yerine `impact` yükle. [İlk darbe deneyi](../../output/impact/README.md) · [Ezikler ve enkaz teması](../../output/impact/dents/README.md)
 
+[Cam ve far hasarı](../../output/impact/fracture/README.md) için `vehicle.damage` açıkken Regent LX ile yaklaşık 50 km/sa hızda çizgili engele gir. Kabinden ve dışarıdan incele. **R** hasarı siler. Kendi modelinde geçirgen veya BLEND cam için `Luma.Window`, optik yüzey için `Luma.Lamp` malzeme adını kullan. Tampon şasiye bağlı kalır. [Ölçü ve malzeme sınırları](../../roadmap/VEHICLES.md#r10--kırılan-camlar-hasarlı-farlar-ve-gevşeyen-tamponlar).
+
 Bakış için 3B alanı sol tuşla sürükle. Yakınlığı fare tekerleğiyle ayarla. Editörde **Ortala** bakışı ve yakınlığı sıfırlar, seçili kamerayla sürüşe devam edersin. Sürüş sırasında aynı hareketi oyun kodunda yeniden yorumlayabilirsin. Ham değerleri açıya bir kez çevir. Örneklerde 320 fiziksel piksel bir radyan. [TS](hints.ts) ve [Rust](hints.rs) ipuçları `input.bindings("steer")` ile aynı ayarlardan üretilir. İpuçları ve sürüş kodu projenin `src/` klasöründedir.
 
 ## Stüdyo

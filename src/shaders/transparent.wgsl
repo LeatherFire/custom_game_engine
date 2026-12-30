@@ -153,18 +153,33 @@ fn forward_surface(v:Raster,front:bool)->vec4f {
     let dx=dpdx(v.uv);
     let dy=dpdy(v.uv);
     let curvature=normal_variance(v.normal);
+    let footprint=max(length(dpdx(v.world)),length(dpdy(v.world)));
+    let obj=objects[v.instance];
+    var fracture=Fracture();
+    var failed=0.;
+    if damaged_pane(obj) {
+        fracture=broken_pane(obj,v.world,footprint);
+        if fracture.missing>0. {discard;}
+    } else if damaged_lamp(obj) {
+        let p=impact_local(obj,v.world);
+        failed=failed_lamp(obj,p);
+        fracture=lens_damage(obj,p,failed,footprint);
+    }
     if (!front && (mat.pbr.w<.5 || mat.optics.y>0.)) || base.a<mat.pbr.z {discard;}
     let g=material(v,front,base,dx,dy,curvature);
     let ior=select(max(1.,mat.optics.z),1e6,mat.optics.z==0.);
     let ratio=(ior-1.)/(ior+1.);
     var optics=mat.optics.xy*vec2f(objects[v.instance].params.w,1.);
+    optics.x*=mix(1.-.87*failed,.88,fracture.missing);
     if mat.absorption.w>0. {optics*=textureSampleGrad(ao_tex,textures,v.uv,dx,dy).gb;}
     var transmitted=vec4f(0.);
     if optics.x>0. && g.base.a<1. {
         transmitted=vec4f(refracted_light(v,g,ior,optics.y),optics.x);
     }
     let surface=shade_surface(v.world,g.base,g.normal,g.emissive,g.coat,v.pos.xy,ratio*ratio,transmitted);
-    return vec4f(surface.color,base.a);
+    let white=saturate(.77*fracture.line+.26*fracture.frost)*(1.-fracture.missing);
+    let color=mix(surface.color,vec3f(.82,.94,1.08),white);
+    return vec4f(color,max(base.a,max(white,.82*failed)));
 }
 
 // OPAQUE/MASK coverage and optical transmission are independent in glTF.

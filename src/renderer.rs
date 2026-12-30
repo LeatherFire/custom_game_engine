@@ -14,6 +14,8 @@ use wgpu::{BindingResource as R, *};
 
 mod alpha;
 mod ambient;
+#[cfg(all(test, target_os = "macos"))]
+mod fracture_test;
 mod gi_cache;
 pub(crate) mod impostor;
 mod lake;
@@ -100,7 +102,7 @@ impl InstanceData {
             self.model.y_axis.length(),
             self.model.z_axis.length(),
         );
-        Vec3::splat((radius(self.wind) + radius(self.previous_wind)) * 0.36)
+        Vec3::splat((radius(self.wind) + radius(self.previous_wind)) * 0.36 + 0.22)
             / scale.max(Vec3::splat(1e-5))
     }
 }
@@ -1623,13 +1625,17 @@ impl Renderer {
                     };
                 } else if dented
                     && let Some(owner) = assembly
-                    && let Some(([a, b], first)) = scene
+                    && let Some(([a, b], first, motion)) = scene
                         .physics
                         .as_ref()
                         .and_then(|p| p.dents(owner.1, entity))
                 {
                     item.wind = a;
                     item.previous_wind = b;
+                    // Rigid motion uses only XYZ of old_world. Keep the current
+                    // and last displayed lip flex in the implicit affine row.
+                    item.previous.y_axis.w = motion[0];
+                    item.previous.z_axis.w = motion[1];
                     // The affine bottom row is implicit for a rigid draw.
                     // Signal an intact previous mesh only on the GPU copy.
                     if first {
@@ -1672,6 +1678,9 @@ impl Renderer {
                         woods.add(mesh, local_clip, o.lod);
                     }
                     let mut instance = item;
+                    if item.wind.w < 0. {
+                        instance.previous.x_axis.w = mesh.vehicle_surface as u8 as f32;
+                    }
                     // Per-instance emission shares the existing object buffer.
                     // Ground uses positive z, complementary tree coverage [-1,0].
                     if o.lamp_owner != 0
