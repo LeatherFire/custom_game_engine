@@ -592,6 +592,14 @@ Bir defada tek iş başlatılır. Node’a kabuk komutu yerine [bir istek](scrip
 - **Yayın.** Proje araçları yalnız listelenen belgeleri okuyup [ortak Rust denetleyicisinden](src/bin/luma-scene-check.rs) geçirir. Model ve sesler proje varlıkları içinde olmalıdır. Paketler geçersiz adaydan üretilmez. TS sıcak yenilemede son geçerli belge korunur. Rust oyuncusunda sahne listesi ve verisi kurulumdan önce kaydedilir. [Sahne Atölyesi deneyi](output/scenes/README.md) kaynakların değişmediğini ve iki hedefteki içeriği denetler.
 - **Tanı.** TS AI02 karelerindeki belge ve araç envanteri açıkça paylaşılan oturumdan veya seçilmiş kayıttan [AI03](scripts/mcp/README.md) ile okunabilir. Rust proje tanısı derlemedir. Editörün sahne simülasyonu proje kodunu başlatmaz.
 
+## UI14 · Kayıtlı seçimler
+
+[Liste modeli](src/editor/level/sets.rs) her D1 belgesiyle açılır. Şema 1 her liste için bir ad ve sıralı, tekil düğüm kimlikleri saklar. Listeyi çağırmak UI11 seçimini değiştirir. Ekleme mevcut sırayı korur ve yalnız eksik üyeleri sona alır. Seçilebilir son üye birincil olur. Ağaç araması ve çarpışma filtresi başarılı çağrıda temizlenir. Yalıtım, görünürlük ve seçim kilidi yerinde kalır. Erişilebilir üye yoksa seçim korunur. [Yer imi](src/editor/level/sets/ui.rs) yalnız proje sahnesini düzenlerken kullanılabilir.
+
+[Ortak kayıt kodu](src/editor/level/local.rs) UI13 dosya anahtarını korur. Listeler aynı anahtarla ayrı `selections-v1` klasörüne yazılır. Yazarken kilit alır, disk içeriğini açılışta veya son kayıtta okunan baytlarla karşılaştırır ve geçici dosyayı atomik olarak taşır. İlk kez yerleştirilen nesneler D1 kaydından sonra kalıcı olur. Kaydedilmiş ama artık belgede olmayan üyelerin kimlikleri yeni yerleştirmelerden ayrılır. Aynı kimliğin geri gelmesi üyeliği yeniden etkinleştirir. Dışarıdan aynı kimlik başka bir nesneye verilirse editör bu farkı anlayamaz.
+
+D1 kaydı başarılı olup liste yazılamazsa editör sahne geçişini durdurur. Bellekteki liste korunur ve yazma ayrıca yeniden denenebilir. Başka bir penceredeki değişiklikler otomatik birleştirilmez. Liste düzenlemeleri sahne geçmişine, oyun paketlerine veya MCP’ye eklenmez. [Deney](output/sets/README.md).
+
 ## UI13 · Görünürlük ve seçim kilitleri
 
 [Tercihler](src/editor/level/visibility.rs) açık belgenin sürüm geçmişinden ayrı iki sıralı kimlik kümesidir. Bir düğüm kendi seçimini ve üstten gelen durumu ayrı izler. Belge veya tercihler değiştiğinde köklerden başlayarak alt dallar dolaşılır. D1 sırası korunur. Kullanıcı gizlediği satırı ağaçta bulup yeniden gösterebilir. Birincil seçim erişilemez olursa kalan son seçim birincil olur. [Ağaç](src/editor/level/view/tree/filters.rs), tıklama, ışık işaretleri ve çerçeve aynı kısıtları kullanır. F ile odaklanma görünmeyen alt düğümleri dışarıda bırakır.

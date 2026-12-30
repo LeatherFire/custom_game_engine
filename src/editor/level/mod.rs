@@ -4,10 +4,12 @@ mod collision;
 mod controller;
 pub(super) mod files;
 mod isolation;
+mod local;
 mod marquee;
 mod multi;
 mod scatter;
 mod selection;
+mod sets;
 mod thumbnails;
 mod vehicle;
 mod view;
@@ -148,6 +150,7 @@ pub(super) struct Level {
     pub(in crate::editor) area: marquee::Marquee,
     isolation: Option<isolation::Isolation>,
     visibility: Visibility,
+    sets: sets::Sets,
     filter_action: Option<FilterAction>,
     pub filter: String,
     pub find_model: bool,
@@ -182,8 +185,10 @@ impl Level {
             serials: Rc::new(RefCell::new(serials)),
         };
         let visibility = Visibility::open(&source, &mut current);
+        let sets = sets::Sets::open(&source, &current);
         Ok(Self {
             visibility,
+            sets,
             filter_action: None,
             source,
             current,
@@ -501,6 +506,12 @@ impl Level {
         self.reviewing = false;
         self.message = None;
         self.save_filters();
+        if let Err(e) = self.sets.scene_saved(&self.source.baseline) {
+            self.switch = None;
+            return Err(format!(
+                "Sahne kaydedildi, seçimler yazılamadı / Scene saved, selection sets could not be saved · {e}"
+            ));
+        }
         Ok(())
     }
 }

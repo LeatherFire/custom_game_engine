@@ -6,6 +6,12 @@
 
 ## Oyun geliştirme
 
+### UI14 · Kayıtlı seçimler
+
+30 Aralık 2026. Autodesk’in [3ds Max 2026 seçim listeleri](https://help.autodesk.com/cloudhelp/2026/ENU/3DSMax-Basics/files/GUID-93B01505-5474-43D6-8B83-810BA0157A9B.htm) ve [üye düzenleme penceresi](https://help.autodesk.com/cloudhelp/2026/ENU/3DSMax-Basics/files/GUID-0D95AD16-8623-4905-955F-58A1BB3D316C.htm) bir seçime ad vermeyi ve üyelerini sonradan değiştirmeyi gösteriyor. [Unreal Engine Outliner](https://dev.epicgames.com/documentation/unreal-engine/outliner-in-unreal-engine) sahne hiyerarşisindeki nesnelere erişim için incelendi. Bu kaynaklardan kod, ikon veya varlık alınmadı.
+
+Luma’da bir D1 grubu kurmak üst nesne ilişkisini değiştirirdi. UI11 seçimi, UI13 erişim kuralları ve yerel kayıt koduyla kullanıcının listelerini ayrı tutabiliyoruz. Aynı kimlik geri gelebileceği için silinmiş üye de gösteriliyor. [egui 0.32.3](https://docs.rs/crate/egui/0.32.3) ve [serde_json 1.0.157](https://docs.rs/crate/serde_json/1.0.157) MIT veya Apache 2.0 kapsamında. Yeni bağımlılık eklenmedi. [Metal deneyi](../output/sets/README.md) iki projede yedi dosyanın aynı kaldığını ve geri gelen beş üyeyi doğruladı.
+
 ### UI13 · Görünürlük ve seçim kilitleri
 
 30 Aralık 2026. [Unity 6 görünürlük ve yalıtım](https://docs.unity3d.com/6000.0/Documentation/Manual/SceneVisibility.html), [seçime izin verme](https://docs.unity3d.com/6000.0/Documentation/Manual/ScenePicking.html) ve [Unreal Outliner](https://dev.epicgames.com/documentation/en-us/unreal-engine/outliner-in-unreal-engine) davranışlarını inceledik. Luma’da kilit, ağaçtan seçimi de engelliyor. Bir dalı açınca alt nesnelerin kendi tercihleri korunuyor. Belgeler kullanım örneği olarak incelendi. Kod ve simgeler Luma için yazıldı.

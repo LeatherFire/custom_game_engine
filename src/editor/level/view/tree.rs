@@ -228,6 +228,12 @@ impl Level {
             self.show_details = true;
         }
         field.max.x = add.left() - 5.;
+        if editing && !self.in_studio() && !self.simulation && !self.distributing() {
+            let sets =
+                field.with_min_x(field.right() - if rect.width() >= 285. { 49. } else { 26. });
+            field.max.x = sets.left() - 4.;
+            self.sets_button(ui, sets, l);
+        }
         if !self.in_studio() && self.current.doc.nodes.iter().any(|n| n.parent.is_some()) {
             let fold = field.with_min_x(field.right() - 24.);
             field.max.x = fold.left() - 4.;

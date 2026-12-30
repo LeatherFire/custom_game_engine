@@ -409,7 +409,7 @@ impl Editor {
                     .as_ref()
                     .map_or_else(|| t.doc.can_redo(), |s| s.can_redo()),
             can_add: editing && !t.doc.blocked(),
-            typing: self.gui.ctx.wants_keyboard_input(),
+            typing: self.gui.ctx.wants_keyboard_input() || egui::Popup::is_any_open(&self.gui.ctx),
             editable: editing && (t.selected.is_some() || t.selected_light.is_some()),
             editing,
         });

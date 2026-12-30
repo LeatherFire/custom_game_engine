@@ -296,6 +296,7 @@ impl Panel {
                 .as_ref()
                 .is_some_and(|level| level.area.dragging())
             || ctx.wants_keyboard_input()
+            || egui::Popup::is_any_open(ctx)
             || self.tools.doc.pending()
             || self.drag.active()
         {

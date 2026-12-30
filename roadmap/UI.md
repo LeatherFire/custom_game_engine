@@ -1,16 +1,22 @@
 # Luma arayüzleri
 
-[UI13 · Görünürlük ve kilitler](#ui13--görünürlük-ve-seçim-kilitleri) · [UI12 · Çerçeve ve yalıtma](#ui12--çerçeveyle-seçim-ve-geçici-yalıtma) · [UI11 · Çoklu seçim](#ui11--çoklu-seçim) · [UI10 · Sahne kurma](#ui10--sahne-kurma-ve-çarpışma) · [UI08 · Kod](#ui08--native-kod-paneli) · [UI09 · Proje ve sahne](#ui09--proje-ve-sahne-işlemleri) · [A03 · Dağıtım](#a03--sahnede-kuralla-dağıtım) · [K06 · Görsel stil](#k06--kamerada-görsel-stil) · [K06 · Görsel stil](../output/styles/README.md) · [U06 · Girdiler](PARITY.md#u06--adlandırılmış-eylemler)
+[UI14 · Kayıtlı seçimler](#ui14--kayıtlı-seçimler) · [UI13 · Görünürlük ve kilitler](#ui13--görünürlük-ve-seçim-kilitleri) · [UI12 · Çerçeve ve yalıtma](#ui12--çerçeveyle-seçim-ve-geçici-yalıtma) · [UI11 · Çoklu seçim](#ui11--çoklu-seçim) · [UI10 · Sahne kurma](#ui10--sahne-kurma-ve-çarpışma) · [UI08 · Kod](#ui08--native-kod-paneli) · [UI09 · Proje ve sahne](#ui09--proje-ve-sahne-işlemleri) · [A03 · Dağıtım](#a03--sahnede-kuralla-dağıtım) · [K06 · Görsel stil](#k06--kamerada-görsel-stil) · [K06 · Görsel stil](../output/styles/README.md) · [U06 · Girdiler](PARITY.md#u06--adlandırılmış-eylemler)
+
+## UI14 · Kayıtlı seçimler
+
+Kullanıcı bu Mac’te her proje ve sahne için ayrı saklamayı ve tam liste yönetimini seçti. **Sahne ağacı** aramasının yanındaki yer iminden seçime ad ver. Liste adına tıklamak seçimi geri çağırır. **+** ile mevcut seçime ekle. **…** ile adı ve üyeleri değiştir veya listeyi sil. Altı listeden itibaren adla arama açılır.
+
+Farklı dallardaki nesneler üstlerini ve konumlarını korur. Gizli, kilitli, yalıtım dışında ve silinmiş üyeler ayrı görünür. Listeyi çağırmak bu engelleri kaldırmaz. Görünüm ayarlarını sıfırlamak listeleri korur. [Kullanım](../GUIDE.tr.md#kayıtlı-seçimler) ve [Metal deneyi](../output/sets/README.md).
+
+### UI15 · Öneri · Kurala göre seçim
+
+Örneğin bir yol grubunun altındaki bütün sabit çarpıştırıcıları bulmak için bir kural kaydet. Çağırdığında son eklenen nesneler de değerlendirilsin. UI14’te elle kaydedilen üyeler değişmesin. Kural alanlarını ve önizleme biçimini uygulamadan önce kullanıcıyla seçelim.
 
 ## UI13 · Görünürlük ve seçim kilitleri
 
 Kullanıcı bu Mac’te her proje ve sahne için ayrı hatırlamayı ve tek tıkla sıfırlamayı seçti. Sahne ağacındaki **göz** nesneyi ve alt dalı gizler. **Kilit** görünümü korur ve nesnenin seçilmesini engeller. Gizli bir nesnenin arkasına tıklanabilir. Kilitli bir yüzey arkadakini örtmeye ve yerleştirme hedefi olmaya devam eder. Üst nesneyi yeniden gösterince çocuğun kendi kilidi veya gizleme tercihi korunur.
 
 **Görünüm** sütununun başındaki oklu sayaç iki ayarı birden temizler. Yalıtım sırasında yapılan değişiklikler geçicidir. Kişisel ayarlar oyun dosyalarına, geri alma geçmişine ve oyuncuya girmez. [Kullanım](../GUIDE.tr.md#görünürlük-ve-seçim-kilitleri) ve [Metal deneyi](../output/visibility/README.md).
-
-### UI14 · Öneri · Kayıtlı seçimler
-
-Aynı haritanın farklı dallarındaki nesnelere defalarca dönmek için seçime ad verip tekrar çağırmayı öneriyoruz. Üst nesneler ve dünya dönüşümleri korunmalı. Silinmiş, gizli ve kilitli kimlikler ayrı bildirilmeli. Kişisel kayıt kapsamı ve işlemler kullanıcıyla kararlaştırılacak.
 
 ## UI12 · Çerçeveyle seçim ve geçici yalıtma
 

@@ -46,6 +46,7 @@ impl Editor {
         };
         let mut next = Level::open(&path, &key)?;
         next.apply(engine, next.current.clone(), true, false)?;
+        egui::Popup::close_all(&self.gui.ctx);
         self.gui
             .hub
             .follow_document(&path, self.gui.panel.layout.lang);
@@ -103,6 +104,7 @@ impl Editor {
             l.area.toggle_isolation
                 || l.area.request.is_some()
                 || l.filter_action.is_some()
+                || l.sets.recalled
                 || l.visibility.suspended != (self.gui.panel.share.active() || l.distributing())
         }) {
             self.gui.drawn = None;
@@ -158,6 +160,12 @@ impl Editor {
         }
         if let Some(save) = t.resolution.take() {
             if save && let Err(e) = l.save() {
+                if !l.dirty() {
+                    // D1 succeeded but a local preference could not be written.
+                    // Stay in the document so the user can retry that write.
+                    t.confirm = None;
+                    self.gui.hub.open_scene = None;
+                }
                 l.message = Some(e);
                 self.gui.drawn = None;
                 return None;

@@ -621,6 +621,7 @@ mod collision;
 mod obstacle;
 mod panels;
 mod selection;
+mod sets;
 mod style;
 mod turning;
 mod visibility;

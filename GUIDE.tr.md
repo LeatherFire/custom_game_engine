@@ -150,6 +150,16 @@ Arşivdeki Önizleme 3.1, daha önce proje listesi oluşturmamış kullanıcıla
 
 **İçerik** içinde klasörü seçip dosya adını arayın. Kartın üstünde bekleyince modelin büyütülmüş geometrisini, tam yolunu ve sahnedeki kullanım sayısını görebilirsiniz. Sağ tıkla dosya yolunu kopyalayın. Sahne ağacında sağ tıkla nesneye odaklanın, adını değiştirin veya çoğaltın.
 
+### Kayıtlı seçimler
+
+1. **Regent LX → Sahneyi düzenle → main** içinde kamera ve aracı birlikte seçin. **Sahne ağacı** aramasının sağındaki yer imi simgesini açın.
+2. **Seçime ad ver** alanına “Sürüş kontrolü” yazıp **Kaydet**’e basın. Başka bir nesneye geçin. Yer imini tekrar açıp liste adına tıklarsanız kamera ve araç seçilir. Yanındaki **+** mevcut seçiminize bu nesneleri ekler.
+3. Listeye güneş eklemek için önce güneşi seçin. Yer imini açın ve listede **… → Seçilileri ekle**’yi kullanın. **Seçilileri çıkar** seçili üyeleri, **×** yalnız o satırı çıkarır. **Adı değiştir** ve onay isteyen **Listeyi sil** de buradadır. Son üyeyi kaldırmak için listeyi silin. Nesneler sahnede kalır.
+
+Bir satırdaki **2/5** beş üyeden ikisinin seçilebildiğini gösterir. Gizli, kilitli, silinmiş veya yalıtım dışında kalanları **…** ile görebilirsiniz. Hiçbiri erişilebilir değilse elinizdeki seçim korunur. Nesne aynı kimlikle geri geldiğinde tekrar seçilebilir. Altı veya daha fazla listeniz varsa isimle arama açılır.
+
+Listeler bu Mac’te proje klasörü, proje kimliği ve sahneye göre saklanır. Yeni bir nesne eklediyseniz kalıcı olması için sahneyi de kaydedin. Liste düzenlemeleri sahne geçmişine girmez. **Görünüm** sayacını sıfırlayınca sadece göz ve kilit ayarları temizlenir. [Örnek görüntüler](output/sets/README.md).
+
 ### Görünürlük ve seçim kilitleri
 
 Örneğin Regent LX’in etrafına engel yerleştirmek için **Sahne ağacı → Damalı zemin** satırındaki kilide tıklayın. Zemin tıklamayla veya çerçeveyle seçilmez. İçerikten sürüklediğiniz küpü hâlâ üzerine bırakabilirsiniz. Aracın altına ulaşmak için **Regent LX** satırındaki gözü kapatın. Araç sahne ağacında kalır. Yeniden göstermek için aynı göz simgesine tıklayın.

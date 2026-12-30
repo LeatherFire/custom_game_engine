@@ -2,7 +2,7 @@
 
 [Kısa değerlendirme ve öncelikler](README.md) · [Arama ve filtreler](../index.html#sample) · [Yol haritası](../../ROADMAP.md)
 
-58 başlık · 432 iş · 189 Epic kaynağı · 1998 dizin adresi · Luma 24d3946 + UI13
+58 başlık · 432 iş · 189 Epic kaynağı · 1998 dizin adresi · Luma df5b495 + UI14
 
 | Alan | Başlık | Var | Kısmi | Eksik | Belirsiz | Toplam |
 |---|---:|---:|---:|---:|---:|---:|
@@ -438,7 +438,7 @@ Sahne seçimi, içerik, sahne ağacı, özellikler ve kaynaklar aynı native ça
 | LEDIT01 | Masaüstü panelinden hazır sahneler arasında geçmek | Var | İki dilde hazır sahne kartları, arama ve dört düzenlenebilir örnek. İlk açılış yerel kopya oluşturur. Sonraki açılış düzenlenen sahneyi korur. | [Luma](../../output/workbench/README.md) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/level-editor-in-unreal-engine) |
 | LEDIT02 | Sahneyi izlerken rüzgârı, bulutları ve sisi değiştirmek | Var | Yerel panelde üç anahtar ve kamerayı sıfırlama sınandı. Değişiklikleri projeye yazma ayrı bir iş. | [Luma](../../src/editor/tests.rs) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/level-editor-in-unreal-engine) |
 | LEDIT03 | Yeni bir seviyeyi oluşturup kaydetmek ve yeniden açmak | Var | UI07 ve UI09 ile belge içinde kimlikleri koruyarak düzenle, kaydet ve yeniden aç. A03 ile üretilen gruplar da aynı belgeye yazılır. | [Luma](../../output/workbench/README.md) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/working-with-levels-in-unreal-engine) |
-| LEDIT04 | Ağaçta ve 3B görünümde aynı nesneyi seçmek | Var | UI13 ile ağaç, tıklama ve çerçeve gizli veya kilitli nesneleri seçmez. Kilitli yüzey yerleştirmede kullanılabilir. Geçici yalıtım bitince kişisel ayarlar geri gelir. | [Luma](../../output/visibility/README.md) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/selecting-actors-in-unreal-engine) |
+| LEDIT04 | Ağaçta ve 3B görünümde aynı nesneyi seçmek | Var | UI13 ile ağaç, tıklama ve çerçeve gizli veya kilitli nesneleri seçmez. UI14 ile aynı seçim proje ve sahneye özel listeden çağrılır. Beş üyeden ikisi seçildi. Üç engel kalkınca beşi de geri geldi. | [Luma](../../output/sets/README.md) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/selecting-actors-in-unreal-engine) |
 | LEDIT05 | Seçilen nesnenin özelliklerini sayısal düzenlemek | Var | UI11 ortak eksen, malzeme, çarpışma ve ışık alanlarında farklı değerleri gösterir. Düzenlenen alan yalnız ilgili nesnelerde değişir. | [Luma](../../output/selection/README.md) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/level-editor-details-panel-in-unreal-engine) |
 | LEDIT06 | Nesneyi sahne içinde taşıma, döndürme ve ölçek araçlarıyla düzenlemek | Var | UI11 çoklu seçimde grup merkezini ve dünya eksenlerini kullanır. Grup ölçeği eşittir. Seçili çocuklar üstüyle birlikte bir kez hareket eder. | [Luma](../../output/selection/README.md) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/selecting-actors-in-unreal-engine) |
 | LEDIT07 | Yapı parçalarını ızgaraya ve köşelere hizalamak | Var | UI06’da 100 km’de düz ve dönük duvarları önce ızgaraya sonra en yakın iki sınır köşesine taşıdık. Kalan köşe farkı 0,001 mm altında. Tekil ağ tepe noktası seçimi yok. | [Luma](../../output/studio/README.md) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/actor-snapping-in-unreal-engine) |

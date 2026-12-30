@@ -228,7 +228,10 @@ export const groups = [
     futureOption('UI13', 'Sahne ağacında görünürlük ve seçim kilitleri', 'Regent LX ve Sahne Atölyesi’nde göz, kilit, dal, yalıtım ve Oynat dönüşü sınandı. Bu Mac’te proje ve sahne başına ayarlar yeniden açıldı ve tek tıkla sıfırlandı. Yedi proje dosyası değişmedi.', 'UI12', 'roadmap/UI.md', {
       needs: ['UI12'], files: 'src/editor/level/visibility.rs src/editor/level/visibility/store.rs src/editor/level/view/tree/filters.rs src/editor/level/tests/visibility.rs scripts/scenes/visibility.mjs output/visibility/README.md output/visibility/locked.png output/visibility/hidden.png output/visibility/branch.png output/visibility/restored.png',
     }),
-    futureOption('UI14', 'Sahne ağacında kayıtlı seçimler', 'Farklı dallardaki nesnelere adlandırılmış bir seçimle dön. Gruplamayı ve konumları koru. Silinmiş, gizli veya kilitli üyeleri ayır. Yerel kayıt ve işlemler için kullanıcı kararını al.', 'UI13', 'roadmap/UI.md'),
+    futureOption('UI14', 'Sahne ağacında kayıtlı seçimler', 'Bu Mac’te proje ve sahneye özel listeler adlandırıldı, çağrıldı, düzenlendi ve silindi. Regent LX ve Sahne Atölyesi’nde seçim sırası korundu. Gizli, kilitli ve silinmiş üyeler ayrıldı. Yedi proje dosyası değişmedi.', 'UI13', 'roadmap/UI.md', {
+      needs: ['UI13'], files: 'src/editor/level/sets.rs src/editor/level/sets/ui.rs src/editor/level/local.rs src/editor/level/sets/tests.rs src/editor/level/tests/sets.rs scripts/scenes/sets.mjs output/sets/README.md output/sets/saved.png output/sets/recall.png output/sets/members.png output/sets/restored.png',
+    }),
+    futureOption('UI15', 'Sahne ağacında kurala göre seçim', 'Tür, ad, üst grup veya çarpışma durumuna göre bir kural kaydet. Yeniden çağırınca yeni nesneleri de değerlendir. Kural alanlarını ve önizlemeyi kullanıcıyla seç.', 'UI14', 'roadmap/UI.md'),
     futureOption('A03', 'Harita · Alana ve çizgiye nesne dağıtımı', 'A ile tohum, aralık, eğim, yüzey, ağırlıklı model ve engeller native editörde çalıştı. Önizleme, yeniden üretme, geri alma ve tek tek düzenlenen D1 nesneleri sınandı.', 'UI07', 'roadmap/UI.md', {
       needs: ['UI07'], files: 'src/editor/level/scatter/points.rs src/editor/level/scatter/tests.rs src/editor/level/scatter/view.rs output/workbench/README.md output/workbench/pcg-tr.png output/workbench/pcg-en.png',
     }),
@@ -248,4 +251,4 @@ export const goals = [
   { title: 'Bir glTF modeli aynı kalite hattında', needs: ['M01','M02','M03'], note: 'Değiştirilmemiş fener örneği. Statik glTF alt kümesi sınandı.' },
   { title: 'M1 MacBook’ta 1080p ve 60 FPS', needs: ['D06','D07'], note: 'M3 Pro ölçümü ayrı tutulur. Yoğun ormanda M1 için 60 FPS sözü vermek erken.' },
 ]
-export const priority = ['UI13','UI12','UI11','UI10','H15','UI09','UI08','U06','R08','A03','K06','R07','R06','R05','UI07','R03','I02','AI03','UI06','I01','L09','J06','H14','L08','UI05','J01','UI04','UI03','M06','N03','U05','J07']
+export const priority = ['UI14','UI13','UI12','UI11','UI10','H15','UI09','UI08','U06','R08','A03','K06','R07','R06','R05','UI07','R03','I02','AI03','UI06','I01','L09','J06','H14','L08','UI05','J01','UI04','UI03','M06','N03','U05','J07']

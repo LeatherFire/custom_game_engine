@@ -885,6 +885,7 @@ impl Preview {
             .find(|n| n.mesh.is_some() || n.vehicle.is_some())
             .map(|n| n.id.clone());
         doc.apply(engine, doc.current.clone(), true, false)?;
+        egui::Popup::close_all(&self.gui.ctx);
         self.gui.panel.tools.editing = true;
         self.gui.panel.level = Some(Box::new(doc));
         Ok(())

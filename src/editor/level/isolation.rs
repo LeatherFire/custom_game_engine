@@ -157,6 +157,11 @@ impl Panel {
             level.filter_action = None;
             return;
         }
+        if std::mem::take(&mut level.sets.recalled) {
+            self.tools.gizmo.cancel();
+            self.tools.delta = None;
+            return;
+        }
         if let Some(action) = level.filter_action.take() {
             if level.filters_suspended() {
                 return;

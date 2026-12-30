@@ -312,3 +312,32 @@ fn tree_controls_exclude_filtered_rows_from_clicks_ranges_drag_and_visible_selec
     }
     std::fs::remove_dir_all(root).unwrap();
 }
+
+#[test]
+fn saved_selection_button_opens_in_both_tree_widths_without_editing() {
+    let root = sandbox("sets-button");
+    files::create(&root, "main").unwrap();
+    for (lang, width, height) in [(Lang::En, 194., 96.), (Lang::Tr, 320., 410.)] {
+        let mut level = Level::open(&root, "main").unwrap();
+        let mut panel = TreePanel::new(lang, width, height);
+        panel.frame(&mut level, vec![], Modifiers::NONE);
+        let pos = panel.target("sets-open");
+        panel.click(&mut level, pos, Modifiers::NONE);
+        panel.frame(&mut level, vec![], Modifiers::NONE);
+        assert!(egui::Popup::is_any_open(&panel.ctx));
+        panel.frame(
+            &mut level,
+            vec![Event::Key {
+                key: egui::Key::Escape,
+                physical_key: None,
+                pressed: true,
+                repeat: false,
+                modifiers: Modifiers::NONE,
+            }],
+            Modifiers::NONE,
+        );
+        assert!(!egui::Popup::is_any_open(&panel.ctx));
+        assert!(level.next.is_none() && !level.dirty());
+    }
+    std::fs::remove_dir_all(root).unwrap();
+}

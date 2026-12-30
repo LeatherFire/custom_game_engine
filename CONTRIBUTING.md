@@ -42,6 +42,8 @@ For vehicles, run `npm run vehicle:assets -- --check` and `npm run test:vehicles
 
 For [Regent LX](scripts/vehicles/sedan/README.md), run `npm run sedan:atelier -- --check` and `npm run test:sedan -- --movie`. Use the [grid comparison](scripts/vehicles/compare-grid.mjs) for fog changes. Confirm that only the grid and sedan assets ship in the project. Review both grilles, the cutaway, all six hinges, wheel clearance, steering, speed and gear in motion. Compare the two lamp instances on both renderers. Check the engine loops, skid and landing separately. Verify that the driver camera tracks the rendered body under variable time steps and a moving origin. Keep the viewport, picking rays and stereo panning aligned when the chassis rolls. Preserve the vehicle component defaults for projects that omit these bindings. Use `--sedan` for the Regent live run. Keep reference images private.
 
+For saved selections, run `npm run test:sets` on macOS and inspect the [four Metal captures](output/sets/README.md). Check the selection order after reopening, unavailable members and isolation between projects and scenes. Keep personal lists outside the repository. Run the visibility tests when changing the shared storage code.
+
 For project visibility, run `npm run test:visibility` on macOS. Inspect the [four editor captures](output/visibility/README.md) and test reopening, isolation, Play and one-click reset. Keep local settings under a temporary `LUMA_EDITOR_LAYOUT` directory.
 
 For box selection and isolation, run `npm run test:area` on macOS and inspect the [four Metal captures](output/area/README.md). Check the two selection modes on the same occluder and verify that Play restores the full world.
@@ -61,6 +63,8 @@ For the [native workspace](output/workbench/README.md), keep the controls availa
 For camera styles, compare the [same scene](output/styles/README.md) across all presets with `npm run pier:assets` and `node scripts/pier/report.mjs --pixels`. For timing work, record real frames and retained frames separately. Include the display, viewport, power state, percentiles and the longest stalls.
 
 ## Türkçe katkı rehberi
+
+Kayıtlı seçimler için macOS’ta `npm run test:sets` çalıştır ve [dört Metal görüntüsünü](output/sets/README.md) incele. Yeniden açınca seçim sırasını, erişilemeyen üyeleri ve proje ile sahne ayrımını kontrol et. Kişisel listeleri depoya koyma. Ortak kayıt kodunu değiştirince görünürlük testlerini de çalıştır.
 
 Görünürlük ve seçim kilitleri için macOS’ta `npm run test:visibility` çalıştır. [Dört görüntüyü](output/visibility/README.md), yeniden açmayı, yalıtımı, Oynat’ı ve tek tıkla sıfırlamayı denetle. Yerel ayarlar için geçici bir `LUMA_EDITOR_LAYOUT` klasörü kullan.
 
