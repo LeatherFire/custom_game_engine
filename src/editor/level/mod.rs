@@ -151,6 +151,7 @@ pub(super) struct Level {
     isolation: Option<isolation::Isolation>,
     visibility: Visibility,
     sets: sets::Sets,
+    rules: sets::rules::Rules,
     filter_action: Option<FilterAction>,
     pub filter: String,
     pub find_model: bool,
@@ -186,9 +187,11 @@ impl Level {
         };
         let visibility = Visibility::open(&source, &mut current);
         let sets = sets::Sets::open(&source, &current);
+        let rules = sets::rules::Rules::open(&source, &current);
         Ok(Self {
             visibility,
             sets,
+            rules,
             filter_action: None,
             source,
             current,

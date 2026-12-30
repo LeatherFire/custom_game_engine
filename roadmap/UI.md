@@ -4,14 +4,13 @@
 
 ## UI15 · Kurala göre seçim
 
-Kullanıcı UI15’i onayladı. Aynı kural her çağrıda o an açık olan belgeye uygulanacak. Sonradan eklenen veya başka bir dala taşınan nesneler de değerlendirilecek. Önizleme seçimi değiştirmeyecek. UI14’te elle oluşturulan listeler, UI13 kilitleri, gizleme ve yalıtım korunacak. Kişisel kayıtlar bu Mac’te proje ve sahneye bağlı olacak.
+Kullanıcı iki A seçeneğini onayladı. **Yer imi → Kurallar** bölümünde tür, ad veya kimlik içinde geçen metin, üst nesne ve çarpışma durumu birlikte uygulanır. Önizleme sonuçları, seçilebilen sayıyı ve engelleri gösterir. **Seç** ve **Seçime ekle** açık belgeyi baştan değerlendirir. UI14 listeleri ve UI13 tercihleri korunur. Kayıtlar bu Mac’te proje ve sahneye özeldir.
 
-| Karar | A · Öneri | B |
-| --- | --- | --- |
-| Koşullar | Tür, ad veya kimlikte geçen metin, seçilen üst nesnenin alt dalları ve çarpışma durumu. Dolu koşulların tamamı eşleşir. | Aynı alanlara ek olarak herhangi bir koşulla eşleşme ve tek tek koşulları tersine çevirme. |
-| Önizleme | Yer imi menüsünde sonuçlar, seçilebilir sayı ve engel nedenleri. **Seç** veya **Seçime ekle** ile uygula. | Aynı listeyle birlikte ağaçta geçici satır vurgusu. |
+[Regent LX ve Sahne Atölyesi deneyi](../output/rules/README.md) ile çoğaltma, geri alma, üst nesneye göre seçim, gizleme, kilit, kural düzenleme, yeniden açma ve silme sınandı. [Kullanım](../GUIDE.tr.md#kurala-göre-seçim) ve [teknik inceleme](TECH-WATCH.md#ui15--kurala-göre-seçim). Herhangi bir koşulu kabul etme, koşulu tersine çevirme ve ağaç üzerinde geçici vurgu bu sürümün dışında kaldı.
 
-[İnceleme](TECH-WATCH.md#ui15--kurala-göre-seçim) için Regent LX hasar sahnesindeki sabit bariyerleri ve Sahne Atölyesi’ndeki koltukları kullan. Üst nesne silinirse kuralı tüm sahneye genişletme. Seçilebilir sonuç yoksa mevcut seçimi koru. Kayıtlı kuralı yeniden açınca güncel sonuçları, başlangıçtaki seçim listesini ve proje dosyalarının değişmediğini doğrula.
+### UI16 · Öneri · Yeniden kullanılabilir nesne şablonları
+
+Bir bariyer grubunu veya döşenmiş oturma köşesini tek bir şablon olarak içerik paneline kaydet. Aynı projenin başka sahnelerine sürükleyerek yerleştir. Bağımsız kopyalar ile ana kaynağa bağlı örnekler arasındaki davranışı, dosya biçimini ve yerel değişikliklerin nasıl korunacağını uygulamadan önce kullanıcıyla kararlaştır.
 
 ## UI14 · Kayıtlı seçimler
 

@@ -231,7 +231,10 @@ export const groups = [
     futureOption('UI14', 'Sahne ağacında kayıtlı seçimler', 'Bu Mac’te proje ve sahneye özel listeler adlandırıldı, çağrıldı, düzenlendi ve silindi. Regent LX ve Sahne Atölyesi’nde seçim sırası korundu. Gizli, kilitli ve silinmiş üyeler ayrıldı. Yedi proje dosyası değişmedi.', 'UI13', 'roadmap/UI.md', {
       needs: ['UI13'], files: 'src/editor/level/sets.rs src/editor/level/sets/ui.rs src/editor/level/local.rs src/editor/level/sets/tests.rs src/editor/level/tests/sets.rs scripts/scenes/sets.mjs output/sets/README.md output/sets/saved.png output/sets/recall.png output/sets/members.png output/sets/restored.png',
     }),
-    { ...futureOption('UI15', 'Sahne ağacında kurala göre seçim', 'Kapsam onaylandı. Koşulların nasıl birleşeceğini ve önizleme biçimini kullanıcıyla seç.', 'UI14', 'roadmap/UI.md'), status: 'decision' },
+    futureOption('UI15', 'Sahne ağacında kurala göre seçim', 'A ve A ile koşullar birlikte uygulandı. Canlı önizleme seçimi korudu. Regent LX’te üç bariyer çoğaltmayla dörde, geri almayla üçe döndü. Sahne Atölyesi’nde kilitli ve gizli koltuklar ayrıldı. Yedi proje dosyası değişmedi.', 'UI14', 'roadmap/UI.md', {
+      needs: ['UI14'], files: 'src/editor/level/sets/rule.rs src/editor/level/sets/rules.rs src/editor/level/sets/evaluate.rs src/editor/level/sets/ui/smart.rs src/editor/level/tests/rules.rs scripts/scenes/rules.mjs output/rules/README.md output/rules/barriers.png output/rules/updated.png output/rules/branch.png output/rules/blocked.png',
+    }),
+    futureOption('UI16', 'Yeniden kullanılabilir nesne şablonları', 'Bir grubu içerik paneline şablon olarak kaydet. Aynı projenin farklı sahnelerine yerleştir. Bağımsız kopya veya kaynağa bağlı örnek davranışını ve kayıt biçimini kullanıcıyla seç.', 'UI15', 'roadmap/UI.md'),
     futureOption('A03', 'Harita · Alana ve çizgiye nesne dağıtımı', 'A ile tohum, aralık, eğim, yüzey, ağırlıklı model ve engeller native editörde çalıştı. Önizleme, yeniden üretme, geri alma ve tek tek düzenlenen D1 nesneleri sınandı.', 'UI07', 'roadmap/UI.md', {
       needs: ['UI07'], files: 'src/editor/level/scatter/points.rs src/editor/level/scatter/tests.rs src/editor/level/scatter/view.rs output/workbench/README.md output/workbench/pcg-tr.png output/workbench/pcg-en.png',
     }),

@@ -203,3 +203,51 @@ fn pending_write_can_be_retried_separately_from_the_document() {
         assert_eq!(open(root).sets.entries, level.sets.entries);
     });
 }
+
+#[test]
+fn live_rules_respect_isolation_and_do_not_replace_saved_lists_or_the_current_selection() {
+    use rule::{Kind, Rule};
+    fixture("rule-isolation", |root, mut level| {
+        change(
+            &mut level,
+            Command::Create("Kadraj".into()),
+            &["camera", "sun"],
+        )
+        .unwrap();
+        let bytes = fs::read(root.join("sets.json")).unwrap();
+        let original = level.current.doc.clone();
+        let mut scope = isolation::Isolation::default();
+        scope.visible = vec![true; level.current.doc.nodes.len()];
+        scope.visible[level.current.doc.index("camera").unwrap()] = false;
+        level.isolation = Some(scope);
+        level.rebuild_filters();
+        level.current.select_only(Some("floor".into()));
+        let camera = Rule {
+            kind: Kind::Camera,
+            ..Default::default()
+        };
+        let report = level.apply_rule(&camera, false).unwrap();
+        assert_eq!((report.status.outside, report.status.available), (1, 0));
+        assert_eq!(level.current.selected_ids(), ["floor"]);
+        let missing = Rule {
+            parent: Some("missing-group".into()),
+            ..Default::default()
+        };
+        assert!(level.apply_rule(&missing, false).unwrap().missing_parent);
+        assert_eq!(level.current.selected_ids(), ["floor"]);
+        let sun = Rule {
+            kind: Kind::Light,
+            ..Default::default()
+        };
+        assert_eq!(level.rule_preview(&sun).status.available, 1);
+        assert_eq!(level.current.selected_ids(), ["floor"]);
+        for _ in 0..2 {
+            level.apply_rule(&sun, true).unwrap();
+        }
+        assert_eq!(level.current.selected_ids(), ["floor", "sun"]);
+        assert!(level.isolated() && !level.can_undo() && !level.dirty());
+        assert_eq!(level.current.doc, original);
+        assert_eq!(fs::read(root.join("sets.json")).unwrap(), bytes);
+        assert_eq!(level.sets.entries[0].members, ["camera", "sun"]);
+    });
+}

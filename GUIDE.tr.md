@@ -150,6 +150,21 @@ Arşivdeki Önizleme 3.1, daha önce proje listesi oluşturmamış kullanıcıla
 
 **İçerik** içinde klasörü seçip dosya adını arayın. Kartın üstünde bekleyince modelin büyütülmüş geometrisini, tam yolunu ve sahnedeki kullanım sayısını görebilirsiniz. Sağ tıkla dosya yolunu kopyalayın. Sahne ağacında sağ tıkla nesneye odaklanın, adını değiştirin veya çoğaltın.
 
+### Kurala göre seçim
+
+Regent LX’te üç sabit bariyeri birlikte düzenlemek için **Sahneyi düzenle → impact** sahnesini açın. **Sahne ağacı** aramasının yanındaki yer imine tıklayın.
+
+1. **Kurallar → Yeni kural** yolunu izleyin. Adına “Sabit bariyerler” yazın.
+2. **Tür → Küp** ve **Çarpışma → Sabit** seçin. Damalı zemin bir model olduğu için sonuçlara girmez. **Önizleme** üç bariyer gösterir. Önceki seçiminiz hâlâ geçerlidir.
+3. **Seç** bu üç nesneye geçer. **Seçime ekle** önceki seçimi de korur. **Kuralı kaydet** koşulları bu Mac’te, bu proje ve sahne için saklar. Seçimi uygulamadan da kaydedebilirsiniz.
+4. Bir bariyeri çoğaltıp yer imindeki **Kurallar** sekmesine dönün. Kural adına tıklayınca dördü birlikte seçilir. **+** ile seçime ekleyin. **···** ile önizleyin, adı veya koşulları değiştirin ya da onayla silin. Menüyü kapatıp aynı belgede yeniden açtığınızda taslak korunur. Kural formunda **Geri** taslağı bırakır.
+
+Doldurduğunuz bütün koşullar birlikte geçerli olur. **Ad / Kimlik** alanına yazdığınız ifade, adın veya kalıcı kimliğin içinde aranır. Örneğin `stop` ve `STOP` aynı sonuçları verir. **Üst nesne** o nesnenin bütün alt dallarını tarar, kendisini dışarıda bırakır. Aynı adlı iki dalı kimlikleriyle ayırt edebilirsiniz. Yeni bir dala bağlı kuralı saklamak için önce sahneyi kaydedin.
+
+**Tüm ışıklar** güneşi, nokta ve spot ışıklarını kapsar. **Çarpışma → Kapalı** yalnız çarpıştırıcısı olmayan geometrileri gösterir. **Şasi** araçları bulur. Ad aramasını temizlemek veya türü **Tümü** yapmak ilgili koşulu kaldırır. Tamamen boş kural seçilemez ve saklanamaz.
+
+Sayıdaki ilk değer seçilebilen, ikincisi eşleşen nesne sayısıdır. Gizli, kilitli ve yalıtım dışındaki nesneler atlanır. Üst nesne silinmişse veya seçilebilen sonuç yoksa önceki seçim korunur. Sadece elle belirlediğiniz nesnelere dönmek için **Listeler** sekmesini kullanın. [Görüntülü örnek](output/rules/README.md).
+
 ### Kayıtlı seçimler
 
 1. **Regent LX → Sahneyi düzenle → main** içinde kamera ve aracı birlikte seçin. **Sahne ağacı** aramasının sağındaki yer imi simgesini açın.

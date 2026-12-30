@@ -6,6 +6,9 @@ use local::LocalFile;
 use luma_engine::document::{MAX_BYTES, MAX_NODES, valid_id};
 use serde::{Deserialize, Serialize};
 
+mod evaluate;
+mod rule;
+pub(super) mod rules;
 #[cfg(test)]
 mod tests;
 mod ui;
@@ -46,6 +49,7 @@ enum Command {
     Delete(usize),
     Recall(usize, bool),
     Retry,
+    Rule(ui::RuleAction),
 }
 
 #[derive(Default, Clone, Copy, Debug, PartialEq, Eq)]
@@ -70,25 +74,34 @@ impl Member {
     }
 }
 
+fn member(level: &Level, index: usize) -> Member {
+    let flags = level.row_flags(index);
+    Member {
+        index,
+        hidden: flags.hidden,
+        locked: flags.locked,
+        outside: level.tree_mask().is_some_and(|mask| !mask[index]),
+    }
+}
+
 fn members(level: &Level) -> HashMap<&str, Member> {
-    let scope = level.tree_mask();
     level
         .current
         .doc
         .nodes
         .iter()
         .enumerate()
-        .map(|(i, node)| {
-            let flags = level.row_flags(i);
-            let info = Member {
-                index: i,
-                hidden: flags.hidden,
-                locked: flags.locked,
-                outside: scope.is_some_and(|m| !m[i]),
-            };
-            (node.id.as_str(), info)
-        })
+        .map(|(i, node)| (node.id.as_str(), member(level, i)))
         .collect()
+}
+
+impl Status {
+    fn count(&mut self, m: Member) {
+        self.available += usize::from(m.available());
+        self.hidden += usize::from(m.hidden);
+        self.locked += usize::from(m.locked);
+        self.outside += usize::from(m.outside);
+    }
 }
 
 impl Entry {
@@ -96,10 +109,7 @@ impl Entry {
         let mut result = Status::default();
         for id in &self.members {
             if let Some(m) = index.get(id.as_str()) {
-                result.available += usize::from(m.available());
-                result.hidden += usize::from(m.hidden);
-                result.locked += usize::from(m.locked);
-                result.outside += usize::from(m.outside);
+                result.count(*m);
             } else {
                 result.missing += 1;
             }
@@ -298,7 +308,7 @@ impl Sets {
                 }
             }
             Retry => return self.retry(),
-            Recall(..) => unreachable!(),
+            Recall(..) | Rule(_) => unreachable!(),
         }
         self.persist(&sets)?;
         self.entries = sets;
@@ -317,21 +327,26 @@ impl Level {
         if status.available == 0 {
             return Some(status);
         }
+        let available = entry
+            .members
+            .iter()
+            .filter(|id| index.get(id.as_str()).is_some_and(|m| m.available()))
+            .cloned()
+            .collect();
+        self.apply_members(available, add);
+        Some(status)
+    }
+
+    // UI14 preserves the saved order. UI15 supplies D1 order. In both cases
+    // keep the existing primary when there are no new members to append.
+    fn apply_members(&mut self, available: Vec<String>, add: bool) {
         let mut ids = if add {
             self.current.selection_snapshot()
         } else {
             vec![]
         };
         let present: HashSet<_> = ids.iter().cloned().collect();
-        ids.extend(
-            entry
-                .members
-                .iter()
-                .filter(|id| {
-                    !present.contains(*id) && index.get(id.as_str()).is_some_and(|m| m.available())
-                })
-                .cloned(),
-        );
+        ids.extend(available.into_iter().filter(|id| !present.contains(id)));
         self.finish();
         self.current.set_selection(ids);
         self.range_anchor = None;
@@ -341,6 +356,5 @@ impl Level {
         self.reveal_node = true;
         self.show_details = true;
         self.area.cancel();
-        Some(status)
     }
 }

@@ -6,10 +6,10 @@ use crate::editor::{
 use egui::{Event, Id, Key, Modifiers, PointerButton, Pos2, Rect, vec2};
 use std::{hash::Hash, path::PathBuf};
 
-struct Harness {
-    t: Capture,
-    p: Preview,
-    root: PathBuf,
+pub(super) struct Harness {
+    pub(super) t: Capture,
+    pub(super) p: Preview,
+    pub(super) root: PathBuf,
 }
 
 const RECALL: (&str, usize) = ("sets-recall", 0);
@@ -17,11 +17,11 @@ const MORE: (&str, usize) = ("sets-more", 0);
 const ADD: (&str, usize) = ("sets-add", 0);
 
 impl Harness {
-    fn level(&mut self) -> &mut Level {
+    pub(super) fn level(&mut self) -> &mut Level {
         self.p.gui.panel.level.as_deref_mut().unwrap()
     }
 
-    fn frame(&mut self, events: Vec<Event>) -> crate::editor::Result<()> {
+    pub(super) fn frame(&mut self, events: Vec<Event>) -> crate::editor::Result<()> {
         let mut input = egui::RawInput {
             screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(1280., 854.))),
             events,
@@ -47,11 +47,11 @@ impl Harness {
         Ok(())
     }
 
-    fn target(&self, key: impl Hash) -> Option<Rect> {
+    pub(super) fn target(&self, key: impl Hash) -> Option<Rect> {
         self.p.gui.ctx.data(|d| d.get_temp::<Rect>(Id::new(key)))
     }
 
-    fn click(&mut self, key: impl Hash + std::fmt::Debug) -> crate::editor::Result<()> {
+    pub(super) fn click(&mut self, key: impl Hash + std::fmt::Debug) -> crate::editor::Result<()> {
         // A popup can resize after a list change. Let its layout settle first.
         for _ in 0..3 {
             self.frame(vec![])?;
@@ -77,7 +77,7 @@ impl Harness {
         self.frame(vec![])
     }
 
-    fn open(
+    pub(super) fn open(
         &mut self,
         project: &str,
         scene: &str,
@@ -100,7 +100,7 @@ impl Harness {
         Ok(())
     }
 
-    fn select(&mut self, ids: &[&str]) {
+    pub(super) fn select(&mut self, ids: &[&str]) {
         let l = self.level();
         assert!(
             ids.iter()
@@ -119,7 +119,7 @@ impl Harness {
         Ok(())
     }
 
-    fn capture(&mut self, name: &str) -> crate::editor::Result<()> {
+    pub(super) fn capture(&mut self, name: &str) -> crate::editor::Result<()> {
         for _ in 0..16 {
             self.frame(vec![])?;
         }

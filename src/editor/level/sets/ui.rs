@@ -6,8 +6,13 @@ use egui::{
     ScrollArea, Sense, Stroke, TextEdit, Ui, vec2,
 };
 
+mod smart;
+pub(super) use smart::RuleAction;
+
 #[derive(Default)]
 pub(super) struct Controls {
+    smart: smart::Page,
+    rules_tab: bool,
     name: String,
     search: String,
     rename: String,
@@ -54,7 +59,7 @@ impl Level {
         r.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Button, true, label));
         let popup = Popup::from_toggle_button_response(&r);
         let active = popup.is_open();
-        let count = self.sets.entries.len();
+        let count = self.sets.entries.len() + self.rules.entries.len();
         let tint = if active || count > 0 { BLUE } else { TEXT };
         ui.painter().rect_filled(
             rect,
@@ -109,6 +114,7 @@ impl Level {
             if let Some(action) = shown.inner {
                 controls.message = None;
                 match action {
+                    Command::Rule(cmd) => controls.smart.handle(cmd, self, l),
                     Command::Recall(i, add) => {
                         if let Some(state) = self.recall_set(i, add) {
                             if state.available == 0 {
@@ -148,6 +154,11 @@ impl Level {
                 ui.ctx().request_repaint();
             }
             self.sets.controls = controls;
+        } else if controls.smart.keep_draft() {
+            // A new parent must be saved through the document toolbar before
+            // the rule can be stored. Keep its draft in this Level only.
+            self.sets.controls.smart = controls.smart;
+            self.sets.controls.rules_tab = controls.rules_tab;
         }
     }
 }
@@ -235,6 +246,45 @@ impl Controls {
             });
         });
         ui.small(l.t("Bu Mac’te, bu sahneye özel", "For this scene on this Mac"));
+        ui.horizontal(|ui| {
+            let w = (ui.available_width() - 5.) / 2.;
+            for (tab, label, count, key) in [
+                (
+                    false,
+                    l.t("Listeler", "Lists"),
+                    sets.entries.len(),
+                    "sets-tab",
+                ),
+                (
+                    true,
+                    l.t("Kurallar", "Rules"),
+                    level.rules.entries.len(),
+                    "rules-tab",
+                ),
+            ] {
+                let selected = self.rules_tab == tab;
+                let text = RichText::new(format!("{label}   {count}"))
+                    .font(bold(12.))
+                    .color(if selected { BLUE } else { TEXT });
+                let r = ui.add_sized(
+                    [w, 27.],
+                    Button::new(text).fill(if selected {
+                        BLUE.gamma_multiply(0.17)
+                    } else {
+                        FIELD
+                    }),
+                );
+                target(ui, key, r.rect);
+                if r.clicked() {
+                    self.rules_tab = tab;
+                    self.confirm = false;
+                    self.smart.cancel_confirmation();
+                }
+            }
+        });
+        if self.rules_tab {
+            return self.smart.draw(ui, level, l).map(Command::Rule);
+        }
         if let Some(error) = &sets.error {
             ui.colored_label(
                 WARM,
@@ -299,7 +349,7 @@ impl Controls {
         let filter = fold(self.search.trim());
         let index = members(level);
         let chosen = level.current.selected_ids();
-        let height = (ui.ctx().screen_rect().height() - 237.).clamp(112., 438.);
+        let height = (ui.ctx().screen_rect().height() - 269.).clamp(112., 438.);
         ScrollArea::vertical()
             .id_salt("sets")
             // egui remembers the collapsed popup size. Let the list grow
@@ -529,24 +579,8 @@ impl Controls {
                             let (name, status, tint) = if let Some(m) = index.get(id.as_str()) {
                                 let node = &level.current.doc.nodes[m.index];
                                 let name = if node.name.is_empty() { id } else { &node.name };
-                                let mut flags = vec![];
-                                if m.hidden {
-                                    flags.push(l.t("Gizli", "Hidden"));
-                                }
-                                if m.locked {
-                                    flags.push(l.t("Kilitli", "Locked"));
-                                }
-                                if m.outside {
-                                    flags.push(l.t("Dışarıda", "Isolated out"));
-                                }
-                                if !level.sets.stable.contains(id) {
-                                    flags.push(l.t("Geçici", "Pending"));
-                                }
-                                if flags.is_empty() {
-                                    (name, l.t("Hazır", "Ready").to_string(), GREEN)
-                                } else {
-                                    (name, flags.join(" · "), WARM)
-                                }
+                                let (status, tint) = m.tag(l, !level.sets.stable.contains(id));
+                                (name, status, tint)
                             } else {
                                 (id, l.t("Silinmiş", "Missing").to_string(), WARM)
                             };
@@ -602,5 +636,28 @@ impl Controls {
                 }
             });
         action
+    }
+}
+
+impl Member {
+    fn tag(self, l: Lang, pending: bool) -> (String, Color32) {
+        let mut flags = vec![];
+        if self.hidden {
+            flags.push(l.t("Gizli", "Hidden"));
+        }
+        if self.locked {
+            flags.push(l.t("Kilitli", "Locked"));
+        }
+        if self.outside {
+            flags.push(l.t("Dışarıda", "Isolated out"));
+        }
+        if pending {
+            flags.push(l.t("Geçici", "Pending"));
+        }
+        if flags.is_empty() {
+            (l.t("Hazır", "Ready").to_string(), GREEN)
+        } else {
+            (flags.join(" · "), WARM)
+        }
     }
 }

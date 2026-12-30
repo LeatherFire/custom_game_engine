@@ -1,7 +1,7 @@
 // npm run roadmap
 globalThis.lumaUnreal = {
  "date": "2026-12-30",
- "revision": "df5b495 + UI14",
+ "revision": "f3f235b + UI15",
  "version": "5.9",
  "states": {
   "var": "Var",
@@ -1902,8 +1902,8 @@ globalThis.lumaUnreal = {
        "04",
        "Ağaçta ve 3B görünümde aynı nesneyi seçmek",
        "var",
-       "UI13 ile ağaç, tıklama ve çerçeve gizli veya kilitli nesneleri seçmez. UI14 ile aynı seçim proje ve sahneye özel listeden çağrılır. Beş üyeden ikisi seçildi. Üç engel kalkınca beşi de geri geldi.",
-       "output/sets/README.md",
+       "UI13 kilitleri ve görünürlüğü korunur. UI14 ile elle oluşturulan listeler, UI15 ile güncel sahneyi tarayan kurallar çağrılır. Üç sabit bariyere kopya eklenince dört, geri alınca üç nesne seçildi.",
+       "output/rules/README.md",
        "https://dev.epicgames.com/documentation/unreal-engine/selecting-actors-in-unreal-engine"
       ],
       [

@@ -12,7 +12,7 @@
 
 Her değişiklikte bir kimlik listesi yazmak, sonraki yerleştirmeleri kaçırma ve eski bir seçimi çağırma riski taşır. Kuralı saklayıp güncel D1 belgesinde değerlendirebiliriz. [egui 0.32.3](https://docs.rs/crate/egui/0.32.3) ve [serde_json 1.0.157](https://docs.rs/crate/serde_json/1.0.157) mevcut bağımlılıklar, ikisinin lisansı MIT veya Apache 2.0. Yeni bir sorgu dili ya da dizin hizmeti gerekmiyor.
 
-İki kontrol özellikle önemli. Regent LX’in hasar sahnesinde üç sabit bariyer ve bir sabit zemin var. Sahne Atölyesi’nde iki koltuk dosyada üstlerinden önce geliyor. Yeni eklenen, başka dala taşınan ve geri alınan nesnelerle bu sonuçları karşılaştır. Önizleme sırasında seçimi ve elle tutulan UI14 listelerini koru.
+[Metal deneyi](../output/rules/README.md) Regent LX hasar sahnesindeki üç sabit bariyeri sabit zeminden ayırdı. Sahne Atölyesi’nde dosyada üstlerinden önce gelen iki koltuk bulundu. Önizleme sırasında seçim korundu. Kaydın yeni ve geri alınan nesneleri nasıl izlediği ve iki proje arasında ayrıldığı doğrulandı.
 
 ### UI14 · Kayıtlı seçimler
 

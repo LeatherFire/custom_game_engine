@@ -1,6 +1,6 @@
 # Luma, Unreal ile karşılaştırıldığında nerede?
 
-30 Aralık 2026 · UI14, UI13, UI12, UI11, UI10, UI08, UI09, U06, H15, R08, A03, K06, R07, R06, R05, R03, UI07, I02, L09, I01, AI03, UI06, J06-A, J07, L08 ve H14 · [Karşılaştırmada ara](../index.html#sample) · [Bütün satırları oku](catalog.md) · [İş planı](../../ROADMAP.md)
+30 Aralık 2026 · UI15, UI14, UI13, UI12, UI11, UI10, UI08, UI09, U06, H15, R08, A03, K06, R07, R06, R05, R03, UI07, I02, L09, I01, AI03, UI06, J06-A, J07, L08 ve H14 · [Karşılaştırmada ara](../index.html#sample) · [Bütün satırları oku](catalog.md) · [İş planı](../../ROADMAP.md)
 
 **İki platformda çalışan, belirli sahnelerde güçlü bir 3B motor çekirdeğimiz var. Bağımsız oyun üretiminde henüz erken aşamadayız.** [J01-B](../../output/projects/README.md) ile TS ve Rust oyunları için motor dışında proje oluşturma ve iki hedefe dağıtım çalışıyor. [UI02-C](../../output/ui/README.md) ile oynanabilir menü, [UI04](../../output/workspace/README.md) ile iki dilli native çalışma alanı ve [UI03-B](../../output/editing/README.md) ile kalıcı nesne düzenleme hazır. [UI07-C](../../output/scenes/README.md) projeye ait düzenlenebilir seviye, [R03](../../output/vehicles/README.md) iki araç ve bir sürüş pisti ekledi. [J07-S1](../../output/preview-3/README.md) ile üçüncü önizlemede beş oyun ve editör çalıştı. Temiz Mac kurulumu ve bağımsız bir geliştiricinin ilk denemesi açık.
 
@@ -66,7 +66,9 @@ Bunlar belirli kayıtlardaki kusurlar ve tasarım ödünleri. Sürüm notunda d�
 
 ## Öncelik önerisi
 
-[UI14](../../output/sets/README.md) ile LEDIT04 güncellendi. Proje sahnesinde farklı dallardaki nesneler bir adla geri çağrılabiliyor. Görünürlük, kilit ve silinmiş üyeler ayrı gösteriliyor. Kayıt bu Mac’e özel. Ekip paylaşımı veya kurala göre güncellenen üyelik sınanmadı.
+[UI15](../../output/rules/README.md) ile LEDIT04 aynı kimlikte güncellendi. Koşulların birlikte uygulandığı yerel kurallar, canlı önizleme ve yeniden çağırma sınandı. Bir üst dalı ölçüt olarak kullanmak o dalı başka sahneye aktarmıyor. DLY04 ve DLY05 için kaynak şablona bağlı örnekler açık kalıyor.
+
+[UI14](../../output/sets/README.md) ile LEDIT04 güncellendi. Proje sahnesinde farklı dallardaki nesneler bir adla geri çağrılabiliyor. Görünürlük, kilit ve silinmiş üyeler ayrı gösteriliyor. Kayıt bu Mac’e özel. UI14 listelerinde üyeler elle yönetilir. Ekip paylaşımı yok.
 
 [UI13](../../output/visibility/README.md) ile LEDIT04 ve LEDIT09 aynı kimliklerde güncellendi. Sahne ağacında görünürlük ve seçim kilidi ayrı uygulanıyor. Kilitli nesne yerleştirme yüzeyi olarak kalıyor. Oynat tam sahneyle başlıyor. Dönüşte kişisel ayarlar korunuyor. Sonuçlar macOS editöründeki iş akışını kapsıyor.
 

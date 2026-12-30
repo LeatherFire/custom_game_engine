@@ -592,6 +592,14 @@ Bir defada tek iş başlatılır. Node’a kabuk komutu yerine [bir istek](scrip
 - **Yayın.** Proje araçları yalnız listelenen belgeleri okuyup [ortak Rust denetleyicisinden](src/bin/luma-scene-check.rs) geçirir. Model ve sesler proje varlıkları içinde olmalıdır. Paketler geçersiz adaydan üretilmez. TS sıcak yenilemede son geçerli belge korunur. Rust oyuncusunda sahne listesi ve verisi kurulumdan önce kaydedilir. [Sahne Atölyesi deneyi](output/scenes/README.md) kaynakların değişmediğini ve iki hedefteki içeriği denetler.
 - **Tanı.** TS AI02 karelerindeki belge ve araç envanteri açıkça paylaşılan oturumdan veya seçilmiş kayıttan [AI03](scripts/mcp/README.md) ile okunabilir. Rust proje tanısı derlemedir. Editörün sahne simülasyonu proje kodunu başlatmaz.
 
+## UI15 · Kurala göre seçim
+
+[Kural](src/editor/level/sets/rule.rs) tür, metin, üst kimlik ve çarpışma koşullarının kesişimini alır. Boş kural sıfır sonuç üretir. Metin, sahne aramasındaki Türkçe karakter eşlemesiyle ad veya kimlikte aranır. Bir düğümde birden fazla bileşen bulunabilir. Örneğin hem glTF modeli hem de nokta ışığı taşıyan bir nesne iki tür aramasında da bulunur. Üst kimlik verilince çocuk dizini kurulur, ilgili alt ağaç bir yığınla taranır ve belge sırası korunur. Üst nesne sonuçlara dahil edilmez. Eksik üst ile boş dal ayrılır.
+
+[Önizleme](src/editor/level/sets/evaluate.rs) ve uygulama güncel belgeyi okur. Eşleşmelerde UI13 görünürlük ve kilitleri ile UI12 yalıtımı denetlenir. UI14 ile aynı sıralı ekleme, birincil seçim ve görünür satıra gitme yolu kullanılır. Önizleme, düzenleme geçmişini ve seçimi değiştirmez. Kural adıyla çağırma ve **Seç** o anki sonuçları uygular. Daha sonra belge değişirse sonraki çağrıda yeniden değerlendirilir.
+
+[Yerel kayıt](src/editor/level/sets/rules.rs) UI14 ile aynı proje yolu, proje kimliği ve sahne anahtarını ayrı `selection-rules-v1` dizininde kullanır. Şema 1 kayıtları ad ile koşulları içerir. Sonuçlar bellekte hesaplanır. Üst nesne kimliği yenilere ayrılmaz. Yeni bir üst seçilirse belge kaydedilene kadar kural önizlenebilir ve uygulanabilir. Sahne kaydedildikten sonra kural ayrıca kaydedilir. UI14 listeleriyle isimler ve dosya kilitleri bağımsızdır. [Metal deneyi](output/rules/README.md).
+
 ## UI14 · Kayıtlı seçimler
 
 [Liste modeli](src/editor/level/sets.rs) her D1 belgesiyle açılır. Şema 1 her liste için bir ad ve sıralı, tekil düğüm kimlikleri saklar. Listeyi çağırmak UI11 seçimini değiştirir. Ekleme mevcut sırayı korur ve yalnız eksik üyeleri sona alır. Seçilebilir son üye birincil olur. Ağaç araması ve çarpışma filtresi başarılı çağrıda temizlenir. Yalıtım, görünürlük ve seçim kilidi yerinde kalır. Erişilebilir üye yoksa seçim korunur. [Yer imi](src/editor/level/sets/ui.rs) yalnız proje sahnesini düzenlerken kullanılabilir.
