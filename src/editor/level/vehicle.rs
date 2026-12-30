@@ -85,6 +85,7 @@ impl Level {
         if start {
             // The editor mask survives in the tab. The game gets the entire world.
             engine.editor_isolate(None);
+            engine.editor_pick_locks(None);
             self.view = Some(view);
         } else if let Some(original) = self.view.take()
             && original.valid()

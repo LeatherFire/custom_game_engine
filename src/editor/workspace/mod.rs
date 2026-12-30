@@ -168,8 +168,7 @@ impl Panel {
         let space = &mut self.space;
         if std::mem::take(&mut space.frame) && self.tools.editing {
             let (_, origin) = engine.editor_camera();
-            let sphere = if let Some(level) = self.level.as_deref().filter(|d| d.current.multiple())
-            {
+            let sphere = if let Some(level) = self.level.as_deref().filter(|d| d.frame_branch()) {
                 level.frame_selection(engine)
             } else if let Some(key) = self.inspector.selected_key() {
                 engine.editor_bounds(key).map(|points| {

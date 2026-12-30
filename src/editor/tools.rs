@@ -36,6 +36,7 @@ pub(super) struct Tools {
     pub blocked_message: Option<String>,
     light_view: Vec2,
     pub visible_nodes: Vec<bool>,
+    pub locked_nodes: Vec<bool>,
     camera: Mat4,
     origin: [f64; 3],
     bounds: Option<[[f32; 3]; 8]>,
@@ -61,6 +62,7 @@ impl Tools {
         self.markers.clear();
         self.selected = selected;
         self.visible_nodes.clear();
+        self.locked_nodes.clear();
         self.gizmo.selecting = false;
         self.selected_light = selected_light;
         self.bounds = selected.and_then(|(k, _)| engine.editor_bounds(k));
@@ -76,6 +78,7 @@ impl Tools {
         self.markers.clear();
         self.selected = selected;
         self.visible_nodes.clear();
+        self.locked_nodes.clear();
         self.gizmo.selecting = true;
         self.selected_light = None;
         self.bounds = key.and_then(|k| engine.editor_bounds(k));
@@ -120,7 +123,15 @@ impl Tools {
     fn marker_at(&self, view: Rect, pointer: Pos2, lights: &[LightInstance]) -> Option<u32> {
         lights
             .iter()
-            .filter(|light| self.show_light(light.id))
+            .filter(|light| {
+                self.show_light(light.id)
+                    && !light
+                        .id
+                        .checked_sub(1)
+                        .and_then(|i| self.locked_nodes.get(i as usize))
+                        .copied()
+                        .unwrap_or(false)
+            })
             .filter_map(|light| {
                 let pos = self.project(view, light.spec.position)?;
                 let d = pointer.distance(pos);
@@ -746,6 +757,13 @@ mod tests {
                 assert_eq!(hit(1.2), None);
             }
         }
+        tools.locked_nodes = vec![true, false];
+        assert!(tools.show_light(1));
+        assert_eq!(tools.pick_light(0.5, 0.5, &lamps), Some(2));
+        tools.visible_nodes = vec![true, false];
+        assert_eq!(tools.pick_light(0.5, 0.5, &lamps), None);
+        tools.visible_nodes.clear();
+        tools.locked_nodes.clear();
         tools.hide_lights = true;
         assert_eq!(tools.pick_light(0.5, 0.5, &lamps), None);
     }

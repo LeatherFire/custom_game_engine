@@ -6,6 +6,9 @@ use crate::editor::{
 use winit::keyboard::ModifiersState as Mods;
 
 fn render(target: &mut Capture, preview: &mut Preview) -> crate::editor::Result<()> {
+    // This fixture calls Panel::document_pick directly. Mirror Editor::pick's
+    // invalidation instead of waiting for an unrelated FPS counter refresh.
+    preview.gui.drawn = None;
     for _ in 0..16 {
         target.engine.render(&target.view, &[], [0.; 4], 0.)?;
         preview.paint(&target.engine, &target.view, false)?;

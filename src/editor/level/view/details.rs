@@ -448,8 +448,9 @@ impl Level {
                         .show_ui(ui, |ui| {
                             ui.selectable_value(&mut parent, None, root);
                             let branch = self.current.branch(&n.id);
-                            for other in &self.current.doc.nodes {
-                                if !branch.contains(&other.id)
+                            for (i, other) in self.current.doc.nodes.iter().enumerate() {
+                                if self.selectable(i)
+                                    && !branch.contains(&other.id)
                                     && other.vehicle.is_none()
                                     && !other.body.is_some_and(|b| b.dynamic)
                                 {

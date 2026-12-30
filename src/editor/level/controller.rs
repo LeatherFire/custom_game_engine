@@ -99,13 +99,12 @@ impl Editor {
         Ok(())
     }
     pub(in crate::editor) fn document_after(&mut self, engine: &mut Engine) -> Option<Action> {
-        if self
-            .gui
-            .panel
-            .level
-            .as_ref()
-            .is_some_and(|l| l.area.toggle_isolation || l.area.request.is_some())
-        {
+        if self.gui.panel.level.as_ref().is_some_and(|l| {
+            l.area.toggle_isolation
+                || l.area.request.is_some()
+                || l.filter_action.is_some()
+                || l.visibility.suspended != (self.gui.panel.share.active() || l.distributing())
+        }) {
             self.gui.drawn = None;
             self.wake();
         }
@@ -119,6 +118,9 @@ impl Editor {
             t.delta = None;
             t.cancel = false;
             l.update_distribution(engine);
+            if !l.distributing() {
+                l.suspend_filters(engine, p.share.active());
+            }
             self.gui.drawn = None;
             return None;
         }
@@ -223,10 +225,7 @@ impl Panel {
                 return;
             }
             // A pick may arrive before the first paint after a change of mask.
-            self.tools.visible_nodes.clear();
-            self.tools
-                .visible_nodes
-                .extend_from_slice(level.visible_mask().unwrap_or_default());
+            level.sync_markers(&mut self.tools);
             let light = self.tools.pick_light(x, y, self.inspector.lights());
             let id = light.or_else(|| {
                 engine
@@ -235,7 +234,7 @@ impl Panel {
             });
             let picked = id
                 .and_then(|n| engine.editor_document_node(n))
-                .filter(|&i| level.visible_mask().is_none_or(|m| m.get(i) == Some(&true)))
+                .filter(|&i| level.selectable(i))
                 .and_then(|i| level.current.doc.nodes.get(i))
                 .map(|n| n.id.clone());
             level.choose(
@@ -301,9 +300,7 @@ impl Level {
             selected = Some((key.unwrap_or(u64::MAX - i as u64), pose));
         }
         tools.refresh_level(engine, selected, key);
-        if let Some(mask) = self.visible_mask() {
-            tools.visible_nodes.extend_from_slice(mask);
-        }
+        self.sync_markers(tools);
         if selected.is_some() && self.current.multiple() {
             self.mark_selection(engine, tools);
         }

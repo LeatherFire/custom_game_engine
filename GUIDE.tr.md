@@ -150,6 +150,16 @@ Arşivdeki Önizleme 3.1, daha önce proje listesi oluşturmamış kullanıcıla
 
 **İçerik** içinde klasörü seçip dosya adını arayın. Kartın üstünde bekleyince modelin büyütülmüş geometrisini, tam yolunu ve sahnedeki kullanım sayısını görebilirsiniz. Sağ tıkla dosya yolunu kopyalayın. Sahne ağacında sağ tıkla nesneye odaklanın, adını değiştirin veya çoğaltın.
 
+### Görünürlük ve seçim kilitleri
+
+Örneğin Regent LX’in etrafına engel yerleştirmek için **Sahne ağacı → Damalı zemin** satırındaki kilide tıklayın. Zemin tıklamayla veya çerçeveyle seçilmez. İçerikten sürüklediğiniz küpü hâlâ üzerine bırakabilirsiniz. Aracın altına ulaşmak için **Regent LX** satırındaki gözü kapatın. Araç sahne ağacında kalır. Yeniden göstermek için aynı göz simgesine tıklayın.
+
+- Bir grubu gizlemek veya kilitlemek alt nesneleri de etkiler. Soluk simgenin üzerine gelerek ayarın hangi üst nesneden geldiğini görebilirsiniz. Önce o satırdaki ayarı kaldırın. Çocuğa ayrıca verdiğiniz ayarlar korunur.
+- Birkaç nesneyi birlikte seçip ağaç başlığındaki aşağı oku açın. **Seçimi gizle** veya **Seçimi kilitle** ile hepsini tek seferde değiştirin. **Gizlenenleri göster** ve **Tüm kilitleri aç** ayrı çalışır.
+- İkisini birlikte temizlemek için sağ üstte **Görünüm** yazısının yerinde beliren oklu sayaca tıklayın. Sayı, alt nesneler dahil gizli ve kilitli durumların toplamıdır. Hem gizli hem kilitli nesne iki kez sayılır. Sayacın üzerinde bekleyince dağılımı görürsünüz.
+
+Tercihler bu Mac’te proje klasörüne, proje kimliğine ve sahneye göre otomatik saklanır. **I** ile yalıtımdayken değiştirdikleriniz o yalıtım bitince geri alınır. **Oynat** tam sahneyi kullanır. Seçim kilidi üst nesneyi taşımayı veya silmeyi engellemez. Işık simgesini gizlemek aydınlatmayı değiştirmez. [Örnek görüntüler](output/visibility/README.md).
+
 ### Çerçeveyle seçim ve yalıtma
 
 **Proje Merkezi → Hazır sahneler → Regent LX** veya **Sahne Atölyesi** projesini düzenleme görünümünde açın. Araçlar 3B görünümde **Çarpışma** düğmesinin yanında yer alır. Dar pencerede simgelerin üzerinde bekleyerek adlarını görebilirsiniz.
@@ -157,7 +167,7 @@ Arşivdeki Önizleme 3.1, daha önce proje listesi oluşturmamış kullanıcıla
 1. **B** tuşuna basın veya **Çerçeve** düğmesini seçin. Sol tuşla [bir dikdörtgen çizin](output/area/frame.png). Bıraktığınızda tamamen çerçevenin içinde kalan görünür nesneler seçilir. Araç bir kez çalışır. **Esc** çizimi iptal eder.
 2. Bir nesne diğerini tamamen örtüyorsa **Yalnız görünür** düğmesine tıklayıp **Arkadakiler dahil** moduna geçin. [Aynı alanı](output/area/through.png) yeniden seçin. Sürüklemeye başlamadan önce **Shift** basılıysa seçime eklenir. **⌘** basılıysa seçili olanlar çıkarılır ve diğerleri eklenir.
 3. **I** tuşuyla veya ağaçta sağ tıklayıp **Seçimi yalıt** ile [yalnızca seçilenleri ve çocuklarını](output/area/group.png) gösterin. **F** bunları kadraja alır. Yalıtım içinde seçimi değiştirebilir, çoğaltabilir ve geri alabilirsiniz.
-4. **I**, **Esc** veya **Tümünü göster** ile geri dönün. Yalıtım sahneye kaydedilmez. **Oynat** tüm sahneyi çalıştırır. Durdurunca yalıtım geri gelir. MCP paylaşımı veya kuralla dağıtım başlayınca yalıtım kapanır.
+4. **I**, **Esc** veya **Yalıtmayı bitir** ile geri dönün. Yalıtım sahneye kaydedilmez. **Oynat** tüm sahneyi çalıştırır. Durdurunca yalıtım geri gelir. MCP paylaşımı veya kuralla dağıtım başlayınca yalıtım kapanır.
 
 ### Birden çok nesneyi düzenleme
 

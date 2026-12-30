@@ -11,6 +11,7 @@ mod selection;
 mod thumbnails;
 mod vehicle;
 mod view;
+mod visibility;
 mod write;
 use super::{Action, content::PlaceKind};
 use files::Source;
@@ -26,6 +27,7 @@ use std::{
     path::Path,
     rc::Rc,
 };
+use visibility::{FilterAction, Visibility};
 
 // Apply placement defaults only to new geometry. Loading or duplicating a
 // decorative primitive must preserve its explicit lack of a collider.
@@ -145,6 +147,8 @@ pub(super) struct Level {
     pub(in crate::editor) colliders: bool,
     pub(in crate::editor) area: marquee::Marquee,
     isolation: Option<isolation::Isolation>,
+    visibility: Visibility,
+    filter_action: Option<FilterAction>,
     pub filter: String,
     pub find_model: bool,
     pub simulation: bool,
@@ -171,13 +175,16 @@ impl Level {
             existing: source.baseline.nodes.iter().map(|n| n.id.clone()).collect(),
             ..Default::default()
         };
-        let current = Version {
+        let mut current = Version {
             doc: source.baseline.clone(),
             selected,
             others: Vec::new(),
             serials: Rc::new(RefCell::new(serials)),
         };
+        let visibility = Visibility::open(&source, &mut current);
         Ok(Self {
+            visibility,
+            filter_action: None,
             source,
             current,
             undo: VecDeque::new(),
@@ -284,7 +291,7 @@ impl Level {
     pub(super) fn apply(
         &mut self,
         engine: &mut Engine,
-        v: Version,
+        mut v: Version,
         reload: bool,
         keep_view: bool,
     ) -> Result<(), String> {
@@ -302,9 +309,12 @@ impl Level {
             self.rename = false;
         }
         self.reveal_node |= v.selected != self.current.selected && v.selected.is_some();
-        self.refresh_isolation(engine, &v);
+        self.refresh_isolation(&v);
+        let scope = self.isolation.as_ref().map(|s| s.visible.as_slice());
+        self.visibility.refresh(&mut v, scope);
+        self.visibility.sync(engine);
         self.current = v;
-        self.message = None;
+        self.message = self.filter_warning();
         Ok(())
     }
     fn finish(&mut self) {
@@ -490,6 +500,7 @@ impl Level {
         self.source.save(&self.current.doc)?;
         self.reviewing = false;
         self.message = None;
+        self.save_filters();
         Ok(())
     }
 }

@@ -23,6 +23,7 @@ impl Engine {
             // kimliğe yazılır. Tek bir parça taşarsa araç seçilemez.
             let id = match o.shape {
                 crate::scene::Shape::Ground => 0,
+                _ if scene.editor_pick_locked.contains(&o.id) => 0,
                 _ => self.editor_document_node(o.id).map_or(0, |i| i as u32 + 1),
             };
             let Some(meshes) = self.assets.meshes.get(&o.shape) else {

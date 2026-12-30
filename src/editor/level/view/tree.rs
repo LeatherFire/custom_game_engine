@@ -5,7 +5,7 @@ use crate::editor::{
     content::fold,
     icons::{self, Icon},
     inspect::caption,
-    level::{Level, collision},
+    level::{FilterAction, Level, collision},
     theme::*,
 };
 use egui::{
@@ -19,7 +19,9 @@ use std::{
 };
 
 const ROW: f32 = 27.;
-const STATUS: f32 = 82.;
+
+mod filters;
+use filters::Columns;
 
 fn matches_query(n: &Node, filter: &str) -> bool {
     let path = match &n.mesh {
@@ -201,11 +203,6 @@ pub(super) fn icon(p: &Painter, at: Pos2, n: &Node, color: Color32) {
     }
 }
 
-// Keep room for the collision state, even in a deeply nested branch.
-fn kind_width(width: f32) -> f32 {
-    if width >= 274. { 54. } else { 0. }
-}
-
 impl Level {
     fn tree_tools(&mut self, ui: &mut Ui, l: Lang, editing: bool) {
         let (rect, _) = ui.allocate_exact_size(vec2(ui.available_width(), ROW), Sense::hover());
@@ -359,7 +356,11 @@ impl Level {
     ) -> Option<DropTarget> {
         let (rect, _) = ui.allocate_exact_size(vec2(ui.available_width(), ROW), Sense::hover());
         let p = ui.painter();
-        let status = rect.with_min_x(rect.right() - STATUS);
+        let columns = Columns::new(rect, editing);
+        if editing {
+            self.filter_header(ui, columns.controls, l);
+        }
+        let status = columns.status;
         let root = rect.with_max_x(status.left());
         let select = root.with_min_x((root.right() - 23.).max(root.left()));
         let root = if editing {
@@ -393,19 +394,21 @@ impl Level {
             }
             icons::draw(p, select.center(), Icon::Down, color);
             egui::Popup::menu(&all).show(|ui| {
-                let ids = || {
-                    rows.iter()
+                let can_select = rows.iter().any(|&(i, _, _)| self.selectable(i));
+                let visible = ui.add_enabled(
+                    can_select,
+                    egui::Button::new(l.t("Görünenleri seç", "Select visible")),
+                );
+                #[cfg(test)]
+                ui.ctx().data_mut(|d| {
+                    d.insert_temp(egui::Id::new("tree-select-visible"), visible.rect)
+                });
+                if visible.clicked() {
+                    let ids = rows
+                        .iter()
+                        .filter(|&&(i, _, _)| self.selectable(i))
                         .map(|&(i, _, _)| self.current.doc.nodes[i].id.clone())
-                        .collect::<Vec<_>>()
-                };
-                if ui
-                    .add_enabled(
-                        !rows.is_empty(),
-                        egui::Button::new(l.t("Görünenleri seç", "Select visible")),
-                    )
-                    .clicked()
-                {
-                    let ids = ids();
+                        .collect();
                     self.finish();
                     self.current.set_selection(ids);
                     self.range_anchor = None;
@@ -434,13 +437,14 @@ impl Level {
                     self.show_details = true;
                     ui.close();
                 }
+                self.filter_menu(ui, l);
                 ui.separator();
                 ui.small(l.t("⌘ + tık   ·   Ekle veya çıkar", "⌘ + click   ·   Toggle"));
                 ui.small(l.t("Shift + tık   ·   Aralık seç", "Shift + click   ·   Range"));
             });
             all.on_hover_text(l.t("Seçim araçları", "Selection tools"));
         }
-        let kind = kind_width(rect.width());
+        let kind = columns.kind;
         if kind > 0. {
             p.text(
                 root.right_center() - vec2(kind / 2., 0.),
@@ -450,7 +454,7 @@ impl Level {
                 MUTED,
             );
         }
-        let num = p.text(
+        let num = p.with_clip_rect(root).text(
             root.right_center() - vec2(kind + 7., 0.),
             Align2::RIGHT_CENTER,
             count,
@@ -486,14 +490,22 @@ impl Level {
         if !studio && button.hovered() {
             p.rect_filled(status.shrink(2.), 3, HOVER);
         }
-        let offset = if studio { 0. } else { 6. };
-        p.text(
-            status.center() - vec2(offset, 0.),
-            Align2::CENTER_CENTER,
-            heading,
-            bold(11.),
-            tint,
-        );
+        if columns.compact() {
+            // Keep the filter usable even with the name column at its minimum.
+            let c = status.left_center() + vec2(10., 0.);
+            for (dy, extent) in [(-4., 5.), (0., 3.5), (4., 1.5)] {
+                p.hline(c.x - extent..=c.x + extent, c.y + dy, (1.45, tint));
+            }
+        } else {
+            let offset = if studio { 0. } else { 6. };
+            p.text(
+                status.center() - vec2(offset, 0.),
+                Align2::CENTER_CENTER,
+                heading,
+                bold(11.),
+                tint,
+            );
+        }
         if !studio {
             icons::draw(p, status.right_center() - vec2(9., 0.), Icon::Down, tint);
             egui::Popup::menu(&button).show(|ui| {
@@ -513,7 +525,11 @@ impl Level {
                     }
                 }
             });
-            button.on_hover_text(l.t("Çarpışmaya göre filtrele", "Filter by collision"));
+            button.on_hover_text(format!(
+                "{} · {}",
+                l.t("Çarpışmaya göre filtrele", "Filter by collision"),
+                heading
+            ));
         }
         drop
     }
@@ -529,16 +545,28 @@ impl Level {
     ) -> Option<DropTarget> {
         let (i, depth, branch) = row;
         let studio = self.in_studio();
+        let selectable = self.selectable(i);
+        let (rect, _) = ui.allocate_exact_size(vec2(ui.available_width(), ROW), Sense::hover());
+        let columns = Columns::new(rect, editing);
+        if editing {
+            self.filter_row(ui, columns.controls, l, i);
+        }
         let n = &self.current.doc.nodes[i];
         let (name, tint) = kind(n, l);
-        let (rect, _) = ui.allocate_exact_size(vec2(ui.available_width(), ROW), Sense::hover());
+        let rect = rect.with_max_x(columns.status.right());
         let r = ui.interact(
             rect,
             ui.id().with(("object", &n.id)),
-            Sense::click_and_drag(),
+            if selectable {
+                Sense::click_and_drag()
+            } else if branch {
+                Sense::click()
+            } else {
+                Sense::hover()
+            },
         );
-        let type_width = kind_width(rect.width());
-        let status = rect.with_min_x(rect.right() - STATUS);
+        let type_width = columns.kind;
+        let status = columns.status;
         let end = status.left() - type_width;
         let indent = (depth.min(10) as f32 * 13.).min((end - rect.left() - 105.).max(0.));
         let at = rect.left_center() + vec2(9. + indent, 0.);
@@ -550,7 +578,7 @@ impl Level {
                 if !self.folded.remove(&n.id) {
                     self.folded.insert(n.id.clone());
                 }
-            } else {
+            } else if selectable {
                 let modifiers = ui.input(|i| i.modifiers);
                 self.choose(
                     Some(n.id.clone()),
@@ -563,7 +591,7 @@ impl Level {
             }
             ui.ctx().request_repaint();
         }
-        if editing {
+        if editing && selectable {
             let id = &self.current.doc.nodes[i].id;
             if (r.secondary_clicked() || r.drag_started()) && !self.current.contains_selected(&id) {
                 self.choose(Some(id.clone()), false, false, None);
@@ -653,13 +681,18 @@ impl Level {
         let primary = self.current.selected.as_deref() == Some(&n.id);
         let selected = self.current.contains_selected(&n.id);
         r.widget_info(|| {
-            egui::WidgetInfo::selected(egui::WidgetType::SelectableLabel, true, selected, label(n))
+            egui::WidgetInfo::selected(
+                egui::WidgetType::SelectableLabel,
+                selectable,
+                selected,
+                label(n),
+            )
         });
         if r.gained_focus() {
             r.scroll_to_me(None);
         }
         let mut drop = None;
-        if editing {
+        if editing && selectable {
             if r.drag_started() {
                 r.dnd_set_drag_payload(n.id.clone());
             }
@@ -668,7 +701,7 @@ impl Level {
                 .map(|id| (id, Some(n.id.clone())));
         }
         let p = ui.painter().with_clip_rect(rect.intersect(ui.clip_rect()));
-        if selected || r.hovered() || r.dnd_hover_payload::<String>().is_some() {
+        if selected || selectable && (r.hovered() || r.dnd_hover_payload::<String>().is_some()) {
             p.rect_filled(
                 rect,
                 3,
@@ -709,13 +742,18 @@ impl Level {
                 TEXT,
             );
         }
-        icon(&p, at + vec2(17., 0.), n, tint);
+        icon(
+            &p,
+            at + vec2(17., 0.),
+            n,
+            if selectable { tint } else { MUTED },
+        );
         caption(
             ui,
             rect.with_min_x(at.x + 31.).with_max_x(end - 4.),
             label(n),
             FontId::proportional(12.5),
-            TEXT,
+            if selectable { TEXT } else { MUTED },
         );
         if type_width > 0. {
             p.text(
@@ -728,22 +766,28 @@ impl Level {
         }
         let state = collision::badge(n, l);
         if let Some((text, color)) = state {
-            p.rect_filled(status.shrink2(vec2(8., 4.)), 4, color.gamma_multiply(0.11));
-            p.text(
-                status.center(),
-                Align2::CENTER_CENTER,
-                text,
-                bold(11.),
-                color,
-            );
+            if columns.compact() {
+                p.circle_filled(status.center(), 3.4, color);
+            } else {
+                p.rect_filled(status.shrink2(vec2(5., 4.)), 4, color.gamma_multiply(0.11));
+                p.text(
+                    status.center(),
+                    Align2::CENTER_CENTER,
+                    text,
+                    bold(11.),
+                    color,
+                );
+            }
         }
         r.on_hover_ui(|ui| {
             ui.strong(label(n));
-            if editing {
+            if editing && selectable {
                 ui.small(l.t(
                     "⌘ + tık   ·   Ekle/çıkar     Shift   ·   Aralık",
                     "⌘ + click   ·   Toggle     Shift   ·   Range",
                 ));
+            } else if !selectable {
+                self.filter_hint(ui, l, i);
             }
             ui.label(format!("{}  ·  {}", name, n.id));
             if let Some(parent) = &n.parent {
@@ -783,15 +827,8 @@ impl Level {
                 reveal(doc, id, &mut self.folded);
             }
         }
-        let rows = tree_order(
-            doc,
-            &self.folded,
-            &query,
-            filter,
-            studio,
-            self.visible_mask(),
-        );
-        let total = if let Some(mask) = self.visible_mask() {
+        let rows = tree_order(doc, &self.folded, &query, filter, studio, self.tree_mask());
+        let total = if let Some(mask) = self.tree_mask() {
             mask.iter().filter(|show| **show).count()
         } else if studio {
             doc.nodes.iter().filter(|n| n.vehicle.is_some()).count()
@@ -864,7 +901,14 @@ impl Level {
                 }
             }
         });
-        if editing && let Some((id, parent)) = drop {
+        if editing
+            && let Some((id, parent)) = drop
+            && self
+                .current
+                .doc
+                .index(&id)
+                .is_ok_and(|i| self.selectable(i))
+        {
             let mut v = self.current.clone();
             if !v.contains_selected(&id) {
                 v.select_only(Some((*id).clone()));

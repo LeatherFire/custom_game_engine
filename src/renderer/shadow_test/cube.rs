@@ -22,6 +22,62 @@ fn object(op: f32, id: f32, x: f32, z: f32, w: f32, d: f32) -> [f32; 16] {
 #[cfg(feature = "editor")]
 #[test]
 #[ignore = "requires Metal"]
+fn editor_isolation_pick_locks_keep_occlusion_and_placement()
+-> Result<(), Box<dyn std::error::Error>> {
+    use super::{read_depth, sized_target};
+    use crate::document::Document;
+    let (mut e, view) = sized_target(320, 180)?;
+    e.set_dynamic_sky(false);
+    let root = std::path::Path::new(".");
+    let doc = Document::parse(
+        r#"{"schema":1,"nodes":[
+        {"id":"eye","camera":{"manual":true,"distance":6},"transform":{"position":[0,0,6]}},
+        {"id":"wall","mesh":"box","transform":{"position":[0,0,3],"scale":[1.4,1.4,0.2]}},
+        {"id":"ball","mesh":"sphere","transform":{"position":[0,0,-1]}}
+    ]}"#,
+    )?;
+    e.editor_document(root, "main", &doc, true, false)?;
+    e.render(&view, &[], [0.; 4], 0.)?;
+    let wall = e.editor_object_key(2).unwrap();
+    let ball = e.editor_object_key(3).unwrap();
+    let all = [0., 0., 1., 1.];
+    let depth = read_depth(&e, e.renderer.depth.texture(), 0)?;
+    assert_eq!(e.editor_area_hits(all, false), [2]);
+    assert_eq!(e.editor_area_hits(all, true), [2, 3]);
+    assert_eq!(e.editor_pick(0.5, 0.5), Some(wall));
+
+    let locked = [false, true, false];
+    e.editor_pick_locks(Some(&locked));
+    assert!(!e.game.reset && !e.game.dirty);
+    assert_eq!(e.editor_pick(0.5, 0.5), None);
+    assert!(e.editor_area_hits(all, false).is_empty());
+    assert_eq!(e.editor_area_hits(all, true), [3]);
+    assert!(e.editor_place_point(0.5, 0.5).unwrap()[2] > 3.);
+    assert!(e.editor_corner_offset(ball, wall).is_some());
+
+    // Yalıtım geçici olarak duvarı kaldırır. Tam görünümde kilit geri gelir.
+    e.editor_isolate(Some(&[false, false, true]));
+    assert_eq!(e.editor_pick(0.5, 0.5), Some(ball));
+    assert_eq!(e.editor_area_hits(all, false), [3]);
+    e.editor_isolate(None);
+    assert_eq!(e.editor_pick(0.5, 0.5), None);
+    e.render(&view, &[], [0.; 4], 0.)?;
+    assert!(depth == read_depth(&e, e.renderer.depth.texture(), 0)?);
+
+    e.editor_pick_locks(None);
+    assert_eq!(e.editor_pick(0.5, 0.5), Some(wall));
+    e.editor_pick_locks(Some(&locked));
+    e.editor_document(root, "main", &doc, false, false)?;
+    assert!(e.game.editor_pick_locked.is_empty());
+    e.editor_pick_locks(Some(&locked));
+    e.editor_leave_document();
+    assert!(e.game.editor_pick_locked.is_empty());
+    Ok(())
+}
+
+#[cfg(feature = "editor")]
+#[test]
+#[ignore = "requires Metal"]
 fn editor_isolation_matches_removing_the_occluder() -> Result<(), Box<dyn std::error::Error>> {
     use super::{read_depth, sized_target};
     use crate::document::Document;

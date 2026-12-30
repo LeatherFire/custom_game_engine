@@ -9,7 +9,7 @@ const idea = (id, title, check, needs) => next(id, title, check, needs, 'proposa
 const futureOption = (id, title, check, source, file, accepted) => accepted
   ? { ...done(id, title, check, file + ' ' + accepted.files, accepted.needs), origin: source }
   : { ...idea(id, title, check, [source]), files: [file], revisit: true }
-export const updated = '2026-12-29'
+export const updated = '2026-12-30'
 export const mission = 'Küp, küre, zemin ve güneş ilk karede sinematik görünsün. Kaliteli bir glTF modeli ek ayar istemesin. Aynı sade TypeScript kodunu önce Mac’te, sonra tarayıcıda çalıştır. Kendi simülasyonunu yazmak isteyenlere Rust seçeneği sun. İnsanlar ve ajanlar değişiklikleri kolayca yapıp doğrulayabilsin.'
 export const groups = [
   { id: 'CORE', scope: 'mvp', title: 'Motor ve platformlar', items: [
@@ -225,7 +225,10 @@ export const groups = [
     futureOption('UI12', 'Çerçeveyle seçim ve geçici yalıtma', 'Regent LX’te aynı çerçeve bir veya iki nesne seçti. Yalıtılan araç tek kimlikte kaldı. Oynat ve Stüdyo dönüşü, Rust projesinde dalı çoğaltma ve geri alma doğrulandı. İki sahnenin dosya özetleri korundu.', 'UI11', 'roadmap/UI.md', {
       needs: ['UI11'], files: 'src/editor_area.rs src/editor/level/marquee.rs src/editor/level/isolation.rs src/editor/level/tests/area.rs scripts/scenes/area.mjs output/area/README.md output/area/frame.png output/area/through.png output/area/isolate.png output/area/group.png',
     }),
-    futureOption('UI13', 'Sahne ağacında görünürlük ve seçim kilitleri', 'Nesne ve dalları gizleme veya seçime kapatma. Yalıtımdan çıkarken önceki durumu koru. Büyük haritada kişisel ayarların saklanmasını ayrıca görüş.', 'UI12', 'roadmap/UI.md'),
+    futureOption('UI13', 'Sahne ağacında görünürlük ve seçim kilitleri', 'Regent LX ve Sahne Atölyesi’nde göz, kilit, dal, yalıtım ve Oynat dönüşü sınandı. Bu Mac’te proje ve sahne başına ayarlar yeniden açıldı ve tek tıkla sıfırlandı. Yedi proje dosyası değişmedi.', 'UI12', 'roadmap/UI.md', {
+      needs: ['UI12'], files: 'src/editor/level/visibility.rs src/editor/level/visibility/store.rs src/editor/level/view/tree/filters.rs src/editor/level/tests/visibility.rs scripts/scenes/visibility.mjs output/visibility/README.md output/visibility/locked.png output/visibility/hidden.png output/visibility/branch.png output/visibility/restored.png',
+    }),
+    futureOption('UI14', 'Sahne ağacında kayıtlı seçimler', 'Farklı dallardaki nesnelere adlandırılmış bir seçimle dön. Gruplamayı ve konumları koru. Silinmiş, gizli veya kilitli üyeleri ayır. Yerel kayıt ve işlemler için kullanıcı kararını al.', 'UI13', 'roadmap/UI.md'),
     futureOption('A03', 'Harita · Alana ve çizgiye nesne dağıtımı', 'A ile tohum, aralık, eğim, yüzey, ağırlıklı model ve engeller native editörde çalıştı. Önizleme, yeniden üretme, geri alma ve tek tek düzenlenen D1 nesneleri sınandı.', 'UI07', 'roadmap/UI.md', {
       needs: ['UI07'], files: 'src/editor/level/scatter/points.rs src/editor/level/scatter/tests.rs src/editor/level/scatter/view.rs output/workbench/README.md output/workbench/pcg-tr.png output/workbench/pcg-en.png',
     }),
@@ -245,4 +248,4 @@ export const goals = [
   { title: 'Bir glTF modeli aynı kalite hattında', needs: ['M01','M02','M03'], note: 'Değiştirilmemiş fener örneği. Statik glTF alt kümesi sınandı.' },
   { title: 'M1 MacBook’ta 1080p ve 60 FPS', needs: ['D06','D07'], note: 'M3 Pro ölçümü ayrı tutulur. Yoğun ormanda M1 için 60 FPS sözü vermek erken.' },
 ]
-export const priority = ['UI12','UI11','UI10','H15','UI09','UI08','U06','R08','A03','K06','R07','R06','R05','UI07','R03','I02','AI03','UI06','I01','L09','J06','H14','L08','UI05','J01','UI04','UI03','M06','N03','U05','J07']
+export const priority = ['UI13','UI12','UI11','UI10','H15','UI09','UI08','U06','R08','A03','K06','R07','R06','R05','UI07','R03','I02','AI03','UI06','I01','L09','J06','H14','L08','UI05','J01','UI04','UI03','M06','N03','U05','J07']

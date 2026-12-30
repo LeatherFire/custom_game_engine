@@ -4,9 +4,9 @@
 
 Küp, küre, zemin ve güneş ilk karede sinematik görünsün. Kaliteli bir glTF modeli ek ayar istemesin. Aynı sade TypeScript kodunu önce Mac’te, sonra tarayıcıda çalıştır. Kendi simülasyonunu yazmak isteyenlere Rust seçeneği sun. İnsanlar ve ajanlar değişiklikleri kolayca yapıp doğrulayabilsin.
 
-**2/4 başarı ölçütü doğrulandı. 115/146 iş tamamlandı.** 2026-12-29
+**2/4 başarı ölçütü doğrulandı. 116/147 iş tamamlandı.** 2026-12-30
 
-MVP **30/34** · Destekleyici işler **20/20** · MVP sonrası **26/28** · V2 araştırma ve geliştirme **39/64**
+MVP **30/34** · Destekleyici işler **20/20** · MVP sonrası **26/28** · V2 araştırma ve geliştirme **40/65**
 
 Sayılar kayıtlı sonuçları gösterir. İş yükleri farklıdır. Kapsam büyüdükçe toplam değişir. Bir test koşusu ayrı bir iş sayılmaz.
 
@@ -31,7 +31,7 @@ Sonraki aşamanın seçeneklerini kullanıcıyla değerlendir.
 - [U07 · Seçim B · GPU ile parça kimliği](roadmap/PARITY.md)
 - [U08 · Karakter B · Dinamik gövde](roadmap/PHYSICS.md)
 - [R04 · Araç · Eşlenmiş Chaos karşılaştırması](roadmap/VEHICLES.md)
-- [UI13 · Sahne ağacında görünürlük ve seçim kilitleri](roadmap/UI.md)
+- [UI14 · Sahne ağacında kayıtlı seçimler](roadmap/UI.md)
 
 ## Dört başarı ölçütü
 
@@ -42,7 +42,7 @@ Sonraki aşamanın seçeneklerini kullanıcıyla değerlendir.
 
 ## Yeni sohbette devam
 
-> Luma projesinde devam edelim. AGENTS.md ve ROADMAP.md dosyalarını oku, git durumunu ve npm run roadmap:next çıktısını kontrol et. Eski bir devam metniyle güncel kayıt çelişirse güncel sırayı izle. Sonraki aşamanın seçeneklerini kullanıcıyla değerlendir. Kullanıcı D03 (Eşleşen UE5 referans karesi), D06 (M1 MacBook temel ölçümü) ve J01 (Bağımsız oyun projesi ve paket) işlerini erteledi. Yeni kanıt veya yönlendirme gelene kadar bu işleri açık tut ve sıradaki işe devam et. İleride tekrar görüşülecek seçenekler W08 (Deniz C · Kıvrılıp devrilen dalgalar), W09 (Okyanus C · Yerel dalga etkileşimi), Q07 (Model dönüştürme C · Özgün dosyayı koruyan ayrı sürüm), H16 (Uzun sürüşlerde kesintisiz sunum), U07 (Seçim B · GPU ile parça kimliği), U08 (Karakter B · Dinamik gövde), R04 (Araç · Eşlenmiş Chaos karşılaştırması), UI13 (Sahne ağacında görünürlük ve seçim kilitleri). Bunları yeni onayla ele al. V2 için roadmap/V2.md ve roadmap/unreal/README.md dosyalarını oku. Öneriler uygulama onayı değildir. Kaliteyi koru. Kapsam, mimari, ana kütüphane, TS API, GI veya gölge tekniği değişirse önce seçenek sun ve onayımı bekle. Test sonuçlarını ve sıradaki adımı yol haritasına işle.
+> Luma projesinde devam edelim. AGENTS.md ve ROADMAP.md dosyalarını oku, git durumunu ve npm run roadmap:next çıktısını kontrol et. Eski bir devam metniyle güncel kayıt çelişirse güncel sırayı izle. Sonraki aşamanın seçeneklerini kullanıcıyla değerlendir. Kullanıcı D03 (Eşleşen UE5 referans karesi), D06 (M1 MacBook temel ölçümü) ve J01 (Bağımsız oyun projesi ve paket) işlerini erteledi. Yeni kanıt veya yönlendirme gelene kadar bu işleri açık tut ve sıradaki işe devam et. İleride tekrar görüşülecek seçenekler W08 (Deniz C · Kıvrılıp devrilen dalgalar), W09 (Okyanus C · Yerel dalga etkileşimi), Q07 (Model dönüştürme C · Özgün dosyayı koruyan ayrı sürüm), H16 (Uzun sürüşlerde kesintisiz sunum), U07 (Seçim B · GPU ile parça kimliği), U08 (Karakter B · Dinamik gövde), R04 (Araç · Eşlenmiş Chaos karşılaştırması), UI14 (Sahne ağacında kayıtlı seçimler). Bunları yeni onayla ele al. V2 için roadmap/V2.md ve roadmap/unreal/README.md dosyalarını oku. Öneriler uygulama onayı değildir. Kaliteyi koru. Kapsam, mimari, ana kütüphane, TS API, GI veya gölge tekniği değişirse önce seçenek sun ve onayımı bekle. Test sonuçlarını ve sıradaki adımı yol haritasına işle.
 
 Aynı proje klasörünü aç. Bu dosya [plan.mjs](roadmap/plan.mjs) üzerinden üretilir. Düzenlemelerden sonra `npm run roadmap` ve `npm run check` çalıştır.
 
@@ -69,11 +69,11 @@ flowchart LR
   PHYS --> ANIM["Animasyon · 3/3"]
   ANIM --> SOUND["Ses · 2/2"]
   SOUND --> PARITY["Uzun vadeli Three.js kapsamı · 3/3"]
-  Luma --> v2["V2 araştırma ve geliştirme · 39/64"]
+  Luma --> v2["V2 araştırma ve geliştirme · 40/65"]
   v2 --> VQUALITY["İlk kare ve hareket kalitesi · 8/14"]
   v2 --> VBUDGET["Sabit kalitede kare bütçesi · 9/16"]
   v2 --> VAGENT["İnsanlar ve yapay zekâ ajanları · 2/5"]
-  v2 --> VPRODUCT["Oyun ve proje üretimi · 20/29"]
+  v2 --> VPRODUCT["Oyun ve proje üretimi · 21/30"]
 ```
 
 MVP sonrası oklar görüşme sırasını gösterir. Teknik bağımlılıklar ilgili işte belirtilir.
@@ -260,7 +260,7 @@ MVP sonrası oklar görüşme sırasını gösterir. Teknik bağımlılıklar il
 - [ ] **AI04 Geri alınabilen ajan düzenlemesi** · Öneri · Editörle ortak kimlikler kullan. Önizleme, onaylı değişiklik ve geri alma sırasında kullanıcı düzenini koru. Eski revizyonu reddet, yinelenen isteği bir kez uygula. Başarısız denemede sahne ve dosya aynı kalmalı. Ön koşullar AI03, UI03.
 - [ ] **AI05 Ajanın sonucu kendisinin doğrulaması** · Öneri · Yeni oturumda hata bulma, değişiklik, görüntü ve süre kıyası, gerekirse geri alma döngüsünü MCP açık ve kapalı sına. Kullanıcı müdahalesi, maliyet ve yanlış başarı bildirimlerini say. Ön koşullar AI01, AI04, Q02, H01.
 
-### Oyun ve proje üretimi · 20/29
+### Oyun ve proje üretimi · 21/30
 
 - [x] **U03 B · Ürün parçası seçimi ve boya** · CPU ışın testi ve scene.pick() ile kaput, ön cam, kapı ve boşluk ayırt edildi. Sürüklemede boya yok. Ortak malzemeyi kullanan kapı ile ikinci otomobil kırmızı kaldı. Metal ve WebGPU’da geri alma, altı eşlenmiş kare, çizim, bellek ve yükleme kaydedildi. Ön koşullar U02, M01. [README.md](output/picking/README.md) · [pair.png](output/picking/pair.png) · [web.png](output/picking/web.png) · [browser.json](output/picking/browser.json) · [parity.tsv](output/picking/parity.tsv) · [stats.tsv](output/picking/stats.tsv) · [colors.tsv](output/picking/colors.tsv) · [clicks.tsv](output/picking/clicks.tsv) · [bench.tsv](output/picking/bench.tsv) · [car.ts](game/car.ts) · [picking.rs](src/picking.rs) · [renderer.rs](src/renderer.rs) · [scene.rs](src/scene.rs) · [engine.ts](ts/engine.ts) · [picking_check.rs](examples/picking_check.rs) · [check-picking.mjs](scripts/check-picking.mjs) · [replay-picking.mjs](scripts/replay-picking.mjs) · [PARITY.md](roadmap/PARITY.md)
 - [ ] **U07 Seçim B · GPU ile parça kimliği** · Öneri · Aynı model ve glTF düğümü kimliğini kullan. Kesikli saydamlık, hareketli model, uzak LOD ve cam seçimini CPU ile karşılaştır. Okuma gecikmesini ve sahne değişiminde eski sonucu atmayı ölç. Yöntem ve olası TS değişimi için ayrı onay al. Ön koşullar U03. [PARITY.md](roadmap/PARITY.md)
@@ -283,7 +283,8 @@ MVP sonrası oklar görüşme sırasını gösterir. Teknik bağımlılıklar il
 - [x] **UI10 Proje editöründe sahne kurma ve çarpışma** · Küp ve küre sabit gövdeyle yerleşir. D1 ağacında filtre, ayrıntılarda çarpışma, görünümde sınırlar, içerikte model önizlemeleri çalışır. Kaydedilen küp Regent LX’i Metal ve WebGPU’da durdurdu. Çarpışması kapalı kontrol nesnesinden geçildi. Ön koşullar UI09, R07. [UI.md](roadmap/UI.md) · [collision.rs](src/editor/level/collision.rs) · [tree.rs](src/editor/level/view/tree.rs) · [details.rs](src/editor/level/view/details.rs) · [content.rs](src/editor/level/view/content.rs) · [thumbnails.rs](src/editor/level/thumbnails.rs) · [obstacle.rs](src/editor/level/tests/obstacle.rs) · [obstacle.mjs](scripts/vehicles/obstacle.mjs) · [README.md](output/assembly/README.md) · [fixed.png](output/assembly/metal/fixed.png) · [motion.json](output/assembly/metal/motion.json) · [feedback.json](output/assembly/web/feedback.json) · [fixed.png](output/assembly/web/fixed.png)
 - [x] **UI11 Çoklu seçim ve ortak özellik düzenleme** · D1 ağacı ve görünüm aynı seçimi kullanır. Ortak alanlar ve farklı değerler gösterilir. Üst ve iki çocuk 12 cm ilerledi, tek geri alma başlangıcı getirdi. TS ve Rust aynı belgeyi kaydetti. Regent’te üçlü seçim Oynat ve Stüdyo dönüşünde korundu. Ön koşullar UI10. [UI.md](roadmap/UI.md) · [selection.rs](src/editor/level/selection.rs) · [multi.rs](src/editor/level/multi.rs) · [batch.rs](src/editor/level/batch.rs) · [multiple.rs](src/editor/level/view/multiple.rs) · [selection.rs](src/editor/level/tests/selection.rs) · [selection.mjs](scripts/scenes/selection.mjs) · [README.md](output/selection/README.md) · [barriers.png](output/selection/barriers.png) · [chairs.png](output/selection/chairs.png)
 - [x] **UI12 Çerçeveyle seçim ve geçici yalıtma** · Regent LX’te aynı çerçeve bir veya iki nesne seçti. Yalıtılan araç tek kimlikte kaldı. Oynat ve Stüdyo dönüşü, Rust projesinde dalı çoğaltma ve geri alma doğrulandı. İki sahnenin dosya özetleri korundu. Ön koşullar UI11. [UI.md](roadmap/UI.md) · [editor_area.rs](src/editor_area.rs) · [marquee.rs](src/editor/level/marquee.rs) · [isolation.rs](src/editor/level/isolation.rs) · [area.rs](src/editor/level/tests/area.rs) · [area.mjs](scripts/scenes/area.mjs) · [README.md](output/area/README.md) · [frame.png](output/area/frame.png) · [through.png](output/area/through.png) · [isolate.png](output/area/isolate.png) · [group.png](output/area/group.png)
-- [ ] **UI13 Sahne ağacında görünürlük ve seçim kilitleri** · Öneri · Nesne ve dalları gizleme veya seçime kapatma. Yalıtımdan çıkarken önceki durumu koru. Büyük haritada kişisel ayarların saklanmasını ayrıca görüş. Ön koşullar UI12. [UI.md](roadmap/UI.md)
+- [x] **UI13 Sahne ağacında görünürlük ve seçim kilitleri** · Regent LX ve Sahne Atölyesi’nde göz, kilit, dal, yalıtım ve Oynat dönüşü sınandı. Bu Mac’te proje ve sahne başına ayarlar yeniden açıldı ve tek tıkla sıfırlandı. Yedi proje dosyası değişmedi. Ön koşullar UI12. [UI.md](roadmap/UI.md) · [visibility.rs](src/editor/level/visibility.rs) · [store.rs](src/editor/level/visibility/store.rs) · [filters.rs](src/editor/level/view/tree/filters.rs) · [visibility.rs](src/editor/level/tests/visibility.rs) · [visibility.mjs](scripts/scenes/visibility.mjs) · [README.md](output/visibility/README.md) · [locked.png](output/visibility/locked.png) · [hidden.png](output/visibility/hidden.png) · [branch.png](output/visibility/branch.png) · [restored.png](output/visibility/restored.png)
+- [ ] **UI14 Sahne ağacında kayıtlı seçimler** · Öneri · Farklı dallardaki nesnelere adlandırılmış bir seçimle dön. Gruplamayı ve konumları koru. Silinmiş, gizli veya kilitli üyeleri ayır. Yerel kayıt ve işlemler için kullanıcı kararını al. Ön koşullar UI13. [UI.md](roadmap/UI.md)
 - [x] **A03 Harita · Alana ve çizgiye nesne dağıtımı** · A ile tohum, aralık, eğim, yüzey, ağırlıklı model ve engeller native editörde çalıştı. Önizleme, yeniden üretme, geri alma ve tek tek düzenlenen D1 nesneleri sınandı. Ön koşullar UI07. [UI.md](roadmap/UI.md) · [points.rs](src/editor/level/scatter/points.rs) · [tests.rs](src/editor/level/scatter/tests.rs) · [view.rs](src/editor/level/scatter/view.rs) · [README.md](output/workbench/README.md) · [pcg-tr.png](output/workbench/pcg-tr.png) · [pcg-en.png](output/workbench/pcg-en.png)
 - [x] **UI05 Nesne ve ışık yerleştirme** · B1 ile hazır sahneye şekil, katı model, nokta ve spot ışığı eklendi. Çoğaltma, silme, geri alma, yeniden açılış, eski kayıtlar ve eksik model denetimi çalıştı. Ön koşullar UI03. [UI.md](roadmap/UI.md) · [README.md](output/placement/README.md) · [tests.rs](src/editor/tests.rs)
 - [x] **J05 Bağımsız Rust oyun projesi** · B uygulandı. Kehribar kendi Cargo projesinden Mac ve web için paketleniyor. Ortak sahne işlemleri, toplu sorgular ve özel oyun döngüsü hazır. TS karşılığıyla iki hedefte 0 ve 100 km’de 256 adım ve 24 görüntü çifti kontrol edildi. Rust değişince yeniden derlenir. J01-B aynı yolu yeni projelere açtı. Ön koşullar C02, C03, C04, T04, U02, S01. [RUST-GAME.md](roadmap/RUST-GAME.md) · [README.md](games/amber/README.md) · [Cargo.toml](games/amber/Cargo.toml) · [lib.rs](games/amber/src/lib.rs) · [reference.ts](games/amber/verify/reference.ts) · [game.rs](src/game.rs) · [wire.rs](src/game/wire.rs) · [tests.rs](src/game/tests.rs) · [play.rs](src/play.rs) · [game_native.rs](src/game_native.rs) · [web.rs](src/web.rs) · [player.js](web/rust/player.js) · [package-rust.mjs](scripts/package-rust.mjs) · [README.md](output/rust-game/README.md) · [pixels.tsv](output/rust-game/pixels.tsv) · [web-play.png](output/rust-game/web-play.png) · [report.mjs](games/amber/verify/report.mjs)

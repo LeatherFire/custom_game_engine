@@ -623,6 +623,7 @@ mod panels;
 mod selection;
 mod style;
 mod turning;
+mod visibility;
 
 #[test]
 #[ignore = "requires Metal"]

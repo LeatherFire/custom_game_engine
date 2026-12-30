@@ -1,10 +1,16 @@
 # Luma için teknoloji takibi
 
-29 Aralık 2026 · [İş planı](../ROADMAP.md) · [Unreal karşılaştırması](unreal/README.md) · [Önceki kaynak incelemesi](REFERENCES.md)
+30 Aralık 2026 · [İş planı](../ROADMAP.md) · [Unreal karşılaştırması](unreal/README.md) · [Önceki kaynak incelemesi](REFERENCES.md)
 
 **Öncelik yeni oyun yapabilmek.** [J05](RUST-GAME.md) için Rust ve WebGPU sürümlerini koruduk. [Q03-B](MODEL-CHECK.md) sırasında yalnız geliştirme için ayrı bir Khronos doğrulayıcısı kullandık. Oyuncuya bağımlılık eklenmedi. [AI02-B](DIAGNOSTICS.md) için mevcut TypeScript ve Node araçlarını kullandık.
 
 ## Oyun geliştirme
+
+### UI13 · Görünürlük ve seçim kilitleri
+
+30 Aralık 2026. [Unity 6 görünürlük ve yalıtım](https://docs.unity3d.com/6000.0/Documentation/Manual/SceneVisibility.html), [seçime izin verme](https://docs.unity3d.com/6000.0/Documentation/Manual/ScenePicking.html) ve [Unreal Outliner](https://dev.epicgames.com/documentation/en-us/unreal-engine/outliner-in-unreal-engine) davranışlarını inceledik. Luma’da kilit, ağaçtan seçimi de engelliyor. Bir dalı açınca alt nesnelerin kendi tercihleri korunuyor. Belgeler kullanım örneği olarak incelendi. Kod ve simgeler Luma için yazıldı.
+
+D1’e görünürlük eklemek ekip arkadaşlarının sahne dosyasını etkilerdi. Kullanıcının bu Mac için seçtiği kapsamda yerel JSON ve mevcut UI12 maskesi yeterli. [egui 0.32.3](https://docs.rs/crate/egui/0.32.3) ve [glam 0.30.10](https://docs.rs/crate/glam/0.30.10) MIT veya Apache 2.0 ile kullanılabiliyor. Yeni bağımlılık yok. [Regent LX ve Sahne Atölyesi](../output/visibility/README.md) deneyi aynı noktada seçim ile yerleştirmeyi, yeniden açmayı ve değişmeyen proje dosyalarını karşılaştırır.
 
 ### UI12 · Örtme ve geçici yalıtma
 

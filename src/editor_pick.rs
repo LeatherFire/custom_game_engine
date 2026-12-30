@@ -85,8 +85,17 @@ impl Engine {
         let scene = self.editor_source();
         let aspect = self.size.0 as f32 / self.size.1 as f32;
         let (ray, far) = Ray::view(scene.camera, aspect, [x, y])?;
-        self.editor_trace(ray, far, None)
-            .map(|(entity, _)| entity.to_bits().get())
+        let (entity, _) = self.editor_trace(ray, far, None)?;
+        // En yakın yüzey kilitliyse arkasındaki nesneye tıklanamaz.
+        let hit = entity.to_bits().get();
+        if !scene.editor_pick_locked.is_empty()
+            && scene
+                .editor_pick_locked
+                .contains(&self.editor_object_id(hit)?)
+        {
+            return None;
+        }
+        Some(hit)
     }
 
     /// Yeni eklenen bir nesne için 3B yerleştirme noktası. Önce ışın temasıyla

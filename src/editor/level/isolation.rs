@@ -7,6 +7,7 @@ use egui::Modifiers;
 pub(super) struct Isolation {
     // Never cache ECS keys. Document edits rebuild the world and reorder IDs.
     roots: HashSet<String>,
+    pub(super) original: visibility::Preferences,
     pub(super) visible: Vec<bool>,
 }
 
@@ -43,16 +44,11 @@ impl Level {
         !self.simulation && self.isolation.is_some()
     }
 
-    pub(super) fn visible_mask(&self) -> Option<&[bool]> {
-        if self.simulation {
-            return None;
-        }
-        self.isolation.as_ref().map(|s| s.visible.as_slice())
-    }
-
-    pub(super) fn clear_isolation(&mut self, engine: &mut Engine) {
-        if self.isolation.take().is_some() {
-            engine.editor_isolate(None);
+    // The per-scene filters at entry are restored even when the user
+    // changes visibility or locks while editing the isolated branch.
+    pub(super) fn end_isolation(&mut self) {
+        if let Some(scope) = self.isolation.take() {
+            self.visibility.rules = scope.original;
             self.reveal_node = true;
             self.range_anchor = None;
         }
@@ -60,7 +56,7 @@ impl Level {
 
     // A group may gain or lose children, or be replaced by an undo. Include
     // freshly placed nodes, copies and groups. Never edit a hidden selection.
-    pub(super) fn refresh_isolation(&mut self, engine: &mut Engine, next: &Version) {
+    pub(super) fn refresh_isolation(&mut self, next: &Version) {
         let Some(filter) = &mut self.isolation else {
             return;
         };
@@ -86,24 +82,30 @@ impl Level {
                 .enumerate()
                 .any(|(i, n)| !filter.visible[i] && chosen.contains(n.id.as_str()))
         {
-            self.clear_isolation(engine);
-            return;
+            self.end_isolation();
         }
-        engine.editor_isolate(Some(&filter.visible));
     }
 
     pub(super) fn toggle_isolation(&mut self, engine: &mut Engine) -> Result<(), String> {
+        if self.filters_suspended() {
+            return Ok(());
+        }
         self.finish();
         if self.isolation.is_some() {
-            self.clear_isolation(engine);
+            self.end_isolation();
         } else {
             let visible = self.current.selected_branch_indices()?;
             let roots = self.current.selection_snapshot().into_iter().collect();
-            engine.editor_isolate(Some(&visible));
-            self.isolation = Some(Isolation { roots, visible });
+            self.isolation = Some(Isolation {
+                roots,
+                visible,
+                original: self.visibility.rules.clone(),
+            });
             self.reveal_node = true;
             self.range_anchor = None;
         }
+        self.rebuild_filters();
+        self.visibility.sync(engine);
         Ok(())
     }
 
@@ -117,10 +119,9 @@ impl Level {
             vec![]
         };
         let old: HashSet<_> = ids.iter().cloned().collect();
-        let mask = self.visible_mask();
         let mut removed = HashSet::new();
         for (i, node) in self.current.doc.nodes.iter().enumerate() {
-            if !hits.contains(&(i as u32 + 1)) || mask.is_some_and(|m| !m[i]) {
+            if !hits.contains(&(i as u32 + 1)) || !self.selectable(i) {
                 continue;
             }
             if !old.contains(&node.id) {
@@ -146,15 +147,28 @@ impl Panel {
         let l = self.layout.lang;
         let sharing = self.share.active();
         // Only complete documents are shared with MCP or used for scatter.
-        if level.distributing() || sharing {
-            level.clear_isolation(engine);
-        }
+        level.suspend_filters(engine, level.distributing() || sharing);
         if !self.tools.editing
             || level.distributing()
             || level.reviewing
             || self.tools.confirm.is_some()
         {
             level.area.cancel();
+            level.filter_action = None;
+            return;
+        }
+        if let Some(action) = level.filter_action.take() {
+            if level.filters_suspended() {
+                return;
+            }
+            level.area.cancel();
+            self.tools.gizmo.cancel();
+            self.tools.delta = None;
+            level.change_filter(action);
+            level.visibility.sync(engine);
+            if !level.isolated() {
+                level.save_filters();
+            }
             return;
         }
         if std::mem::take(&mut level.area.toggle_isolation) {

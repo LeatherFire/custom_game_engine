@@ -88,15 +88,12 @@ impl Marquee {
             let visibility = Button {
                 icon: Icon::Isolate,
                 label: if isolated {
-                    l.t("Tümünü göster", "Show all")
+                    l.t("Yalıtmayı bitir", "Exit isolation")
                 } else {
                     l.t("Seçimi yalıt", "Isolate")
                 },
                 hint: if isolated {
-                    l.t(
-                        "Yalıtmayı bitir ve tümünü göster · I",
-                        "Exit isolation and show all · I",
-                    )
+                    l.t("Önceki görünüme dön · I", "Restore previous visibility · I")
                 } else if sharing {
                     l.t(
                         "MCP paylaşımı sırasında yalıtma kapalı",

@@ -71,6 +71,12 @@ impl Level {
         shift: bool,
         rows: Option<&[(usize, usize, bool)]>,
     ) {
+        if let Some(id) = id.as_deref()
+            && let Ok(i) = self.current.doc.index(id)
+            && !self.selectable(i)
+        {
+            return;
+        }
         self.finish();
         self.rename = false;
         let v = &mut self.current;
@@ -92,6 +98,7 @@ impl Level {
                 ids.extend(
                     rows[a.min(b)..=a.max(b)]
                         .iter()
+                        .filter(|&&(i, _, _)| self.simulation || self.visibility.selectable(i))
                         .map(|&(i, _, _)| v.doc.nodes[i].id.clone()),
                 );
                 ids.push(end.to_owned());
@@ -139,6 +146,17 @@ impl Level {
         }
     }
 
+    pub(in crate::editor) fn frame_branch(&self) -> bool {
+        self.current.multiple()
+            || self.current.selected.as_ref().is_some_and(|id| {
+                self.current
+                    .doc
+                    .nodes
+                    .iter()
+                    .any(|node| node.parent.as_ref() == Some(id))
+            })
+    }
+
     pub(in crate::editor) fn frame_selection(&self, engine: &Engine) -> Option<(glam::DVec3, f64)> {
         use glam::DVec3;
         let mask = self.current.selected_branch_indices().ok()?;
@@ -147,8 +165,9 @@ impl Level {
         let world = self.current.doc.resolve().ok()?;
         let mut min = DVec3::splat(f64::INFINITY);
         let mut max = -min;
+        let visible = self.visible_mask();
         for (i, member) in mask.into_iter().enumerate() {
-            if !member {
+            if !member || visible.is_some_and(|v| !v[i]) {
                 continue;
             }
             if let Some(points) = keys
@@ -165,6 +184,7 @@ impl Level {
                 max = max.max(world[i].position);
             }
         }
-        Some(((min + max) * 0.5, (min.distance(max) * 0.5).max(0.55)))
+        min.is_finite()
+            .then(|| ((min + max) * 0.5, (min.distance(max) * 0.5).max(0.55)))
     }
 }

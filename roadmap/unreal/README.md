@@ -1,6 +1,6 @@
 # Luma, Unreal ile karşılaştırıldığında nerede?
 
-29 Aralık 2026 · UI12, UI11, UI10, UI08, UI09, U06, H15, R08, A03, K06, R07, R06, R05, R03, UI07, I02, L09, I01, AI03, UI06, J06-A, J07, L08 ve H14 · [Karşılaştırmada ara](../index.html#sample) · [Bütün satırları oku](catalog.md) · [İş planı](../../ROADMAP.md)
+30 Aralık 2026 · UI13, UI12, UI11, UI10, UI08, UI09, U06, H15, R08, A03, K06, R07, R06, R05, R03, UI07, I02, L09, I01, AI03, UI06, J06-A, J07, L08 ve H14 · [Karşılaştırmada ara](../index.html#sample) · [Bütün satırları oku](catalog.md) · [İş planı](../../ROADMAP.md)
 
 **İki platformda çalışan, belirli sahnelerde güçlü bir 3B motor çekirdeğimiz var. Bağımsız oyun üretiminde henüz erken aşamadayız.** [J01-B](../../output/projects/README.md) ile TS ve Rust oyunları için motor dışında proje oluşturma ve iki hedefe dağıtım çalışıyor. [UI02-C](../../output/ui/README.md) ile oynanabilir menü, [UI04](../../output/workspace/README.md) ile iki dilli native çalışma alanı ve [UI03-B](../../output/editing/README.md) ile kalıcı nesne düzenleme hazır. [UI07-C](../../output/scenes/README.md) projeye ait düzenlenebilir seviye, [R03](../../output/vehicles/README.md) iki araç ve bir sürüş pisti ekledi. [J07-S1](../../output/preview-3/README.md) ile üçüncü önizlemede beş oyun ve editör çalıştı. Temiz Mac kurulumu ve bağımsız bir geliştiricinin ilk denemesi açık.
 
@@ -65,6 +65,8 @@ Bunlar belirli kayıtlardaki kusurlar ve tasarım ödünleri. Sürüm notunda d�
 - **Üretim derinliği.** [Malzeme, Niagara ve Sequencer](catalog.md#grafik-ve-film), [PCG, içerik tarayıcısı ve ekip düzenleme](catalog.md#dünya-ve-editör), [yetenekler, animasyon, fizik ve ses](catalog.md#oyun-ve-ses), [paketleme, profil, QA, yerelleştirme ve MCP](catalog.md#üretim-ve-araçlar) ayrı değerlendirildi. Örneğin bir turnada yumuşak geçiş, başka iskelete otomatik aktarımı doğrulamaz. Bir çalışan ses kaynağı da düğüm tabanlı ses üretimini sağlamaz.
 
 ## Öncelik önerisi
+
+[UI13](../../output/visibility/README.md) ile LEDIT04 ve LEDIT09 aynı kimliklerde güncellendi. Sahne ağacında görünürlük ve seçim kilidi ayrı uygulanıyor. Kilitli nesne yerleştirme yüzeyi olarak kalıyor. Oynat tam sahneyle başlıyor. Dönüşte kişisel ayarlar korunuyor. Sonuçlar macOS editöründeki iş akışını kapsıyor.
 
 [UI12](../../output/area/README.md) ile LEDIT04 ve LEDIT09 yenilendi. Çerçeveyle tam içerme ve örtme ayrı sınanır. Geçici yalıtma seçilen dalı kapsar. CPU yüzeyleriyle çalışır. Doku şeffaflığında farklar olabilir. Bu deney UE5 ile eşlenmiş bir görsel karşılaştırma içermez.
 

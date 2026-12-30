@@ -44,11 +44,11 @@ pub struct WheelMeasure {
 
 // Belge yuvaları boş poyra gibi isteğe bağlı parçalar için de ayrılır.
 // Yalnız gerçek modelleri, takılı oldukları şasinin düğümüne göre filtrele.
-fn hidden_objects(scene: &Scene, visible: &[bool]) -> HashSet<u32> {
+fn objects_matching(scene: &Scene, mask: &[bool], value: bool) -> HashSet<u32> {
     let Some(mount) = scene.documents.iter().next() else {
         return HashSet::new();
     };
-    if visible.len() != mount.doc.nodes.len() {
+    if mask.len() != mount.doc.nodes.len() || !mask.contains(&value) {
         return HashSet::new();
     }
     scene
@@ -61,7 +61,7 @@ fn hidden_objects(scene: &Scene, visible: &[bool]) -> HashSet<u32> {
                 None => object.id,
             };
             let index = owner.checked_sub(mount.base)? as usize;
-            (!*visible.get(index)?).then_some(object.id)
+            (*mask.get(index)? == value).then_some(object.id)
         })
         .collect()
 }
@@ -71,7 +71,7 @@ impl Engine {
     /// None, yeni belge veya oturumdan çıkış tam görünümü geri getirir.
     pub fn editor_isolate(&mut self, visible: Option<&[bool]>) {
         let hidden = visible
-            .map(|mask| hidden_objects(&self.game, mask))
+            .map(|mask| objects_matching(&self.game, mask, false))
             .unwrap_or_default();
         if self.game.editor_hidden != hidden {
             self.game.editor_hidden = hidden;
@@ -79,6 +79,14 @@ impl Engine {
             self.game.reset = true;
             self.reset_frame_history();
         }
+    }
+
+    /// D1 düğüm sırasındaki true değerleri yalnız seçimi kilitler. Kilitli bir
+    /// yüzey örtmeye, gölge vermeye ve yerleştirme hedefi olmaya devam eder.
+    pub fn editor_pick_locks(&mut self, locked: Option<&[bool]>) {
+        self.game.editor_pick_locked = locked
+            .map(|mask| objects_matching(&self.game, mask, true))
+            .unwrap_or_default();
     }
 
     pub fn editor_wheel_measure(
@@ -244,13 +252,20 @@ fn editor_isolation_follows_each_chassis_and_leaves_other_objects_alone() -> Res
     scene.apply_commands(&mut commands)?;
     // İlk araçta dört teker, kapı ve cam var. Poyra yuvaları ayrılmış ama boş.
     assert_eq!(
-        hidden_objects(&scene, &[false, true, true]),
+        objects_matching(&scene, &[false, true, true], false),
         HashSet::from([2, 5, 7, 9, 11, 13, 14])
     );
     assert_eq!(
-        hidden_objects(&scene, &[true, false, false]),
+        objects_matching(&scene, &[true, false, false], false),
         HashSet::from([3, 4, 15, 17, 19, 21])
     );
-    assert!(hidden_objects(&scene, &[false]).is_empty());
+    assert!(objects_matching(&scene, &[false], false).is_empty());
+    // İlk şasiyi kilitlemek tüm parçalarını kapsar. İkinci şasi ve belge
+    // dışında oluşturulan küp, seçime açık kalır.
+    assert_eq!(
+        objects_matching(&scene, &[true, false, false], true),
+        HashSet::from([2, 5, 7, 9, 11, 13, 14])
+    );
+    assert!(objects_matching(&scene, &[true], true).is_empty());
     Ok(())
 }

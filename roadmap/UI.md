@@ -1,16 +1,22 @@
 # Luma arayüzleri
 
-[UI12 · Çerçeve ve yalıtma](#ui12--çerçeveyle-seçim-ve-geçici-yalıtma) · [UI11 · Çoklu seçim](#ui11--çoklu-seçim) · [UI10 · Sahne kurma](#ui10--sahne-kurma-ve-çarpışma) · [UI08 · Kod](#ui08--native-kod-paneli) · [UI09 · Proje ve sahne](#ui09--proje-ve-sahne-işlemleri) · [A03 · Dağıtım](#a03--sahnede-kuralla-dağıtım) · [K06 · Görsel stil](#k06--kamerada-görsel-stil) · [K06 · Görsel stil](../output/styles/README.md) · [U06 · Girdiler](PARITY.md#u06--adlandırılmış-eylemler)
+[UI13 · Görünürlük ve kilitler](#ui13--görünürlük-ve-seçim-kilitleri) · [UI12 · Çerçeve ve yalıtma](#ui12--çerçeveyle-seçim-ve-geçici-yalıtma) · [UI11 · Çoklu seçim](#ui11--çoklu-seçim) · [UI10 · Sahne kurma](#ui10--sahne-kurma-ve-çarpışma) · [UI08 · Kod](#ui08--native-kod-paneli) · [UI09 · Proje ve sahne](#ui09--proje-ve-sahne-işlemleri) · [A03 · Dağıtım](#a03--sahnede-kuralla-dağıtım) · [K06 · Görsel stil](#k06--kamerada-görsel-stil) · [K06 · Görsel stil](../output/styles/README.md) · [U06 · Girdiler](PARITY.md#u06--adlandırılmış-eylemler)
+
+## UI13 · Görünürlük ve seçim kilitleri
+
+Kullanıcı bu Mac’te her proje ve sahne için ayrı hatırlamayı ve tek tıkla sıfırlamayı seçti. Sahne ağacındaki **göz** nesneyi ve alt dalı gizler. **Kilit** görünümü korur ve nesnenin seçilmesini engeller. Gizli bir nesnenin arkasına tıklanabilir. Kilitli bir yüzey arkadakini örtmeye ve yerleştirme hedefi olmaya devam eder. Üst nesneyi yeniden gösterince çocuğun kendi kilidi veya gizleme tercihi korunur.
+
+**Görünüm** sütununun başındaki oklu sayaç iki ayarı birden temizler. Yalıtım sırasında yapılan değişiklikler geçicidir. Kişisel ayarlar oyun dosyalarına, geri alma geçmişine ve oyuncuya girmez. [Kullanım](../GUIDE.tr.md#görünürlük-ve-seçim-kilitleri) ve [Metal deneyi](../output/visibility/README.md).
+
+### UI14 · Öneri · Kayıtlı seçimler
+
+Aynı haritanın farklı dallarındaki nesnelere defalarca dönmek için seçime ad verip tekrar çağırmayı öneriyoruz. Üst nesneler ve dünya dönüşümleri korunmalı. Silinmiş, gizli ve kilitli kimlikler ayrı bildirilmeli. Kişisel kayıt kapsamı ve işlemler kullanıcıyla kararlaştırılacak.
 
 ## UI12 · Çerçeveyle seçim ve geçici yalıtma
 
 UI11’in ardından kullanıcı alan seçimini ve yalıtmayı onayladı. [Regent LX ve Sahne Atölyesi](../output/area/README.md) aynı araçları kullanır. **B** ile çerçeve aracını açıp fareyle alanı belirle. Tamamı içinde kalan ve en az bir pikseli görünen nesneler seçilir. **Arkadakiler dahil** örtme koşulunu kaldırır. İki modda da sınırdan taşan araç, duvar veya zemin seçilmez. Görünen ışık simgesinin merkezi yeterlidir.
 
-**I** seçilenleri ve çocuklarını geçici olarak yalıtır. Bu sırada başka bir nesne seçmek yalıtılan grubu değiştirmez. **Tümünü göster** önceki görünümü geri getirir. D1 dosyasına bir görünürlük alanı eklenmedi. [Kullanım](../GUIDE.tr.md#çerçeveyle-seçim-ve-yalıtma) ve [sınırlar](../output/area/README.md#sınırlar).
-
-### UI13 · Öneri · Görünürlük ve seçim kilitleri
-
-Büyük haritalarda dekor ve zemin yanlışlıkla seçilebiliyor. Sahne ağacında bir nesneyi veya dalı gizleme ve görünür bırakıp seçime kapatma seçeneklerini birlikte değerlendirelim. Kullanıcı katmanlarla çalışmak istediğinde kişisel tercihlerin oturumlar arasında korunup korunmayacağını kararlaştıralım. Yalıtımı kapatınca önceki görünürlük ve kilitler geri gelmeli. Oyun, D1 ve MCP aynı kalmalı. Uygulama onayı bekliyor.
+**I** seçilenleri ve çocuklarını geçici olarak yalıtır. Bu sırada başka bir nesne seçmek yalıtılan grubu değiştirmez. **Yalıtmayı bitir** önceki görünümü geri getirir. D1 dosyasına bir görünürlük alanı eklenmedi. [Kullanım](../GUIDE.tr.md#çerçeveyle-seçim-ve-yalıtma) ve [sınırlar](../output/area/README.md#sınırlar).
 
 ## UI11 · Çoklu seçim
 

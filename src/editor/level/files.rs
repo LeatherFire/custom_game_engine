@@ -156,6 +156,7 @@ pub fn create(root: &Path, key: &str) -> Result<(), String> {
 
 pub struct Source {
     pub root: PathBuf,
+    pub(super) project_id: String,
     pub key: String,
     pub title: String,
     pub models: Vec<String>,
@@ -204,6 +205,7 @@ impl Source {
         }
         let session = Self {
             root: root.into(),
+            project_id: game["id"].as_str().unwrap_or_default().to_owned(),
             key: key.into(),
             name,
             manifest,

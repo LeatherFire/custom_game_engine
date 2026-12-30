@@ -1,7 +1,7 @@
 // npm run roadmap
 globalThis.lumaUnreal = {
- "date": "2026-12-29",
- "revision": "bdf35f0 + UI12",
+ "date": "2026-12-30",
+ "revision": "24d3946 + UI13",
  "version": "5.9",
  "states": {
   "var": "Var",
@@ -1902,8 +1902,8 @@ globalThis.lumaUnreal = {
        "04",
        "Ağaçta ve 3B görünümde aynı nesneyi seçmek",
        "var",
-       "UI12 ile ağaç ve görünüm aynı seçimi izler. Çerçeveye tamamen sığan nesnelerden yalnız görünür olanları veya örtülenleri de seçmek mümkün. Yalıtım seçilen dalı gösterir.",
-       "output/area/README.md",
+       "UI13 ile ağaç, tıklama ve çerçeve gizli veya kilitli nesneleri seçmez. Kilitli yüzey yerleştirmede kullanılabilir. Geçici yalıtım bitince kişisel ayarlar geri gelir.",
+       "output/visibility/README.md",
        "https://dev.epicgames.com/documentation/unreal-engine/selecting-actors-in-unreal-engine"
       ],
       [
@@ -1942,8 +1942,8 @@ globalThis.lumaUnreal = {
        "09",
        "Sahneyi oynatıp durdurunca düzenleme durumuna dönmek",
        "var",
-       "UI12 ile yalıtılan araç tek kimlik döndürdü. Oynat sırasında aynı açıdan dört kimlik görüldü. Durdurunca ve Stüdyo dönüşünde yalıtım geri geldi.",
-       "output/area/README.md",
+       "UI13 ile gizli ve kilitli Regent LX, Oynat sırasında yeniden görünür. Durdurunca iki tercih de geri gelir. Bu Mac’te proje ve sahneye göre saklanır ve tek tıkla sıfırlanır.",
+       "output/visibility/README.md",
        "https://dev.epicgames.com/documentation/unreal-engine/unreal-editor-interface"
       ],
       [

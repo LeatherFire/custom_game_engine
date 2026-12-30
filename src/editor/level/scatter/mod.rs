@@ -353,6 +353,8 @@ impl Level {
                             false,
                             true,
                         )?;
+                        // The preview replaced the world, including its lock set.
+                        self.visibility.sync(engine);
                     }
                     return Ok(true);
                 }

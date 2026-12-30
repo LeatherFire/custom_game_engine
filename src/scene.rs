@@ -179,6 +179,8 @@ pub struct Scene {
     pub(crate) hidden_avatar: Option<Entity>,
     #[cfg(feature = "editor")]
     pub(crate) editor_hidden: std::collections::HashSet<u32>,
+    #[cfg(all(target_os = "macos", feature = "editor"))]
+    pub(crate) editor_pick_locked: std::collections::HashSet<u32>,
     pub camera: Camera,
     pub(crate) camera_settings: game::CameraSettings,
     pub origin: DVec3,
@@ -236,6 +238,8 @@ impl Default for Scene {
             hidden_avatar: None,
             #[cfg(feature = "editor")]
             editor_hidden: Default::default(),
+            #[cfg(all(target_os = "macos", feature = "editor"))]
+            editor_pick_locked: Default::default(),
             camera: Camera::default(),
             camera_settings: game::CameraSettings::default(),
             origin: DVec3::ZERO,
