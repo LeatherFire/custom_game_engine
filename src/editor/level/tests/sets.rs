@@ -44,6 +44,14 @@ impl Harness {
             .gui
             .paint(&self.t.engine, &self.t.view, 0, input, None)?;
         self.p.gui.panel.process_area(&mut self.t.engine);
+        let panel = &mut self.p.gui.panel;
+        if let Some(l) = &mut panel.level {
+            if l.prefab_pending() {
+                l.process_prefab(&mut self.t.engine);
+            } else if let Some((kind @ PlaceKind::Prefab(_), at)) = panel.tools.spawn.take() {
+                l.place(&mut self.t.engine, kind, at)?;
+            }
+        }
         Ok(())
     }
 

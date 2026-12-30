@@ -1,16 +1,24 @@
 # Luma arayüzleri
 
-[UI15 · Kurala göre seçim](#ui15--kurala-göre-seçim) · [UI14 · Kayıtlı seçimler](#ui14--kayıtlı-seçimler) · [UI13 · Görünürlük ve kilitler](#ui13--görünürlük-ve-seçim-kilitleri) · [UI12 · Çerçeve ve yalıtma](#ui12--çerçeveyle-seçim-ve-geçici-yalıtma) · [UI11 · Çoklu seçim](#ui11--çoklu-seçim) · [UI10 · Sahne kurma](#ui10--sahne-kurma-ve-çarpışma) · [UI08 · Kod](#ui08--native-kod-paneli) · [UI09 · Proje ve sahne](#ui09--proje-ve-sahne-işlemleri) · [A03 · Dağıtım](#a03--sahnede-kuralla-dağıtım) · [K06 · Görsel stil](#k06--kamerada-görsel-stil) · [K06 · Görsel stil](../output/styles/README.md) · [U06 · Girdiler](PARITY.md#u06--adlandırılmış-eylemler)
+[UI16 · Bağlantılı şablonlar](#ui16--bağlantılı-nesne-şablonları) · [UI15 · Kurala göre seçim](#ui15--kurala-göre-seçim) · [UI14 · Kayıtlı seçimler](#ui14--kayıtlı-seçimler) · [UI13 · Görünürlük ve kilitler](#ui13--görünürlük-ve-seçim-kilitleri) · [UI12 · Çerçeve ve yalıtma](#ui12--çerçeveyle-seçim-ve-geçici-yalıtma) · [UI11 · Çoklu seçim](#ui11--çoklu-seçim) · [UI10 · Sahne kurma](#ui10--sahne-kurma-ve-çarpışma) · [UI08 · Kod](#ui08--native-kod-paneli) · [UI09 · Proje ve sahne](#ui09--proje-ve-sahne-işlemleri) · [A03 · Dağıtım](#a03--sahnede-kuralla-dağıtım) · [K06 · Görsel stil](#k06--kamerada-görsel-stil) · [K06 · Görsel stil](../output/styles/README.md) · [U06 · Girdiler](PARITY.md#u06--adlandırılmış-eylemler)
+
+## UI16 · Bağlantılı nesne şablonları
+
+Kullanıcı iki A seçeneğini onayladı. **İçerik → Şablonlar → + Seçimden** aynı projedeki sahnelerin paylaşabileceği `prefabs/<anahtar>.luma.prefab.json` kaynağını oluşturur. Sahne kendi nesnelerini ve son uygulanan sürümü tutar. Yerleştirme, tekil ve toplu güncelleme ile bağı koparma sahne geçmişine girer. Ana dosyayı değiştirmek için ayrıca **Kaynağa aktar → Kaynağı kaydet** gerekir.
+
+**Değişiklikleri gör** yerel değişiklikleri, gelen alanları ve çakışmaları gösterir. Yerleşim ve çakışan yerel değer kalır. Kaynağı bulamayan sahne kayıtlı nesnelerle açılır. Kurallı dağıtım ve iç içe şablonlar, kamera, güneş ve kapalı sahnelere yazma kapsam dışındadır.
+
+[Regent LX ve Sahne Atölyesi](../output/prefabs/README.md) · [Kullanım](../GUIDE.tr.md#bağlantılı-nesne-şablonları) · [Tasarım](../ARCHITECTURE.md#ui16--bağlantılı-nesne-şablonları) · [Kaynak incelemesi](TECH-WATCH.md#ui16--bağlantılı-nesne-şablonları)
+
+### UI17 · Öneri · Proje genelinde şablon güncellemeleri
+
+Şablonun hangi sahnelerde kullanıldığını, güncel olmayan örnekleri ve çakışmaları bir arada göster. Çok sahneli projelerde aynı incelemeyi elle tekrarlama yükünü azalt. Önce yalnızca raporlama veya seçilen belgelere toplu uygulama kapsamını kullanıcıyla belirle. Kapalı dosyalara yazma, kısmi başarısızlıkta kurtarma ve proje düzeyinde geri almayı ayrıca kararlaştır. UI16’nın açık belgeyi koruyan önizlemesi ve eksik kaynakta oyun davranışı devam etsin.
 
 ## UI15 · Kurala göre seçim
 
 Kullanıcı iki A seçeneğini onayladı. **Yer imi → Kurallar** bölümünde tür, ad veya kimlik içinde geçen metin, üst nesne ve çarpışma durumu birlikte uygulanır. Önizleme sonuçları, seçilebilen sayıyı ve engelleri gösterir. **Seç** ve **Seçime ekle** açık belgeyi baştan değerlendirir. UI14 listeleri ve UI13 tercihleri korunur. Kayıtlar bu Mac’te proje ve sahneye özeldir.
 
 [Regent LX ve Sahne Atölyesi deneyi](../output/rules/README.md) ile çoğaltma, geri alma, üst nesneye göre seçim, gizleme, kilit, kural düzenleme, yeniden açma ve silme sınandı. [Kullanım](../GUIDE.tr.md#kurala-göre-seçim) ve [teknik inceleme](TECH-WATCH.md#ui15--kurala-göre-seçim). Herhangi bir koşulu kabul etme, koşulu tersine çevirme ve ağaç üzerinde geçici vurgu bu sürümün dışında kaldı.
-
-### UI16 · Öneri · Yeniden kullanılabilir nesne şablonları
-
-Bir bariyer grubunu veya döşenmiş oturma köşesini tek bir şablon olarak içerik paneline kaydet. Aynı projenin başka sahnelerine sürükleyerek yerleştir. Bağımsız kopyalar ile ana kaynağa bağlı örnekler arasındaki davranışı, dosya biçimini ve yerel değişikliklerin nasıl korunacağını uygulamadan önce kullanıcıyla kararlaştır.
 
 ## UI14 · Kayıtlı seçimler
 

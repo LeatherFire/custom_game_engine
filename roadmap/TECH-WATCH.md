@@ -6,6 +6,12 @@
 
 ## Oyun geliştirme
 
+### UI16 · Bağlantılı nesne şablonları
+
+30 Aralık 2026. [Unity 6.0 prefab örnekleri](https://docs.unity3d.com/6000.0/Documentation/Manual/PrefabInstanceOverrides.html) örnekte değiştirilen alanlara öncelik veriyor ve kökün yerleşimini ayrı tutuyor. [Unreal Engine 5.9 Level Instancing](https://dev.epicgames.com/documentation/en-us/unreal-engine/level-instancing-in-unreal-engine) bir aktör grubunu kaynağıyla birlikte farklı yerlerde kullanmaya ve bağlam içinde düzenlemeye izin veriyor. Unreal’ın seviye sistemi daha geniş kapsamlı. Belgelerden davranış incelendi. Kod, arayüz varlığı veya model alınmadı.
+
+Yalnız kaynağa başvuran bir belge daha az yer kaplayabilir. Her oyuncuda aynı başvuruları çözmek, paketlere kaynak eklemek ve bağımlılık kaybolduğunda kurtarma yapmak gerekir. Luma'da D1 nesnelerini korumak J01 ve çalışma zamanı yüklemelerini aynı bırakır. Son tabanın saklanması sahne boyutunu artırır. [serde_json 1.0.157](https://docs.rs/crate/serde_json/1.0.157) ve [egui 0.32.3](https://docs.rs/crate/egui/0.32.3) mevcut bağımlılıklar, lisansları MIT veya Apache 2.0. Yeni bağımlılık eklenmedi. [Deneyde](../output/prefabs/README.md) kaynak klasörü kaldırılınca iki proje için seçilen dosyalar aynı kaldı.
+
 ### UI15 · Kurala göre seçim
 
 30 Aralık 2026. [Unreal Engine 5.9 Outliner](https://dev.epicgames.com/documentation/unreal-engine/outliner-in-unreal-engine?lang=en-US) aramayı kullanıcıya özel bir filtre olarak saklayabiliyor. [Unity 6.0](https://docs.unity3d.com/6000.0/Documentation/Manual/search-manage-queries.html) kaydedilen sorgular için kişisel ve projeyle paylaşılan iki kapsam sunuyor. Luma’da bir üst dalın kimliği yalnız kendi sahnesinde anlam taşıdığı için UI14’teki proje ve sahne ayrımını korumak uygun. Belgeler davranış incelemesi için kullanıldı. Kod ve simge aktarılmadı.

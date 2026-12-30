@@ -1594,7 +1594,7 @@ export function createScene(setup: (scene: Scene) => void, saved: string, checkp
       }
     }
     for (let i = 0; i < doc.nodes.length; i++) {
-      const {id, parent, name: label, transform = {}, scatter: _authoring, ...components} = doc.nodes[i]
+      const {id, parent, name: label, transform = {}, scatter: _authoring, prefab: _prefab, ...components} = doc.nodes[i]
       if (typeof id !== 'string' || nodes.has(id)) throw new Error('Invalid or duplicate node · ' + id)
       if (components.vehicle) controllers.set(id, vehicleController(base+i, check,
         components.vehicle.transmission?.ratios?.length ?? 6, components.vehicle.panels))

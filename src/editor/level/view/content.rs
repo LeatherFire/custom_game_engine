@@ -1,12 +1,12 @@
-//! Project assets come only from this document's manifest. Keep search and
-//! placement shared with the editor shortcuts, even when docked on the side.
+//! Models come from the manifest and prefab keys from the project's catalog.
+//! Keep search and placement shared with shortcuts, even when docked on the side.
 use super::*;
 use crate::editor::{
-    content::{fold, placement_icon},
+    content::{fold, placement_icon, project_tile as tile},
     icons,
     inspect::caption,
 };
-use egui::{Align2, Button, CursorIcon, FontId, Rect, Response, Sense, Stroke, StrokeKind};
+use egui::{Align2, Button, FontId, Rect, Response};
 use std::collections::BTreeSet;
 
 impl Level {
@@ -22,18 +22,18 @@ impl Level {
         ui.spacing_mut().button_padding.x = 5.;
         // An almost collapsed side dock can be shorter than the two toolbars.
         // Let those scroll out of the way instead of covering the only row.
-        if ui.available_height() < 84. {
+        if ui.available_height() < self.prefabs.content_height(ui.available_width()) {
             ScrollArea::vertical()
                 .id_salt("short-project-browser")
                 .min_scrolled_height(0.)
                 .show(ui, |ui| {
                     self.placement_bar(ui, l, editing, action, assets);
-                    ui.set_min_height(120.);
-                    self.model_browser(ui, l, editing, assets);
+                    ui.set_min_height(140.);
+                    self.project_browser(ui, l, editing, assets);
                 });
         } else {
             self.placement_bar(ui, l, editing, action, assets);
-            self.model_browser(ui, l, editing, assets);
+            self.project_browser(ui, l, editing, assets);
         }
     }
 
@@ -192,7 +192,11 @@ impl Level {
         false
     }
 
-    fn model_browser(&mut self, ui: &mut Ui, l: Lang, editing: bool, assets: &mut Content) {
+    fn project_browser(&mut self, ui: &mut Ui, l: Lang, editing: bool, assets: &mut Content) {
+        if self.prefabs.controls.open {
+            self.prefab_browser(ui, l, editing, assets);
+            return;
+        }
         let id = ui.make_persistent_id("project-content-list");
         let mut list = ui.data(|d| d.get_temp::<bool>(id).unwrap_or(false));
         let width = ui.available_width();
@@ -241,6 +245,7 @@ impl Level {
                     Tab::Content,
                     WARM,
                 );
+                self.prefabs.tab(ui, l, width, editing);
                 let room = (ui.available_width() - if width >= 400. { 153. } else { 80. }).max(20.);
                 let search = ui.add(
                     egui::TextEdit::singleline(&mut self.filter)
@@ -439,23 +444,6 @@ fn gesture(l: Lang) -> &'static str {
         "Görünüme sürükle veya merkeze eklemek için tıkla",
         "Drag into the viewport or click to add at its centre",
     )
-}
-
-fn tile(ui: &mut Ui, label: &str, size: egui::Vec2) -> Response {
-    let (_, rect) = ui.allocate_space(size);
-    let r = ui
-        .interact(rect, ui.id().with(label), Sense::click_and_drag())
-        .on_hover_cursor(CursorIcon::Grab);
-    r.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Button, ui.is_enabled(), label));
-    let active = r.hovered() || r.has_focus();
-    ui.painter().rect(
-        rect,
-        4,
-        if active { HOVER } else { FIELD },
-        Stroke::new(1., if active { BLUE } else { LINE }),
-        StrokeKind::Inside,
-    );
-    r
 }
 
 fn matching<'a>(models: &'a [String], query: &str) -> Vec<&'a str> {

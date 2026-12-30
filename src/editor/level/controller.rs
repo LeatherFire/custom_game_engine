@@ -53,6 +53,9 @@ impl Editor {
         self.selected(None);
         self.set_paused(false);
         let p = &mut self.gui.panel;
+        // Never carry a pending drop into a different project's catalog.
+        p.dismiss();
+        p.tools.spawn = None;
         p.share.stop();
         p.level = Some(Box::new(next));
         p.tools.editing = true;
@@ -105,6 +108,7 @@ impl Editor {
                 || l.area.request.is_some()
                 || l.filter_action.is_some()
                 || l.sets.recalled
+                || l.prefab_pending()
                 || l.visibility.suspended != (self.gui.panel.share.active() || l.distributing())
         }) {
             self.gui.drawn = None;
@@ -115,6 +119,16 @@ impl Editor {
         let l = p.level.as_mut()?;
         let t = &mut p.tools;
         let spawn = t.spawn.take();
+        if l.prefab_pending() && t.editing && !l.reviewing && t.confirm.is_none() {
+            t.gizmo.cancel();
+            t.delta = None;
+            l.process_prefab(engine);
+            self.gui.drawn = None;
+            if std::mem::take(&mut l.show_details) {
+                p.tab(Tab::Details);
+            }
+            return None;
+        }
         if l.distributing() {
             t.gizmo.cancel();
             t.delta = None;

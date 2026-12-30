@@ -396,6 +396,7 @@ impl Level {
                     }
                 });
                 ui.add_enabled_ui(editing, |ui| {
+                    self.prefab_details(ui, l);
                     let world = (n.mesh == Some(Mesh::Sphere))
                         .then(|| {
                             self.current

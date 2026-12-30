@@ -151,6 +151,7 @@ impl Panel {
         if !self.tools.editing
             || level.distributing()
             || level.reviewing
+            || level.prefab_reviewing()
             || self.tools.confirm.is_some()
         {
             level.area.cancel();

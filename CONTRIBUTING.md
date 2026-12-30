@@ -42,6 +42,8 @@ For vehicles, run `npm run vehicle:assets -- --check` and `npm run test:vehicles
 
 For [Regent LX](scripts/vehicles/sedan/README.md), run `npm run sedan:atelier -- --check` and `npm run test:sedan -- --movie`. Use the [grid comparison](scripts/vehicles/compare-grid.mjs) for fog changes. Confirm that only the grid and sedan assets ship in the project. Review both grilles, the cutaway, all six hinges, wheel clearance, steering, speed and gear in motion. Compare the two lamp instances on both renderers. Check the engine loops, skid and landing separately. Verify that the driver camera tracks the rendered body under variable time steps and a moving origin. Keep the viewport, picking rays and stereo panning aligned when the chassis rolls. Preserve the vehicle component defaults for projects that omit these bindings. Use `--sedan` for the Regent live run. Keep reference images private.
 
+For linked prefabs, run `npm run test:prefabs -- --players` on macOS and inspect the [Metal captures](output/prefabs/README.md). Exercise source and instance edits separately. Check a missing source, duplicate IDs, local deletions, conflicting edits, undo and the two player packages. Keep personal projects out of the fixtures.
+
 For dynamic selection rules, run `npm run test:rules` on macOS. Review [both languages and projects](output/rules/README.md). Keep rule previews read-only, check duplication and undo, and verify that locks, hidden branches and isolation still apply. Use temporary layout directories for tests. Run the manual list and visibility tests alongside them.
 
 For saved selections, run `npm run test:sets` on macOS and inspect the [four Metal captures](output/sets/README.md). Check the selection order after reopening, unavailable members and isolation between projects and scenes. Keep personal lists outside the repository. Run the visibility tests when changing the shared storage code.
@@ -65,6 +67,8 @@ For the [native workspace](output/workbench/README.md), keep the controls availa
 For camera styles, compare the [same scene](output/styles/README.md) across all presets with `npm run pier:assets` and `node scripts/pier/report.mjs --pixels`. For timing work, record real frames and retained frames separately. Include the display, viewport, power state, percentiles and the longest stalls.
 
 ## Türkçe katkı rehberi
+
+Bağlantılı şablonlar için macOS’ta `npm run test:prefabs -- --players` çalıştır. [Metal karelerini](output/prefabs/README.md) incele. Kaynak ve örnek düzenlemelerini ayrı dene. Eksik kaynak, yinelenen kimlik, yerel silme, çakışma, geri alma ve iki oyuncu paketini kontrol et. Deneylerde kişisel proje kullanma.
 
 Kurala göre seçim için macOS’ta `npm run test:rules` çalıştır. [İki dildeki örnekleri](output/rules/README.md) incele. Önizlemenin seçimi koruduğunu, çoğaltmayı ve geri almayı, kilitleri, gizlemeyi ve yalıtımı doğrula. Geçici ayar klasörleri kullan. Liste ve görünürlük testlerini de çalıştır.
 

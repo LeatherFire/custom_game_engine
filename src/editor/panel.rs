@@ -362,7 +362,7 @@ impl Panel {
     pub fn modal(&self) -> bool {
         self.level
             .as_ref()
-            .is_some_and(|l| l.reviewing || l.distributing())
+            .is_some_and(|l| l.reviewing || l.distributing() || l.prefab_reviewing())
             || self.space.open
             || self.share.open
             || self.menu.is_some()
@@ -441,6 +441,14 @@ impl Panel {
                 };
                 if let Some(model) = path {
                     doc.filter = model.clone();
+                    doc.show_models();
+                    self.tab(Tab::Content);
+                    return true;
+                }
+                if self.tools.editing
+                    && let Some(link) = &node.prefab
+                {
+                    doc.reveal_prefab(link.source.clone());
                     self.tab(Tab::Content);
                     return true;
                 }
@@ -633,6 +641,10 @@ impl Panel {
                 }
             });
         if let Some(s) = self.level.as_mut() {
+            if s.prefab_reviewing() {
+                s.prefab_dialog(ctx, lang);
+                return None;
+            }
             if s.distributing() {
                 s.distribution_dialog(ctx, lang, g.view);
                 return None;

@@ -11,7 +11,7 @@ use std::{
     path::{Path, PathBuf},
 };
 
-fn read(root: &Path, file: &str) -> Result<Vec<u8>, String> {
+pub(super) fn read(root: &Path, file: &str) -> Result<Vec<u8>, String> {
     let path = project_file(root, file)?;
     if path.metadata().map_err(|e| e.to_string())?.len() > MAX_BYTES as u64 {
         return Err(format!("Dosya çok büyük · {file}"));
@@ -103,7 +103,7 @@ fn budget(root: &Path, keys: &[String], current: &str, bytes: usize) -> Result<(
     Ok(())
 }
 
-fn pretty<T: serde::Serialize>(value: &T) -> Result<Vec<u8>, String> {
+pub(super) fn pretty<T: serde::Serialize>(value: &T) -> Result<Vec<u8>, String> {
     let mut bytes = serde_json::to_vec_pretty(value).map_err(|e| e.to_string())?;
     bytes.push(b'\n');
     if bytes.len() > MAX_BYTES {
@@ -303,20 +303,27 @@ impl Source {
     pub(super) fn encoded(&self, next: &Document) -> Result<Vec<u8>, String> {
         super::write::update(&self.disk, &self.baseline, next)
     }
-    pub fn save(&mut self, next: &Document) -> Result<(), String> {
-        self.check(next, true)?;
-        let data = self.encoded(next)?;
-        // Two different scenes can grow concurrently in two windows. Share
-        // the short commit lock with scene creation to protect the total.
+    pub(super) fn check_manifest(&self) -> Result<(), String> {
+        if read(&self.root, "Game.json")? != self.manifest {
+            return Err("Game.json dışarıdan değişti. Sahneyi yeniden açın.".into());
+        }
+        Ok(())
+    }
+    // Sahne ve şablon kayıtları aynı kısa kilidi kullanır.
+    pub(super) fn lock_project(&self) -> Result<File, String> {
         let project =
             File::open(project_file(&self.root, "Game.json")?).map_err(|e| e.to_string())?;
         project
             .try_lock()
             .map_err(|_| "Başka bir proje kaydı sürüyor".to_string())?;
+        Ok(project)
+    }
+    pub fn save(&mut self, next: &Document) -> Result<(), String> {
+        self.check(next, true)?;
+        let data = self.encoded(next)?;
+        let _project = self.lock_project()?;
         replace(&self.root, &self.name, &self.disk, &data, || {
-            if read(&self.root, "Game.json")? != self.manifest {
-                return Err("Game.json dışarıdan değişti. Sahneyi yeniden açın.".into());
-            }
+            self.check_manifest()?;
             let game = serde_json::from_slice(&self.manifest).map_err(|e| e.to_string())?;
             budget(&self.root, &names(&game)?, &self.key, data.len())
         })?;

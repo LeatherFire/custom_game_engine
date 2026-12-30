@@ -1,7 +1,7 @@
 // npm run roadmap
 globalThis.lumaUnreal = {
  "date": "2026-12-30",
- "revision": "f3f235b + UI15",
+ "revision": "b4ca84d + UI16",
  "version": "5.9",
  "states": {
   "var": "Var",
@@ -1416,16 +1416,16 @@ globalThis.lumaUnreal = {
        "04",
        "Bir nesne topluluğunu tekrar kullanılabilir seviyeye dönüştürmek",
        "kismi",
-       "TS koduyla aynı yerleşim tekrarlanabilir. Seçili ev ve eşyaları editörde tek kaynağa dönüştürme yok.",
-       "game/valley.ts",
+       "UI16 seçili dalları proje şablonuna kaydeder. Regent LX bariyerleri ikinci sahneye sürüklendi. Ayrı bir seviyenin akışını yönetme kapsam dışı.",
+       "output/prefabs/README.md",
        "https://dev.epicgames.com/documentation/unreal-engine/level-instancing-in-unreal-engine"
       ],
       [
        "05",
        "Bir evin kaynağını yerinde düzenleyip bütün kopyaları güncellemek",
-       "eksik",
-       "Tek penceredeki değişikliği kaydet, iki ayrı evin dünya konumları değişmeden güncellendiğini doğrula.",
-       "src/editor/panel.rs",
+       "kismi",
+       "UI16 açık sahnedeki bağlı örnekleri tek önizlemede günceller. Yerel çakışma ve yerleşim korunur. Kapalı sahnelere toplu uygulama açık.",
+       "output/prefabs/README.md",
        "https://dev.epicgames.com/documentation/unreal-engine/level-instancing-in-unreal-engine"
       ],
       [
@@ -3715,8 +3715,8 @@ globalThis.lumaUnreal = {
  ],
  "totals": [
   117,
-  75,
-  230,
+  76,
+  229,
   10
  ],
  "index": [

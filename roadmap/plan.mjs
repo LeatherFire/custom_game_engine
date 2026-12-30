@@ -234,7 +234,10 @@ export const groups = [
     futureOption('UI15', 'Sahne ağacında kurala göre seçim', 'A ve A ile koşullar birlikte uygulandı. Canlı önizleme seçimi korudu. Regent LX’te üç bariyer çoğaltmayla dörde, geri almayla üçe döndü. Sahne Atölyesi’nde kilitli ve gizli koltuklar ayrıldı. Yedi proje dosyası değişmedi.', 'UI14', 'roadmap/UI.md', {
       needs: ['UI14'], files: 'src/editor/level/sets/rule.rs src/editor/level/sets/rules.rs src/editor/level/sets/evaluate.rs src/editor/level/sets/ui/smart.rs src/editor/level/tests/rules.rs scripts/scenes/rules.mjs output/rules/README.md output/rules/barriers.png output/rules/updated.png output/rules/branch.png output/rules/blocked.png',
     }),
-    futureOption('UI16', 'Yeniden kullanılabilir nesne şablonları', 'Bir grubu içerik paneline şablon olarak kaydet. Aynı projenin farklı sahnelerine yerleştir. Bağımsız kopya veya kaynağa bağlı örnek davranışını ve kayıt biçimini kullanıcıyla seç.', 'UI15', 'roadmap/UI.md'),
+    futureOption('UI16', 'Yeniden kullanılabilir nesne şablonları', 'A ve A ile Regent LX bariyerleri kaydedilip ikinci sahneye sürüklendi. Kaynak ve yerel değerler karşılaştırıldı. Tek adımda geri alma, toplu güncelleme, bağı koparma ve eksik kaynak sınandı.', 'UI15', 'roadmap/UI.md', {
+      needs: ['UI15'], files: 'src/document/prefab.rs src/editor/level/prefabs/mod.rs src/editor/level/prefabs/merge.rs src/editor/level/prefabs/ui.rs src/editor/level/tests/prefabs.rs scripts/scenes/prefabs.mjs output/prefabs/README.md output/prefabs/library.png output/prefabs/preview.png output/prefabs/conflict.png output/prefabs/room.png',
+    }),
+    futureOption('UI17', 'Proje genelinde şablon güncellemeleri', 'Bir kaynağın kullanıldığı sahneleri, eski örnekleri ve çakışmaları birlikte incele. Raporlama, kapalı sahnelere yazma kapsamı ve çok dosyalı geri alma kararlarını önce kullanıcıyla görüş.', 'UI16', 'roadmap/UI.md'),
     futureOption('A03', 'Harita · Alana ve çizgiye nesne dağıtımı', 'A ile tohum, aralık, eğim, yüzey, ağırlıklı model ve engeller native editörde çalıştı. Önizleme, yeniden üretme, geri alma ve tek tek düzenlenen D1 nesneleri sınandı.', 'UI07', 'roadmap/UI.md', {
       needs: ['UI07'], files: 'src/editor/level/scatter/points.rs src/editor/level/scatter/tests.rs src/editor/level/scatter/view.rs output/workbench/README.md output/workbench/pcg-tr.png output/workbench/pcg-en.png',
     }),
@@ -254,4 +257,4 @@ export const goals = [
   { title: 'Bir glTF modeli aynı kalite hattında', needs: ['M01','M02','M03'], note: 'Değiştirilmemiş fener örneği. Statik glTF alt kümesi sınandı.' },
   { title: 'M1 MacBook’ta 1080p ve 60 FPS', needs: ['D06','D07'], note: 'M3 Pro ölçümü ayrı tutulur. Yoğun ormanda M1 için 60 FPS sözü vermek erken.' },
 ]
-export const priority = ['UI15','UI14','UI13','UI12','UI11','UI10','H15','UI09','UI08','U06','R08','A03','K06','R07','R06','R05','UI07','R03','I02','AI03','UI06','I01','L09','J06','H14','L08','UI05','J01','UI04','UI03','M06','N03','U05','J07']
+export const priority = ['UI16','UI15','UI14','UI13','UI12','UI11','UI10','H15','UI09','UI08','U06','R08','A03','K06','R07','R06','R05','UI07','R03','I02','AI03','UI06','I01','L09','J06','H14','L08','UI05','J01','UI04','UI03','M06','N03','U05','J07']

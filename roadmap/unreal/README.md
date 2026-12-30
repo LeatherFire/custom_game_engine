@@ -1,6 +1,6 @@
 # Luma, Unreal ile karşılaştırıldığında nerede?
 
-30 Aralık 2026 · UI15, UI14, UI13, UI12, UI11, UI10, UI08, UI09, U06, H15, R08, A03, K06, R07, R06, R05, R03, UI07, I02, L09, I01, AI03, UI06, J06-A, J07, L08 ve H14 · [Karşılaştırmada ara](../index.html#sample) · [Bütün satırları oku](catalog.md) · [İş planı](../../ROADMAP.md)
+30 Aralık 2026 · UI16, UI15, UI14, UI13, UI12, UI11, UI10, UI08, UI09, U06, H15, R08, A03, K06, R07, R06, R05, R03, UI07, I02, L09, I01, AI03, UI06, J06-A, J07, L08 ve H14 · [Karşılaştırmada ara](../index.html#sample) · [Bütün satırları oku](catalog.md) · [İş planı](../../ROADMAP.md)
 
 **İki platformda çalışan, belirli sahnelerde güçlü bir 3B motor çekirdeğimiz var. Bağımsız oyun üretiminde henüz erken aşamadayız.** [J01-B](../../output/projects/README.md) ile TS ve Rust oyunları için motor dışında proje oluşturma ve iki hedefe dağıtım çalışıyor. [UI02-C](../../output/ui/README.md) ile oynanabilir menü, [UI04](../../output/workspace/README.md) ile iki dilli native çalışma alanı ve [UI03-B](../../output/editing/README.md) ile kalıcı nesne düzenleme hazır. [UI07-C](../../output/scenes/README.md) projeye ait düzenlenebilir seviye, [R03](../../output/vehicles/README.md) iki araç ve bir sürüş pisti ekledi. [J07-S1](../../output/preview-3/README.md) ile üçüncü önizlemede beş oyun ve editör çalıştı. Temiz Mac kurulumu ve bağımsız bir geliştiricinin ilk denemesi açık.
 
@@ -22,7 +22,7 @@
 | Rust ile oyun yazabilir miyim? | [Kehribar](../../games/amber/src/lib.rs) bağımsız bir Rust projesi. TypeScript sıcak yenileniyor. Rust kodu değişince oyunu yeniden derleyip başlatmak gerekiyor. İki dil aynı çiziciyi kullanıyor. |
 | Dış modeller nasıl görünüyor? | [12 yeni modelin Metal ve WebGPU ilk karelerinde](../../output/models/index.html) 6 model beklendiği gibi göründü. 2 model eksik özellik uyarısıyla açıldı. Çoklu UV ve zorunlu Draco kullanan 2 dosya tanı ile reddedildi. 2 modelde uyarısız görsel risk var. Tilki soluk, kehribarın içindeki sivrisinek zor seçiliyor. [Ek hata ve ad değiştirme deneyleri](../../output/models/results.json) bu sayıya dahil değil. |
 | Ajan ekranda ne olduğunu anlayabiliyor mu? | [AI02-B](../../output/diagnostics/index.html) yerel tanı oturumundaki sahne, nesne, kaynak, hata ve görüntüyü eşliyor. [AI03](../../output/mcp/README.md) yerel MCP istemcisine açıkça paylaşılan sahneyi, seçimi, kare süresini ve istendiğinde görüntüyü veriyor. |
-| Kaç özellik? | [58 başlık ve 432 iş](catalog.md) içinde **117 var, 75 kısmi, 230 eksik, 10 belirsiz**. Bir menü düğmesiyle bir dünya sistemi aynı emek değildir. Unreal’ın toplam iş sayısı bilinmiyor. Bir yüzde çıkarmak yanıltır. |
+| Kaç özellik? | [58 başlık ve 432 iş](catalog.md) içinde **117 var, 76 kısmi, 229 eksik, 10 belirsiz**. Bir menü düğmesiyle bir dünya sistemi aynı emek değildir. Unreal’ın toplam iş sayısı bilinmiyor. Bir yüzde çıkarmak yanıltır. |
 
 ## Hangi Unreal?
 
@@ -66,7 +66,9 @@ Bunlar belirli kayıtlardaki kusurlar ve tasarım ödünleri. Sürüm notunda d�
 
 ## Öncelik önerisi
 
-[UI15](../../output/rules/README.md) ile LEDIT04 aynı kimlikte güncellendi. Koşulların birlikte uygulandığı yerel kurallar, canlı önizleme ve yeniden çağırma sınandı. Bir üst dalı ölçüt olarak kullanmak o dalı başka sahneye aktarmıyor. DLY04 ve DLY05 için kaynak şablona bağlı örnekler açık kalıyor.
+[UI16](../../output/prefabs/README.md) ile DLY04 ve DLY05 güncellendi. Proje içi şablon, fizik ve malzemeleriyle başka sahneye eklenebiliyor. Ana kaynağa aktarım ve açık sahnedeki örnekleri güncelleme ayrı onaylarla çalışıyor. Kapalı sahnelerin toplu güncellenmesi, alt seviyelerin yüklenmesi ve sabit dekorun tek çizim için paketlenmesi açık.
+
+[UI15](../../output/rules/README.md) ile LEDIT04 aynı kimlikte güncellendi. Koşulların birlikte uygulandığı yerel kurallar, canlı önizleme ve yeniden çağırma sınandı. Bir üst dalı ölçüt olarak kullanmak o dalı başka sahneye aktarmıyor.
 
 [UI14](../../output/sets/README.md) ile LEDIT04 güncellendi. Proje sahnesinde farklı dallardaki nesneler bir adla geri çağrılabiliyor. Görünürlük, kilit ve silinmiş üyeler ayrı gösteriliyor. Kayıt bu Mac’e özel. UI14 listelerinde üyeler elle yönetilir. Ekip paylaşımı yok.
 

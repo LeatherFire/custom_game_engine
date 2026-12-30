@@ -13,6 +13,25 @@ use std::{fs, path::Path};
 pub(super) enum PlaceKind {
     Object(SpawnKind),
     Light(LightKind),
+    Prefab(String),
+}
+
+/// Common click and drag target for project primitives, models and prefabs.
+pub(super) fn project_tile(ui: &mut Ui, label: &str, size: egui::Vec2) -> Response {
+    let (_, rect) = ui.allocate_space(size);
+    let r = ui
+        .interact(rect, ui.id().with(label), Sense::click_and_drag())
+        .on_hover_cursor(egui::CursorIcon::Grab);
+    r.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Button, ui.is_enabled(), label));
+    let active = r.hovered() || r.has_focus();
+    ui.painter().rect(
+        rect,
+        4,
+        if active { HOVER } else { FIELD },
+        Stroke::new(1., if active { BLUE } else { LINE }),
+        StrokeKind::Inside,
+    );
+    r
 }
 
 macro_rules! scenes {

@@ -77,6 +77,15 @@ impl Editor {
 
     // Called for keyboard shortcuts, window close, toolbar and native menus.
     pub fn guard(&mut self, window: &Window, action: Action) -> bool {
+        if self
+            .gui
+            .panel
+            .level
+            .as_ref()
+            .is_some_and(|l| l.prefab_reviewing())
+        {
+            return true;
+        }
         if let Some(level) = self.gui.panel.level.as_mut().filter(|s| s.distributing()) {
             if action == Action::Quit {
                 level.cancel_distribution();
@@ -139,6 +148,8 @@ impl Editor {
             return;
         };
         match item {
+            // Prefab keys are meaningful only inside their project document.
+            PlaceKind::Prefab(_) => return,
             PlaceKind::Light(kind) => {
                 // Place lights 1.5 m above the hit point so they immediately illuminate surfaces.
                 let light_pos = [pos[0], pos[1] + 1.5, pos[2]];

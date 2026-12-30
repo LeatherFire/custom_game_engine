@@ -61,6 +61,16 @@ impl Version {
             remap.insert(std::mem::replace(&mut node.id, id.clone()), id);
         }
         for node in &mut copies {
+            // Kopyadaki şablon yalnız kendi üyelerini güncelleyebilir. Silinmiş
+            // veya dal dışına taşınmış üyelerin de yeni bir kimliği olmalı.
+            if let Some(link) = &mut node.prefab {
+                for member in link.members.values_mut() {
+                    *member = remap
+                        .get(member)
+                        .cloned()
+                        .unwrap_or_else(|| self.next_id(member));
+                }
+            }
             let mut delta = DVec3::X * 0.75;
             if let Some(parent) = node.parent.as_deref() {
                 if let Some(id) = remap.get(parent) {
@@ -240,6 +250,37 @@ mod tests {
         assert_eq!(v.selected_ids(), ["outside"]);
         v.delete_selected().unwrap();
         assert!(v.selected_ids().is_empty());
+    }
+
+    #[test]
+    fn prefab_duplicate_remaps_children_and_reserves_deleted_and_moved_members() {
+        let mut v = scene();
+        v.doc = Document::parse(
+            r#"{"schema":1,"nodes":[
+            {"id":"seat","parent":"frame","mesh":"box"},
+            {"id":"frame","prefab":{"schema":1,"source":"desk",
+                "members":{"base":"frame","a":"seat","b":"lamp","c":"cup"},
+                "base":[{"id":"base"},{"id":"a","parent":"base","mesh":"box"},
+                        {"id":"b","parent":"base"},{"id":"c","parent":"base"}]}},
+            {"id":"cup"}
+        ]}"#,
+        )
+        .unwrap();
+        let original = v.doc.clone();
+        v.duplicate("frame").unwrap();
+        let copy = &v.doc.nodes[v.doc.index("frame-1").unwrap()];
+        let link = copy.prefab.as_ref().unwrap();
+        assert_eq!(link.members["base"], "frame-1");
+        assert_eq!(link.members["a"], "seat-1");
+        assert_eq!(link.members["b"], "lamp-1");
+        assert_eq!(link.members["c"], "cup-1");
+        assert_eq!(v.next_id("lamp"), "lamp-2");
+        assert_eq!(v.next_id("cup"), "cup-2");
+        assert_eq!(link.base, original.nodes[1].prefab.as_ref().unwrap().base);
+        assert_eq!(v.doc.nodes.len(), 5);
+        Document::parse(&serde_json::to_string(&v.doc).unwrap()).unwrap();
+        v.delete_selected().unwrap();
+        assert_eq!(v.doc, original);
     }
 
     #[test]

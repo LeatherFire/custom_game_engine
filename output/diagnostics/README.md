@@ -53,14 +53,14 @@ Her iki hedefte 8 × 1/60 saniyelik simülasyon sonunda düşen kürenin merkez 
 
 ## Ölçüm
 
-M3 Pro, Quality, 768 × 512, panel kapalı. Adaptör bağlıydı. Blender açıktı. Güç ve arka plan yükü sabitlenmedi. Hedef başına üç yeni görüntü var. Aşağıdaki süreler yalnız bu üç gözlemin aralığıdır.
+30 Aralık 2026 · M3 Pro, Quality, 768 × 512, panel kapalı. UI16 katalog yenilemesi sırasında her hedefte üç yeni kare alındı. Güç ve arka plan yükü sabitlenmedi. Aralıklar yalnız bu üç gözleme aittir.
 
 | İşlem | Metal | Chrome WebGPU |
 |---|---:|---:|
-| Envanter çıkarma | 0,027–0,093 ms | 0,1–0,9 ms |
-| PNG alma | 4,78–7,10 ms | 86–143 ms |
-| Kullanılan dosyaların ve PNG’nin özeti | 5,42–12,59 ms | 5,85–11,84 ms |
-| Çizim isteği ve araçlarla iletişim | 156–1.278 ms | 1.805–2.574 ms |
+| Envanter çıkarma | 0,076–12,299 ms | 0,1–1,8 ms |
+| PNG alma | 8,693–11,288 ms | 84–95 ms |
+| Kullanılan dosyaların ve PNG’nin özeti | 12,127–17,17 ms | 7,897–8,856 ms |
+| Çizim isteği ve araçlarla iletişim | 481,461–1.438,028 ms | 2.062,864–2.509,874 ms |
 
 İstek, TS derlemesini ve ayrı özet adımını içermez. Metal’de ilk isteğe cihaz kurulumu girebilir. Web’de Playwright komutunun iletişim süresi dahildir. Tarayıcı kurulumu ayrıdır. Oturum her denemede model önbelleğini boşaltır. Sonuçlar oyun FPS’sini ölçmez. M1 ve eşlenmiş UE5 karşılaştırması açık.
 

@@ -620,6 +620,7 @@ mod area;
 mod collision;
 mod obstacle;
 mod panels;
+mod prefabs;
 mod rules;
 mod selection;
 mod sets;

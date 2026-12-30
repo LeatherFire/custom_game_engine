@@ -150,6 +150,20 @@ Arşivdeki Önizleme 3.1, daha önce proje listesi oluşturmamış kullanıcıla
 
 **İçerik** içinde klasörü seçip dosya adını arayın. Kartın üstünde bekleyince modelin büyütülmüş geometrisini, tam yolunu ve sahnedeki kullanım sayısını görebilirsiniz. Sağ tıkla dosya yolunu kopyalayın. Sahne ağacında sağ tıkla nesneye odaklanın, adını değiştirin veya çoğaltın.
 
+### Bağlantılı nesne şablonları
+
+Bir oturma grubunu, dükkân cephesini veya pist bariyerlerini aynı projenin farklı sahnelerinde kullanabilirsin. Bir **proje sahnesini düzenleme modunda** aç. Örnek olarak Regent LX'in `impact` sahnesindeki üç sabit küpü [bir kuralla](#kurala-göre-seçim) seçebilirsin.
+
+1. **İçerik → Şablonlar → + Seçimden** yolunu aç. Ad olarak `Stops` yaz ve **Oluştur**’a bas. Şablon adı harf veya rakamla başlar, 1–80 ASCII harf, rakam, `-` veya `_` içerir. Alt nesneler kendiliğinden dahil olur. Birden çok ayrı dal seçtiysen editör konumlarını koruyarak bunları bir grup altında toplar.
+2. Şablon dosyası hemen oluşur. Açık sahnedeki bağlantıyı da saklamak için sahneyi kaydet. **⌘O** ile aynı projenin `main` sahnesini aç. **İçerik → Şablonlar** içindeki kartı zemine sürükle. Karta tıklarsan editör görünüm merkezini kullanır. Kartın sayacı bu sahnedeki bağlı örnekleri gösterir.
+3. Bir parçanın rengini veya boyutunu değiştir. Bu düzenleme önce yalnızca seçtiğin örnekte kalır. Ana şablonu değiştirmek için **Ayrıntılar → Kaynağa aktar** yolunu kullan. Satırları inceleyip **Kaynağı kaydet**’i seç. Grup kökünün dışarıdaki üstü, konumu, dönüşü ve ölçeği o yerleşime aittir.
+4. Diğer örneği veya bir alt parçasını seç. **Değişiklikleri gör** ile önizlemeyi aç. Birden fazla örnek varsa **Bu sahnedeki tüm örnekler** kutusunu da seçebilirsin. Mavi satırlar kaynaktan gelenleri, yeşiller yerel düzenlemeleri, sarılar çakışmaları gösterir. Aynı alan iki tarafta değiştiyse soldaki yerel değer korunur. **Güncellemeyi uygula** bir sahne işlemidir. **⌘Z** ile geri alabilir, **⌘⇧Z** ile yineleyebilirsin.
+5. Bağımsız bir kopya için örneği seçip **Bağı kopar**’a bas. Sahnedeki nesneler ve kimlikler korunur. Kaynak dosyasını kaldırırsan kaydedilen nesneler çalışır. Bağlantıyı kullanmak için dosyayı aynı adla geri getirip **Yenile**’ye bas.
+
+**Kayıt sınırı.** Ana kaynağı kaydetmek diskteki `prefabs/Stops.luma.prefab.json` dosyasını değiştirir. Sahne geçmişi bu dosyayı geri almaz. Kaynağı ve etkilenen sahneleri sürüm denetimine birlikte ekle. Kapalı sahnelerin içeriği kendiliğinden değişmez. Şablon içindeki bir parça gizli, kilitli veya yalıtım dışındaysa önce erişimi aç. Kamera, güneş, etkin dağıtım kuralları ve iç içe şablonlar bu sürümde desteklenmez.
+
+[Metal görüntüleri ve deneme adımları](output/prefabs/README.md)
+
 ### Kurala göre seçim
 
 Regent LX’te üç sabit bariyeri birlikte düzenlemek için **Sahneyi düzenle → impact** sahnesini açın. **Sahne ağacı** aramasının yanındaki yer imine tıklayın.

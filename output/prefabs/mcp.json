@@ -1,0 +1,30 @@
+{
+  "metal": {
+    "nodes": 8,
+    "vehicles": [
+      {
+        "id": "regent",
+        "runtimeId": 1,
+        "gear": 1,
+        "wheels": 4,
+        "contacts": 4
+      }
+    ],
+    "issues": 0,
+    "frameSha256": "9e11e96e334e55b0bd52ed8ce42d5e6f445afa5c201feabc0cd8f0f0df6970b3"
+  },
+  "web": {
+    "nodes": 8,
+    "vehicles": [
+      {
+        "id": "regent",
+        "runtimeId": 1,
+        "gear": 1,
+        "wheels": 4,
+        "contacts": 4
+      }
+    ],
+    "issues": 0,
+    "frameSha256": "4ca103860cc19333ba1811e768be8437104e17254f833f9e652c41cb3462013f"
+  }
+}

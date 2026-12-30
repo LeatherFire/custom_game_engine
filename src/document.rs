@@ -1,8 +1,10 @@
 //! Sürümlü proje sahnesi. Dosya kimliği, oyun kimliği ve ECS kuşağı ayrıdır.
 //! Dönüşler radyan ve YXZ sırasındadır. Birim metredir, ileri yön -Z'dir.
+pub mod prefab;
 pub mod scatter;
 use crate::{game, scene::LightKind};
 use glam::{DMat4, DQuat, DVec3, EulerRot};
+pub use prefab::PrefabLink;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 
@@ -49,6 +51,8 @@ pub struct Node {
     pub vehicle: Option<crate::vehicle::VehicleSpec>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub scatter: Option<Box<scatter::Scatter>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub prefab: Option<Box<PrefabLink>>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
@@ -494,6 +498,7 @@ impl Document {
         }
         let doc: Self = serde_json::from_str(text).map_err(|e| format!("Sahne JSON · {e}"))?;
         doc.resolve()?;
+        prefab::validate_links(&doc.nodes)?;
         Ok(doc)
     }
     pub fn index(&self, id: &str) -> Result<usize, String> {
@@ -506,13 +511,17 @@ impl Document {
         if self.schema != 1 {
             return Err(format!("Desteklenmeyen sahne sürümü · {}", self.schema));
         }
-        if self.nodes.len() > MAX_NODES {
+        Self::resolve_nodes(&self.nodes)
+    }
+    // Şablonun önceki sürümünü yüklerken aynı D1 kurallarını kopyasız uygula.
+    fn resolve_nodes(nodes: &[Node]) -> Result<Vec<Pose>, String> {
+        if nodes.len() > MAX_NODES {
             return Err("Sahne nesne sınırını aşıyor".into());
         }
         let mut ids = HashMap::new();
         let mut camera = false;
         let mut sun = false;
-        for (i, n) in self.nodes.iter().enumerate() {
+        for (i, n) in nodes.iter().enumerate() {
             if !valid_id(&n.id) || ids.insert(n.id.as_str(), i).is_some() {
                 return Err(format!("Geçersiz veya yinelenen kimlik · {}", n.id));
             }
@@ -524,8 +533,8 @@ impl Document {
             }
         }
         // Yığından bağımsız, sıra fark etmez. Daha önceki dalları tekrar dolaşma.
-        let mut poses = vec![None::<(Pose, usize)>; self.nodes.len()];
-        for start in 0..self.nodes.len() {
+        let mut poses = vec![None::<(Pose, usize)>; nodes.len()];
+        for start in 0..nodes.len() {
             let mut chain = Vec::new();
             let mut at = start;
             let (mut matrix, mut depth) = loop {
@@ -533,21 +542,19 @@ impl Document {
                     break (pose.matrix(), d);
                 }
                 if chain.contains(&at) {
-                    return Err(format!("Üst nesne döngüsü · {}", self.nodes[at].id));
+                    return Err(format!("Üst nesne döngüsü · {}", nodes[at].id));
                 }
                 if chain.len() >= MAX_DEPTH {
                     return Err("En fazla 64 düzey kullanılabilir".into());
                 }
                 chain.push(at);
-                let Some(parent) = self.nodes[at].parent.as_deref() else {
+                let Some(parent) = nodes[at].parent.as_deref() else {
                     break (DMat4::IDENTITY, 0);
                 };
                 at = *ids
                     .get(parent)
                     .ok_or_else(|| format!("Üst nesne bulunamadı · {parent}"))?;
-                if self.nodes[at].vehicle.is_some()
-                    || self.nodes[at].body.is_some_and(|b| b.dynamic)
-                {
+                if nodes[at].vehicle.is_some() || nodes[at].body.is_some_and(|b| b.dynamic) {
                     return Err(format!("Dinamik gövde bir yaprak olmalı · {parent}"));
                 }
             };
@@ -556,7 +563,7 @@ impl Document {
                 if depth > MAX_DEPTH {
                     return Err("En fazla 64 düzey kullanılabilir".into());
                 }
-                let n = &self.nodes[i];
+                let n = &nodes[i];
                 let err = |e: String| format!("{} · {e}", n.id);
                 matrix *= n.transform.matrix().map_err(err)?;
                 let p = Pose::decompose(matrix).map_err(err)?;

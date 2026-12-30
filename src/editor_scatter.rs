@@ -133,6 +133,12 @@ impl Engine {
 
     #[doc(hidden)]
     pub fn editor_scatter_bottom(&mut self, mesh: &Kind) -> Result<f64, String> {
+        self.editor_mesh_bottom(mesh, DVec3::Y)
+    }
+
+    /// World up expressed in mesh space, including the full scale of the branch.
+    #[doc(hidden)]
+    pub fn editor_mesh_bottom(&mut self, mesh: &Kind, vertical: DVec3) -> Result<f64, String> {
         let shape = match mesh {
             Kind::Model(p) => {
                 self.editor_spawn_shape(&SpawnSpec::default_model(p.clone(), [0.; 3]))?
@@ -148,14 +154,17 @@ impl Engine {
             .into_iter()
             .flatten()
             .filter_map(triangles)
-            .map(|s| s.bottom(DVec3::Y))
+            .map(|s| s.bottom(vertical))
             .reduce(f64::min)
             && bottom.is_finite()
         {
             return Ok(bottom);
         }
-        if matches!(mesh, Kind::Box | Kind::Sphere) {
-            return Ok(-0.5);
+        if matches!(mesh, Kind::Box) {
+            return Ok(-0.5 * vertical.abs().element_sum());
+        }
+        if matches!(mesh, Kind::Sphere) {
+            return Ok(-0.5 * vertical.length());
         }
         Err("Model tabanı okunamadı / Missing model bounds".into())
     }

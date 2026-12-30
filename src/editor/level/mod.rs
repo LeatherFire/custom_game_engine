@@ -7,6 +7,7 @@ mod isolation;
 mod local;
 mod marquee;
 mod multi;
+mod prefabs;
 mod scatter;
 mod selection;
 mod sets;
@@ -152,6 +153,7 @@ pub(super) struct Level {
     visibility: Visibility,
     sets: sets::Sets,
     rules: sets::rules::Rules,
+    prefabs: prefabs::Panel,
     filter_action: Option<FilterAction>,
     pub filter: String,
     pub find_model: bool,
@@ -176,7 +178,15 @@ impl Level {
             .map(|n| n.id.clone());
         // Readable, deterministic suffixes without a full scan per new node.
         let serials = Ids {
-            existing: source.baseline.nodes.iter().map(|n| n.id.clone()).collect(),
+            existing: source
+                .baseline
+                .nodes
+                .iter()
+                .flat_map(|n| {
+                    std::iter::once(n.id.clone())
+                        .chain(n.prefab.iter().flat_map(|p| p.members.values().cloned()))
+                })
+                .collect(),
             ..Default::default()
         };
         let mut current = Version {
@@ -192,6 +202,7 @@ impl Level {
             visibility,
             sets,
             rules,
+            prefabs: Default::default(),
             filter_action: None,
             source,
             current,
@@ -279,6 +290,7 @@ impl Level {
                         "sound",
                         "vehicle",
                         "scatter",
+                        "prefab",
                     ];
                     let changed = fields
                         .into_iter()
@@ -383,6 +395,9 @@ impl Level {
             .editor_place_point(x, y)
             .ok_or("Yerleştirme alanı yok / No drop position")?;
         let stem = match item {
+            PlaceKind::Prefab(key) => {
+                return self.place_prefab(engine, &key, node.transform.position);
+            }
             PlaceKind::Light(kind) => {
                 node.light = Some(Light {
                     kind,

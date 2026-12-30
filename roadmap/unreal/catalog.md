@@ -2,15 +2,15 @@
 
 [Kısa değerlendirme ve öncelikler](README.md) · [Arama ve filtreler](../index.html#sample) · [Yol haritası](../../ROADMAP.md)
 
-58 başlık · 432 iş · 189 Epic kaynağı · 1998 dizin adresi · Luma f3f235b + UI15
+58 başlık · 432 iş · 189 Epic kaynağı · 1998 dizin adresi · Luma b4ca84d + UI16
 
 | Alan | Başlık | Var | Kısmi | Eksik | Belirsiz | Toplam |
 |---|---:|---:|---:|---:|---:|---:|
 | Grafik ve film | 17 | 31 | 39 | 73 | 4 | 147 |
-| Dünya ve editör | 12 | 32 | 9 | 52 | 0 | 93 |
+| Dünya ve editör | 12 | 32 | 10 | 51 | 0 | 93 |
 | Oyun ve ses | 18 | 29 | 12 | 75 | 0 | 116 |
 | Üretim ve araçlar | 11 | 25 | 15 | 30 | 6 | 76 |
-| **Toplam** | 58 | 117 | 75 | 230 | 10 | 432 |
+| **Toplam** | 58 | 117 | 76 | 229 | 10 | 432 |
 
 Var, dar kapsamda çalışan bir örnek veya kod yolu anlamına gelir. Kısmi, işin bir bölümünü karşılar. Eksik, incelenen arayüzde veya hatta destek bulamadığımızı gösterir. Belirsiz için kanıt yetersiz. Luma bağlantısı mevcut kanıta veya eksikliği incelediğimiz yere gider. Epic bağlantısı karşılaştırılan konuyu açar. Kabul deneylerine Luma’ya özgü koşullar da ekledik. Tüm satırlar iki motorda çalıştırılmış testler değildir.
 
@@ -333,8 +333,8 @@ Epic, editör katmanlarını oyun anındaki katmanlardan ayırır. Birçok katma
 | DLY01 | Editörde bir nesne grubunu oyunu etkilemeden gizlemek | Eksik | Dekoru saklayarak zemini düzenle, oyuncu paketinde dekor görünür kalsın. | [Luma](../../src/editor/panel.rs) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/world-partition-data-layers-in-unreal-engine) |
 | DLY02 | Görev sırasında yıkık ve sağlam köy arasında geçmek | Eksik | İkinci katmanı görünmeden yükle, görev tamamlanınca etkinleştir ve ilkini boşalt. | [Luma](../../ts/engine.ts) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/world-partition-data-layers-in-unreal-engine) |
 | DLY03 | Üst katman kapalıyken alt katmanların etkinliğini sınırlamak | Eksik | İç mekân etkin kalsa bile ana bina boşaltılınca içeriğin görünmediğini doğrula. | [Luma](../../ts/engine.ts) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/world-partition-data-layers-in-unreal-engine) |
-| DLY04 | Bir nesne topluluğunu tekrar kullanılabilir seviyeye dönüştürmek | Kısmi | TS koduyla aynı yerleşim tekrarlanabilir. Seçili ev ve eşyaları editörde tek kaynağa dönüştürme yok. | [Luma](../../game/valley.ts) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/level-instancing-in-unreal-engine) |
-| DLY05 | Bir evin kaynağını yerinde düzenleyip bütün kopyaları güncellemek | Eksik | Tek penceredeki değişikliği kaydet, iki ayrı evin dünya konumları değişmeden güncellendiğini doğrula. | [Luma](../../src/editor/panel.rs) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/level-instancing-in-unreal-engine) |
+| DLY04 | Bir nesne topluluğunu tekrar kullanılabilir seviyeye dönüştürmek | Kısmi | UI16 seçili dalları proje şablonuna kaydeder. Regent LX bariyerleri ikinci sahneye sürüklendi. Ayrı bir seviyenin akışını yönetme kapsam dışı. | [Luma](../../output/prefabs/README.md) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/level-instancing-in-unreal-engine) |
+| DLY05 | Bir evin kaynağını yerinde düzenleyip bütün kopyaları güncellemek | Kısmi | UI16 açık sahnedeki bağlı örnekleri tek önizlemede günceller. Yerel çakışma ve yerleşim korunur. Kapalı sahnelere toplu uygulama açık. | [Luma](../../output/prefabs/README.md) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/level-instancing-in-unreal-engine) |
 | DLY06 | Sabit dekor topluluğunu çizim için paketlemek | Eksik | Aynı binayı ayrı nesneler ve paketlenmiş örnek olarak karşılaştır, kaynak sahne düzenlenebilir kalsın. | [Luma](../../roadmap/UI.md) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/level-instancing-in-unreal-engine) |
 
 ### LND · Arazi geometrisi ve düzenleme
