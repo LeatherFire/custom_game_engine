@@ -380,6 +380,7 @@ export interface VehicleDamage {
   detachAt?: number
   disableAt?: number
   explode?: boolean
+  /** Enable tyre, rim and alignment damage and wheel detachment. Default true. */
   wheels?: boolean
   /** Local smoke and fire source, in metres. */
   origin?: Vec3
@@ -455,6 +456,12 @@ export interface Drive {
   gear?: number
 }
 export interface WheelState {
+  /** Remaining tyre inflation from 1 (intact) to 0 (flat). */
+  readonly pressure: number
+  /** Permanent rim deformation, 0 to 1. */
+  readonly rimDamage: number
+  /** Alignment error in radians, positive right. Already included in steer. */
+  readonly toeOffset: number
   readonly contact: boolean
   readonly point: Vec3
   readonly normal: Vec3

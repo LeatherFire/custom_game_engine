@@ -161,8 +161,9 @@ impl Crash {
 impl Physics {
     // Multiple fixed steps may precede one presentation. Invalidate cached
     // geometry even when interpolation has not moved the chassis yet.
-    pub(crate) fn prepare_dents(&mut self) -> (bool, bool) {
+    pub(crate) fn prepare_dents(&mut self, objects: &World) -> (bool, bool) {
         let (mut any, mut changed) = (false, false);
+        let alpha = (self.bank / STEP).clamp(0., 1.);
         for rig in self.vehicles.values_mut() {
             let marks = &mut rig.crash.dents;
             if marks.marks.is_empty() {
@@ -170,6 +171,15 @@ impl Physics {
             }
             let hits = rig.state.damage.as_ref().unwrap().hits;
             any = true;
+            changed |= rig
+                .crash
+                .tyres
+                .present(&rig.spec, &rig.state, &rig.previous, alpha, |i| {
+                    objects
+                        .get::<&Object>(rig.parts[i].wheel)
+                        .unwrap()
+                        .rigid_rotation()
+                });
             changed |= marks.present() | (hits != marks.last_drawn);
             marks.first_frame = marks.last_drawn == 0;
             marks.last_drawn = hits;
@@ -177,8 +187,12 @@ impl Physics {
         (any, changed)
     }
     pub(crate) fn dents(&self, id: u32, entity: Entity) -> Option<([Vec4; 2], bool, [f32; 2])> {
-        let dents = &self.vehicles.get(&id)?.crash.dents;
-        Some((*dents.marks.get(&entity)?, dents.first_frame, dents.display))
+        let rig = self.vehicles.get(&id)?;
+        let dents = &rig.crash.dents;
+        if let Some(pair) = dents.marks.get(&entity) {
+            return Some((*pair, dents.first_frame, dents.display));
+        }
+        rig.crash.tyres.display(&rig.parts, entity)
     }
 }
 

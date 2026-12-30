@@ -5,11 +5,14 @@ import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {join} from 'node:path'
 
-export function compare(runs){
+export function compare(runs,partial=false){
   const [before,after]=runs.map(({trace,samples})=>{
     const hit=trace.findIndex(f=>f.damage.hits>0)
     assert(hit>111 && samples.length===16)
-    assert(trace[hit].damage.exploded && trace.at(-1).damage.hits===0)
+    const damage=trace[hit].damage
+    assert.equal(damage.exploded,!partial)
+    if(partial)assert(!damage.disabled && damage.detachedWheels.length===0 && damage.detachedPanels.length===1)
+    assert.equal(trace.at(-1).damage.hits,0)
     for(const [i,s] of samples.entries()){
       assert.equal(s.phase,i<8?'drive':'debris')
       assert.equal(s.end,(i<8?47:hit)+8*(i%8+1))
@@ -37,11 +40,12 @@ export function compare(runs){
 }
 
 if(import.meta.main){
-  const dirs=process.argv.slice(2)
-  assert.equal(dirs.length,2,'node scripts/vehicles/dent-times.mjs BEFORE AFTER')
+  const partial=process.argv[2]==='--wheel'
+  const dirs=process.argv.slice(partial?3:2)
+  assert.equal(dirs.length,2,'node scripts/vehicles/dent-times.mjs [--wheel] BEFORE AFTER')
   const results=compare(dirs.map(dir=>{
     const load=file=>JSON.parse(readFileSync(join(dir,file+'.json'),'utf8'))
     return {trace:load('trace'),samples:load('timings')}
-  }))
+  }),partial)
   console.log(JSON.stringify(results,null,2))
 }

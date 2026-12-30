@@ -230,6 +230,8 @@ Güncel kaynak sürümünde iki araçlı örnek için **Yeni proje → Sürüş 
 
 **Cam, far ve tamponu denemek için** Regent LX ile `impact` sahnesindeki çizgili engele yaklaşık 50 km/sa hızla girin. **C** ile kabine geçip çatlakları içeriden inceleyin. Dışarıda fareyle ön tarafa dönün. Hasar alan far kararır, tampon kısa süre sallanır ve sarkık kalır. **R** ile yeniden başlayın. Bunlar varsayılan tuşlardır. Kendi aracınıza [cam ve lamba malzemeleri](roadmap/VEHICLES.md#r10--kırılan-camlar-hasarlı-farlar-ve-gevşeyen-tamponlar) ekleyebilirsiniz. [Önceki ve yeni görünüm](output/impact/fracture/README.md).
 
+**Hasarlı tekeri incelemek için** Oynat sırasında araç panelindeki **Teker** satırında **!** işaretli numarayı seçin. Basınç ve jant hasarı yüzde, rot sapması derece olarak görünür. **×** tekerin koptuğunu gösterir. Kamera menüsündeki **Teker** görünümünde **Yandan** düğmesiyle tabanı inceleyin. **Ortala** ilk açıya döner. Arkadaki sağlam tekeri seçerek karşılaştırın. Aracı tek taraftan vurmak için mavi engelin kenarına düşük hızla yaklaşın. Sıfırlamanın ardından basınç %100, jant hasarı ve sapma sıfır olmalıdır. [Teker görüntüleri ve ölçümler](output/impact/wheels/README.md).
+
 İki araç projesinde de **Sahneyi düzenle → impact → Oynat** ile [çarpışma alanını](output/impact/README.md) açabilirsiniz. Ortadaki uzun şeritte gazı basılı tutun. Sarı şeritte daha kısa mesafeden, mavi engelde yan taraftan çarpın. Aracı sıfırlayın. **Araç → Darbe ve hasar** ile etkileri değiştirin. Bağımsız oyuncu, kodun yüklediği sahneyle başlar. `main` ile `impact` arasındaki seçimi oradan yapabilirsiniz.
 
 [![Araç bileşeni ve sürüş pisti](output/vehicles/tuning.png)](scripts/vehicles/README.md)

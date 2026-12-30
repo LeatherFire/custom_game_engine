@@ -1111,8 +1111,12 @@ fn damage(ui: &mut Ui, l: Lang, v: &mut VehicleSpec) {
     }
     ui.checkbox(
         &mut d.wheels,
-        l.t("Tekerlekler kopabilir", "Breakaway wheels"),
-    );
+        l.t("Teker hasarı ve kopma", "Wheel damage and detachment"),
+    )
+    .on_hover_text(l.t(
+        "Lastik basıncı, jant, rot ayarı ve teker kopmasını birlikte etkiler.",
+        "Enables pressure loss, rim damage, toe changes and wheel detachment.",
+    ));
     ui.checkbox(
         &mut d.explode,
         l.t("Tam hasarda patlama", "Explode at total loss"),

@@ -102,6 +102,9 @@ impl InstanceData {
             self.model.y_axis.length(),
             self.model.z_axis.length(),
         );
+        if self.wind.w == -1. {
+            return Vec3::splat(self.wind.z * 0.45) / scale.max(Vec3::splat(1e-5));
+        }
         Vec3::splat((radius(self.wind) + radius(self.previous_wind)) * 0.36 + 0.22)
             / scale.max(Vec3::splat(1e-5))
     }
@@ -1330,7 +1333,7 @@ impl Renderer {
         let mut dented = false;
         if let Some(physics) = &mut scene.physics {
             scene.repainted |= physics.lamps_changed();
-            let (any, changed) = physics.prepare_dents();
+            let (any, changed) = physics.prepare_dents(&scene.world);
             dented = any;
             scene.dirty |= changed;
         }
@@ -1633,7 +1636,7 @@ impl Renderer {
                     item.wind = a;
                     item.previous_wind = b;
                     // Rigid motion uses only XYZ of old_world. Keep the current
-                    // and last displayed lip flex in the implicit affine row.
+                    // and last lip flex, or the prior local contact vector for wheels.
                     item.previous.y_axis.w = motion[0];
                     item.previous.z_axis.w = motion[1];
                     // The affine bottom row is implicit for a rigid draw.
@@ -1678,7 +1681,7 @@ impl Renderer {
                         woods.add(mesh, local_clip, o.lod);
                     }
                     let mut instance = item;
-                    if item.wind.w < 0. {
+                    if item.wind.w < -1. {
                         instance.previous.x_axis.w = mesh.vehicle_surface as u8 as f32;
                     }
                     // Per-instance emission shares the existing object buffer.

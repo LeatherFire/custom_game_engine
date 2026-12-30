@@ -152,7 +152,7 @@ fn damage_sleeping_flat_panel_is_swept_by_tyres_but_never_supports_suspension() 
         wheel.contact = mode;
         for dirty in [true, false] {
             let hub = DVec3::new(center.x, wheel.radius, center.z);
-            let road = contact(world, h, &wheel, DVec3::Y, hub, dirty).unwrap();
+            let road = contact(world, h, &wheel, wheel.radius, DVec3::Y, hub, dirty).unwrap();
             assert!(
                 road.point.y.abs() < 1e-5,
                 "{mode:?} dirty {dirty} {:?}",

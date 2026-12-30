@@ -33,6 +33,16 @@ fn inspect(@builtin(global_invocation_id) id:vec3u) {
         let front=loose_lip(nose+vec3f(0.,-.2,.05),hit);
         let rear=loose_lip(-nose+vec3f(0.,-.2,-.05),test_mark(-nose,5.,1.));
         samples[1]=vec4f(front.offset.yz,rear.offset.yz);
+        // Rotate the same wheel a quarter turn. A fixed dent follows
+        // spokes, contact flattening always faces the road.
+        let metal=vec3f(.6,0.,.22);
+        let a=wheel_shape(vec3f(.09,-.4,0.),vec2f(-.082,0.),.4,metal);
+        let b=wheel_shape(vec3f(.09,0.,-.4),vec2f(0.,-.082),.4,metal);
+        let edge=vec3f(.10,.255,0.);
+        let bent=wheel_shape(edge,vec2f(0.,-.082),.4,metal);
+        let loose=wheel_shape(edge,vec2f(0.),.4,metal);
+        samples[1026]=vec4f(-a.point.y,-b.point.z,a.point.x,bent.point.y);
+        samples[1027]=vec4f(distance(loose.point,bent.point),determinant(a.jacobian),determinant(b.jacobian),determinant(bent.jacobian));
     }
     // Sample matching grids on the windscreen and rear window. A single
     // pixel could land between cracks even when the surrounding pane broke.
@@ -66,7 +76,7 @@ fn fracture_gpu() -> Result<(), Box<dyn std::error::Error>> {
         compilation_options: Default::default(),
         cache: None,
     });
-    const SIZE: u64 = (2 + 32 * 32) * 16;
+    const SIZE: u64 = (4 + 32 * 32) * 16;
     let buffer = |usage| {
         device.create_buffer(&BufferDescriptor {
             label: None,
@@ -101,7 +111,7 @@ fn fracture_gpu() -> Result<(), Box<dyn std::error::Error>> {
     assert!(rows.iter().flatten().all(|v| v.is_finite()));
     let [left, right, side, top] = rows[0];
     let [fy, fz, ry, rz] = rows[1];
-    let count = |i: usize| rows[2..].iter().filter(|v| v[i] > 0.).count();
+    let count = |i: usize| rows[2..1026].iter().filter(|v| v[i] > 0.).count();
     println!("lamp failure {left}/{right}, lip YZ {:?} m", rows[1]);
     println!(
         "glass /1024 strong holes {}, mild cracks {}, rear {}",
@@ -109,6 +119,11 @@ fn fracture_gpu() -> Result<(), Box<dyn std::error::Error>> {
         count(2),
         count(3)
     );
+    let [a, b, x, bent] = rows[1026];
+    println!("wheel contacts {a}/{b}, side {x}, rim {bent} m");
+    assert!((a - b).abs() < 1e-6 && (a - 0.318).abs() < 0.002);
+    assert!(x > 0.09 && bent < 0.24);
+    assert!(rows[1027][0] < 1e-6 && rows[1027][1..].iter().all(|v| *v > 0.));
     assert!(left > 0.99 && right == 0.);
     assert!(side == 0. && top == 0.);
     assert!(fy < -0.05 && ry < -0.05 && fz < 0. && rz > 0.);

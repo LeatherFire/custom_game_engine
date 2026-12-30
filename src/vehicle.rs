@@ -458,9 +458,15 @@ impl Drive {
     }
 }
 /// Contact data reflects the last completed fixed step. Positions are absolute.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct WheelState {
+    /// Remaining inflation, 1 for a sound tyre, 0 after a blowout.
+    pub pressure: f64,
+    /// Permanent distortion as a fraction of the maximum deformation.
+    pub rim_damage: f64,
+    /// Signed alignment error in radians, already included in steer.
+    pub toe_offset: f64,
     pub contact: bool,
     pub point: [f64; 3],
     pub normal: [f64; 3],
@@ -479,6 +485,33 @@ pub struct WheelState {
     pub brake_torque: f64,
     pub abs: bool,
     pub traction_control: bool,
+}
+impl Default for WheelState {
+    fn default() -> Self {
+        Self {
+            pressure: 1.,
+            rim_damage: 0.,
+            toe_offset: 0.,
+            contact: false,
+            point: [0.; 3],
+            normal: [0.; 3],
+            center: [0.; 3],
+            compression: 0.,
+            steer: 0.,
+            angle: 0.,
+            angular_speed: 0.,
+            load: 0.,
+            slip: 0.,
+            slip_angle: 0.,
+            grip: 0.,
+            longitudinal: 0.,
+            lateral: 0.,
+            drive_torque: 0.,
+            brake_torque: 0.,
+            abs: false,
+            traction_control: false,
+        }
+    }
 }
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]

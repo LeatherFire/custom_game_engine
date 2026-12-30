@@ -2,6 +2,7 @@ use super::*;
 use crate::vehicle::Differential;
 
 mod debris;
+mod tyres;
 
 fn setup(spec: VehicleSpec, grip: f32, origin: DVec3) -> Physics {
     let mut p = Physics::default();
@@ -617,7 +618,10 @@ fn damage_stays_in_the_piece_frame_and_resets_with_the_rig() {
         let (mut scene, mut commands, id) = crash_into_wall(DVec3::NEG_Z, speed, 120, true);
         let uid = id.get();
         let hit = speed >= 3.5;
-        assert_eq!(scene.physics.as_mut().unwrap().prepare_dents(), (hit, hit));
+        assert_eq!(
+            scene.physics.as_mut().unwrap().prepare_dents(&scene.world),
+            (hit, hit)
+        );
         let physics = scene.physics.as_ref().unwrap();
         let rig = &physics.vehicles[&uid];
         let panel: Vec<_> = rig.panels[0].entities().collect();
@@ -644,7 +648,7 @@ fn damage_stays_in_the_piece_frame_and_resets_with_the_rig() {
         let (_, loose) = physics.reflection_rig(|e| e == rig.root).unwrap();
         assert!(loose.iter().all(|&e| physics.dents(uid, e).is_some()));
         let p = scene.physics.as_mut().unwrap();
-        assert_eq!(p.prepare_dents(), (true, false));
+        assert_eq!(p.prepare_dents(&scene.world), (true, false));
         assert!(!p.dents(uid, panel[0]).unwrap().1);
         for _ in 0..35 {
             scene.advance_physics(1. / 60.);
@@ -654,7 +658,7 @@ fn damage_stays_in_the_piece_frame_and_resets_with_the_rig() {
         scene.apply_commands(&mut commands).unwrap();
         assert!(marks(&scene).is_empty());
         assert_eq!(
-            scene.physics.as_mut().unwrap().prepare_dents(),
+            scene.physics.as_mut().unwrap().prepare_dents(&scene.world),
             (false, false)
         );
     }

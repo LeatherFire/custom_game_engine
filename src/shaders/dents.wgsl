@@ -72,9 +72,60 @@ fn lip_motion(rest:vec3f,obj:Instance) -> Crease {
     }
     return a;
 }
+// Mounted wheels use -1, distinct from all body presses (at most -32).
+// wind.xy is the compressed patch vector in the rotating wheel frame,
+// wind.z the unloaded radius. previous_wind.xy stores a fixed rim buckle
+// and previous_wind.z the section width. Only the patch follows the road.
+struct WheelShape {
+    point:vec3f, jacobian:mat3x3f,
+};
+fn wheel_shape(p:vec3f,contact_vec:vec2f,radius:f32,rim:vec3f)->WheelShape {
+    let identity=mat3x3f(vec3f(1.,0.,0.),vec3f(0.,1.,0.),vec3f(0.,0.,1.));
+    var jac=identity;
+    var pos=p;
+    let severity=length(rim.xy);
+    if severity>0. {
+        let edge=rim.xy/severity;
+        let d=p.yz/radius-edge*.636;
+        let u=max(0.,1.-dot(d,d)/.134);
+        // Push the rim edge inwards, with a small out-of-plane kink.
+        let axis=vec3f(.36,-edge);
+        let bend=.169*severity;
+        pos+=axis*(radius*bend*u*u);
+        let slope=(-4.*bend/.134)*u*d;
+        jac[1]+=axis*slope.x;
+        jac[2]+=axis*slope.y;
+    }
+    let loss=length(contact_vec);
+    if loss>.00001 {
+        let down=vec3f(0.,contact_vec/loss);
+        let depth=dot(pos,down)-(radius-loss);
+        // Round the shoulder into a flat sole. Retain a small derivative
+        // even on the sole for well-defined tangents on vertical faces.
+        let soft=min(.083*radius,loss);
+        let t=saturate(.5+.5*depth/soft);
+        let travel=select(soft*t*t,depth,depth>soft);
+        let x=p.x/rim.z;
+        let spread=.96*x*(1.3-x*x);
+        // The sidewall folds out above the contact patch. Keep the bead
+        // attached and avoid dragging a rigid rim across the road.
+        let u=saturate((dot(pos,down)/radius-.71)/.29);
+        let arch=4.*u*(1.-u);
+        let side=.54*travel+.81*loss*arch*arch;
+        let slope=.54*t+.81*loss*8.*arch*(1.-2.*u)/(.29*radius);
+        pos+=vec3f(spread*side,0.,0.)-.984*down*travel;
+        let drift=vec3f(spread*slope,0.,0.)-.984*down*t;
+        for(var i=0u;i<3u;i++) {
+            jac[i]+=drift*dot(down,jac[i]);
+        }
+        jac[0].x+=.96*(1.3-3.*x*x)*side/rim.z;
+    }
+    return WheelShape(pos,jac);
+}
 fn crushed_position(p:vec3f,obj:Instance) -> vec3f {
     let scale=axis_scale(obj.model);
     let rest=p*scale;
+    if obj.wind.w==-1. {return wheel_shape(rest,obj.wind.xy,obj.wind.z,obj.previous_wind.xyz).point/scale;}
     var shift=crease(rest,obj.wind).offset;
     if obj.previous_wind.w<0. {shift+=crease(rest,obj.previous_wind).offset;}
     shift+=lip_motion(rest,obj).offset*(1.+obj.previous[1].w);
@@ -86,6 +137,12 @@ struct BentFrame {
 fn crushed_frame(v:Vertex,obj:Instance)->BentFrame {
     let scale=axis_scale(obj.model);
     let rest=v.pos*scale;
+    if obj.wind.w==-1. {
+        let wheel=wheel_shape(rest,obj.wind.xy,obj.wind.z,obj.previous_wind.xyz);
+        let j=wheel.jacobian;
+        let n=mat3x3f(cross(j[1],j[2]),cross(j[2],j[0]),cross(j[0],j[1]))*(v.normal/scale);
+        return BentFrame(wheel.point/scale,n*scale,(j*(v.tangent.xyz*scale))/scale);
+    }
     let a=crease(rest,obj.wind);
     var b=Crease();
     if obj.previous_wind.w<0. {b=crease(rest,obj.previous_wind);}
@@ -125,6 +182,15 @@ fn impact_local(obj:Instance,world:vec3f)->vec3f {
     return transpose(axes)*(world-obj.model[3].xyz)/axis_scale(obj.model);
 }
 fn abrasions(obj:Instance,local:vec3f)->vec2f {
+    if obj.wind.w==-1. {
+        let edge=obj.previous_wind.xy;
+        let strength=length(edge);
+        if strength<=0. {return vec2f(0.);}
+        let d=local.yz/obj.wind.z-edge/strength*.62;
+        let scrape=1.-smoothstep(.084,.30,length(d));
+        let chip=noise(local.yz*155.);
+        return vec2f(.75,.94)*(scrape*strength*smoothstep(.27,.69,chip));
+    }
     var marks=scuff(local,obj.wind);
     if obj.previous_wind.w<0. { marks=max(marks,scuff(local,obj.previous_wind)); }
     return marks;

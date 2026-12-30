@@ -466,6 +466,17 @@ fn timing_history_with_metal() -> crate::editor::Result<()> {
 #[test]
 #[ignore = "requires Metal and a disposable vehicle project with an impact scene"]
 fn impact_preview_with_metal() -> crate::editor::Result<()> {
+    crash_preview(false)
+}
+
+#[test]
+#[ignore = "requires Metal and a disposable impact project"]
+fn wheel_impact_preview_with_metal() -> crate::editor::Result<()> {
+    crash_preview(true)
+}
+
+fn crash_preview(tyres: bool) -> crate::editor::Result<()> {
+    let prefix = if tyres { "tyre" } else { "editor" };
     let dir =
         std::path::PathBuf::from(std::env::var("LUMA_VEHICLE_TEST_PROJECT")?).canonicalize()?;
     let captures = std::path::PathBuf::from(std::env::var("LUMA_VEHICLE_CAPTURE")?);
@@ -501,6 +512,10 @@ fn impact_preview_with_metal() -> crate::editor::Result<()> {
             .editor_vehicle(starting.doc.index(car)? as u32 + 1)
             .unwrap();
         assert!(target.engine.action_key("KeyW", true));
+        if tyres {
+            level.ride.camera = 3;
+            level.ride.wheel = 0;
+        }
         let mut collision = None;
         let mut samples = Vec::new();
         for frame in 0..600 {
@@ -508,12 +523,24 @@ fn impact_preview_with_metal() -> crate::editor::Result<()> {
             if matches!(age, 90 | 91) {
                 assert!(target.engine.action_key("KeyR", age == 90));
             }
-            let pixels = if (22..63).contains(&frame) {
+            if tyres {
+                let speed = target.engine.world().vehicle(driver).unwrap().speed;
+                let gas = age >= 91 || (age < 0 && speed < 13.9);
+                target.engine.action_key("KeyW", gas);
+            }
+            let pixels = if !tyres && (22..63).contains(&frame) {
                 [if car == "kora" { -6. } else { 6. }, 0., 0., 0.]
             } else {
                 [0.; 4]
             };
             let level = preview.gui.panel.level.as_mut().unwrap();
+            if tyres && frame == 20 {
+                let spec = starting.doc.nodes[starting.doc.index(car)?]
+                    .vehicle
+                    .as_ref()
+                    .unwrap();
+                level.ride.wheel_side_view(&spec.wheels[0]);
+            }
             level.drive(&mut target.engine, [0.; 4], pixels, dt)?;
             target.engine.render(&target.view, &[], pixels, dt)?;
             preview.paint(&target.engine, &target.view, false)?;
@@ -525,7 +552,7 @@ fn impact_preview_with_metal() -> crate::editor::Result<()> {
             }
             let shot = match age {
                 10 => Some("hit"),
-                76 => Some("disabled"),
+                76 => Some(if tyres { "flat" } else { "disabled" }),
                 116 => Some("reset"),
                 _ => None,
             };
@@ -543,6 +570,23 @@ fn impact_preview_with_metal() -> crate::editor::Result<()> {
                             && t.speed > 1.
                     );
                     assert!(d.detached_panels.is_empty() && d.detached_wheels.is_empty());
+                    assert!(
+                        t.wheels
+                            .iter()
+                            .all(|w| w.pressure == 1. && w.rim_damage == 0. && w.toe_offset == 0.)
+                    );
+                } else if tyres {
+                    assert!(!d.disabled && !d.exploded && d.smoking && t.rpm > 0.);
+                    assert!(d.detached_wheels.is_empty());
+                    assert!(t.wheels[..2].iter().all(|w| w.pressure < 1.
+                        && w.rim_damage > 0.
+                        && w.toe_offset.abs() > 0.01));
+                    assert!(
+                        t.wheels[2..]
+                            .iter()
+                            .all(|w| w.pressure == 1. && w.rim_damage == 0. && w.toe_offset == 0.)
+                    );
+                    assert_eq!(level.ride.telemetry().unwrap().wheels, t.wheels);
                 } else {
                     assert!(d.disabled && d.exploded && d.smoking && t.rpm == 0.);
                     assert!(!d.detached_panels.is_empty() && !d.detached_wheels.is_empty());
@@ -564,8 +608,12 @@ fn impact_preview_with_metal() -> crate::editor::Result<()> {
                         0
                     );
                 }
-                screenshot(&target, captures.join(format!("editor-{car}-{name}.png")))?;
-                samples.push(serde_json::json!({"frame":frame,"stage":name,"speed":t.speed,"rpm":t.rpm,"damage":d}));
+                screenshot(&target, captures.join(format!("{prefix}-{car}-{name}.png")))?;
+                let mut row = serde_json::json!({"frame":frame,"stage":name,"speed":t.speed,"rpm":t.rpm,"damage":d});
+                if tyres {
+                    row["wheels"] = serde_json::json!(t.wheels);
+                }
+                samples.push(row);
             }
             if age == 116 {
                 break;
@@ -582,7 +630,7 @@ fn impact_preview_with_metal() -> crate::editor::Result<()> {
         assert_eq!(target.engine.editor_viewpoint(), eye);
         assert_eq!(fs::read(&path)?, original);
         fs::write(
-            captures.join(format!("editor-{car}.json")),
+            captures.join(format!("{prefix}-{car}.json")),
             serde_json::to_vec_pretty(&samples)?,
         )?;
     }

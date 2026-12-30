@@ -76,6 +76,7 @@ pub(in crate::physics) struct Crash {
     cooldown: f64,
     pub(in crate::physics) effects: Effects,
     dents: dents::Dents,
+    pub(super) tyres: wheel_damage::Tyres,
 }
 impl Crash {
     pub(in crate::physics) fn clear(&mut self, world: &mut PhysicsWorld) {
@@ -98,10 +99,10 @@ impl Crash {
         self.released.iter().any(|p| p.key == Part::Panel(i))
     }
 }
-struct Hit {
-    delta: f64,
-    point: DVec3,
-    direction: DVec3,
+pub(super) struct Hit {
+    pub(super) delta: f64,
+    pub(super) point: DVec3,
+    pub(super) direction: DVec3,
 }
 fn collision(
     world: &PhysicsWorld,
@@ -218,6 +219,17 @@ impl Rig {
         report.last_impact_mps = hit.delta;
         self.crash
             .stamp(self.root, &self.spec, &self.panels, &hit, strength);
+        let affected = if cfg.wheels {
+            self.crash.tyres.strike(
+                &self.spec,
+                &mut self.state.wheels,
+                &report.detached_wheels,
+                &hit,
+                strength,
+            )
+        } else {
+            0
+        };
         report.smoking = report.amount >= cfg.smoke_at;
         report.disabled = report.amount >= cfg.disable_at;
         report.exploded = cfg.explode && report.amount >= 1.;
@@ -267,6 +279,12 @@ impl Rig {
         }
         if cfg.wheels {
             for (i, w) in self.spec.wheels.iter().enumerate() {
+                // A major side blow can tear off the nearest wheel even
+                // when the average contact point lies between the axles.
+                // A weaker follow-up must actually reach this corner.
+                if !blast && strength < cfg.detach_at && affected & (1 << i) == 0 {
+                    continue;
+                }
                 if self.crash.wheel(i) || i >= self.parts.len() {
                     continue;
                 }
@@ -307,6 +325,7 @@ impl Rig {
                     let w = &self.spec.wheels[index];
                     let s = &mut self.state.wheels[index];
                     report.detached_wheels.push(index);
+                    self.crash.tyres.release(index);
                     let center = pos + q * (DVec3::from_array(w.center) + DVec3::Y * s.compression);
                     let rotation = q
                         * DQuat::from_rotation_y(-s.steer)
@@ -320,6 +339,8 @@ impl Rig {
                     );
                     *s = WheelState {
                         center: (center + anchor).to_array(),
+                        pressure: s.pressure,
+                        rim_damage: s.rim_damage,
                         ..Default::default()
                     };
                     self.support[index] = None;
@@ -654,7 +675,7 @@ impl Physics {
                 let Some((id, _)) = self.world.cast_shape(
                     &body_pose(center, rotation),
                     v(speed),
-                    &Cylinder::new(wheel.width * 0.5, wheel.radius),
+                    &Cylinder::new(wheel.width * 0.5, state.rolling_radius(wheel)),
                     ShapeCastOptions::with_max_time_of_impact(STEP),
                     filter,
                 ) else {

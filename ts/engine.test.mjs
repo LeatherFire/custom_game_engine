@@ -1655,6 +1655,36 @@ test('R08 · breakaway collision proxies validate before spawn, damage telemetry
   ]) assert.throws(()=>createScene(s=>s.vehicle({...spec,damage:bad}),'{}'),/Invalid (vehicle damage|breakaway)/)
 })
 
+test('R11 · loaded and spawned cars read only their own most recent wheel damage',()=>{
+  const spec={damage:{wheels:true}}
+  const main=JSON.stringify({schema:1,nodes:[{id:'car',vehicle:spec}]})
+  let loaded,spawned
+  const frame=createScene(scene=>{
+    loaded=scene.load('main').vehicle('car')
+    spawned=scene.vehicle(spec)
+  },'{}',undefined,{main})
+  frame(0)
+  assert.deepEqual(loaded.wheels,[])
+  const healthy={pressure:1,rimDamage:0,toeOffset:0}
+  const left={pressure:0,rimDamage:.6,toeOffset:-.07}
+  const right={pressure:.45,rimDamage:.1,toeOffset:.03}
+  function update(a,b){
+    const feedback=JSON.stringify({character:null,vehicles:{
+      [loaded.id]:{wheels:[a,healthy,healthy,healthy]},
+      [spawned.id]:{wheels:[healthy,b,healthy,healthy]},
+    }})
+    frame(1/60,0,0,0,0,0,0,-1,-1,0,undefined,undefined,feedback)
+  }
+  update(left,right)
+  assert.deepEqual(loaded.wheels[0],left)
+  assert.deepEqual(loaded.wheels[1],healthy)
+  assert.deepEqual(spawned.wheels[1],right)
+  loaded.reset()
+  update(healthy,right)
+  assert.deepEqual(loaded.wheels[0],healthy)
+  assert.deepEqual(spawned.wheels[1],right)
+})
+
 test('K06 · styled camera packets keep 100 km residuals, palette, lens and reset',()=>{
   const palette = ['#101223','#5a78fa','#000000','#fFffFf']
   const pose={position:[100000.1234,1,4],target:[100000.001,0,0]}

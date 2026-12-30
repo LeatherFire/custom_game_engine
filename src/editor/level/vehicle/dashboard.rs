@@ -1,6 +1,7 @@
 //! Live contact measurements, controls and viewport markers.
 use super::*;
 use luma_engine::actions::Bindings;
+use luma_engine::vehicle::WheelState;
 
 /// An explicitly deleted action must stay unbound. Only old manifests
 /// without an input field have implicit keys.
@@ -39,7 +40,113 @@ pub(super) fn shortcut(map: Option<&Bindings>, action: &str, fallback: &str) -> 
     text
 }
 
+fn wheel_condition(ui: &mut Ui, l: Lang, w: &WheelState) {
+    let metrics = [
+        (
+            l.t("Basınç", "Pressure"),
+            format!("{:.0}%", w.pressure * 100.),
+            w.pressure < 1.,
+            l.t(
+                "Başlangıç basıncının kalan yüzdesi",
+                "Remaining pressure relative to the intact tire",
+            ),
+        ),
+        (
+            l.t("Jant hasarı", "Rim damage"),
+            format!("{:.0}%", w.rim_damage * 100.),
+            w.rim_damage > 0.,
+            l.t("Sağlam jantta %0", "An undamaged rim reads 0%"),
+        ),
+        (
+            l.t("Rot sapması", "Toe offset"),
+            format!("{:+.1}°", w.toe_offset.to_degrees()),
+            w.toe_offset != 0.,
+            l.t(
+                "Direksiyon komutuna eklenen açı. Eksi sola, artı sağa.",
+                "Angle added to steering. Negative is left, positive is right.",
+            ),
+        ),
+    ];
+    egui::Frame::new()
+        .fill(FIELD)
+        .inner_margin(6)
+        .corner_radius(4)
+        .show(ui, |ui| {
+            let label = |i: usize| Text::new(metrics[i].0).color(MUTED).size(11.5);
+            let value = |i: usize| {
+                Text::new(&metrics[i].1)
+                    .font(bold(14.))
+                    .color(if metrics[i].2 { WARM } else { TEXT })
+            };
+            if ui.available_width() >= 222. {
+                ui.columns(3, |columns| {
+                    for (i, col) in columns.iter_mut().enumerate() {
+                        col.label(label(i)).on_hover_text(metrics[i].3);
+                        col.label(value(i)).on_hover_text(metrics[i].3);
+                    }
+                });
+            } else {
+                egui::Grid::new("wheel-condition")
+                    .num_columns(2)
+                    .min_col_width(0.)
+                    .show(ui, |ui| {
+                        for i in 0..metrics.len() {
+                            ui.label(label(i)).on_hover_text(metrics[i].3);
+                            ui.label(value(i)).on_hover_text(metrics[i].3);
+                            ui.end_row();
+                        }
+                    });
+            }
+        });
+}
+
 impl Preview {
+    // Keep the usual picker in Studio, authoring and damage-free projects.
+    // During a drive, annotate that same choice rather than changing the
+    // camera or selected wheel in response to a hit.
+    fn live_picker(&mut self, ui: &mut Ui, l: Lang, n: usize) {
+        let Some(Telemetry {
+            wheels,
+            damage: Some(d),
+            ..
+        }) = self.state.as_ref().filter(|t| t.wheels.len() == n)
+        else {
+            return self.picker(ui, n);
+        };
+        let detached = &d.detached_wheels;
+        self.wheel = self.wheel.min(n - 1);
+        ui.horizontal_wrapped(|ui| {
+            ui.label(Text::new(l.t("Teker", "Wheel")).color(MUTED));
+            for (i, w) in wheels.iter().enumerate() {
+                let (mark, tip) = if detached.contains(&i) {
+                    (" ×", l.t("Teker koptu", "Wheel detached"))
+                } else if w.pressure <= 0. {
+                    (" !", l.t("Lastik patladı", "Flat tire"))
+                } else if w.pressure < 1. || w.rim_damage > 0. || w.toe_offset != 0. {
+                    (" !", l.t("Hasarlı teker", "Damaged wheel"))
+                } else {
+                    ("", l.t("Sağlam teker", "Intact wheel"))
+                };
+                let label = Text::new(format!("{:02}{mark}", i + 1));
+                ui.selectable_value(
+                    &mut self.wheel,
+                    i,
+                    if mark.is_empty() {
+                        label
+                    } else {
+                        label.color(WARM)
+                    },
+                )
+                .on_hover_text(tip);
+            }
+        });
+        if detached.contains(&self.wheel) {
+            ui.colored_label(WARM, l.t("Teker koptu", "Wheel detached"));
+        } else {
+            wheel_condition(ui, l, &wheels[self.wheel]);
+        }
+    }
+
     pub fn dashboard(&mut self, ui: &mut Ui, l: Lang, doc: &Document) {
         if self.studio.is_some() {
             return self.studio_panel(ui, l, doc);
@@ -121,6 +228,18 @@ impl Preview {
                 self.center_view();
                 self.last_view = None;
             }
+            if self.camera == 3
+                && let Some(w) = v.wheels.get(self.wheel)
+                && ui
+                    .small_button(l.t("Yandan", "Side view"))
+                    .on_hover_text(l.t(
+                        "Seçili lastiği ve jantı yandan incele",
+                        "Inspect the selected tyre and rim from the side",
+                    ))
+                    .clicked()
+            {
+                self.wheel_side_view(w);
+            }
         });
         ui.label(
             Text::new(format!(
@@ -171,7 +290,7 @@ impl Preview {
                 });
             });
         }
-        self.picker(ui, v.wheels.len());
+        self.live_picker(ui, l, v.wheels.len());
         self.measure.controls(ui, l, &v.wheels[self.wheel]);
         if self.camera == 3 {
             ui.label(
@@ -194,7 +313,7 @@ impl Preview {
             } else {
                 l.t("Hasar", "Damage")
             };
-            ui.horizontal(|ui| {
+            ui.horizontal_wrapped(|ui| {
                 ui.label(
                     Text::new(format!("{status}   {:.0}%", d.amount * 100.))
                         .color(if d.smoking || d.disabled { WARM } else { MUTED }),
@@ -222,7 +341,7 @@ impl Preview {
             0 => "N".into(),
             n => format!("{}{n}", if v.transmission.automatic { "D" } else { "M" }),
         };
-        ui.horizontal(|ui| {
+        ui.horizontal_wrapped(|ui| {
             ui.label(Text::new(format!("{:03.0} km/h", t.speed.abs() * 3.6)).font(bold(19.)));
             ui.label(
                 Text::new(gear)
@@ -274,6 +393,14 @@ impl Preview {
                 bold(11.),
                 if i == self.wheel { BLUE } else { TEXT },
             );
+        }
+        // A detached wheel can still be selected to inspect the empty hub.
+        // It has no tire forces and should not be reported as airborne.
+        if t.damage
+            .as_ref()
+            .is_some_and(|d| d.detached_wheels.contains(&self.wheel))
+        {
+            return;
         }
         ui.horizontal(|ui| {
             ui.colored_label(
@@ -396,7 +523,7 @@ impl Level {
     }
 }
 
-fn friction(ui: &mut Ui, l: Lang, w: &luma_engine::vehicle::WheelState) {
+fn friction(ui: &mut Ui, l: Lang, w: &WheelState) {
     let cap = w.grip * w.load;
     let fraction = if cap > 0. {
         w.longitudinal.hypot(w.lateral) / cap
@@ -438,6 +565,75 @@ fn friction(ui: &mut Ui, l: Lang, w: &luma_engine::vehicle::WheelState) {
         "—".into()
     };
     p.text(label + vec2(0., 10.), align, text, bold(17.), c);
+}
+
+#[test]
+fn live_wheel_picker_tracks_damage_without_changing_camera_or_selection() {
+    for (l, width) in [(Lang::Tr, 184.), (Lang::En, 292.)] {
+        let ctx = egui::Context::default();
+        crate::editor::theme::setup(&ctx);
+        let mut t = Telemetry {
+            damage: Some(Default::default()),
+            wheels: vec![WheelState::default(); 4],
+            ..Default::default()
+        };
+        t.wheels[1].pressure = 0.;
+        t.wheels[1].rim_damage = 0.65;
+        t.wheels[1].toe_offset = -3.5_f64.to_radians();
+        t.damage.as_mut().unwrap().detached_wheels.push(2);
+        let mut preview = Preview {
+            state: Some(t),
+            camera: 3,
+            wheel: 1,
+            ..Default::default()
+        };
+        let draw = |preview: &mut Preview| {
+            let input = egui::RawInput {
+                screen_rect: Some(egui::Rect::from_min_size(
+                    egui::Pos2::ZERO,
+                    vec2(width, 400.),
+                )),
+                ..Default::default()
+            };
+            let frame = ctx.run(input, |ctx| {
+                egui::CentralPanel::default()
+                    .frame(egui::Frame::NONE)
+                    .show(ctx, |ui| {
+                        preview.live_picker(ui, l, 4);
+                        assert!(ui.min_rect().width() <= width + 1.);
+                    });
+            });
+            frame
+                .shapes
+                .into_iter()
+                .filter_map(|s| match s.shape {
+                    egui::Shape::Text(t) => Some(t.galley.text().to_owned()),
+                    _ => None,
+                })
+                .collect::<Vec<_>>()
+        };
+        let _ = draw(&mut preview); // Warm up the narrow grid's column widths.
+        let labels = draw(&mut preview);
+        for label in [
+            "02 !",
+            "03 ×",
+            "0%",
+            "65%",
+            "-3.5°",
+            l.t("Basınç", "Pressure"),
+        ] {
+            assert!(labels.iter().any(|s| s == label), "{label}: {labels:?}");
+        }
+        assert_eq!((preview.camera, preview.wheel), (3, 1));
+        preview.wheel = 2;
+        let labels = draw(&mut preview);
+        assert!(
+            labels
+                .iter()
+                .any(|s| s == l.t("Teker koptu", "Wheel detached"))
+        );
+        assert!(!labels.iter().any(|s| s == l.t("Basınç", "Pressure")));
+    }
 }
 
 #[test]

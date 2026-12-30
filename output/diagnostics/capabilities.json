@@ -2,7 +2,7 @@
   "schema": 1,
   "language": "TypeScript",
   "file": "ts/engine.ts",
-  "sha256": "145525a69e7409af9119eb23f9488263c41b716d32fac63c887f8f7e1cf2aff1",
+  "sha256": "40393116e63fa529a9702053548af1b7bea90fa730965e8fd1c7ea5268cad615",
   "types": {
     "Vec3": {
       "kind": "type",
@@ -1311,246 +1311,247 @@
         },
         "wheels": {
           "kind": "property",
-          "line": 383,
+          "line": 384,
+          "jsDoc": "Enable tyre, rim and alignment damage and wheel detachment. Default true.",
           "signature": "wheels?: boolean"
         },
         "origin": {
           "kind": "property",
-          "line": 385,
+          "line": 386,
           "jsDoc": "Local smoke and fire source, in metres.",
           "signature": "origin?: Vec3"
         },
         "panels": {
           "kind": "property",
-          "line": 386,
+          "line": 387,
           "signature": "panels?: readonly Breakaway[]"
         }
       }
     },
     "DamageState": {
       "kind": "interface",
-      "line": 388,
+      "line": 389,
       "extends": [],
       "members": {
         "amount": {
           "kind": "property",
-          "line": 389,
+          "line": 390,
           "signature": "readonly amount: number"
         },
         "hits": {
           "kind": "property",
-          "line": 390,
+          "line": 391,
           "signature": "readonly hits: number"
         },
         "lastImpactMps": {
           "kind": "property",
-          "line": 391,
+          "line": 392,
           "signature": "readonly lastImpactMps: number"
         },
         "point": {
           "kind": "property",
-          "line": 392,
+          "line": 393,
           "signature": "readonly point: Vec3"
         },
         "zone": {
           "kind": "property",
-          "line": 393,
+          "line": 394,
           "signature": "readonly zone: 'front' | 'rear' | 'left' | 'right' | 'top' | 'bottom' | null"
         },
         "detachedPanels": {
           "kind": "property",
-          "line": 394,
+          "line": 395,
           "signature": "readonly detachedPanels: readonly string[]"
         },
         "detachedWheels": {
           "kind": "property",
-          "line": 395,
+          "line": 396,
           "signature": "readonly detachedWheels: readonly number[]"
         },
         "smoking": {
           "kind": "property",
-          "line": 396,
+          "line": 397,
           "signature": "readonly smoking: boolean"
         },
         "disabled": {
           "kind": "property",
-          "line": 397,
+          "line": 398,
           "signature": "readonly disabled: boolean"
         },
         "exploded": {
           "kind": "property",
-          "line": 398,
+          "line": 399,
           "signature": "readonly exploded: boolean"
         }
       }
     },
     "VehicleOptions": {
       "kind": "interface",
-      "line": 400,
+      "line": 401,
       "extends": [],
       "members": {
         "damage": {
           "kind": "property",
-          "line": 401,
+          "line": 402,
           "signature": "damage?: VehicleDamage"
         },
         "instruments": {
           "kind": "property",
-          "line": 402,
+          "line": 403,
           "signature": "instruments?: VehicleInstruments"
         },
         "panels": {
           "kind": "property",
-          "line": 403,
+          "line": 404,
           "signature": "panels?: readonly VehiclePanel[]"
         },
         "audio": {
           "kind": "property",
-          "line": 404,
+          "line": 405,
           "signature": "audio?: VehicleAudio"
         },
         "lamps": {
           "kind": "property",
-          "line": 405,
+          "line": 406,
           "signature": "lamps?: VehicleLamps"
         },
         "position": {
           "kind": "property",
-          "line": 406,
+          "line": 407,
           "signature": "position?: Vec3"
         },
         "yaw": {
           "kind": "property",
-          "line": 407,
+          "line": 408,
           "signature": "yaw?: number"
         },
         "chassis": {
           "kind": "property",
-          "line": 408,
+          "line": 409,
           "signature": "chassis?: string"
         },
         "wheelModel": {
           "kind": "property",
-          "line": 409,
+          "line": 410,
           "signature": "wheelModel?: string"
         },
         "size": {
           "kind": "property",
-          "line": 410,
+          "line": 411,
           "signature": "size?: Vec3"
         },
         "mass": {
           "kind": "property",
-          "line": 411,
+          "line": 412,
           "signature": "mass?: number"
         },
         "centerOfMass": {
           "kind": "property",
-          "line": 412,
+          "line": 413,
           "signature": "centerOfMass?: Vec3"
         },
         "dragArea": {
           "kind": "property",
-          "line": 413,
+          "line": 414,
           "signature": "dragArea?: number"
         },
         "downforceArea": {
           "kind": "property",
-          "line": 414,
+          "line": 415,
           "signature": "downforceArea?: number"
         },
         "rolling": {
           "kind": "property",
-          "line": 415,
+          "line": 416,
           "signature": "rolling?: number"
         },
         "antiRoll": {
           "kind": "property",
-          "line": 416,
+          "line": 417,
           "signature": "antiRoll?: number"
         },
         "steering": {
           "kind": "property",
-          "line": 417,
+          "line": 418,
           "signature": "steering?: 'parallel' | 'ackermann'"
         },
         "maxSteerDeg": {
           "kind": "property",
-          "line": 418,
+          "line": 419,
           "signature": "maxSteerDeg?: number"
         },
         "steerRate": {
           "kind": "property",
-          "line": 419,
+          "line": 420,
           "signature": "steerRate?: number"
         },
         "speedSensitivity": {
           "kind": "property",
-          "line": 420,
+          "line": 421,
           "signature": "speedSensitivity?: number"
         },
         "abs": {
           "kind": "property",
-          "line": 421,
+          "line": 422,
           "signature": "abs?: boolean"
         },
         "tractionControl": {
           "kind": "property",
-          "line": 422,
+          "line": 423,
           "signature": "tractionControl?: boolean"
         },
         "engine": {
           "kind": "property",
-          "line": 423,
+          "line": 424,
           "signature": "engine?: { idleRpm?: number; maxRpm?: number; torqueCurve?: readonly (readonly [ number, number ])[]; inertia?: number; braking?: number; }"
         },
         "transmission": {
           "kind": "property",
-          "line": 430,
+          "line": 431,
           "signature": "transmission?: { automatic?: boolean; ratios?: readonly number[]; reverse?: number; finalDrive?: number; efficiency?: number; upRpm?: number; downRpm?: number; shiftTime?: number; clutchTorque?: number; frontSplit?: number; differential?: 'open' | 'limitedSlip' | 'locked'; bias?: number; }"
         },
         "wheels": {
           "kind": "property",
-          "line": 444,
+          "line": 445,
           "signature": "wheels?: readonly WheelOptions[]"
         }
       }
     },
     "Drive": {
       "kind": "interface",
-      "line": 446,
+      "line": 447,
       "extends": [],
       "members": {
         "throttle": {
           "kind": "property",
-          "line": 448,
+          "line": 449,
           "jsDoc": "Signed throttle selects reverse in automatic mode. Positive steer turns right.",
           "signature": "throttle?: number"
         },
         "steer": {
           "kind": "property",
-          "line": 449,
+          "line": 450,
           "signature": "steer?: number"
         },
         "brake": {
           "kind": "property",
-          "line": 450,
+          "line": 451,
           "signature": "brake?: number"
         },
         "handbrake": {
           "kind": "property",
-          "line": 451,
+          "line": 452,
           "signature": "handbrake?: boolean | number"
         },
         "clutch": {
           "kind": "property",
-          "line": 453,
+          "line": 454,
           "jsDoc": "Zero means engaged.",
           "signature": "clutch?: number"
         },
         "gear": {
           "kind": "property",
-          "line": 455,
+          "line": 456,
           "jsDoc": "Reverse is -1, neutral is 0. Omit for automatic shifting.",
           "signature": "gear?: number"
         }
@@ -1558,330 +1559,348 @@
     },
     "WheelState": {
       "kind": "interface",
-      "line": 457,
+      "line": 458,
       "extends": [],
       "members": {
+        "pressure": {
+          "kind": "property",
+          "line": 460,
+          "jsDoc": "Remaining tyre inflation from 1 (intact) to 0 (flat).",
+          "signature": "readonly pressure: number"
+        },
+        "rimDamage": {
+          "kind": "property",
+          "line": 462,
+          "jsDoc": "Permanent rim deformation, 0 to 1.",
+          "signature": "readonly rimDamage: number"
+        },
+        "toeOffset": {
+          "kind": "property",
+          "line": 464,
+          "jsDoc": "Alignment error in radians, positive right. Already included in steer.",
+          "signature": "readonly toeOffset: number"
+        },
         "contact": {
           "kind": "property",
-          "line": 458,
+          "line": 465,
           "signature": "readonly contact: boolean"
         },
         "point": {
           "kind": "property",
-          "line": 459,
+          "line": 466,
           "signature": "readonly point: Vec3"
         },
         "normal": {
           "kind": "property",
-          "line": 460,
+          "line": 467,
           "signature": "readonly normal: Vec3"
         },
         "center": {
           "kind": "property",
-          "line": 461,
+          "line": 468,
           "signature": "readonly center: Vec3"
         },
         "compression": {
           "kind": "property",
-          "line": 462,
+          "line": 469,
           "signature": "readonly compression: number"
         },
         "steer": {
           "kind": "property",
-          "line": 463,
+          "line": 470,
           "signature": "readonly steer: number"
         },
         "angle": {
           "kind": "property",
-          "line": 464,
+          "line": 471,
           "signature": "readonly angle: number"
         },
         "angularSpeed": {
           "kind": "property",
-          "line": 465,
+          "line": 472,
           "signature": "readonly angularSpeed: number"
         },
         "load": {
           "kind": "property",
-          "line": 466,
+          "line": 473,
           "signature": "readonly load: number"
         },
         "slip": {
           "kind": "property",
-          "line": 467,
+          "line": 474,
           "signature": "readonly slip: number"
         },
         "slipAngle": {
           "kind": "property",
-          "line": 468,
+          "line": 475,
           "signature": "readonly slipAngle: number"
         },
         "grip": {
           "kind": "property",
-          "line": 469,
+          "line": 476,
           "signature": "readonly grip: number"
         },
         "longitudinal": {
           "kind": "property",
-          "line": 470,
+          "line": 477,
           "signature": "readonly longitudinal: number"
         },
         "lateral": {
           "kind": "property",
-          "line": 471,
+          "line": 478,
           "signature": "readonly lateral: number"
         },
         "driveTorque": {
           "kind": "property",
-          "line": 472,
+          "line": 479,
           "signature": "readonly driveTorque: number"
         },
         "brakeTorque": {
           "kind": "property",
-          "line": 473,
+          "line": 480,
           "signature": "readonly brakeTorque: number"
         },
         "abs": {
           "kind": "property",
-          "line": 474,
+          "line": 481,
           "signature": "readonly abs: boolean"
         },
         "tractionControl": {
           "kind": "property",
-          "line": 475,
+          "line": 482,
           "signature": "readonly tractionControl: boolean"
         }
       }
     },
     "VehicleTelemetry": {
       "kind": "interface",
-      "line": 477,
+      "line": 484,
       "extends": [],
       "members": {
         "damage": {
           "kind": "property",
-          "line": 478,
+          "line": 485,
           "signature": "readonly damage?: DamageState"
         },
         "position": {
           "kind": "property",
-          "line": 479,
+          "line": 486,
           "signature": "readonly position: Vec3"
         },
         "rotation": {
           "kind": "property",
-          "line": 480,
+          "line": 487,
           "signature": "readonly rotation: readonly [ number, number, number, number ]"
         },
         "velocity": {
           "kind": "property",
-          "line": 481,
+          "line": 488,
           "signature": "readonly velocity: Vec3"
         },
         "forward": {
           "kind": "property",
-          "line": 482,
+          "line": 489,
           "signature": "readonly forward: Vec3"
         },
         "speed": {
           "kind": "property",
-          "line": 484,
+          "line": 491,
           "jsDoc": "Signed longitudinal speed in m/s.",
           "signature": "readonly speed: number"
         },
         "rpm": {
           "kind": "property",
-          "line": 485,
+          "line": 492,
           "signature": "readonly rpm: number"
         },
         "gear": {
           "kind": "property",
-          "line": 486,
+          "line": 493,
           "signature": "readonly gear: number"
         },
         "shifting": {
           "kind": "property",
-          "line": 487,
+          "line": 494,
           "signature": "readonly shifting: boolean"
         },
         "wheels": {
           "kind": "property",
-          "line": 488,
+          "line": 495,
           "signature": "readonly wheels: readonly WheelState[]"
         }
       }
     },
     "VehicleController": {
       "kind": "interface",
-      "line": 490,
+      "line": 497,
       "extends": [],
       "members": {
         "id": {
           "kind": "property",
-          "line": 491,
+          "line": 498,
           "signature": "readonly id: number"
         },
         "telemetry": {
           "kind": "property",
-          "line": 493,
+          "line": 500,
           "jsDoc": "Last completed simulation step. Undefined before the first step.",
           "signature": "readonly telemetry: VehicleTelemetry | undefined"
         },
         "damage": {
           "kind": "property",
-          "line": 494,
+          "line": 501,
           "signature": "readonly damage: DamageState | undefined"
         },
         "speed": {
           "kind": "property",
-          "line": 495,
+          "line": 502,
           "signature": "readonly speed: number"
         },
         "rpm": {
           "kind": "property",
-          "line": 496,
+          "line": 503,
           "signature": "readonly rpm: number"
         },
         "gear": {
           "kind": "property",
-          "line": 497,
+          "line": 504,
           "signature": "readonly gear: number"
         },
         "wheels": {
           "kind": "property",
-          "line": 498,
+          "line": 505,
           "signature": "readonly wheels: readonly WheelState[]"
         },
         "drive": {
           "kind": "method",
-          "line": 499,
+          "line": 506,
           "signature": "drive(input: Drive): void"
         },
         "panel": {
           "kind": "method",
-          "line": 501,
+          "line": 508,
           "jsDoc": "Set the requested opening from 0 (closed) to 1 (fully open).",
           "signature": "panel(id: string, opening: number): void"
         },
         "reset": {
           "kind": "method",
-          "line": 502,
+          "line": 509,
           "signature": "reset(position?: Vec3, yaw?: number): void"
         }
       }
     },
     "Vehicle": {
       "kind": "interface",
-      "line": 504,
+      "line": 511,
       "extends": [
         "VehicleController"
       ],
       "members": {
         "remove": {
           "kind": "method",
-          "line": 505,
+          "line": 512,
           "signature": "remove(): void"
         }
       }
     },
     "SceneComponents": {
       "kind": "interface",
-      "line": 508,
+      "line": 515,
       "jsDoc": "Values authored in .luma.scene.json. Omitted fields use engine defaults.",
       "extends": [],
       "members": {
         "mesh": {
           "kind": "property",
-          "line": 509,
+          "line": 516,
           "signature": "readonly mesh?: 'box' | 'sphere' | 'ground' | { readonly model: string; }"
         },
         "material": {
           "kind": "property",
-          "line": 510,
+          "line": 517,
           "signature": "readonly material?: Readonly<{ color?: string; metallic?: number; roughness?: number; }>"
         },
         "body": {
           "kind": "property",
-          "line": 511,
+          "line": 518,
           "signature": "readonly body?: Readonly<{ dynamic?: boolean; grip?: number; boxSize?: Vec3; }>"
         },
         "light": {
           "kind": "property",
-          "line": 512,
+          "line": 519,
           "signature": "readonly light?: Readonly<{ kind?: 'point' | 'spot'; color?: string; range?: number; intensity?: number; angleDeg?: number; penumbra?: number; shadow?: boolean; }>"
         },
         "camera": {
           "kind": "property",
-          "line": 514,
+          "line": 521,
           "signature": "readonly camera?: Readonly<{ distance?: number; fov?: number; manual?: boolean; natural?: boolean; exposureEV?: number; focusDistance?: number; fStop?: number; style?: CameraStyle; }>"
         },
         "sun": {
           "kind": "property",
-          "line": 516,
+          "line": 523,
           "signature": "readonly sun?: Readonly<{ intensity: number; }>"
         },
         "sound": {
           "kind": "property",
-          "line": 517,
+          "line": 524,
           "signature": "readonly sound?: Readonly<{ path: string; loop?: boolean; }>"
         },
         "animation": {
           "kind": "property",
-          "line": 518,
+          "line": 525,
           "signature": "readonly animation?: Readonly<{ clip: string; speed?: number; loop?: boolean; }>"
         },
         "vehicle": {
           "kind": "property",
-          "line": 519,
+          "line": 526,
           "signature": "readonly vehicle?: Readonly<Omit<VehicleOptions, 'position' | 'yaw'>>"
         }
       }
     },
     "SceneNode": {
       "kind": "interface",
-      "line": 521,
+      "line": 528,
       "extends": [],
       "members": {
         "id": {
           "kind": "property",
-          "line": 522,
+          "line": 529,
           "signature": "readonly id: string"
         },
         "name": {
           "kind": "property",
-          "line": 523,
+          "line": 530,
           "signature": "readonly name: string"
         },
         "parent": {
           "kind": "property",
-          "line": 524,
+          "line": 531,
           "signature": "readonly parent?: string"
         },
         "objectId": {
           "kind": "property",
-          "line": 526,
+          "line": 533,
           "jsDoc": "Runtime IDs belong to this load only.",
           "signature": "readonly objectId?: number"
         },
         "lightId": {
           "kind": "property",
-          "line": 527,
+          "line": 534,
           "signature": "readonly lightId?: number"
         },
         "transform": {
           "kind": "property",
-          "line": 528,
+          "line": 535,
           "signature": "readonly transform: Readonly<Required<LocalTransform>>"
         },
         "components": {
           "kind": "property",
-          "line": 530,
+          "line": 537,
           "jsDoc": "Snapshot of authored components. Runtime movement is independent.",
           "signature": "readonly components: SceneComponents"
         },
         "set": {
           "kind": "method",
-          "line": 532,
+          "line": 539,
           "jsDoc": "Update a local transform and its descendants together.",
           "signature": "set(transform: LocalTransform): void"
         }
@@ -1889,125 +1908,125 @@
     },
     "LoadedScene": {
       "kind": "interface",
-      "line": 534,
+      "line": 541,
       "extends": [],
       "members": {
         "node": {
           "kind": "method",
-          "line": 535,
+          "line": 542,
           "signature": "node(id: string): SceneNode"
         },
         "vehicle": {
           "kind": "method",
-          "line": 536,
+          "line": 543,
           "signature": "vehicle(id: string): VehicleController"
         },
         "unload": {
           "kind": "method",
-          "line": 537,
+          "line": 544,
           "signature": "unload(): void"
         }
       }
     },
     "Scene": {
       "kind": "interface",
-      "line": 539,
+      "line": 546,
       "extends": [],
       "members": {
         "load": {
           "kind": "method",
-          "line": 541,
+          "line": 548,
           "jsDoc": "Load a named project scene during setup. Each load has a separate lifetime.",
           "signature": "load(name: string): LoadedScene"
         },
         "vehicle": {
           "kind": "method",
-          "line": 543,
+          "line": 550,
           "jsDoc": "A dynamic chassis with two to sixteen suspended wheels. Forward is -Z.",
           "signature": "vehicle(options?: VehicleOptions): Vehicle"
         },
         "save": {
           "kind": "property",
-          "line": 545,
+          "line": 552,
           "jsDoc": "Local project save. Diagnostics and the sample viewer do not touch the disk.",
           "signature": "readonly save: GameSave"
         },
         "ui": {
           "kind": "property",
-          "line": 547,
+          "line": 554,
           "jsDoc": "Kimlikleri korunarak güncellenen oyun arayüzü.",
           "signature": "readonly ui: Ui"
         },
         "box": {
           "kind": "method",
-          "line": 548,
+          "line": 555,
           "signature": "box(options?: Surface): Entity"
         },
         "sphere": {
           "kind": "method",
-          "line": 550,
+          "line": 557,
           "jsDoc": "A sphere with a body requires the same diameter on all three axes.",
           "signature": "sphere(options?: Surface): Entity"
         },
         "ground": {
           "kind": "method",
-          "line": 551,
+          "line": 558,
           "signature": "ground(options?: Surface & { body?: 'fixed'; }): Entity"
         },
         "character": {
           "kind": "method",
-          "line": 556,
+          "line": 563,
           "jsDoc": "Add one walker during setup. Position is the feet, in world meters.\nWASD follows the view. Drag to orbit and scroll to change the distance.\nAn empty scene gets a floor. Use body: 'fixed' for authored floors and obstacles.\nThe character owns the camera.",
           "signature": "character(options?: { position?: Vec3; }): Character"
         },
         "model": {
           "kind": "method",
-          "line": 557,
+          "line": 564,
           "signature": "model(path?: string, options?: Transform & { body?: never; animation?: ModelAnimation; }): Model"
         },
         "pick": {
           "kind": "method",
-          "line": 559,
+          "line": 566,
           "jsDoc": "During onUpdate, the static model part clicked in the last rendered view, or null.",
           "signature": "pick(): PickHit | null"
         },
         "sound": {
           "kind": "method",
-          "line": 561,
+          "line": 568,
           "jsDoc": "WAV asset path. A bare filename resolves under assets/audio/.",
           "signature": "sound(path: string, options?: SoundOptions): void"
         },
         "sun": {
           "kind": "method",
-          "line": 562,
+          "line": 569,
           "signature": "sun(options?: { direction?: Vec3; intensity?: number; }): void"
         },
         "pointLight": {
           "kind": "method",
-          "line": 564,
+          "line": 571,
           "jsDoc": "Local omnidirectional PBR light (illuminates opaque, glass, water, reflections and DDGI).",
           "signature": "pointLight(options?: PointLightOptions): Light"
         },
         "spotLight": {
           "kind": "method",
-          "line": 566,
+          "line": 573,
           "jsDoc": "Local conical PBR light with inner/outer soft penumbra.",
           "signature": "spotLight(options?: SpotLightOptions): Light"
         },
         "camera": {
           "kind": "method",
-          "line": 569,
+          "line": 576,
           "jsDoc": "Manual controls keep drag, scroll and arrow events available to the game\nwithout adding viewer orbit. Omit controls on a later call to restore orbit.",
           "signature": "camera(options: CameraOptions): void"
         },
         "onUpdate": {
           "kind": "method",
-          "line": 570,
+          "line": 577,
           "signature": "onUpdate(update: (frame: Frame) => void): void"
         },
         "state": {
           "kind": "property",
-          "line": 572,
+          "line": 579,
           "jsDoc": "Only JSON data in state survives a successful hot reload.",
           "signature": "readonly state: Record<string, number | string | boolean | null>"
         }

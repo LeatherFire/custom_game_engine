@@ -1,6 +1,6 @@
 # Luma, Unreal ile karşılaştırıldığında nerede?
 
-30 Aralık 2026 · R10, R09, UI16, UI15, UI14, UI13, UI12, UI11, UI10, UI08, UI09, U06, H15, R08, A03, K06, R07, R06, R05, R03, UI07, I02, L09, I01, AI03, UI06, J06-A, J07, L08 ve H14 · [Karşılaştırmada ara](../index.html#sample) · [Bütün satırları oku](catalog.md) · [İş planı](../../ROADMAP.md)
+30 Aralık 2026 · R11, R10, R09, UI16, UI15, UI14, UI13, UI12, UI11, UI10, UI08, UI09, U06, H15, R08, A03, K06, R07, R06, R05, R03, UI07, I02, L09, I01, AI03, UI06, J06-A, J07, L08 ve H14 · [Karşılaştırmada ara](../index.html#sample) · [Bütün satırları oku](catalog.md) · [İş planı](../../ROADMAP.md)
 
 **İki platformda çalışan, belirli sahnelerde güçlü bir 3B motor çekirdeğimiz var. Bağımsız oyun üretiminde henüz erken aşamadayız.** [J01-B](../../output/projects/README.md) ile TS ve Rust oyunları için motor dışında proje oluşturma ve iki hedefe dağıtım çalışıyor. [UI02-C](../../output/ui/README.md) ile oynanabilir menü, [UI04](../../output/workspace/README.md) ile iki dilli native çalışma alanı ve [UI03-B](../../output/editing/README.md) ile kalıcı nesne düzenleme hazır. [UI07-C](../../output/scenes/README.md) projeye ait düzenlenebilir seviye, [R03](../../output/vehicles/README.md) iki araç ve bir sürüş pisti ekledi. [J07-S1](../../output/preview-3/README.md) ile üçüncü önizlemede beş oyun ve editör çalıştı. Temiz Mac kurulumu ve bağımsız bir geliştiricinin ilk denemesi açık.
 
@@ -65,6 +65,8 @@ Bunlar belirli kayıtlardaki kusurlar ve tasarım ödünleri. Sürüm notunda d�
 - **Üretim derinliği.** [Malzeme, Niagara ve Sequencer](catalog.md#grafik-ve-film), [PCG, içerik tarayıcısı ve ekip düzenleme](catalog.md#dünya-ve-editör), [yetenekler, animasyon, fizik ve ses](catalog.md#oyun-ve-ses), [paketleme, profil, QA, yerelleştirme ve MCP](catalog.md#üretim-ve-araçlar) ayrı değerlendirildi. Örneğin bir turnada yumuşak geçiş, başka iskelete otomatik aktarımı doğrulamaz. Bir çalışan ses kaynağı da düğüm tabanlı ses üretimini sağlamaz.
 
 ## Öncelik önerisi
+
+[R11](../../output/impact/wheels/README.md) ile VEH02’ye teker hasarı eklendi. Şasiye gelen darbe, lastik basıncı, jant şekli ve rot açısı üzerinden sürüşü değiştirir. Tek taraflı hasarda yön sapması iki temas yöntemiyle ölçüldü. Ayrı döner teker çarpışması ve lastiği delen yol nesnesi yok. Eşlenmiş Chaos deneyi R04 olarak bekliyor.
 
 [R10](../../output/impact/fracture/README.md) aynı VEH02 satırını genişletiyor. Regent LX, Vela GT ve Kora 4×4’te hasar konumu camın, farın ve tamponun görünümünü değiştiriyor. Tampon bağlı kalıyor. Dağılan cam parçalarının fiziği, metal yırtılması ve Chaos ile eşlenmiş bir deney kapsam dışında.
 

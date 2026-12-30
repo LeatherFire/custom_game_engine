@@ -197,7 +197,7 @@ export default [
     lesson: 'Luma üç araçta tek şasiye tekerlek kuvvetlerini uygular. Koptuğunda panel ve tekerlek basit birer fizik gövdesi olur. Görsel katlar ve aşınma parçaya bağlı kalır. Eşlenmiş Chaos deneyi, fiziksel sac deformasyonu, eklemli araçlar ve ağ eşitlemesi açık.',
     rows: [
       ['01','Tekerlek süspansiyonunu zeminle birlikte çalıştırmak','var','Vela ve Kora’da tek teker tümseğinde sol yay 58 ve 47,82 mm sıkıştı. Gövde 27,81 ve 22,09 mm yükseldi. Kora’nın 40 bağlantısı teker pozlarını izliyor. Boşta kalan teker kütle, yay ve sönümle açılıyor.','output/vehicles/README.md'],
-      ['02','Tahrik, direksiyon ve frenle aracı sürmek','var','Üç araçta 120 Hz fizik, tam gazla sağ ve sol dönüş, fren ve sıfırlama sınandı. R08 hasarı isteğe bağlıdır. R09’da kopan parçalar araçlara, zemine ve birbirine çarpar. Görsel ezikler ve boya izleri kopunca korunur. R10 ile cam çatlayıp kırılır, darbe alan far kararır ve tampon sarkar.','output/impact/fracture/README.md'],
+      ['02','Tahrik, direksiyon ve frenle aracı sürmek','var','Üç araçta 120 Hz fizik, tam gazla sağ ve sol dönüş, fren ve sıfırlama sınandı. R08 hasarı isteğe bağlıdır. R09’da kopan parçalar araçlara, zemine ve birbirine çarpar. Görsel ezikler ve boya izleri kopunca korunur. R10 ile cam çatlayıp kırılır, darbe alan far kararır ve tampon sarkar. R11 basınç kaybını, jantı ve rot sapmasını sürüşle ilişkilendirir.','output/impact/wheels/README.md'],
     ],
   },
   {

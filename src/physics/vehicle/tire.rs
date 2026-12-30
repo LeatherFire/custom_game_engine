@@ -53,10 +53,13 @@ pub(super) fn solve(
 ) {
     let speed = p.forward;
     let inv_i = 2. / (w.mass * w.radius.powi(2));
+    // Bending the rim does not remove rotating mass. Keep the same
+    // moment of inertia as the driveline but shorten the rolling lever.
+    let radius = state.rolling_radius(w);
     let effective = s.wheels.len() as f64 / s.mass;
     let omega = state.angular_speed;
     let denominator = speed.abs().max(1.4);
-    let slip = (omega * w.radius - speed) / denominator;
+    let slip = (omega * radius - speed) / denominator;
     let slip_angle = RealField::atan2(p.side, denominator);
     let peak = p.load * p.grip;
     let drive_slip = slip * p.torque.signum();
@@ -72,7 +75,7 @@ pub(super) fn solve(
         && control.handbrake == 0.;
     let corner = if powered {
         let lateral = (slip_angle.abs() / w.corner_peak_deg.to_radians()).min(1.);
-        let capacity = peak * w.radius * (1. - lateral * lateral).sqrt();
+        let capacity = peak * radius * (1. - lateral * lateral).sqrt();
         // Do not change the straight-line clutch launch on low or split grip.
         let mix = ((lateral - 0.1) * 3.).clamp(0., 1.);
         p.torque + mix * (p.torque.clamp(-capacity, capacity) - p.torque)
@@ -83,8 +86,8 @@ pub(super) fn solve(
         s.traction_control && p.torque.abs() > 1. && drive_slip > w.slip_peak && peak > 0.;
     let tc = spinning || (corner - p.torque).abs() > 0.1;
     let torque = if spinning {
-        let limit = (peak * w.radius
-            - (drive_slip - w.slip_peak) * denominator / (w.radius * inv_i * STEP) * 0.45)
+        let limit = (peak * radius
+            - (drive_slip - w.slip_peak) * denominator / (radius * inv_i * STEP) * 0.45)
             .max(0.);
         corner.clamp(-limit, limit)
     } else {
@@ -94,8 +97,8 @@ pub(super) fn solve(
     // slip. In particular, after a jump a locked wheel must spin back up
     // using road torque instead of staying locked at a fixed pressure.
     let service = if abs {
-        let recovery = (stopping - w.slip_peak) * denominator / (w.radius * inv_i * STEP);
-        (peak * w.radius * 0.94 - recovery * 0.45).clamp(0., p.brake * w.brake_torque)
+        let recovery = (stopping - w.slip_peak) * denominator / (radius * inv_i * STEP);
+        (peak * radius * 0.94 - recovery * 0.45).clamp(0., p.brake * w.brake_torque)
     } else {
         p.brake * w.brake_torque
     };
@@ -110,21 +113,24 @@ pub(super) fn solve(
         let compliance = denominator * w.slip_peak / peak + STEP * effective;
         let locked = -speed / compliance;
         let holding =
-            (free / (inv_i * STEP) - locked.clamp(-peak, peak) * w.radius).abs() <= brake_torque;
+            (free / (inv_i * STEP) - locked.clamp(-peak, peak) * radius).abs() <= brake_torque;
         fx = if holding {
             locked
         } else {
-            (slowed * w.radius - speed) / (compliance + STEP * inv_i * w.radius.powi(2))
+            (slowed * radius - speed) / (compliance + STEP * inv_i * radius.powi(2))
         };
         fy = -p.side
-            / (denominator * ComplexField::tan(w.corner_peak_deg.to_radians()) / peak
+            / (denominator
+                * ComplexField::tan(w.corner_peak_deg.to_radians())
+                * (1. + (1. - state.pressure) * 0.7)
+                / peak
                 + STEP * effective);
-        let contact_speed = ComplexField::hypot(speed, p.side).max((omega * w.radius).abs());
+        let contact_speed = ComplexField::hypot(speed, p.side).max((omega * radius).abs());
         // Limit the static patch to the final centimetres of a stop.
         // A moving locked wheel is sliding and cannot store static deflection.
         let blend = ((0.3 - contact_speed) / 0.20).clamp(0., 1.);
         if blend > 0. {
-            let cap = ((brake_torque - torque.abs()) / w.radius).clamp(0., peak);
+            let cap = ((brake_torque - torque.abs()) / radius).clamp(0., peak);
             if holding && cap > 0. {
                 fx += blend * (rest.relax(0, speed, effective, cap, blend) - fx);
             } else {
@@ -145,9 +151,9 @@ pub(super) fn solve(
     if peak <= 1e-6 {
         rest.offset = [0.; 2];
     }
-    let rolling = s.rolling * p.load * w.radius;
+    let rolling = (s.rolling + state.extra_drag()) * p.load * radius;
     let new = brake(
-        free - fx * w.radius * STEP * inv_i,
+        free - fx * radius * STEP * inv_i,
         (brake_torque + rolling) * STEP * inv_i,
     )
     .clamp(-3000., 3000.);

@@ -168,7 +168,7 @@ impl Powertrain {
                     .wheels
                     .iter()
                     .enumerate()
-                    .map(|(i, w)| self.shares[i] / w.radius)
+                    .map(|(i, w)| self.shares[i] / wheels[i].rolling_radius(w))
                     .sum::<f64>();
                 let rolling_rpm =
                     velocity.abs() * radius_inv * t.final_drive * t.ratios[gear as usize - 1] * RPM;
@@ -256,5 +256,32 @@ impl Powertrain {
             brake,
             steer: self.steering * limit,
         }
+    }
+}
+
+#[test]
+fn shift_guard_uses_loaded_rolling_radii() {
+    let spec = VehicleSpec::default();
+    let t = &spec.transmission;
+    let w = spec.wheels.iter().find(|w| w.driven).unwrap();
+    // At the same road speed a flat axle can already be turning too fast
+    // to accept a downshift. Hold measured engine RPM below the threshold.
+    let velocity = t.down_rpm * w.radius / (t.final_drive * t.ratios[1] * RPM);
+    for pressure in [1., 0.] {
+        let mut drive = Powertrain::new(&spec);
+        drive.gear = 2;
+        drive.pending = 2;
+        drive.omega = t.down_rpm * 0.9 / RPM;
+        let wheels = vec![
+            WheelState {
+                pressure,
+                contact: true,
+                load: 2000.,
+                ..Default::default()
+            };
+            spec.wheels.len()
+        ];
+        drive.step(&spec, Drive::default(), velocity, &wheels);
+        assert_eq!(drive.pending, if pressure == 1. { 1 } else { 2 });
     }
 }

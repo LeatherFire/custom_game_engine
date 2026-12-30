@@ -50,7 +50,7 @@ impl Rig {
                     .state
                     .speed
                     .abs()
-                    .max((state.angular_speed * w.radius).abs());
+                    .max((state.angular_speed * state.rolling_radius(w)).abs());
                 let severity = (state.slip / w.slip_peak)
                     .hypot(state.slip_angle / w.corner_peak_deg.to_radians());
                 let gain = unit((severity - 0.65) / 1.7)

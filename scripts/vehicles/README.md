@@ -27,6 +27,8 @@ Açık projede **⌘O → impact → Enter**, merkezde **Sahneyi düzenle → im
 
 [Cam ve far hasarı](../../output/impact/fracture/README.md) için `vehicle.damage` açıkken Regent LX ile yaklaşık 50 km/sa hızda çizgili engele gir. Kabinden ve dışarıdan incele. **R** hasarı siler. Kendi modelinde geçirgen veya BLEND cam için `Luma.Window`, optik yüzey için `Luma.Lamp` malzeme adını kullan. Tampon şasiye bağlı kalır. [Ölçü ve malzeme sınırları](../../roadmap/VEHICLES.md#r10--kırılan-camlar-hasarlı-farlar-ve-gevşeyen-tamponlar).
 
+[Teker hasarı](../../output/impact/wheels/README.md) açıkken orta hızda çarptıktan sonra **Teker** satırından ön ve arka tekerleri karşılaştır. TS `car.wheels[i]` üzerinde `pressure`, `rimDamage`, `toeOffset`, Rust aynı yerde `pressure`, `rim_damage`, `toe_offset` sunar. İlk iki değer 0 ile 1 arasındadır. Üçüncüsü radyandır ve `steer` içinde hesaba katılmıştır. [Kopan tekeri ayıran örnek](../../roadmap/VEHICLES.md#r11--lastik-jant-ve-rot).
+
 Bakış için 3B alanı sol tuşla sürükle. Yakınlığı fare tekerleğiyle ayarla. Editörde **Ortala** bakışı ve yakınlığı sıfırlar, seçili kamerayla sürüşe devam edersin. Sürüş sırasında aynı hareketi oyun kodunda yeniden yorumlayabilirsin. Ham değerleri açıya bir kez çevir. Örneklerde 320 fiziksel piksel bir radyan. [TS](hints.ts) ve [Rust](hints.rs) ipuçları `input.bindings("steer")` ile aynı ayarlardan üretilir. İpuçları ve sürüş kodu projenin `src/` klasöründedir.
 
 ## Stüdyo

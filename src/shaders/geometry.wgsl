@@ -111,6 +111,13 @@ fn rigid_vertex(v:Vertex,index:u32,obj:Instance,id:u32)->Raster {
     // follow the part even while spinning. Restore the implicit affine W.
     if obj.wind.w<0. {
         if obj.previous[3].w==0. { previous=v.pos; }
+        else if obj.wind.w==-1. {
+            let contact_vec=vec2f(obj.previous[1].w,obj.previous[2].w);
+            if any(contact_vec!=obj.wind.xy) {
+                let scale=axis_scale(obj.model);
+                previous=wheel_shape(v.pos*scale,contact_vec,obj.wind.z,obj.previous_wind.xyz).point/scale;
+            }
+        }
         else if obj.previous[1].w!=obj.previous[2].w {
             let scale=axis_scale(obj.model);
             previous+=lip_motion(v.pos*scale,obj).offset*(obj.previous[2].w-obj.previous[1].w)/scale;

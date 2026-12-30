@@ -22,6 +22,7 @@ use panels::Panel;
 pub(crate) use panels::PanelParts;
 mod suspension;
 mod tire;
+mod wheel_damage;
 use driveline::Powertrain;
 
 impl Object {
@@ -386,6 +387,7 @@ fn contact(
     world: &PhysicsWorld,
     handle: RigidBodyHandle,
     w: &Wheel,
+    radius: f64,
     up: DVec3,
     hub: DVec3,
     dirty: bool,
@@ -408,24 +410,24 @@ fn contact(
                     })
                     .filter_map(|(key, c)| {
                         c.shape()
-                            .cast_ray_and_get_normal(c.position(), &ray, len + w.radius, false)
+                            .cast_ray_and_get_normal(c.position(), &ray, len + radius, false)
                             .map(|h| (key, h))
                     })
                     .min_by(|a, b| a.1.time_of_impact.total_cmp(&b.1.time_of_impact))
             } else {
-                world.cast_ray_and_get_normal(&ray, len + w.radius, false, filter)
+                world.cast_ray_and_get_normal(&ray, len + radius, false, filter)
             }?;
             (
                 c,
                 gv(ray.point_at(hit.time_of_impact)),
                 gv(hit.normal),
-                hit.time_of_impact - w.radius,
+                hit.time_of_impact - radius,
             )
         }
         Contact::Sphere => {
             let (pose, ball, options) = (
                 Pose::from_translation(v(start)),
-                Ball::new(w.radius),
+                Ball::new(radius),
                 ShapeCastOptions::with_max_time_of_impact(len),
             );
             // Before the first step or an edit the broad phase still holds the
@@ -459,7 +461,7 @@ fn contact(
                 let (c, hit) = world.cast_shape(&pose, v(-up), &ball, options, filter)?;
                 (c, gv(hit.normal1), hit.time_of_impact)
             };
-            (c, start - up * toi - normal * w.radius, normal, toi)
+            (c, start - up * toi - normal * radius, normal, toi)
         }
     };
     if normal.dot(up) < 0.15 || !normal.is_finite() || !point.is_finite() {
@@ -501,6 +503,7 @@ impl Rig {
                 world,
                 self.handle,
                 w,
+                self.state.wheels[i].rolling_radius(w),
                 up,
                 pos + q * DVec3::from_array(w.center),
                 dirty,
@@ -524,7 +527,7 @@ impl Rig {
             state.contact = hit.is_some();
             self.patches[i].update(hit.map(|h| h.surface));
             if let Some(hit) = hit {
-                state.grip = hit.grip;
+                state.grip = hit.grip * state.grip_factor();
                 state.point = (hit.point + anchor).to_array();
                 state.normal = hit.normal.to_array();
             } else {
@@ -597,6 +600,7 @@ impl Rig {
                     (1. - w.center[0] * tangent / self.wheelbase).max(0.05),
                 ),
             };
+            state.steer += state.toe_offset;
             let rest = &mut self.patches[i];
             let mut patch = tire::Patch {
                 forward: 0.,
@@ -629,6 +633,9 @@ impl Rig {
         }
     }
     pub(super) fn finish(&mut self, world: &PhysicsWorld, anchor: DVec3) {
+        // Consume air once per completed step, before sampling the next
+        // rolling radius. A dirty broad phase must never drain a tyre.
+        self.crash.tyres.advance(&mut self.state.wheels);
         self.sample(world, anchor, false);
         self.pose(world, anchor);
         self.update_signals();

@@ -102,6 +102,8 @@ npm run editor -- --document "../Pist/scenes/main.luma.scene.json"
 
 [Camı, farları ve tamponu](output/impact/fracture/README.md) yakından görmek için Regent LX ile yaklaşık 50 km/sa hızda çarp. **C** ile sürücü koltuğuna geç, **R** ile hasarı temizle. Aynı malzeme adlarını kendi modelinde de kullanabilirsin.
 
+[Lastik basıncı, jant hasarı ve rot sapması](output/impact/wheels/README.md) sürüşü etkiliyor. **Oynat** sırasında bir teker seçip değerlerini izle. Kamera menüsünde **Teker → Yandan** ile yere basan kısmı incele. Aynı verileri TypeScript ve Rust oyunlarında kendi uyarılarını göstermek için kullanabilirsin.
+
 ### Oyun sahnesini düzenle
 
 **Sahne Atölyesi** mobilyalı bir oda açar. Bir koltuğu taşı, nesneleri grupla, ışıkları değiştir, farkı incele ve kaydet. Editör ve oyun [aynı sürümlü JSON belgesini](scripts/scenes/README.md) kullanır. Kurulumda TypeScript ile `scene.load('main')`, Rust ile `commands.load("main")?` çağır. Kodla eklenen etkileşimler için projeyi çalıştır. [İki hedefteki değişikliği incele](output/scenes/README.md).

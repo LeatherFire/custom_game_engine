@@ -6,6 +6,12 @@
 
 ## Oyun geliştirme
 
+### R11 · Basınç kaybı ve rot açısı
+
+30 Aralık 2026. [Rapier 0.36 sahne sorguları](https://rapier.rs/docs/user_guides/rust/scene_queries/) ve [PhysX 5.4.1 araç bileşenleri](https://nvidia-omniverse.github.io/PhysX/physx/5.4.1/docs/Vehicles.html) incelendi. Luma’nın kullandığı [rapier3d-f64 0.36.1](https://docs.rs/crate/rapier3d-f64/0.36.1) Apache-2.0, [PhysX](https://github.com/NVIDIA-Omniverse/PhysX/blob/main/LICENSE.md) BSD-3-Clause. PhysX’in sürücü girdisi, Ackermann ve rot açısını birlikte ele alması tasarım açısından incelendi. Dış kod, model veya yeni bağımlılık alınmadı.
+
+Her teker için eklemli bir gövde kurmak bağımsız yandan temaslara imkân verirdi. Bu kapsamda mevcut ışın ve küre sorgularının erişimi ve lastik kuvvetlerinin yönü değişiyor. Sorgu sayısı sabit. [Üç saniyelik deneyde](../output/impact/wheels/README.md) tek taraflı hasar, iki temas biçiminde de aracı o tarafa çekti.
+
 ### R10 · Kırılma ve yerel ışık kaybı
 
 30 Aralık 2026. [wgpu 26.0.1](https://docs.rs/crate/wgpu/26.0.1) MIT veya Apache-2.0. [Khronos glTF 2.0 geçirgenlik tanımı](https://github.com/KhronosGroup/glTF/blob/main/extensions/2.0/Khronos/KHR_materials_transmission/README.md) camdaki ışık iletimiyle yüzeyin kapladığı alanı ayırır. [WGSL discard](https://www.w3.org/TR/WGSL/#discard-statement) kırılan bölümün renk ve derinlik yazımını birlikte kesmek için incelendi. Yeni bağımlılık, dış kod veya varlık eklenmedi.

@@ -94,10 +94,10 @@ H15’te **Beklemede** hareketsiz düzenlemeyi çözdü. Sürekli çizimde ve ar
 
 ### R08 · Çarpışma hasarı
 
-**A onaylandı.** [Araç ayarı](../src/vehicle/damage.rs), [120 Hz temas çözümü](../src/physics/vehicle/damage.rs), [duman, kıvılcım ve alev](../src/shaders/impact.wgsl) ile [deney](../output/impact/README.md) üç aracı kapsar. Yeni bir kırılma çözücüsü yerine var olan Rapier temas darbelerini ve model bağlarını kullanıyoruz. Bu yol küçük çarpıştırıcı bütçesiyle parça kaybını, sürüş ve ses değişimini sağlar. Sacın sürekli ezilmesi, lastik delinmesi veya fiziksel yanma hesabı yok.
+**A onaylandı.** [Araç ayarı](../src/vehicle/damage.rs), [120 Hz temas çözümü](../src/physics/vehicle/damage.rs), [duman, kıvılcım ve alev](../src/shaders/impact.wgsl) ile [deney](../output/impact/README.md) üç aracı kapsar. Yeni bir kırılma çözücüsü yerine var olan Rapier temas darbelerini ve model bağlarını kullanıyoruz. Bu yol küçük çarpıştırıcı bütçesiyle parça kaybını, sürüş ve ses değişimini sağlar. R08’de sacın sürekli ezilmesi, lastik delinmesi veya fiziksel yanma hesabı yoktu. R09 yerel ezik ve R11 teker hasarı ekledi.
 
 - `vehicle.damage` isteğe bağlı. Olmadığında eski aracın davranışı ve durum paketi korunur. `thresholdMps` varsayılan 3,5 ve `destroyMps` 23 m/s. Kora’nın üst eşiği 26 m/s. Ölçü şasinin bir adımındaki normal darbe toplamının kütleye oranıdır. Nokta, temasların darbe ağırlıklı merkezi, yön ise şasinin yerel ekseninde baskın normaldir. Eşiklerin arasındaki pay hasara eklenir ve toplam 1’de doyar. Aynı çarpışmanın hemen ardındaki 0,14 saniye yeniden sayılmaz.
-- `smokeAt` 0,32, `detachAt` 0,40 ve `disableAt` 0,78. `origin` duman ve alev konumudur. `explode` tam kayıpta tek patlamayı, `wheels` tekerlek kopmasını açar. Kopan teker lastik kuvveti üretemez. `damage.panels` içindeki her kimlik var olan bir panele, `center` ve `size` kapalı şaside metre cinsinden merkez ve tam boyuta karşılık gelir. Bağlantı yoksa panel kopmaz.
+- `smokeAt` 0,32, `detachAt` 0,40 ve `disableAt` 0,78. `origin` duman ve alev konumudur. `explode` tam kayıpta tek patlamayı, `wheels` tekerlek kopmasını ve R11’deki teker hasarını açar. Kopan teker lastik kuvveti üretemez. `damage.panels` içindeki her kimlik var olan bir panele, `center` ve `size` kapalı şaside metre cinsinden merkez ve tam boyuta karşılık gelir. Bağlantı yoksa panel kopmaz.
 - Hasar eşiğinde temas tarafındaki en yakın parça, patlamada en fazla dört parça ayrılabilir. Araç başına altı serbest gövde, 96 parçacık ve toplam 768 çizilen parçacık sınırı vardır. Ayrılan parça dünya ile çarpışır. Şasinin ana çarpıştırıcısı biçim değiştirmez. `reset` ve sahneyi kaldırma parçaları temizler.
 - TS `car.damage` veya `car.telemetry?.damage` ile ve Rust `world.vehicle(car)` içindeki `damage` ile hasar oranı, bölgesi, son darbe, kopan teker ve paneller ile motor durumunu oku. [D1 örneğinde](../scripts/vehicles/impact.mjs) engeller normal sabit kutulardır. `main` pist veya düz alan, `impact` ayrı ve düzenlenebilir test sahnesidir. Örneğin adına veya süresine bağlı efekt yoktur.
 
@@ -128,3 +128,32 @@ Kullanıcı R09 sonrası üç yüzeyin darbe yönüne göre tepki vermesini iste
 Tampon maskesi, +Y yukarı ve −Z ileri olan araç düzeninde darbe çevresindeki alt şeridi tahmin eder. Uçtaki plaka ve ızgara da eğilebilir. Özel oranlı bir modelde camın konumunu ve alt uçtaki kıvrımları iki yönden incele. Cam parçaları ve tampon için ek çarpıştırıcı yok. Önceki kopan parçalar R09 temasını korur.
 
 [Metal ve WebGPU karşılaştırması](../output/impact/fracture/README.md) · [İşleyiş](../ARCHITECTURE.md#r10--cam-far-ve-tampon)
+
+### R11 · Lastik, jant ve rot
+
+Kullanıcı lastiğin patlamasını, jantın hasar almasını ve darbenin direksiyon geometrisini bozmasını istedi. A kararıyla sürücü, editör ve oyun aynı teker sonuçlarını okur. Mevcut R08 `vehicle.damage` bileşeninde `wheels` varsayılan olarak açık. Bu alanı kapatmak lastik, jant, rot hasarını ve teker kopmasını birlikte kapatır. Hasarı olmayan araçlar sağlam değerleri verir.
+
+| TS · `car.wheels[i]` | Rust · `world.vehicle(car)?.wheels[i]` | Anlamı |
+|---|---|---|
+| `pressure` | `pressure` | Kalan basınç oranı. 1 sağlam, 0 patlak. |
+| `rimDamage` | `rim_damage` | 0 ile 1 arasında kalıcı jant hasarı. |
+| `toeOffset` | `toe_offset` | Tekerin radyan cinsinden işaretli açı sapması. Pozitif değer sağa çevirir. `steer` bu açıyı içerir. |
+
+Örnek olarak son fizik adımını aldıktan sonra takılı bir tekerin tamamen indiğini kontrol edin. İlk güncellemede telemetri henüz gelmemiş olabilir.
+
+```ts
+const flat = car.wheels.some((w, i) =>
+  w.pressure === 0 && !car.damage?.detachedWheels.includes(i))
+```
+
+```rust
+let flat = world.vehicle(car).is_some_and(|t| {
+    t.wheels.iter().enumerate().any(|(i, w)| {
+        w.pressure == 0.0 && !t.damage.as_ref().is_some_and(|d| d.detached_wheels.contains(&i))
+    })
+});
+```
+
+**Darbe ve hasar → Teker hasarı ve kopma** seçeneğini açın. Oynatırken teker seçicisinde **!** hasarı, **×** kopmayı gösterir. Kamera menüsünde **Teker** seçiliyken **Yandan** görünümüyle lastik tabanını inceleyin. Aracı sıfırlamak kaybı temizler. Şablondaki lastik basıncı gerçek bir bar veya psi değeri taşımaz. Büyük bir ön darbe iki lastiğe ulaşabilir. Yandan çarpışmada darbe konumu önemlidir. Araç zaten hasarlıyken kopma eşiğinin altındaki ikinci bir temas yalnızca etkilediği köşede teker koparabilir. Güçlü tek darbeler ve patlamalar R08 kurallarını korur.
+
+[Metal ve WebGPU deneyi](../output/impact/wheels/README.md) · [Sürüş modeli](../ARCHITECTURE.md#r11--teker-hasarı)

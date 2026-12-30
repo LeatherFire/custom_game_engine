@@ -39,6 +39,23 @@ pub(super) struct Preview {
     distance: f64,
 }
 impl Preview {
+    fn wheel_azimuth(w: &Wheel) -> f64 {
+        if w.drop > w.radius * 0.4 {
+            0.118
+        } else {
+            1.104
+        }
+    }
+
+    // The suspension shot looks along the axle assembly from ahead of
+    // the car. A manual side view keeps the eye level with the wheel's
+    // longitudinal position, useful when parked against a barrier.
+    pub(super) fn wheel_side_view(&mut self, w: &Wheel) {
+        self.center_view();
+        self.orbit = std::f64::consts::FRAC_PI_2 - Self::wheel_azimuth(w);
+        self.last_view = None;
+    }
+
     // Look offsets are relative to a specific rig. Never carry a wheel-camera
     // zoom, or a downwards glance at the pedals, across a cut or reset.
     fn center_view(&mut self) {
@@ -309,7 +326,7 @@ impl Level {
                 // A rigid seat on the sprung body keeps the wheel travel visible.
                 let hub = glam::DVec3::from_array(w.center);
                 let open = w.drop > w.radius * 0.4;
-                let azimuth = r.orbit + if open { 0.118 } else { 1.104 };
+                let azimuth = r.orbit + Preview::wheel_azimuth(w);
                 let range = d / 6.85 * w.radius * 4.51;
                 let eye = hub
                     + glam::DVec3::new(

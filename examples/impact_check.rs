@@ -20,7 +20,38 @@ mod support;
 #[cfg(not(target_os = "macos"))]
 fn main() {}
 
-/// Freeze this exact simulation step. Frame the panel using its rendered
+/// Freeze this exact simulation step. Only hide the barrier for inspection
+/// angles looking through it. Its collider stays in the world.
+#[cfg(target_os = "macos")]
+fn inspect(
+    capture: &mut support::Capture,
+    path: std::path::PathBuf,
+    target: glam::DVec3,
+    eye: glam::DVec3,
+    visible: Option<&[bool]>,
+) -> support::Result<()> {
+    let view = luma_engine::editor_scene::Viewpoint {
+        eye: eye.to_array(),
+        target: target.to_array(),
+        fov: 39.,
+    };
+    let e = &mut capture.engine;
+    if visible.is_some() {
+        e.editor_isolate(visible);
+    }
+    e.editor_set_viewpoint(view, true)?;
+    for _ in 0..16 {
+        e.editor_render(&capture.view, &[], [0.; 4], 0., |_| {})?;
+    }
+    let pixels = capture.read()?;
+    if visible.is_some() {
+        capture.engine.editor_isolate(None);
+    }
+    image::save_buffer(path, &pixels, 1280, 720, image::ColorType::Rgba8)?;
+    Ok(())
+}
+
+/// Frame the panel using its rendered
 /// bounds (including its post-release rotation), not a predicted trajectory.
 #[cfg(target_os = "macos")]
 fn close_up(
@@ -32,7 +63,7 @@ fn close_up(
     without_barrier: &[bool],
 ) -> support::Result<()> {
     use glam::DVec3;
-    use luma_engine::editor_scene::{Snapshot, Viewpoint};
+    use luma_engine::editor_scene::Snapshot;
     let e = &capture.engine;
     let mut snapshot = Snapshot::default();
     snapshot.sync(e);
@@ -124,31 +155,12 @@ fn close_up(
         if inspection && !matches!(mark, "before" | "76") {
             continue;
         }
-        let view = Viewpoint {
-            eye: eye.to_array(),
-            target: target.to_array(),
-            fov: 39.,
-        };
-        let e = &mut capture.engine;
-        // Hide the stop only for close inspections looking through it.
-        // Keep its collider and never advance the physics clock here.
-        if tag == "front" || inspection {
-            e.editor_isolate(Some(without_barrier));
-        }
-        e.editor_set_viewpoint(view, true)?;
-        for _ in 0..16 {
-            e.editor_render(&capture.view, &[], [0.; 4], 0., |_| {})?;
-        }
-        let pixels = capture.read()?;
-        if tag == "front" || inspection {
-            capture.engine.editor_isolate(None);
-        }
-        image::save_buffer(
+        inspect(
+            capture,
             out.join(format!("{tag}-{mark}.png")),
-            &pixels,
-            1280,
-            720,
-            image::ColorType::Rgba8,
+            target,
+            eye,
+            (tag == "front" || inspection).then_some(without_barrier),
         )?;
     }
     Ok(())
@@ -167,9 +179,14 @@ fn main() -> support::Result<()> {
     let side_movie = mode.as_deref() == Some(std::ffi::OsStr::new("--partial-movie"));
     let movie = side_movie || mode.as_deref() == Some(std::ffi::OsStr::new("--movie"));
     let detail = mode.as_deref() == Some(std::ffi::OsStr::new("--detail"));
-    let bench = mode.as_deref() == Some(std::ffi::OsStr::new("--bench"));
-    let partial =
-        side_movie || detail || mode.as_deref() == Some(std::ffi::OsStr::new("--partial"));
+    let wheel = mode.as_deref() == Some(std::ffi::OsStr::new("--wheel"));
+    let driving_flat = mode.as_deref() == Some(std::ffi::OsStr::new("--wheel-bench"));
+    let bench = driving_flat || mode.as_deref() == Some(std::ffi::OsStr::new("--bench"));
+    let partial = side_movie
+        || detail
+        || wheel
+        || driving_flat
+        || mode.as_deref() == Some(std::ffi::OsStr::new("--partial"));
     let (width, height) = if bench { (1920, 1080) } else { (1280, 720) };
     let mut clip = clip::Clip::new(&out, movie, car != "regent")?;
     let mut previous = 0.;
@@ -180,13 +197,22 @@ fn main() -> support::Result<()> {
     };
     let doc = fs::read_to_string("scenes/impact.luma.scene.json")?;
     let mut without_barrier = Vec::new();
-    if detail {
+    let mut radii = None;
+    if detail || wheel {
         let source: serde_json::Value = serde_json::from_str(&doc)?;
         for n in source["nodes"].as_array().ok_or("Missing nodes")? {
             without_barrier
                 .push(n["parent"] != "run" || n["id"] == "run-left" || n["id"] == "run-right");
+            if wheel && n["id"].as_str() == car.to_str() {
+                let front = &n["vehicle"]["wheels"];
+                radii = Some([
+                    front[0]["radius"].as_f64().ok_or("Missing left radius")?,
+                    front[1]["radius"].as_f64().ok_or("Missing right radius")?,
+                ]);
+            }
         }
         assert!(without_barrier.contains(&false));
+        assert!(!wheel || radii.is_some());
     }
     player.register_scene("main", &doc)?;
     let mut capture = support::Capture::new(width, height)?;
@@ -226,7 +252,7 @@ fn main() -> support::Result<()> {
             let p = (frames as f32 / count).clamp(0., 1.);
             p * p * (3. - 2. * p)
         };
-        let angle = if side_movie {
+        let angle = if side_movie || driving_flat {
             -1.48
         } else if kora {
             -1.18
@@ -276,7 +302,14 @@ fn main() -> support::Result<()> {
                 start = Some(frame);
             }
         }
-        trace.push(json!({"frame":frame,"speed":t.speed,"rpm":t.rpm,"pos":t.position,"damage":d}));
+        let mut row =
+            json!({"frame":frame,"speed":t.speed,"rpm":t.rpm,"pos":t.position,"damage":d});
+        if wheel {
+            row["rotation"] = json!(t.rotation);
+            row["forward"] = json!(t.forward);
+            row["wheels"] = json!(t.wheels);
+        }
+        trace.push(row);
         if since == 76 {
             if partial {
                 assert!(d.smoking && !d.disabled && !d.exploded && t.rpm > 0.);
@@ -292,7 +325,41 @@ fn main() -> support::Result<()> {
             assert!(t.speed > 1.);
         }
         let save = frame == 35 || matches!(since, 1 | 3 | 6 | 10 | 17 | 26 | 45 | 76 | 91);
-        if detail && (frame == 35 || matches!(since, 3 | 10 | 17 | 26 | 76)) {
+        if wheel && (frame == 35 || matches!(since, 76 | 120)) {
+            use glam::DVec3;
+            let mark = match since {
+                76 => "76",
+                120 => "reset",
+                _ => "before",
+            };
+            // Keep the camera offset in track space. Following steering or
+            // spin would hide the alignment change. Zoom uses the intact
+            // tyre radius, even after the car settles on a puncture.
+            let chassis = DVec3::from(t.position);
+            let [left, right] = radii.unwrap();
+            for (index, tag, side, radius) in [(0, "wheel", -1., left), (1, "right", 1., right)] {
+                let hub = capture
+                    .engine
+                    .editor_wheel_measure(id, index, 0)
+                    .ok_or("Missing wheel")?;
+                let target = DVec3::from(hub.center);
+                let eye = target + DVec3::new(side * 3.55, -0.15, -1.55) * radius;
+                inspect(
+                    &mut capture,
+                    out.join(format!("{tag}-{mark}.png")),
+                    target,
+                    eye,
+                    Some(&without_barrier),
+                )?;
+            }
+            inspect(
+                &mut capture,
+                out.join(format!("alignment-{mark}.png")),
+                chassis,
+                chassis + DVec3::new(-4.65, 4.1, -4.82),
+                Some(&without_barrier),
+            )?;
+        } else if detail && (frame == 35 || matches!(since, 3 | 10 | 17 | 26 | 76)) {
             let chassis = t.position;
             let detached = !d.detached_panels.is_empty();
             let mark = if detached {
@@ -302,7 +369,7 @@ fn main() -> support::Result<()> {
             };
             close_up(&mut capture, &out, chassis, &car, &mark, &without_barrier)?;
         }
-        if frame >= 10 && !bench && !detail && (clip.filming() || save) {
+        if frame >= 10 && !bench && !detail && !wheel && (clip.filming() || save) {
             let pixels = capture.read()?;
             clip.submit(&pixels)?;
             if save {
