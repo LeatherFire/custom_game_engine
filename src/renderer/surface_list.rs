@@ -13,14 +13,46 @@ struct Surface {
 
 impl From<&InstanceData> for Surface {
     fn from(i: &InstanceData) -> Self {
-        // The cube and GI shaders use unbent positions. Neither records
-        // velocity, so motion history cannot change a stored surface.
+        // Plant wind and motion history do not affect a stored surface.
+        // Permanent folds in the same slots are tracked separately below.
         debug_assert_eq!(i.tint.w, 0.);
         Self {
             model: i.model,
             tint: i.tint,
             params: i.params,
         }
+    }
+}
+
+// Keep the common 96-byte key unchanged. Only damaged instances need a
+// second key and the local displacement bounds of the *previous* capture.
+#[derive(PartialEq, Debug)]
+struct Dent {
+    index: usize,
+    marks: [[u32; 4]; 2],
+    pad: Vec3,
+}
+
+impl Dent {
+    fn marks(item: &InstanceData) -> Option<[&[u32; 4]; 2]> {
+        (item.wind.w < 0.).then(|| {
+            [
+                bytemuck::cast_ref(&item.wind),
+                if item.previous_wind.w < 0. {
+                    bytemuck::cast_ref(&item.previous_wind)
+                } else {
+                    &[0; 4]
+                },
+            ]
+        })
+    }
+
+    fn read(index: usize, item: &InstanceData) -> Option<Self> {
+        Self::marks(item).map(|marks| Self {
+            index,
+            marks: marks.map(|m| *m),
+            pad: item.dent_padding(),
+        })
     }
 }
 
@@ -40,6 +72,7 @@ struct Draw {
 pub(super) struct SurfaceList {
     draws: Vec<Draw>,
     items: Vec<Surface>,
+    dents: Vec<Dent>,
 }
 
 impl SurfaceList {
@@ -51,17 +84,21 @@ impl SurfaceList {
         if self.draws.len() != batches.len() {
             return false;
         }
-        let mut items = self.items.iter();
+        let mut items = self.items.iter().enumerate();
+        let mut dents = self.dents.iter();
         self.draws.iter().zip(batches).all(|(old, b)| {
             old.vertices == b.mesh.vertex.storage
                 && old.indices == b.mesh.index
                 && old.material == b.mesh.material
                 && old.range == b.indices
                 && old.count == b.instances.len()
-                && b.instances
-                    .clone()
-                    .all(|n| items.next() == Some(&Surface::from(&instances[n as usize])))
-        })
+                && b.instances.clone().all(|n| {
+                    let item = &instances[n as usize];
+                    let (index, old) = items.next().unwrap();
+                    *old == Surface::from(item)
+                        && Dent::read(index, item).is_none_or(|d| dents.next() == Some(&d))
+                })
+        }) && dents.next().is_none()
     }
 
     // GI reduces candidates with atomicMax, so only there can draw order and
@@ -78,42 +115,50 @@ impl SurfaceList {
         // fields, even when two different keys have the same hash.
         let bits = bytemuck::cast::<Surface, [u32; 24]>;
         let mut prior = HashMap::with_capacity(self.items.len());
-        let mut items = self.items.iter();
+        let mut items = self.items.iter().enumerate();
+        let mut dents = self.dents.iter().peekable();
         for draw in &self.draws {
-            for item in items.by_ref().take(draw.count) {
+            for (index, item) in items.by_ref().take(draw.count) {
+                let dent = dents.next_if(|d| d.index == index);
                 let key = (
                     &draw.vertices,
                     &draw.indices,
                     &draw.material,
                     &draw.range,
                     bits(*item),
+                    dent.map(|d| d.marks.each_ref()),
                 );
-                prior.entry(key).or_insert((0usize, draw, item)).0 += 1;
+                prior.entry(key).or_insert((0usize, draw, item, dent)).0 += 1;
             }
         }
         for batch in batches {
             let mesh = batch.mesh;
             for i in batch.instances.clone() {
-                let item = Surface::from(&instances[i as usize]);
+                let instance = &instances[i as usize];
+                let item = Surface::from(instance);
+                // Draw order is immaterial here. Only match the actual folds.
                 let key = (
                     &mesh.vertex.storage,
                     &mesh.index,
                     &mesh.material,
                     &batch.indices,
                     bits(item),
+                    Dent::marks(instance),
                 );
-                if let Some((count, _, _)) = prior.get_mut(&key)
+                if let Some((count, ..)) = prior.get_mut(&key)
                     && *count > 0
                 {
                     *count -= 1;
                 } else {
-                    visit(item.model, mesh.min, mesh.max);
+                    let pad = instance.dent_padding();
+                    visit(item.model, mesh.min - pad, mesh.max + pad);
                 }
             }
         }
-        for (count, draw, item) in prior.into_values() {
+        for (count, draw, item, dent) in prior.into_values() {
             if count > 0 {
-                visit(item.model, draw.min, draw.max);
+                let pad = dent.map_or(Vec3::ZERO, |d| d.pad);
+                visit(item.model, draw.min - pad, draw.max + pad);
             }
         }
     }
@@ -121,6 +166,7 @@ impl SurfaceList {
     pub(super) fn clear(&mut self) {
         self.draws.clear();
         self.items.clear();
+        self.dents.clear();
     }
 
     pub(super) fn store(&mut self, batches: &[Batch], instances: &[InstanceData]) {
@@ -135,11 +181,14 @@ impl SurfaceList {
                 min: b.mesh.min,
                 max: b.mesh.max,
             });
-            self.items.extend(
-                b.instances
-                    .clone()
-                    .map(|n| Surface::from(&instances[n as usize])),
-            );
+            self.items.reserve(b.instances.len());
+            for i in b.instances.clone() {
+                let item = &instances[i as usize];
+                if let Some(dent) = Dent::read(self.items.len(), item) {
+                    self.dents.push(dent);
+                }
+                self.items.push(Surface::from(item));
+            }
         }
     }
 }
@@ -165,5 +214,25 @@ mod tests {
         item.tint.x = 0.;
         item.params.y = 0.01;
         assert!(base != Surface::from(&item));
+    }
+
+    #[test]
+    fn permanent_dents_keep_both_marks_and_their_surface_index() {
+        let mut item = InstanceData::zeroed();
+        item.model = Mat4::IDENTITY;
+        item.wind = Vec4::ONE;
+        item.previous_wind = Vec4::ONE;
+        assert!(Dent::read(0, &item).is_none());
+        item.wind.w = -(100. * 8. + 0.75);
+        item.previous_wind = Vec4::ZERO;
+        let first = Dent::read(0, &item).unwrap();
+        assert!(first.pad.max_element() > 0.);
+        assert_ne!(first, Dent::read(1, &item).unwrap());
+        item.previous_wind = Vec4::new(0., 1., 0., -(50. * 8. + 2.5));
+        let both = Dent::read(0, &item).unwrap();
+        assert!(both.pad.cmpgt(first.pad).all());
+        assert_ne!(first.marks, both.marks);
+        item.previous_wind.x = 1.;
+        assert_ne!(both.marks, Dent::read(0, &item).unwrap().marks);
     }
 }

@@ -12,6 +12,7 @@ use rapier3d_f64::{
 };
 use std::f64::consts::{PI, TAU};
 mod damage;
+pub(super) use damage::ReleaseContacts;
 pub(crate) use damage::{Particle, ParticleKind};
 mod driveline;
 mod effects;
@@ -390,7 +391,7 @@ fn contact(
     dirty: bool,
 ) -> Option<Support> {
     let filter = QueryFilter::default()
-        .groups(damage::chassis_groups())
+        .groups(damage::suspension_groups())
         .exclude_sensors()
         .exclude_rigid_body(handle);
     let start = hub + up * w.raise;

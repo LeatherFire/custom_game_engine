@@ -131,8 +131,9 @@ pub(super) fn entering<'a>(
         let mesh = batch.mesh;
         let mut start = batch.instances.start;
         for i in batch.instances.clone() {
-            let model = instances[i as usize].model;
-            if Cells::footprint(grid, model, mesh.min, mesh.max)
+            let item = &instances[i as usize];
+            let pad = item.dent_padding();
+            if Cells::footprint(grid, item.model, mesh.min - pad, mesh.max + pad)
                 .is_some_and(|cells| !cells.entering(overlap, patch))
             {
                 if start < i {

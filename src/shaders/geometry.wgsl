@@ -3,7 +3,7 @@ struct Instance {
     previous: mat4x4<f32>,
     tint: vec4f, // W is signed plant height. Zero selects rigid geometry.
     params: vec4f,
-    wind: vec4f, // local bend XZ, flutter phase and amplitude
+    wind: vec4f, // bend, phase and amplitude. Negative W selects rigid impact marks.
     previous_wind: vec4f,
 };
 struct Material {
@@ -72,7 +72,12 @@ fn surface_vertex(v:Vertex,index:u32,obj:Instance) -> Raster {
     var position=v.pos;
     var normal=v.normal;
     var tangent=v.tangent.xyz;
-    if obj.tint.w!=0. {
+    if obj.wind.w<0. {
+        let bent=crushed_frame(v,obj);
+        position=bent.point;
+        normal=bent.normal;
+        tangent=bent.tangent;
+    } else if obj.tint.w!=0. {
         let tilt=plant_tilt(v.pos,obj.tint.w,obj.wind);
         position=tilt_vector(v.pos,tilt);
         normal=tilt_vector(normal,tilt);
@@ -84,6 +89,7 @@ fn surface_vertex(v:Vertex,index:u32,obj:Instance) -> Raster {
     var o:Raster;
     o.pos=frame.clip*world;
     o.world=world.xyz;
+    o.prev=position;
     o.normal=normalize(m*(normal*inv_scale));
     o.uv=v.uv;
     o.tangent=vec4f(normalize(m*tangent),v.tangent.w);
@@ -99,8 +105,13 @@ fn rigid_vertex(v:Vertex,index:u32,obj:Instance,id:u32)->Raster {
 @vertex fn vertex(v:Vertex,@builtin(instance_index) index:u32,@builtin(vertex_index) id:u32) -> Raster {
     let obj=objects[index];
     var o=rigid_vertex(v,index,obj,id);
-    let previous=wind_position(v.pos,obj.tint.w,obj.previous_wind);
-    o.prev=(frame.previous_clip*(obj.previous*vec4f(previous,1.))).xyw;
+    var previous=o.prev;
+    if obj.tint.w!=0. { previous=wind_position(v.pos,obj.tint.w,obj.previous_wind); }
+    // First impact: the previous mesh was still straight. Later its folds
+    // follow the part even while spinning. Restore the implicit affine W.
+    if obj.wind.w<0. && obj.previous[3].w==0. { previous=v.pos; }
+    let old_world=obj.previous*vec4f(previous,1.);
+    o.prev=(frame.previous_clip*vec4f(old_world.xyz,1.)).xyw;
     return o;
 }
 @vertex fn posed_vertex(v:Vertex, @location(5) last:vec3f, @builtin(instance_index) index:u32) -> Raster {
@@ -111,6 +122,9 @@ fn rigid_vertex(v:Vertex,index:u32,obj:Instance,id:u32)->Raster {
 }
 fn shadow_position(pos:vec3f,index:u32)->vec4f {
     let obj=objects[index];
+    if obj.wind.w<0. {
+        return frame.clip*obj.model*vec4f(crushed_position(pos,obj),1.);
+    }
     return frame.clip*obj.model*vec4f(wind_position(pos,obj.tint.w,obj.wind),1.);
 }
 @vertex fn depth_vertex(@location(0) pos:vec3f,@builtin(instance_index) index:u32) -> @builtin(position) vec4f {
@@ -239,9 +253,26 @@ fn material(v:Raster,front:bool,base:vec4f,dx:vec2f,dy:vec2f,curvature:f32) -> G
     let params=objects[v.instance].params;
     // Chassis lamps scale the authored linear emission, including its map.
     if params.z<=-2. {emissive *= -params.z-2.;}
-    let metal=mr.b*mat.pbr.x*params.x;
+    var metal=mr.b*mat.pbr.x*params.x;
     var rough=mr.g*mat.pbr.y*params.y;
     var albedo=base.rgb*objects[v.instance].tint.rgb;
+    var finish=1.;
+    if objects[v.instance].wind.w<0. {
+        let wear=abrasions(objects[v.instance],v.world);
+        finish=1.-wear.x;
+        rough=mix(rough,.79,wear.x);
+        if mat.optics.x>0. {
+            albedo=mix(albedo,vec3f(.46,.53,.57),wear.y*.75);
+        } else {
+            let primer=albedo*.04+vec3f(.036,.033,.029);
+            let shine=wear.y*smoothstep(.055,.35,metal+dot(albedo,vec3f(.33)));
+            albedo=mix(mix(albedo,primer,wear.x),vec3f(.28,.26,.23),shine);
+            metal=mix(metal,.14,wear.x);
+            metal=mix(metal,.82,shine);
+            rough=mix(rough,.41,shine);
+            emissive*=finish;
+        }
+    }
     var edge_haze=0.;
     if params.z>0.5 {
         // Ground UVs span one unit across the plane. Convert their existing
@@ -294,7 +325,7 @@ fn material(v:Raster,front:bool,base:vec4f,dx:vec2f,dy:vec2f,curvature:f32) -> G
     g.base=vec4f(albedo,metal);
     g.normal=vec4f(normal,filtered_roughness(clamp(rough,.048,1.),variance));
     // Alpha in the two linear maps carries the glTF clearcoat masks.
-    let coat=mat.coat.xy*vec2f(mr.a,aux.a);
+    let coat=mat.coat.xy*vec2f(mr.a*finish,aux.a);
     g.coat=select(vec2f(0.),vec2f(coat.x,filtered_roughness(coat.y,variance)),coat.x>0.);
     // The high end of the coat roughness channel is unused if factor=0.
     // Reserve that combination for thin, alpha-tested foliage.

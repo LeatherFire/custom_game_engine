@@ -2,7 +2,7 @@
 
 [Kısa değerlendirme ve öncelikler](README.md) · [Arama ve filtreler](../index.html#sample) · [Yol haritası](../../ROADMAP.md)
 
-58 başlık · 432 iş · 189 Epic kaynağı · 1998 dizin adresi · Luma b4ca84d + UI16
+58 başlık · 432 iş · 189 Epic kaynağı · 1998 dizin adresi · Luma cdb86af + R09
 
 | Alan | Başlık | Var | Kısmi | Eksik | Belirsiz | Toplam |
 |---|---:|---:|---:|---:|---:|---:|
@@ -646,12 +646,12 @@ Kumaş, kırılma ve karakter fiziği ayrı veri ister. Önce hareketli kemik il
 
 ### VEH · Tekerlekli araçlar
 
-Luma üç araçta tek şasiye tekerlek kuvvetlerini uygular. Koptuğunda panel ve tekerlek basit birer fizik gövdesi olur. Eşlenmiş Chaos deneyi, sac deformasyonu, eklemli araçlar ve ağ eşitlemesi açık. [Epic ↗](https://dev.epicgames.com/documentation/unreal-engine/how-to-set-up-vehicles-in-unreal-engine)
+Luma üç araçta tek şasiye tekerlek kuvvetlerini uygular. Koptuğunda panel ve tekerlek basit birer fizik gövdesi olur. Görsel katlar ve aşınma parçaya bağlı kalır. Eşlenmiş Chaos deneyi, fiziksel sac deformasyonu, eklemli araçlar ve ağ eşitlemesi açık. [Epic ↗](https://dev.epicgames.com/documentation/unreal-engine/how-to-set-up-vehicles-in-unreal-engine)
 
 | Kod | İş | Luma | Sınır veya kabul deneyi | İncele |
 |---|---|---|---|---|
 | VEH01 | Tekerlek süspansiyonunu zeminle birlikte çalıştırmak | Var | Vela ve Kora’da tek teker tümseğinde sol yay 58 ve 47,82 mm sıkıştı. Gövde 27,81 ve 22,09 mm yükseldi. Kora’nın 40 bağlantısı teker pozlarını izliyor. Boşta kalan teker kütle, yay ve sönümle açılıyor. | [Luma](../../output/vehicles/README.md) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/how-to-set-up-vehicles-in-unreal-engine) |
-| VEH02 | Tahrik, direksiyon ve frenle aracı sürmek | Var | Üç araçta 120 Hz fizik, tam gazla sağ ve sol dönüş, fren ve sıfırlama sınandı. R08 ile panel ve lastik kopması, motor arızası ve ağır darbede patlama isteğe bağlıdır. | [Luma](../../output/impact/README.md) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/how-to-set-up-vehicles-in-unreal-engine) |
+| VEH02 | Tahrik, direksiyon ve frenle aracı sürmek | Var | Üç araçta 120 Hz fizik, tam gazla sağ ve sol dönüş, fren ve sıfırlama sınandı. R08 hasarı isteğe bağlıdır. R09’da kopan parçalar araçlara, zemine ve birbirine çarpar. Görsel ezikler ve boya izleri kopunca korunur. | [Luma](../../output/impact/dents/README.md) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/how-to-set-up-vehicles-in-unreal-engine) |
 
 ### CLIP · İskelet animasyonu ve geçişler
 

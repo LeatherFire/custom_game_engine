@@ -2,13 +2,51 @@
 //! not a frame counter. Each released visual reuses its own mesh and entity.
 use super::*;
 use crate::vehicle::{DamageState, ImpactZone};
-use rapier3d_f64::prelude::{Group, InteractionGroups, InteractionTestMode};
+mod dents;
+use rapier3d_f64::prelude::{
+    ActiveHooks, Cylinder, Group, InteractionGroups, InteractionTestMode, PairFilterContext,
+    PhysicsHooks, SolverFlags,
+};
+
+// A clamshell including a deep bumper can start almost entirely *inside*
+// its chassis proxy. Allow only this pair to separate upwards. A barrier,
+// another vehicle or another detached part still blocks the shell.
+pub(in crate::physics) struct ReleaseContacts;
+fn owner_id(handle: RigidBodyHandle) -> u128 {
+    let (index, generation) = handle.into_raw_parts();
+    (u128::from(generation) << 32) | u128::from(index)
+}
+impl PhysicsHooks for ReleaseContacts {
+    fn filter_contact_pair(&self, ctx: &PairFilterContext) -> Option<SolverFlags> {
+        let releasing = |id: ColliderHandle, other: Option<RigidBodyHandle>| {
+            let piece = &ctx.colliders[id];
+            piece
+                .active_hooks()
+                .contains(ActiveHooks::FILTER_CONTACT_PAIRS)
+                && other.is_some_and(|h| owner_id(h) == piece.user_data)
+        };
+        if releasing(ctx.collider1, ctx.rigid_body2) || releasing(ctx.collider2, ctx.rigid_body1) {
+            None
+        } else {
+            Some(SolverFlags::COMPUTE_RIGID_IMPULSES)
+        }
+    }
+}
 
 const LIMIT: usize = 6;
 const CHASSIS: Group = Group::GROUP_2;
 const SCRAP: Group = Group::GROUP_3;
 
 pub(in crate::physics) fn chassis_groups() -> InteractionGroups {
+    InteractionGroups::new(CHASSIS, Group::ALL, InteractionTestMode::And)
+}
+fn scrap_groups() -> InteractionGroups {
+    InteractionGroups::new(SCRAP, Group::ALL, InteractionTestMode::And)
+}
+
+// A loose part can hit the chassis and other parts, but is never a road
+// surface. The pre-broad-phase sampling path applies the same exclusion.
+pub(in crate::physics) fn suspension_groups() -> InteractionGroups {
     InteractionGroups::new(
         CHASSIS,
         Group::ALL.difference(SCRAP),
@@ -26,6 +64,7 @@ enum Part {
 }
 struct Loose {
     key: Part,
+    release_steps: u8,
     handle: RigidBodyHandle,
     previous: Pose,
     // Model origin relative to the centre of the simplified collider.
@@ -36,6 +75,7 @@ pub(in crate::physics) struct Crash {
     released: Vec<Loose>,
     cooldown: f64,
     pub(in crate::physics) effects: Effects,
+    dents: dents::Dents,
 }
 impl Crash {
     pub(in crate::physics) fn clear(&mut self, world: &mut PhysicsWorld) {
@@ -75,6 +115,16 @@ fn collision(
     let mut normal = DVec3::ZERO;
     for pair in world.contact_pairs_with(collider) {
         let first = pair.collider1 == collider;
+        let other = if first {
+            pair.collider2
+        } else {
+            pair.collider1
+        };
+        if scrap(&world.colliders[other]) {
+            // Keep the solver response without counting a second wreck
+            // when the loose panel bounces back against the body.
+            continue;
+        }
         for m in pair.solver_manifolds() {
             for pt in &m.points {
                 let j = pt.data.impulse;
@@ -125,7 +175,25 @@ impl Rig {
         let q = DQuat::from_array(body.rotation().to_array());
         let velocity = gv(body.linvel());
         let source = anchor + pos + q * DVec3::from_array(cfg.origin);
-        for piece in &self.crash.released {
+        for piece in &mut self.crash.released {
+            if piece.release_steps > 0 {
+                let id = world.bodies[piece.handle].colliders()[0];
+                let shell = &world.colliders[id];
+                let car = &world.colliders[body.colliders()[0]];
+                piece.release_steps -= 1;
+                if piece.release_steps == 0
+                    || !rapier3d_f64::parry::query::intersection_test(
+                        car.position(),
+                        car.shape(),
+                        shell.position(),
+                        shell.shape(),
+                    )
+                    .is_ok_and(|hit| hit.intersecting)
+                {
+                    piece.release_steps = 0;
+                    world.colliders[id].set_active_hooks(ActiveHooks::empty());
+                }
+            }
             if let Part::Wheel(i) = piece.key {
                 let center = anchor + gv(world.bodies[piece.handle].translation());
                 self.state.wheels[i].center = center.to_array();
@@ -147,6 +215,8 @@ impl Rig {
         report.point = hit.point.to_array();
         report.hits += 1;
         report.last_impact_mps = hit.delta;
+        self.crash
+            .stamp(self.root, &self.spec, &self.panels, &hit, strength);
         report.smoking = report.amount >= cfg.smoke_at;
         report.disabled = report.amount >= cfg.disable_at;
         report.exploded = cfg.explode && report.amount >= 1.;
@@ -217,6 +287,9 @@ impl Rig {
                     let p = &cfg.panels[i];
                     let spec = &self.spec.panels[index];
                     report.detached_panels.push(p.id.clone());
+                    self.crash
+                        .dents
+                        .fold(&self.panels[index], spec, p, &hit, report.amount);
                     let offset = DVec3::from_array(spec.pivot) - DVec3::from_array(p.center);
                     let rotation = q * self.panels[index].local_rotation(spec);
                     let center = pos + q * DVec3::from_array(spec.pivot) - rotation * offset;
@@ -238,6 +311,12 @@ impl Rig {
                         * DQuat::from_rotation_y(-s.steer)
                         * DQuat::from_rotation_x(-s.angle)
                         * DQuat::from_rotation_y(if w.flip { PI } else { 0. });
+                    self.crash.dents.rim(
+                        self.parts[index].wheel,
+                        w,
+                        rotation.inverse() * (q * hit.point - (center - pos)),
+                        report.amount,
+                    );
                     *s = WheelState {
                         center: (center + anchor).to_array(),
                         ..Default::default()
@@ -254,32 +333,71 @@ impl Rig {
             } else {
                 1.
             };
-            let direction =
+            let mut direction =
                 ((center - pos).normalize_or_zero() + q * DVec3::X * sign * 0.48 + DVec3::Y * 1.1
                     - q * hit.direction * 0.75)
                     .normalize_or(DVec3::Y);
-            let throw = direction * (2.5 + strength * 4. + if blast { 3. } else { 0. });
             let start = body_pose(center, rotation);
+            let mut hull = hull
+                .mass(mass)
+                .friction(0.72)
+                .restitution(0.19)
+                .collision_groups(scrap_groups())
+                .build();
+            // Panel centres and wheel hubs can start inside the rounded
+            // chassis proxy. Bias the existing launch *out* of the overlap,
+            // without teleporting the mesh.
+            let mut spin = DVec3::new(3.5, 1.7 * sign, sign * 5.6);
+            let mut release_steps = 0;
+            let chassis = &world.colliders[world.bodies[self.handle].colliders()[0]];
+            if let Ok(Some(overlap)) = rapier3d_f64::parry::query::contact(
+                chassis.position(),
+                chassis.shape(),
+                &(start * *hull.position()),
+                hull.shape(),
+                0.,
+            ) {
+                let outward = gv(overlap.normal1);
+                let up = q * DVec3::Y;
+                let embedded_cover = matches!(key, Part::Panel(_))
+                    && outward.dot(up) < -0.7
+                    && overlap.dist < -self.spec.size[1] * 0.5
+                    && cfg.panels[i].size[1] < cfg.panels[i].size[0].min(cfg.panels[i].size[2]);
+                if embedded_cover {
+                    // Keep the leading edge away from the wall, with little
+                    // roll until the broad cover has cleared the chassis.
+                    direction =
+                        (up - q * hit.direction * 0.36 + q * DVec3::X * sign * 0.22).normalize();
+                    spin *= 0.16;
+                    release_steps = 40; // safety bound, 1/3 s even under a ceiling
+                    hull.user_data = owner_id(self.handle);
+                    hull.set_active_hooks(ActiveHooks::FILTER_CONTACT_PAIRS);
+                } else {
+                    let bias = (0.7 - direction.dot(outward)).max(0.);
+                    direction = (direction + outward * bias).normalize_or(direction);
+                }
+            }
+            let launch = 2.5 + strength * 4. + if blast { 3. } else { 0. };
+            let throw = direction
+                * if release_steps > 0 {
+                    launch.max(7.5)
+                } else {
+                    launch
+                };
             let handle = world
                 .insert(
                     RigidBodyBuilder::dynamic()
                         .pose(start)
                         .linvel(v(velocity + throw))
-                        .angvel(v(q * DVec3::new(3.5, 1.7 * sign, sign * 5.6)))
+                        .angvel(v(q * spin))
                         .angular_damping(0.54)
                         .ccd_enabled(true),
-                    hull.mass(mass)
-                        .friction(0.72)
-                        .restitution(0.19)
-                        .collision_groups(InteractionGroups::new(
-                            SCRAP,
-                            Group::GROUP_1,
-                            InteractionTestMode::And,
-                        )),
+                    hull,
                 )
                 .0;
             self.crash.released.push(Loose {
                 key,
+                release_steps,
                 handle,
                 previous: start,
                 offset,
@@ -499,6 +617,64 @@ impl Effects {
     }
 }
 impl Physics {
+    // Tyres are suspension queries, not rigid bodies. A flat panel below
+    // the chassis could therefore pass straight through a visible wheel.
+    // Sweep only rolling tyres and move the loose proxy, never the axle.
+    pub(in crate::physics) fn sweep_debris(&mut self) {
+        if !self.vehicles.values().any(|r| !r.crash.released.is_empty()) {
+            return;
+        }
+        for rig in self.vehicles.values() {
+            let car = &self.world.bodies[rig.handle];
+            let pose = *car.position();
+            let q = DQuat::from_array(pose.rotation.to_array());
+            let up = q * DVec3::Y;
+            let speed = gv(car.linvel());
+            let speed = speed - up * speed.dot(up);
+            if speed.length_squared() < 0.25 {
+                continue;
+            }
+            let direction = speed.normalize();
+            let underside = -0.5 * rig.spec.size[1];
+            let only_low = |_: ColliderHandle, c: &rapier3d_f64::prelude::Collider| {
+                scrap(c) && c.shape().compute_aabb(&pose.inv_mul(c.position())).maxs.y < underside
+            };
+            let filter = QueryFilter::only_dynamic().predicate(&only_low);
+            for (i, wheel) in rig.spec.wheels.iter().enumerate() {
+                if rig.crash.wheel(i) {
+                    continue;
+                }
+                let state = &rig.state.wheels[i];
+                let center = gv(pose.translation)
+                    + q * DVec3::from_array(wheel.center)
+                    + up * state.compression;
+                let rotation =
+                    q * DQuat::from_rotation_y(-state.steer) * DQuat::from_rotation_z(PI * 0.5);
+                let Some((id, _)) = self.world.cast_shape(
+                    &body_pose(center, rotation),
+                    v(speed),
+                    &Cylinder::new(wheel.width * 0.5, wheel.radius),
+                    ShapeCastOptions::with_max_time_of_impact(STEP),
+                    filter,
+                ) else {
+                    continue;
+                };
+                let Some(handle) = self.world.colliders[id].parent() else {
+                    continue;
+                };
+                let piece = &mut self.world.bodies[handle];
+                let closing = (speed - gv(piece.linvel())).dot(direction);
+                if closing > 0.25 {
+                    // Only the closing speed contributes. A second wheel
+                    // must not accelerate the same panel twice.
+                    let push = closing.min(34.);
+                    let kick = direction * push + up * (push * 0.12).min(1.6);
+                    piece.apply_impulse(v(kick * piece.mass()), true);
+                }
+            }
+        }
+    }
+
     /// First matching chassis in stable vehicle order. The usual intact case
     /// needs no allocation. A detached panel can own two visible mesh entities.
     pub(crate) fn reflection_rig(

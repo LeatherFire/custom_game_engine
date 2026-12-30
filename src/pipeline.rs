@@ -50,7 +50,10 @@ const SEA: &str = concat!(
     include_str!("shaders/ocean.wgsl"),
     include_str!("shaders/sea.wgsl")
 );
-const GEOMETRY: &str = include_str!("shaders/geometry.wgsl");
+const GEOMETRY: &str = concat!(
+    include_str!("shaders/dents.wgsl"),
+    include_str!("shaders/geometry.wgsl")
+);
 const TREES: &str = include_str!("shaders/impostor.wgsl");
 pub const TREE_MAPS: [TextureFormat; 3] =
     [BASE, TextureFormat::Rgba8Unorm, TextureFormat::Rgba8Unorm];

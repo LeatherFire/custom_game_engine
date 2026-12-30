@@ -14,8 +14,15 @@ struct Projection {
     let obj=objects[index/3u];
     let m=mat3x3f(obj.model[0].xyz,obj.model[1].xyz,obj.model[2].xyz);
     let inv=1./max(vec3f(dot(m[0],m[0]),dot(m[1],m[1]),dot(m[2],m[2])),vec3f(.000001));
-    let n=normalize(m*(v.normal*inv));
-    let p=(obj.model*vec4f(v.pos,1.)).xyz;
+    var rest=v.pos;
+    var normal=v.normal;
+    if obj.wind.w<0. {
+        let bent=crushed_frame(v,obj);
+        rest=bent.point;
+        normal=bent.normal;
+    }
+    let n=normalize(m*(normal*inv));
+    let p=(obj.model*vec4f(rest,1.)).xyz;
     let q=((p-frame.grid.xyz)*(10./frame.grid.w)+4.5)/vec3f(CELLS);
     let axis=index%3u;
     let uv=select(select(q.xy,q.yz,axis==1u),q.zx,axis==2u);

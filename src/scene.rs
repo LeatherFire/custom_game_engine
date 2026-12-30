@@ -85,7 +85,7 @@ pub(crate) fn valid_sound_path(path: &str) -> bool {
 
 /// All rigid meshes belonging to the same chassis share one reflection origin.
 #[derive(Clone, Copy)]
-pub(crate) struct Assembly(pub Entity);
+pub(crate) struct Assembly(pub Entity, pub u32);
 
 pub struct Object {
     /// Stable batch tie-breaker, independent of ECS storage and camera distance.

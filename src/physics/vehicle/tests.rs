@@ -1,6 +1,8 @@
 use super::*;
 use crate::vehicle::Differential;
 
+mod debris;
+
 fn setup(spec: VehicleSpec, grip: f32, origin: DVec3) -> Physics {
     let mut p = Physics::default();
     let mut world = World::new();
@@ -501,7 +503,33 @@ fn crash_into_wall(
     crate::game::Commands,
     crate::game::VehicleId,
 ) {
-    use crate::game::{Body, Breakaway, Object, Vehicle, VehicleDamage, VehiclePanel};
+    crash_with_cover(
+        axis,
+        speed,
+        hz,
+        explode,
+        hz / 4,
+        crate::game::Breakaway {
+            id: "hood".into(),
+            center: [0., 0.32, -1.59],
+            size: [1.5, 0.1, 1.28],
+        },
+    )
+}
+
+fn crash_with_cover(
+    axis: DVec3,
+    speed: f64,
+    hz: usize,
+    explode: bool,
+    steps: usize,
+    cover: crate::game::Breakaway,
+) -> (
+    crate::scene::Scene,
+    crate::game::Commands,
+    crate::game::VehicleId,
+) {
+    use crate::game::{Body, Object, Vehicle, VehicleDamage, VehiclePanel};
     let mut scene = crate::scene::Scene::default();
     let mut c = crate::game::Commands::default();
     let far = DVec3::new(100_000.12, 0., -50_000.);
@@ -520,11 +548,7 @@ fn crash_into_wall(
     let spec = VehicleSpec {
         damage: Some(VehicleDamage {
             explode,
-            panels: vec![Breakaway {
-                id: "hood".into(),
-                center: [0., 0.32, -1.59],
-                size: [1.5, 0.1, 1.28],
-            }],
+            panels: vec![cover],
             ..Default::default()
         }),
         panels: vec![panel],
@@ -553,7 +577,7 @@ fn crash_into_wall(
     let p = scene.physics.as_mut().unwrap();
     let handle = p.vehicles[&id.get()].handle;
     p.world.bodies[handle].set_linvel(v(axis * speed), true);
-    for _ in 0..hz / 4 {
+    for _ in 0..steps {
         scene.advance_physics(1. / hz as f32);
     }
     (scene, c, id)
@@ -587,6 +611,55 @@ fn damage_requires_a_contact_above_threshold_and_only_drops_impacted_parts() {
         }
     }
 }
+#[test]
+fn damage_stays_in_the_piece_frame_and_resets_with_the_rig() {
+    for speed in [2., 8., 15., 32.] {
+        let (mut scene, mut commands, id) = crash_into_wall(DVec3::NEG_Z, speed, 120, true);
+        let uid = id.get();
+        let hit = speed >= 3.5;
+        assert_eq!(scene.physics.as_mut().unwrap().prepare_dents(), (hit, hit));
+        let physics = scene.physics.as_ref().unwrap();
+        let rig = &physics.vehicles[&uid];
+        let panel: Vec<_> = rig.panels[0].entities().collect();
+        let marks = |scene: &crate::scene::Scene| {
+            let p = scene.physics.as_ref().unwrap();
+            p.rig_entities(uid)
+                .unwrap()
+                .into_iter()
+                .filter_map(|e| p.dents(uid, e).map(|(pair, _)| (e, pair)))
+                .collect::<Vec<_>>()
+        };
+        let start = marks(&scene);
+        if speed < 3.5 {
+            assert!(start.is_empty());
+            continue;
+        }
+        let (body, first) = physics.dents(uid, rig.root).unwrap();
+        assert!(first);
+        let (hood, _) = physics.dents(uid, panel[0]).unwrap();
+        let pivot = Vec3::from(rig.spec.panels[0].pivot.map(|v| v as f32));
+        assert!((pivot + hood[0].truncate()).abs_diff_eq(body[0].truncate(), 1e-5));
+        assert_eq!(physics.dents(uid, panel[1]), Some((hood, true)));
+        assert_eq!(hood[1].w < 0., speed >= 15.);
+        let (_, loose) = physics.reflection_rig(|e| e == rig.root).unwrap();
+        assert!(loose.iter().all(|&e| physics.dents(uid, e).is_some()));
+        let p = scene.physics.as_mut().unwrap();
+        assert_eq!(p.prepare_dents(), (true, false));
+        assert!(!p.dents(uid, panel[0]).unwrap().1);
+        for _ in 0..35 {
+            scene.advance_physics(1. / 60.);
+        }
+        assert_eq!(marks(&scene), start);
+        commands.reset_vehicle(id, None);
+        scene.apply_commands(&mut commands).unwrap();
+        assert!(marks(&scene).is_empty());
+        assert_eq!(
+            scene.physics.as_mut().unwrap().prepare_dents(),
+            (false, false)
+        );
+    }
+}
+
 #[test]
 fn damage_stops_engine_bounds_debris_and_clears_on_reset_or_removal() {
     for explode in [false, true] {

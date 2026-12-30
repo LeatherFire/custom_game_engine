@@ -98,7 +98,7 @@ npm run editor -- --document "../Circuit/scenes/main.luma.scene.json"
 
 *Rendered in Luma. Vela GT adapts [Car Concept](assets/vehicles/LICENSE.md) by Eric Chadwick, © 2024 Darmstadt Graphics Group GmbH, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Kora and the circuit are original Luma assets.*
 
-With either driving project open, press **⌘O**, type `impact`, then press Enter. Choose **Play** and drive into the striped barrier. Each vehicle has its own detachable parts. Compare [a Regent that lost its hood and still runs](output/impact/partial-regent-76.png) and [an engine shut down by a severe hit](output/impact/metal-regent.mp4). [Drag in the viewport](output/handling/drag/orbit.mp4) to look around and scroll to zoom. [How the damage model works](roadmap/VEHICLES.md#r08--çarpışma-hasarı) · [Frame timing and steering](output/handling/README.md)
+With either driving project open, press **⌘O**, type `impact`, then press Enter. Choose **Play** and drive into the striped barrier. A [dented hood](output/impact/dents/README.md) keeps its folds and paint wear after separating. Loose parts collide with vehicles and each other. Compare [a Regent that lost its hood and still runs](output/impact/partial-regent-76.png) and [an engine shut down by a severe hit](output/impact/metal-regent.mp4). [Drag in the viewport](output/handling/drag/orbit.mp4) to look around and scroll to zoom. [How the damage model works](roadmap/VEHICLES.md#r08--çarpışma-hasarı) · [Frame timing and steering](output/handling/README.md)
 
 ### Edit a game scene
 

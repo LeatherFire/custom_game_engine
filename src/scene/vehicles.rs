@@ -111,7 +111,7 @@ impl Scene {
         physics.insert_vehicle(id, root, pieces, spec, (p.position, p.rotation));
         for entity in physics.rig_entities(id).unwrap() {
             self.world
-                .insert_one(entity, Assembly(root))
+                .insert_one(entity, Assembly(root, id))
                 .expect("spawned vehicle");
         }
         physics.sync_vehicle(id, &mut self.world, self.origin);

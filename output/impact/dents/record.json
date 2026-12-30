@@ -1,0 +1,20 @@
+{
+  "coupe-front.png": "a659fbec756434cbb8d146f65029fc1bf5553eb1b02ecdfb6452e90b715d57f8",
+  "coupe-panel.png": "dd5f9b2642bdc095e9154111223eb4a4f29922ed9bd0258a44d01a245339f2e0",
+  "kora-front.png": "0e35be4874d80e4fcf8bdace3ab2d2a34def36086c1c2d0c5b99da92cb27ce21",
+  "kora-panel.png": "ccdc074a4ed6a683b587f970ad7284d2f1c9e187d83cd575538f3edc970f93f7",
+  "original-front.png": "61479b46efd6c8b72744acdf370e64b57832c57a23f4afa74b4fd1da90c20fa6",
+  "original-panel.png": "799b436f2da8b6e125f759704051263a9ed947a94dde2c163060b0f11c5d1974",
+  "regent-front.png": "76e4102ceb8b3af49e1568ac8661331027e099a4efe0dd7331ca2836aafae04a",
+  "regent-panel.png": "8960e42245ee24938d1702917c88a014a0bc591d471cbe7e23c000d275051cde",
+  "regent-partial.mp4": "fe8e3c23ffee5e399122998c5747ecaeab9e736aaeae87cedd85f627211bcf10",
+  "regent.mp4": "36c999a54c28192409948bf02a2a9d639adfbb453662fd268dc96e37b2c2924c",
+  "runs.json": "043dc465c7f44ffbe485b3044de4cb4696e589b0ddd6a908ee9ecea4e1d632f6",
+  "rust-coupe.png": "00bdca5936e4fef2ea9a8b805778342c0de370da28878cf9b1e47ffec3d371c1",
+  "rust-kora.png": "52c33d90642fbacd2891738bd61e73ff023c8f18e9dedd41d766f0dacec95b89",
+  "rust-regent.png": "83e12bc1be11fbdfd88b4eeb76f9944843fa8ff85f5b093e0d1ef279f2bddd41",
+  "times.json": "73f2afb4471463f4f9d1096b3098e275a4cbc2f7a31fc3a0d7cb6b60ca80a7ff",
+  "ts-coupe.png": "9724829b4c0c1bf974d1fa01b35b6b3141dd723d8759e0673948d7e02c36d4d1",
+  "ts-kora.png": "b03069306fa863cb5caffcafbae54f0c013f6bfb11f15d89392fe829cfe1c5a1",
+  "ts-regent.png": "2646fd4b531d852c1e2547db550f3aed1776133f686f2f692c0ce9ed51a3c238"
+}

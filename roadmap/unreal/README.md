@@ -1,6 +1,6 @@
 # Luma, Unreal ile karşılaştırıldığında nerede?
 
-30 Aralık 2026 · UI16, UI15, UI14, UI13, UI12, UI11, UI10, UI08, UI09, U06, H15, R08, A03, K06, R07, R06, R05, R03, UI07, I02, L09, I01, AI03, UI06, J06-A, J07, L08 ve H14 · [Karşılaştırmada ara](../index.html#sample) · [Bütün satırları oku](catalog.md) · [İş planı](../../ROADMAP.md)
+30 Aralık 2026 · R09, UI16, UI15, UI14, UI13, UI12, UI11, UI10, UI08, UI09, U06, H15, R08, A03, K06, R07, R06, R05, R03, UI07, I02, L09, I01, AI03, UI06, J06-A, J07, L08 ve H14 · [Karşılaştırmada ara](../index.html#sample) · [Bütün satırları oku](catalog.md) · [İş planı](../../ROADMAP.md)
 
 **İki platformda çalışan, belirli sahnelerde güçlü bir 3B motor çekirdeğimiz var. Bağımsız oyun üretiminde henüz erken aşamadayız.** [J01-B](../../output/projects/README.md) ile TS ve Rust oyunları için motor dışında proje oluşturma ve iki hedefe dağıtım çalışıyor. [UI02-C](../../output/ui/README.md) ile oynanabilir menü, [UI04](../../output/workspace/README.md) ile iki dilli native çalışma alanı ve [UI03-B](../../output/editing/README.md) ile kalıcı nesne düzenleme hazır. [UI07-C](../../output/scenes/README.md) projeye ait düzenlenebilir seviye, [R03](../../output/vehicles/README.md) iki araç ve bir sürüş pisti ekledi. [J07-S1](../../output/preview-3/README.md) ile üçüncü önizlemede beş oyun ve editör çalıştı. Temiz Mac kurulumu ve bağımsız bir geliştiricinin ilk denemesi açık.
 
@@ -8,7 +8,7 @@
 |---|---|
 | İlk hedeflere ne kadar yakınız? | [Dört kabulün ikisi](../../ROADMAP.md#dört-başarı-ölçütü) doğrulandı. Aynı TS ve özgün fener çalışıyor. Eşlenmiş UE karesi ve M1 deneyi ertelendi. |
 | Kaynak kodunu nerede düzenlerim? | [Kod](../../output/workbench/README.md#kod-yazma) paneli TS ve Rust dosyalarını açar. Yerel dil servisleri güvenilir projelerde tamamlama ve tanıma gitme sağlar. Blueprint ile görsel programlama kapsam dışında. |
-| Girdi ve araç davranışını kim belirler? | [U06](../../output/workbench/README.md#tuşları-ve-kumandayı-değiştirme) eşlemeleri Game.json içindedir. [R08](../../output/impact/README.md) motor arızası ve kopan parçaları olan üç örnekte çalışır. Gerçek kumanda deneyi, sac deformasyonu ve eşlenmiş Chaos deneyi açık. |
+| Girdi ve araç davranışını kim belirler? | [U06](../../output/workbench/README.md#tuşları-ve-kumandayı-değiştirme) eşlemeleri Game.json içindedir. [R08](../../output/impact/README.md) motor arızası ve kopan parçaları olan üç örnekte çalışır. [R09](../../output/impact/dents/README.md) darbe bölgesinde katlanma, boya aşınması ve enkaz teması ekler. Gerçek kumanda, fiziksel sac deformasyonu ve eşlenmiş Chaos deneyi açık. |
 | Haritayı ve görünümü nasıl değiştiririm? | [A03](../../output/workbench/README.md#kuraldan-harita-nesneleri-üretme) çizgi ve alanda tek kuraldan düzenlenebilir nesneler üretir. [K06](../../output/styles/README.md) standart, çizgi ve baskı görünümünü destekler. PCG düğüm grafiği ve özel son işlem malzemeleri açık. |
 | Sürüşteki düşüşler bitti mi? | [H15](../../output/handling/README.md) kısa ve uzun turları ayrı ölçer. Duran düzenleme görünümü gerektiğinde yeniden çizilir. Hareket sırasında gecikmeler hâlâ ölçülebilir. |
 | Projeyi nereden açarım? | [J06-A](../../output/project-center/README.md) TypeScript ve Rust projelerini aynı native pencereden açar. [UI05](../../output/placement/README.md) hazır sahnelerde nesne ve ışık yerleştirir. Yeni projede [Sahne Atölyesi](../../scripts/scenes/README.md) veya [Sürüş Pisti](../../scripts/vehicles/README.md) seçip **Sahneyi düzenle / main** ile aç. |
@@ -65,6 +65,8 @@ Bunlar belirli kayıtlardaki kusurlar ve tasarım ödünleri. Sürüm notunda d�
 - **Üretim derinliği.** [Malzeme, Niagara ve Sequencer](catalog.md#grafik-ve-film), [PCG, içerik tarayıcısı ve ekip düzenleme](catalog.md#dünya-ve-editör), [yetenekler, animasyon, fizik ve ses](catalog.md#oyun-ve-ses), [paketleme, profil, QA, yerelleştirme ve MCP](catalog.md#üretim-ve-araçlar) ayrı değerlendirildi. Örneğin bir turnada yumuşak geçiş, başka iskelete otomatik aktarımı doğrulamaz. Bir çalışan ses kaynağı da düğüm tabanlı ses üretimini sağlamaz.
 
 ## Öncelik önerisi
+
+[R09](../../output/impact/dents/README.md) ile VEH02 kaydı güncellendi. Ayrılan kaput, teker ve kapılar basit temas şekilleri ve model üzerinde kalıcı izler kullanıyor. Eğilen görsel ağ, gövde çarpıştırıcısını yeniden biçimlendirmiyor.
 
 [UI16](../../output/prefabs/README.md) ile DLY04 ve DLY05 güncellendi. Proje içi şablon, fizik ve malzemeleriyle başka sahneye eklenebiliyor. Ana kaynağa aktarım ve açık sahnedeki örnekleri güncelleme ayrı onaylarla çalışıyor. Kapalı sahnelerin toplu güncellenmesi, alt seviyelerin yüklenmesi ve sabit dekorun tek çizim için paketlenmesi açık.
 

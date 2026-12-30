@@ -98,7 +98,7 @@ npm run editor -- --document "../Pist/scenes/main.luma.scene.json"
 
 *Görüntüler Luma'da çizildi. Vela GT, Eric Chadwick'in [Car Concept](assets/vehicles/LICENSE.md) modelinden uyarlandı. © 2024 Darmstadt Graphics Group GmbH, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Kora ve pist Luma için üretildi.*
 
-İki sürüş projesinden birini aç. **⌘O** ile `impact` sahnesini ara ve Enter’a bas. **Oynat** düğmesine basıp çizgili bariyere sür. Her aracın kopabilen parçaları farklı. [Kaputu kopsa da çalışan Regent](output/impact/partial-regent-76.png) ile [ağır darbe sonrası motorun durduğu kaydı](output/impact/metal-regent.mp4) karşılaştır. Etrafa bakmak için görünümde [sol tuşla sürükle](output/handling/drag/orbit.mp4). Tekerlekle yakınlaş. **Ayrıntılar → Ortala** ile sürüşü kesmeden bakışı sıfırla. [Hasar modeli](roadmap/VEHICLES.md#r08--çarpışma-hasarı) · [Kare süresi ve direksiyon](output/handling/README.md)
+İki sürüş projesinden birini aç. **⌘O** ile `impact` sahnesini ara ve Enter’a bas. **Oynat** düğmesine basıp çizgili bariyere sür. [Kaputtaki ezikler ve boya aşınması](output/impact/dents/README.md) parça koptuktan sonra da görünür. Kopan parçalar araçlara ve birbirine çarpar. [Kaputu kopsa da çalışan Regent](output/impact/partial-regent-76.png) ile [ağır darbe sonrası motorun durduğu kaydı](output/impact/metal-regent.mp4) karşılaştır. Etrafa bakmak için görünümde [sol tuşla sürükle](output/handling/drag/orbit.mp4). Tekerlekle yakınlaş. **Ayrıntılar → Ortala** ile sürüşü kesmeden bakışı sıfırla. [Hasar modeli](roadmap/VEHICLES.md#r08--çarpışma-hasarı) · [Kare süresi ve direksiyon](output/handling/README.md)
 
 ### Oyun sahnesini düzenle
 

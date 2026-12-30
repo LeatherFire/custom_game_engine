@@ -66,6 +66,9 @@ struct Saved {
     key: Key,
     clip: Mat4,
     casters: Vec<Caster>,
+    // Caster::bend already records the first dent. Only damaged casters
+    // can also change depth via the otherwise unused history slot.
+    second_dents: Vec<(usize, Vec4)>,
     wind: bool,
 }
 struct Update<'a> {
@@ -272,19 +275,23 @@ impl Atlas {
             let start = instances.len();
             let mut batches: Vec<Batch> = Vec::new();
             let mut casters = Vec::new();
+            let mut second_dents = Vec::new();
             let mut pose_changed = false;
             let mut wind = false;
             for (mesh, item) in objects.clone() {
                 let pad = if item.tint.w != 0. {
                     mesh.wind_padding
                 } else {
-                    Vec3::ZERO
+                    item.dent_padding()
                 };
                 if !visible(face.clip * item.model, mesh.min - pad, mesh.max + pad) {
                     continue;
                 }
                 wind |= item.tint.w != 0.;
                 pose_changed |= mesh.vertex.history;
+                if item.wind.w < 0. && item.previous_wind.w < 0. {
+                    second_dents.push((casters.len(), item.previous_wind));
+                }
                 casters.push(Caster::from(mesh, item));
                 let at = instances.len() as u32;
                 if let Some(b) = batches.last_mut()
@@ -300,7 +307,9 @@ impl Atlas {
                 }
                 instances.push(item);
             }
-            if !pose_changed && same.is_some_and(|s| s.casters == casters) {
+            if !pose_changed
+                && same.is_some_and(|s| s.casters == casters && s.second_dents == second_dents)
+            {
                 instances.truncate(start);
                 continue;
             }
@@ -308,6 +317,7 @@ impl Atlas {
                 key: face.key,
                 clip: face.clip,
                 casters,
+                second_dents,
                 wind,
             });
             self.records

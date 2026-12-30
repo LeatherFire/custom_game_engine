@@ -210,6 +210,7 @@ export const groups = [
     futureOption('R08', 'Araç · Bölgesel hasar ve kopan parçalar', 'A ile isteğe bağlı hasar gerçek temastan geldi. Üç araçta kısmi darbe, ağır hasar, duman, motor kesme, patlama, ayrılan parçalar ve sıfırlama sınandı. Parçalar süre ve sayı sınırı içinde. Metal ve WebGPU kayıtları ayrı.', 'R03', 'roadmap/VEHICLES.md', {
       needs: ['R07','R03'], files: 'src/vehicle/damage.rs src/physics/vehicle/damage.rs src/renderer/particles.rs scripts/vehicles/partition.mjs scripts/vehicles/damage-report.mjs output/impact/README.md output/impact/record.json output/impact/metal-regent.mp4 output/impact/reflection/difference.json',
     }),
+    done('R09', 'Araç · Görsel ezikler ve enkaz teması', 'Şasi ve panelde darbe izi, kopan kaputun katlanması ve teker izi aynı modele bağlı kaldı. Şasi, diğer araç, teker, bariyer ve enkaz teması, hasar tekrarı ve sıfırlama sınandı. İki iz ve altı parçayla sınırlı. Üç araçta Metal ve WebGPU kayıtları ayrı.', 'roadmap/VEHICLES.md src/physics/vehicle/damage/dents.rs src/shaders/dents.wgsl src/physics/vehicle/tests/debris.rs scripts/vehicles/dent-report.mjs output/impact/dents/README.md output/impact/dents/record.json output/impact/dents/regent.mp4 output/impact/dents/regent-partial.mp4', ['R08']),
     futureOption('UI08', 'Kod · Yerel TypeScript ve Rust düzenleme', 'B ve A ile native pencerede kaynak açma, ekleme, arama, kaydetme, tamamlama ve tanıma gitme doğrulandı. TypeScript ve rust-analyzer güvenilen projede yerel çalışıyor. Motor örneği salt okunur.', 'UI07', 'roadmap/UI.md', {
       needs: ['UI07','J06'], files: 'src/editor/projects/source/mod.rs src/editor/projects/source/service.rs scripts/projects/language.mjs output/workbench/README.md output/workbench/ts-completion.png output/workbench/rs-definition.png output/workbench/example.png',
     }),
@@ -257,4 +258,4 @@ export const goals = [
   { title: 'Bir glTF modeli aynı kalite hattında', needs: ['M01','M02','M03'], note: 'Değiştirilmemiş fener örneği. Statik glTF alt kümesi sınandı.' },
   { title: 'M1 MacBook’ta 1080p ve 60 FPS', needs: ['D06','D07'], note: 'M3 Pro ölçümü ayrı tutulur. Yoğun ormanda M1 için 60 FPS sözü vermek erken.' },
 ]
-export const priority = ['UI16','UI15','UI14','UI13','UI12','UI11','UI10','H15','UI09','UI08','U06','R08','A03','K06','R07','R06','R05','UI07','R03','I02','AI03','UI06','I01','L09','J06','H14','L08','UI05','J01','UI04','UI03','M06','N03','U05','J07']
+export const priority = ['R09','UI16','UI15','UI14','UI13','UI12','UI11','UI10','H15','UI09','UI08','U06','R08','A03','K06','R07','R06','R05','UI07','R03','I02','AI03','UI06','I01','L09','J06','H14','L08','UI05','J01','UI04','UI03','M06','N03','U05','J07']

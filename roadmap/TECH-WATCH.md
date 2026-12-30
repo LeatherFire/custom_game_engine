@@ -6,6 +6,12 @@
 
 ## Oyun geliştirme
 
+### R09 · Kopan parçada temas ve yüzey
+
+30 Aralık 2026. [Rapier](https://github.com/dimforge/rapier) 0.36.1, Apache-2.0. [Çarpışma grupları](https://rapier.rs/docs/user_guides/rust/collider_collision_groups/) ile hem şasi hem parça maskelerini denetledik. [Sürekli temas denetimi](https://rapier.rs/docs/user_guides/rust/rigid_body_ccd/) hızlı parçalarda açık. Deneyde 100 mm kalınlığında panel adım başına 1 metre ilerlerken 40 mm’lik engelde durdu. [GPU Gems, bölüm 42](https://developer.nvidia.com/gpugems/gpugems/part-vi-beyond-triangles/chapter-42-deformers) tepe konumunu ve normalini birlikte değiştirmenin matematiği için incelendi. Kod veya varlık aktarılmadı.
+
+Önceden ezilmiş model varyantları iyi sanat denetimi sağlardı. Her panel ve darbe yönü için ayrı üretim ve dağıtım gerekirdi. Mevcut wgpu 26 çiziminde boş iki vektörü kullanmak, özel araçlara aynı davranışı yeni GLB veya ek çizim çağrısı olmadan getiriyor. İki iz sınırı ve özgün ağın yoğunluğu ayrıntıyı sınırlar. [Çekimler ve süreler](../output/impact/dents/README.md).
+
 ### UI16 · Bağlantılı nesne şablonları
 
 30 Aralık 2026. [Unity 6.0 prefab örnekleri](https://docs.unity3d.com/6000.0/Documentation/Manual/PrefabInstanceOverrides.html) örnekte değiştirilen alanlara öncelik veriyor ve kökün yerleşimini ayrı tutuyor. [Unreal Engine 5.9 Level Instancing](https://dev.epicgames.com/documentation/en-us/unreal-engine/level-instancing-in-unreal-engine) bir aktör grubunu kaynağıyla birlikte farklı yerlerde kullanmaya ve bağlam içinde düzenlemeye izin veriyor. Unreal’ın seviye sistemi daha geniş kapsamlı. Belgelerden davranış incelendi. Kod, arayüz varlığı veya model alınmadı.

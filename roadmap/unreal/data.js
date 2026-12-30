@@ -1,7 +1,7 @@
 // npm run roadmap
 globalThis.lumaUnreal = {
  "date": "2026-12-30",
- "revision": "b4ca84d + UI16",
+ "revision": "cdb86af + R09",
  "version": "5.9",
  "states": {
   "var": "Var",
@@ -2805,7 +2805,7 @@ globalThis.lumaUnreal = {
      "id": "VEH",
      "title": "Tekerlekli araçlar",
      "source": "https://dev.epicgames.com/documentation/unreal-engine/how-to-set-up-vehicles-in-unreal-engine",
-     "lesson": "Luma üç araçta tek şasiye tekerlek kuvvetlerini uygular. Koptuğunda panel ve tekerlek basit birer fizik gövdesi olur. Eşlenmiş Chaos deneyi, sac deformasyonu, eklemli araçlar ve ağ eşitlemesi açık.",
+     "lesson": "Luma üç araçta tek şasiye tekerlek kuvvetlerini uygular. Koptuğunda panel ve tekerlek basit birer fizik gövdesi olur. Görsel katlar ve aşınma parçaya bağlı kalır. Eşlenmiş Chaos deneyi, fiziksel sac deformasyonu, eklemli araçlar ve ağ eşitlemesi açık.",
      "rows": [
       [
        "01",
@@ -2818,8 +2818,8 @@ globalThis.lumaUnreal = {
        "02",
        "Tahrik, direksiyon ve frenle aracı sürmek",
        "var",
-       "Üç araçta 120 Hz fizik, tam gazla sağ ve sol dönüş, fren ve sıfırlama sınandı. R08 ile panel ve lastik kopması, motor arızası ve ağır darbede patlama isteğe bağlıdır.",
-       "output/impact/README.md"
+       "Üç araçta 120 Hz fizik, tam gazla sağ ve sol dönüş, fren ve sıfırlama sınandı. R08 hasarı isteğe bağlıdır. R09’da kopan parçalar araçlara, zemine ve birbirine çarpar. Görsel ezikler ve boya izleri kopunca korunur.",
+       "output/impact/dents/README.md"
       ]
      ]
     },

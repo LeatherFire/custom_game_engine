@@ -287,7 +287,8 @@ impl Physics {
                 for rig in self.vehicles.values_mut() {
                     rig.apply(&mut self.world, self.anchor, self.queries_dirty);
                 }
-                self.world.step();
+                self.sweep_debris();
+                self.world.step_with_events(&vehicle::ReleaseContacts, &());
                 for rig in self.vehicles.values_mut() {
                     rig.finish(&self.world, self.anchor);
                     rig.impact(&mut self.world, self.anchor);

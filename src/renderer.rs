@@ -87,6 +87,24 @@ struct InstanceData {
     previous_wind: Vec4,
 }
 
+impl InstanceData {
+    // On a rigid panel the shader reuses both wind vectors for permanent
+    // presses. Keep its bounds conservative even on a scaled fallback mesh.
+    fn dent_padding(&self) -> Vec3 {
+        if self.wind.w >= 0. {
+            return Vec3::ZERO;
+        }
+        let radius = |v: Vec4| (-v.w * 0.125).floor() * 0.01;
+        let scale = Vec3::new(
+            self.model.x_axis.length(),
+            self.model.y_axis.length(),
+            self.model.z_axis.length(),
+        );
+        Vec3::splat((radius(self.wind) + radius(self.previous_wind)) * 0.36)
+            / scale.max(Vec3::splat(1e-5))
+    }
+}
+
 #[repr(C)]
 #[derive(Clone, Copy, Pod, Zeroable)]
 pub(crate) struct GpuLight {
@@ -1307,8 +1325,12 @@ impl Renderer {
         // the caster's alpha coverage, position or silhouette.
         // Even with fixed lamps, moving the camera can change the closest 64.
         // Invalidate probes and reflection captures when that subset changes.
+        let mut dented = false;
         if let Some(physics) = &mut scene.physics {
             scene.repainted |= physics.lamps_changed();
+            let (any, changed) = physics.prepare_dents();
+            dented = any;
+            scene.dirty |= changed;
         }
         let lights = active_lights(scene, camera.focus);
         // Expanding the sampled array invalidates the four original layers once.
@@ -1599,7 +1621,22 @@ impl Renderer {
                         };
                         plant.bend_at(o.previous, self.previous_weather, previous_root)
                     };
+                } else if dented
+                    && let Some(owner) = assembly
+                    && let Some(([a, b], first)) = scene
+                        .physics
+                        .as_ref()
+                        .and_then(|p| p.dents(owner.1, entity))
+                {
+                    item.wind = a;
+                    item.previous_wind = b;
+                    // The affine bottom row is implicit for a rigid draw.
+                    // Signal an intact previous mesh only on the GPU copy.
+                    if first {
+                        item.previous.w_axis.w = 0.;
+                    }
                 }
+                let dent_pad = item.dent_padding();
                 // Check each part against the frustum once. Upon the first
                 // potential hit, test the entire object for occlusion. LOD,
                 // motion history, canopy and non-camera passes stay live.
@@ -1622,13 +1659,14 @@ impl Renderer {
                     let pad = if item.tint.w != 0. || proxy.is_some() {
                         mesh.wind_padding
                     } else {
-                        Vec3::ZERO
+                        dent_pad
                     };
                     let seen = visible(local_clip, mesh.min - pad, mesh.max + pad)
                         && *camera_visible.get_or_insert_with(|| {
-                            !culling.as_mut().is_some_and(|c| {
-                                c.hidden(o.transform, meshes, proxy.map(|(tree, _)| tree))
-                            })
+                            item.wind.w < 0.
+                                || !culling.as_mut().is_some_and(|c| {
+                                    c.hidden(o.transform, meshes, proxy.map(|(tree, _)| tree))
+                                })
                         });
                     if use_trunks && seen && proxy.is_none() && mesh.trunk.is_some() {
                         woods.add(mesh, local_clip, o.lod);
@@ -1820,6 +1858,7 @@ impl Renderer {
                         .filter_map(|&(mesh, item, (_, skip, _), (_, _, id, _))| {
                             (!skip
                                 && mesh.occluder.is_some()
+                                && item.wind.w >= 0.
                                 && item.model == item.previous
                                 && !scene.paint.contains_key(&id))
                             .then_some((item.model, mesh))
@@ -1897,10 +1936,16 @@ impl Renderer {
                     if i == 0 && !draw_camera {
                         continue;
                     }
+                    let dent_pad = item.dent_padding();
                     if i == 4
                         && frame.ground.w > -9000.
                         && (item.params.z > 0.
-                            || !reaches_above(item.model, mesh.min, mesh.max, frame.ground.w))
+                            || !reaches_above(
+                                item.model,
+                                mesh.min - dent_pad,
+                                mesh.max + dent_pad,
+                                frame.ground.w,
+                            ))
                     {
                         continue;
                     }
@@ -1913,7 +1958,7 @@ impl Renderer {
                     let pad = if item.tint.w != 0. {
                         mesh.wind_padding
                     } else {
-                        Vec3::ZERO
+                        dent_pad
                     };
                     let (min, max) = (mesh.min - pad, mesh.max + pad);
                     if i == LAKE && !reaches_above(item.model, min, max, frame.lake.y) {
@@ -2053,6 +2098,7 @@ impl Renderer {
                     if i >= FIRST_FACE
                         && self.occlusion
                         && mesh.occluder.is_none()
+                        && item.wind.w >= 0.
                         && let Some(ranges) = &mesh.lake_ranges
                     {
                         let Some(visible) =
@@ -2063,6 +2109,7 @@ impl Renderer {
                         range = visible;
                     } else if i == LAKE
                         && self.lake_culling
+                        && item.wind.w >= 0.
                         && let Some(ranges) = &mesh.lake_ranges
                     {
                         let Some(visible) =
