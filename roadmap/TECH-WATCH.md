@@ -6,6 +6,14 @@
 
 ## Oyun geliştirme
 
+### UI15 · Kurala göre seçim
+
+30 Aralık 2026. [Unreal Engine 5.9 Outliner](https://dev.epicgames.com/documentation/unreal-engine/outliner-in-unreal-engine?lang=en-US) aramayı kullanıcıya özel bir filtre olarak saklayabiliyor. [Unity 6.0](https://docs.unity3d.com/6000.0/Documentation/Manual/search-manage-queries.html) kaydedilen sorgular için kişisel ve projeyle paylaşılan iki kapsam sunuyor. Luma’da bir üst dalın kimliği yalnız kendi sahnesinde anlam taşıdığı için UI14’teki proje ve sahne ayrımını korumak uygun. Belgeler davranış incelemesi için kullanıldı. Kod ve simge aktarılmadı.
+
+Her değişiklikte bir kimlik listesi yazmak, sonraki yerleştirmeleri kaçırma ve eski bir seçimi çağırma riski taşır. Kuralı saklayıp güncel D1 belgesinde değerlendirebiliriz. [egui 0.32.3](https://docs.rs/crate/egui/0.32.3) ve [serde_json 1.0.157](https://docs.rs/crate/serde_json/1.0.157) mevcut bağımlılıklar, ikisinin lisansı MIT veya Apache 2.0. Yeni bir sorgu dili ya da dizin hizmeti gerekmiyor.
+
+İki kontrol özellikle önemli. Regent LX’in hasar sahnesinde üç sabit bariyer ve bir sabit zemin var. Sahne Atölyesi’nde iki koltuk dosyada üstlerinden önce geliyor. Yeni eklenen, başka dala taşınan ve geri alınan nesnelerle bu sonuçları karşılaştır. Önizleme sırasında seçimi ve elle tutulan UI14 listelerini koru.
+
 ### UI14 · Kayıtlı seçimler
 
 30 Aralık 2026. Autodesk’in [3ds Max 2026 seçim listeleri](https://help.autodesk.com/cloudhelp/2026/ENU/3DSMax-Basics/files/GUID-93B01505-5474-43D6-8B83-810BA0157A9B.htm) ve [üye düzenleme penceresi](https://help.autodesk.com/cloudhelp/2026/ENU/3DSMax-Basics/files/GUID-0D95AD16-8623-4905-955F-58A1BB3D316C.htm) bir seçime ad vermeyi ve üyelerini sonradan değiştirmeyi gösteriyor. [Unreal Engine Outliner](https://dev.epicgames.com/documentation/unreal-engine/outliner-in-unreal-engine) sahne hiyerarşisindeki nesnelere erişim için incelendi. Bu kaynaklardan kod, ikon veya varlık alınmadı.

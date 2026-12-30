@@ -1,16 +1,23 @@
 # Luma arayüzleri
 
-[UI14 · Kayıtlı seçimler](#ui14--kayıtlı-seçimler) · [UI13 · Görünürlük ve kilitler](#ui13--görünürlük-ve-seçim-kilitleri) · [UI12 · Çerçeve ve yalıtma](#ui12--çerçeveyle-seçim-ve-geçici-yalıtma) · [UI11 · Çoklu seçim](#ui11--çoklu-seçim) · [UI10 · Sahne kurma](#ui10--sahne-kurma-ve-çarpışma) · [UI08 · Kod](#ui08--native-kod-paneli) · [UI09 · Proje ve sahne](#ui09--proje-ve-sahne-işlemleri) · [A03 · Dağıtım](#a03--sahnede-kuralla-dağıtım) · [K06 · Görsel stil](#k06--kamerada-görsel-stil) · [K06 · Görsel stil](../output/styles/README.md) · [U06 · Girdiler](PARITY.md#u06--adlandırılmış-eylemler)
+[UI15 · Kurala göre seçim](#ui15--kurala-göre-seçim) · [UI14 · Kayıtlı seçimler](#ui14--kayıtlı-seçimler) · [UI13 · Görünürlük ve kilitler](#ui13--görünürlük-ve-seçim-kilitleri) · [UI12 · Çerçeve ve yalıtma](#ui12--çerçeveyle-seçim-ve-geçici-yalıtma) · [UI11 · Çoklu seçim](#ui11--çoklu-seçim) · [UI10 · Sahne kurma](#ui10--sahne-kurma-ve-çarpışma) · [UI08 · Kod](#ui08--native-kod-paneli) · [UI09 · Proje ve sahne](#ui09--proje-ve-sahne-işlemleri) · [A03 · Dağıtım](#a03--sahnede-kuralla-dağıtım) · [K06 · Görsel stil](#k06--kamerada-görsel-stil) · [K06 · Görsel stil](../output/styles/README.md) · [U06 · Girdiler](PARITY.md#u06--adlandırılmış-eylemler)
+
+## UI15 · Kurala göre seçim
+
+Kullanıcı UI15’i onayladı. Aynı kural her çağrıda o an açık olan belgeye uygulanacak. Sonradan eklenen veya başka bir dala taşınan nesneler de değerlendirilecek. Önizleme seçimi değiştirmeyecek. UI14’te elle oluşturulan listeler, UI13 kilitleri, gizleme ve yalıtım korunacak. Kişisel kayıtlar bu Mac’te proje ve sahneye bağlı olacak.
+
+| Karar | A · Öneri | B |
+| --- | --- | --- |
+| Koşullar | Tür, ad veya kimlikte geçen metin, seçilen üst nesnenin alt dalları ve çarpışma durumu. Dolu koşulların tamamı eşleşir. | Aynı alanlara ek olarak herhangi bir koşulla eşleşme ve tek tek koşulları tersine çevirme. |
+| Önizleme | Yer imi menüsünde sonuçlar, seçilebilir sayı ve engel nedenleri. **Seç** veya **Seçime ekle** ile uygula. | Aynı listeyle birlikte ağaçta geçici satır vurgusu. |
+
+[İnceleme](TECH-WATCH.md#ui15--kurala-göre-seçim) için Regent LX hasar sahnesindeki sabit bariyerleri ve Sahne Atölyesi’ndeki koltukları kullan. Üst nesne silinirse kuralı tüm sahneye genişletme. Seçilebilir sonuç yoksa mevcut seçimi koru. Kayıtlı kuralı yeniden açınca güncel sonuçları, başlangıçtaki seçim listesini ve proje dosyalarının değişmediğini doğrula.
 
 ## UI14 · Kayıtlı seçimler
 
 Kullanıcı bu Mac’te her proje ve sahne için ayrı saklamayı ve tam liste yönetimini seçti. **Sahne ağacı** aramasının yanındaki yer iminden seçime ad ver. Liste adına tıklamak seçimi geri çağırır. **+** ile mevcut seçime ekle. **…** ile adı ve üyeleri değiştir veya listeyi sil. Altı listeden itibaren adla arama açılır.
 
 Farklı dallardaki nesneler üstlerini ve konumlarını korur. Gizli, kilitli, yalıtım dışında ve silinmiş üyeler ayrı görünür. Listeyi çağırmak bu engelleri kaldırmaz. Görünüm ayarlarını sıfırlamak listeleri korur. [Kullanım](../GUIDE.tr.md#kayıtlı-seçimler) ve [Metal deneyi](../output/sets/README.md).
-
-### UI15 · Öneri · Kurala göre seçim
-
-Örneğin bir yol grubunun altındaki bütün sabit çarpıştırıcıları bulmak için bir kural kaydet. Çağırdığında son eklenen nesneler de değerlendirilsin. UI14’te elle kaydedilen üyeler değişmesin. Kural alanlarını ve önizleme biçimini uygulamadan önce kullanıcıyla seçelim.
 
 ## UI13 · Görünürlük ve seçim kilitleri
 
