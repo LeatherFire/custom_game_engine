@@ -1,10 +1,16 @@
 # Luma için teknoloji takibi
 
-1 Ocak 2027 · [İş planı](../ROADMAP.md) · [Unreal karşılaştırması](unreal/README.md) · [Önceki kaynak incelemesi](REFERENCES.md)
+2 Ocak 2027 · [İş planı](../ROADMAP.md) · [Unreal karşılaştırması](unreal/README.md) · [Önceki kaynak incelemesi](REFERENCES.md)
 
 **Öncelik yeni oyun yapabilmek.** [J05](RUST-GAME.md) için Rust ve WebGPU sürümlerini koruduk. [Q03-B](MODEL-CHECK.md) sırasında yalnız geliştirme için ayrı bir Khronos doğrulayıcısı kullandık. Oyuncuya bağımlılık eklenmedi. [AI02-B](DIAGNOSTICS.md) için mevcut TypeScript ve Node araçlarını kullandık.
 
 ## Oyun geliştirme
+
+### R14 ve R15 · Yerel ezilme ve mekanik arızalar
+
+2 Ocak 2027. [Chaos Modular Vehicles](https://dev.epicgames.com/documentation/en-us/unreal-engine/chaos-modular-vehicles-overview) ile parça bağlantılarını, [BeamNG Flexbodies](https://documentation.beamng.com/modding/vehicle/sections/flexbodies/) ile görsel ağın fizik yapısına bağlanmasını, [Wreckfest 2 geliştirme notuyla](https://steamcommunity.com/games/1203190/announcements/detail/649244263790412253) hasarın sürüşe yansımasını inceledik. Tasarım karşılaştırması yaptık. Bu ürünlerden kod, model veya ayar aktarılmadı.
+
+Ayrı bir deformasyon çözücüsü eklemek her araç için yeni fizik verisi ve sürekli çözüm gerektirirdi. [Rapier 3D f64 0.36.1](https://docs.rs/crate/rapier3d-f64/0.36.1) (Apache-2.0) temaslarını ve [wgpu 26.0.1](https://docs.rs/crate/wgpu/26.0.1) (MIT veya Apache-2.0) üzerindeki mevcut 12 iz alanını koruduk. Yalnız ağır göçükte çarpışma şekli güncellenir. Tekerdeki hasar ve motor yükü aynı 120 Hz adımına katılır. [Ölçümler](../output/impact/systems/README.md) direkle duvarı, gazı tutma ile bırakmayı ve sekiz izdeki ek çizim maliyetini ayırır.
 
 ### H16 ve R13 · Sürekli sunum ve çoklu darbe
 

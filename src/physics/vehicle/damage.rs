@@ -2,6 +2,7 @@
 //! not a frame counter. Each released visual reuses its own mesh and entity.
 use super::*;
 use crate::vehicle::{DamageState, ImpactZone};
+mod clusters;
 mod contact_wear;
 mod dents;
 use rapier3d_f64::prelude::{
@@ -74,7 +75,9 @@ struct Loose {
 #[derive(Default)]
 pub(in crate::physics) struct Crash {
     released: Vec<Loose>,
-    cooldown: f64,
+    recent: clusters::Recent,
+    pub(super) crush: super::crush::Crush,
+    pub(super) mechanics: super::mechanics::Mechanics,
     pub(in crate::physics) effects: Effects,
     dents: dents::Dents,
     wear: contact_wear::Wear,
@@ -92,7 +95,7 @@ impl Crash {
             p.previous = *world.bodies[p.handle].position();
         }
         self.dents.advance();
-        self.cooldown = (self.cooldown - STEP).max(0.);
+        self.recent.advance();
     }
     pub(in crate::physics) fn wheel(&self, i: usize) -> bool {
         self.released.iter().any(|p| p.key == Part::Wheel(i))
@@ -101,75 +104,24 @@ impl Crash {
         self.released.iter().any(|p| p.key == Part::Panel(i))
     }
 }
+#[derive(Clone, Copy, Default, Debug)]
 pub(super) struct Hit {
     pub(super) delta: f64,
     pub(super) point: DVec3,
     pub(super) direction: DVec3,
+    /// Width of the contact patch across this face, in metres.
+    pub(super) span: f64,
+    /// Obstacle motion across the body in chassis space (zero near rest).
+    pub(super) tangent: DVec3,
 }
-fn collision(
-    world: &PhysicsWorld,
-    handle: RigidBodyHandle,
-    q: DQuat,
-    mass: f64,
-    threshold: f64,
-    contacts: &mut contact_wear::Contacts,
-) -> Option<Hit> {
-    let body = &world.bodies[handle];
-    let collider = body.colliders()[0];
-    let mut strength = 0.;
-    let mut weighted = DVec3::ZERO;
-    let mut normal = DVec3::ZERO;
-    for pair in world.contact_pairs_with(collider) {
-        let first = pair.collider1 == collider;
-        let other = if first {
-            pair.collider2
-        } else {
-            pair.collider1
-        };
-        if scrap(&world.colliders[other]) {
-            // Keep the solver response without counting a second wreck
-            // when the loose panel bounces back against the body.
-            continue;
-        }
-        for m in pair.solver_manifolds() {
-            // A compound chassis reports a point in its child shape's
-            // frame. Both the crash and the ongoing rub use the rig frame.
-            let child = if first {
-                m.subshape_pos1()
-            } else {
-                m.subshape_pos2()
-            };
-            let mut impulse = 0.;
-            let mut center = DVec3::ZERO;
-            for pt in &m.points {
-                let j = pt.data.impulse;
-                if j <= 0. {
-                    continue;
-                }
-                let local = if first { pt.local_p1 } else { pt.local_p2 };
-                impulse += j;
-                center += gv(child.map_or(local, |pose| *pose * local)) * j;
-            }
-            if impulse > 0. {
-                let outward = gv(m.data.normal) * if first { 1. } else { -1. };
-                strength += impulse;
-                weighted += center;
-                normal += outward * impulse;
-                contacts.record(other, center / impulse, q.inverse() * outward, impulse);
-            }
-        }
+impl Hit {
+    // A narrow, offset end hit must not cross the centreline just because
+    // the closest wheel has already left the axle.
+    pub(super) fn reaches_side(&self, width: f64, x: f64) -> bool {
+        self.direction.abs().max_position() != 2
+            || self.point.x * x >= 0.
+            || self.point.x.abs() <= width * 0.09 + self.span * 0.5
     }
-    let delta = strength / mass;
-    if delta <= threshold {
-        return None;
-    }
-    let point = weighted / strength;
-    let direction = (q.inverse() * normal).normalize_or(point.normalize_or(DVec3::NEG_Z));
-    Some(Hit {
-        delta,
-        point,
-        direction,
-    })
 }
 fn zone(n: DVec3) -> ImpactZone {
     use ImpactZone::*;
@@ -224,52 +176,53 @@ impl Rig {
         if report.amount >= 1. {
             return;
         }
-        // The crash cooldown only debounces impacts. A scrape can travel
-        // several metres in 140 ms and a roof load can persist at rest.
-        let mut contacts = contact_wear::Contacts::default();
-        let hit = collision(
-            world,
-            self.handle,
-            q,
-            self.spec.mass,
-            cfg.threshold_mps,
-            &mut contacts,
-        )
-        .filter(|_| self.crash.cooldown <= 0.);
-        // Only suppress a second imprint when stamp() will actually
-        // run. An opposite-side hit during cooldown still bends metal.
-        contacts.apply(world, q, self, hit.as_ref());
-        let Some(hit) = hit else {
+        let threshold = cfg.threshold_mps;
+        let batch = clusters::collect(world, self, q, threshold);
+        let hits = batch.as_slice();
+        let Some(&strongest) = hits.first() else {
             return;
         };
+
+        // Commit every local strike before releasing anything. Even a
+        // simultaneous total loss must leave marks on both sides.
         let cfg = self.spec.damage.as_ref().unwrap();
         let report = self.state.damage.as_mut().unwrap();
-        let part = zone(hit.direction);
-        let strength =
-            ((hit.delta - cfg.threshold_mps) / (cfg.destroy_mps - cfg.threshold_mps)).min(1.);
-        self.crash.cooldown = 0.14;
-        report.amount = (report.amount + strength).min(1.);
-        report.zone = Some(part);
-        report.point = hit.point.to_array();
-        report.hits += 1;
-        report.last_impact_mps = hit.delta;
-        self.crash
-            .stamp(self.root, &self.spec, &self.panels, &hit, strength);
-        let affected = if cfg.wheels {
-            self.crash.tyres.strike(
-                &self.spec,
-                &mut self.state.wheels,
-                &report.detached_wheels,
-                &hit,
-                strength,
-            )
-        } else {
-            0
-        };
-        report.smoking = report.amount >= cfg.smoke_at;
-        report.disabled = report.amount >= cfg.disable_at;
+        let mut affected = [0; clusters::MAX_HITS];
+        let floor = cfg.threshold_mps;
+        let range = cfg.destroy_mps - floor;
+        let severity = |hit: Hit| ((hit.delta - floor) / range).min(1.);
+        for (index, &hit) in hits.iter().enumerate() {
+            let strength = severity(hit);
+            report.amount = (report.amount + strength).min(1.);
+            report.hits += 1;
+            self.crash
+                .stamp(self.root, &self.spec, &self.panels, &hit, strength);
+            self.crash
+                .mechanics
+                .strike(&self.spec, &hit, strength, report);
+            if cfg.wheels {
+                affected[index] = self.crash.tyres.strike(
+                    &self.spec,
+                    &mut self.state.wheels,
+                    &report.detached_wheels,
+                    &hit,
+                    strength,
+                );
+            }
+        }
+        // The legacy single-contact fields and sound describe the
+        // strongest real contact, never a fictitious midpoint.
+        report.zone = Some(zone(strongest.direction));
+        report.point = strongest.point.to_array();
+        report.last_impact_mps = strongest.delta;
+        report.smoking |= report.amount >= cfg.smoke_at;
+        report.disabled |= report.amount >= cfg.disable_at;
         report.exploded = cfg.explode && report.amount >= 1.;
+        let strength = severity(strongest);
         if report.disabled {
+            if let Some(t) = &mut report.systems {
+                t.power = 0.;
+            }
             self.state.rpm = 0.;
             self.state.gear = 0;
             self.state.shifting = false;
@@ -284,23 +237,56 @@ impl Rig {
             ));
             self.fx.cooldown = 0.18;
         }
-        self.crash.effects.burst(
-            anchor + pos + q * hit.point,
-            source,
-            q * hit.direction,
-            strength,
-            report.exploded,
-        );
-        if report.amount < cfg.detach_at {
+        let blast = report.exploded;
+        let detach = report.amount >= cfg.detach_at;
+        for (index, &hit) in hits.iter().enumerate() {
+            let strength = severity(hit);
+            self.crash.effects.burst(
+                anchor + pos + q * hit.point,
+                source,
+                q * hit.direction,
+                strength,
+                blast,
+            );
+            if detach {
+                self.release(world, anchor, hit, strength, affected[index]);
+            }
+            // A wreck has one explosion and one budget of up to four pieces.
+            if blast {
+                break;
+            }
+        }
+    }
+
+    fn release(
+        &mut self,
+        world: &mut PhysicsWorld,
+        anchor: DVec3,
+        hit: Hit,
+        strength: f64,
+        affected: u16,
+    ) {
+        if self.crash.released.len() == LIMIT {
             return;
         }
+        let cfg = self.spec.damage.as_ref().unwrap();
+        let report = self.state.damage.as_mut().unwrap();
         let blast = report.exploded;
+        let part = zone(hit.direction);
+        let body = &world.bodies[self.handle];
+        let pos = gv(body.translation());
+        let q = DQuat::from_array(body.rotation().to_array());
+        let velocity = gv(body.linvel());
         let mut candidates = Vec::new();
+        let mechanical = cfg.mechanics.is_some();
         for (i, cfg) in cfg.panels.iter().enumerate() {
             let Some(index) = self.spec.panels.iter().position(|p| p.id == cfg.id) else {
                 continue;
             };
             if self.crash.panel(index) || index >= self.panels.len() {
+                continue;
+            }
+            if mechanical && !blast && !self.crash.mechanics.broken(index) {
                 continue;
             }
             let center = DVec3::from_array(cfg.center);
@@ -325,7 +311,10 @@ impl Rig {
                 // A major side blow can tear off the nearest wheel even
                 // when the average contact point lies between the axles.
                 // A weaker follow-up must actually reach this corner.
-                if !blast && strength < cfg.detach_at && affected & (1 << i) == 0 {
+                if !blast
+                    && (!hit.reaches_side(self.spec.size[0], w.center[0])
+                        || (strength < cfg.detach_at && affected & (1 << i) == 0))
+                {
                     continue;
                 }
                 if self.crash.wheel(i) || i >= self.parts.len() {
@@ -369,7 +358,11 @@ impl Rig {
                     let s = &mut self.state.wheels[index];
                     report.detached_wheels.push(index);
                     self.crash.tyres.release(index);
-                    let center = pos + q * (DVec3::from_array(w.center) + DVec3::Y * s.compression);
+                    self.power.detach(&self.spec, index);
+                    let center = pos
+                        + q * (DVec3::from_array(w.center)
+                            + self.crash.mechanics.offset(index, w)
+                            + DVec3::Y * s.compression);
                     let rotation = q
                         * DQuat::from_rotation_y(-s.steer)
                         * DQuat::from_rotation_x(-s.angle)

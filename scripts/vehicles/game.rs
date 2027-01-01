@@ -21,6 +21,7 @@ pub struct Island {
     redline: [f64; 2],
     optics: CameraSettings,
     last_rpm: i32,
+    last_temp: i32,
     gears: [i8; 2],
     pick: usize,
     camera: u8,
@@ -312,8 +313,19 @@ impl Game for Island {
             _ => format!("{kmh} km/h    {gear}   {status}"),
         };
         let rpm = (t.rpm / 10.).round() as i32 * 10;
-        if rpm != self.last_rpm {
-            scene.ui().text("tach", format!("{rpm} rpm"));
+        let temp = t
+            .damage
+            .as_ref()
+            .and_then(|d| d.systems.as_ref())
+            .map_or(0, |m| m.temperature_c.floor() as i32);
+        if rpm != self.last_rpm || temp != self.last_temp {
+            self.last_temp = temp;
+            let heat = match temp {
+                0 => String::new(),
+                108.. => format!("   ·   Hararet {temp} °C"),
+                _ => format!("   ·   {temp} °C"),
+            };
+            scene.ui().text("tach", format!("{rpm} rpm{heat}"));
             scene.ui().value(
                 "tach",
                 (f64::from(rpm) / self.redline[self.pick]).min(1.) as f32,

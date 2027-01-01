@@ -36,6 +36,7 @@ pub struct Island {
     last_shot: Option<usize>,
     last_speed: String,
     last_rpm: i32,
+    last_temp: i32,
 }
 
 impl Island {
@@ -275,8 +276,19 @@ impl Game for Island {
             scene.ui().text("speed", &kmh);
             self.last_speed = kmh;
         }
-        if rpm != self.last_rpm {
-            scene.ui().text("rev", format!("{rpm} rpm"));
+        let temp = t
+            .damage
+            .as_ref()
+            .and_then(|d| d.systems.as_ref())
+            .map_or(0, |m| m.temperature_c.floor() as i32);
+        if rpm != self.last_rpm || temp != self.last_temp {
+            self.last_temp = temp;
+            let heat = match temp {
+                0 => String::new(),
+                108.. => format!("   ·   Hararet {temp} °C"),
+                _ => format!("   ·   {temp} °C"),
+            };
+            scene.ui().text("rev", format!("{rpm} rpm{heat}"));
             scene
                 .ui()
                 .value("rev", (f64::from(rpm) / self.redline).min(1.) as f32);

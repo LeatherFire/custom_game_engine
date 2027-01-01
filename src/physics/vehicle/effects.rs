@@ -109,7 +109,12 @@ impl Rig {
             // Keep the file resident, but don't create a voice until contact.
             VoiceKind::Impact => return None,
         };
-        Some((pitch, a.volume * gain as f32))
+        let (rate, level) = if matches!(kind, VoiceKind::Idle | VoiceKind::Throttle) {
+            self.engine_sound()
+        } else {
+            (1., 1.)
+        };
+        Some((pitch * rate, (a.volume * (gain * level) as f32).min(1.)))
     }
 }
 

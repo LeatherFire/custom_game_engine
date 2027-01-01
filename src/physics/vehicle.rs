@@ -11,7 +11,9 @@ use rapier3d_f64::{
     prelude::{Ball, ColliderHandle, MassProperties, QueryFilter, Ray, Rotation},
 };
 use std::f64::consts::{PI, TAU};
+mod crush;
 mod damage;
+mod mechanics;
 pub(super) use damage::ReleaseContacts;
 pub(crate) use damage::{Particle, ParticleKind};
 mod driveline;
@@ -296,7 +298,7 @@ impl Physics {
             displayed_lamps: (false, false),
             drive: Drive::default(),
             state: Telemetry {
-                damage: spec.damage.as_ref().map(|_| Default::default()),
+                damage: crate::vehicle::DamageState::new(&spec),
                 wheels: vec![WheelState::default(); n],
                 ..Default::default()
             },
@@ -327,8 +329,10 @@ impl Physics {
         body.set_linvel(Vector::ZERO, true);
         body.set_angvel(Vector::ZERO, true);
         self.bindings.get_mut(&rig.root).unwrap().previous = next;
+        let collider = body.colliders()[0];
+        rig.crash.crush.restore(&mut self.world.colliders[collider]);
         rig.crash.clear(&mut self.world);
-        rig.state.damage = rig.spec.damage.as_ref().map(|_| Default::default());
+        rig.state.damage = crate::vehicle::DamageState::new(&rig.spec);
         rig.power = Powertrain::new(&rig.spec);
         rig.drive = Drive::default();
         rig.fx = effects::Signals::default();
@@ -403,7 +407,8 @@ impl Physics {
             .ok()?
             .position;
         let up = q * DVec3::Y;
-        let base = root.position + q * DVec3::from_array(wheel.center);
+        let base = root.position
+            + q * (DVec3::from_array(wheel.center) + r.crash.mechanics.offset(index, wheel));
         let a = r.previous[index];
         let b = r.state.wheels[index];
         let alpha = (self.bank / STEP).clamp(0., 1.);
@@ -459,7 +464,17 @@ fn contact(
     hub: DVec3,
     dirty: bool,
 ) -> Option<Support> {
+    // Loose, very light props still collide with the shell. They cannot
+    // support a wheel. Treating them like pavement would deliver an entire
+    // spring impulse to a sub-kilogram object and launch it into the car.
+    let supports = |_: ColliderHandle, c: &rapier3d_f64::prelude::Collider| {
+        c.parent().is_none_or(|id| {
+            let b = &world.bodies[id];
+            !b.is_dynamic() || b.mass() >= 0.5 * w.mass
+        })
+    };
     let filter = QueryFilter::default()
+        .predicate(&supports)
         .groups(damage::suspension_groups())
         .exclude_sensors()
         .exclude_rigid_body(handle);
@@ -471,7 +486,12 @@ fn contact(
             world
                 .colliders
                 .iter_enabled()
-                .filter(|(_, c)| !c.is_sensor() && !damage::scrap(c) && c.parent() != Some(handle))
+                .filter(|&(k, c)| {
+                    !c.is_sensor()
+                        && !damage::scrap(c)
+                        && c.parent() != Some(handle)
+                        && supports(k, c)
+                })
                 .filter_map(|(key, c)| {
                     c.shape()
                         .cast_ray_and_get_normal(c.position(), &ray, len + radius, false)
@@ -502,8 +522,11 @@ fn contact(
                 world
                     .colliders
                     .iter_enabled()
-                    .filter(|(_, c)| {
-                        !c.is_sensor() && !damage::scrap(c) && c.parent() != Some(handle)
+                    .filter(|&(k, c)| {
+                        !c.is_sensor()
+                            && !damage::scrap(c)
+                            && c.parent() != Some(handle)
+                            && supports(k, c)
                     })
                     .filter_map(|(key, c)| {
                         let hit = cast_shapes(
@@ -578,10 +601,11 @@ impl Rig {
                 w,
                 self.state.wheels[i].rolling_radius(w),
                 up,
-                pos + q * DVec3::from_array(w.center),
+                pos + q * (DVec3::from_array(w.center) + self.crash.mechanics.offset(i, w)),
                 dirty,
             );
         }
+        let condition = (self.power.detached, &self.crash.mechanics.shocks);
         let travel = suspension::solve(
             s,
             &self.preload,
@@ -589,11 +613,20 @@ impl Rig {
             &mut self.suspension,
             &mut self.support,
             !dirty,
+            condition,
         );
         for (i, state) in self.state.wheels.iter_mut().enumerate() {
             state.compression = travel[i];
             state.load = self.support[i].map_or(0., |hit| {
-                suspension::load(s, i, &travel, self.preload[i], hit)
+                let load = suspension::load(s, i, &travel, self.preload[i], hit, condition);
+                // A movable support may absorb the closing velocity plus
+                // limited rebound, even before Rapier has reached equilibrium.
+                hit.other.map_or(load, |id| {
+                    load.min(
+                        world.bodies[id].mass() * (1. + (-hit.velocity.dot(hit.normal)).max(0.))
+                            / STEP,
+                    )
+                })
             });
             let hit = self.support[i].filter(|_| state.load > 0.);
             self.support[i] = hit;
@@ -627,6 +660,7 @@ impl Rig {
         let up = q * DVec3::Y;
         let forward = q * DVec3::NEG_Z;
         let speed = vel.dot(forward);
+        self.service(vel, q);
         let s = &self.spec;
         for (panel, spec) in self.panels.iter_mut().zip(&s.panels) {
             panel.step(spec);
@@ -674,11 +708,21 @@ impl Rig {
                 ),
             };
             state.steer += state.toe_offset;
+            let shock = self.crash.mechanics.shocks[i];
+            if shock > 0. {
+                state.steer += shock * (-w.center[0].signum() * 0.042 + 0.008 * state.angle.sin());
+            }
             let rest = &mut self.patches[i];
             let mut patch = tire::Patch {
                 forward: 0.,
                 side: 0.,
-                brake: drive.brake,
+                brake: drive.brake
+                    * self
+                        .state
+                        .damage
+                        .as_ref()
+                        .and_then(|d| d.systems.as_ref())
+                        .map_or(1., |t| 1. - t.brakes[i]),
                 torque: drive.torque[i],
                 load: state.load,
                 grip: state.grip,
@@ -728,9 +772,12 @@ impl Rig {
         st.rpm = if disabled { 0. } else { self.power.rpm() };
         st.gear = if disabled { 0 } else { self.power.gear() };
         st.shifting = !disabled && self.power.shifting();
-        for (w, state) in self.spec.wheels.iter().zip(&mut st.wheels) {
-            state.center =
-                (pos + q * (DVec3::from_array(w.center) + DVec3::Y * state.compression)).to_array();
+        for (i, (w, state)) in self.spec.wheels.iter().zip(&mut st.wheels).enumerate() {
+            state.center = (pos
+                + q * (DVec3::from_array(w.center)
+                    + self.crash.mechanics.offset(i, w)
+                    + DVec3::Y * state.compression))
+                .to_array();
         }
     }
     pub(super) fn render(&self, objects: &mut World, origin: DVec3, alpha: f64) -> bool {
@@ -752,7 +799,10 @@ impl Rig {
             let compression = a.compression + (b.compression - a.compression) * alpha;
             let steer = a.steer + (b.steer - a.steer) * alpha;
             let spin = a.angle + ((b.angle - a.angle + PI).rem_euclid(TAU) - PI) * alpha;
-            let hub = pos + q * (DVec3::from_array(w.center) + DVec3::Y * compression);
+            let hub = pos
+                + q * (DVec3::from_array(w.center)
+                    + self.crash.mechanics.offset(i, w)
+                    + DVec3::Y * compression);
             let yaw = q * DQuat::from_rotation_y(-steer);
             let face = if w.flip {
                 DQuat::from_rotation_y(PI)

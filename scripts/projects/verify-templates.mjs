@@ -11,7 +11,7 @@ import {resources,sceneFile} from './resources.mjs'
 
 const templates=['island','lamp','shore','rooms','studio','regent','circuit','pier','playground']
 const stations=['main','vela','kora'].flatMap(car=>[
-  car,...['left','right','side','roof','glass','multi'].map(test=>car==='main'?test:car+'-'+test)
+  car,...['left','right','side','roof','glass','multi','mechanics'].map(test=>car==='main'?test:car+'-'+test)
 ])
 const version=versions().core
 const dir=process.argv[2]

@@ -226,7 +226,7 @@ Tek otomobilde ayrıntıları görmek için **Yeni proje → Regent LX** seçin.
 
 Güncel kaynak sürümünde iki araçlı örnek için **Yeni proje → Sürüş Pisti** seçin. Projeyi oluşturup **Sahneyi düzenle / main** ile açın. Önizleme 3.1 arşivi bu eklemelerden önce hazırlandı.
 
-**Proje Merkezi → Hazır sahneler → Hasar Alanı** üç araç için yedişer sahne içerir. Eski kopyanızda 21 sahnenin tamamı yoksa **Yeni proje → Hasar Alanı** ile ayrı bir klasörde yeni bir proje açın. **Oynat** ile serbest alanda önde ve arkada duvarları, yan şeritlerde iki rayı ve mavi direği deneyin. Tek bir etkiyi tekrarlamak için durdurun, **⌘O** ile belgeyi seçin ve tekrar **Oynat** düğmesine basın.
+**Proje Merkezi → Hazır sahneler → Hasar Alanı** üç araç için sekizer sahne içerir. Eski kopyanızda 24 sahnenin tamamı yoksa **Yeni proje → Hasar Alanı** ile ayrı bir klasörde yeni bir proje açın. **Oynat** ile serbest alanda önde ve arkada duvarları, yan şeritlerde iki rayı ve mavi direği deneyin. Tek bir etkiyi tekrarlamak için durdurun, **⌘O** ile belgeyi seçin ve tekrar **Oynat** düğmesine basın.
 
 | Belge | Uygulama |
 | --- | --- |
@@ -234,6 +234,9 @@ Güncel kaynak sürümünde iki araçlı örnek için **Yeni proje → Sürüş 
 | `side` | Gaz vermeden soldan gelen küreyi bekleyin. |
 | `roof`, `glass` | Tavan bloğunu veya ön cama düşen küreyi izleyin. |
 | `multi`, `vela-multi`, `kora-multi` | Gaz vermeden bekleyin. Soldan dört turuncu, sağdan dört mavi küre gelir. |
+| `mechanics`, `vela-mechanics`, `kora-mechanics` | Mavi duvara düz girin. İlk turda W’yi basılı tutun. İkinci turda çarparken bırakın. |
+
+**Ayrıntılar → Mekanik sistemler** altında kayıp oranlarını izleyin. **Güç** motorda kalan paydır. **Durdur** ile düzenlemeye dönüp aracı seçin. **Darbe ve hasar → Parça arızaları → Darbe dayanımı** içinde örneğin soğutmayı 0,4’ten 1,5’e yükseltip aynı deneyi yapın. 108 °C hararet uyarısıdır. Motor 132 °C’de durur. **Aracı sıfırla** ile onarın. Bunlar oyun için seçilen eşiklerdir. [Arıza ayarları ve deney](output/impact/systems/README.md).
 
 **Gövde izleri** altında bir ize tıklayıp kamerayı yaklaştırın. **Hareketli yükleri gizle** ile küreleri görüntüden kaldırın. Temas sürer ve başka bir izi seçtiğinizde küreler gizli kalır. **R** aracı onarıp başlangıç konumuna döndürür. Yükleri de geri getirmek için **Durdur → Oynat** kullanın. Çarpma sırasını değiştirmek için düzenleme sırasında bir kürenin başlangıç konumunu rampa boyunca kaydırın.
 

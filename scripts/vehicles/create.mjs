@@ -25,7 +25,7 @@ export function vehicle(offroad=false){
   const audio='assets/vehicles/audio/'
   const engine=audio+(offroad?'kora':'vela')
   return {chassis:asset(name),wheelModel:asset(name+'-wheel'),
-    damage:{origin:offroad?[0,.55,1.23]:[0,.48,1.17],destroyMps:offroad?26:23},
+    damage:{mechanics:{},origin:offroad?[0,.55,1.23]:[0,.48,1.17],destroyMps:offroad?26:23},
     audio:{idle:engine+'-idle.wav',throttle:engine+'-load.wav',throttleRpm:offroad?3000:3840,
       skid:audio+'slip.wav',impact:audio+'landing.wav',volume:.94},
     lamps:{brake:{materials:offroad?['tail']:['Brakelight','tail','redline'],on:28,off:.65},

@@ -43,7 +43,7 @@ export default function start(scene: Scene) {
   ] })
 
   let camera = 0, drawer = false, yaw = 0, rise = 0, scale = 1
-  let lastShot = -1, lastSpeed = '', lastRpm = -1
+  let lastShot = -1, lastSpeed = '', lastRpm = -1, lastTemp = -1
   const style = main.node('camera').components.camera?.style
   const exposureEV = main.node('camera').components.camera?.exposureEV ?? 0
   function setAll(value: number) {
@@ -129,8 +129,12 @@ export default function start(scene: Scene) {
       ui.set('speed',{text:kmh})
       lastSpeed=kmh
     }
-    if (rev!==lastRpm) {
-      ui.set('rev',{text:rev+' rpm',value:Math.min(1,rev/(spec.engine?.maxRpm ?? 5750))})
+    const thermal=t.damage?.systems
+    const temp=thermal?Math.floor(thermal.temperatureC):0
+    if (rev!==lastRpm || temp!==lastTemp) {
+      const heat=temp?'   ·   '+(temp>=108?'Hararet ':'')+temp+' °C':''
+      lastTemp=temp
+      ui.set('rev',{text:rev+' rpm'+heat,value:Math.min(1,rev/(spec.engine?.maxRpm ?? 5750))})
       lastRpm=rev
     }
   })

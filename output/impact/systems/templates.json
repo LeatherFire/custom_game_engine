@@ -1,0 +1,233 @@
+[
+  {
+    "template": "island",
+    "language": "ts",
+    "scenes": [],
+    "resources": 6,
+    "checks": [
+      "tsc"
+    ]
+  },
+  {
+    "template": "island",
+    "language": "rust",
+    "scenes": [],
+    "resources": 4,
+    "checks": [
+      "cargo",
+      "wasm32"
+    ]
+  },
+  {
+    "template": "lamp",
+    "language": "ts",
+    "scenes": [],
+    "resources": 8,
+    "checks": [
+      "tsc"
+    ]
+  },
+  {
+    "template": "lamp",
+    "language": "rust",
+    "scenes": [],
+    "resources": 8,
+    "checks": [
+      "cargo",
+      "wasm32"
+    ]
+  },
+  {
+    "template": "shore",
+    "language": "ts",
+    "scenes": [],
+    "resources": 22,
+    "checks": [
+      "tsc"
+    ]
+  },
+  {
+    "template": "rooms",
+    "language": "ts",
+    "scenes": [],
+    "resources": 68,
+    "checks": [
+      "tsc"
+    ]
+  },
+  {
+    "template": "rooms",
+    "language": "rust",
+    "scenes": [],
+    "resources": 68,
+    "checks": [
+      "cargo",
+      "wasm32"
+    ]
+  },
+  {
+    "template": "studio",
+    "language": "ts",
+    "scenes": [
+      "main"
+    ],
+    "resources": 47,
+    "checks": [
+      "tsc"
+    ]
+  },
+  {
+    "template": "studio",
+    "language": "rust",
+    "scenes": [
+      "main"
+    ],
+    "resources": 47,
+    "checks": [
+      "cargo",
+      "wasm32"
+    ]
+  },
+  {
+    "template": "regent",
+    "language": "ts",
+    "scenes": [
+      "main",
+      "impact"
+    ],
+    "resources": 41,
+    "checks": [
+      "tsc"
+    ]
+  },
+  {
+    "template": "regent",
+    "language": "rust",
+    "scenes": [
+      "main",
+      "impact"
+    ],
+    "resources": 41,
+    "checks": [
+      "cargo",
+      "wasm32"
+    ]
+  },
+  {
+    "template": "circuit",
+    "language": "ts",
+    "scenes": [
+      "main",
+      "impact"
+    ],
+    "resources": 63,
+    "checks": [
+      "tsc"
+    ]
+  },
+  {
+    "template": "circuit",
+    "language": "rust",
+    "scenes": [
+      "main",
+      "impact"
+    ],
+    "resources": 63,
+    "checks": [
+      "cargo",
+      "wasm32"
+    ]
+  },
+  {
+    "template": "pier",
+    "language": "ts",
+    "scenes": [
+      "main"
+    ],
+    "resources": 30,
+    "checks": [
+      "tsc"
+    ]
+  },
+  {
+    "template": "pier",
+    "language": "rust",
+    "scenes": [
+      "main"
+    ],
+    "resources": 30,
+    "checks": [
+      "cargo",
+      "wasm32"
+    ]
+  },
+  {
+    "template": "playground",
+    "language": "ts",
+    "scenes": [
+      "main",
+      "left",
+      "right",
+      "side",
+      "roof",
+      "glass",
+      "multi",
+      "mechanics",
+      "vela",
+      "vela-left",
+      "vela-right",
+      "vela-side",
+      "vela-roof",
+      "vela-glass",
+      "vela-multi",
+      "vela-mechanics",
+      "kora",
+      "kora-left",
+      "kora-right",
+      "kora-side",
+      "kora-roof",
+      "kora-glass",
+      "kora-multi",
+      "kora-mechanics"
+    ],
+    "resources": 107,
+    "checks": [
+      "tsc"
+    ]
+  },
+  {
+    "template": "playground",
+    "language": "rust",
+    "scenes": [
+      "main",
+      "left",
+      "right",
+      "side",
+      "roof",
+      "glass",
+      "multi",
+      "mechanics",
+      "vela",
+      "vela-left",
+      "vela-right",
+      "vela-side",
+      "vela-roof",
+      "vela-glass",
+      "vela-multi",
+      "vela-mechanics",
+      "kora",
+      "kora-left",
+      "kora-right",
+      "kora-side",
+      "kora-roof",
+      "kora-glass",
+      "kora-multi",
+      "kora-mechanics"
+    ],
+    "resources": 107,
+    "checks": [
+      "cargo",
+      "wasm32"
+    ]
+  }
+]

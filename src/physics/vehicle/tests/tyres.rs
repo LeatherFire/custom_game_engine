@@ -8,6 +8,7 @@ fn strike(p: &mut Physics, point: DVec3, direction: DVec3, strength: f64) {
         delta: 0.,
         point,
         direction,
+        ..Default::default()
     };
     let cfg = rig.spec.damage.as_ref().unwrap();
     hit.delta = cfg.threshold_mps + (cfg.destroy_mps - cfg.threshold_mps) * strength;
@@ -199,4 +200,82 @@ fn a_light_second_contact_cannot_strip_the_next_wheel() {
     assert_eq!(d.hits, 2, "{d:?}");
     assert!(d.amount > 0.4 && d.detached_wheels.is_empty(), "{d:?}");
     assert!(t.wheels[..2].iter().all(|w| w.contact && w.pressure == 0.));
+}
+
+#[test]
+fn offset_pole_does_not_transfer_damage_to_opposite_corner_after_detachment() {
+    for (near, far) in [(0, 1), (1, 0)] {
+        let mut p = start(Contact::Ray);
+        let rig = p.vehicles.get_mut(&1).unwrap();
+        let x = rig.spec.wheels[near].center[0];
+        let mut h = damage::Hit {
+            delta: 16.,
+            point: DVec3::new(x, -0.25, -rig.spec.size[2] * 0.5),
+            direction: DVec3::NEG_Z,
+            span: 0.16,
+            tangent: DVec3::ZERO,
+        };
+        let mut strike = |hit: &damage::Hit, gone: &[usize]| {
+            rig.crash
+                .tyres
+                .strike(&rig.spec, &mut rig.state.wheels, gone, hit, 0.6)
+        };
+        assert_eq!(strike(&h, &[]), 1 << near);
+        assert_eq!(strike(&h, &[near]), 0);
+        assert!(!h.reaches_side(rig.spec.size[0], rig.spec.wheels[far].center[0]));
+        h.span = rig.spec.size[0];
+        assert!(h.reaches_side(rig.spec.size[0], rig.spec.wheels[far].center[0]));
+    }
+}
+
+#[test]
+fn local_brake_loss_and_mount_bend_follow_the_same_wheel_until_reset() {
+    use crate::vehicle::VehicleDamage;
+    let s = VehicleSpec {
+        damage: Some(VehicleDamage {
+            mechanics: Some(Default::default()),
+            ..Default::default()
+        }),
+        ..Default::default()
+    };
+    let mut p = setup(s, 1., DVec3::ZERO);
+    simulate(&mut p, 240, gas(0.8));
+    let rig = p.vehicles.get_mut(&1).unwrap();
+    let wheel = &rig.spec.wheels[0];
+    let h = damage::Hit {
+        point: wheel.center.into(),
+        direction: DVec3::NEG_X,
+        delta: 12.,
+        ..Default::default()
+    };
+    let d = rig.state.damage.as_mut().unwrap();
+    d.hits = 1;
+    d.amount = 0.4;
+    rig.crash.mechanics.strike(&rig.spec, &h, 0.4, d);
+    let offset = rig.crash.mechanics.offset(0, wheel);
+    let hub = DVec3::from_array(wheel.center) + offset;
+    let result = simulate(
+        &mut p,
+        1,
+        Drive {
+            brake: 0.3,
+            ..Default::default()
+        },
+    );
+    let w = &result.wheels;
+    assert!(w[0].brake_torque > 0. && w[0].brake_torque < w[1].brake_torque * 0.6);
+    let local = DQuat::from_array(result.rotation).inverse()
+        * (DVec3::from_array(w[0].center) - DVec3::from_array(result.position));
+    assert!((local - hub - w[0].compression * DVec3::Y).length() < 1e-6);
+    assert!(w[0].steer.abs() > 0.015 && w[1].steer == 0.);
+    eprintln!(
+        "R15 service brakes Nm left/right {}/{} mount {offset:?}",
+        w[0].brake_torque, w[1].brake_torque
+    );
+    p.reset_vehicle(1, None).unwrap();
+    let fresh = simulate(&mut p, 1, gas(0.2));
+    assert!(fresh.wheels.iter().all(|w| w.steer == 0.));
+    let d = fresh.damage.unwrap().systems.unwrap();
+    assert_eq!(d.power, 1.);
+    assert!(d.brakes.iter().chain(&d.suspension).all(|v| *v == 0.));
 }

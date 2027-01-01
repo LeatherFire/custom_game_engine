@@ -43,6 +43,25 @@ fn inspect(@builtin(global_invocation_id) id:vec3u) {
         let loose=wheel_shape(edge,vec2f(0.),.4,metal);
         samples[1026]=vec4f(-a.point.y,-b.point.z,a.point.x,bent.point.y);
         samples[1027]=vec4f(distance(loose.point,bent.point),determinant(a.jacobian),determinant(b.jacobian),determinant(bent.jacobian));
+        // Same optical radius (1 m) and impulse, distinct contact widths.
+        let pole=vec4f(-1.,0.,0.,-(350.*8.+.875*.75));
+        let wall=vec4f(-1.,0.,0.,-(450.*8.+.875*.75));
+        let edge_p=pole.xyz+vec3f(0.,0.,.75);
+        samples[4113]=vec4f(crease(pole.xyz,pole).offset.x,crease(wall.xyz,wall).offset.x,
+            crease(edge_p,pole).offset.x,crease(edge_p,wall).offset.x);
+        let rising=vec4f(-1.,0.,0.,-(4096.+16384.+100.*8.+.875));
+        let slant=vec3f(-1.,.1625,.65);
+        let away=vec3f(-1.,-.1625,.65);
+        samples[4114]=vec4f(crease(slant,rising).offset.x,crease(away,rising).offset.x,
+            scuff(away,rising).x,lamp_blow(slant,rising));
+        // Compare the analytic slopes driving normals with position samples.
+        let dz=vec3f(0.,0.,.0002);
+        let q=pole.xyz+vec3f(0.,.04,.18);
+        let t=slant+vec3f(0.,.043,0.);
+        samples[4115]=vec4f(crease(q,pole).gradient.z,
+            (crease(q+dz,pole).offset.x-crease(q-dz,pole).offset.x)/.0004,
+            crease(t,rising).gradient.z,
+            (crease(t+dz,rising).offset.x-crease(t-dz,rising).offset.x)/.0004);
     }
     // The extra row is deliberately not the first storage row. Each
     // strike lies beyond the footprint of all the others.
@@ -105,7 +124,7 @@ fn fracture_gpu() -> Result<(), Box<dyn std::error::Error>> {
         compilation_options: Default::default(),
         cache: None,
     });
-    const SIZE: u64 = (17 + 4 * 32 * 32) * 16;
+    const SIZE: u64 = (20 + 4 * 32 * 32) * 16;
     let buffer = |usage| {
         device.create_buffer(&BufferDescriptor {
             label: None,
@@ -180,7 +199,16 @@ fn fracture_gpu() -> Result<(), Box<dyn std::error::Error>> {
         assert_eq!(z, i as f32 * 2.);
         assert!(dent > 0.12 && dent < 0.42 && shadow_error < 1e-6 && failed > 0.99);
     }
-    let paint_grid = &rows[3089..];
+    let [pole, wall, pole_edge, wall_edge] = rows[4113];
+    let [score, opposite, paint, lamp] = rows[4114];
+    let [dp, dp_sample, ds, ds_sample] = rows[4115];
+    println!(
+        "R14 pole/wall depth {pole}/{wall}, at 75 cm {pole_edge}/{wall_edge}, tilted score {score}, slopes {dp}/{dp_sample} and {ds}/{ds_sample}"
+    );
+    assert!(pole > wall * 1.5 && wall > 0.10 && pole_edge == 0. && wall_edge > 0.03);
+    assert!(score > 0.007 && [opposite, paint, lamp] == [0.; 3]);
+    assert!((dp - dp_sample).abs() < 0.005 && (ds - ds_sample).abs() < 0.005);
+    let paint_grid = &rows[3089..4113];
     let primer = paint_grid
         .iter()
         .filter(|v| v[0] > 0.55 && v[1] < 0.20)

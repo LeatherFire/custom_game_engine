@@ -1,7 +1,7 @@
 //! Live contact measurements, controls and viewport markers.
 use super::*;
 use luma_engine::actions::Bindings;
-use luma_engine::vehicle::WheelState;
+use luma_engine::vehicle::{DamageState, WheelState};
 
 /// An explicitly deleted action must stay unbound. Only old manifests
 /// without an input field have implicit keys.
@@ -96,6 +96,119 @@ fn wheel_condition(ui: &mut Ui, l: Lang, w: &WheelState) {
                             ui.end_row();
                         }
                     });
+            }
+        });
+}
+
+fn loss(value: f64) -> Text {
+    let label = if value > 0. && value < 0.01 {
+        "<1%".to_owned()
+    } else {
+        format!("{:.0}%", 100. * value)
+    };
+    Text::new(label)
+        .font(bold(12.))
+        .color(if value > 0. { WARM } else { MUTED })
+}
+
+fn failure_row(ui: &mut Ui, name: &str, a: Text, b: Text) {
+    ui.columns(3, |cols| {
+        cols[0]
+            .add(egui::Label::new(Text::new(name).size(12.)).truncate())
+            .on_hover_text(name);
+        cols[1].label(a);
+        cols[2].label(b);
+    });
+}
+
+fn systems(ui: &mut Ui, l: Lang, v: &VehicleSpec, d: &DamageState) {
+    let Some(s) = &d.systems else { return };
+    ui.horizontal_wrapped(|ui| {
+        let hot = s.temperature_c >= 108.;
+        ui.label(
+            Text::new(format!("{:.0} °C", s.temperature_c))
+                .font(bold(14.))
+                .color(if hot { WARM } else { TEXT }),
+        )
+        .on_hover_text(l.t("Soğutma suyu sıcaklığı", "Coolant temperature"));
+        ui.label(
+            Text::new(format!("{} {:.0}%", l.t("Güç", "Power"), 100. * s.power))
+                .font(bold(14.))
+                .color(if s.power < 1. { WARM } else { TEXT }),
+        )
+        .on_hover_text(l.t("Kullanılabilir motor gücü", "Available engine power"));
+        if hot {
+            ui.colored_label(WARM, l.t("Hararet", "Overheating"));
+        }
+    });
+    egui::CollapsingHeader::new(l.t("Mekanik sistemler", "Mechanical systems"))
+        .id_salt("mechanical-systems")
+        .show(ui, |ui| {
+            ui.small(l.t("Hasar · %0 = sağlam", "Damage · 0% = intact"));
+            for (label, value) in [
+                (l.t("Soğutma", "Cooling"), s.cooling),
+                (l.t("Motor", "Engine"), s.engine),
+                (l.t("Yağlama", "Lubrication"), s.oil),
+                (l.t("Şanzıman", "Gearbox"), s.transmission),
+                (l.t("Egzoz", "Exhaust"), s.exhaust),
+            ] {
+                ui.horizontal(|ui| {
+                    let width = ui.available_width();
+                    ui.add_sized(
+                        [69., 16.],
+                        egui::Label::new(Text::new(label).size(12.)).truncate(),
+                    );
+                    ui.add(
+                        egui::ProgressBar::new(value as f32)
+                            .desired_width((width - 116.).max(14.))
+                            .corner_radius(0)
+                            .desired_height(4.)
+                            .fill(WARM),
+                    );
+                    ui.label(loss(value));
+                });
+            }
+            let heading = |name| Text::new(name).size(11.5).color(MUTED);
+            ui.separator();
+            failure_row(
+                ui,
+                l.t("Teker", "Wheel"),
+                heading(l.t("Süsp.", "Susp.")),
+                heading(l.t("Fren", "Brake")),
+            );
+            for (i, (&shock, &brake)) in s.suspension.iter().zip(&s.brakes).enumerate() {
+                let suffix = if d.detached_wheels.contains(&i) {
+                    " ×"
+                } else {
+                    ""
+                };
+                failure_row(
+                    ui,
+                    &format!("{:02}{suffix}", i + 1),
+                    loss(shock),
+                    loss(brake),
+                );
+            }
+            let mut show_header = true;
+            for (p, (&latch, &hinge)) in v.panels.iter().zip(s.latches.iter().zip(&s.hinges)) {
+                if p.angle_deg == 0. && latch == 0. && hinge == 0. {
+                    continue;
+                }
+                if show_header {
+                    show_header = false;
+                    ui.separator();
+                    failure_row(
+                        ui,
+                        l.t("Panel", "Panel"),
+                        heading(l.t("Kilit", "Latch")),
+                        heading(l.t("Menteşe", "Hinge")),
+                    );
+                }
+                if d.detached_panels.contains(&p.id) {
+                    failure_row(ui, &format!("× {}", p.id), loss(latch), loss(hinge));
+                } else {
+                    failure_row(ui, &p.id, loss(latch), loss(hinge));
+                }
             }
         });
 }
@@ -226,6 +339,14 @@ impl Preview {
                     (" !", l.t("Lastik patladı", "Flat tire"))
                 } else if w.pressure < 1. || w.rim_damage > 0. || w.toe_offset != 0. {
                     (" !", l.t("Hasarlı teker", "Damaged wheel"))
+                } else if d.systems.as_ref().is_some_and(|s| {
+                    s.suspension.get(i).is_some_and(|&x| x > 0.)
+                        || s.brakes.get(i).is_some_and(|&x| x > 0.)
+                }) {
+                    (
+                        " !",
+                        l.t("Süspansiyon veya fren hasarı", "Suspension or brake damage"),
+                    )
                 } else {
                     ("", l.t("Sağlam teker", "Intact wheel"))
                 };
@@ -393,6 +514,9 @@ impl Preview {
             });
         }
         self.damage_panel(ui, l);
+        if let Some(damage) = self.state.as_ref().and_then(|state| state.damage.as_ref()) {
+            systems(ui, l, v, damage);
+        }
         self.live_picker(ui, l, v.wheels.len());
         self.measure.controls(ui, l, &v.wheels[self.wheel]);
         if self.camera == 3 {
@@ -861,5 +985,78 @@ fn body_marks_do_not_move_the_camera_until_clicked() {
         }
         preview.center_view();
         assert!(!preview.hide_loads);
+    }
+}
+
+#[test]
+fn damage_systems_fit_narrow_details_in_both_languages() {
+    use luma_engine::vehicle::{DamageSystems, VehiclePanel};
+    let mut v = VehicleSpec::default();
+    let mut door = VehiclePanel::new("a-very-long-left-door-identifier", "door.glb");
+    door.angle_deg = 72.;
+    v.panels.push(door);
+    let damage = DamageState {
+        systems: Some(DamageSystems {
+            power: 0.67,
+            temperature_c: 111.,
+            cooling: 0.78,
+            engine: 0.33,
+            oil: 0.02,
+            transmission: 0.25,
+            exhaust: 0.12,
+            suspension: vec![0.12, 0., 0., 0.],
+            brakes: vec![0., 0., 0.93, 0.],
+            latches: vec![1.],
+            hinges: vec![0.44],
+        }),
+        ..Default::default()
+    };
+    for (l, width) in [(Lang::Tr, 184.), (Lang::En, 292.)] {
+        let ctx = egui::Context::default();
+        crate::editor::theme::setup(&ctx);
+        ctx.memory_mut(|m| m.set_everything_is_visible(true));
+        let labels = |damage: &DamageState| {
+            let input = egui::RawInput {
+                screen_rect: Some(egui::Rect::from_min_size(
+                    egui::Pos2::ZERO,
+                    vec2(width, 720.),
+                )),
+                ..Default::default()
+            };
+            let frame = ctx.run(input, |ctx| {
+                egui::CentralPanel::default()
+                    .frame(egui::Frame::NONE)
+                    .show(ctx, |ui| {
+                        systems(ui, l, &v, damage);
+                        assert!(ui.min_rect().width() <= width + 1.);
+                    });
+            });
+            frame
+                .shapes
+                .into_iter()
+                .filter_map(|s| match s.shape {
+                    egui::Shape::Text(t) => Some(t.galley.text().to_owned()),
+                    _ => None,
+                })
+                .collect::<Vec<_>>()
+        };
+        let legacy = labels(&DamageState::default());
+        assert!(!legacy.iter().any(|s| s.contains("°C")));
+        let labels = labels(&damage);
+        for label in [
+            "111 °C",
+            l.t("Güç 67%", "Power 67%"),
+            l.t("Hararet", "Overheating"),
+            "78%",
+            "33%",
+            "2%",
+            "25%",
+            "12%",
+            "93%",
+            "100%",
+            "44%",
+        ] {
+            assert!(labels.iter().any(|s| s == label), "{label} in {labels:?}");
+        }
     }
 }

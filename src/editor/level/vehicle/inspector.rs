@@ -1058,6 +1058,81 @@ fn instruments(ui: &mut Ui, l: Lang, v: &mut VehicleSpec, models: &[String]) {
     v.instruments = enabled.then_some(controls);
 }
 
+fn mechanics(ui: &mut Ui, l: Lang, damage: &mut luma_engine::vehicle::VehicleDamage) {
+    let mut enabled = damage.mechanics.is_some();
+    if ui
+        .checkbox(&mut enabled, l.t("Parça arızaları", "Component failures"))
+        .on_hover_text(l.t(
+            "Darbe yerine ve sürüş yüküne bağlı arızaları açar. Kapatınca dayanım ayarları silinir.",
+            "Enable failures from local impacts and driving load. Turning this off clears resistance settings.",
+        ))
+        .changed()
+    {
+        damage.mechanics = enabled.then(Default::default);
+    }
+    let Some(m) = &mut damage.mechanics else {
+        return;
+    };
+    egui::CollapsingHeader::new(l.t("Darbe dayanımı", "Impact resistance"))
+        .id_salt("mechanical-strength")
+        .show(ui, |ui| {
+            ui.small(l.t(
+                "1× standarttır. Değeri artırdıkça parça daha az hasar alır.",
+                "1× is standard. Higher values reduce damage.",
+            ));
+            let wheel_tip = (!damage.wheels)
+                .then_some(l.t("Önce teker hasarını aç.", "Enable wheel damage first."));
+            let panel_tip = damage.panels.is_empty().then_some(l.t(
+                "Önce kopabilir bir panel seç.",
+                "Select a breakaway panel first.",
+            ));
+            for (label, value, tip) in [
+                (l.t("Soğutma", "Cooling"), &mut m.cooling, None),
+                (l.t("Motor", "Engine"), &mut m.engine, None),
+                (l.t("Yağlama", "Lubrication"), &mut m.oil, None),
+                (l.t("Şanzıman", "Gearbox"), &mut m.transmission, None),
+                (
+                    l.t("Süspansiyon", "Suspension"),
+                    &mut m.suspension,
+                    wheel_tip,
+                ),
+                (l.t("Frenler", "Brakes"), &mut m.brakes, wheel_tip),
+                (l.t("Egzoz", "Exhaust"), &mut m.exhaust, None),
+                (
+                    l.t("Kilit ve menteşe", "Latch and hinge"),
+                    &mut m.hinges,
+                    panel_tip,
+                ),
+            ] {
+                let row = ui.horizontal(|ui| {
+                    if tip.is_some() {
+                        ui.disable();
+                    }
+                    ui.add_sized(
+                        [60., 21.],
+                        DragValue::new(value)
+                            .speed(0.01)
+                            .range(0.1..=5.)
+                            .fixed_decimals(2)
+                            .suffix(" ×"),
+                    );
+                    ui.add(egui::Label::new(Text::new(label).size(12.)).wrap());
+                });
+                if let Some(reason) = tip {
+                    row.response
+                        .on_hover_text(reason)
+                        .on_disabled_hover_text(reason);
+                }
+            }
+            if ui
+                .small_button(l.t("Tümünü 1× yap", "Reset all to 1×"))
+                .clicked()
+            {
+                *m = Default::default();
+            }
+        });
+}
+
 fn damage(ui: &mut Ui, l: Lang, v: &mut VehicleSpec) {
     use luma_engine::vehicle::Breakaway;
     let mut on = v.damage.is_some();
@@ -1121,6 +1196,7 @@ fn damage(ui: &mut Ui, l: Lang, v: &mut VehicleSpec) {
         &mut d.explode,
         l.t("Tam hasarda patlama", "Explode at total loss"),
     );
+    mechanics(ui, l, d);
     view::axis(
         ui,
         l.t("Duman kaynağı / m", "Smoke origin / m"),
@@ -1162,5 +1238,47 @@ fn damage(ui: &mut Ui, l: Lang, v: &mut VehicleSpec) {
                 view::axis(ui, l.t("Boyut / m", "Size / m"), &mut p.size, 0.01, true);
             }
         });
+    }
+}
+
+#[test]
+fn damage_settings_preserve_authored_resistance_and_legacy_opt_out() {
+    use luma_engine::vehicle::MechanicalStrength;
+    for (l, width) in [(Lang::Tr, 184.), (Lang::En, 292.)] {
+        let ctx = egui::Context::default();
+        crate::editor::theme::setup(&ctx);
+        ctx.memory_mut(|m| m.set_everything_is_visible(true));
+        for original in [
+            None,
+            Some(MechanicalStrength {
+                cooling: 0.1,
+                exhaust: 5.,
+                oil: 0.62137,
+                ..Default::default()
+            }),
+        ] {
+            let mut setting = luma_engine::vehicle::VehicleDamage {
+                mechanics: original.clone(),
+                ..Default::default()
+            };
+            let input = egui::RawInput {
+                screen_rect: Some(egui::Rect::from_min_size(
+                    egui::Pos2::ZERO,
+                    vec2(width, 620.),
+                )),
+                ..Default::default()
+            };
+            let frame = ctx.run(input, |ctx| {
+                egui::CentralPanel::default()
+                    .frame(egui::Frame::NONE)
+                    .show(ctx, |ui| {
+                        mechanics(ui, l, &mut setting);
+                        assert!(ui.min_rect().width() <= width + 1.);
+                    });
+            });
+            let has_fields = frame.shapes.iter().any(|s| matches!(&s.shape, egui::Shape::Text(t) if t.galley.text() == l.t("Yağlama", "Lubrication")));
+            assert_eq!(has_fields, original.is_some());
+            assert_eq!(setting.mechanics, original);
+        }
     }
 }

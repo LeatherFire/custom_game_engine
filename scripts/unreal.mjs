@@ -10,7 +10,7 @@ import production from '../roadmap/unreal/production.mjs'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
 const dir = resolve(root, 'roadmap/unreal')
-const meta = { date:'2027-01-01', revision:'edb5acf + H16 + R13', version:'5.9' }
+const meta = { date:'2027-01-02', revision:'6b22035 + R14 + R15', version:'5.9' }
 const states = {var:'Var', kismi:'Kısmi', eksik:'Eksik', belirsiz:'Belirsiz'}
 const families = [
   {title:'Grafik ve film', groups:graphics},

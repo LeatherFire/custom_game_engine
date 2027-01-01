@@ -1,0 +1,1109 @@
+[
+  {
+    "hz": 15,
+    "idle": false,
+    "initialDelta": 9.889375168927407,
+    "reset": {
+      "amount": 0.0,
+      "detachedPanels": [],
+      "detachedWheels": [],
+      "disabled": false,
+      "exploded": false,
+      "hits": 0,
+      "lastImpactMps": 0.0,
+      "point": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "smoking": false,
+      "systems": {
+        "brakes": [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "cooling": 0.0,
+        "engine": 0.0,
+        "exhaust": 0.0,
+        "hinges": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "latches": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "oil": 0.0,
+        "power": 1.0,
+        "suspension": [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "temperatureC": 88.0,
+        "transmission": 0.0
+      },
+      "zone": null
+    },
+    "scene": "mechanics",
+    "stopped": 127,
+    "trace": [
+      {
+        "disabled": false,
+        "hits": 1,
+        "power": 0.7969922709470125,
+        "rpm": 3429.5609638960736,
+        "speed": -0.13615831389591423,
+        "temperature": 88.28711337134814,
+        "tick": 0
+      },
+      {
+        "disabled": false,
+        "hits": 1,
+        "power": 0.8108687273597656,
+        "rpm": 675.0,
+        "speed": -0.0016928570885566434,
+        "temperature": 93.70298189943658,
+        "tick": 15
+      },
+      {
+        "disabled": false,
+        "hits": 1,
+        "power": 0.7976264700731778,
+        "rpm": 675.0,
+        "speed": 0.0001471757398851106,
+        "temperature": 98.85755484019076,
+        "tick": 30
+      },
+      {
+        "disabled": false,
+        "hits": 1,
+        "power": 0.8098330839056201,
+        "rpm": 675.0,
+        "speed": 0.00006384512248006306,
+        "temperature": 104.01212778094494,
+        "tick": 45
+      },
+      {
+        "disabled": false,
+        "hits": 1,
+        "power": 0.7702729885864831,
+        "rpm": 675.0,
+        "speed": -0.0001781306173455533,
+        "temperature": 108.13578613354828,
+        "tick": 57
+      },
+      {
+        "disabled": false,
+        "hits": 1,
+        "power": 0.7773547553766,
+        "rpm": 675.0,
+        "speed": -0.0003806106709171726,
+        "temperature": 109.16670072169912,
+        "tick": 60
+      },
+      {
+        "disabled": false,
+        "hits": 1,
+        "power": 0.6673573080638452,
+        "rpm": 675.0,
+        "speed": -0.00021287325926358118,
+        "temperature": 114.3212736624533,
+        "tick": 75
+      },
+      {
+        "disabled": false,
+        "hits": 1,
+        "power": 0.5490500100420448,
+        "rpm": 675.0,
+        "speed": -0.0001538772345957498,
+        "temperature": 119.47584660320747,
+        "tick": 90
+      },
+      {
+        "disabled": false,
+        "hits": 1,
+        "power": 0.40432302977559526,
+        "rpm": 675.0,
+        "speed": -0.00016226359544093462,
+        "temperature": 124.63041954396165,
+        "tick": 105
+      },
+      {
+        "disabled": false,
+        "hits": 1,
+        "power": 0.307055989500293,
+        "rpm": 675.0,
+        "speed": -0.0001639254969204703,
+        "temperature": 129.78499248471584,
+        "tick": 120
+      },
+      {
+        "disabled": true,
+        "hits": 1,
+        "power": 0.0,
+        "rpm": 0.0,
+        "speed": -0.008501802527337291,
+        "temperature": 131.94333333333338,
+        "tick": 127
+      }
+    ],
+    "warning": 57
+  },
+  {
+    "hz": 15,
+    "idle": true,
+    "initialDelta": 9.889375168927407,
+    "reset": {
+      "amount": 0.0,
+      "detachedPanels": [],
+      "detachedWheels": [],
+      "disabled": false,
+      "exploded": false,
+      "hits": 0,
+      "lastImpactMps": 0.0,
+      "point": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "smoking": false,
+      "systems": {
+        "brakes": [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "cooling": 0.0,
+        "engine": 0.0,
+        "exhaust": 0.0,
+        "hinges": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "latches": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "oil": 0.0,
+        "power": 1.0,
+        "suspension": [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "temperatureC": 88.0,
+        "transmission": 0.0
+      },
+      "zone": null
+    },
+    "scene": "mechanics",
+    "stopped": null,
+    "trace": [
+      {
+        "disabled": false,
+        "hits": 1,
+        "power": 0.7969922709470125,
+        "rpm": 3429.5609638960736,
+        "speed": -0.13615831389591423,
+        "temperature": 88.28711337134814,
+        "tick": 0
+      },
+      {
+        "disabled": false,
+        "hits": 1,
+        "power": 0.8113366297597314,
+        "rpm": 1998.860301978511,
+        "speed": -0.006214737123579429,
+        "temperature": 89.16476112493682,
+        "tick": 15
+      },
+      {
+        "disabled": false,
+        "hits": 1,
+        "power": 0.8112728582207344,
+        "rpm": 1565.7313981522068,
+        "speed": -0.00021478674409820312,
+        "temperature": 89.91546694223764,
+        "tick": 30
+      },
+      {
+        "disabled": false,
+        "hits": 1,
+        "power": 0.7919879207688538,
+        "rpm": 1226.4563004893873,
+        "speed": -0.00014824979486705627,
+        "temperature": 90.57833207366842,
+        "tick": 45
+      },
+      {
+        "disabled": false,
+        "hits": 1,
+        "power": 0.775302917879369,
+        "rpm": 960.6980218863124,
+        "speed": -0.00008215502270691425,
+        "temperature": 91.17239053573573,
+        "tick": 60
+      },
+      {
+        "disabled": false,
+        "hits": 1,
+        "power": 0.7958477254611788,
+        "rpm": 752.5263549039588,
+        "speed": -0.00008524765784712572,
+        "temperature": 91.7125519032848,
+        "tick": 75
+      },
+      {
+        "disabled": false,
+        "hits": 1,
+        "power": 0.803226202655635,
+        "rpm": 675.0,
+        "speed": -0.00008444813373149502,
+        "temperature": 92.21595462279812,
+        "tick": 90
+      },
+      {
+        "disabled": false,
+        "hits": 1,
+        "power": 0.8110523173005734,
+        "rpm": 675.0,
+        "speed": -0.0000837507721675642,
+        "temperature": 92.71541419195775,
+        "tick": 105
+      },
+      {
+        "disabled": false,
+        "hits": 1,
+        "power": 0.8007036989224282,
+        "rpm": 675.0,
+        "speed": -0.00008309780555658004,
+        "temperature": 93.21487376111737,
+        "tick": 120
+      },
+      {
+        "disabled": false,
+        "hits": 1,
+        "power": 0.8109765825097142,
+        "rpm": 675.0,
+        "speed": -0.00008244653548218437,
+        "temperature": 93.714333330277,
+        "tick": 135
+      },
+      {
+        "disabled": false,
+        "hits": 1,
+        "power": 0.8109387151142846,
+        "rpm": 675.0,
+        "speed": -0.00008180443749129419,
+        "temperature": 94.21379289943663,
+        "tick": 150
+      },
+      {
+        "disabled": false,
+        "hits": 1,
+        "power": 0.7747367403438482,
+        "rpm": 675.0,
+        "speed": -0.00008116918799939899,
+        "temperature": 94.71325246859625,
+        "tick": 165
+      },
+      {
+        "disabled": false,
+        "hits": 1,
+        "power": 0.8108629803234254,
+        "rpm": 675.0,
+        "speed": -0.00008053234291514892,
+        "temperature": 95.21271203775588,
+        "tick": 180
+      },
+      {
+        "disabled": false,
+        "hits": 1,
+        "power": 0.8108250660255562,
+        "rpm": 675.0,
+        "speed": -0.00007990502213836998,
+        "temperature": 95.7121716069155,
+        "tick": 195
+      },
+      {
+        "disabled": false,
+        "hits": 1,
+        "power": 0.8028956343143866,
+        "rpm": 675.0,
+        "speed": -0.00007927939854062357,
+        "temperature": 96.21163117607513,
+        "tick": 210
+      },
+      {
+        "disabled": false,
+        "hits": 1,
+        "power": 0.8107493781371367,
+        "rpm": 675.0,
+        "speed": -0.00007866132153705403,
+        "temperature": 96.71109074523476,
+        "tick": 225
+      }
+    ],
+    "warning": null
+  },
+  {
+    "hz": 15,
+    "idle": false,
+    "initialDelta": 9.761301818501199,
+    "reset": {
+      "amount": 0.0,
+      "detachedPanels": [],
+      "detachedWheels": [],
+      "disabled": false,
+      "exploded": false,
+      "hits": 0,
+      "lastImpactMps": 0.0,
+      "point": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "smoking": false,
+      "systems": {
+        "brakes": [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "cooling": 0.0,
+        "engine": 0.0,
+        "exhaust": 0.0,
+        "hinges": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "latches": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "oil": 0.0,
+        "power": 1.0,
+        "suspension": [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "temperatureC": 88.0,
+        "transmission": 0.0
+      },
+      "zone": null
+    },
+    "scene": "vela-mechanics",
+    "stopped": 132,
+    "trace": [
+      {
+        "disabled": false,
+        "hits": 1,
+        "power": 1.0,
+        "rpm": 5108.571495621002,
+        "speed": -0.14239058713156452,
+        "temperature": 88.18629309556331,
+        "tick": 0
+      },
+      {
+        "disabled": false,
+        "hits": 1,
+        "power": 1.0,
+        "rpm": 970.0,
+        "speed": -0.002070869580768589,
+        "temperature": 93.56891997677438,
+        "tick": 15
+      },
+      {
+        "disabled": false,
+        "hits": 1,
+        "power": 1.0,
+        "rpm": 970.0,
+        "speed": -6.024620745268932e-6,
+        "temperature": 98.53123407933866,
+        "tick": 30
+      },
+      {
+        "disabled": false,
+        "hits": 1,
+        "power": 1.0,
+        "rpm": 970.0,
+        "speed": 4.0784873566732957e-8,
+        "temperature": 103.49354818190294,
+        "tick": 45
+      },
+      {
+        "disabled": false,
+        "hits": 1,
+        "power": 0.99656135051946,
+        "rpm": 970.0,
+        "speed": -0.00003096057899539286,
+        "temperature": 108.12504134429626,
+        "tick": 59
+      },
+      {
+        "disabled": false,
+        "hits": 1,
+        "power": 0.9874633453637554,
+        "rpm": 970.0,
+        "speed": -0.00024363788913212377,
+        "temperature": 108.45586228446722,
+        "tick": 60
+      },
+      {
+        "disabled": false,
+        "hits": 1,
+        "power": 0.8504330094386375,
+        "rpm": 970.0,
+        "speed": -0.0006480041569254164,
+        "temperature": 113.4181763870315,
+        "tick": 75
+      },
+      {
+        "disabled": false,
+        "hits": 1,
+        "power": 0.711205977622967,
+        "rpm": 970.0,
+        "speed": -0.0006647100247912952,
+        "temperature": 118.38049048959577,
+        "tick": 90
+      },
+      {
+        "disabled": false,
+        "hits": 1,
+        "power": 0.5693893569590652,
+        "rpm": 970.0,
+        "speed": -0.0006336155457219216,
+        "temperature": 123.34280459216005,
+        "tick": 105
+      },
+      {
+        "disabled": false,
+        "hits": 1,
+        "power": 0.4262480307119908,
+        "rpm": 970.0,
+        "speed": -0.0006375341956923588,
+        "temperature": 128.3051186947243,
+        "tick": 120
+      },
+      {
+        "disabled": true,
+        "hits": 1,
+        "power": 0.0,
+        "rpm": 0.0,
+        "speed": -0.005051896884789114,
+        "temperature": 131.91500000000008,
+        "tick": 132
+      }
+    ],
+    "warning": 59
+  },
+  {
+    "hz": 15,
+    "idle": true,
+    "initialDelta": 9.761301818501199,
+    "reset": {
+      "amount": 0.0,
+      "detachedPanels": [],
+      "detachedWheels": [],
+      "disabled": false,
+      "exploded": false,
+      "hits": 0,
+      "lastImpactMps": 0.0,
+      "point": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "smoking": false,
+      "systems": {
+        "brakes": [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "cooling": 0.0,
+        "engine": 0.0,
+        "exhaust": 0.0,
+        "hinges": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "latches": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "oil": 0.0,
+        "power": 1.0,
+        "suspension": [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "temperatureC": 88.0,
+        "transmission": 0.0
+      },
+      "zone": null
+    },
+    "scene": "vela-mechanics",
+    "stopped": null,
+    "trace": [
+      {
+        "disabled": false,
+        "hits": 1,
+        "power": 1.0,
+        "rpm": 5108.571495621002,
+        "speed": -0.14239058713156452,
+        "temperature": 88.18629309556331,
+        "tick": 0
+      },
+      {
+        "disabled": false,
+        "hits": 1,
+        "power": 1.0,
+        "rpm": 2754.0970656394693,
+        "speed": -0.002595430120498738,
+        "temperature": 89.0751600671242,
+        "tick": 15
+      },
+      {
+        "disabled": false,
+        "hits": 1,
+        "power": 1.0,
+        "rpm": 1986.1002858919007,
+        "speed": -0.000019468515680115113,
+        "temperature": 89.77667347926949,
+        "tick": 30
+      },
+      {
+        "disabled": false,
+        "hits": 1,
+        "power": 1.0,
+        "rpm": 1432.264096582959,
+        "speed": 7.07553500384667e-6,
+        "temperature": 90.37179954740522,
+        "tick": 45
+      },
+      {
+        "disabled": false,
+        "hits": 1,
+        "power": 1.0,
+        "rpm": 1032.868509678193,
+        "speed": 8.645219221058388e-6,
+        "temperature": 90.89020503187345,
+        "tick": 60
+      },
+      {
+        "disabled": false,
+        "hits": 1,
+        "power": 1.0,
+        "rpm": 970.0,
+        "speed": 8.691892313884009e-6,
+        "temperature": 91.36853077443091,
+        "tick": 75
+      },
+      {
+        "disabled": false,
+        "hits": 1,
+        "power": 1.0,
+        "rpm": 970.0,
+        "speed": 8.670586467616812e-6,
+        "temperature": 91.84584487699551,
+        "tick": 90
+      },
+      {
+        "disabled": false,
+        "hits": 1,
+        "power": 1.0,
+        "rpm": 970.0,
+        "speed": 8.648501397118592e-6,
+        "temperature": 92.32315897956012,
+        "tick": 105
+      },
+      {
+        "disabled": false,
+        "hits": 1,
+        "power": 1.0,
+        "rpm": 970.0,
+        "speed": 8.622747269596253e-6,
+        "temperature": 92.80047308212473,
+        "tick": 120
+      },
+      {
+        "disabled": false,
+        "hits": 1,
+        "power": 1.0,
+        "rpm": 970.0,
+        "speed": 8.597360278853354e-6,
+        "temperature": 93.27778718468933,
+        "tick": 135
+      },
+      {
+        "disabled": false,
+        "hits": 1,
+        "power": 1.0,
+        "rpm": 970.0,
+        "speed": 8.57595502323771e-6,
+        "temperature": 93.75510128725394,
+        "tick": 150
+      },
+      {
+        "disabled": false,
+        "hits": 1,
+        "power": 1.0,
+        "rpm": 970.0,
+        "speed": 8.551251325889343e-6,
+        "temperature": 94.23241538981854,
+        "tick": 165
+      },
+      {
+        "disabled": false,
+        "hits": 1,
+        "power": 1.0,
+        "rpm": 970.0,
+        "speed": 8.522919576262075e-6,
+        "temperature": 94.70972949238315,
+        "tick": 180
+      },
+      {
+        "disabled": false,
+        "hits": 1,
+        "power": 1.0,
+        "rpm": 970.0,
+        "speed": 8.500724334157032e-6,
+        "temperature": 95.18704359494775,
+        "tick": 195
+      },
+      {
+        "disabled": false,
+        "hits": 1,
+        "power": 1.0,
+        "rpm": 970.0,
+        "speed": 8.476625268462954e-6,
+        "temperature": 95.66435769751236,
+        "tick": 210
+      },
+      {
+        "disabled": false,
+        "hits": 1,
+        "power": 1.0,
+        "rpm": 970.0,
+        "speed": 8.45279704418312e-6,
+        "temperature": 96.14167180007696,
+        "tick": 225
+      }
+    ],
+    "warning": null
+  },
+  {
+    "hz": 15,
+    "idle": false,
+    "initialDelta": 10.144416858228727,
+    "reset": {
+      "amount": 0.0,
+      "detachedPanels": [],
+      "detachedWheels": [],
+      "disabled": false,
+      "exploded": false,
+      "hits": 0,
+      "lastImpactMps": 0.0,
+      "point": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "smoking": false,
+      "systems": {
+        "brakes": [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "cooling": 0.0,
+        "engine": 0.0,
+        "exhaust": 0.0,
+        "hinges": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "latches": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "oil": 0.0,
+        "power": 1.0,
+        "suspension": [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "temperatureC": 88.0,
+        "transmission": 0.0
+      },
+      "zone": null
+    },
+    "scene": "kora-mechanics",
+    "stopped": 131,
+    "trace": [
+      {
+        "disabled": false,
+        "hits": 1,
+        "power": 1.0,
+        "rpm": 4155.372872216447,
+        "speed": 0.03488976028586655,
+        "temperature": 88.33516874925344,
+        "tick": 0
+      },
+      {
+        "disabled": false,
+        "hits": 1,
+        "power": 1.0,
+        "rpm": 840.0,
+        "speed": -5.0046552745733616e-6,
+        "temperature": 93.50185238107727,
+        "tick": 15
+      },
+      {
+        "disabled": false,
+        "hits": 1,
+        "power": 1.0,
+        "rpm": 840.0,
+        "speed": 0.00007964958187707321,
+        "temperature": 98.49327343370945,
+        "tick": 30
+      },
+      {
+        "disabled": false,
+        "hits": 1,
+        "power": 1.0,
+        "rpm": 840.0,
+        "speed": 0.00008220602117653681,
+        "temperature": 103.48469448634162,
+        "tick": 45
+      },
+      {
+        "disabled": false,
+        "hits": 1,
+        "power": 0.996057743426168,
+        "rpm": 840.0,
+        "speed": 0.00008649178379847486,
+        "temperature": 108.14335413546499,
+        "tick": 59
+      },
+      {
+        "disabled": false,
+        "hits": 1,
+        "power": 0.98690632487493,
+        "rpm": 840.0,
+        "speed": 0.00011833179834608515,
+        "temperature": 108.4761155389738,
+        "tick": 60
+      },
+      {
+        "disabled": false,
+        "hits": 1,
+        "power": 0.8490643057942971,
+        "rpm": 840.0,
+        "speed": 0.0001326197263959103,
+        "temperature": 113.46753659160598,
+        "tick": 75
+      },
+      {
+        "disabled": false,
+        "hits": 1,
+        "power": 0.7090021580222069,
+        "rpm": 840.0,
+        "speed": 0.00027281756971731983,
+        "temperature": 118.45895764423815,
+        "tick": 90
+      },
+      {
+        "disabled": false,
+        "hits": 1,
+        "power": 0.5663439997878256,
+        "rpm": 840.0,
+        "speed": 0.003124495461888759,
+        "temperature": 123.45037869687033,
+        "tick": 105
+      },
+      {
+        "disabled": false,
+        "hits": 1,
+        "power": 0.42240106854340204,
+        "rpm": 840.0,
+        "speed": -2.290892289818307e-8,
+        "temperature": 128.4417997495025,
+        "tick": 120
+      },
+      {
+        "disabled": true,
+        "hits": 1,
+        "power": 0.0,
+        "rpm": 0.0,
+        "speed": -0.022836793681416195,
+        "temperature": 131.9716666666667,
+        "tick": 131
+      }
+    ],
+    "warning": 59
+  },
+  {
+    "hz": 15,
+    "idle": true,
+    "initialDelta": 10.144416858228727,
+    "reset": {
+      "amount": 0.0,
+      "detachedPanels": [],
+      "detachedWheels": [],
+      "disabled": false,
+      "exploded": false,
+      "hits": 0,
+      "lastImpactMps": 0.0,
+      "point": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "smoking": false,
+      "systems": {
+        "brakes": [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "cooling": 0.0,
+        "engine": 0.0,
+        "exhaust": 0.0,
+        "hinges": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "latches": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "oil": 0.0,
+        "power": 1.0,
+        "suspension": [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "temperatureC": 88.0,
+        "transmission": 0.0
+      },
+      "zone": null
+    },
+    "scene": "kora-mechanics",
+    "stopped": null,
+    "trace": [
+      {
+        "disabled": false,
+        "hits": 1,
+        "power": 1.0,
+        "rpm": 4155.372872216447,
+        "speed": 0.03488976028586655,
+        "temperature": 88.33516874925344,
+        "tick": 0
+      },
+      {
+        "disabled": false,
+        "hits": 1,
+        "power": 1.0,
+        "rpm": 2156.583034942653,
+        "speed": -0.00460307794942225,
+        "temperature": 89.27061024322386,
+        "tick": 15
+      },
+      {
+        "disabled": false,
+        "hits": 1,
+        "power": 1.0,
+        "rpm": 1349.9696092086638,
+        "speed": -0.000019602831343400533,
+        "temperature": 89.97349828197358,
+        "tick": 30
+      },
+      {
+        "disabled": false,
+        "hits": 1,
+        "power": 1.0,
+        "rpm": 845.0488185517305,
+        "speed": 1.3927867907768651e-6,
+        "temperature": 90.53317707368556,
+        "tick": 45
+      },
+      {
+        "disabled": false,
+        "hits": 1,
+        "power": 1.0,
+        "rpm": 840.0,
+        "speed": -9.993086736393558e-7,
+        "temperature": 91.03961071206353,
+        "tick": 60
+      },
+      {
+        "disabled": false,
+        "hits": 1,
+        "power": 1.0,
+        "rpm": 840.0,
+        "speed": -8.637567974559394e-7,
+        "temperature": 91.54603176469433,
+        "tick": 75
+      },
+      {
+        "disabled": false,
+        "hits": 1,
+        "power": 1.0,
+        "rpm": 840.0,
+        "speed": -8.563142960287555e-7,
+        "temperature": 92.05245281732513,
+        "tick": 90
+      },
+      {
+        "disabled": false,
+        "hits": 1,
+        "power": 1.0,
+        "rpm": 840.0,
+        "speed": -8.58709468342502e-7,
+        "temperature": 92.55887386995593,
+        "tick": 105
+      },
+      {
+        "disabled": false,
+        "hits": 1,
+        "power": 1.0,
+        "rpm": 840.0,
+        "speed": -8.568440247882171e-7,
+        "temperature": 93.06529492258673,
+        "tick": 120
+      },
+      {
+        "disabled": false,
+        "hits": 1,
+        "power": 1.0,
+        "rpm": 840.0,
+        "speed": -8.561463324714976e-7,
+        "temperature": 93.57171597521753,
+        "tick": 135
+      },
+      {
+        "disabled": false,
+        "hits": 1,
+        "power": 1.0,
+        "rpm": 840.0,
+        "speed": -8.583708897835057e-7,
+        "temperature": 94.07813702784833,
+        "tick": 150
+      },
+      {
+        "disabled": false,
+        "hits": 1,
+        "power": 1.0,
+        "rpm": 840.0,
+        "speed": -8.565948664681641e-7,
+        "temperature": 94.58455808047913,
+        "tick": 165
+      },
+      {
+        "disabled": false,
+        "hits": 1,
+        "power": 1.0,
+        "rpm": 840.0,
+        "speed": -8.570764982857519e-7,
+        "temperature": 95.09097913310993,
+        "tick": 180
+      },
+      {
+        "disabled": false,
+        "hits": 1,
+        "power": 1.0,
+        "rpm": 840.0,
+        "speed": -8.559487284446674e-7,
+        "temperature": 95.59740018574072,
+        "tick": 195
+      },
+      {
+        "disabled": false,
+        "hits": 1,
+        "power": 1.0,
+        "rpm": 840.0,
+        "speed": -8.567065483796783e-7,
+        "temperature": 96.10382123837152,
+        "tick": 210
+      },
+      {
+        "disabled": false,
+        "hits": 1,
+        "power": 1.0,
+        "rpm": 840.0,
+        "speed": -8.556601220095073e-7,
+        "temperature": 96.61024229100232,
+        "tick": 225
+      }
+    ],
+    "warning": null
+  }
+]

@@ -125,14 +125,6 @@ impl InstanceData {
         if self.wind.w >= 0. {
             return Vec3::ZERO;
         }
-        let radius = |v: Vec4| {
-            let word = (-v.w) as u32;
-            if word & 4096 != 0 {
-                0.1
-            } else {
-                ((word & 4095) >> 3) as f32 * 0.01
-            }
-        };
         let scale = Vec3::new(
             self.model.x_axis.length(),
             self.model.y_axis.length(),
@@ -141,12 +133,13 @@ impl InstanceData {
         if self.wind.w == -1. {
             return Vec3::splat(self.wind.z * 0.45) / scale.max(Vec3::splat(1e-5));
         }
-        // Beyond two marks the shader bounds the combined displacement
-        // to 42 cm before adding at most 22 cm of bumper travel.
+        // The shader bounds combined displacement to 42 cm before adding
+        // at most 22 cm of bumper travel. Tighten for small inline marks.
         let reach = if self.previous.w_axis.w.abs() > 2. {
             0.42
         } else {
-            (radius(self.wind) + radius(self.previous_wind)) * 0.42
+            let extent = crate::physics::Physics::dent_extent;
+            (extent(self.wind) + extent(self.previous_wind)).min(0.42)
         };
         Vec3::splat(reach + 0.22) / scale.max(Vec3::splat(1e-5))
     }

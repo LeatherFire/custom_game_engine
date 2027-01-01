@@ -1704,3 +1704,20 @@ test('K06 · styled camera packets keep 100 km residuals, palette, lens and rese
     {preset:'print',palette:['#445566','red','#000000','#aabbcc']}])
     assert.throws(()=>createScene(s=>s.camera({...pose,style}),'{}'),/style/i)
 })
+
+test('R15 · optional component strength and vehicle-specific system feedback',()=>{
+  let car,legacy
+  const frame=createScene(s=>{
+    car=s.vehicle({damage:{mechanics:{cooling:.4,hinges:5,brakes:.1}}})
+    legacy=s.vehicle({damage:{}})
+  },'{}')
+  frame(0)
+  const systems={temperatureC:110, power:.58, brakes:[.5,0,0,0]}
+  const feedback=JSON.stringify({character:null,vehicles:{[car.id]:{damage:{systems}},[legacy.id]:{damage:{hits:0}}}})
+  frame(1/60,0,0,0,0,0,0,-1,-1,0,undefined,undefined,feedback)
+  assert.deepEqual(car.damage.systems,systems)
+  assert.equal(legacy.damage.systems,undefined)
+  for (const mechanics of [null,2,[],{engine:0},{cooling:5.01},{oil:NaN},{brakes:Infinity},{typo:1}]){
+    assert.throws(()=>createScene(s=>s.vehicle({damage:{mechanics}}),'{}'),/damage.mechanics/)
+  }
+})

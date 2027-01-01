@@ -15,13 +15,13 @@ import {span,checker} from './checker.mjs'
 import {checkCluster} from './dial.mjs'
 import {seatSeries} from './seat.mjs'
 import {readings} from './readings.mjs'
-import {reviewedModels,reviewedPhysics,reviewedLamps,reviewedAudio,reviewedWeb,reviewedLive,summary} from './review.mjs'
+import {recordedScene,reviewedModels,reviewedPhysics,reviewedLamps,reviewedAudio,reviewedWeb,reviewedLive,summary} from './review.mjs'
 
 const dir='output/vehicles/regent'
 const records=evidence(dir)
 const {read,picture,delivery,fingerprint}=records
 checkSedan()
-const doc=track()
+const doc=recordedScene(track(),read('ts-package.json').sceneSha256)
 assert.equal(doc.fog,false)
 assert.deepEqual(doc.nodes.map(n=>n.id),['regent','camera','sun','grid'])
 const grid=doc.nodes.at(-1)
@@ -46,7 +46,7 @@ for(const check of Object.values(delivery(doc,count,{impact:impact(doc)}))){
   assert.deepEqual([check.vehicleParts,check.vehicleAssets],[instances,files])
 }
 const data=read('physics.json')
-assert.equal(data.obstaclesSha256,sha(json(obstacles())))
+recordedScene(obstacles(),data.obstaclesSha256)
 const n=reviewedPhysics(data,doc,['regent'])
 for(const angle of views){
   const capture=readFileSync(join(dir,'blender-'+angle+'.png'))

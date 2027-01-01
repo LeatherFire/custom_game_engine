@@ -11,7 +11,7 @@ export function regent() {
   spec.audio={idle:base+'regent/idle.wav',throttle:base+'regent/load.wav',throttleRpm:2520,
     skid:base+'audio/slip.wav',impact:base+'audio/landing.wav',volume:.92}
   // Closed bounds of the moving GLBs in metres, including the upper sash.
-  spec.damage={origin:[0,.42,-1.54],panels:[
+  spec.damage={mechanics:{},origin:[0,.42,-1.54],panels:[
     {id:'hood',center:[0,.317,-1.774],size:[1.555,.275,1.359]},
     {id:'trunk',center:[0,.204,1.98],size:[1.301,.571,.973]},
     ...[-1,1].flatMap(s=>[

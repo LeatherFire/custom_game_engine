@@ -1,0 +1,603 @@
+{
+  "station": "idle",
+  "gpu": {
+    "width": 1152,
+    "height": 720,
+    "format": "bgra8unorm",
+    "scale": 1
+  },
+  "rest": {
+    "position": [
+      1.3945777374790592e-12,
+      0.6257581483891553,
+      -0.0000020110713569165828
+    ],
+    "velocity": [
+      -7.118135712811991e-12,
+      0.0012770342506283204,
+      -0.000005506370719875204
+    ],
+    "rotation": [
+      -0.0000029754480293469697,
+      1.9262795717595896e-15,
+      -1.3249521391760852e-13,
+      0.9999999999955733
+    ],
+    "speed": 0.0000054987712216888575,
+    "damage": {
+      "amount": 0,
+      "hits": 0,
+      "lastImpactMps": 0,
+      "point": [
+        0,
+        0,
+        0
+      ],
+      "zone": null,
+      "detachedPanels": [],
+      "detachedWheels": [],
+      "smoking": false,
+      "disabled": false,
+      "exploded": false,
+      "systems": {
+        "temperatureC": 88,
+        "power": 1,
+        "cooling": 0,
+        "engine": 0,
+        "oil": 0,
+        "transmission": 0,
+        "exhaust": 0,
+        "suspension": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "brakes": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "latches": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "hinges": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    "contacts": 4
+  },
+  "approach": {
+    "position": [
+      3.859051224074124e-9,
+      0.6240212074155438,
+      -9.86929708716318
+    ],
+    "velocity": [
+      2.775765693078314e-9,
+      0.00007846527989061569,
+      -8.08821698727902
+    ],
+    "rotation": [
+      0.0058186148409880515,
+      -1.422511315039079e-10,
+      -1.465854941119724e-10,
+      0.9999830717173829
+    ],
+    "speed": 8.087670226525555,
+    "damage": {
+      "amount": 0,
+      "hits": 0,
+      "lastImpactMps": 0,
+      "point": [
+        0,
+        0,
+        0
+      ],
+      "zone": null,
+      "detachedPanels": [],
+      "detachedWheels": [],
+      "smoking": false,
+      "disabled": false,
+      "exploded": false,
+      "systems": {
+        "temperatureC": 88,
+        "power": 1,
+        "cooling": 0,
+        "engine": 0,
+        "oil": 0,
+        "transmission": 0,
+        "exhaust": 0,
+        "suspension": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "brakes": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "latches": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "hinges": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    "contacts": 4
+  },
+  "contact": {
+    "position": [
+      0.031628818816008056,
+      0.6226627664371878,
+      -13.505882845839452
+    ],
+    "velocity": [
+      0.009309735716589013,
+      -0.4091196441015161,
+      -0.37367494218564773
+    ],
+    "rotation": [
+      -0.009761708406619704,
+      0.007201714501846261,
+      -0.003999269135923683,
+      0.9999184217742948
+    ],
+    "speed": 0.3813933524990873,
+    "damage": {
+      "amount": 0.3278077878434439,
+      "hits": 1,
+      "lastImpactMps": 9.892251862947155,
+      "point": [
+        -0.05465607513232347,
+        -0.3270402094564126,
+        -2.4449967573692066
+      ],
+      "zone": "front",
+      "detachedPanels": [],
+      "detachedWheels": [],
+      "smoking": false,
+      "disabled": false,
+      "exploded": false,
+      "systems": {
+        "temperatureC": 89.4389150960158,
+        "power": 0.8112124534298302,
+        "cooling": 1,
+        "engine": 0.25511830617590525,
+        "oil": 0.14078000445987268,
+        "transmission": 0.0999047786436865,
+        "exhaust": 0,
+        "suspension": [
+          0.4512390060640306,
+          0.45112880568970887,
+          0,
+          0
+        ],
+        "brakes": [
+          0.34462759254340797,
+          0.34454342852126113,
+          0,
+          0
+        ],
+        "latches": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "hinges": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    "contacts": 4
+  },
+  "warning": {
+    "position": [
+      0.026131702825201483,
+      0.5916603602683679,
+      -13.530975194511656
+    ],
+    "velocity": [
+      4.833669734424762e-10,
+      1.571108361845959e-8,
+      2.8507944732595624e-9
+    ],
+    "rotation": [
+      -0.012616698111464712,
+      0.006898571148133033,
+      0.0019616970514401057,
+      0.9998946846491168
+    ],
+    "speed": -3.2530874813981308e-9,
+    "damage": {
+      "amount": 0.3278077878434439,
+      "hits": 1,
+      "lastImpactMps": 9.892251862947155,
+      "point": [
+        -0.05465607513232347,
+        -0.3270402094564126,
+        -2.4449967573692066
+      ],
+      "zone": "front",
+      "detachedPanels": [],
+      "detachedWheels": [],
+      "smoking": false,
+      "disabled": false,
+      "exploded": false,
+      "systems": {
+        "temperatureC": 93.11734800963036,
+        "power": 0.8038704375418066,
+        "cooling": 1,
+        "engine": 0.2555391606791249,
+        "oil": 0.14078000445987268,
+        "transmission": 0.0999047786436865,
+        "exhaust": 0,
+        "suspension": [
+          0.4512390060640306,
+          0.45112880568970887,
+          0,
+          0
+        ],
+        "brakes": [
+          0.34462759254340797,
+          0.34454342852126113,
+          0,
+          0
+        ],
+        "latches": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "hinges": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    "contacts": 4
+  },
+  "stop": {
+    "position": [
+      0.026131702828063322,
+      0.5916603617668934,
+      -13.530975194340652
+    ],
+    "velocity": [
+      6.008276266610848e-11,
+      1.0464010138282994e-8,
+      1.787999870829236e-9
+    ],
+    "rotation": [
+      -0.012616698423822693,
+      0.006898571151110099,
+      0.001961697054176322,
+      0.9998946846451496
+    ],
+    "speed": -2.0523842951491863e-9,
+    "damage": {
+      "amount": 0.3278077878434439,
+      "hits": 1,
+      "lastImpactMps": 9.892251862947155,
+      "point": [
+        -0.05465607513232347,
+        -0.3270402094564126,
+        -2.4449967573692066
+      ],
+      "zone": "front",
+      "detachedPanels": [],
+      "detachedWheels": [],
+      "smoking": false,
+      "disabled": false,
+      "exploded": false,
+      "systems": {
+        "temperatureC": 96.13699056954552,
+        "power": 0.8106712253212291,
+        "cooling": 1,
+        "engine": 0.2558496955118525,
+        "oil": 0.14078000445987268,
+        "transmission": 0.0999047786436865,
+        "exhaust": 0,
+        "suspension": [
+          0.4512390060640306,
+          0.45112880568970887,
+          0,
+          0
+        ],
+        "brakes": [
+          0.34462759254340797,
+          0.34454342852126113,
+          0,
+          0
+        ],
+        "latches": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "hinges": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    "contacts": 4
+  },
+  "trace": {
+    "hz": 30,
+    "hitTick": 123,
+    "decisionTick": 130,
+    "warningTick": null,
+    "stopTick": null,
+    "impactSpeed": 9.60046069382216,
+    "peakTemperatureC": 96.13699056954552,
+    "samples": [
+      {
+        "second": 0,
+        "temperatureC": 89.4389150960158,
+        "power": 0.8112124534298302,
+        "smoking": false,
+        "disabled": false,
+        "hits": 1
+      },
+      {
+        "second": 1,
+        "temperatureC": 90.38412892636448,
+        "power": 0.8111285417976611,
+        "smoking": false,
+        "disabled": false,
+        "hits": 1
+      },
+      {
+        "second": 2,
+        "temperatureC": 91.19927001729519,
+        "power": 0.8110580548850634,
+        "smoking": false,
+        "disabled": false,
+        "hits": 1
+      },
+      {
+        "second": 3,
+        "temperatureC": 91.912610968551,
+        "power": 0.7970479381880998,
+        "smoking": false,
+        "disabled": false,
+        "hits": 1
+      },
+      {
+        "second": 4,
+        "temperatureC": 92.54621064180589,
+        "power": 0.8109463245506069,
+        "smoking": false,
+        "disabled": false,
+        "hits": 1
+      },
+      {
+        "second": 5,
+        "temperatureC": 93.11734800963036,
+        "power": 0.8038704375418066,
+        "smoking": false,
+        "disabled": false,
+        "hits": 1
+      },
+      {
+        "second": 6,
+        "temperatureC": 93.63955789977334,
+        "power": 0.8108607674162098,
+        "smoking": false,
+        "disabled": false,
+        "hits": 1
+      },
+      {
+        "second": 7,
+        "temperatureC": 94.13908702718523,
+        "power": 0.7818602997545354,
+        "smoking": false,
+        "disabled": false,
+        "hits": 1
+      },
+      {
+        "second": 8,
+        "temperatureC": 94.6385629127753,
+        "power": 0.8107849472811861,
+        "smoking": false,
+        "disabled": false,
+        "hits": 1
+      },
+      {
+        "second": 9,
+        "temperatureC": 95.13803879836537,
+        "power": 0.8103351130321966,
+        "smoking": false,
+        "disabled": false,
+        "hits": 1
+      },
+      {
+        "second": 10,
+        "temperatureC": 95.63751468395544,
+        "power": 0.8093767980053803,
+        "smoking": false,
+        "disabled": false,
+        "hits": 1
+      },
+      {
+        "second": 11,
+        "temperatureC": 96.13699056954552,
+        "power": 0.8106712253212291,
+        "smoking": false,
+        "disabled": false,
+        "hits": 1
+      }
+    ]
+  },
+  "reset": {
+    "position": [
+      -2.691455965669185e-12,
+      0.6268718913680571,
+      -6.033622623191626e-7
+    ],
+    "velocity": [
+      1.830051673370069e-11,
+      0.002354286382662299,
+      0.000033241931456853525
+    ],
+    "rotation": [
+      0.000008242141957804432,
+      6.592538240952391e-15,
+      1.3351657698340426e-12,
+      0.9999999999660336
+    ],
+    "speed": -0.00003320312272718795,
+    "damage": {
+      "amount": 0,
+      "hits": 0,
+      "lastImpactMps": 0,
+      "point": [
+        0,
+        0,
+        0
+      ],
+      "zone": null,
+      "detachedPanels": [],
+      "detachedWheels": [],
+      "smoking": false,
+      "disabled": false,
+      "exploded": false,
+      "systems": {
+        "temperatureC": 88,
+        "power": 1,
+        "cooling": 0,
+        "engine": 0,
+        "oil": 0,
+        "transmission": 0,
+        "exhaust": 0,
+        "suspension": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "brakes": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "latches": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "hinges": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    "contacts": 4
+  },
+  "errors": []
+}

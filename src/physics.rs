@@ -293,6 +293,10 @@ impl Physics {
                     rig.finish(&self.world, self.anchor);
                     rig.impact(&mut self.world, self.anchor);
                 }
+                // Finish reading both sides of each solver pair before resizing.
+                for rig in self.vehicles.values_mut() {
+                    rig.update_shell(&mut self.world);
+                }
                 self.queries_dirty = false;
             }
             // Query the updated broad phase. Walking never wakes the rigid

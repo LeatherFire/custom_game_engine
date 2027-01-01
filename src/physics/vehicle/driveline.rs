@@ -5,6 +5,7 @@ use crate::vehicle::{Differential, Drive, MAX_WHEELS, VehicleSpec, WheelState};
 use std::f64::consts::{PI, TAU};
 
 const RPM: f64 = 60. / TAU;
+const _: () = assert!(MAX_WHEELS <= u16::BITS as usize);
 pub(super) struct Powertrain {
     omega: f64,
     gear: i8,
@@ -14,6 +15,10 @@ pub(super) struct Powertrain {
     steering: f64,
     grounded_for: f64,
     shares: [f64; MAX_WHEELS],
+    capacity: f64,
+    pub(super) detached: u16,
+    pub(super) output: f64,
+    pub(super) gearbox_loss: f64,
 }
 pub(super) struct Output {
     pub load: f64,
@@ -22,7 +27,7 @@ pub(super) struct Output {
     pub steer: f64,
 }
 impl Powertrain {
-    pub fn new(spec: &VehicleSpec) -> Self {
+    fn factory_split(spec: &VehicleSpec) -> [f64; MAX_WHEELS] {
         let mut shares = [0.; MAX_WHEELS];
         let front = spec
             .wheels
@@ -50,6 +55,9 @@ impl Powertrain {
                 };
             }
         }
+        shares
+    }
+    pub fn new(spec: &VehicleSpec) -> Self {
         Self {
             omega: spec.engine.idle_rpm / RPM,
             gear: 1,
@@ -58,7 +66,61 @@ impl Powertrain {
             hold: 0.,
             steering: 0.,
             grounded_for: 0.,
-            shares,
+            shares: Self::factory_split(spec),
+            capacity: 1.,
+            detached: 0,
+            output: 1.,
+            gearbox_loss: 0.,
+        }
+    }
+    /// Rebuild the torque path only on release. Debris and airborne wheels
+    /// are distinct: an airborne wheel still has inertia and a half-shaft.
+    pub(super) fn detach(&mut self, spec: &VehicleSpec, index: usize) {
+        self.detached |= 1 << index;
+        let factory = Self::factory_split(spec);
+        if factory[index] == 0. {
+            return;
+        }
+        self.grounded_for = 0.;
+        let t = &spec.transmission;
+        self.shares.fill(0.);
+        for (i, w) in spec.wheels.iter().enumerate() {
+            if factory[i] == 0. || self.detached & (1 << i) != 0 {
+                continue;
+            }
+            let (mut ends, mut live) = (0, 0);
+            for (j, other) in spec.wheels.iter().enumerate() {
+                if other.axle == w.axle && factory[j] != 0. {
+                    ends += 1;
+                    if self.detached & (1 << j) == 0 {
+                        live += 1;
+                    }
+                }
+            }
+            // A free output unloads an open axle. A limited slip clutch
+            // can carry at most its configured fraction of axle torque.
+            let retention = if ends == live {
+                1.
+            } else {
+                match t.differential {
+                    Differential::Open => 0.,
+                    Differential::LimitedSlip => t.bias,
+                    Differential::Locked => 1.,
+                }
+            };
+            self.shares[i] = factory[i] * retention * ends as f64 / live as f64;
+        }
+        // Use normalized weights for angular speed, gear selection and
+        // inertia. Lost torque capacity must never scale the speed sensor.
+        let total = self.shares.iter().sum::<f64>();
+        self.capacity = total;
+        if total > 0. {
+            for share in &mut self.shares {
+                *share /= total;
+            }
+            if t.differential == Differential::Locked {
+                self.capacity = 1.;
+            }
         }
     }
     pub fn rpm(&self) -> f64 {
@@ -145,7 +207,7 @@ impl Powertrain {
             })
             .map(|(i, _)| self.shares[i])
             .sum::<f64>();
-        let connected = coupled_share > 0.5;
+        let connected = coupled_share > 0.5 && self.gearbox_loss < 1.;
         // A single loaded tyre after landing is not a settled driveline.
         // Give the wheel speed time to converge before selecting a taller gear.
         self.grounded_for = if connected {
@@ -190,7 +252,7 @@ impl Powertrain {
             brake = brake.max(throttle);
             throttle = 0.;
         } else if !self.shifting() {
-            self.shift(gear, t.shift_time);
+            self.shift(gear, t.shift_time + 0.38 * self.gearbox_loss);
         }
         let ratio = t.final_drive
             * match self.gear {
@@ -199,7 +261,7 @@ impl Powertrain {
                 g => t.ratios[g as usize - 1],
             };
         let cut = self.shifting() || rpm >= e.max_rpm;
-        let open = if cut { 0. } else { throttle };
+        let open = if cut { 0. } else { throttle * self.output };
         let drag = e.braking * (rpm / e.max_rpm) * (1. - open);
         let input = open * e.torque(rpm) - drag;
         let idle = e.idle_rpm / RPM;
@@ -217,7 +279,9 @@ impl Powertrain {
         } else {
             (1. - control.clutch) * ((shaft * ratio / idle).clamp(0., 1.).powi(2).max(throttle))
         };
-        let bound = t.clutch_torque * engagement;
+        // Shaft slip is already represented by the clutch solver. Reduce
+        // its transferable torque once so rpm and wheel force stay coupled.
+        let bound = t.clutch_torque * engagement * self.capacity * (1. - self.gearbox_loss);
         let mut clutch = ((free - shaft * ratio)
             / (STEP * (e.inertia.recip() + ratio * ratio * inverse * t.efficiency) + 0.015))
             .clamp(-bound, bound);
@@ -285,3 +349,6 @@ fn shift_guard_uses_loaded_rolling_radii() {
         assert_eq!(drive.pending, if pressure == 1. { 1 } else { 2 });
     }
 }
+
+#[cfg(test)]
+mod tests;

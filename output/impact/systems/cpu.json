@@ -1,0 +1,434 @@
+[
+  {
+    "active": true,
+    "count": 460,
+    "maxNs": 53417,
+    "p95Ns": 44542,
+    "round": 1,
+    "station": "mechanics",
+    "sumNs": 17221291
+  },
+  {
+    "active": false,
+    "count": 460,
+    "maxNs": 52500,
+    "p95Ns": 41292,
+    "round": 1,
+    "station": "mechanics",
+    "sumNs": 16758125
+  },
+  {
+    "active": false,
+    "count": 460,
+    "maxNs": 49833,
+    "p95Ns": 44000,
+    "round": 2,
+    "station": "mechanics",
+    "sumNs": 16942125
+  },
+  {
+    "active": true,
+    "count": 460,
+    "maxNs": 50583,
+    "p95Ns": 41417,
+    "round": 2,
+    "station": "mechanics",
+    "sumNs": 17086917
+  },
+  {
+    "active": true,
+    "count": 460,
+    "maxNs": 49625,
+    "p95Ns": 44667,
+    "round": 3,
+    "station": "mechanics",
+    "sumNs": 17308541
+  },
+  {
+    "active": false,
+    "count": 460,
+    "maxNs": 50792,
+    "p95Ns": 41625,
+    "round": 3,
+    "station": "mechanics",
+    "sumNs": 16855042
+  },
+  {
+    "active": false,
+    "count": 460,
+    "maxNs": 49791,
+    "p95Ns": 43416,
+    "round": 4,
+    "station": "mechanics",
+    "sumNs": 16987708
+  },
+  {
+    "active": true,
+    "count": 460,
+    "maxNs": 57000,
+    "p95Ns": 46041,
+    "round": 4,
+    "station": "mechanics",
+    "sumNs": 17417084
+  },
+  {
+    "active": true,
+    "count": 460,
+    "maxNs": 61167,
+    "p95Ns": 43209,
+    "round": 5,
+    "station": "mechanics",
+    "sumNs": 17458792
+  },
+  {
+    "active": false,
+    "count": 460,
+    "maxNs": 56959,
+    "p95Ns": 42958,
+    "round": 5,
+    "station": "mechanics",
+    "sumNs": 16911583
+  },
+  {
+    "active": false,
+    "count": 460,
+    "maxNs": 50584,
+    "p95Ns": 41250,
+    "round": 6,
+    "station": "mechanics",
+    "sumNs": 16822625
+  },
+  {
+    "active": true,
+    "count": 460,
+    "maxNs": 55000,
+    "p95Ns": 45167,
+    "round": 6,
+    "station": "mechanics",
+    "sumNs": 17274416
+  },
+  {
+    "active": true,
+    "count": 460,
+    "maxNs": 51750,
+    "p95Ns": 42083,
+    "round": 7,
+    "station": "mechanics",
+    "sumNs": 17134333
+  },
+  {
+    "active": false,
+    "count": 460,
+    "maxNs": 51709,
+    "p95Ns": 43750,
+    "round": 7,
+    "station": "mechanics",
+    "sumNs": 16958917
+  },
+  {
+    "active": false,
+    "count": 460,
+    "maxNs": 55291,
+    "p95Ns": 44791,
+    "round": 8,
+    "station": "mechanics",
+    "sumNs": 17035375
+  },
+  {
+    "active": true,
+    "count": 460,
+    "maxNs": 53208,
+    "p95Ns": 45959,
+    "round": 8,
+    "station": "mechanics",
+    "sumNs": 17401542
+  },
+  {
+    "active": true,
+    "count": 460,
+    "maxNs": 50792,
+    "p95Ns": 43417,
+    "round": 9,
+    "station": "mechanics",
+    "sumNs": 17130833
+  },
+  {
+    "active": false,
+    "count": 460,
+    "maxNs": 50833,
+    "p95Ns": 43583,
+    "round": 9,
+    "station": "mechanics",
+    "sumNs": 16990750
+  },
+  {
+    "active": false,
+    "count": 460,
+    "maxNs": 51917,
+    "p95Ns": 41084,
+    "round": 10,
+    "station": "mechanics",
+    "sumNs": 16780125
+  },
+  {
+    "active": true,
+    "count": 460,
+    "maxNs": 55125,
+    "p95Ns": 43917,
+    "round": 10,
+    "station": "mechanics",
+    "sumNs": 17287667
+  },
+  {
+    "active": true,
+    "count": 460,
+    "maxNs": 48791,
+    "p95Ns": 42834,
+    "round": 11,
+    "station": "mechanics",
+    "sumNs": 17115708
+  },
+  {
+    "active": false,
+    "count": 460,
+    "maxNs": 58541,
+    "p95Ns": 41792,
+    "round": 11,
+    "station": "mechanics",
+    "sumNs": 16902084
+  },
+  {
+    "active": false,
+    "count": 460,
+    "maxNs": 48917,
+    "p95Ns": 42833,
+    "round": 12,
+    "station": "mechanics",
+    "sumNs": 16792000
+  },
+  {
+    "active": true,
+    "count": 460,
+    "maxNs": 50958,
+    "p95Ns": 42666,
+    "round": 12,
+    "station": "mechanics",
+    "sumNs": 17267125
+  },
+  {
+    "active": true,
+    "count": 460,
+    "maxNs": 104750,
+    "p95Ns": 93208,
+    "round": 1,
+    "station": "multi",
+    "sumNs": 34330667
+  },
+  {
+    "active": false,
+    "count": 460,
+    "maxNs": 104875,
+    "p95Ns": 92417,
+    "round": 1,
+    "station": "multi",
+    "sumNs": 34360125
+  },
+  {
+    "active": false,
+    "count": 460,
+    "maxNs": 107250,
+    "p95Ns": 92416,
+    "round": 2,
+    "station": "multi",
+    "sumNs": 34516583
+  },
+  {
+    "active": true,
+    "count": 460,
+    "maxNs": 101208,
+    "p95Ns": 92250,
+    "round": 2,
+    "station": "multi",
+    "sumNs": 34388709
+  },
+  {
+    "active": true,
+    "count": 460,
+    "maxNs": 100417,
+    "p95Ns": 92292,
+    "round": 3,
+    "station": "multi",
+    "sumNs": 34426708
+  },
+  {
+    "active": false,
+    "count": 460,
+    "maxNs": 105583,
+    "p95Ns": 93542,
+    "round": 3,
+    "station": "multi",
+    "sumNs": 34493750
+  },
+  {
+    "active": false,
+    "count": 460,
+    "maxNs": 103666,
+    "p95Ns": 92459,
+    "round": 4,
+    "station": "multi",
+    "sumNs": 34447667
+  },
+  {
+    "active": true,
+    "count": 460,
+    "maxNs": 104833,
+    "p95Ns": 91625,
+    "round": 4,
+    "station": "multi",
+    "sumNs": 34377375
+  },
+  {
+    "active": true,
+    "count": 460,
+    "maxNs": 111500,
+    "p95Ns": 92334,
+    "round": 5,
+    "station": "multi",
+    "sumNs": 34382958
+  },
+  {
+    "active": false,
+    "count": 460,
+    "maxNs": 111209,
+    "p95Ns": 92291,
+    "round": 5,
+    "station": "multi",
+    "sumNs": 34395417
+  },
+  {
+    "active": false,
+    "count": 460,
+    "maxNs": 106209,
+    "p95Ns": 92625,
+    "round": 6,
+    "station": "multi",
+    "sumNs": 34401542
+  },
+  {
+    "active": true,
+    "count": 460,
+    "maxNs": 109750,
+    "p95Ns": 92875,
+    "round": 6,
+    "station": "multi",
+    "sumNs": 34426708
+  },
+  {
+    "active": true,
+    "count": 460,
+    "maxNs": 105500,
+    "p95Ns": 93083,
+    "round": 7,
+    "station": "multi",
+    "sumNs": 34407250
+  },
+  {
+    "active": false,
+    "count": 460,
+    "maxNs": 110417,
+    "p95Ns": 93708,
+    "round": 7,
+    "station": "multi",
+    "sumNs": 34380209
+  },
+  {
+    "active": false,
+    "count": 460,
+    "maxNs": 125500,
+    "p95Ns": 93834,
+    "round": 8,
+    "station": "multi",
+    "sumNs": 34398667
+  },
+  {
+    "active": true,
+    "count": 460,
+    "maxNs": 109334,
+    "p95Ns": 92792,
+    "round": 8,
+    "station": "multi",
+    "sumNs": 34339083
+  },
+  {
+    "active": true,
+    "count": 460,
+    "maxNs": 104291,
+    "p95Ns": 93792,
+    "round": 9,
+    "station": "multi",
+    "sumNs": 34288500
+  },
+  {
+    "active": false,
+    "count": 460,
+    "maxNs": 111125,
+    "p95Ns": 93084,
+    "round": 9,
+    "station": "multi",
+    "sumNs": 34349833
+  },
+  {
+    "active": false,
+    "count": 460,
+    "maxNs": 105000,
+    "p95Ns": 93167,
+    "round": 10,
+    "station": "multi",
+    "sumNs": 34356334
+  },
+  {
+    "active": true,
+    "count": 460,
+    "maxNs": 111125,
+    "p95Ns": 93125,
+    "round": 10,
+    "station": "multi",
+    "sumNs": 34697458
+  },
+  {
+    "active": true,
+    "count": 460,
+    "maxNs": 108875,
+    "p95Ns": 92167,
+    "round": 11,
+    "station": "multi",
+    "sumNs": 34587917
+  },
+  {
+    "active": false,
+    "count": 460,
+    "maxNs": 105666,
+    "p95Ns": 92667,
+    "round": 11,
+    "station": "multi",
+    "sumNs": 34508000
+  },
+  {
+    "active": false,
+    "count": 460,
+    "maxNs": 104417,
+    "p95Ns": 92500,
+    "round": 12,
+    "station": "multi",
+    "sumNs": 34552209
+  },
+  {
+    "active": true,
+    "count": 460,
+    "maxNs": 105041,
+    "p95Ns": 92500,
+    "round": 12,
+    "station": "multi",
+    "sumNs": 34499542
+  }
+]

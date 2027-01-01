@@ -6,6 +6,20 @@ import {join} from 'node:path'
 import {sha} from '../diagnostics/compile.mjs'
 import {json} from '../projects/project.mjs'
 
+// The archived R03/R07 deliveries predate R15. Check that the opt-in is
+// exactly the expected default before reconstructing those original bytes.
+// systems-report checks all current files against fresh TS and Rust exports.
+export function recordedScene(doc,expected){
+  if(sha(json(doc))===expected)return doc
+  const archived=structuredClone(doc)
+  for(const {vehicle} of archived.nodes)if(vehicle){
+    assert.deepEqual(vehicle.damage.mechanics,{})
+    delete vehicle.damage.mechanics
+  }
+  assert.equal(sha(json(archived)),expected)
+  return archived
+}
+
 export function reviewedModels({read},assets,expected,report='inspection.json',generated=new Map()){
   const {files,validator}=read(report)
   assert.equal(validator,'2.0.0-dev.3.10')

@@ -545,3 +545,130 @@ fn inspect_multi_dashboard(
     assert!(!level.dirty());
     Ok(())
 }
+
+// Use the editor's own drive actions, preview, fixed step and Reset command.
+// The two trials only diverge after the first accepted impact.
+#[test]
+#[ignore = "Metal, new R15 playground and unused output directory"]
+fn playground_mechanics() -> crate::editor::Result<()> {
+    use crate::editor::{EXTRA_HEIGHT, EXTRA_WIDTH, VIEW_Y};
+    let dir =
+        std::path::PathBuf::from(std::env::var("LUMA_VEHICLE_TEST_PROJECT")?).canonicalize()?;
+    let out = std::path::PathBuf::from(std::env::var("LUMA_VEHICLE_CAPTURE")?);
+    fs::create_dir(&out)?;
+    let mut t = Capture::new(1280 + EXTRA_WIDTH, 720 + EXTRA_HEIGHT)?;
+    t.engine.set_editor_viewport([0, VIEW_Y, 1280, 720]);
+    let mut records = Vec::new();
+    for name in ["mechanics", "vela-mechanics", "kora-mechanics"] {
+        let path = dir.join(format!("scenes/{name}.luma.scene.json"));
+        let original = fs::read(&path)?;
+        let mut first = None;
+        for idle in [false, true] {
+            let mut preview = Preview::new(&t.engine, 0, false, false)?;
+            preview.document(&mut t.engine, &dir, name)?;
+            preview.gui.panel.layout.lang = if idle { Lang::En } else { Lang::Tr };
+            preview
+                .gui
+                .panel
+                .level
+                .as_mut()
+                .unwrap()
+                .set_running(&mut t.engine, true)?;
+            preview.gui.panel.tools.editing = false;
+            let id = t.engine.editor_vehicle(1).ok_or("missing car")?;
+            assert!(t.engine.action_key("KeyW", true));
+            let mut start = None;
+            let mut warning = None;
+            let mut stopped = None;
+            let mut rows = Vec::new();
+            for frame in 0..320 {
+                let dt = 1. / 15.;
+                let level = preview.gui.panel.level.as_mut().unwrap();
+                level.drive(&mut t.engine, [0.; 4], [0.; 4], dt)?;
+                t.engine.render(&t.view, &[], [0.; 4], dt)?;
+                let pose = t.engine.world().vehicle(id).unwrap().clone();
+                let d = pose.damage.as_ref().unwrap();
+                let sys = d.systems.as_ref().unwrap();
+                if d.hits == 0 {
+                    continue;
+                }
+                let initial = start.is_none();
+                let ticks = frame - *start.get_or_insert(frame);
+                if initial {
+                    eprintln!("{name} idle={idle} frame={frame} {d:?}");
+                    assert!(!d.disabled && sys.cooling > 0.5);
+                    let strength = *first.get_or_insert(d.last_impact_mps);
+                    assert!((strength - d.last_impact_mps).abs() < 0.01);
+                    if idle {
+                        t.engine.action_key("KeyW", false);
+                    }
+                }
+                let alert = sys.temperature_c >= 108. && warning.is_none();
+                if alert {
+                    warning = Some(ticks)
+                }
+                if d.disabled {
+                    stopped = Some(ticks)
+                }
+                if alert || d.disabled || ticks % 15 == 0 {
+                    rows.push(serde_json::json!({"tick":ticks,"temperature":sys.temperature_c,"power":sys.power,"rpm":pose.rpm,"speed":pose.speed,"hits":d.hits,"disabled":d.disabled}));
+                }
+                if alert || d.disabled || idle && ticks == 225 {
+                    let tag = if idle {
+                        "idle"
+                    } else if d.disabled {
+                        "stop"
+                    } else {
+                        "hot"
+                    };
+                    level.record_telemetry(&t.engine);
+                    for _ in 0..3 {
+                        preview.paint(&t.engine, &t.view, false)?;
+                    }
+                    screenshot(&t, out.join(format!("{name}-{tag}.png")))?;
+                    eprintln!(
+                        "{name} {tag} t={} T={} power={}",
+                        ticks as f64 / 15.,
+                        sys.temperature_c,
+                        sys.power
+                    );
+                }
+                if d.disabled || ticks >= 225 {
+                    assert!(!d.exploded && d.hits == 1);
+                    if !idle {
+                        assert_eq!(pose.rpm, 0.);
+                        assert_eq!(sys.power, 0.);
+                    }
+                    break;
+                }
+            }
+            t.engine.action_key("KeyW", false);
+            assert!(start.is_some());
+            assert_eq!(warning.is_none(), idle);
+            assert_eq!(stopped.is_none(), idle);
+            let level = preview.gui.panel.level.as_mut().unwrap();
+            level.ride.reset = true;
+            level.drive(&mut t.engine, [0.; 4], [0.; 4], 0.)?;
+            let reset = t
+                .engine
+                .world()
+                .vehicle(id)
+                .unwrap()
+                .damage
+                .clone()
+                .unwrap();
+            let clean = reset.systems.as_ref().unwrap();
+            assert_eq!((reset.hits, clean.temperature_c, clean.power), (0, 88., 1.));
+            assert!(!reset.disabled && !reset.smoking);
+            records.push(serde_json::json!({"scene":name,"idle":idle,"hz":15,"initialDelta":first,"warning":warning,"stopped":stopped,"trace":rows,"reset":reset}));
+            level.set_running(&mut t.engine, false)?;
+            assert!(!level.dirty());
+            assert_eq!(original, fs::read(&path)?);
+        }
+    }
+    fs::write(
+        out.join("systems.json"),
+        serde_json::to_vec_pretty(&records)?,
+    )?;
+    Ok(())
+}

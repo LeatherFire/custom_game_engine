@@ -14,12 +14,12 @@ import {travelSeries} from './travel.mjs'
 import {inventory} from './inventory.mjs'
 import {checkKora,checkVela} from './atelier.mjs'
 
-import {reviewedModels,reviewedPhysics,reviewedLamps,reviewedAudio,reviewedWeb,reviewedLive,summary} from './review.mjs'
+import {recordedScene,reviewedModels,reviewedPhysics,reviewedLamps,reviewedAudio,reviewedWeb,reviewedLive,summary} from './review.mjs'
 
 const dir='output/vehicles'
 const records=evidence(dir)
 const {read,picture,delivery,fingerprint}=records
-const doc=circuit()
+const doc=recordedScene(circuit(),read('ts-package.json').sceneSha256)
 checkKora()
 checkVela()
 const generated=bodyAssets()

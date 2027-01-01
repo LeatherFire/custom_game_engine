@@ -371,7 +371,35 @@ export interface Breakaway {
   center: Vec3
   size: Vec3
 }
+/** Relative resistance per component. 0.1–5, default 1. */
+export interface MechanicalStrength {
+  cooling?: number
+  engine?: number
+  oil?: number
+  transmission?: number
+  suspension?: number
+  brakes?: number
+  exhaust?: number
+  hinges?: number
+}
+/** Fraction lost (0–1), except remaining power and coolant temperature.
+ * Array indices match the original vehicle wheels and panels. */
+export interface DamageSystems {
+  readonly temperatureC: number
+  readonly power: number
+  readonly cooling: number
+  readonly engine: number
+  readonly oil: number
+  readonly transmission: number
+  readonly exhaust: number
+  readonly suspension: readonly number[]
+  readonly brakes: readonly number[]
+  readonly latches: readonly number[]
+  readonly hinges: readonly number[]
+}
 export interface VehicleDamage {
+  /** Set to {} to enable local failures and wear under load. */
+  mechanics?: MechanicalStrength
   /** Minimum change in velocity caused by a contact, in m/s. Default 3.5. */
   thresholdMps?: number
   /** A single hit this strong exhausts the whole damage budget. Default 23. */
@@ -397,6 +425,7 @@ export interface DamageState {
   readonly smoking: boolean
   readonly disabled: boolean
   readonly exploded: boolean
+  readonly systems?: DamageSystems
 }
 export interface VehicleOptions {
   damage?: VehicleDamage
@@ -1453,6 +1482,12 @@ export function createScene(setup: (scene: Scene) => void, saved: string, checkp
         throw new RangeError('Invalid vehicle panel hinge')
     }
     if (spec.damage !== undefined) {
+      const mechanical = spec.damage.mechanics
+      if (mechanical !== undefined && (!mechanical || typeof mechanical !== 'object' || Array.isArray(mechanical) ||
+          Object.entries(mechanical).some(([key,r]) =>
+            !['cooling','engine','oil','transmission','suspension','brakes','exhaust','hinges'].includes(key) ||
+            typeof r !== 'number' || !Number.isFinite(r) || r < .1 || r > 5)))
+        throw new RangeError('Invalid vehicle damage.mechanics resistance')
       const {thresholdMps=3.5, destroyMps=23, smokeAt=.32, detachAt=.4, disableAt=.78,
         explode=true, wheels=true, origin: source=[0,.38,-1.28], panels: pieces=[]}=spec.damage
       if (![thresholdMps,destroyMps].every(Number.isFinite) || thresholdMps<.5 || thresholdMps>100 ||

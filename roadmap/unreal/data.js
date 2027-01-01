@@ -1,7 +1,7 @@
 // npm run roadmap
 globalThis.lumaUnreal = {
- "date": "2027-01-01",
- "revision": "edb5acf + H16 + R13",
+ "date": "2027-01-02",
+ "revision": "6b22035 + R14 + R15",
  "version": "5.9",
  "states": {
   "var": "Var",
@@ -2818,8 +2818,8 @@ globalThis.lumaUnreal = {
        "02",
        "Tahrik, direksiyon ve frenle aracı sürmek",
        "var",
-       "Üç araçta 120 Hz fizik, tam gazla sağ ve sol dönüş, fren ve sıfırlama sınandı. R08 hasarı isteğe bağlıdır. R09’da kopan parçalar araçlara, zemine ve birbirine çarpar. Görsel ezikler ve boya izleri kopunca korunur. R10 ile cam çatlayıp kırılır, darbe alan far kararır ve tampon sarkar. R11 basınç kaybını, jantı ve rot sapmasını sürüşle ilişkilendirir. R12 temasın yerine ve süresine göre iki yanda çizik, kapıda göçük, tavanda ezik ve camda açıklık üretir. R13 ile parça başına 12 iz, sac katlanması, astar ve açık metal var. Üç araç ve 21 düzenlenebilir deney var.",
-       "output/impact/folds/README.md"
+       "Üç araçta 120 Hz fizik, tam gazla sağ ve sol dönüş, fren ve sıfırlama sınandı. R08 hasarı isteğe bağlıdır. R09’da kopan parçalar araçlara, zemine ve birbirine çarpar. Görsel ezikler ve boya izleri kopunca korunur. R10 ile cam çatlayıp kırılır, darbe alan far kararır ve tampon sarkar. R11 basınç kaybını, jantı ve rot sapmasını sürüşle ilişkilendirir. R12 temasın yerine ve süresine göre iki yanda çizik, kapıda göçük, tavanda ezik ve camda açıklık üretir. R13 ile parça başına 12 iz, sac katlanması, astar ve açık metal var. R14 yerel temas ve kalıcı çarpışma hacmi, R15 mekanik arızalar ekler. Üç araç ve 24 düzenlenebilir deney var.",
+       "output/impact/systems/README.md"
       ]
      ]
     },

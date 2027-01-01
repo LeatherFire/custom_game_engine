@@ -16,7 +16,7 @@ export default function start(scene: Scene) {
   const lens = level.node('camera').components.camera
   const optics = { controls:'manual', style:lens?.style, exposureEV:lens?.exposureEV ?? 0,
     look:lens?.natural ? 'natural' : undefined } as const
-  let yaw = 0, height = 1.86, distance = 6.85, last = '', lastRpm = -1
+  let yaw = 0, height = 1.86, distance = 6.85, last = '', lastRpm = -1, lastTemp = -1
   const ui = scene.ui
   ui.mount({id:'dash',kind:'panel',anchor:'bottomLeft',width:280,gap:3,padding:11,children:[
     {id:'name',kind:'text',text:names[pick]},
@@ -125,8 +125,12 @@ export default function start(scene: Scene) {
     const status=t.damage?.hits?'%'+Math.round(t.damage.amount*100):t.wheels.some(w=>w.abs)?'ABS':t.wheels.some(w=>w.tractionControl)?'TC':t.wheels.every(w=>!w.contact)?'HAVA':''
     const next=t.damage?.disabled?'Motor durdu · Sıfırla':Math.round(Math.abs(t.speed)*3.6)+' km/h    '+gear+'   '+status
     const rpm=Math.round(t.rpm/10)*10
-    if(rpm!==lastRpm) {
-      ui.set('tach',{text:rpm+' rpm',value:Math.min(1,rpm/(specs[pick]!.engine?.maxRpm ?? 7400))})
+    const thermal=t.damage?.systems
+    const temp=thermal?Math.floor(thermal.temperatureC):0
+    if (rpm!==lastRpm || temp!==lastTemp) {
+      const heat=temp?'   ·   '+(temp>=108?'Hararet ':'')+temp+' °C':''
+      lastTemp=temp
+      ui.set('tach',{text:rpm+' rpm'+heat,value:Math.min(1,rpm/(specs[pick]!.engine?.maxRpm ?? 7400))})
       lastRpm=rpm
     }
     if(next!==last){

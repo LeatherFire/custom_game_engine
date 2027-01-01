@@ -62,6 +62,22 @@ for(const car of Object.keys(cars)){
       }
     }
   })
+  test(car+' · 10 numaralı bariyer ve ayarlanabilir soğutma dayanımı',()=>{
+    const nodes=station(car,'mechanics')
+    const vehicle=nodes.get(cars[car]).vehicle
+    const normal=station(car).get(cars[car]).vehicle
+    assert.deepEqual({...vehicle.damage,mechanics:normal.damage.mechanics,smokeAt:normal.damage.smokeAt},
+      {...normal.damage,smokeAt:normal.damage.smokeAt})
+    assert.equal(vehicle.damage.mechanics.cooling,.4)
+    assert.equal(vehicle.damage.smokeAt,.72)
+    const wall=nodes.get('mechanics-stop')
+    const [w,h,d]=wall.body.boxSize
+    const [x,y,z]=wall.transform.position
+    const run=-z-(vehicle.size[2]+d)/2
+    assert(w>2*vehicle.size[0] && y===h/2 && x===0)
+    assert(!wall.body.dynamic && run>=6 && run<=14)
+    assert.equal(nodes.get('mechanics-lane').body,undefined)
+  })
   test(car+' · çoklu darbede her iki yönde dört ayrı temas hattı',()=>{
     const nodes=station(car,'multi')
     const {size:[,,length],wheels}=nodes.get(cars[car]).vehicle

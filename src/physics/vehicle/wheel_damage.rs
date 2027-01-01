@@ -63,7 +63,7 @@ impl Tyres {
         let front_or_rear = axis == 2;
         let half_track = spec.size[0] * 0.5;
         for (index, (w, s)) in spec.wheels.iter().zip(wheels).enumerate() {
-            if detached.contains(&index) {
+            if detached.contains(&index) || !hit.reaches_side(spec.size[0], w.center[0]) {
                 continue;
             }
             let hub = DVec3::from_array(w.center) + DVec3::Y * s.compression;

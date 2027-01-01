@@ -20,31 +20,124 @@ pub(super) struct Dents {
 // A negative W (plant flutter is nonnegative) tags a dent. Integer part:
 // centimetres * 8 + inward axis and sign. Fraction: 0..0.875 severity.
 fn press(center: DVec3, inward: DVec3, radius: f64, severity: f64) -> Vec4 {
+    pack(
+        center,
+        inward,
+        (radius * 100.).round().clamp(4., 300.) as u32,
+        severity,
+    )
+}
+
+fn pack(center: DVec3, inward: DVec3, code: u32, severity: f64) -> Vec4 {
     let axis = inward.abs().max_position();
     let side = axis * 2 + usize::from(inward[axis] < 0.);
-    let cm = (radius * 100.).round().clamp(4., 300.);
     center
         .as_vec3()
-        .extend(-(cm * 8. + side as f64 + severity.clamp(0., 1.) * 0.875) as f32)
+        .extend(-(f64::from(code * 8) + side as f64 + severity.clamp(0., 1.) * 0.875) as f32)
 }
 
 fn force(v: Vec4) -> f32 {
     (-v.w).fract()
 }
 
-// Narrow horizontal sweeps use the same vector format as point dents.
-// Normal presses use words 32..2405. Bit 12 marks a scratch, bit 13 a
-// cabin load. Each sweep has up to 5 m either side of its midpoint.
+// Bit 12 selects a sweep up to 5 m either side of its midpoint. Bits
+// 13..15 store its inclination or a roof flag and crease orientation.
 const SCRATCH: u32 = 4096;
 const LOAD: u32 = 8192;
 const ORIENTATION: u32 = 3 << 14;
 
-// Pick the fold in chassis space *before* mapping the contact onto each
-// panel. Dividing a door into submeshes must not open cracks at the seams.
-// Two high bits leave at least eight fractional bits for severity.
-fn oriented(mut mark: Vec4, point: DVec3) -> Vec4 {
-    let band = point.dot(DVec3::new(1.13, 2.3, 2.6)).round() as i32;
-    mark.w -= ((band & 3) << 14) as f32;
+// A scratch can use all 500 cm. A stamp uses at most 200 cm, so two
+// additional profiles fit in the unused part of the same nine-bit field.
+// Keep 1..300 for rims, loose panels and the original spherical press.
+// 301..400 and 401..500 encode the *base* radius in 2 cm increments.
+// A narrow pole loads the metal more than a wall at the same impulse.
+#[derive(Clone, Copy)]
+struct Footprint {
+    radius: f64,
+    lateral: f64,
+    gain: f64,
+    code: u32,
+}
+
+fn radius_cm(code: u32) -> u32 {
+    match code {
+        401.. => (code - 400) * 2,
+        301.. => (code - 300) * 2,
+        _ => code,
+    }
+}
+
+fn encode_radius(band: u32, cm: u32) -> u32 {
+    if band == 0 {
+        cm
+    } else {
+        band + cm.div_ceil(2).min(100)
+    }
+}
+
+impl Hit {
+    fn profile(&self, spec: &VehicleSpec, severity: f64) -> Footprint {
+        let ratio = self.span / spec.size[0];
+        let (lateral, gain, band) = if ratio < 0.25 {
+            (0.64, 1.24, 300)
+        } else if ratio >= 0.60 {
+            (1.36, 0.76, 400)
+        } else {
+            (1., 1., 0)
+        };
+        let base = (spec.size[0] * (0.23 + 0.53 * severity)).clamp(0.18, 2.);
+        let code = encode_radius(band, (base * 100.).round() as u32);
+        Footprint {
+            radius: radius_cm(code) as f64 * 0.01,
+            lateral,
+            gain,
+            code,
+        }
+    }
+
+    // Nominal depth of the press at its centre, without the fine ridges.
+    // Mirror the roof cap and smooth saturation used in metal_shape.
+    pub(in crate::physics::vehicle) fn footprint(
+        &self,
+        spec: &VehicleSpec,
+        strength: f64,
+    ) -> (f64, f64) {
+        let severity = strength.sqrt();
+        let p = self.profile(spec, severity);
+        let travel = if self.direction.y > 0.7 {
+            p.radius.min(0.53)
+        } else {
+            p.radius
+        };
+        let depth = 0.233 * travel * p.gain * severity;
+        let depth = if depth > 0.26 {
+            0.42 - 0.0256 / (depth - 0.10)
+        } else {
+            depth
+        };
+        (p.radius * p.lateral, depth)
+    }
+}
+
+// Keep the crease aligned across panel seams. Project the sliding direction
+// into the same signed basis as fold_axis in dents.wgsl. If a normal strike
+// has no slip, use its obliquity, then the original position-based variant.
+fn oriented(mut mark: Vec4, point: DVec3, travel: DVec3) -> Vec4 {
+    let side = (-mark.w) as usize & 7;
+    let axis = side >> 1;
+    let sign = if side & 1 == 0 { 1. } else { -1. };
+    let x = travel[(axis + 2) % 3] * sign;
+    let y = travel[(axis + 1) % 3] * sign;
+    let band = if x.abs().max(y.abs()) < 0.04 {
+        (point.dot(DVec3::new(1.13, 2.3, 2.6)).round() as i32 & 3) as u32
+    } else if x.abs() >= y.abs() {
+        if x >= 0. { 0 } else { 3 }
+    } else if y >= 0. {
+        1
+    } else {
+        2
+    };
+    mark.w -= (band << 14) as f32;
     mark
 }
 // The lamp response starts at 0.21 (before glass fracture). Never let
@@ -54,11 +147,33 @@ const OPTICAL_DAMAGE: f32 = 0.21 * 0.875;
 fn stroke(start: DVec3, end: DVec3, inward: DVec3, strength: f64) -> Vec4 {
     let axis = inward.abs().max_position();
     let along = if axis == 2 { 0 } else { 2 };
+    let rise = 3 - axis - along;
     let side = axis * 2 + usize::from(inward[axis] < 0.);
-    let half = ((start[along] - end[along]).abs() * 50.)
+    let delta = end - start;
+    let half = (delta[along].hypot(delta[rise]) * 50.)
         .round()
         .clamp(1., 500.) as u32;
-    let word = SCRATCH | (half << 3) | side as u32;
+    // A scrape has no separate crease or roof flag. Use those three bits
+    // for the line through the true midpoint. Spend most bins near level.
+    let u = delta[along].abs();
+    let v = delta[rise].abs();
+    let slope = if v < u * 0.04 {
+        0
+    } else if v < u * 0.165 {
+        1
+    } else if v < u * 0.49 {
+        2
+    } else if v < u * 2. {
+        3
+    } else {
+        4
+    };
+    let angle = if slope != 0 && delta[along] * delta[rise] < 0. {
+        8 - slope
+    } else {
+        slope
+    };
+    let word = SCRATCH | (half << 3) | side as u32 | (angle << 13);
     ((start + end) * 0.5)
         .as_vec3()
         .extend(-(word as f32 + strength.clamp(0., 1.) as f32 * 0.875))
@@ -67,15 +182,33 @@ fn stroke(start: DVec3, end: DVec3, inward: DVec3, strength: f64) -> Vec4 {
 fn join(old: Vec4, value: Vec4, cumulative: bool) -> Option<Vec4> {
     let a = (-old.w) as u32;
     let b = (-value.w) as u32;
-    if old.w >= 0. || (a ^ b) & (SCRATCH | LOAD | 7) != 0 {
+    if old.w >= 0. || (a ^ b) & (SCRATCH | 7) != 0 {
         return None;
     }
     let mut delta = old.truncate() - value.truncate();
     let strength = force(old).max(force(value));
     if a & SCRATCH != 0 {
-        let along = if a & 6 == 4 { 0 } else { 2 };
+        let axis = (a as usize >> 1) & 3;
+        let along = if axis == 2 { 0 } else { 2 };
+        let rise = 3 - axis - along;
         let ra = (a >> 3 & 511) as f32 * 0.01;
         let rb = (b >> 3 & 511) as f32 * 0.01;
+        if (a | b) >> 13 != 0 {
+            // Each update carries both endpoints of the entire sweep.
+            // Keep the true midpoint when its inclination changes. A
+            // crossing scratch with a different origin remains separate.
+            let extent = (rb - ra).abs();
+            let offset = delta[along].hypot(delta[rise]);
+            if (offset - extent).abs() > 0.045
+                || delta[axis].abs() > 0.06
+                || (extent < 0.01 && a >> 13 != b >> 13)
+            {
+                return None;
+            }
+            let mut v = if rb > ra { value } else { old };
+            v.w = -(v.w.abs().trunc() + strength);
+            return Some(v);
+        }
         if delta[along].abs() > ra + rb + 0.25 {
             return None;
         }
@@ -92,6 +225,18 @@ fn join(old: Vec4, value: Vec4, cumulative: bool) -> Option<Vec4> {
         }
         v.w = -(((cm << 3) | (a & 7) | SCRATCH) as f32 + strength);
         return Some(v);
+    }
+    if (a ^ b) & LOAD != 0 {
+        return None;
+    }
+    if cumulative {
+        // The next hit on the same crumpled face may start *inside* the
+        // old rest surface as the coarse collider follows the indentation.
+        let axis = (a as usize >> 1) & 3;
+        let recess = delta[axis] * if a & 1 == 0 { -1. } else { 1. };
+        if (0. ..=0.42).contains(&recess) {
+            delta[axis] = 0.;
+        }
     }
     let spread = if a & LOAD != 0 {
         0.58
@@ -113,8 +258,19 @@ fn join(old: Vec4, value: Vec4, cumulative: bool) -> Option<Vec4> {
     } else {
         old
     };
-    // A deeper imprint retains the original direction of the fold.
-    let word = (a & ORIENTATION) | (a & !ORIENTATION).max(b & !ORIENTATION);
+    // A deeper imprint retains the original profile and crease direction.
+    // Comparing the packed values would turn a narrow dent into a wall.
+    let code = (a >> 3) & 511;
+    let old_cm = radius_cm(code);
+    let new_cm = radius_cm((b >> 3) & 511);
+    let band = if code > 400 {
+        400
+    } else if code > 300 {
+        300
+    } else {
+        0
+    };
+    let word = (a & (ORIENTATION | LOAD | 7)) | (encode_radius(band, old_cm.max(new_cm)) << 3);
     v.w = -(word as f32 + s);
     Some(v)
 }
@@ -163,7 +319,7 @@ impl Dents {
         self.record(e, value, true);
     }
 
-    fn record(&mut self, e: Entity, value: Vec4, cumulative: bool) {
+    fn record(&mut self, e: Entity, value: Vec4, cumulative: bool) -> bool {
         // Always keep a dense prefix. The renderer can stop at the first
         // zero, so a single hit never incurs work for eleven empty slots.
         let marks = self.marks.entry(e).or_default();
@@ -171,18 +327,20 @@ impl Dents {
             if mark.w >= 0. {
                 *mark = value;
                 self.revised = true;
-                return;
+                return true;
             }
             if let Some(merged) = join(*mark, value, cumulative) {
                 self.revised |= *mark != merged;
                 *mark = merged;
-                return;
+                return true;
             }
         }
         if let Some(slot) = replacement(marks, value) {
             marks[slot] = value;
             self.revised = true;
+            return true;
         }
+        false
     }
 
     // Buckle the released sheet across its thin axis. Project the hit into
@@ -198,7 +356,8 @@ impl Dents {
         let size = DVec3::from_array(p.size);
         let center = DVec3::from_array(p.center);
         let pivot = DVec3::from_array(spec.pivot);
-        let local = panel.local_rotation(spec).inverse() * (hit.point - pivot);
+        let to_local = panel.local_rotation(spec).inverse();
+        let local = to_local * (hit.point - pivot);
         let axis = size.min_position();
         let mut offset = (local - (center - pivot)).clamp(-size * 0.29, size * 0.29);
         offset[axis] = 0.;
@@ -209,7 +368,12 @@ impl Dents {
             -1.
         };
         let radius = size.max_element() * (0.38 + 0.19 * amount);
-        let mark = press(center - pivot + offset, dir, radius, 0.52 + 0.48 * amount);
+        let travel = to_local * (hit.tangent - hit.direction);
+        let mark = oriented(
+            press(center - pivot + offset, dir, radius, 0.52 + 0.48 * amount),
+            hit.point,
+            travel,
+        );
         for e in panel.entities() {
             self.add(e, mark);
         }
@@ -238,24 +402,13 @@ impl Crash {
         hit: &Hit,
         strength: f64,
     ) {
-        let r = (spec.size[0] * (0.23 + 0.53 * strength.sqrt())).clamp(0.18, 2.);
         let severity = strength.sqrt();
+        if !self.imprint(root, spec, panels, hit, severity, true) {
+            return;
+        }
+        self.crush.record(spec, hit, strength);
         if hit.direction.abs().max_position() == 2 && severity > 0.48 {
             self.dents.remaining = SETTLE;
-        }
-        if hit.direction.y > 0.7 {
-            self.crush(root, spec, panels, hit, severity);
-        } else {
-            self.project(
-                root,
-                spec,
-                panels,
-                hit.point,
-                hit.direction,
-                r,
-                true,
-                |p, n, _| oriented(press(p, n, r, severity), hit.point),
-            );
         }
     }
 
@@ -267,6 +420,23 @@ impl Crash {
         hit: &Hit,
         severity: f64,
     ) {
+        if self.imprint(root, spec, panels, hit, severity, false) {
+            // Pressure supplies absolute severity. Only fresh mechanical
+            // strikes are allowed to compound the previous compression.
+            self.crush
+                .record(spec, &Hit { delta: 0., ..*hit }, severity * severity);
+        }
+    }
+
+    fn imprint(
+        &mut self,
+        root: Entity,
+        spec: &VehicleSpec,
+        panels: &[Panel],
+        hit: &Hit,
+        severity: f64,
+        cumulative: bool,
+    ) -> bool {
         let roof = hit.direction.y > 0.7;
         let mut point = hit.point;
         if roof
@@ -275,23 +445,24 @@ impl Crash {
         {
             point.y = point.y.max(c.y + size.y * 0.5 + 0.14);
         }
-        let r = (spec.size[0] * (0.23 + 0.53 * severity)).clamp(0.18, 2.);
+        let profile = hit.profile(spec, severity);
+        let travel = hit.tangent - hit.direction;
         self.project(
             root,
             spec,
             panels,
             point,
             hit.direction,
-            r,
-            false,
-            |p, n, _| {
-                let mut v = oriented(press(p, n, r, severity), point);
+            profile.radius * profile.lateral.max(1.),
+            cumulative,
+            |p, n, q| {
+                let mut v = oriented(pack(p, n, profile.code, severity), point, q * travel);
                 if roof {
                     v.w -= LOAD as f32;
                 }
                 v
             },
-        );
+        )
     }
 
     #[allow(clippy::too_many_arguments)]
@@ -332,9 +503,15 @@ impl Crash {
         r: f64,
         cumulative: bool,
         make: impl Fn(DVec3, DVec3, DQuat) -> Vec4,
-    ) {
-        self.dents
-            .record(root, make(point, -normal, DQuat::IDENTITY), cumulative);
+    ) -> bool {
+        // If all body slots are protected, do not move a collider or a
+        // neighbouring panel without a corresponding mark on the shell.
+        if !self
+            .dents
+            .record(root, make(point, -normal, DQuat::IDENTITY), cumulative)
+        {
+            return false;
+        }
         for (i, (panel, p)) in panels.iter().zip(&spec.panels).enumerate() {
             if self.panel(i) {
                 continue;
@@ -361,10 +538,29 @@ impl Crash {
                 self.dents.record(entity, mark, cumulative);
             }
         }
+        true
     }
 }
 
 impl Physics {
+    // Conservative offset for culling and cache invalidation. The code
+    // for a narrow press is not a 3–4 metre displacement radius.
+    pub(crate) fn dent_extent(mark: Vec4) -> f32 {
+        let word = (-mark.w) as u32;
+        if word & SCRATCH != 0 {
+            return 0.035;
+        }
+        let code = (word >> 3) & 511;
+        // Positive ridge coefficients in crease total at most 0.353
+        // with the base press. Only the pole profile amplifies depth.
+        let factor = if (301..=400).contains(&code) {
+            1.24
+        } else {
+            1.
+        };
+        0.36 * factor * radius_cm(code) as f32 * 0.01
+    }
+
     // Multiple fixed steps may precede one presentation. Invalidate cached
     // geometry even when interpolation has not moved the chassis yet.
     pub(crate) fn prepare_dents(&mut self, objects: &World) -> (bool, bool) {
@@ -412,10 +608,93 @@ impl Physics {
 mod tests {
     use super::*;
     #[test]
+    fn pole_and_wall_share_impulse_and_optical_radius_but_not_shape() {
+        let spec = VehicleSpec::default();
+        let pole = Hit {
+            point: -DVec3::X,
+            direction: -DVec3::X,
+            span: 0.12,
+            ..Default::default()
+        };
+        let wall = Hit {
+            span: spec.size[0],
+            ..pole
+        };
+        for strength in [0.02, 0.36, 0.68, 1.] {
+            let (narrow, deep) = pole.footprint(&spec, strength);
+            let (wide, shallow) = wall.footprint(&spec, strength);
+            assert!(narrow * 2. < wide && shallow < deep && deep < 0.42);
+            let a = pole.profile(&spec, strength.sqrt());
+            let b = wall.profile(&spec, strength.sqrt());
+            assert_eq!(a.radius, b.radius);
+            assert!((301..=400).contains(&a.code) && (401..=500).contains(&b.code));
+            let pad = Physics::dent_extent(pack(pole.point, DVec3::X, a.code, strength.sqrt()));
+            assert!(f64::from(pad) >= deep && pad < 1.);
+        }
+        let roof = Hit {
+            direction: DVec3::Y,
+            ..pole
+        };
+        assert!(roof.footprint(&spec, 1.).1 < 0.16);
+    }
+
+    #[test]
+    fn repeated_strike_inside_the_crumpled_face_deepens_the_initial_crease() {
+        let spec = VehicleSpec {
+            damage: Some(Default::default()),
+            ..Default::default()
+        };
+        let mut car = Crash::default();
+        let id = World::new().spawn(());
+        let mut hit = Hit {
+            point: -DVec3::X,
+            direction: -DVec3::X,
+            tangent: DVec3::Z,
+            ..Default::default()
+        };
+        car.stamp(id, &spec, &[], &hit, 0.25);
+        let first = car.dents.marks[&id][0];
+        hit.point.x += 0.14;
+        hit.span = 2.;
+        hit.tangent = -DVec3::Z;
+        car.stamp(id, &spec, &[], &hit, 0.16);
+        let [next, rest @ ..] = car.dents.marks[&id];
+        assert!(rest.iter().all(|m| *m == Vec4::ZERO));
+        assert_eq!(next.truncate(), first.truncate());
+        assert_eq!((-next.w) as u32, (-first.w) as u32);
+        assert!(force(next) > force(first));
+        hit.point.z = 0.35;
+        car.stamp(id, &spec, &[], &hit, 0.25);
+        let later = car.dents.marks[&id][1];
+        assert_ne!(
+            (-first.w) as u32 & ORIENTATION,
+            (-later.w) as u32 & ORIENTATION
+        );
+    }
+
+    #[test]
+    fn inclined_sweeps_extend_in_one_slot_and_keep_crossing_lines() {
+        let start = DVec3::NEG_X;
+        let draw = |v| stroke(start, start + v, DVec3::X, 0.8);
+        let rising = DVec3::new(0., 0.25, 1.);
+        let short = draw(rising);
+        let long = draw(rising * 2.);
+        assert_eq!(join(short, long, false), Some(long));
+        assert_eq!((-long.w) as u32 >> 13, 2);
+        assert_eq!((-draw(DVec3::Y).w) as u32 >> 13, 4);
+        let cross = stroke(start + DVec3::Y * 0.5, start + DVec3::Z * 2., DVec3::X, 0.8);
+        assert_eq!((-cross.w) as u32 >> 13, 6);
+        assert!(join(long, cross, false).is_none());
+        let rail = draw(DVec3::Z * 9.);
+        assert_eq!((-rail.w) as u32, SCRATCH | (450 << 3));
+    }
+
+    #[test]
     fn deeper_blows_keep_the_original_crease_direction_across_panels() {
         let a = DVec3::new(0.89, 0., -0.56);
         let b = a.with_z(0.56);
-        let make = |local, at, r, strength| oriented(press(local, DVec3::X, r, strength), at);
+        let make =
+            |local, at, r, strength| oriented(press(local, DVec3::X, r, strength), at, DVec3::ZERO);
         let first = make(a, a, 0.6, 0.32);
         let angle = |m: Vec4| (-m.w) as u32 & ORIENTATION;
         assert_eq!(angle(first), angle(make(a - DVec3::Z, a, 0.6, 0.32)));
@@ -481,6 +760,48 @@ mod tests {
         assert!(d.revised);
         assert_eq!(&d.marks[&id][..last], &full[..last]);
         assert!((force(d.marks[&id][last]) / 0.875 - 0.85).abs() < 0.001);
+    }
+
+    #[test]
+    fn protected_full_shell_rejects_invisible_collision_changes() {
+        use crate::{
+            game::{Commands, Vehicle},
+            scene::Scene,
+        };
+        let mut s = Scene::default();
+        let mut commands = Commands::default();
+        let spec = VehicleSpec {
+            damage: Some(Default::default()),
+            ..Default::default()
+        };
+        let id = commands.vehicle(Vehicle::new(spec)).unwrap().get();
+        s.apply_commands(&mut commands).unwrap();
+        let p = s.physics.as_mut().unwrap();
+        let rig = p.vehicles.get_mut(&id).unwrap();
+        let collider = p.world.bodies[rig.handle].colliders()[0];
+        let hit = Hit {
+            point: DVec3::NEG_Z * (rig.spec.size[2] * 0.5),
+            direction: DVec3::NEG_Z,
+            delta: 17.,
+            ..Default::default()
+        };
+        for i in 0..MAX_BODY_MARKS {
+            let at = DVec3::new(-0.92, 0., -1.65 + 0.30 * i as f64);
+            rig.crash.dents.add(rig.root, press(at, DVec3::X, 0.5, 0.7));
+        }
+        let before = rig.crash.dents.marks[&rig.root];
+        rig.crash.stamp(rig.root, &rig.spec, &rig.panels, &hit, 0.6);
+        rig.crash.crush(rig.root, &rig.spec, &rig.panels, &hit, 0.8);
+        rig.update_shell(&mut p.world);
+        assert_eq!(rig.crash.dents.marks[&rig.root], before);
+        assert_eq!(rig.crash.dents.remaining, 0);
+        assert!(p.world.colliders[collider].shape().as_compound().is_none());
+        // The same hit with one evictable mark must move the collider.
+        rig.crash.dents.marks.get_mut(&rig.root).unwrap()[0] =
+            stroke(DVec3::ZERO, DVec3::Z, DVec3::X, 0.5);
+        rig.crash.stamp(rig.root, &rig.spec, &rig.panels, &hit, 0.6);
+        rig.update_shell(&mut p.world);
+        assert!(p.world.colliders[collider].shape().as_compound().is_some());
     }
 
     #[test]

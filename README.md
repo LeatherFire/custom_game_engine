@@ -98,7 +98,9 @@ npm run editor -- --document "../Circuit/scenes/main.luma.scene.json"
 
 *Rendered in Luma. Vela GT adapts [Car Concept](assets/vehicles/LICENSE.md) by Eric Chadwick, © 2024 Darmstadt Graphics Group GmbH, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Kora and the circuit are original Luma assets.*
 
-**Project Center → Sample scenes → Damage Lab** has 21 editable scenes across three cars. Use **⌘O** to open `multi`, `vela-multi` or `kora-multi`. Press **Play** and let the eight balls strike both sides. Select a **Body marks** entry to inspect [folds, exposed primer and bare metal](output/impact/folds/README.md). Each damaged body part stores up to 12 marks. The dents affect the surface, while the collision shapes keep their original dimensions.
+**Project Center → Sample scenes → Damage Lab** has 24 editable scenes across three cars. Use **⌘O** to open `multi`, `vela-multi` or `kora-multi`. Press **Play** and let the eight balls strike both sides. Select a **Body marks** entry to inspect [folds, exposed primer and bare metal](output/impact/folds/README.md). Each damaged body part stores up to 12 marks. Deep impacts pull the local collision boundary inward.
+
+Try the [cooling failure test](output/impact/systems/README.md). Open `mechanics` in a fresh project. Hold **W** against the blue barrier and watch temperature rise and power drop. Reset the car and release **W** on impact. The same damage now develops more slowly.
 
 Try [the rails and falling loads](output/impact/playground/README.md) too. Hold **W** in `left` or `right`. The `side`, `roof` and `glass` tests run automatically. **Stop → Play** resets the whole test. If an older sample lacks `multi`, choose **New project → Damage Lab** in a fresh folder.
 

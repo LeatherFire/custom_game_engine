@@ -20,6 +20,9 @@ struct Motion {
     elapsed: f64,
     previous: f64,
     opening: f64,
+    play: f64,
+    previous_play: f64,
+    velocity: f64,
 }
 
 pub(super) struct Panel {
@@ -56,8 +59,23 @@ impl Panel {
             };
         }
     }
+    pub(super) fn swing(&mut self, load: f64, loss: f64) {
+        let m = &mut self.motion;
+        m.previous_play = m.play;
+        let limit = 0.05 + 0.29 * loss;
+        let torque = 0.22 * load + (0.5 + loss) - (37. - 17. * loss) * m.play - 3.7 * m.velocity;
+        m.velocity += torque * STEP;
+        m.play += m.velocity * STEP;
+        if !(0.0..=limit).contains(&m.play) {
+            m.play = m.play.clamp(0., limit);
+            m.velocity *= -0.32;
+        }
+    }
     pub(super) fn local_rotation(&self, spec: &VehiclePanel) -> DQuat {
-        DQuat::from_axis_angle(self.axis, self.motion.opening * spec.angle_deg.to_radians())
+        DQuat::from_axis_angle(
+            self.axis,
+            (self.motion.opening + self.motion.play).min(1.) * spec.angle_deg.to_radians(),
+        )
     }
     pub(super) fn draw(
         &self,
@@ -69,7 +87,8 @@ impl Panel {
         alpha: f64,
     ) -> bool {
         let m = &self.motion;
-        let travel = m.previous + (m.opening - m.previous) * alpha;
+        let play = m.previous_play + (m.play - m.previous_play) * alpha;
+        let travel = (m.previous + (m.opening - m.previous) * alpha + play).min(1.);
         let hinge = q * DQuat::from_axis_angle(self.axis, travel * spec.angle_deg.to_radians());
         let pivot = pos + q * self.pivot;
         let matrix = Mat4::from_rotation_translation(hinge.as_quat(), (pivot - origin).as_vec3());

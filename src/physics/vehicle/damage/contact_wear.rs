@@ -1,19 +1,25 @@
-//! Cosmetic contacts below the drivability threshold. One bounded track
-//! per flank and one on top. All input comes from the solved manifolds.
+//! Cosmetic contacts below the drivability threshold. Two bounded tracks
+//! per flank and two on top. All input comes from the solved manifolds.
 use super::*;
 
 struct Contact {
     other: ColliderHandle,
-    point: DVec3,
-    normal: DVec3,
+    hit: Hit,
+    slip: DVec3,
     impulse: f64,
 }
 
 #[derive(Default)]
-pub(super) struct Contacts([Option<Contact>; 3]);
+pub(super) struct Contacts([Option<Contact>; 6]);
 
 #[derive(Default)]
-pub(super) struct Wear([Option<Track>; 3]);
+pub(super) struct Wear([Option<Track>; 6]);
+
+impl Wear {
+    pub(super) fn idle(&self) -> bool {
+        self.0.iter().all(Option::is_none)
+    }
+}
 
 struct Track {
     other: ColliderHandle,
@@ -21,37 +27,52 @@ struct Track {
     gap: u8,
     load: f64,
     dent: f64,
-    slide: f64,
-    drawn: f64,
+    slide: DVec3,
+    drawn: DVec3,
 }
 
 impl Contacts {
-    pub(super) fn record(
-        &mut self,
-        other: ColliderHandle,
-        point: DVec3,
-        normal: DVec3,
-        impulse: f64,
-    ) {
-        let slot = match zone(normal) {
-            ImpactZone::Left if point.x < 0. => 0,
-            ImpactZone::Right if point.x > 0. => 1,
-            ImpactZone::Top if point.y > 0. => 2,
+    pub(super) fn record(&mut self, other: ColliderHandle, hit: Hit, impulse: f64, slip: DVec3) {
+        let slot = match zone(hit.direction) {
+            ImpactZone::Left if hit.point.x < 0. => 0,
+            ImpactZone::Right if hit.point.x > 0. => 1,
+            ImpactZone::Top if hit.point.y > 0. => 2,
             _ => return,
         };
-        // A stack of objects or the seam between two barriers cannot
-        // multiply the same footprint by the number of contact points.
+        let candidate = Some(Contact {
+            other,
+            hit,
+            slip,
+            impulse,
+        });
+        // The first two independent footprints per face are enough for
+        // pressure and paint wear. The strongest gets the primary slot.
         if self.0[slot].as_ref().is_none_or(|c| impulse > c.impulse) {
-            self.0[slot] = Some(Contact {
-                other,
-                point,
-                normal,
-                impulse,
-            });
+            self.0[slot + 3] = self.0[slot].take();
+            self.0[slot] = candidate;
+        } else if self.0[slot + 3]
+            .as_ref()
+            .is_none_or(|c| impulse > c.impulse)
+        {
+            self.0[slot + 3] = candidate;
         }
     }
 
-    pub(super) fn apply(self, world: &PhysicsWorld, q: DQuat, rig: &mut Rig, hard: Option<&Hit>) {
+    pub(super) fn apply(self, world: &PhysicsWorld, rig: &mut Rig, hard: &[Hit]) {
+        // Keep continuous tracks attached as pressure on two objects varies.
+        let tracks = &mut rig.crash.wear.0;
+        for index in 0..3 {
+            if let Some(primary) = &self.0[index]
+                && tracks[index + 3]
+                    .as_ref()
+                    .is_some_and(|t| t.other == primary.other)
+                && tracks[index]
+                    .as_ref()
+                    .is_none_or(|t| t.other != primary.other)
+            {
+                tracks.swap(index, index + 3);
+            }
+        }
         for (slot, contact) in self.0.into_iter().enumerate() {
             let track = &mut rig.crash.wear.0[slot];
             let Some(c) = contact else {
@@ -63,11 +84,11 @@ impl Contacts {
                 }
                 continue;
             };
-            let roof = slot == 2;
+            let roof = slot % 3 == 2;
             let collider = &world.colliders[c.other];
             let other = collider.parent().map(|h| &world.bodies[h]);
             let mass = rig.spec.mass;
-            let delta = c.impulse / mass;
+            let delta = c.hit.delta;
             let mut speed = delta;
             let mut pressure = delta / (STEP * 9.81);
             if let Some(rb) = other.filter(|b| b.is_dynamic() && b.mass() > 0.) {
@@ -92,30 +113,23 @@ impl Contacts {
 
             // Preserve the initial footprint under normal solver jitter.
             // A new obstacle or a reversal starts a new scratch.
-            let slip = if roof {
-                0.
-            } else {
-                let body = &world.bodies[rig.handle];
-                let point = body.translation() + v(q * c.point);
-                let surface = other.map_or(Vector::ZERO, |b| b.velocity_at_point(point));
-                let relative = q.inverse() * gv(surface - body.velocity_at_point(point));
-                (relative - c.normal * relative.dot(c.normal)).z
-            };
+            let slip = if roof { DVec3::ZERO } else { c.slip.with_x(0.) };
+            let speed_along = slip.length();
             if track.as_ref().is_some_and(|t| {
                 t.other != c.other
-                    || (t.slide * slip < 0. && slip.abs() > 0.6)
-                    || (roof && t.origin.distance_squared(c.point) > 0.55 * 0.55)
+                    || (t.slide.dot(slip) < 0. && speed_along > 0.6)
+                    || (roof && t.origin.distance_squared(c.hit.point) > 0.55 * 0.55)
             }) {
                 *track = None;
             }
             let t = track.get_or_insert_with(|| Track {
                 other: c.other,
-                origin: c.point,
+                origin: c.hit.point,
                 gap: 0,
                 load: 0.,
                 dent: 0.,
-                slide: 0.,
-                drawn: 0.,
+                slide: DVec3::ZERO,
+                drawn: DVec3::ZERO,
             });
             t.gap = 0;
 
@@ -125,7 +139,7 @@ impl Contacts {
             // damage forever. Never count the same hard crash twice.
             let pushed = if roof {
                 pressure - 0.10
-            } else if slip.abs() >= 0.6 || other.is_some_and(|b| b.is_dynamic()) {
+            } else if speed_along >= 0.6 || other.is_some_and(|b| b.is_dynamic()) {
                 (pressure - 0.27) * 0.5
             } else {
                 // A car leaning against a static wall at rest can carry
@@ -135,19 +149,15 @@ impl Contacts {
             let target = pushed.clamp(0., if roof { 1. } else { 0.48 });
             t.load += (target - t.load) * (STEP * 5.);
             let severity = ((speed - 0.45) * 0.17).max(t.load).clamp(0., 1.);
-            let dent = if hard.is_some_and(|h| zone(h.direction) == zone(c.normal)) {
+            let dent = if hard
+                .iter()
+                .any(|h| h.overlaps(c.hit.point, c.hit.direction, c.hit.span))
+            {
                 t.dent = 1.;
                 None
             } else if severity >= t.dent + 0.04 {
                 t.dent = severity;
-                Some((
-                    Hit {
-                        delta,
-                        point: c.point,
-                        direction: c.normal,
-                    },
-                    severity,
-                ))
+                Some((c.hit, severity))
             } else {
                 None
             };
@@ -156,17 +166,19 @@ impl Contacts {
             // contact centroid stays still in chassis space. A few cm of
             // travel separate writes to the persistent paint marks.
             let mut scratch = None;
-            if slip.abs() >= 0.6 && pressure > 0.012 {
-                let limit = rig.spec.size[2] * 0.5;
-                let end = (t.origin.z + t.slide + slip * STEP).clamp(-limit, limit);
-                t.slide = end - t.origin.z;
-                if (t.slide - t.drawn).abs() >= 0.04 {
+            if speed_along >= 0.6 && pressure > 0.012 {
+                let limit = DVec3::from_array(rig.spec.size) * 0.5;
+                let end = (t.origin + t.slide + slip * STEP)
+                    .clamp((-limit).min(t.origin), limit.max(t.origin))
+                    .with_x(t.origin.x);
+                t.slide = end - t.origin;
+                if t.slide.distance_squared(t.drawn) >= 0.04 * 0.04 {
                     let strength = (0.16
-                        + 0.025 * slip.abs()
+                        + 0.025 * speed_along
                         + 0.25 * pressure.min(1.)
-                        + 0.14 * t.slide.abs())
+                        + 0.14 * t.slide.length())
                     .min(1.);
-                    scratch = Some((t.origin, t.origin.with_z(end), strength));
+                    scratch = Some((t.origin, end, strength));
                     t.drawn = t.slide;
                 }
             }
@@ -175,8 +187,15 @@ impl Contacts {
                     .crush(rig.root, &rig.spec, &rig.panels, &hit, severity);
             }
             if let Some((a, b, severity)) = scratch {
-                rig.crash
-                    .scrape(rig.root, &rig.spec, &rig.panels, a, b, c.normal, severity);
+                rig.crash.scrape(
+                    rig.root,
+                    &rig.spec,
+                    &rig.panels,
+                    a,
+                    b,
+                    c.hit.direction,
+                    severity,
+                );
             }
         }
     }
@@ -278,7 +297,7 @@ mod tests {
                 assert!(rig.crash.wear.0[1 - slot].is_none());
                 if let Some(t) = &rig.crash.wear.0[slot] {
                     assert!(side * t.origin.x > 0.8);
-                    length = length.max(t.drawn);
+                    length = length.max(t.drawn.length());
                     dent = dent.max(t.dent);
                 }
             }
@@ -307,6 +326,8 @@ mod tests {
         for i in 0..MAX_BODY_MARKS / 2 {
             let z = -1.5 + i as f64 * 0.6;
             let p = s.physics.as_mut().unwrap();
+            let collider = p.world.bodies[p.vehicles[&id].handle].colliders()[0];
+            let before = p.world.colliders[collider].shared_shape().clone();
             let projectiles = [-1., 1.].map(|side| {
                 p.world
                     .insert(
@@ -332,10 +353,23 @@ mod tests {
                 "{marks:?}"
             );
             for side in [-1., 1.] {
+                // Adjacent sectors can already be indented by the previous pair.
+                // Probe the actual surface immediately before this impact.
+                let m = marks
+                    .iter()
+                    .find(|m| m.w < 0. && side * m.x as f64 > 0. && (m.z - z as f32).abs() < 0.05)
+                    .unwrap_or_else(|| panic!("side={side} z={z} marks={marks:?}"));
+                let ray = Ray::new(
+                    Vector::new(side * 2., m.y as f64, m.z as f64),
+                    Vector::new(-side, 0., 0.),
+                );
+                let surface = 2. - before.cast_local_ray(&ray, 2., true).unwrap();
+                if i == 0 {
+                    assert!(surface > 0.85)
+                }
                 assert!(
-                    marks
-                        .iter()
-                        .any(|m| side * m.x > 0.85 && (m.z - z as f32).abs() < 0.05)
+                    (surface - side * m.x as f64).abs() < 0.015,
+                    "surface={surface}, mark={m:?}"
                 );
             }
             assert_eq!(rig.state.damage.as_ref().unwrap().hits, 0);
@@ -354,7 +388,12 @@ mod tests {
         let (mut s, id) = scene(true, wall);
         let p = s.physics.as_mut().unwrap();
         let rig = p.vehicles.get_mut(&id).unwrap();
-        rig.crash.cooldown = 0.14;
+        rig.crash.recent.remember(Hit {
+            point: DVec3::X * 0.92,
+            direction: DVec3::X,
+            span: 4.,
+            ..Default::default()
+        });
         p.world.bodies[rig.handle].set_linvel(Vector::new(9., 0., 0.), true);
         for _ in 0..10 {
             s.advance_physics(STEP as f32);
@@ -382,7 +421,7 @@ mod tests {
             s.advance_physics(STEP as f32);
             let rig = &s.physics.as_ref().unwrap().vehicles[&id];
             if let Some(t) = &rig.crash.wear.0[1] {
-                length = length.max(t.drawn);
+                length = length.max(t.drawn.length());
             }
         }
         let p = s.physics.as_ref().unwrap();
@@ -438,12 +477,38 @@ mod tests {
             let (mut s, id) = scene(enabled, block);
             let mut peak: f64 = 0.;
             let mut early = 0.;
+            let mut last = None;
             for i in 0..180 {
+                let p = s.physics.as_ref().unwrap();
+                let collider = p.world.bodies[p.vehicles[&id].handle].colliders()[0];
+                let before = p.world.colliders[collider].shared_shape().clone();
                 s.advance_physics(STEP as f32);
                 let rig = &s.physics.as_ref().unwrap().vehicles[&id];
                 if let Some(t) = &rig.crash.wear.0[2] {
                     peak = peak.max(t.dent);
-                    assert!(t.origin.y > 0.39);
+                    if last != Some(t.origin) {
+                        // The block can bridge two roof cells. Its weighted
+                        // contact centre may sit above the lower one. Sample
+                        // the centre and the supporting edges of the footprint.
+                        let edge = 0.495 * size as f64;
+                        let mut range = (f64::INFINITY, f64::NEG_INFINITY);
+                        for x in [-edge, t.origin.x, edge] {
+                            for z in [0.1 - edge, t.origin.z, 0.1 + edge] {
+                                let ray = Ray::new(Vector::new(x, 2., z), Vector::new(0., -1., 0.));
+                                let height = 2. - before.cast_local_ray(&ray, 2., true).unwrap();
+                                range = (range.0.min(height), range.1.max(height));
+                            }
+                        }
+                        if last.is_none() {
+                            assert!(t.origin.y > 0.39)
+                        }
+                        assert!(
+                            (range.0 - 0.015..=range.1 + 0.015).contains(&t.origin.y),
+                            "roof={range:?}, contact={:?}",
+                            t.origin
+                        );
+                        last = Some(t.origin);
+                    }
                 }
                 if i == 15 {
                     early = peak;

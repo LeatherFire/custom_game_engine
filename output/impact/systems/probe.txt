@@ -1,0 +1,13 @@
+shell strength=0.005 inward_m=0.000
+shell strength=0.34 inward_m=0.125
+shell strength=0.84 inward_m=0.175
+shell strength=1 inward_m=0.175
+R14 opposite impacts at solver ticks [4, 11]
+R14 wall Hit { delta: 10.303215433753603, point: DVec3(0.018028087182213385, -0.12120417644231005, -2.16), direction: DVec3(0.0024766161919166653, -0.00016724668825348712, -0.9999969191956459), span: 1.75, tangent: DVec3(0.0, 0.0, 0.0) }, split Hit { delta: 10.288592580384144, point: DVec3(-0.0010978172507069177, -0.11778209617393033, -2.16), direction: DVec3(-4.517925716252392e-5, -0.0001684665622296705, -0.9999999847889258), span: 1.75, tangent: DVec3(0.0, 0.0, 0.0) }, pole Hit { delta: 10.298994009016567, point: DVec3(-0.09268328370184013, -0.1184690263911579, -2.16), direction: DVec3(0.0023738817044193002, -6.780561616112189e-5, -0.99999718004005), span: 0.20000000000000018, tangent: DVec3(0.0, 0.0, 0.0) }
+gear delay ticks · healthy 20 damaged 54
+launch Nm/rpm · good (2241.309828575685, 912.1024635112733), weak (1053.3181852313503, 900.0), slip (603.6423119999996, 949.5237131254281), failed (0.0, 963.3171415267258)
+R15 service brakes Nm left/right 253.08/570 mount DVec3(0.025480000000000003, 0.022932, 0.03312400000000001)
+glass /1024 strong holes 51, mild cracks 132, rear 0
+R14 pole/wall depth 0.24335432/0.14915264, at 75 cm 0/0.06977262, tilted score 0.0117132105, slopes -0.07008439/-0.07010996 and -0.007417877/-0.0074179843
+12/12 folds and shadow positions, primer 124, exposed steel 43, last mark wear 371
+door holes 531, opposite 0, roof holes 31, scraped 216

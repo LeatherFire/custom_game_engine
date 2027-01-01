@@ -173,12 +173,13 @@ let flat = world.vehicle(car).is_some_and(|t| {
 | Tavan yükü | `roof` | `vela-roof` | `kora-roof` | Blok kabinin üzerine düşer. |
 | Ön cam | `glass` | `vela-glass` | `kora-glass` | Küre kabinin ön kenarına düşer. |
 | Çoklu darbe | `multi` | `vela-multi` | `kora-multi` | Araç dururken sağdan ve soldan dörder yük gelir. |
+| Soğutma | `mechanics` | `vela-mechanics` | `kora-mechanics` | W ile duvara çarpın. Gazı tutarak ve bırakarak iki kez deneyin. |
 
 **Mekanik hasar** R08’in birikmiş kaybını gösterir. Sayaç %0 iken boyada çizik, kapıda göçük veya camda kırık görülebilir. **Gövde izleri** altında çizik uzunluğuna veya göçük şiddetine tıklayın. Kamera ilgili yana ya da üst yüzeye döner. Sürükleyerek çevresine bakın, tekerlekle yaklaşın. Yük görüntüyü örtüyorsa **Hareketli yükleri gizle** seçeneği inceleme sırasında dinamik nesnelerin çizimini kapatır. Fiziksel temas sürer. **Ortala** dış görünümü geri getirir. **Aracı sıfırla** yalnız aracı onarır. Düşen yükleri de başlangıca almak için **Durdur → Oynat** kullanın.
 
-[Şablondaki](../scripts/vehicles/playground.mjs) 21 sahne düzenlenebilir. Aynı araçta rayın açısını, kürenin başlangıç yüksekliğini veya bloğun boyutunu değiştirip yeniden oynatın. **Kod → Çalıştır** varsayılan olarak Regent’in `main` sahnesini yükler. Kendi aracınızda mevcut `vehicle.damage` ayarıyla başlayın. Engellerin çarpışmasını açın, düşecek nesneleri dinamik yapın. Yüksek kabinlerde iki yandaki `damage.panels` kutularına üst çerçeveleri de katın. Cam için R10’daki malzeme rolünü koruyun. Oyun API’sine yeni alan eklenmedi.
+[Şablondaki](../scripts/vehicles/playground.mjs) 24 sahne düzenlenebilir. Aynı araçta rayın açısını, kürenin başlangıç yüksekliğini veya bloğun boyutunu değiştirip yeniden oynatın. **Kod → Çalıştır** varsayılan olarak Regent’in `main` sahnesini yükler. Kendi aracınızda mevcut `vehicle.damage` ayarıyla başlayın. Engellerin çarpışmasını açın, düşecek nesneleri dinamik yapın. Yüksek kabinlerde iki yandaki `damage.panels` kutularına üst çerçeveleri de katın. Cam için R10’daki malzeme rolünü koruyun. R12 mevcut oyun API’sini kullanır. R15 ile isteğe bağlı mekanik arızalar eklenir.
 
-**Sınırlar.** Her parçada en fazla 12 iz saklanır. Editör şasi izlerini listeler. Göçük yüzdesi görsel şiddet, çizik uzunluğu şasi boyunca ölçülen yaklaşık mesafedir. İnce ayrıntılar modelin köşe sıklığına ve çarpıştırıcıya yakınlığına bağlıdır. Göçükler fiziksel kabuğu yeniden şekillendirmez. Camın kırılan bölümü ayrı parçacıklar veya çarpıştırıcılar üretmez. Darbe eşiğini aşmayan yüzey izleri motoru durdurmaz.
+**Sınırlar.** Her parçada en fazla 12 iz saklanır. Editör şasi izlerini listeler. Göçük yüzdesi görsel şiddet, çizik uzunluğu şasi boyunca ölçülen yaklaşık mesafedir. İnce ayrıntılar modelin köşe sıklığına ve çarpıştırıcıya yakınlığına bağlıdır. R12’de fiziksel kabuk sabitti. R14 büyük göçüklerde sınırı daraltır. Camın kırılan bölümü ayrı parçacıklar veya çarpıştırıcılar üretmez. Darbe eşiğini aşmayan yüzey izleri motoru durdurmaz.
 
 [Metal deneyi](../output/impact/playground/README.md) M3 Pro’da 1280 × 720 çözünürlükte üç aracın beşer yönlendirilmiş deneyini kapsar. Sol ve sağ ray geçişlerinde kaydedilen iz uzunluğu Regent’te 4,84 m, Vela’da 4,46 m, Kora’da 4,08 m oldu. [Ayrı GPU sınamasında](../src/renderer/fracture_test.rs) kapı camındaki 1.024 örneğin 531’inde açıklık oluştu, karşı kapıda hiç oluşmadı. Bu sayılar seçili temasları ve örnek noktalarını anlatır. [Teknik uygulama](../ARCHITECTURE.md#r12--yan-sürtme-ve-tavan-yükü).
 
@@ -187,3 +188,26 @@ let flat = world.vehicle(car).is_some_and(|t| {
 **Yeni proje → Hasar Alanı → Sahneyi düzenle** yolunda ⌘O ile `multi` arayın. **Oynat** sonrasında gaz vermeden bekleyin. İki tarafta dörder bağımsız darbe oluşur. Bir izi tıklayıp sacın içe ve dışa katlandığı bölgeye yaklaşın. Boya kaybı mat astarı ve yansıtıcı metal tabanı ortaya çıkarır. Eski projeler otomatik değiştirilmez. Yeni deney belgeleri güncel şablondadır.
 
 Yakın temaslar birleşir. On iki iz dolunca yeni göçük önce çizik veya zayıf izlerin yerini alabilir. Ciddi hasar kendiliğinden kaybolmaz. Ek çizim verisi yalnız ikiden fazla iz alan parçada gerekir. [Üç aracın sonuçları](../output/impact/folds/README.md). Mevcut çarpışma şekilleri ve mekanik kayıp eşikleri korunur.
+
+### R14 · Bölgesel darbe ve kalıcı ezilme
+
+B onaylandı. Rapier’in 120 Hz sert gövdesi korunur. Ayrı darbeler kendi temas bölgelerinde işlenir. Büyük göçükler az sayıda kalıcı kontrol noktasını içeri taşır. Çarpışma sınırı bunları izler. Sacın ince kıvrımları, boya ve cam GPU’da kalır. Her kare ağı yeniden oluşturma ve tüm aracı esnek gövde olarak çözme kapsam dışıdır.
+
+### R15 · Mekanik arızalar
+
+B ve oyun API’si A onaylandı. İsteğe bağlı `vehicle.damage.mechanics` sistem dayanımlarını, `damage.systems` anlık sonuçları paylaşır. Editör, TypeScript ve Rust aynı verileri kullanır. Patlama seçimi önceki ayarda kalır.
+
+**Yeni proje → Hasar Alanı** ile 24 belge gelir. ⌘O ile `mechanics`, `vela-mechanics` veya `kora-mechanics` seç. **Oynat** ve W ile düz çarp. Gazı sabit tutma ile bırakma arasındaki farkı **Ayrıntılar → Mekanik sistemler** altında incele. R ile onar. Eski proje belgeleri kendiliğinden değişmez.
+
+- `damage.mechanics` yoksa eski mekanik eşikler çalışır. Boş nesne sekiz dayanımı 1 ile açar. Her alan 0,1–5 arasında çarpandır. Örneğin `{ damage: { mechanics: { cooling: 0.4, brakes: 1.5 } } }` soğutmayı zayıflatır ve frenleri güçlendirir. Editörde **Darbe ve hasar → Parça arızaları → Darbe dayanımı** altında değişir.
+- TypeScript için `car.damage?.systems?.temperatureC`, Rust için `telemetry.damage.as_ref()?.systems.as_ref()?.temperature_c` kullan. `power` kalan motor gücü oranıdır. Diğerleri 0–1 hasar oranıdır. `cooling`, `engine`, `oil`, `transmission`, `exhaust` araç, `suspension` ve `brakes` teker, `latches` ve `hinges` panel sırasındadır. Kilit ve menteşe ortak `hinges` dayanımını kullanır. Kopma dizi indeksini değiştirmez.
+- Eski D1 ve TS tanımları mekanik arızaları kapalı tutar. Rust’ta tüm alanları elle yazanlar `VehicleDamage` için `mechanics: None`, `DamageState` için `systems: None` ekleyebilir veya `..Default::default()` kullanabilir. Teker hasarı kapalıysa teker başına fren ve süspansiyon arızası da kapanır.
+- 108 °C hararet uyarısıdır. 132 °C veya motorun tamamen aşınması aracı durdurur. Patlama için ayrıca `explode` ve tam gövde hasarı gerekir. [Ölçüm](../output/impact/systems/README.md) ve [teknik sınırlar](../ARCHITECTURE.md#r14--yerel-çarpışma-ve-kalıcı-şekil).
+
+### Gelecekte görüşülecek araç işleri
+
+Bu üç kapsam R15’ten sonra ayrı değerlendirilecek. Uygulama onayı henüz verilmedi.
+
+- **R16 · Lastik ve sürüş karakteri.** Mekanik etkiler ayrıştırılınca lastiğin iki omzunda seçici temas, yük aktarımı, mesafeyle oturan yanal tutuş, basınç, sıcaklık ve aşınmayı dene. Hızlı viraj, gaz kesme ve çapraz aksta araçlara özgü veri profillerini karşılaştır. 20, 40 ve 60 km/sa hızda derz, tümsek ve bordürü ayır. ABS, duruş ve birleşik kaymayı koru.
+- **R17 · Hasar görüntüsü ve sesi.** Bölgesel olaylar kararlı olduğunda lamine ön cam ile temperli yan camı, lastiğin janttan ayrılmasını, sürtme kıvılcımını, metal ve beton sesini, gevşeyen parça tıkırtısını ve kabin tepkisini ayır. Sessiz araçları ve GPU iz sınırını koru. Parçacık ve ses sayısına üst sınır koy.
+- **R18 · Gelişmiş Hasar Alanı.** Yeni etkilerin tekrarlanabilir karşılaştırması gerektiğinde hedef hız, otomatik bariyer, hareketli yük, devrilme, çukur, yüzey, tekrar oynatma ve darbe anına dönerek inceleme ekle. Düzenlenebilir mevcut sahneleri ve kişisel kayıtları koru. Aynı girdiyi farklı çizim hızlarında 120 Hz fizikle karşılaştır.

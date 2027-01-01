@@ -25,16 +25,47 @@ fn mark_at(obj:Instance,i:u32)->vec4f {
 }
 
 struct Stamp {
-    axis:vec3f, radius:f32, strength:f32,
+    axis:vec3f, radius:f32, strength:f32, lateral:f32, gain:f32,
 };
 fn decode_press(w:f32) -> Stamp {
     let word=u32(-w)&4095u;
     var axis=vec3f(0.);
     axis[(word>>1u)&3u]=select(1.,-1.,(word&1u)!=0u);
-    return Stamp(axis, f32(word>>3u)*.01, fract(-w)/.875);
+    var cm=f32(word>>3u);
+    var lateral=1.;
+    var gain=1.;
+    if cm>300. && !is_scratch(w) {
+        let wide=cm>400.;
+        cm=(cm-select(300.,400.,wide))*2.;
+        lateral=select(.64,1.36,wide);
+        gain=select(1.24,.76,wide);
+    }
+    return Stamp(axis, cm*.01, fract(-w)/.875, lateral, gain);
 }
 fn is_scratch(w:f32)->bool { return (u32(-w)&4096u)!=0u; }
-fn roof_load(w:f32)->bool { return (u32(-w)&8192u)!=0u; }
+fn roof_load(w:f32)->bool { return (u32(-w)&12288u)==8192u; }
+// Keep the optical reach, thickness and vertical falloff independent of
+// the horizontal contact width. A roof takes load over both planar axes.
+fn press_scale(s:Stamp)->vec3f {
+    let lateral=select(vec3f(1.,0.,0.),vec3f(0.,0.,1.),s.axis.x!=0.);
+    let mask=select(lateral,vec3f(1.,0.,1.),s.axis.y!=0.);
+    return vec3f(1.)+mask*(1./s.lateral-1.);
+}
+fn stroke_axes(s:Stamp,w:f32)->mat2x3f {
+    let base=select(vec3f(0.,0.,1.),vec3f(1.,0.,0.),s.axis.z!=0.);
+    let up=abs(cross(s.axis,base));
+    let angle=u32(-w)>>13u;
+    var rot=vec2f(1.,0.);
+    switch min(angle,8u-angle) {
+        case 1u: {rot=vec2f(.996815,.079745);}
+        case 2u: {rot=vec2f(.970143,.242536);}
+        case 3u: {rot=vec2f(.8,.6);}
+        case 4u: {rot=vec2f(0.,1.);}
+        default: {}
+    }
+    if angle>4u {rot.y=-rot.y;}
+    return mat2x3f(base*rot.x+up*rot.y,up*rot.x-base*rot.y);
+}
 fn axis_scale(m:mat4x4f) -> vec3f {
     return max(vec3f(1e-5),vec3f(length(m[0].xyz),length(m[1].xyz),length(m[2].xyz)));
 }
@@ -46,9 +77,9 @@ struct Crease {
 // displacement from this contact so hinges and material seams stay welded.
 fn fold_axis(mark:vec4f)->vec2f {
     let band=(u32(-mark.w)>>14u)&3u;
-    if band==1u {return vec2f(.8,.6);}
+    if band==1u {return vec2f(-.28,.96);}
     if band==2u {return vec2f(.28,-.96);}
-    if band==3u {return vec2f(-.6,.8);}
+    if band==3u {return vec2f(-.8,-.6);}
     return vec2f(1.,0.);
 }
 fn fold_tracks(uv:vec2f)->vec2f {
@@ -60,17 +91,16 @@ fn crease(p:vec3f,mark:vec4f) -> Crease {
     if is_scratch(mark.w) {
         // One shallow channel follows the rail, with a compact quadratic
         // falloff through the skin. Keep the opposite door untouched.
-        let along=select(vec3f(0.,0.,1.),vec3f(1.,0.,0.),s.axis.z!=0.);
-        let rise=abs(cross(s.axis,along));
-        let delta=p-mark.xyz;
-        let scale=along/(s.radius+.032)+rise/(.054+.087*s.strength)+abs(s.axis)/.26;
-        let d=delta*scale;
+        let axes=stroke_axes(s,mark.w);
+        let scale=mat3x3f(axes[0]/(s.radius+.032),axes[1]/(.054+.087*s.strength),s.axis/.26);
+        let d=(p-mark.xyz)*scale;
         let rim=1.-dot(d,d);
         if rim<=0. { return Crease(); }
         let a=.035*s.strength*s.strength;
-        return Crease(s.axis*(rim*rim*a),-4.*rim*a*d*scale,s.axis);
+        return Crease(s.axis*(rim*rim*a),-4.*rim*a*(scale*d),s.axis);
     }
-    let d=(p-mark.xyz)/s.radius;
+    let scale=press_scale(s);
+    let d=(p-mark.xyz)*scale/s.radius;
     let rim=1.-dot(d,d);
     if rim<=0. { return Crease(); }
     let rot=fold_axis(mark);
@@ -82,7 +112,7 @@ fn crease(p:vec3f,mark:vec4f) -> Crease {
     let x=vec3f(path.x,path.x+.104,path.y)*sharp;
     let ridge=1./(1.+x*x);
     // Small pushes leave a broad dip. Deep ones pinch the steel into an
-    // overlapping ridge and valley. Bound total depth below .36 radii.
+    // overlapping ridge and valley. metal_shape limits total displacement.
     let weight=vec3f(-.134,.068,.052)*smoothstep(.18,.82,s.strength);
     let buckle=dot(weight,ridge);
     let depth=.233+rim*buckle;
@@ -102,12 +132,12 @@ fn crease(p:vec3f,mark:vec4f) -> Crease {
         let t=clamp((drop-.055)/.275,0.,1.);
         let shell=1.-t*t*(3.-2.*t);
         let rise=6.*t*(1.-t)/.275;
-        let span=min(s.radius,.53);
+        let span=min(s.radius,.53)*s.gain;
         let delta=depth*f*span;
-        let slope3=grad*(shell*span/s.radius)+vec3f(0.,rise*delta,0.);
+        let slope3=grad*scale*(shell*span/s.radius)+vec3f(0.,rise*delta,0.);
         return Crease(s.axis*(delta*shell),slope3,s.axis);
     }
-    return Crease(s.axis*(depth*f*s.radius),grad,s.axis);
+    return Crease(s.axis*(depth*f*s.radius*s.gain),grad*scale*s.gain,s.axis);
 }
 // A loose bumper stays attached at the fenders. Weight only the shallow,
 // lower end band in the hit frame. Smooth ramps keep the joint continuous
@@ -116,7 +146,7 @@ fn loose_lip(rest:vec3f, mark:vec4f) -> Crease {
     let s=decode_press(mark.w);
     if is_scratch(mark.w) || s.axis.z==0. || s.strength<=.48 || s.radius<.60 { return Crease(); }
     let d=rest-mark.xyz;
-    let width=clamp(s.radius*.93,.65,1.45);
+    let width=clamp(s.radius*.93*s.lateral,.65,1.45);
     let x=d.x/width;
     let z=d.z*s.axis.z;
     if abs(x)>=1. || z>=.46 || d.y>=.092 { return Crease(); }
@@ -253,9 +283,10 @@ fn crushed_frame(v:Vertex,obj:Instance)->BentFrame {
 fn scuff(p:vec3f,mark:vec4f)->vec2f {
     let s=decode_press(mark.w);
     if is_scratch(mark.w) {
-        let along=select(vec3f(0.,0.,1.),vec3f(1.,0.,0.),s.axis.z!=0.);
+        let axes=stroke_axes(s,mark.w);
+        let along=axes[0];
         let delta=p-mark.xyz;
-        let rise=abs(cross(s.axis,along));
+        let rise=axes[1];
         let h=dot(delta,rise);
         let t=dot(delta,along);
         if abs(dot(delta,s.axis))>.235 || abs(h)>.087 || abs(t)>s.radius {return vec2f(0.);}
@@ -275,7 +306,7 @@ fn scuff(p:vec3f,mark:vec4f)->vec2f {
         let depth=feather*edge*sqrt(s.strength)*(.15+.70*scratches+.67*cut);
         return smoothstep(vec2f(.18,.72),vec2f(.61,1.08),vec2f(depth));
     }
-    let d=(p-mark.xyz)/s.radius;
+    let d=(p-mark.xyz)*press_scale(s)/s.radius;
     let rr=dot(d,d);
     if rr>=.86 {return vec2f(0.);}
     let skin=select(1.,1.-smoothstep(.08,.26,mark.y-p.y),roof_load(mark.w));

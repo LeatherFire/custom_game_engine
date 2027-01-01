@@ -7,9 +7,10 @@ pub use style::{CameraStyle, Palette, StylePreset};
 mod tests;
 pub(crate) mod wire;
 pub use crate::vehicle::{
-    Breakaway, DamageState, Drive, ImpactZone, LinkMount, Telemetry, Vehicle, VehicleAudio,
-    VehicleDamage, VehicleDial, VehicleId, VehicleInstruments, VehicleLamp, VehicleLamps,
-    VehiclePanel, VehicleSelector, VehicleSpec, Wheel, WheelLink, WheelState,
+    Breakaway, DamageState, DamageSystems, Drive, ImpactZone, LinkMount, MechanicalStrength,
+    Telemetry, Vehicle, VehicleAudio, VehicleDamage, VehicleDial, VehicleId, VehicleInstruments,
+    VehicleLamp, VehicleLamps, VehiclePanel, VehicleSelector, VehicleSpec, Wheel, WheelLink,
+    WheelState,
 };
 pub use documents::LoadedScene;
 pub(crate) use documents::Mount;

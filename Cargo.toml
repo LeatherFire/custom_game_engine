@@ -77,6 +77,10 @@ name = "vehicle_check"
 required-features = ["diagnostics","audio-check"]
 
 [[example]]
+name = "mechanics_check"
+required-features = ["diagnostics","audio-check"]
+
+[[example]]
 name = "impact_check"
 required-features = ["editor","diagnostics","audio-check"]
 

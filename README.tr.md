@@ -98,7 +98,9 @@ npm run editor -- --document "../Pist/scenes/main.luma.scene.json"
 
 *Görüntüler Luma'da çizildi. Vela GT, Eric Chadwick'in [Car Concept](assets/vehicles/LICENSE.md) modelinden uyarlandı. © 2024 Darmstadt Graphics Group GmbH, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Kora ve pist Luma için üretildi.*
 
-**Proje Merkezi → Hazır sahneler → Hasar Alanı** içinde üç araç ve 21 düzenlenebilir sahne var. **⌘O** ile `multi`, `vela-multi` veya `kora-multi` aç. **Oynat** düğmesine basıp sekiz kürenin iki yandan çarpmasını bekle. **Gövde izleri** altında bir ize tıklayıp [sacın katlandığı, astarın ve çıplak metalin göründüğü yerleri](output/impact/folds/README.md) incele. Hasarlı gövde parçası başına en fazla 12 iz tutulur. Göçükler yüzeyi değiştirir, çarpışma kutularının ölçüleri aynı kalır.
+**Proje Merkezi → Hazır sahneler → Hasar Alanı** içinde üç araç ve 24 düzenlenebilir sahne var. **⌘O** ile `multi`, `vela-multi` veya `kora-multi` aç. **Oynat** düğmesine basıp sekiz kürenin iki yandan çarpmasını bekle. **Gövde izleri** altında bir ize tıklayıp [sacın katlandığı, astarın ve çıplak metalin göründüğü yerleri](output/impact/folds/README.md) incele. Hasarlı gövde parçası başına en fazla 12 iz tutulur. Derin göçüklerde çarpışma sınırı da yerel olarak içeri çekilir.
+
+[Soğutma deneyinde](output/impact/systems/README.md) güncel bir projede `mechanics` aç. **W** ile mavi engele çarpıp gazı basılı tut. Hararet artarken güç düşer. Aracı sıfırla ve aynı çarpmada **W** tuşunu bırak. Bu kez aynı hasar daha yavaş ilerler.
 
 [Rayları ve düşen yükleri](output/impact/playground/README.md) denemek için `left` veya `right` sahnesinde **W** basılı tut. `side`, `roof` ve `glass` otomatik çalışır. **Durdur → Oynat** tüm deneyi başa alır. Eski örneğinde `multi` yoksa **Yeni proje → Hasar Alanı** ile boş bir klasörde proje oluştur.
 

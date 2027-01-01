@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {compare} from './playground-web.mjs'
+import {compare,compareMechanics} from './playground-web.mjs'
 
 // Synthetic feedback tests the gate itself, not the renderer or the physics.
 const reference={
@@ -63,4 +63,33 @@ test('Tek yan darbe sonrası yavaşlama karşı yönde bir temas sayılmaz',()=>
     input.velocity[i+1][0]=.001
   }
   assert.throws(()=>compare(input,reference),/lateral pulses/)
+})
+test('Isınmada aynı darbe ve farklı gaz kullanımı, termal durma ve tam onarım gerekir',()=>{
+  const clean={hits:0,systems:{power:1,temperatureC:88}}
+  const first={hits:1,zone:'front',amount:.29,smoking:false,disabled:false,
+    systems:{cooling:1,power:.83,temperatureC:89}}
+  const idle={station:'idle',errors:[],gpu:reference.gpu,rest:{contacts:4,damage:clean},
+    approach:{speed:8,damage:clean},contact:{damage:first},
+    stop:{damage:{...first,systems:{cooling:1,power:.82,temperatureC:95}}},
+    trace:{hz:30,hitTick:122,decisionTick:130,impactSpeed:9.8,warningTick:null,stopTick:null,
+      samples:Array.from({length:12},()=>({hits:1,power:.8})),peakTemperatureC:95},
+    reset:{position:[0,.62,0],contacts:4,damage:structuredClone(clean)}}
+  compareMechanics(idle,idle)
+  const hot={...structuredClone(idle),station:'mechanics',
+    warning:{damage:{smoking:true,disabled:false,systems:{temperatureC:115,power:.5}}},
+    stop:{damage:{amount:first.amount,disabled:true,exploded:false,systems:{power:0}}},
+    trace:{...idle.trace,warningTick:242,stopTick:392,peakTemperatureC:132}}
+  const check=compareMechanics(hot,idle)
+  assert.deepEqual([check.warningS,check.stopS],[4,9])
+  for(const mutate of [
+    h=>h.contact.damage.amount+=.01,
+    h=>h.trace.samples[8].hits++,
+    h=>h.trace.stopTick=200,
+    h=>h.warning.damage.systems.power=1,
+    h=>h.reset.damage.systems.power=.7,
+  ]){
+    const altered=structuredClone(hot)
+    mutate(altered)
+    assert.throws(()=>compareMechanics(altered,idle))
+  }
 })

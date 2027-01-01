@@ -240,3 +240,41 @@ fn damage_deep_cover_clears_the_owner_then_collides_again() {
     );
     assert!(impulse(w, h, panel) > 1.);
 }
+
+#[test]
+fn light_objects_hit_body_but_do_not_launch_from_springs() {
+    let (mut s, _, id) = crash_into_wall(DVec3::NEG_Z, 15., 120, true);
+    let p = s.physics.as_mut().unwrap();
+    let rig = &p.vehicles[&id.get()];
+    let mut wheel = rig.spec.wheels[0].clone();
+    let world = &mut p.world;
+    for (mass, z, expected) in [(0.46, 12., 0.), (100., 15., 0.10)] {
+        let (prop, _) = world.insert(
+            RigidBodyBuilder::dynamic().translation(Vector::new(0., 0.05, z)),
+            ColliderBuilder::cuboid(0.42, 0.05, 0.42).mass(mass),
+        );
+        world.step_with_events(&damage::ReleaseContacts, &());
+        assert!(world.bodies[prop].is_dynamic());
+        for mode in [Contact::Ray, Contact::Sphere] {
+            wheel.contact = mode;
+            for dirty in [false, true] {
+                let hub = DVec3::new(0., wheel.radius, z);
+                let road = contact(
+                    world,
+                    rig.handle,
+                    &wheel,
+                    wheel.radius,
+                    DVec3::Y,
+                    hub,
+                    dirty,
+                )
+                .unwrap();
+                assert!(
+                    (road.point.y - expected).abs() < 0.002,
+                    "{mode:?} {dirty} {:?}",
+                    road.point
+                );
+            }
+        }
+    }
+}

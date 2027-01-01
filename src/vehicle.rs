@@ -2,7 +2,9 @@
 //! +Y yukarı, +X sağ ve -Z ileri. Dışa açık direksiyon sınırı derecedir.
 mod damage;
 mod effects;
-pub use damage::{Breakaway, DamageState, ImpactZone, VehicleDamage};
+pub use damage::{
+    Breakaway, DamageState, DamageSystems, ImpactZone, MechanicalStrength, VehicleDamage,
+};
 mod instruments;
 mod panels;
 use crate::document::asset;

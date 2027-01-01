@@ -24,6 +24,7 @@ const stations = {
   roof:'07   Tavan yükü   /   Roof load',
   glass:'08   Ön cam   /   Windscreen',
   multi:'09   Çoklu darbe   /   Multiple impacts',
+  mechanics:'10   Radyatör ve sıcaklık   /   Cooling failure',
 }
 const asset=name=>'assets/vehicles/lab/'+name+'.glb'
 const origin=[0,0,0]
@@ -32,6 +33,10 @@ const sides=[-1,1]
 const railSize=[.23,.32,10]
 const wallSize=[6,1.86,1.36]
 const postSize=[.58,1.86,.58]
+// Tune the editable run-up, not the powertrain. The three vehicles should
+// reach this barrier below the instant engine shutdown threshold.
+const approach={regent:13.5,coupe:6.5,kora:8}
+const barrier=(id,vehicle)=>approach[id]+(wallSize[2]+vehicle.size[2])/2
 const railYaw=5*Math.PI/180
 const bankSize=[13.5,.30,4.8]
 const pitch=1.12
@@ -182,11 +187,16 @@ export function labAssets(){
   for(const id of ['side','roof','glass'])add(id+'-pad',g=>pad(g,stations[id].slice(0,2)))
   add('multi-pad',g=>pad(g,'MULTI'))
   add('bank',bank)
+  add('heat-wall',g=>wall(g,'10','blue'))
+  for(const [id,,,spec] of vehicles){
+    add('heat-'+id,g=>lane(g,barrier(id,spec()),'10','TEMP','blue'))
+  }
   return files
 }
 
 function station([id,label,height,spec],test) {
   const view=test==='side'?camera([-5,4.25,14.3],[-3.65,3.3,0],35)
+    :test==='mechanics'?camera([8.95,6.25,7.4],[0,.56,-5.4],42)
     :test==='multi'?camera([0,11.6,24.2],[0,3.5,0],48)
     :test==='roof'||test==='glass'?camera([-8.1,3.72,-5.9],[0,2.87,0],40)
     :camera([7.1,4.6,8.36],[0,.45,-3.13],36)
@@ -238,6 +248,14 @@ function station([id,label,height,spec],test) {
     }
   }else if(test==='left'||test==='right'){
     scrape(test,0,test==='left'?-1:1)
+  }else if(test==='mechanics'){
+    // Delay the general smoke cue so the thermal warning can be seen on
+    // its own. The unchanged mechanical stop threshold remains a control.
+    vehicle.damage.mechanics={...vehicle.damage.mechanics,cooling:.4}
+    vehicle.damage.smokeAt=.72
+    group(test,stations[test])
+    fixture(test,'lane','heat-'+id,origin)
+    fixture(test,'stop','heat-wall',[0,wallSize[1]/2,-barrier(id,vehicle)],wallSize)
   }else if(test==='multi'){
     group(test,stations[test])
     fixture(test,'paint','multi-pad',origin)
@@ -296,18 +314,27 @@ release height or rail angle in the editor before repeating the test.
 | roof | vela-roof | kora-roof | 07 düşen blok / Automatic roof load |
 | glass | vela-glass | kora-glass | 08 ön cam / Automatic windscreen test |
 | multi | vela-multi | kora-multi | 09 sekiz yan darbe / Eight side impacts |
+| mechanics | vela-mechanics | kora-mechanics | 10 radyatör ve sıcaklık / Cooling failure |
 
 İlk satırdaki serbest alanlarda 03 ve 04 dış şeritler, 05 mavi direk. A/D ile yönel.
 Otomatik deneylerde gaza basma. Yükler oyun içinde hacme ve hıza göre etki eder.
 Kora'da yük yüksek kabin ve arazi lastikleriyle birlikte sınanır.
 09'da iki hat sırayla yük gönderir. Turuncu küreler sola, mavi küreler sağa çarpar.
 Kürelerin başlangıç konumlarını düzenleyerek darbe sırasını ve şiddetini değiştir.
+10'da W ile mavi bariyere düz çarp. Gazı bırakıp sıcaklığı izle. Aracı sıfırla
+ve aynı deneyi W tuşunu basılı tutarak tekrarla. Sıcaklık uyarısını, güç
+kaybını ve motorun durmasını karşılaştır. S ile bariyerden uzaklaşabilirsin.
+Soğutma dayanımı bu deneyde 0,4 ve genel hasarın duman eşiği %72.
 
 In the free areas on row one, 03 and 04 are the outer lanes, 05 is a blue post.
 Use A/D to steer. Leave the controls alone for automatic tests. Payload effects
 depend on volume and speed. Kora tests the same loads with a tall cab and off-road tires.
 In 09, orange balls strike the left flank and blue balls strike the right flank.
 Move their starting points to vary the timing and force of each impact.
+In 10, hold W until you hit the blue barrier head-on. Release the throttle.
+Reset the car, repeat and keep W down. Compare temperature, available power
+and engine shutdown. Use S to reverse away. This experiment uses 0.4 cooling
+resistance and a 72% body damage smoke threshold.
 
 **Kod → Çalıştır / Code → Run** opens the independent Regent LX **main** drive.
 Regent için başka bir deneyi çalıştırmak üzere kodda scene.load içindeki main adını değiştir.
