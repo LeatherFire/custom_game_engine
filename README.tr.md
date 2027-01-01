@@ -98,6 +98,8 @@ npm run editor -- --document "../Pist/scenes/main.luma.scene.json"
 
 *Görüntüler Luma'da çizildi. Vela GT, Eric Chadwick'in [Car Concept](assets/vehicles/LICENSE.md) modelinden uyarlandı. © 2024 Darmstadt Graphics Group GmbH, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Kora ve pist Luma için üretildi.*
 
+**Proje Merkezi → Hazır sahneler → Hasar Alanı** içinde **Oynat** ile serbest sürüşe başla. **⌘O** ile `left` veya `right` açıp **W** basılı tutarak raya sürt. `side`, `roof` ve `glass` kendiliğinden başlar. **Gövde izleri** altında bir ize tıklayıp yakından incele. [Üç araç ve 18 sahne](output/impact/playground/README.md).
+
 İki sürüş projesinden birini aç. **⌘O** ile `impact` sahnesini ara ve Enter’a bas. **Oynat** düğmesine basıp çizgili bariyere sür. [Kaputtaki ezikler ve boya aşınması](output/impact/dents/README.md) parça koptuktan sonra da görünür. Kopan parçalar araçlara ve birbirine çarpar. [Kaputu kopsa da çalışan Regent](output/impact/partial-regent-76.png) ile [ağır darbe sonrası motorun durduğu kaydı](output/impact/metal-regent.mp4) karşılaştır. Etrafa bakmak için görünümde [sol tuşla sürükle](output/handling/drag/orbit.mp4). Tekerlekle yakınlaş. **Ayrıntılar → Ortala** ile sürüşü kesmeden bakışı sıfırla. [Hasar modeli](roadmap/VEHICLES.md#r08--çarpışma-hasarı) · [Kare süresi ve direksiyon](output/handling/README.md)
 
 [Camı, farları ve tamponu](output/impact/fracture/README.md) yakından görmek için Regent LX ile yaklaşık 50 km/sa hızda çarp. **C** ile sürücü koltuğuna geç, **R** ile hasarı temizle. Aynı malzeme adlarını kendi modelinde de kullanabilirsin.

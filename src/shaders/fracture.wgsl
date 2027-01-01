@@ -8,6 +8,7 @@ fn damaged_lamp(obj:Instance)->bool {
     return obj.wind.w<0. && obj.previous[0].w==2.;
 }
 fn lamp_blow(p:vec3f,mark:vec4f)->f32 {
+    if is_scratch(mark.w) {return 0.;}
     let s=decode_press(mark.w);
     let d=(p-mark.xyz)/s.radius;
     // Reject the second mark from folding a loose cover upwards.
@@ -59,11 +60,24 @@ fn splinter(uv:vec2f,energy:f32,seed:f32,pixel:f32)->Fracture {
 fn pane_damage(local:vec3f,mark:vec4f,pixel:f32)->Fracture {
     let s=decode_press(mark.w);
     let energy=smoothstep(.42,.84,s.strength);
-    if energy<=0. || s.axis.y!=0. {return Fracture();}
+    if energy<=0. || is_scratch(mark.w) || (s.axis.y!=0. && !roof_load(mark.w)) {return Fracture();}
     let d=local-mark.xyz;
     let depth=dot(d,s.axis);
     let size=clamp(s.radius/(.23+.53*s.strength),.55,3.);
-    var uv=d.zy-vec2f(.08,.29)*size;
+    if roof_load(mark.w) {
+        // Stress travels from the compressed roof toward the upper pane
+        // edges. The break follows the closest edge, never the far side.
+        let r=length(d.xz)/size;
+        if r>.76 || abs(d.y)>.41*size {return Fracture();}
+        let edge=1.-smoothstep(.38,.74,r);
+        let reach=size*(.14+.24*energy);
+        // Use one projection per strike. Switching planes at every
+        // fragment folds the fracture into mirror images at the centre.
+        let hit=select(vec2f(d.z,d.y+.105*size),vec2f(d.x,.86*d.z+.50*d.y),
+                       abs(mark.z)>.19*size);
+        return splinter(hit/reach,energy*edge,mark.z*13.7+mark.x,pixel/reach);
+    }
+    var uv=d.zy-vec2f(.042,.235)*size;
     if s.axis.z!=0. {
         // Project a nose or tail strike to the inclined pane behind it.
         // A lateral impact instead hits the glass above the door skin.
@@ -71,6 +85,10 @@ fn pane_damage(local:vec3f,mark:vec4f,pixel:f32)->Fracture {
         uv=vec2f(d.x+.067*size,.8*d.y+.56*depth-.68*size);
     } else if abs(depth)>.26*size {return Fracture();}
     let reach=size*(.18+.25*energy);
+    if s.axis.x!=0. {
+        // Fewer retained shards on a strongly hit side window.
+        uv*=1.-.53*energy;
+    }
     return splinter(uv/reach,energy,mark.x*11.+mark.z*1.61,pixel/reach);
 }
 fn broken_pane(obj:Instance,world:vec3f,pixel:f32)->Fracture {

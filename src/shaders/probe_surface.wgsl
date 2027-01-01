@@ -16,7 +16,7 @@ struct Projection {
     let inv=1./max(vec3f(dot(m[0],m[0]),dot(m[1],m[1]),dot(m[2],m[2])),vec3f(.000001));
     var rest=v.pos;
     var normal=v.normal;
-    if obj.wind.w<0. {
+    if USE_DENTS && obj.wind.w<0. {
         let bent=crushed_frame(v,obj);
         rest=bent.point;
         normal=bent.normal;
@@ -49,7 +49,7 @@ fn surface_input(v:Projection, partial:bool) -> SurfaceSample {
     let channel=objects[v.instance].params.z;
     if channel<=-2. {emission *= -channel-2.;}
     let obj=objects[v.instance];
-    if damaged_lamp(obj) {
+    if USE_DENTS && damaged_lamp(obj) {
         emission*=1.-failed_lamp(obj,impact_local(obj,v.world));
     }
     let n=normalize(v.normal);

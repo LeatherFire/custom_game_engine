@@ -2,6 +2,7 @@
 //! not a frame counter. Each released visual reuses its own mesh and entity.
 use super::*;
 use crate::vehicle::{DamageState, ImpactZone};
+mod contact_wear;
 mod dents;
 use rapier3d_f64::prelude::{
     ActiveHooks, Cylinder, Group, InteractionGroups, InteractionTestMode, PairFilterContext,
@@ -76,6 +77,7 @@ pub(in crate::physics) struct Crash {
     cooldown: f64,
     pub(in crate::physics) effects: Effects,
     dents: dents::Dents,
+    wear: contact_wear::Wear,
     pub(super) tyres: wheel_damage::Tyres,
 }
 impl Crash {
@@ -107,8 +109,10 @@ pub(super) struct Hit {
 fn collision(
     world: &PhysicsWorld,
     handle: RigidBodyHandle,
+    q: DQuat,
     mass: f64,
     threshold: f64,
+    contacts: &mut contact_wear::Contacts,
 ) -> Option<Hit> {
     let body = &world.bodies[handle];
     let collider = body.colliders()[0];
@@ -128,14 +132,30 @@ fn collision(
             continue;
         }
         for m in pair.solver_manifolds() {
+            // A compound chassis reports a point in its child shape's
+            // frame. Both the crash and the ongoing rub use the rig frame.
+            let child = if first {
+                m.subshape_pos1()
+            } else {
+                m.subshape_pos2()
+            };
+            let mut impulse = 0.;
+            let mut center = DVec3::ZERO;
             for pt in &m.points {
                 let j = pt.data.impulse;
                 if j <= 0. {
                     continue;
                 }
-                strength += j;
-                weighted += gv(if first { pt.local_p1 } else { pt.local_p2 }) * j;
-                normal += gv(m.data.normal) * if first { j } else { -j };
+                let local = if first { pt.local_p1 } else { pt.local_p2 };
+                impulse += j;
+                center += gv(child.map_or(local, |pose| *pose * local)) * j;
+            }
+            if impulse > 0. {
+                let outward = gv(m.data.normal) * if first { 1. } else { -1. };
+                strength += impulse;
+                weighted += center;
+                normal += outward * impulse;
+                contacts.record(other, center / impulse, q.inverse() * outward, impulse);
             }
         }
     }
@@ -144,7 +164,6 @@ fn collision(
         return None;
     }
     let point = weighted / strength;
-    let q = DQuat::from_array(body.rotation().to_array());
     let direction = (q.inverse() * normal).normalize_or(point.normalize_or(DVec3::NEG_Z));
     Some(Hit {
         delta,
@@ -202,12 +221,29 @@ impl Rig {
             }
         }
         self.crash.effects.advance(source, velocity, report);
-        if self.crash.cooldown > 0. || report.amount >= 1. {
+        if report.amount >= 1. {
             return;
         }
-        let Some(hit) = collision(world, self.handle, self.spec.mass, cfg.threshold_mps) else {
+        // The crash cooldown only debounces impacts. A scrape can travel
+        // several metres in 140 ms and a roof load can persist at rest.
+        let mut contacts = contact_wear::Contacts::default();
+        let hit = collision(
+            world,
+            self.handle,
+            q,
+            self.spec.mass,
+            cfg.threshold_mps,
+            &mut contacts,
+        )
+        .filter(|_| self.crash.cooldown <= 0.);
+        // Only suppress a second imprint when stamp() will actually
+        // run. An opposite-side hit during cooldown still bends metal.
+        contacts.apply(world, q, self, hit.as_ref());
+        let Some(hit) = hit else {
             return;
         };
+        let cfg = self.spec.damage.as_ref().unwrap();
+        let report = self.state.damage.as_mut().unwrap();
         let part = zone(hit.direction);
         let strength =
             ((hit.delta - cfg.threshold_mps) / (cfg.destroy_mps - cfg.threshold_mps)).min(1.);
@@ -268,16 +304,23 @@ impl Rig {
                 continue;
             }
             let center = DVec3::from_array(cfg.center);
-            if !blast && center.normalize_or_zero().dot(hit.direction) < 0.18 {
+            if !blast
+                && (center.normalize_or_zero().dot(hit.direction) < 0.18
+                    || (matches!(part, ImpactZone::Left | ImpactZone::Right)
+                        && center.x * hit.direction.x < self.spec.size[0] * 0.12))
+            {
                 continue;
             }
             // Larger panels can be hit at a corner, far from their pivots.
             let d = ((center - hit.point).abs() - DVec3::from_array(cfg.size) * 0.5)
                 .max(DVec3::ZERO)
                 .length_squared();
+            if !blast && part == ImpactZone::Top && d > 0.20 * 0.20 {
+                continue;
+            }
             candidates.push((d, Part::Panel(index), i));
         }
-        if cfg.wheels {
+        if cfg.wheels && (blast || part != ImpactZone::Top) {
             for (i, w) in self.spec.wheels.iter().enumerate() {
                 // A major side blow can tear off the nearest wheel even
                 // when the average contact point lies between the axles.

@@ -1,10 +1,16 @@
 # Luma için teknoloji takibi
 
-30 Aralık 2026 · [İş planı](../ROADMAP.md) · [Unreal karşılaştırması](unreal/README.md) · [Önceki kaynak incelemesi](REFERENCES.md)
+1 Ocak 2027 · [İş planı](../ROADMAP.md) · [Unreal karşılaştırması](unreal/README.md) · [Önceki kaynak incelemesi](REFERENCES.md)
 
 **Öncelik yeni oyun yapabilmek.** [J05](RUST-GAME.md) için Rust ve WebGPU sürümlerini koruduk. [Q03-B](MODEL-CHECK.md) sırasında yalnız geliştirme için ayrı bir Khronos doğrulayıcısı kullandık. Oyuncuya bağımlılık eklenmedi. [AI02-B](DIAGNOSTICS.md) için mevcut TypeScript ve Node araçlarını kullandık.
 
 ## Oyun geliştirme
+
+### H16 ve R12 · Metal sunumu ve araçta yerel aşınma
+
+1 Ocak 2027. Apple’ın [drawable kullanım önerisi](https://developer.apple.com/library/archive/documentation/3DDrawing/Conceptual/MTLBestPracticesGuide/Drawables.html) ile mevcut erken edinimi karşılaştırdık. Regent’te yüzeyi daha geç almak girişten ekrana P95’i 40,38 ms’den 55,51 ms’ye çıkardı. Erken edinim kaldı. [GPU başlangıç](https://developer.apple.com/documentation/metal/mtlcommandbuffer/gpustarttime) ve [bitiş](https://developer.apple.com/documentation/metal/mtlcommandbuffer/gpuendtime) zamanları ilk ve son komut arasında kalan boşlukları da kapsıyor. [wgpu-hal 26.0.6](https://docs.rs/crate/wgpu-hal/26.0.6) MIT veya Apache-2.0. Yalnız ölçüm derlemesinde geçici kopyası kullanılır. Apple kodu veya içeriği dağıtılmıyor. [Deney](../output/handling/h16/README.md).
+
+[Rapier temasları](https://rapier.rs/docs/user_guides/rust/advanced_collision_detection/) için mevcut [rapier3d-f64 0.36.1](https://docs.rs/crate/rapier3d-f64/0.36.1) Apache-2.0 lisanslı. Sürekli ezilen gövde ağı çok sayıda ek temas ve parça bağlantısı gerektirirdi. Var olan çözümden üç bölgenin en güçlü temasını seçip parça başına iki izle sınırladık. [Regent’in iki rayında](../output/impact/playground/README.md) 4,84 m uzunluğunda iz kaydedildi. Yeni motor bağımlılığı, dış kod veya Epic varlığı yok.
 
 ### R11 · Basınç kaybı ve rot açısı
 

@@ -1,15 +1,20 @@
 // Permanent, part-local impact marks. Rigid parts share the two unused bend
 // vectors. The negative tag cannot be emitted by a plant or a rigid default.
 // Packing is defined in physics/vehicle/damage/dents.rs.
+// Only the intact shadow, material and live GI pipelines override this.
+override USE_DENTS: bool = true;
+
 struct Stamp {
     axis:vec3f, radius:f32, strength:f32,
 };
 fn decode_press(w:f32) -> Stamp {
-    let word=u32(-w);
+    let word=u32(-w)&4095u;
     var axis=vec3f(0.);
     axis[(word>>1u)&3u]=select(1.,-1.,(word&1u)!=0u);
     return Stamp(axis, f32(word>>3u)*.01, fract(-w)/.875);
 }
+fn is_scratch(w:f32)->bool { return (u32(-w)&4096u)!=0u; }
+fn roof_load(w:f32)->bool { return (u32(-w)&8192u)!=0u; }
 fn axis_scale(m:mat4x4f) -> vec3f {
     return max(vec3f(1e-5),vec3f(length(m[0].xyz),length(m[1].xyz),length(m[2].xyz)));
 }
@@ -20,6 +25,19 @@ struct Crease {
 // reach zero at the rim. All seams and submeshes use the same rest positions.
 fn crease(p:vec3f,mark:vec4f) -> Crease {
     let s=decode_press(mark.w);
+    if is_scratch(mark.w) {
+        // One shallow channel follows the rail, with a compact quadratic
+        // falloff through the skin. Keep the opposite door untouched.
+        let along=select(vec3f(0.,0.,1.),vec3f(1.,0.,0.),s.axis.z!=0.);
+        let rise=abs(cross(s.axis,along));
+        let delta=p-mark.xyz;
+        let scale=along/(s.radius+.032)+rise/(.054+.087*s.strength)+abs(s.axis)/.26;
+        let d=delta*scale;
+        let rim=1.-dot(d,d);
+        if rim<=0. { return Crease(); }
+        let a=.035*s.strength*s.strength;
+        return Crease(s.axis*(rim*rim*a),-4.*rim*a*d*scale,s.axis);
+    }
     let d=(p-mark.xyz)/s.radius;
     let rim=1.-dot(d,d);
     if rim<=0. { return Crease(); }
@@ -32,10 +50,25 @@ fn crease(p:vec3f,mark:vec4f) -> Crease {
     let x=stripe*sharp;
     let ridge=1./(1.+x*x);
     let weight=vec2f(-.115,.079);
+    // Fold a broad roof inwards. The same analytic slope defines its
+    // shading, silhouette and shadow. No extra geometry pass.
     let depth=.25+dot(weight,ridge);
     let slope=-2.*x*sharp*weight*ridge*ridge;
     let f=rim*rim*s.strength;
     let grad=(a*slope.x+b*slope.y)*f-4.*d*(rim*s.strength*depth);
+    if roof_load(mark.w) {
+        // The footprint may span the entire roof. Limit penetration
+        // independently so instruments below the header stay seated.
+        // Include the derivative of the vertical mask in the normal.
+        let drop=mark.y-p.y;
+        let t=clamp((drop-.055)/.275,0.,1.);
+        let shell=1.-t*t*(3.-2.*t);
+        let rise=6.*t*(1.-t)/.275;
+        let span=min(s.radius,.53);
+        let delta=depth*f*span;
+        let slope3=grad*(shell*span/s.radius)+vec3f(0.,rise*delta,0.);
+        return Crease(s.axis*(delta*shell),slope3,s.axis);
+    }
     return Crease(s.axis*(depth*f*s.radius),grad,s.axis);
 }
 // A loose bumper stays attached at the fenders. Weight only the shallow,
@@ -43,7 +76,7 @@ fn crease(p:vec3f,mark:vec4f) -> Crease {
 // across painted trim, grille, fasteners and separate draw calls.
 fn loose_lip(rest:vec3f, mark:vec4f) -> Crease {
     let s=decode_press(mark.w);
-    if s.axis.z==0. || s.strength<=.48 || s.radius<.60 { return Crease(); }
+    if is_scratch(mark.w) || s.axis.z==0. || s.strength<=.48 || s.radius<.60 { return Crease(); }
     let d=rest-mark.xyz;
     let width=clamp(s.radius*.93,.65,1.45);
     let x=d.x/width;
@@ -161,15 +194,45 @@ fn crushed_frame(v:Vertex,obj:Instance)->BentFrame {
 // from the moving part, not the screen, world origin or an artist UV set.
 fn scuff(p:vec3f,mark:vec4f)->vec2f {
     let s=decode_press(mark.w);
+    if is_scratch(mark.w) {
+        let along=select(vec3f(0.,0.,1.),vec3f(1.,0.,0.),s.axis.z!=0.);
+        let delta=p-mark.xyz;
+        let rise=abs(cross(s.axis,along));
+        let h=dot(delta,rise);
+        let t=dot(delta,along);
+        if abs(dot(delta,s.axis))>.235 || abs(h)>.087 || abs(t)>s.radius {return vec2f(0.);}
+        // Fixed material-space grain prevents the paint from crawling as
+        // successive contacts extend the sweep in either direction.
+        let u=dot(p,along);
+        let bow=noise(vec2f(2.4*u,mark.y*8.))-.5;
+        let y=h+.012*bow;
+        let feather=1.-smoothstep(.64,1.,abs(t)/s.radius);
+        let edge=1.-smoothstep(.018,.082,abs(y));
+        let fleck=noise(vec2f(u*74.,y*650.));
+        let rough=noise(vec2f(u*14.,y*211.));
+        let grooves=abs(vec4f(y)-vec4f(-.037,-.011,.003,.025)-.002*(rough-.5));
+        let lines=1.-smoothstep(vec4f(.0007),vec4f(.0026,.005,.0039,.0027),grooves);
+        let cut=max(max(lines.x,lines.y),max(lines.z,lines.w));
+        let scratches=smoothstep(.28,.8,.7*rough+.4*fleck);
+        let depth=feather*edge*sqrt(s.strength);
+        let bare=saturate(cut*(.81+.55*scratches)+.94*scratches);
+        return vec2f(depth*(.19+.81*bare),depth*cut*smoothstep(.29,.81,fleck));
+    }
     let d=(p-mark.xyz)/s.radius;
     let rr=dot(d,d);
     if rr>1. {return vec2f(0.);}
-    let uv=vec2f(dot(d,vec3f(.94,.27,-.48)),dot(d,vec3f(.21,-.63,.86)));
+    // Project in the local contact plane. A single diagonal projection
+    // would stretch a paint chip over the entire side of the car.
+    var uv=vec2f(dot(d,vec3f(.94,.27,-.48)),dot(d,vec3f(.21,-.63,.86)));
+    if s.axis.x!=0. {uv=d.zy+vec2f(.14,-.16)*d.yz;}
+    if roof_load(mark.w) {uv=d.xz;}
     let mottling=noise(uv*vec2f(8.,12.));
     let chip=noise(uv*vec2f(66.,91.));
     let flakes=noise(uv*vec2f(172.,205.));
     let stroke=noise(vec2f(uv.x*29.,(uv.y+.002*mottling)*245.));
-    let cover=(1.-smoothstep(.03,.86,rr))*s.strength;
+    let wear=select(1.,.76,s.axis.x!=0.);
+    let skin=1.-smoothstep(.08,.26,mark.y-p.y);
+    let cover=(1.-smoothstep(.03,.86,rr))*s.strength*select(wear,.51*skin,roof_load(mark.w));
     let cut=.41*mottling+.32*chip+.27*flakes;
     // Broken, irregular islands of missing paint. Only a few long scores
     // catch the light; leave sound paint on the folds between them.

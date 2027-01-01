@@ -99,8 +99,10 @@ const LAKE: &str = include_str!("shaders/lake.wgsl");
 
 pub struct Pipelines {
     pub shadow: RenderPipeline,
+    pub intact_shadow: RenderPipeline,
     pub masked_shadow: RenderPipeline,
     pub opaque: RenderPipeline,
+    pub intact_opaque: RenderPipeline,
     pub posed: RenderPipeline,
     pub posed_masked: RenderPipeline,
     pub terrain_opaque: RenderPipeline,
@@ -144,6 +146,22 @@ pub struct Pipelines {
     pub gbuffer: BindGroupLayout,
     pub env: BindGroupLayout,
 }
+
+// Specialize at creation time. The first crash and reset only change the
+// selected pipeline. Keep layouts, vertex streams and all other options.
+pub(crate) fn intact_pipeline(
+    device: &Device,
+    desc: &RenderPipelineDescriptor<'_>,
+) -> RenderPipeline {
+    let mut intact = desc.clone();
+    let constants = &[("USE_DENTS", 0.)];
+    intact.vertex.compilation_options.constants = constants;
+    if let Some(fragment) = intact.fragment.as_mut() {
+        fragment.compilation_options.constants = constants;
+    }
+    device.create_render_pipeline(&intact)
+}
+
 pub fn bind(device: &Device, layout: &BindGroupLayout, resources: &[BindingResource]) -> BindGroup {
     let entries = resources
         .iter()
@@ -380,11 +398,16 @@ impl Pipelines {
                 cache: None,
             };
             let standard = device.create_render_pipeline(&desc);
+            let intact = matches!(
+                (vs, fs),
+                ("depth_vertex", None) | ("vertex", Some("geometry"))
+            )
+            .then(|| intact_pipeline(device, &desc));
             let packed = terrain.then(|| {
                 desc.vertex.buffers = Inputs::terrain_layouts();
                 device.create_render_pipeline(&desc)
             });
-            (standard, packed)
+            (standard, packed, intact)
         };
         let make = |name: &str,
                     parts: &[&str],
@@ -396,7 +419,7 @@ impl Pipelines {
                     blend| {
             build(name, parts, bindings, vs, fs, formats, depth, blend, false).0
         };
-        let shadow = make(
+        let (shadow, _, intact_shadow) = build(
             "Opaque depth",
             &[COMMON, GEOMETRY],
             &[&frame],
@@ -404,6 +427,7 @@ impl Pipelines {
             None,
             &[],
             Some(DepthMode::Shadow),
+            false,
             false,
         );
         let cutout_depth = |name, layout: &BindGroupLayout, vs, fs| {
@@ -443,7 +467,8 @@ impl Pipelines {
                 terrain,
             )
         };
-        let (opaque, terrain_opaque) = surface("Material pass", "vertex", "geometry", true);
+        let (opaque, terrain_opaque, intact_opaque) =
+            surface("Material pass", "vertex", "geometry", true);
         let masked = surface(
             "Alpha-tested material pass",
             "vertex",
@@ -501,7 +526,7 @@ impl Pipelines {
             Some(DepthMode::Perspective),
         );
         let reflect = |label, vs, fs, terrain| {
-            build(
+            let (standard, packed, _) = build(
                 label,
                 &[COMMON, GEOMETRY, REFLECTED_GEOMETRY],
                 &[&frame, &materials],
@@ -511,7 +536,8 @@ impl Pipelines {
                 Some(DepthMode::Perspective),
                 false,
                 terrain,
-            )
+            );
+            (standard, packed)
         };
         let (reflected_geometry, terrain_reflected_geometry) = reflect(
             "Reflection geometry",
@@ -653,8 +679,10 @@ impl Pipelines {
         );
         Self {
             shadow,
+            intact_shadow: intact_shadow.unwrap(),
             masked_shadow,
             opaque,
+            intact_opaque: intact_opaque.unwrap(),
             posed,
             posed_masked,
             terrain_opaque: terrain_opaque.unwrap(),

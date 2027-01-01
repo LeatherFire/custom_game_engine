@@ -21,6 +21,8 @@ pub(super) struct Trace {
     stage: usize,
     records: Vec<serde_json::Value>,
     duration: Option<f64>,
+    long: bool,
+    braking: bool,
     #[cfg(feature = "live-check")]
     media_start: f64,
 }
@@ -42,6 +44,11 @@ impl Trace {
             .lock()
             .unwrap()
             .resize(65536, None);
+        #[cfg(feature = "live-check")]
+        crate::presentation_probe::GPU
+            .lock()
+            .unwrap()
+            .resize(65536, Default::default());
         let start = Instant::now();
         Ok(Some(Self {
             #[cfg(feature = "live-check")]
@@ -51,6 +58,8 @@ impl Trace {
             enter: start,
             last: start,
             stage: 0,
+            long: std::env::var_os("LUMA_EDITOR_LONG_DRIVE").is_some(),
+            braking: false,
             records: Vec::with_capacity(6000),
             duration: std::env::var("LUMA_EDITOR_IDLE_SECONDS")
                 .ok()
@@ -62,42 +71,62 @@ impl Trace {
     // missing timestamps so a dropped frame is never counted as displayed.
     #[cfg(feature = "live-check")]
     fn finish_display(&mut self) -> Result<()> {
-        use crate::presentation_probe::TIMES;
+        use crate::presentation_probe::{GPU, TIMES};
         use std::time::Duration;
         let deadline = Instant::now() + Duration::from_secs(2);
         let count = self.records.len();
         loop {
             let times = TIMES.lock().unwrap();
+            let gpu = GPU.lock().unwrap();
             if count > times.len() || times[count..].iter().any(Option::is_some) {
                 return Err("Unexpected presentation outside the measured route".into());
             }
-            if times[..count].iter().all(Option::is_some) || Instant::now() >= deadline {
-                for (row, value) in self.records.iter_mut().zip(times.iter()) {
-                    let us = value.map(|t| {
+            let complete = times[..count].iter().all(Option::is_some)
+                && gpu[..count]
+                    .iter()
+                    .all(|span| span.completed == span.submitted);
+            if complete || Instant::now() >= deadline {
+                for ((row, value), span) in
+                    self.records.iter_mut().zip(times.iter()).zip(gpu.iter())
+                {
+                    let relative = |t: f64| {
                         if t == 0. {
                             0
                         } else {
                             ((t * 1000. - self.media_start) * 1000.).round() as i64
                         }
-                    });
-                    row["presentedUs"] = serde_json::json!(us);
+                    };
+                    row["presentedUs"] = serde_json::json!(value.map(relative));
+                    row["gpuBuffers"] = serde_json::json!(span.submitted);
+                    row["gpuTimed"] = serde_json::json!(span.valid);
+                    let valid = span.valid > 0 && span.submitted == span.valid;
+                    row["gpuStartUs"] = serde_json::json!(valid.then(|| relative(span.first)));
+                    row["gpuEndUs"] = serde_json::json!(valid.then(|| relative(span.last)));
                 }
                 return Ok(());
             }
+            drop(gpu);
             drop(times);
             std::thread::sleep(Duration::from_millis(4));
         }
     }
 }
 impl Live {
-    pub(super) fn trace_drive(&mut self, wait: Instant, t: [Instant; 6]) -> Result<bool> {
+    pub(super) fn trace_drive(
+        &mut self,
+        wait: Instant,
+        acquired: Instant,
+        input_sample: Instant,
+        dt: f32,
+        t: [Instant; 6],
+    ) -> Result<bool> {
         let Some(trace) = &mut self.ride_trace else {
             return Ok(false);
         };
         if trace.stage >= SEGMENTS.len() || (trace.duration.is_some() && trace.stage > 0) {
             return Ok(true);
         }
-        let [begin, acquired, scripted, drawn, panel, present] = t;
+        let [begin, step, scripted, drawn, panel, present] = t;
         if trace.records.is_empty() {
             eprintln!(
                 "Trace begins {} us earlier",
@@ -106,10 +135,20 @@ impl Live {
         }
         let age = present.duration_since(trace.enter).as_secs_f64();
         let (phase, limit) = SEGMENTS[trace.stage];
-        let starts = [trace.last, begin, acquired, scripted, drawn, panel];
-        if self.engine.editor_vehicle(1).is_none() {
-            return Err("Interrupted editor route (vehicle 1 was unloaded)".into());
-        }
+        let starts = [trace.last, begin, step, scripted, drawn, panel];
+        let id = self
+            .engine
+            .editor_vehicle(1)
+            .ok_or("Interrupted editor route (vehicle 1 was unloaded)")?;
+        let world = self.engine.world();
+        let car = world.vehicle(id);
+        let mut body_z = None;
+        world.for_each(|object, p| {
+            if object.get() == id.get() {
+                body_z = Some(p[2]);
+            }
+        });
+        let body_z = body_z.ok_or("Missing rendered vehicle pose")?;
         let wall = t
             .into_iter()
             .zip(starts)
@@ -119,12 +158,28 @@ impl Live {
         trace.records.push(serde_json::json!({
             "phase":phase, "time":present.duration_since(trace.start).as_micros() as u64,
             "age":(age*1e6) as u64, "us":wall,
+            "inputUs":input_sample.duration_since(trace.start).as_micros() as u64,
+            "bodyZ":body_z,"simUs":(f64::from(dt)*1e6).round() as u64,
+            "stepUs":step.duration_since(trace.start).as_micros() as u64,
+            "acquireStartUs":wait.duration_since(trace.start).as_micros() as u64,
+            "acquireEndUs":acquired.duration_since(trace.start).as_micros() as u64,
             "surfaceUs":acquired.duration_since(wait).as_micros() as u64,
             "viewport":self.editor.viewport(&self.window), "focus":self.window.has_focus(),
             "gi":self.engine.gi_work(), "reflection":self.engine.reflection_work(),
-            "speed":self.engine.editor_vehicle(1).and_then(|id| self.engine.world().vehicle(id).map(|v| v.speed))
+            "speed":car.map(|v| v.speed), "position":car.map(|v| v.position),
+            "braking":trace.braking || phase=="brake"
         }));
+        // Six four-second runs fit on the start straight. Brake with the
+        // service pedal rather than reversing or resetting the vehicle.
+        let extended = phase == "drive" && trace.long;
+        let limit = if extended { 24. } else { limit };
         if age < trace.duration.unwrap_or(limit) {
+            let brake = age % 4. >= 1.6;
+            if extended && trace.braking != brake {
+                trace.braking = brake;
+                self.trace_key(KeyCode::KeyW, !brake);
+                self.trace_key(KeyCode::ArrowLeft, brake);
+            }
             return Ok(false);
         }
         eprintln!("editor Metal {phase}: {} frames", trace.records.len());
@@ -141,6 +196,7 @@ impl Live {
             }
             (None, 3) => self.trace_key(KeyCode::KeyW, true),
             (None, 4) => {
+                trace.braking = false;
                 self.trace_key(KeyCode::KeyW, false);
                 self.trace_key(KeyCode::ArrowLeft, true);
             }

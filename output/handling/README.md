@@ -2,6 +2,8 @@
 
 [Editörü açma](../workbench/README.md) · [Araç galerisi](../vehicles/index.html#regent) · [Ölçümler](results.json) · [Denetim](../../scripts/vehicles/handling.mjs)
 
+[H16 · Hareket ve gerçek Metal sunumu](h16/README.md) yeni ölçümleri, kalite denetimini ve açık kalan uzun beklemeleri içerir.
+
 ## Editör durduğunda
 
 Düzenleme sırasında sahne, kamera, çözünürlük ve görüntü ayarları sabit kalınca editör aydınlatma, gökyüzü ve zamansal örnekleri tamamlar. Ardışık 64 karenin ardından son görüntüyü korur. Sayaç **Beklemede** yazar. Menünün, imlecin veya seçimin yenilenmesi tek başına 3B dünyayı yeniden çizmez. Kamera, sahne, ışık, ayar, pencere boyutu, yüklenen varlık veya sıcak yenileme görüntüyü değiştirirse çizim yeniden başlar.

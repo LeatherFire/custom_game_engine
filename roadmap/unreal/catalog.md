@@ -1,8 +1,8 @@
-# Luma ve Unreal Engine 5.9 · 2026-12-30
+# Luma ve Unreal Engine 5.9 · 2027-01-01
 
 [Kısa değerlendirme ve öncelikler](README.md) · [Arama ve filtreler](../index.html#sample) · [Yol haritası](../../ROADMAP.md)
 
-58 başlık · 432 iş · 189 Epic kaynağı · 1998 dizin adresi · Luma 63d896a + R11
+58 başlık · 432 iş · 189 Epic kaynağı · 1998 dizin adresi · Luma 53b9d63 + H16 + R12
 
 | Alan | Başlık | Var | Kısmi | Eksik | Belirsiz | Toplam |
 |---|---:|---:|---:|---:|---:|---:|
@@ -651,7 +651,7 @@ Luma üç araçta tek şasiye tekerlek kuvvetlerini uygular. Koptuğunda panel v
 | Kod | İş | Luma | Sınır veya kabul deneyi | İncele |
 |---|---|---|---|---|
 | VEH01 | Tekerlek süspansiyonunu zeminle birlikte çalıştırmak | Var | Vela ve Kora’da tek teker tümseğinde sol yay 58 ve 47,82 mm sıkıştı. Gövde 27,81 ve 22,09 mm yükseldi. Kora’nın 40 bağlantısı teker pozlarını izliyor. Boşta kalan teker kütle, yay ve sönümle açılıyor. | [Luma](../../output/vehicles/README.md) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/how-to-set-up-vehicles-in-unreal-engine) |
-| VEH02 | Tahrik, direksiyon ve frenle aracı sürmek | Var | Üç araçta 120 Hz fizik, tam gazla sağ ve sol dönüş, fren ve sıfırlama sınandı. R08 hasarı isteğe bağlıdır. R09’da kopan parçalar araçlara, zemine ve birbirine çarpar. Görsel ezikler ve boya izleri kopunca korunur. R10 ile cam çatlayıp kırılır, darbe alan far kararır ve tampon sarkar. R11 basınç kaybını, jantı ve rot sapmasını sürüşle ilişkilendirir. | [Luma](../../output/impact/wheels/README.md) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/how-to-set-up-vehicles-in-unreal-engine) |
+| VEH02 | Tahrik, direksiyon ve frenle aracı sürmek | Var | Üç araçta 120 Hz fizik, tam gazla sağ ve sol dönüş, fren ve sıfırlama sınandı. R08 hasarı isteğe bağlıdır. R09’da kopan parçalar araçlara, zemine ve birbirine çarpar. Görsel ezikler ve boya izleri kopunca korunur. R10 ile cam çatlayıp kırılır, darbe alan far kararır ve tampon sarkar. R11 basınç kaybını, jantı ve rot sapmasını sürüşle ilişkilendirir. R12 temasın yerine ve süresine göre iki yanda çizik, kapıda göçük, tavanda ezik ve camda açıklık üretir. Üç araç ve 18 düzenlenebilir deney var. | [Luma](../../output/impact/playground/README.md) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/how-to-set-up-vehicles-in-unreal-engine) |
 
 ### CLIP · İskelet animasyonu ve geçişler
 
@@ -771,7 +771,7 @@ Bir zaman penceresi bekleme içerebilir. Oyun adımı, gönderim ve gerçek sunu
 | TRACE01 | Canlı oyunda kare süresi dağılımını kaydet | Var | H15 gerçek editör sunumlarını, düzenleme, stüdyo ve sürüş evrelerini ve 75 saniyelik uzun turu ayrı inceler. Beklemede tutulan görüntü FPS sayılmaz. | [Luma](../../output/handling/README.md) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/unreal-insights-in-unreal-engine) |
 | TRACE02 | Isınma ve ilk görünür kareyi ayır | Var | Açılış ve ölçüm aralıkları ayrı kaydedildi. | [Luma](../../output/live/README.md) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/unreal-insights-in-unreal-engine) |
 | TRACE03 | Anlık CPU ve GPU maliyetini çalışan oyunda göster | Kısmi | Panel ve profil dosyaları var. Tam zaman çizelgesi ayrı inceleniyor. | [Luma](../../output/editor.md) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/stat-commands-in-unreal-engine) |
-| TRACE04 | Bir takılmayı sunumdan oyun adımına geri izle | Kısmi | Metal’de 667 numaralı gönderim ayrıldı. Chrome için bire bir eşleme yok. | [Luma](../../output/reflection-cost/README.md) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/unreal-insights-in-unreal-engine) |
+| TRACE04 | Bir takılmayı sunumdan oyun adımına geri izle | Kısmi | H16 Metal’de giriş örneği, gövde pozu, yüzey beklemesi, GPU komutları ve ekrandaki kareyi bağlar. Chrome’da aynı eşleme ve uzun duraksamaların giderildiğine ilişkin kanıt eksik. | [Luma](../../output/handling/h16/README.md) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/unreal-insights-in-unreal-engine) |
 | TRACE05 | İş parçacıklarında bekleme nedenini ve çağrı zincirini izle | Eksik | Ölçüm noktaları belirli oyun ve çizim adımlarıyla sınırlı. | [Luma](../../src/live.rs) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/timing-insights-in-unreal-engine) |
 | TRACE06 | Büyüyen belleği ayıran koda kadar izle | Kısmi | Q03-B her yüklenen modelin geometri ve doku baytlarını ayrı bildiriyor. Süreç belleği, ayırma çağrısı, kaynak ömrü ve sürücünün tepe tüketimi birlikte izlenmiyor. | [Luma](../../output/models/results.json) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/memory-insights-in-unreal-engine) |
 | TRACE07 | Bölge yüklemesini karedeki beklemeyle ilişkilendir | Kısmi | GI geçiş kaydı ve vadi dosya deneyi ayrı tutuluyor. Birleşik iz eksik. | [Luma](../../output/regions/README.md) · [Epic](https://dev.epicgames.com/documentation/unreal-engine/unreal-insights-in-unreal-engine) |

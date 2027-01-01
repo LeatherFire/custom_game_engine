@@ -1254,6 +1254,14 @@ mod native {
                 }
             }
             self.previous_3d = now;
+            #[cfg(feature = "editor")]
+            let dt = if self.engine.frame_generation() {
+                dt
+            } else {
+                self.editor.vehicle_step(dt)
+            };
+            #[cfg(luma_editor_check)]
+            let input_sample = Instant::now();
             let (input, mut extra) = self.input.take(dt, PhysicalSize::new(width, height));
             #[cfg(luma_presented)]
             let input = {
@@ -1447,6 +1455,9 @@ mod native {
             #[cfg(luma_editor_check)]
             if self.trace_drive(
                 wait,
+                now,
+                input_sample,
+                dt,
                 [
                     draw_start,
                     now,

@@ -72,7 +72,7 @@ fn surface_vertex(v:Vertex,index:u32,obj:Instance) -> Raster {
     var position=v.pos;
     var normal=v.normal;
     var tangent=v.tangent.xyz;
-    if obj.wind.w<0. {
+    if USE_DENTS && obj.wind.w<0. {
         let bent=crushed_frame(v,obj);
         position=bent.point;
         normal=bent.normal;
@@ -109,7 +109,7 @@ fn rigid_vertex(v:Vertex,index:u32,obj:Instance,id:u32)->Raster {
     if obj.tint.w!=0. { previous=wind_position(v.pos,obj.tint.w,obj.previous_wind); }
     // First impact: the previous mesh was still straight. Later its folds
     // follow the part even while spinning. Restore the implicit affine W.
-    if obj.wind.w<0. {
+    if USE_DENTS && obj.wind.w<0. {
         if obj.previous[3].w==0. { previous=v.pos; }
         else if obj.wind.w==-1. {
             let contact_vec=vec2f(obj.previous[1].w,obj.previous[2].w);
@@ -135,7 +135,7 @@ fn rigid_vertex(v:Vertex,index:u32,obj:Instance,id:u32)->Raster {
 }
 fn shadow_position(pos:vec3f,index:u32)->vec4f {
     let obj=objects[index];
-    if obj.wind.w<0. {
+    if USE_DENTS && obj.wind.w<0. {
         return frame.clip*obj.model*vec4f(crushed_position(pos,obj),1.);
     }
     return frame.clip*obj.model*vec4f(wind_position(pos,obj.tint.w,obj.wind),1.);
@@ -270,7 +270,7 @@ fn material(v:Raster,front:bool,base:vec4f,dx:vec2f,dy:vec2f,curvature:f32) -> G
     var rough=mr.g*mat.pbr.y*params.y;
     var albedo=base.rgb*objects[v.instance].tint.rgb;
     var finish=1.;
-    if objects[v.instance].wind.w<0. {
+    if USE_DENTS && objects[v.instance].wind.w<0. {
         let obj=objects[v.instance];
         let local=impact_local(obj,v.world);
         let wear=abrasions(obj,local);

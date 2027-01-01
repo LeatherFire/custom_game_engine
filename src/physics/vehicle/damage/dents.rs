@@ -1,5 +1,5 @@
 //! A press in the rest space of a mesh survives opening, separation, spin
-//! and origin shifts. Only a new impact can change the two stored presses.
+//! and origin shifts. Keep at most two material-space regions on each part.
 use super::*;
 use crate::vehicle::{Breakaway, VehiclePanel};
 use glam::Vec4;
@@ -8,7 +8,8 @@ use std::collections::HashMap;
 #[derive(Default)]
 pub(super) struct Dents {
     marks: HashMap<Entity, [Vec4; 2]>,
-    last_drawn: u32,
+    initialized: bool,
+    revised: bool,
     first_frame: bool,
     // Fixed-step damped motion, shared by the lower lip and its trim.
     // No extra bodies, joints or update work after settling.
@@ -32,6 +33,78 @@ fn force(v: Vec4) -> f32 {
     (-v.w).fract()
 }
 
+// Narrow horizontal sweeps use the same two vector slots as point dents.
+// Normal presses use words 32..2405. Bit 12 marks a scratch, bit 13 a
+// cabin load. Each sweep has up to 5 m either side of its midpoint.
+const SCRATCH: u32 = 4096;
+const LOAD: u32 = 8192;
+
+fn stroke(start: DVec3, end: DVec3, inward: DVec3, strength: f64) -> Vec4 {
+    let axis = inward.abs().max_position();
+    let along = if axis == 2 { 0 } else { 2 };
+    let side = axis * 2 + usize::from(inward[axis] < 0.);
+    let half = ((start[along] - end[along]).abs() * 50.)
+        .round()
+        .clamp(1., 500.) as u32;
+    let word = SCRATCH | (half << 3) | side as u32;
+    ((start + end) * 0.5)
+        .as_vec3()
+        .extend(-(word as f32 + strength.clamp(0., 1.) as f32 * 0.875))
+}
+
+fn join(old: Vec4, value: Vec4, cumulative: bool) -> Option<Vec4> {
+    let a = (-old.w) as u32;
+    let b = (-value.w) as u32;
+    if old.w >= 0. || (a ^ b) & (SCRATCH | LOAD | 7) != 0 {
+        return None;
+    }
+    let mut delta = old.truncate() - value.truncate();
+    let strength = force(old).max(force(value));
+    if a & SCRATCH != 0 {
+        let along = if a & 6 == 4 { 0 } else { 2 };
+        let ra = (a >> 3 & 511) as f32 * 0.01;
+        let rb = (b >> 3 & 511) as f32 * 0.01;
+        if delta[along].abs() > ra + rb + 0.25 {
+            return None;
+        }
+        delta[along] = 0.;
+        if delta.length_squared() > 0.037 {
+            return None;
+        }
+        let lo = (old[along] - ra).min(value[along] - rb);
+        let hi = (old[along] + ra).max(value[along] + rb);
+        let cm = ((hi - lo) * 50.).round().min(500.) as u32;
+        let mut v = old;
+        if cm > (a >> 3 & 511) {
+            v[along] = (lo + hi) * 0.5;
+        }
+        v.w = -(((cm << 3) | (a & 7) | SCRATCH) as f32 + strength);
+        return Some(v);
+    }
+    let spread = if a & LOAD != 0 {
+        0.58
+    } else if cumulative {
+        0.10
+    } else {
+        0.32
+    };
+    if delta.length_squared() >= spread * spread {
+        return None;
+    }
+    let s = if cumulative {
+        (force(old) + force(value)).min(0.875)
+    } else {
+        strength
+    };
+    let mut v = if !cumulative && force(value) > force(old) {
+        value
+    } else {
+        old
+    };
+    v.w = -(a.max(b) as f32 + s);
+    Some(v)
+}
+
 const SETTLE: u8 = 90;
 impl Dents {
     pub(super) fn advance(&mut self) {
@@ -50,23 +123,37 @@ impl Dents {
     }
 
     fn add(&mut self, e: Entity, value: Vec4) {
+        self.record(e, value, true);
+    }
+
+    fn record(&mut self, e: Entity, value: Vec4, cumulative: bool) {
         let pair = self.marks.entry(e).or_default();
-        // A second blow to the same spot deepens it rather than erasing
-        // damage on the opposite side. Retain the two strongest regions.
         for mark in pair.iter_mut() {
-            if mark.w < 0.
-                && mark.truncate().distance_squared(value.truncate()) < 0.01
-                && (-mark.w as u32) % 8 == (-value.w as u32) % 8
-            {
-                let size = (-mark.w).floor().max((-value.w).floor());
-                mark.w = -(size + (force(*mark) + force(value)).min(0.875));
+            if let Some(merged) = join(*mark, value, cumulative) {
+                self.revised |= *mark != merged;
+                *mark = merged;
                 return;
             }
         }
+        let scratch = |v: Vec4| (-v.w) as u32 & SCRATCH != 0;
         let i = usize::from(force(pair[0]) > force(pair[1]));
-        if force(value) > force(pair[i]) {
-            pair[i] = value;
-        }
+        // A long rub cannot erase a deeper structural blow. When both
+        // zones are full, prefer the longest sweep of the same kind.
+        let slot = if scratch(value) && pair[i].w < 0. {
+            let Some(slot) = pair.iter().position(|v| scratch(*v)) else {
+                return;
+            };
+            if value.w >= pair[slot].w {
+                return;
+            }
+            slot
+        } else if force(value) > force(pair[i]) {
+            i
+        } else {
+            return;
+        };
+        pair[slot] = value;
+        self.revised = true;
     }
 
     // Buckle the released sheet across its thin axis. Project the hit into
@@ -127,15 +214,105 @@ impl Crash {
         if hit.direction.abs().max_position() == 2 && severity > 0.48 {
             self.dents.remaining = SETTLE;
         }
+        if hit.direction.y > 0.7 {
+            self.crush(root, spec, panels, hit, severity);
+        } else {
+            self.project(
+                root,
+                spec,
+                panels,
+                hit.point,
+                hit.direction,
+                r,
+                true,
+                |p, n, _| press(p, n, r, severity),
+            );
+        }
+    }
+
+    pub(super) fn crush(
+        &mut self,
+        root: Entity,
+        spec: &VehicleSpec,
+        panels: &[Panel],
+        hit: &Hit,
+        severity: f64,
+    ) {
+        let roof = hit.direction.y > 0.7;
+        let mut point = hit.point;
+        if roof
+            && let Some((c, size)) = cabin(spec)
+            && (point.z - c.z).abs() < size.z * 0.66
+        {
+            point.y = point.y.max(c.y + size.y * 0.5 + 0.14);
+        }
+        let r = (spec.size[0] * (0.23 + 0.53 * severity)).clamp(0.18, 2.);
+        self.project(
+            root,
+            spec,
+            panels,
+            point,
+            hit.direction,
+            r,
+            false,
+            |p, n, _| {
+                let mut v = press(p, n, r, severity);
+                if roof {
+                    v.w -= LOAD as f32;
+                }
+                v
+            },
+        );
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    pub(super) fn scrape(
+        &mut self,
+        root: Entity,
+        spec: &VehicleSpec,
+        panels: &[Panel],
+        start: DVec3,
+        end: DVec3,
+        normal: DVec3,
+        severity: f64,
+    ) {
+        let half = (end - start) * 0.5;
+        self.project(
+            root,
+            spec,
+            panels,
+            start + half,
+            normal,
+            half.length() + 0.29,
+            false,
+            |p, n, q| {
+                let delta = q * half;
+                stroke(p - delta, p + delta, n, severity)
+            },
+        );
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn project(
+        &mut self,
+        root: Entity,
+        spec: &VehicleSpec,
+        panels: &[Panel],
+        point: DVec3,
+        normal: DVec3,
+        r: f64,
+        cumulative: bool,
+        make: impl Fn(DVec3, DVec3, DQuat) -> Vec4,
+    ) {
         self.dents
-            .add(root, press(hit.point, -hit.direction, r, severity));
+            .record(root, make(point, -normal, DQuat::IDENTITY), cumulative);
         for (i, (panel, p)) in panels.iter().zip(&spec.panels).enumerate() {
             if self.panel(i) {
                 continue;
             }
             // Fixed shell, grille etc. can also be separate vehicle panels.
             let to_local = panel.local_rotation(p).inverse();
-            let center = to_local * (hit.point - DVec3::from_array(p.pivot));
+            let center = to_local * (point - DVec3::from_array(p.pivot));
             if let Some(part) = spec
                 .damage
                 .as_ref()
@@ -150,9 +327,9 @@ impl Crash {
                     continue;
                 }
             }
-            let mark = press(center, to_local * -hit.direction, r, severity);
+            let mark = make(center, to_local * -normal, to_local);
             for entity in panel.entities() {
-                self.dents.add(entity, mark);
+                self.dents.record(entity, mark, cumulative);
             }
         }
     }
@@ -169,7 +346,6 @@ impl Physics {
             if marks.marks.is_empty() {
                 continue;
             }
-            let hits = rig.state.damage.as_ref().unwrap().hits;
             any = true;
             changed |= rig
                 .crash
@@ -180,9 +356,9 @@ impl Physics {
                         .unwrap()
                         .rigid_rotation()
                 });
-            changed |= marks.present() | (hits != marks.last_drawn);
-            marks.first_frame = marks.last_drawn == 0;
-            marks.last_drawn = hits;
+            changed |= marks.present() | std::mem::take(&mut marks.revised);
+            marks.first_frame = !marks.initialized;
+            marks.initialized = true;
         }
         (any, changed)
     }
@@ -199,6 +375,34 @@ impl Physics {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn rail_extends_one_score_and_does_not_recount_a_continuous_load() {
+        let id = World::new().spawn(());
+        let mut d = Dents::default();
+        let p = DVec3::new(-1., 0.1, 0.);
+        let push = press(p, DVec3::X, 1., 0.51);
+        for i in 1..=120 {
+            d.record(id, push, false);
+            d.record(
+                id,
+                stroke(p - DVec3::Z, p.with_z(i as f64 / 60. - 1.), DVec3::X, 0.75),
+                false,
+            );
+        }
+        let [dent, rail] = d.marks[&id];
+        assert_eq!(dent, push);
+        assert_eq!((-rail.w) as u32, SCRATCH + 800);
+        assert!(rail.z.abs() < 0.01);
+        d.revised = false;
+        d.record(id, push, false);
+        d.record(id, rail, false);
+        assert!(!d.revised);
+        let opposite = press(-p, -DVec3::X, 1., 0.9);
+        d.add(id, opposite);
+        assert!(d.marks[&id].contains(&opposite));
+        assert!(d.revised);
+    }
+
     #[test]
     fn loose_bumper_rebounds_then_settles_without_a_render_clock() {
         let mut marks = Dents {
@@ -251,5 +455,49 @@ mod tests {
         let [a, b] = d.marks[&id];
         assert_eq!([a.truncate(), b.truncate()], [Vec3::Z, -Vec3::Z]);
         assert!((force(a) / 0.875 - 0.9).abs() < 0.001);
+    }
+}
+
+// The editor reads just the root records used by the shader. It does not
+// count projections on child panels again, nor consume the render dirty bit.
+#[cfg(all(target_os = "macos", feature = "editor"))]
+impl Physics {
+    pub(crate) fn body_marks(&self, id: u32) -> [Option<crate::editor_scene::BodyMark>; 2] {
+        let Some(rig) = self.vehicles.get(&id) else {
+            return [None; 2];
+        };
+        let Some(pair) = rig.crash.dents.marks.get(&rig.root) else {
+            return [None; 2];
+        };
+        pair.map(|m| {
+            if m.w >= 0. {
+                return None;
+            }
+            let word = (-m.w) as u32;
+            let zone = match word & 7 {
+                // Press axes point inward, ImpactZone points outward.
+                0 => ImpactZone::Left,
+                1 => ImpactZone::Right,
+                3 => ImpactZone::Top,
+                4 => ImpactZone::Front,
+                5 => ImpactZone::Rear,
+                _ => return None,
+            };
+            let scratch = word & SCRATCH != 0;
+            Some(crate::editor_scene::BodyMark {
+                zone,
+                position: m.truncate().to_array(),
+                scratch_m: if scratch {
+                    (word >> 3 & 511) as f32 * 0.02
+                } else {
+                    0.
+                },
+                dent: if scratch {
+                    0.
+                } else {
+                    (force(m) / 0.875).min(1.)
+                },
+            })
+        })
     }
 }

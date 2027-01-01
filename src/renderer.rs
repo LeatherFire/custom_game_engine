@@ -96,7 +96,14 @@ impl InstanceData {
         if self.wind.w >= 0. {
             return Vec3::ZERO;
         }
-        let radius = |v: Vec4| (-v.w * 0.125).floor() * 0.01;
+        let radius = |v: Vec4| {
+            let word = (-v.w) as u32;
+            if word & 4096 != 0 {
+                0.1
+            } else {
+                ((word & 4095) >> 3) as f32 * 0.01
+            }
+        };
         let scale = Vec3::new(
             self.model.x_axis.length(),
             self.model.y_axis.length(),
@@ -454,7 +461,13 @@ fn draw_batches(
 
 // Only moving surfaces need the extra previous-position stream. Keep the
 // original depth-tie order and the original layouts for all static draws.
-fn draw_camera(render: &mut RenderPass, batches: &[Batch], pipes: &Pipelines, masked: bool) {
+fn draw_camera(
+    render: &mut RenderPass,
+    batches: &[Batch],
+    pipes: &Pipelines,
+    masked: bool,
+    dented: bool,
+) {
     let posed = |b: &Batch| b.mesh.vertex.pose.is_some();
     for group in batches.chunk_by(|a, b| posed(a) == posed(b)) {
         if posed(&group[0]) {
@@ -467,7 +480,12 @@ fn draw_camera(render: &mut RenderPass, batches: &[Batch], pipes: &Pipelines, ma
         } else if masked {
             draw_cutouts(render, group, Inputs::Surface, &pipes.masked, &pipes.leaf);
         } else {
-            draw_surface(render, group, 1, (&pipes.opaque, &pipes.terrain_opaque));
+            let opaque = if dented {
+                &pipes.opaque
+            } else {
+                &pipes.intact_opaque
+            };
+            draw_surface(render, group, 1, (opaque, &pipes.terrain_opaque));
         }
     }
 }
@@ -2415,7 +2433,11 @@ impl Renderer {
                     !batches.is_empty(),
                 ),
             );
-            rp.set_pipeline(&self.pipes.shadow);
+            rp.set_pipeline(if dented {
+                &self.pipes.shadow
+            } else {
+                &self.pipes.intact_shadow
+            });
             rp.set_bind_group(0, &view.1, &[]);
             // As in the G-buffer, only cutouts need to fetch alpha.
             let split = batches.partition_point(|b| !b.mesh.masked);
@@ -2535,7 +2557,7 @@ impl Renderer {
                         draw_surface(&mut rp, draws, 3, pipelines);
                     }
                     if !gi_live.is_empty() {
-                        draw_surface(&mut rp, &gi_live, 3, self.probes.capture_pipelines(false));
+                        draw_surface(&mut rp, &gi_live, 3, self.probes.live_pipelines(dented));
                     }
                 }
                 if let Some(readback) = &receipt {
@@ -2756,7 +2778,7 @@ impl Renderer {
             );
 
             rp.set_bind_group(0, &views[0].1, &[]);
-            draw_camera(&mut rp, &opaque[..solids], &self.pipes, false);
+            draw_camera(&mut rp, &opaque[..solids], &self.pipes, false, dented);
             if detail && solids < opaque.len() {
                 drop(rp);
                 rp = pass(
@@ -2769,7 +2791,7 @@ impl Renderer {
                 );
                 rp.set_bind_group(0, &views[0].1, &[]);
             }
-            draw_camera(&mut rp, &opaque[solids..], &self.pipes, true);
+            draw_camera(&mut rp, &opaque[solids..], &self.pipes, true, dented);
             if detail && !tree_draws.is_empty() {
                 drop(rp);
                 rp = pass(

@@ -90,7 +90,7 @@ Kullanıcı 29 Aralık’ta bu çalışmayı sonraya bıraktı. Öncelik native 
 
 H15’te **Beklemede** hareketsiz düzenlemeyi çözdü. Sürekli çizimde ve araç sürerken yüzey beklemek bazen tek başına 33,33 ms’yi geçti. **Performans → Grafiği tut** ile P95, en uzun aralık ve bekleme payı incelenebilir. En uzun sütunu kendiliğinden seçer. Kayıt tutulurken canlı FPS ve simülasyon sürer.
 
-[İki ve üç Metal yüzeyi](../output/handling/README.md#iki-veya-üç-metal-yüzeyi) Regent ve Sürüş Pisti’nde iki farklı sırayla sınandı. İki yüzey Regent’te gaz verirken iki seferde de daha yavaştı. Pistte uzun sunum boşlukları her iki ayarla tekrarlandı. Üç yüzey korundu. H16 için yeniden ele alma koşulu karşılaştırılabilir güç ve yükle aynı iki projede deneme yapabilmek. Sonraki deney sürücü girdisi, işlemci hazırlığı, GPU ve ekrana sunma zamanlarını aynı karede ilişkilendirmeli. Kuyruğu kısaltmanın bedelini hem görünür tepki hem uzun duraklamalar üzerinden ölç. Hız uğruna gölge, yansıma ve çözünürlükten vazgeçme. Beklemeyi veya aynı kareyi yeniden sunmayı hız olarak sayma. Bu bir öneri.
+[İki ve üç Metal yüzeyi](../output/handling/README.md#iki-veya-üç-metal-yüzeyi) Regent ve Sürüş Pisti’nde iki farklı sırayla sınandı. İki yüzey Regent’te gaz verirken iki seferde de daha yavaştı. Pistte uzun sunum boşlukları her iki ayarla tekrarlandı. Üç yüzey korundu. Kullanıcı H16’yı açtı. [Yeni karşılaştırma](../output/handling/h16/README.md) yüzey beklemesini, girişi, GPU zamanını, gövdenin ekrandaki ilerleyişini ve gerçek sunumu eşliyor. Uzun beklemeler tekrar görülmeden 30 FPS sorununun çözüldüğünü kabul etme. Üç yüzeyi, görüntü kalitesini ve MetalFX kapalıyken tek gerçek güncellemeyi koru.
 
 ### R08 · Çarpışma hasarı
 
@@ -157,3 +157,24 @@ let flat = world.vehicle(car).is_some_and(|t| {
 **Darbe ve hasar → Teker hasarı ve kopma** seçeneğini açın. Oynatırken teker seçicisinde **!** hasarı, **×** kopmayı gösterir. Kamera menüsünde **Teker** seçiliyken **Yandan** görünümüyle lastik tabanını inceleyin. Aracı sıfırlamak kaybı temizler. Şablondaki lastik basıncı gerçek bir bar veya psi değeri taşımaz. Büyük bir ön darbe iki lastiğe ulaşabilir. Yandan çarpışmada darbe konumu önemlidir. Araç zaten hasarlıyken kopma eşiğinin altındaki ikinci bir temas yalnızca etkilediği köşede teker koparabilir. Güçlü tek darbeler ve patlamalar R08 kurallarını korur.
 
 [Metal ve WebGPU deneyi](../output/impact/wheels/README.md) · [Sürüş modeli](../ARCHITECTURE.md#r11--teker-hasarı)
+
+### R12 · Yan sürtme ve tavan yükü
+
+**Proje Merkezi → Hazır sahneler → Hasar Alanı → Sahneyi düzenle** yolundan bir belge seçip **Oynat** düğmesine basın. **Yeni proje → Hasar Alanı** ile kendi TS veya Rust kopyanızı oluşturabilirsiniz. Komut satırında `npm run vehicle:playground -- "../Hasar Alanı" --lang ts` kullanın. Rust için son değeri `rust` yapın.
+
+| Deney | Regent LX | Vela GT | Kora 4×4 | Varsayılan kontrol |
+|---|---|---|---|---|
+| Serbest alan | `main` | `vela` | `kora` | W ile ön duvara, S ile arka duvara gidin. A/D ile yan raylara veya mavi direğe yönelin. |
+| Sol ray | `left` | `vela-left` | `kora-left` | W’yi basılı tutun. |
+| Sağ ray | `right` | `vela-right` | `kora-right` | W’yi basılı tutun. |
+| Yandan darbe | `side` | `vela-side` | `kora-side` | Araç dururken küre rampadan iner. |
+| Tavan yükü | `roof` | `vela-roof` | `kora-roof` | Blok kabinin üzerine düşer. |
+| Ön cam | `glass` | `vela-glass` | `kora-glass` | Küre kabinin ön kenarına düşer. |
+
+**Mekanik hasar** R08’in birikmiş kaybını gösterir. Sayaç %0 iken boyada çizik, kapıda göçük veya camda kırık görülebilir. **Gövde izleri** altında çizik uzunluğuna veya göçük şiddetine tıklayın. Kamera ilgili yana ya da üst yüzeye döner. Sürükleyerek çevresine bakın, tekerlekle yaklaşın. Yük görüntüyü örtüyorsa **Hareketli yükleri gizle** seçeneği inceleme sırasında dinamik nesnelerin çizimini kapatır. Fiziksel temas sürer. **Ortala** dış görünümü geri getirir. **Aracı sıfırla** yalnız aracı onarır. Düşen yükleri de başlangıca almak için **Durdur → Oynat** kullanın.
+
+[Şablondaki](../scripts/vehicles/playground.mjs) 18 sahne düzenlenebilir. Aynı araçta rayın açısını, kürenin başlangıç yüksekliğini veya bloğun boyutunu değiştirip yeniden oynatın. **Kod → Çalıştır** varsayılan olarak Regent’in `main` sahnesini yükler. Kendi aracınızda mevcut `vehicle.damage` ayarıyla başlayın. Engellerin çarpışmasını açın, düşecek nesneleri dinamik yapın. Yüksek kabinlerde iki yandaki `damage.panels` kutularına üst çerçeveleri de katın. Cam için R10’daki malzeme rolünü koruyun. Oyun API’sine yeni alan eklenmedi.
+
+**Sınırlar.** Her parçada en fazla iki iz saklanır. Editör yalnız şasinin sol, sağ ve üst izlerini listeler. Göçük yüzdesi görsel şiddet, çizik uzunluğu şasi boyunca ölçülen yaklaşık mesafedir. İnce ayrıntılar modelin köşe sıklığına ve çarpıştırıcıya yakınlığına bağlıdır. Göçükler fiziksel kabuğu yeniden şekillendirmez. Camın kırılan bölümü ayrı parçacıklar veya çarpıştırıcılar üretmez. Darbe eşiğini aşmayan yüzey izleri motoru durdurmaz.
+
+[Metal deneyi](../output/impact/playground/README.md) M3 Pro’da 1280 × 720 çözünürlükte üç aracın beşer yönlendirilmiş deneyini kapsar. Sol ve sağ ray geçişlerinde kaydedilen iz uzunluğu Regent’te 4,84 m, Vela’da 4,46 m, Kora’da 4,08 m oldu. [Ayrı GPU sınamasında](../src/renderer/fracture_test.rs) kapı camındaki 1.024 örneğin 531’inde açıklık oluştu, karşı kapıda hiç oluşmadı. Bu sayılar seçili temasları ve örnek noktalarını anlatır. [Teknik uygulama](../ARCHITECTURE.md#r12--yan-sürtme-ve-tavan-yükü).

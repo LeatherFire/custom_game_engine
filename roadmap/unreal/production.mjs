@@ -81,7 +81,7 @@ export default [
       ['01','Canlı oyunda kare süresi dağılımını kaydet','var','H15 gerçek editör sunumlarını, düzenleme, stüdyo ve sürüş evrelerini ve 75 saniyelik uzun turu ayrı inceler. Beklemede tutulan görüntü FPS sayılmaz.','output/handling/README.md'],
       ['02','Isınma ve ilk görünür kareyi ayır','var','Açılış ve ölçüm aralıkları ayrı kaydedildi.',run],
       ['03','Anlık CPU ve GPU maliyetini çalışan oyunda göster','kismi','Panel ve profil dosyaları var. Tam zaman çizelgesi ayrı inceleniyor.','output/editor.md',doc('stat-commands')],
-      ['04','Bir takılmayı sunumdan oyun adımına geri izle','kismi','Metal’de 667 numaralı gönderim ayrıldı. Chrome için bire bir eşleme yok.',h11],
+      ['04','Bir takılmayı sunumdan oyun adımına geri izle','kismi','H16 Metal’de giriş örneği, gövde pozu, yüzey beklemesi, GPU komutları ve ekrandaki kareyi bağlar. Chrome’da aynı eşleme ve uzun duraksamaların giderildiğine ilişkin kanıt eksik.','output/handling/h16/README.md'],
       ['05','İş parçacıklarında bekleme nedenini ve çağrı zincirini izle','eksik','Ölçüm noktaları belirli oyun ve çizim adımlarıyla sınırlı.','src/live.rs',doc('timing-insights')],
       ['06','Büyüyen belleği ayıran koda kadar izle','kismi','Q03-B her yüklenen modelin geometri ve doku baytlarını ayrı bildiriyor. Süreç belleği, ayırma çağrısı, kaynak ömrü ve sürücünün tepe tüketimi birlikte izlenmiyor.','output/models/results.json',doc('memory-insights')],
       ['07','Bölge yüklemesini karedeki beklemeyle ilişkilendir','kismi','GI geçiş kaydı ve vadi dosya deneyi ayrı tutuluyor. Birleşik iz eksik.','output/regions/README.md'],

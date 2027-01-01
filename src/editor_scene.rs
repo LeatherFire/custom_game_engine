@@ -9,7 +9,7 @@ use crate::{
 };
 use glam::{EulerRot, Mat4};
 use hecs::Entity;
-pub use project::{WheelMeasure, project_file};
+pub use project::{BodyMark, WheelMeasure, project_file};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Kind {

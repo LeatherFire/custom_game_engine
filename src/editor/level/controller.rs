@@ -88,6 +88,15 @@ impl Editor {
         Ok(())
     }
 
+    pub fn vehicle_step(&mut self, elapsed: f32) -> f32 {
+        self.gui
+            .panel
+            .level
+            .as_mut()
+            .filter(|s| s.live_vehicle())
+            .map_or(elapsed, |s| s.ride.live_step(elapsed))
+    }
+
     pub fn document_drive(
         &mut self,
         engine: &mut Engine,

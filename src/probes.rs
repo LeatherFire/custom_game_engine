@@ -60,6 +60,7 @@ pub struct Probes {
     pub irradiance: TextureView,
     pub distances: TextureView,
     raster: RenderPipeline,
+    intact_raster: RenderPipeline,
     record: RenderPipeline,
     terrain_raster: RenderPipeline,
     terrain_record: RenderPipeline,
@@ -396,21 +397,24 @@ impl Probes {
                 cache: None,
             };
             let standard = device.create_render_pipeline(&desc);
+            let intact =
+                (entry == "cache_surface").then(|| crate::pipeline::intact_pipeline(device, &desc));
             desc.vertex.buffers = crate::vertices::Inputs::terrain_layouts();
-            (standard, device.create_render_pipeline(&desc))
+            (standard, device.create_render_pipeline(&desc), intact)
         };
         let groups = [&pipes.frame, &pipes.materials, &layout, &samples.layout];
-        let (raster, terrain_raster) = make_raster("cache_surface", &groups[..3]);
-        let fill = make_raster("fill_surface", &groups[..3]);
-        let (record, terrain_record) = make_raster("record_surface", &groups);
+        let (raster, terrain_raster, intact_raster) = make_raster("cache_surface", &groups[..3]);
+        let (fill, terrain_fill, _) = make_raster("fill_surface", &groups[..3]);
+        let (record, terrain_record, _) = make_raster("record_surface", &groups);
         Self {
             irradiance,
             distances,
             raster,
+            intact_raster: intact_raster.unwrap(),
             record,
             terrain_raster,
             terrain_record,
-            fill,
+            fill: (fill, terrain_fill),
             renewal,
             raster_bindings,
             samples,
@@ -552,6 +556,15 @@ impl Probes {
         } else {
             (&self.raster, &self.terrain_raster)
         }
+    }
+
+    pub fn live_pipelines(&self, dented: bool) -> (&RenderPipeline, &RenderPipeline) {
+        let raster = if dented {
+            &self.raster
+        } else {
+            &self.intact_raster
+        };
+        (raster, &self.terrain_raster)
     }
 
     pub fn capture<'a>(

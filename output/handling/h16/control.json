@@ -1,0 +1,28 @@
+{
+  "plain": false,
+  "identical": false,
+  "frames": {
+    "count": 15,
+    "width": 1280,
+    "height": 720,
+    "channels": 4,
+    "pixels": 13824000,
+    "changedPixels": 2607,
+    "peak": 2,
+    "firstDifference": "f24.png",
+    "beforeSHA256": "8d6e56f88ee01e9623d066e7d1ec4d35ddae81ab69e6c5ddfebe2def4b791200",
+    "afterSHA256": "c970fc156d4109d64bd74b2612bf03189fe9a8a21a8c9c338af8b5cc4d0d5139"
+  },
+  "crops": {
+    "count": 215,
+    "width": 436,
+    "height": 265,
+    "channels": 4,
+    "pixels": 24841100,
+    "changedPixels": 26655,
+    "peak": 3,
+    "firstDifference": "crop145.png",
+    "beforeSHA256": "4742b22502ef7e51b2c8b92249940c77f12013362ecd5dd4bbfc751155aa5903",
+    "afterSHA256": "a51e76eee232429aa9a6a5e4e970a50f56033f6a8b548024d6d2f39973ac4324"
+  }
+}

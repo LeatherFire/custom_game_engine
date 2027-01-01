@@ -9,7 +9,10 @@ import {engine,json,readProject} from './project.mjs'
 import {verify} from './hub.mjs'
 import {resources,sceneFile} from './resources.mjs'
 
-const templates=['island','lamp','shore','rooms','studio','regent','circuit','pier']
+const templates=['island','lamp','shore','rooms','studio','regent','circuit','pier','playground']
+const stations=['main','vela','kora'].flatMap(car=>[
+  car,...['left','right','side','roof','glass'].map(test=>car==='main'?test:car+'-'+test)
+])
 const version=versions().core
 const dir=process.argv[2]
 assert(dir && process.argv.length===3,'npm run test:templates -- NEW_DIRECTORY')
@@ -41,7 +44,8 @@ for(const template of templates){
     const files=resources(root,game)
     const scenes=game.scenes??[]
     const editable=['studio','regent','circuit','pier'].includes(template)
-    assert.deepEqual(scenes,['regent','circuit'].includes(template)?['main','impact']:editable?['main']:[])
+    assert.deepEqual(scenes,template==='playground'?stations:
+      ['regent','circuit'].includes(template)?['main','impact']:editable?['main']:[])
     for(const name of scenes)assert(files.has(sceneFile(name)))
     const help=execFileSync(process.execPath,[join(root,'luma.mjs'),'--help'],{cwd:work,encoding:'utf8'})
     assert(help.includes('node luma.mjs run'))
@@ -57,6 +61,6 @@ for(const template of templates){
     report.push({template,language,scenes,resources:files.size,checks:language==='ts'?['tsc']:['cargo','wasm32']})
   }
 }
-assert.equal(report.length,15)
+assert.equal(report.length,17)
 writeFileSync(join(work,'templates.json'),json(report),{flag:'wx'})
-console.log('J06 · 15 projects · staged publication, manifest, CLI, resources and type checks OK')
+console.log('J06 · 17 projects · staged publication, manifest, CLI, resources and type checks OK')

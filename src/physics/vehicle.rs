@@ -136,6 +136,75 @@ fn body_pose(position: DVec3, q: DQuat) -> Pose {
     Pose::from_parts(v(position), Rotation::from_array(q.normalize().to_array()))
 }
 
+// Tall, thin side panels describe the sash height without relying on a
+// vehicle or mesh name. Both sides must agree. Leave open chassis, low
+// doors, spoilers and vehicles without a damage profile alone.
+fn cabin(spec: &VehicleSpec) -> Option<(DVec3, DVec3)> {
+    let [width, height, length] = spec.size;
+    let mut left = 0.0_f64;
+    let mut right = 0.0_f64;
+    let (mut front, mut back) = (length, -length);
+    for part in &spec.damage.as_ref()?.panels {
+        let [x, y, z] = part.center;
+        let [w, h, d] = part.size;
+        if x.abs() < width * 0.32
+            || x.abs() > width * 0.67
+            || w >= h * 0.55
+            || d < length * 0.14
+            || z.abs() > length * 0.34
+        {
+            continue;
+        }
+        let top = y + h * 0.5;
+        if x < 0. {
+            left = left.max(top);
+        } else {
+            right = right.max(top);
+        }
+        front = front.min(z - d * 0.5);
+        back = back.max(z + d * 0.5);
+    }
+    let top = left.min(right).min(height * 1.4);
+    let base = height * 0.5;
+    if top - base < 0.16 || back - front < 0.5 || (left - right).abs() > 0.18 {
+        return None;
+    }
+    let rise = (top - base) * 0.51;
+    let size = DVec3::new(
+        width * 0.77,
+        rise + 0.08,
+        (back - front).min(length * 0.6) * 0.83,
+    );
+    Some((
+        DVec3::new(0., base + rise - size.y * 0.5, (back + front) * 0.5),
+        size,
+    ))
+}
+
+// Keep one body, collider handle, mass and inertia. The inset top stops
+// falling props against a compressed roof instead of the driver's seat.
+fn chassis(spec: &VehicleSpec) -> ColliderBuilder {
+    use rapier3d_f64::prelude::SharedShape;
+    let [x, y, z] = spec.size;
+    let bevel = 0.045;
+    let half = DVec3::new(x, y, z) * 0.5 - DVec3::splat(bevel);
+    let Some((center, size)) = cabin(spec) else {
+        return ColliderBuilder::round_cuboid(half.x, half.y, half.z, bevel);
+    };
+    let b = (size.min_element() * 0.4).min(0.085);
+    let roof = size * 0.5 - DVec3::splat(b);
+    ColliderBuilder::compound(vec![
+        (
+            Pose::IDENTITY,
+            SharedShape::round_cuboid(half.x, half.y, half.z, bevel),
+        ),
+        (
+            Pose::from_translation(v(center)),
+            SharedShape::round_cuboid(roof.x, roof.y, roof.z, b),
+        ),
+    ])
+}
+
 impl Physics {
     pub(crate) fn insert_vehicle(
         &mut self,
@@ -148,18 +217,16 @@ impl Physics {
         let pose = body_pose(self.authored_position(spawn.0), spawn.1);
         let [x, y, z] = spec.size;
         let m = spec.mass;
-        let bevel = 0.045;
         let inertia = Vector::new(y * y + z * z, x * x + z * z, x * x + y * y) * (m / 12.);
-        let collider =
-            ColliderBuilder::round_cuboid(x * 0.5 - bevel, y * 0.5 - bevel, z * 0.5 - bevel, bevel)
-                .mass_properties(MassProperties::new(
-                    Vector::from_array(spec.center_of_mass),
-                    m,
-                    inertia,
-                ))
-                .collision_groups(damage::chassis_groups())
-                .friction(0.45)
-                .restitution(0.05);
+        let collider = chassis(&spec)
+            .mass_properties(MassProperties::new(
+                Vector::from_array(spec.center_of_mass),
+                m,
+                inertia,
+            ))
+            .collision_groups(damage::chassis_groups())
+            .friction(0.45)
+            .restitution(0.05);
         let handle = self
             .world
             .insert(
@@ -398,32 +465,31 @@ fn contact(
         .exclude_rigid_body(handle);
     let start = hub + up * w.raise;
     let len = w.raise + w.drop;
+    let ray_contact = || {
+        let ray = Ray::new(v(start), v(-up));
+        let (c, hit) = if dirty {
+            world
+                .colliders
+                .iter_enabled()
+                .filter(|(_, c)| !c.is_sensor() && !damage::scrap(c) && c.parent() != Some(handle))
+                .filter_map(|(key, c)| {
+                    c.shape()
+                        .cast_ray_and_get_normal(c.position(), &ray, len + radius, false)
+                        .map(|h| (key, h))
+                })
+                .min_by(|a, b| a.1.time_of_impact.total_cmp(&b.1.time_of_impact))
+        } else {
+            world.cast_ray_and_get_normal(&ray, len + radius, false, filter)
+        }?;
+        Some((
+            c,
+            gv(ray.point_at(hit.time_of_impact)),
+            gv(hit.normal),
+            hit.time_of_impact - radius,
+        ))
+    };
     let (collider, point, normal, toi) = match w.contact {
-        Contact::Ray => {
-            let ray = Ray::new(v(start), v(-up));
-            let (c, hit) = if dirty {
-                world
-                    .colliders
-                    .iter_enabled()
-                    .filter(|(_, c)| {
-                        !c.is_sensor() && !damage::scrap(c) && c.parent() != Some(handle)
-                    })
-                    .filter_map(|(key, c)| {
-                        c.shape()
-                            .cast_ray_and_get_normal(c.position(), &ray, len + radius, false)
-                            .map(|h| (key, h))
-                    })
-                    .min_by(|a, b| a.1.time_of_impact.total_cmp(&b.1.time_of_impact))
-            } else {
-                world.cast_ray_and_get_normal(&ray, len + radius, false, filter)
-            }?;
-            (
-                c,
-                gv(ray.point_at(hit.time_of_impact)),
-                gv(hit.normal),
-                hit.time_of_impact - radius,
-            )
-        }
+        Contact::Ray => ray_contact()?,
         Contact::Sphere => {
             let (pose, ball, options) = (
                 Pose::from_translation(v(start)),
@@ -461,7 +527,14 @@ fn contact(
                 let (c, hit) = world.cast_shape(&pose, v(-up), &ball, options, filter)?;
                 (c, gv(hit.normal1), hit.time_of_impact)
             };
-            (c, start - up * toi - normal * radius, normal, toi)
+            // A sphere is wider than a tyre. Its side can already overlap
+            // a guardrail at the start of the cast, masking the road below.
+            // Retry along the centreline only for a rejected surface.
+            if normal.dot(up) < 0.15 || !normal.is_finite() {
+                ray_contact()?
+            } else {
+                (c, start - up * toi - normal * radius, normal, toi)
+            }
         }
     };
     if normal.dot(up) < 0.15 || !normal.is_finite() || !point.is_finite() {

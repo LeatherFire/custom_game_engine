@@ -42,6 +42,16 @@ pub struct WheelMeasure {
     pub pivots: Option<[[f64; 3]; 2]>,
 }
 
+/// One of the two displayed body regions, in local chassis metres.
+/// Cosmetic marks do not contribute to the mechanical damage counter.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct BodyMark {
+    pub zone: crate::vehicle::ImpactZone,
+    pub position: [f32; 3],
+    pub scratch_m: f32,
+    pub dent: f32,
+}
+
 // Belge yuvaları boş poyra gibi isteğe bağlı parçalar için de ayrılır.
 // Yalnız gerçek modelleri, takılı oldukları şasinin düğümüne göre filtrele.
 fn objects_matching(scene: &Scene, mask: &[bool], value: bool) -> HashSet<u32> {
@@ -99,6 +109,13 @@ impl Engine {
             .physics
             .as_ref()?
             .wheel_measure(&self.game.world, id.get(), wheel, link)
+    }
+
+    pub fn editor_body_marks(&self, id: crate::vehicle::VehicleId) -> [Option<BodyMark>; 2] {
+        self.game
+            .physics
+            .as_ref()
+            .map_or([None; 2], |p| p.body_marks(id.get()))
     }
     /// Tüm kaynakları önce yeni bir dünyada çöz. Bozuk bir aday son kareyi silmesin.
     pub fn editor_document(

@@ -39,7 +39,7 @@ function update(file, text) {
 
 mkdirSync(work, { recursive: true })
 assert.ok(lstatSync(work).isDirectory())
-for (const name of ['src', 'assets', 'examples', 'tests', 'ts', 'scripts']) {
+for (const name of ['src', 'assets', 'docs', 'examples', 'tests', 'ts', 'scripts']) {
   const link = join(work, name)
   const source = join(root, name)
   if (!lstatSync(link, { throwIfNoEntry: false })) symlinkSync(source, link, 'dir')
@@ -53,7 +53,35 @@ assert.equal(read(join(local, 'Cargo.toml')), read(hal.manifest_path))
 // Kuyruk kilidi altındaki sıra numarası, geri çağrılar farklı sırayla gelse de
 // ilgili oyuncu karesini belirler. Blok yalnız numarayı tutar, drawable'ı tutmaz.
 const source = 'src/metal/mod.rs'
-const metal = read(join(registry, source))
+let metal = read(join(registry, source))
+// The editor submits scene and UI work separately. Time every actual command
+// buffer before present, never just the empty presentation or fence buffer.
+// One ordered queue, one surface, no frame generation in this experiment.
+if (editor) {
+  const queue = 'impl crate::Queue for Queue {'
+  const commit = '                cmd_buffer.raw.commit();'
+  assert.equal(metal.split(queue).length, 2)
+  assert.equal(metal.split(commit).length, 2)
+  metal = metal.replace(queue, `static NEXT_PRESENT: atomic::AtomicUsize = atomic::AtomicUsize::new(0);
+
+${queue}`).replace(commit, `                use objc::{msg_send, sel, sel_impl};
+                unsafe extern "C" {
+                    fn luma_gpu_pending(id: usize) -> bool;
+                    fn luma_gpu_done(id: usize, start: f64, end: f64);
+                }
+                let id = NEXT_PRESENT.load(atomic::Ordering::Relaxed);
+                if unsafe { luma_gpu_pending(id) } {
+                    let handler = block::ConcreteBlock::new(move |cmd: &metal::CommandBufferRef| {
+                        // SAFETY: macOS 10.15+, MTLCommandBuffer host time, seconds.
+                        // Query only inside its completion callback.
+                        let start: f64 = unsafe { msg_send![cmd, GPUStartTime] };
+                        let end: f64 = unsafe { msg_send![cmd, GPUEndTime] };
+                        unsafe { luma_gpu_done(id, start, end) };
+                    }).copy();
+                    cmd_buffer.raw.add_completed_handler(&handler);
+                }
+${commit}`)
+}
 const marker = '            command_buffer.set_label("(wgpu internal) Present");'
 assert.equal(metal.split(marker).length, 2)
 update(join(local, source), metal.replace(marker, marker + `
@@ -61,10 +89,10 @@ update(join(local, source), metal.replace(marker, marker + `
             unsafe extern "C" {
                 fn luma_presented(id: usize, seconds: f64);
             }
-            static NEXT_PRESENT: atomic::AtomicUsize = atomic::AtomicUsize::new(0);
+            ${editor ? '' : 'static NEXT_PRESENT: atomic::AtomicUsize = atomic::AtomicUsize::new(0);'}
             let id = NEXT_PRESENT.fetch_add(1, atomic::Ordering::Relaxed);
             let handler = block::ConcreteBlock::new(move |drawable: &metal::DrawableRef| {
-                // SAFETY: only the H01, H14 and H15 probes link this HAL copy. Its callback
+                // SAFETY: only test probes link this HAL copy. Its callback
                 // accepts concurrent delivery and preserves Metal's zero timestamp.
                 unsafe { luma_presented(id, drawable.presented_time()) };
             }).copy();
@@ -122,4 +150,4 @@ execFileSync('cargo', [
   '--', '--cfg', editor ? 'luma_editor_check' : 'luma_presented',
 ], { cwd: root, stdio: 'inherit' })
 copyFileSync(join(target, 'release', bin), join(out, bin))
-console.log(`${editor ? 'H15' : player ? 'H14' : 'H01'} · Metal sunum ölçümü için .tools/h01/${bin} hazır.`)
+console.log(`${editor ? 'H16' : player ? 'H14' : 'H01'} · Metal sunum ölçümü için .tools/h01/${bin} hazır.`)

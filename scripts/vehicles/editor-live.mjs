@@ -11,6 +11,28 @@ import {engine,json} from '../projects/project.mjs'
 const stages=['edit','studio','park','drive','brake','rest']
 const percentile=(a,p)=>a.slice().sort((a,b)=>a-b)[Math.ceil(p*a.length)-1]
 const value=n=>Math.round(n*100)/100
+// H16 compares only the 24 s run and checks its entire 4 s stop. Retain
+// activity and focus in the surrounding phases, including their warmups.
+export function routeHealth(frames,phases=stages){
+  return phases.map(phase=>{
+    const samples=frames.filter(f=>f.phase===phase)
+    assert(samples.length,'Missing route phase '+phase)
+    return {phase,frames:samples.length,elapsedUs:samples.at(-1)?.age,
+      lostFocus:samples.filter(f=>!f.focus).length,
+      moving:samples.filter(f=>Math.abs(f.speed)>.1).length,
+      missingSpeed:samples.filter(f=>!Number.isFinite(f.speed)).length,
+      peakMps:value(Math.max(...samples.map(f=>Math.abs(f.speed))))}
+  })
+}
+export function verifyLongRoute(health){
+  assert.deepEqual(health.map(h=>h.phase),stages)
+  const [,,,drive,brake,rest]=health
+  assert(drive.elapsedUs>=24e6 && brake.elapsedUs>=4e6,'Incomplete H16 drive or stop')
+  assert(!drive.lostFocus && !brake.lostFocus,'Focus lost during the H16 drive or stop')
+  assert(!drive.missingSpeed && !brake.missingSpeed && drive.peakMps>4 && !brake.moving,
+    'Incomplete speed telemetry, no acceleration or movement during the final stop')
+  return health.some(h=>h.lostFocus) || rest.moving>0
+}
 // One callback per submitted drawable. A zero timestamp means Metal did not
 // present it. Missing callbacks and the first interval are kept out of the rate.
 export function displayTiming(steady) {
@@ -19,9 +41,13 @@ export function displayTiming(steady) {
   // sort timestamps, which would hide an inversion.
   const callbacks=steady.filter(r=>r.presentedUs>0)
   const shown=callbacks.filter((r,i)=>!i || callbacks[i-1].presentedUs!==r.presentedUs)
+  if(shown.length<2){
+    const focused=steady.filter(r=>r.focus).length
+    assert.fail(`Too few distinct Metal presentations (${shown.length} of ${steady.length}, ${focused} focused). Check display visibility and window focus. No display FPS.`)
+  }
   const times=shown.map(r=>r.presentedUs)
   const intervals=times.slice(1).map((t,i)=>(t-times[i])/1000)
-  assert(intervals.length>0 && intervals.every(t=>t>0),'Missing or non-monotonic Metal presented times')
+  assert(intervals.every(t=>t>0),'Non-monotonic Metal presented times')
   const delay=shown.map(r=>(r.presentedUs-r.time)/1000)
   // Presented times are rounded to the nearest microsecond, so an exact
   // 30 Hz scan may alternate between 33333 and 33334.
@@ -38,7 +64,7 @@ export function displayTiming(steady) {
     medianSubmitToDisplayMs:value(percentile(delay,.5)),p95SubmitToDisplayMs:value(percentile(delay,.95))
   }
 }
-export function summarize(frames,idle=false) {
+export function summarize(frames,idle=false,long=false) {
   const viewport=frames[0].viewport
   assert(frames.every(f=>f.viewport.every((x,i)=>x===viewport[i])),'Viewport changed during the measurement')
   const rows=[]
@@ -48,7 +74,7 @@ export function summarize(frames,idle=false) {
     // Each phase ends on elapsed time. A slow GPU can miss a 32-frame
     // window even though it recorded the entire phase. Never discard a
     // stall or manufacture a 32-frame rate from a shorter window.
-    const seconds=idle?5:[9,7,7,6,4,6][stages.indexOf(phase)]
+    const seconds=idle?5:[9,7,7,long?24:6,4,6][stages.indexOf(phase)]
     assert(steady.length>=2 && section.at(-1).age>=seconds*1e6,phase+' · incomplete')
     const times=steady.map(r=>r.us.reduce((a,b)=>a+b)/1000)
     const sum=times.reduce((a,b)=>a+b)
@@ -64,22 +90,25 @@ export function summarize(frames,idle=false) {
       peakMps:value(Math.max(...steady.map(r=>Math.abs(r.speed)))),p95,
       ...('presentedUs' in steady[0]?{display:displayTiming(steady)}:{})})
   }
-  return {viewport,warmupMsPerPhase:750,columns:['events','acquire','script','render','panel','submit'],rows}
+  const deferred=frames.some(f=>f.acquireStartUs>f.inputUs)
+  const columns=deferred?['events','toStep','script','renderWithAcquire','panel','submit']
+    :['events','acquire','script','render','panel','submit']
+  return {viewport,warmupMsPerPhase:750,columns,rows}
 }
 
-// Reconstruct the interval the game saw immediately after acquiring a
-// drawable. Wall times are stored as whole microseconds so allow rounding.
+// Use the simulation timestamp, reconstructing it from rounded wall times
+// only for historical runs recorded before the deferred-acquire experiment.
 // The replay keeps the time deltas but replaces scripted braking with W + A/D.
 export function driveIntervals(frames) {
   const result=[]
   let previous
   for(const f of frames){
-    const acquired=f.time-f.us.slice(2).reduce((sum,n)=>sum+n,0)
+    const step=f.stepUs??(f.time-f.us.slice(2).reduce((sum,n)=>sum+n,0))
     if(f.phase==='drive'||f.phase==='brake'){
-      assert(f.focus && acquired>previous)
-      result.push(acquired-previous)
+      assert(f.focus && step>previous)
+      result.push(step-previous)
     }
-    previous=acquired
+    previous=step
   }
   return result
 }
@@ -91,8 +120,9 @@ export function testEditor(binary) {
 }
 
 if(import.meta.main){
-  const {positionals,values}=parseArgs({allowPositionals:true,options:{profile:{type:'boolean'},activity:{type:'boolean'},idle:{type:'string'},binary:{type:'string'},drawables:{type:'string'}}})
-  assert.equal(positionals.length,2,'editor-live.mjs PROJECT NEW_OUTPUT [--idle 30] [--profile] [--activity] [--binary PROBE --drawables 2|3]')
+  const {positionals,values}=parseArgs({allowPositionals:true,options:{profile:{type:'boolean'},activity:{type:'boolean'},idle:{type:'string'},long:{type:'boolean'},binary:{type:'string'},drawables:{type:'string'}}})
+  assert.equal(positionals.length,2,'editor-live.mjs PROJECT NEW_OUTPUT [--idle 30 | --long] [--profile] [--activity] [--binary PROBE --drawables 2|3]')
+  assert(!(values.long&&values.idle),'Use either --idle or --long')
   const [project,out]=positionals.map(p=>resolve(p))
   const document=join(project,'scenes/main.luma.scene.json')
   assert(JSON.parse(readFileSync(document)).nodes[0].vehicle,'First scene object must be a car')
@@ -105,6 +135,8 @@ if(import.meta.main){
     LUMA_EDITOR_EDITS:join(state,'edits'),LUMA_EDITOR_LAYOUT:join(state,'layout'),LUMA_EDITOR_SAMPLES:join(state,'samples')}
   if(values.idle)env.LUMA_EDITOR_IDLE_SECONDS=values.idle
   else delete env.LUMA_EDITOR_IDLE_SECONDS
+  if(values.long)env.LUMA_EDITOR_LONG_DRIVE='1'
+  else delete env.LUMA_EDITOR_LONG_DRIVE
   const exe=testEditor(values.binary)
   delete env.LUMA_PROBE_DRAWABLES
   if(values.drawables!==undefined){
@@ -123,7 +155,9 @@ if(import.meta.main){
       proc.on('close',(code,sig)=>code===0?ok():fail(Error('Editor '+(sig??code))))
     })
   }finally{rmSync(state,{recursive:true,force:true})}
-  const report=summarize(JSON.parse(readFileSync(join(trace,'frames.json'))),!!values.idle)
+  const frames=JSON.parse(readFileSync(join(trace,'frames.json')))
+  const report=summarize(frames,!!values.idle,!!values.long)
+  if(values.long)report.health=routeHealth(frames)
   if(values.drawables){
     const counts=[...messages.matchAll(/^LUMA_PROBE_DRAWABLES=(\d+)$/gm)].map(match=>Number(match[1]))
     assert(counts.length>0 && counts.every(n=>n===Number(values.drawables)) && report.rows.every(row=>row.display),
@@ -139,6 +173,11 @@ if(import.meta.main){
   writeFileSync(join(out,'result.json'),json(report),{flag:'wx'})
   console.table(report.rows)
   if(report.rows[0].display)console.table(report.rows.map(({phase,display})=>({phase,...display})))
-  assert(!report.rows.some(r=>r.outOfFocus),'Focus lost. Retain for diagnostics only.')
-  if(!values.idle)assert(report.rows[3].peakMps>4 && report.rows[5].peakMps<1,'Drive/release failed')
+  if(values.long){
+    console.table(report.health)
+    if(verifyLongRoute(report.health))console.warn('Focus loss or movement outside the H16 drive and stop. Other phases are diagnostic only.')
+  }else{
+    assert(!report.rows.some(r=>r.outOfFocus),'Focus lost. Retain for diagnostics only.')
+    if(!values.idle)assert(report.rows[3].peakMps>4 && report.rows[5].peakMps<1,'Drive/release failed')
+  }
 }

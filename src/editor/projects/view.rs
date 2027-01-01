@@ -468,13 +468,13 @@ impl Hub {
         let text = if compact {
             area.right_center() + vec2(7., 0.)
         } else {
-            area.left_bottom() + vec2(11., 21.)
+            area.left_bottom() + vec2(if w < 115. { 7. } else { 11. }, 21.)
         };
         p.text(
             text,
             Align2::LEFT_CENTER,
             label,
-            bold(if compact {
+            bold(if compact || w < 115. {
                 12.
             } else if w > 225. {
                 16.
@@ -496,22 +496,23 @@ impl Hub {
     }
 
     fn templates(&mut self, ui: &mut Ui, l: Lang, choose: bool) {
-        // At 640 pt all eight choices fit in two short rows without hiding
+        // At 640 pt all nine choices fit in two short rows without hiding
         // the language or folder controls below the fold.
         let available = ui.available_width();
-        let compact = available < 890.;
+        let compact = available < 984.;
         let columns = if !compact {
             Template::ALL.len()
-        } else if available >= 468. {
-            4
+        } else if available >= 510. {
+            5
         } else if available >= 358. {
             3
         } else {
             2
         };
         let gap = if compact { 8. } else { 12. };
-        let width = ((available - gap * (columns - 1) as f32) / columns as f32).floor();
         for group in Template::ALL.chunks(columns) {
+            let n = if columns == 5 { group.len() } else { columns };
+            let width = ((available - gap * (n - 1) as f32) / n as f32).floor();
             ui.horizontal(|ui| {
                 ui.spacing_mut().item_spacing.x = gap;
                 for &t in group {
@@ -579,8 +580,14 @@ impl Hub {
             });
         });
         ui.add_space(4.);
-        let n = if ui.available_width() >= 708. { 4 } else { 2 };
-        let gap = if n == 4 { 14. } else { 8. };
+        let n = if ui.available_width() >= 840. {
+            5
+        } else if ui.available_width() >= 510. {
+            3
+        } else {
+            2
+        };
+        let gap = if n == 5 { 14. } else { 8. };
         let w = ((ui.available_width() - gap * (n - 1) as f32) / n as f32).floor();
         for row in Template::EDITABLE.chunks(n) {
             ui.horizontal(|ui| {
@@ -678,6 +685,11 @@ impl Hub {
                     || matches_text(t.name(Lang::Tr), &self.search)
                     || matches_text(t.key(), &self.search)
                     || matches_text(t.about(l), &self.search)
+                    || (*t == Template::Playground
+                        && matches_text(
+                            "Regent LX Kora 4×4 Vela GT kaza tavan cam çizik crash roof glass scrape",
+                            &self.search,
+                        ))
                     || (*t == Template::Circuit && matches_text("Kora 4×4 Vela GT", &self.search))
                     || (*t == Template::Pier
                         && matches_text("Vela GT Rıhtım Çizgi Baskı Line Print", &self.search))
@@ -687,6 +699,14 @@ impl Hub {
             title(ui, l.t("Düzenlenebilir projeler", "Editable projects"), 16.);
             note(ui,l.t("İlk açılışta yerel bir kopya oluşturulur. Sonraki açılışta kendi düzenlemelerin yüklenir.",
                 "The first visit creates a local copy. Reopening it loads your edits."));
+            // Show all five editable samples together on desktop. Keep the
+            // engine scene grid below at its original thumbnail size.
+            let cols = if ui.available_width() >= 940. {
+                5
+            } else {
+                cols
+            };
+            let w = ((ui.available_width() - 14. * (cols - 1) as f32) / cols as f32).floor();
             for group in projects.chunks(cols) {
                 ui.horizontal(|ui| {
                     ui.spacing_mut().item_spacing.x = 14.;

@@ -309,6 +309,9 @@ fn project_center_reacts_to_pointer_and_renders_in_both_languages() -> Result<()
             click(&mut gui, 416., 191.)?;
             assert_eq!(gui.hub.page, Page::Create);
             assert_eq!(gui.hub.template, Template::Lamp);
+        } else {
+            click(&mut gui, 566., 29.)?;
+            assert_eq!(gui.hub.page, Page::Create);
         }
         // Reach every document template without scrolling. Switch back to the
         // legacy Rooms form to check that languages and paths still fit.
@@ -317,19 +320,21 @@ fn project_center_reacts_to_pointer_and_renders_in_both_languages() -> Result<()
         }
         let choices = if w == 2560 {
             [
-                (787., 176., Template::Circuit),
-                (914., 176., Template::Regent),
-                (1045., 176., Template::Studio),
-                (1174., 176., Template::Pier),
-                (665., 176., Template::Rooms),
+                (742., 176., Template::Circuit),
+                (855., 176., Template::Regent),
+                (968., 176., Template::Playground),
+                (1081., 176., Template::Studio),
+                (1194., 176., Template::Pier),
+                (629., 176., Template::Rooms),
             ]
         } else {
             [
-                (169., 206., Template::Circuit),
-                (302., 141., Template::Regent),
+                (566., 91., Template::Circuit),
+                (148., 141., Template::Regent),
+                (283., 141., Template::Playground),
                 (438., 141., Template::Studio),
                 (552., 141., Template::Pier),
-                (552., 91., Template::Rooms),
+                (458., 91., Template::Rooms),
             ]
         };
         for (x, y, template) in choices {
@@ -373,7 +378,18 @@ fn project_center_reacts_to_pointer_and_renders_in_both_languages() -> Result<()
                 };
                 assert_eq!(crate::native::SCENES[slot], "night");
             }
-            gui.hub.search.clear();
+            let name = Template::Playground.name(Lang::En);
+            let lab = sample(&gui.hub.samples.join(name), name);
+            crate::editor::level::files::create(&lab.path, "main")?;
+            gui.hub.search = "Hasar Alanı".into();
+            for _ in 0..3 {
+                draw(&mut gui, vec![])?;
+            }
+            assert_eq!(click(&mut gui, 320., 216.)?, Some(Action::OpenDocument));
+            assert_eq!(gui.hub.open_scene.take(), Some((lab.path, "main".into())));
+            assert!(!gui.hub.trusted());
+            gui.hub.selected = None;
+            gui.hub.catalog = Catalog::load(dir.join("empty.json"));
         }
         gui.hub.page = Page::Settings;
         save(&mut gui, "settings")?;
@@ -685,6 +701,14 @@ fn editable_sample_cards_publish_once_and_reopen_without_trust() -> Result<()> {
         assert_eq!(fs::read(&scene)?, edited);
         let source = crate::editor::level::files::Source::open(&p.path, "main")?;
         assert_eq!(source.title, p.title);
+        if template == Template::Playground {
+            let keys = crate::editor::level::files::list(&p.path)?;
+            assert_eq!(keys.len(), 18);
+            for name in keys {
+                let station = crate::editor::level::files::Source::open(&p.path, &name)?;
+                assert_eq!(station.title, p.title);
+            }
+        }
     }
     fs::remove_dir_all(dir)?;
     Ok(())

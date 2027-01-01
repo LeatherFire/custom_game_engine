@@ -64,20 +64,28 @@ enum Template {
     Studio,
     Circuit,
     Regent,
+    Playground,
     Pier,
 }
 impl Template {
-    const ALL: [Self; 8] = [
+    const ALL: [Self; 9] = [
         Self::Island,
         Self::Lamp,
         Self::Shore,
         Self::Rooms,
         Self::Circuit,
         Self::Regent,
+        Self::Playground,
         Self::Studio,
         Self::Pier,
     ];
-    const EDITABLE: [Self; 4] = [Self::Regent, Self::Circuit, Self::Pier, Self::Studio];
+    const EDITABLE: [Self; 5] = [
+        Self::Regent,
+        Self::Playground,
+        Self::Circuit,
+        Self::Pier,
+        Self::Studio,
+    ];
     fn key(self) -> &'static str {
         match self {
             Self::Island => "island",
@@ -87,6 +95,7 @@ impl Template {
             Self::Pier => "pier",
             Self::Studio => "studio",
             Self::Regent => "regent",
+            Self::Playground => "playground",
             Self::Circuit => "circuit",
         }
     }
@@ -99,6 +108,7 @@ impl Template {
             Self::Studio => l.t("Sahne Atölyesi", "Scene Studio"),
             Self::Pier => l.t("Rıhtım 07", "Pier 07"),
             Self::Regent => "Regent LX",
+            Self::Playground => l.t("Hasar Alanı", "Damage Lab"),
             Self::Circuit => l.t("Sürüş Pisti", "Luma Circuit"),
         }
     }
@@ -117,6 +127,10 @@ impl Template {
                 "Açılır paneller, kesit ve sürüş",
                 "Hinges, cutaway and driving",
             ),
+            Self::Playground => l.t(
+                "3 araçla çarpışma ve sürtme",
+                "Crash and scrape tests on 3 cars",
+            ),
             Self::Circuit => l.t(
                 "İki araç ve düzenlenebilir pist",
                 "Two vehicles and a circuit",
@@ -132,6 +146,7 @@ impl Template {
             Self::Studio => include_bytes!("../previews/scene-studio.jpg"),
             Self::Pier => include_bytes!("../previews/pier.jpg"),
             Self::Regent => include_bytes!("../previews/regent.jpg"),
+            Self::Playground => include_bytes!("../previews/playground.jpg"),
             Self::Circuit => include_bytes!("../previews/circuit.jpg"),
         }
     }

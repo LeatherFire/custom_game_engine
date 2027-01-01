@@ -48,6 +48,22 @@ fn inspect(@builtin(global_invocation_id) id:vec3u) {
     // pixel could land between cracks even when the surrounding pane broke.
     let uv=(vec2f(vec2u(id.x%32u,id.x/32u))+.5)/32.-.5;
     let p=vec3f(1.5*uv.x,.65+.65*uv.y,-.5+.4*uv.y);
+    let door=test_mark(vec3f(-1.,.10,0.),0.,1.);
+    let side_p=vec3f(-.91,.53+.5*uv.y,.78*uv.x);
+    let opposite=vec3f(.91,side_p.yz);
+    let roof=vec4f(0.,.77,-.46,-(8192.+152.*8.+3.+.875));
+    if id.x==0u {
+        let dash=roof.xyz-vec3f(.39,.44,.03);
+        let top=crease(roof.xyz,roof);
+        samples[3076]=vec4f(top.offset.y,length(crease(dash,roof).offset),scuff(dash,roof));
+    }
+    let scrape=vec4f(-1.,.1,0.,-(4096.+150.*8.+.875));
+    let rib=vec3f(-1.,.1+.20*uv.y,4.*uv.x);
+    samples[1028u+id.x]=vec4f(pane_damage(side_p,door,.003).missing,
+        pane_damage(opposite,door,.003).missing,pane_damage(p,roof,.003).missing,
+        pane_damage(side_p,scrape,.003).line);
+    samples[2052u+id.x]=vec4f(scuff(rib,scrape).x,scuff(rib+vec3f(2.,0.,0.),scrape).x,
+        crease(rib,scrape).offset.x,lamp_blow(rib,scrape));
     let strong=pane_damage(p,hit,.003);
     let mild=pane_damage(p,test_mark(nose,4.,.6),.003);
     let back=pane_damage(vec3f(p.xy,1.5),hit,.003);
@@ -76,7 +92,7 @@ fn fracture_gpu() -> Result<(), Box<dyn std::error::Error>> {
         compilation_options: Default::default(),
         cache: None,
     });
-    const SIZE: u64 = (4 + 32 * 32) * 16;
+    const SIZE: u64 = (5 + 3 * 32 * 32) * 16;
     let buffer = |usage| {
         device.create_buffer(&BufferDescriptor {
             label: None,
@@ -124,6 +140,25 @@ fn fracture_gpu() -> Result<(), Box<dyn std::error::Error>> {
     assert!((a - b).abs() < 1e-6 && (a - 0.318).abs() < 0.002);
     assert!(x > 0.09 && bent < 0.24);
     assert!(rows[1027][0] < 1e-6 && rows[1027][1..].iter().all(|v| *v > 0.));
+    let holes = |i: usize| rows[1028..2052].iter().filter(|r| r[i] > 0.).count();
+    let [roof, dash, paint, streak] = rows[3076];
+    assert!((-0.18..-0.08).contains(&roof));
+    assert_eq!([dash, paint, streak], [0.; 3]);
+    let scratched = rows[2052..3076].iter().filter(|r| r[0] > 0.35).count();
+    println!(
+        "door holes {}, opposite {}, roof holes {}, scraped {scratched}",
+        holes(0),
+        holes(1),
+        holes(2)
+    );
+    assert!(holes(0) > 20 && holes(2) > 0 && holes(1) == 0 && holes(3) == 0);
+    assert!((10..800).contains(&scratched));
+    assert!(
+        rows[2052..3076]
+            .iter()
+            .all(|r| r[1] == 0. && r[3] == 0. && (0. ..=0.035).contains(&r[2]))
+    );
+    assert!(rows[2052..3076].iter().any(|r| r[2] > 0.03));
     assert!(left > 0.99 && right == 0.);
     assert!(side == 0. && top == 0.);
     assert!(fy < -0.05 && ry < -0.05 && fz < 0. && rz > 0.);

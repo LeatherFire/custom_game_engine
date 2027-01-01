@@ -1,4 +1,5 @@
 //! R03 · Only document data is simulated here. No script or game code is run.
+mod cadence;
 mod dashboard;
 mod inspector;
 mod look;
@@ -10,9 +11,11 @@ use super::*;
 use crate::editor::theme::*;
 use egui::{ComboBox, DragValue, RichText as Text, Stroke, Ui, pos2, vec2};
 use luma_engine::{
+    editor_scene::BodyMark,
     game::{CameraLook, CameraSettings, Commands, Drive, Telemetry, VehicleId, VehicleSpec},
     vehicle::{
-        Contact, Differential, LinkMount, MAX_LINKS, MAX_WHEELS, Steering, Wheel, WheelLink,
+        Contact, Differential, ImpactZone, LinkMount, MAX_LINKS, MAX_WHEELS, Steering, Wheel,
+        WheelLink,
     },
 };
 
@@ -21,10 +24,16 @@ pub(super) struct Preview {
     pub(in crate::editor::level) studio: Option<studio::Studio>,
     pub(super) panels: std::collections::BTreeMap<u32, panels::PanelControls>,
     driver: Option<VehicleId>,
+    clock: cadence::Cadence,
     before_drive: Vec<String>,
     mapped: Option<luma_engine::actions::Bindings>,
     parking: Vec<VehicleId>,
     state: Option<Telemetry>,
+    pub(super) body_marks: [Option<BodyMark>; 2],
+    mark_focus: Option<BodyMark>,
+    has_loads: bool,
+    pub(super) hide_loads: bool,
+    loads_hidden: bool,
     pub wheel: usize,
     pub(super) next: bool,
     pub(super) reset: bool,
@@ -47,6 +56,10 @@ impl Preview {
         }
     }
 
+    pub(super) fn live_step(&mut self, dt: f32) -> f32 {
+        self.clock.step(dt)
+    }
+
     // The suspension shot looks along the axle assembly from ahead of
     // the car. A manual side view keeps the eye level with the wheel's
     // longitudinal position, useful when parked against a barrier.
@@ -56,9 +69,46 @@ impl Preview {
         self.last_view = None;
     }
 
+    // Capture a local pivot only on an explicit click. An extending scratch
+    // must not pull the camera away from a user dragging to inspect it.
+    pub(super) fn inspect_mark(&mut self, mark: BodyMark) {
+        self.camera = 4;
+        self.center_view();
+        self.mark_focus = Some(mark);
+        self.last_view = None;
+    }
+
+    fn mark_view(&self, mark: BodyMark, spec: &VehicleSpec) -> ([f64; 3], [f64; 3]) {
+        use std::f64::consts::FRAC_PI_2;
+        let (yaw, pitch) = match mark.zone {
+            ImpactZone::Left => (FRAC_PI_2, 0.18),
+            ImpactZone::Right => (-FRAC_PI_2, 0.18),
+            // Look down the end panel from the shoulder, staying
+            // on the car's side of a barrier after a head-on stop.
+            ImpactZone::Front => (FRAC_PI_2 + 0.23, 0.84),
+            ImpactZone::Rear => (FRAC_PI_2 - 0.23, 0.84),
+            _ => (2.35, 0.93),
+        };
+        let mut aim = glam::DVec3::from_array(mark.position.map(f64::from));
+        let margin = spec.size[2] * 0.29;
+        aim.z = aim.z.clamp(-margin, margin);
+        let angle = yaw + self.orbit;
+        let tilt = (pitch + (self.height - 1.86) / 3.).clamp(-0.09, 1.48);
+        let range =
+            (spec.size[2] * 0.72).max(f64::from(mark.scratch_m) * 1.12) * self.distance / 6.85;
+        let offset = glam::DVec3::new(
+            -angle.sin() * tilt.cos(),
+            tilt.sin(),
+            angle.cos() * tilt.cos(),
+        );
+        ((aim + offset * range).to_array(), aim.to_array())
+    }
+
     // Look offsets are relative to a specific rig. Never carry a wheel-camera
     // zoom, or a downwards glance at the pedals, across a cut or reset.
     fn center_view(&mut self) {
+        self.mark_focus = None;
+        self.hide_loads = false;
         self.orbit = 0.;
         self.height = 1.86;
         self.distance = 6.85;
@@ -122,6 +172,10 @@ impl Level {
         if start {
             self.ride.before_drive = self.current.selection_snapshot();
             let doc = &self.current.doc;
+            self.ride.has_loads = doc
+                .nodes
+                .iter()
+                .any(|n| n.body.as_ref().is_some_and(|b| b.dynamic));
             let index = self
                 .selection()
                 .filter(|&i| doc.nodes[i].vehicle.is_some())
@@ -139,6 +193,7 @@ impl Level {
     pub(super) fn record_telemetry(&mut self, engine: &Engine) {
         let r = &mut self.ride;
         r.measure.sample = None;
+        r.body_marks = [None; 2];
         let Some(id) = r.driver else { return };
         if r.measure.enabled {
             r.measure.sample = engine.editor_wheel_measure(id, r.wheel, r.measure.index);
@@ -148,6 +203,9 @@ impl Level {
             r.state = None;
             return;
         };
+        if t.damage.is_some() {
+            r.body_marks = engine.editor_body_marks(id);
+        }
         if r.state.as_ref() != Some(t) {
             r.state.get_or_insert_with(Telemetry::default).clone_from(t);
         }
@@ -207,6 +265,7 @@ impl Level {
             r.gear = 1;
             r.clutch = 0.;
             r.state = None;
+            r.body_marks = [None; 2];
             engine.reset_frame_history();
         }
         r.parking.retain(|&other| {
@@ -236,6 +295,7 @@ impl Level {
             r.gear = 1;
             r.clutch = 0.;
             r.state = None;
+            r.body_marks = [None; 2];
             r.center_view();
             engine.apply_commands(&mut c)?;
             engine.reset_frame_history();
@@ -285,6 +345,24 @@ impl Level {
         r.orbit += motion.yaw;
         r.height = (r.height + 3. * motion.pitch).clamp(1., 6.);
         r.distance = (r.distance * motion.zoom.exp()).clamp(4.15, 14.);
+        // Only hide independent dynamic props on explicit request. Play
+        // starts with a full world, the edit tab keeps its own mask.
+        let hide = r.mark_focus.is_some() && r.camera == 4 && r.hide_loads;
+        if hide != r.loads_hidden {
+            if hide {
+                let visible = self
+                    .current
+                    .doc
+                    .nodes
+                    .iter()
+                    .map(|n| !n.body.as_ref().is_some_and(|b| b.dynamic))
+                    .collect::<Vec<_>>();
+                engine.editor_isolate(Some(&visible));
+            } else {
+                engine.editor_isolate(None);
+            }
+            r.loads_hidden = hide;
+        }
         let shot = (r.camera, if r.camera == 3 { r.wheel } else { 0 });
         if r.last_view.replace(shot) != Some(shot) {
             engine.reset_frame_history();
@@ -310,6 +388,7 @@ impl Level {
                     48.,
                 ),
                 3 => (r.distance, r.height, 0., 38.),
+                4 if r.mark_focus.is_some() => (0., 0., 0., 37.),
                 4 => (r.distance * spec.size[2] / 3.83, r.height - 0.64, 0., 23.5),
                 5 => (0., 0., 0., (65. * r.distance / 6.85).clamp(41., 83.) as f32),
                 _ => (
@@ -319,7 +398,11 @@ impl Level {
                     42. + (t.speed.abs() as f32 * 0.237).min(10.),
                 ),
             };
-            let (eye, aim) = if r.camera == 3 {
+            let (eye, aim) = if r.camera == 4
+                && let Some(mark) = r.mark_focus
+            {
+                r.mark_view(mark, spec)
+            } else if r.camera == 3 {
                 let w = &spec.wheels[r.wheel.min(spec.wheels.len() - 1)];
                 let side = if w.center[0] < 0. { -1. } else { 1. };
                 let end = if w.center[2] < 0. { -1. } else { 1. };

@@ -101,6 +101,94 @@ fn wheel_condition(ui: &mut Ui, l: Lang, w: &WheelState) {
 }
 
 impl Preview {
+    fn damage_panel(&mut self, ui: &mut Ui, l: Lang) {
+        let Some(d) = self.state.as_ref().and_then(|s| s.damage.as_ref()) else {
+            return;
+        };
+        ui.horizontal_wrapped(|ui| {
+            ui.label(
+                Text::new(format!(
+                    "{}   {:.0}%",
+                    l.t("Mekanik hasar", "Mechanical damage"),
+                    d.amount * 100.
+                ))
+                .color(if d.smoking || d.disabled { WARM } else { MUTED }),
+            )
+            .on_hover_text(l.t(
+                "Hafif sürtme ve ezilmeler sürüşü etkilemeden iz bırakabilir.",
+                "A scrape or a dent can leave a mark without affecting handling.",
+            ));
+            if d.exploded {
+                ui.colored_label(WARM, l.t("Ağır hasar", "Wrecked"));
+            } else if d.disabled {
+                ui.colored_label(WARM, l.t("Motor durdu", "Disabled"));
+            } else if d.smoking {
+                ui.colored_label(WARM, l.t("Duman", "Smoking"));
+            }
+            if d.hits > 0 {
+                ui.monospace(format!("Δv {:.1} m/s", d.last_impact_mps));
+            }
+        });
+        if d.hits > 0 {
+            let detached = d.detached_panels.len() + d.detached_wheels.len();
+            ui.small(format!(
+                "{} {}   ·   {} {}",
+                d.hits,
+                l.t("darbe", "hits"),
+                detached,
+                l.t("kopan parça", "parts lost")
+            ));
+        }
+        if self.body_marks.iter().all(Option::is_none) {
+            return;
+        }
+        ui.horizontal_wrapped(|ui| {
+            ui.label(Text::new(l.t("Gövde izleri", "Body marks")).color(MUTED));
+            for mark in self.body_marks.into_iter().flatten() {
+                let side = match mark.zone {
+                    ImpactZone::Left => l.t("Sol", "Left"),
+                    ImpactZone::Right => l.t("Sağ", "Right"),
+                    ImpactZone::Top => l.t("Üst", "Top"),
+                    ImpactZone::Front => l.t("Ön", "Front"),
+                    ImpactZone::Rear => l.t("Arka", "Rear"),
+                    _ => continue,
+                };
+                let metric = if mark.scratch_m > 0. {
+                    let length = format!("{:.2}", mark.scratch_m);
+                    let length = if l == Lang::Tr {
+                        length.replace('.', ",")
+                    } else {
+                        length
+                    };
+                    format!("{} {length} m", l.t("Çizik", "Scratch"))
+                } else {
+                    format!("{} {:.0}%", l.t("Göçük", "Dent"), mark.dent * 100.)
+                };
+                let text = Text::new(format!("{side} · {metric}")).color(WARM);
+                if ui
+                    .add(egui::Button::new(text).selected(self.mark_focus == Some(mark)))
+                    .on_hover_text(l.t(
+                        "İzi yakından incele. Sürükleyerek bak, Ortala ile geri dön.",
+                        "Inspect this mark. Drag to orbit, Center to restore the exterior view.",
+                    ))
+                    .clicked()
+                {
+                    self.inspect_mark(mark);
+                }
+            }
+        });
+        if self.has_loads && self.mark_focus.is_some() {
+            ui.checkbox(
+                &mut self.hide_loads,
+                l.t("Hareketli yükleri gizle", "Hide dynamic props"),
+            )
+            .on_hover_text(l.t(
+                "Yalnızca bu inceleme kamerasında gizler. Temas sürer.",
+                "Only in the inspection camera. Contacts stay active.",
+            ));
+        }
+    }
+
     // Keep the usual picker in Studio, authoring and damage-free projects.
     // During a drive, annotate that same choice rather than changing the
     // camera or selected wheel in response to a hit.
@@ -290,6 +378,7 @@ impl Preview {
                 });
             });
         }
+        self.damage_panel(ui, l);
         self.live_picker(ui, l, v.wheels.len());
         self.measure.controls(ui, l, &v.wheels[self.wheel]);
         if self.camera == 3 {
@@ -303,36 +392,6 @@ impl Preview {
             );
         }
         let Some(t) = &self.state else { return };
-        if let Some(d) = &t.damage {
-            let status = if d.exploded {
-                l.t("Ağır hasar", "Wrecked")
-            } else if d.disabled {
-                l.t("Motor durdu", "Disabled")
-            } else if d.smoking {
-                l.t("Duman", "Smoking")
-            } else {
-                l.t("Hasar", "Damage")
-            };
-            ui.horizontal_wrapped(|ui| {
-                ui.label(
-                    Text::new(format!("{status}   {:.0}%", d.amount * 100.))
-                        .color(if d.smoking || d.disabled { WARM } else { MUTED }),
-                );
-                if d.hits > 0 {
-                    ui.monospace(format!("Δv {:.1} m/s", d.last_impact_mps));
-                }
-            });
-            if d.hits > 0 {
-                let detached = d.detached_panels.len() + d.detached_wheels.len();
-                ui.small(format!(
-                    "{} {}   ·   {} {}",
-                    d.hits,
-                    l.t("darbe", "hits"),
-                    detached,
-                    l.t("kopan parça", "parts lost")
-                ));
-            }
-        }
         let Some(w) = t.wheels.get(self.wheel) else {
             return;
         };
@@ -653,4 +712,110 @@ fn driving_hints_follow_custom_keys_and_pad_only_bindings() {
     assert_eq!(shortcut(Some(&map), "handbrake", "→"), "—");
     assert_eq!(shortcut(None, "handbrake", "→"), "→");
     assert_eq!(shortcut(Some(&Bindings::new()), "steer", "A/D"), "—");
+}
+
+#[test]
+fn body_marks_do_not_move_the_camera_until_clicked() {
+    let scratch = BodyMark {
+        zone: ImpactZone::Left,
+        position: [-0.91, 0.06, 0.],
+        scratch_m: 1.2,
+        dent: 0.,
+    };
+    let roof = BodyMark {
+        zone: ImpactZone::Top,
+        position: [0., 0.65, -0.3],
+        scratch_m: 0.,
+        dent: 0.72,
+    };
+    for (lang, width) in [(Lang::Tr, 184.), (Lang::En, 292.)] {
+        let ctx = egui::Context::default();
+        crate::editor::theme::setup(&ctx);
+        let mut preview = Preview {
+            state: Some(Telemetry {
+                damage: Some(Default::default()),
+                ..Default::default()
+            }),
+            body_marks: [Some(scratch), Some(roof)],
+            camera: 3,
+            wheel: 2,
+            ..Default::default()
+        };
+        let draw = |preview: &mut Preview, events| {
+            let input = egui::RawInput {
+                events,
+                screen_rect: Some(egui::Rect::from_min_size(
+                    egui::Pos2::ZERO,
+                    vec2(width, 200.),
+                )),
+                ..Default::default()
+            };
+            let frame = ctx.run(input, |ctx| {
+                egui::CentralPanel::default()
+                    .frame(egui::Frame::NONE)
+                    .show(ctx, |ui| {
+                        preview.damage_panel(ui, lang);
+                        assert!(ui.min_rect().width() <= width + 1.);
+                    });
+            });
+            frame
+                .shapes
+                .into_iter()
+                .filter_map(|s| match s.shape {
+                    egui::Shape::Text(t) => {
+                        Some((t.galley.text().to_owned(), t.pos + vec2(4., 7.)))
+                    }
+                    _ => None,
+                })
+                .collect::<Vec<_>>()
+        };
+        let labels = draw(&mut preview, vec![]);
+        assert_eq!((preview.camera, preview.wheel), (3, 2));
+        assert!(
+            labels
+                .iter()
+                .any(|(text, _)| text == lang.t("Mekanik hasar   0%", "Mechanical damage   0%"))
+        );
+        let spec = VehicleSpec::default();
+        for (mark, label) in [
+            (
+                scratch,
+                lang.t("Sol · Çizik 1,20 m", "Left · Scratch 1.20 m"),
+            ),
+            (roof, lang.t("Üst · Göçük 72%", "Top · Dent 72%")),
+        ] {
+            let pos = labels
+                .iter()
+                .find(|(text, _)| text == label)
+                .unwrap_or_else(|| panic!("{label} in {labels:?}"))
+                .1;
+            for pressed in [true, false] {
+                draw(
+                    &mut preview,
+                    vec![
+                        egui::Event::PointerMoved(pos),
+                        egui::Event::PointerButton {
+                            pos,
+                            button: egui::PointerButton::Primary,
+                            pressed,
+                            modifiers: Default::default(),
+                        },
+                    ],
+                );
+            }
+            assert_eq!(preview.mark_focus, Some(mark));
+            assert_eq!((preview.camera, preview.wheel), (4, 2));
+            let (eye, aim) = preview.mark_view(mark, &spec);
+            assert_eq!(aim, mark.position.map(f64::from));
+            if mark.zone == ImpactZone::Left {
+                assert!(eye[0] < aim[0]);
+            } else {
+                assert!(eye[1] > aim[1] + 1.);
+            }
+            preview.orbit += 0.3;
+            assert_ne!(eye, preview.mark_view(mark, &spec).0);
+            preview.center_view();
+            assert!(preview.mark_focus.is_none());
+        }
+    }
 }

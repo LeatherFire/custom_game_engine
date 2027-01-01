@@ -699,3 +699,5 @@ pub(super) fn models(label: &str) -> crate::editor::Result<std::path::PathBuf> {
     files::create(&dir, "main")?;
     Ok(dir)
 }
+
+mod playground;
