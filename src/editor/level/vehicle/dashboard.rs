@@ -139,19 +139,28 @@ impl Preview {
                 l.t("kopan parça", "parts lost")
             ));
         }
-        if self.body_marks.iter().all(Option::is_none) {
+        let count = self.body_marks.iter().flatten().count();
+        if count == 0 {
             return;
         }
+        let title = l.t("Gövde izleri", "Body marks");
+        if count > 2 {
+            ui.label(Text::new(format!("{title}   {count}/{MAX_BODY_MARKS}")).color(MUTED));
+        }
+        // Keep the usual short row for an isolated impact. Numbering makes
+        // identical dents distinct in the existing scrollable Details pane.
         ui.horizontal_wrapped(|ui| {
-            ui.label(Text::new(l.t("Gövde izleri", "Body marks")).color(MUTED));
-            for mark in self.body_marks.into_iter().flatten() {
+            if count <= 2 {
+                ui.label(Text::new(title).color(MUTED));
+            }
+            for (slot, mark) in self.body_marks.into_iter().flatten().enumerate() {
                 let side = match mark.zone {
                     ImpactZone::Left => l.t("Sol", "Left"),
                     ImpactZone::Right => l.t("Sağ", "Right"),
                     ImpactZone::Top => l.t("Üst", "Top"),
                     ImpactZone::Front => l.t("Ön", "Front"),
                     ImpactZone::Rear => l.t("Arka", "Rear"),
-                    _ => continue,
+                    ImpactZone::Bottom => l.t("Alt", "Bottom"),
                 };
                 let metric = if mark.scratch_m > 0. {
                     let length = format!("{:.2}", mark.scratch_m);
@@ -164,7 +173,12 @@ impl Preview {
                 } else {
                     format!("{} {:.0}%", l.t("Göçük", "Dent"), mark.dent * 100.)
                 };
-                let text = Text::new(format!("{side} · {metric}")).color(WARM);
+                let text = Text::new(if count > 2 {
+                    format!("{:02}   {side} · {metric}", slot + 1)
+                } else {
+                    format!("{side} · {metric}")
+                })
+                .color(WARM);
                 if ui
                     .add(egui::Button::new(text).selected(self.mark_focus == Some(mark)))
                     .on_hover_text(l.t(
@@ -736,17 +750,17 @@ fn body_marks_do_not_move_the_camera_until_clicked() {
                 damage: Some(Default::default()),
                 ..Default::default()
             }),
-            body_marks: [Some(scratch), Some(roof)],
             camera: 3,
             wheel: 2,
             ..Default::default()
         };
+        preview.body_marks[..2].copy_from_slice(&[Some(scratch), Some(roof)]);
         let draw = |preview: &mut Preview, events| {
             let input = egui::RawInput {
                 events,
                 screen_rect: Some(egui::Rect::from_min_size(
                     egui::Pos2::ZERO,
-                    vec2(width, 200.),
+                    vec2(width, 580.),
                 )),
                 ..Default::default()
             };
@@ -769,6 +783,22 @@ fn body_marks_do_not_move_the_camera_until_clicked() {
                 })
                 .collect::<Vec<_>>()
         };
+        let click = |preview: &mut Preview, pos| {
+            for pressed in [true, false] {
+                draw(
+                    preview,
+                    vec![
+                        egui::Event::PointerMoved(pos),
+                        egui::Event::PointerButton {
+                            pos,
+                            button: egui::PointerButton::Primary,
+                            pressed,
+                            modifiers: Default::default(),
+                        },
+                    ],
+                );
+            }
+        };
         let labels = draw(&mut preview, vec![]);
         assert_eq!((preview.camera, preview.wheel), (3, 2));
         assert!(
@@ -789,20 +819,7 @@ fn body_marks_do_not_move_the_camera_until_clicked() {
                 .find(|(text, _)| text == label)
                 .unwrap_or_else(|| panic!("{label} in {labels:?}"))
                 .1;
-            for pressed in [true, false] {
-                draw(
-                    &mut preview,
-                    vec![
-                        egui::Event::PointerMoved(pos),
-                        egui::Event::PointerButton {
-                            pos,
-                            button: egui::PointerButton::Primary,
-                            pressed,
-                            modifiers: Default::default(),
-                        },
-                    ],
-                );
-            }
+            click(&mut preview, pos);
             assert_eq!(preview.mark_focus, Some(mark));
             assert_eq!((preview.camera, preview.wheel), (4, 2));
             let (eye, aim) = preview.mark_view(mark, &spec);
@@ -817,5 +834,32 @@ fn body_marks_do_not_move_the_camera_until_clicked() {
             preview.center_view();
             assert!(preview.mark_focus.is_none());
         }
+        preview.body_marks = std::array::from_fn(|i| {
+            Some(BodyMark {
+                position: [-0.91, 0.06, -1.65 + i as f32 * 0.3],
+                ..scratch
+            })
+        });
+        preview.has_loads = true;
+        preview.inspect_mark(preview.body_marks[0].unwrap());
+        preview.hide_loads = true;
+        let labels = draw(&mut preview, vec![]);
+        for (i, mark) in preview.body_marks.into_iter().flatten().enumerate() {
+            let label = format!(
+                "{:02}   {}",
+                i + 1,
+                lang.t("Sol · Çizik 1,20 m", "Left · Scratch 1.20 m")
+            );
+            let pos = labels
+                .iter()
+                .find(|(text, _)| text == &label)
+                .unwrap_or_else(|| panic!("{label} in {labels:?}"))
+                .1;
+            click(&mut preview, pos);
+            assert_eq!(preview.mark_focus, Some(mark));
+            assert!(preview.hide_loads);
+        }
+        preview.center_view();
+        assert!(!preview.hide_loads);
     }
 }

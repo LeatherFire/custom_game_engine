@@ -6,7 +6,7 @@ import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { gzipSync, gunzipSync } from 'node:zlib'
-import { numbers } from './stats.mjs'
+import { checkReflectionMasks, numbers } from './stats.mjs'
 
 const args = process.argv.slice(2)
 const contribution = args[0]==='--contribution'
@@ -72,10 +72,9 @@ function reflectionSteps(tsv, platform, route) {
   assert.equal(rows.length,selected[route].at(-1)+1)
   for (const [frame,r] of rows.entries()) {
     assert.equal(r.frame,frame)
-    assert([r.drawn,r.moved].every(v=>Number.isInteger(v) && v>=0 && v<=63))
-    if (r.moved) assert(r.drawn===63 && r.moved===63)
+    checkReflectionMasks(r, platform==='web')
+    r.kept_empty ??= 0
     if (platform==='web') continue
-    assert.equal(r.drawn,r.cold|r.moved|r.posed|r.prior|r.changed|r.fallback)
     assert([r.input,r.clipped,r.submitted].every(v=>Number.isSafeInteger(v) && v>=0))
     assert(r.submitted<=r.clipped && r.clipped<=r.input)
     assert(!r.submitted || r.drawn)
@@ -292,7 +291,7 @@ function report(root, out, check) {
           const old = previous.faces[frame]
           const gi = trace.rows[frame]
           if (route==='live' && nearGap.includes(frame)) {
-            assert(face.moved===63 && face.drawn===63 && gi.reuse)
+            assert(face.moved===63 && (face.drawn|face.kept_empty)===63 && gi.reuse)
           }
           extra = {route_ms:routeMs(route,frame),gi_record:gi.record,gi_reuse:gi.reuse,
             reflection_moved:face.moved,drawn_before:old.drawn,drawn_after:face.drawn,

@@ -6,6 +6,14 @@
 
 ## Oyun geliştirme
 
+### H16 ve R13 · Sürekli sunum ve çoklu darbe
+
+1 Ocak 2027. Apple’ın [gerçek sunum zamanı](https://developer.apple.com/documentation/metal/mtldrawable/presentedtime) ve [komut tamponu önerileri](https://developer.apple.com/library/archive/documentation/3DDrawing/Conceptual/MTLBestPracticesGuide/CommandBuffers.html) incelendi. Sıfır zaman sunum olarak sayılmaz. Kare başına yeni bir gönderim eklemeden boş yüzleri ve gereksiz cam geçişini atlıyoruz. [winit 0.30.13](https://docs.rs/crate/winit/0.30.13) Apache-2.0 ile lisanslı. [wgpu 26.0.1](https://docs.rs/crate/wgpu/26.0.1) MIT veya Apache-2.0 koşullarını sunuyor. [Sürüş ölçümü](../output/handling/h16/continuous/README.md).
+
+Hasarlı her nesne için ayrı bir doku üretmek ek bellek, UV ve eşzamanlama gerektirecekti. Mevcut Rapier temaslarını ve WGSL çizimini genişlettik. [On iki iz](../output/impact/folds/README.md) ilk iki izin üzerindeki parçalar için 192 bayt ek GPU verisine sığıyor. Dış kod, yeni bağımlılık veya model alınmadı.
+
+[CAMetalDisplayLink.Update](https://developer.apple.com/documentation/quartzcore/cametaldisplaylink/update) bir sonraki karenin hedef sunum zamanını, işin bitmesi gereken zamanı ve çizim yüzeyini birlikte verir. Luma yüzeyi halen wgpu üzerinden alır. Bu iki edinim yolunun aynı katmanda birlikte çalışacağı varsayılmamalı. Gelecek incelemede gerçek sunumu, tepki gecikmesini, uzun boşlukları ve güç koşulunu birlikte karşılaştır. Bu sürümde Apple’ın alternatif sunum yolu uygulanmadı.
+
 ### H16 ve R12 · Metal sunumu ve araçta yerel aşınma
 
 1 Ocak 2027. Apple’ın [drawable kullanım önerisi](https://developer.apple.com/library/archive/documentation/3DDrawing/Conceptual/MTLBestPracticesGuide/Drawables.html) ile mevcut erken edinimi karşılaştırdık. Regent’te yüzeyi daha geç almak girişten ekrana P95’i 40,38 ms’den 55,51 ms’ye çıkardı. Erken edinim kaldı. [GPU başlangıç](https://developer.apple.com/documentation/metal/mtlcommandbuffer/gpustarttime) ve [bitiş](https://developer.apple.com/documentation/metal/mtlcommandbuffer/gpuendtime) zamanları ilk ve son komut arasında kalan boşlukları da kapsıyor. [wgpu-hal 26.0.6](https://docs.rs/crate/wgpu-hal/26.0.6) MIT veya Apache-2.0. Yalnız ölçüm derlemesinde geçici kopyası kullanılır. Apple kodu veya içeriği dağıtılmıyor. [Deney](../output/handling/h16/README.md).

@@ -1,0 +1,5 @@
+lamp failure 1/0, lip YZ [-0.113900006, -0.045560002, -0.113900006, 0.045560002] m
+glass /1024 strong holes 51, mild cracks 132, rear 0
+wheel contacts 0.319312/0.319312, side 0.10969665, rim 0.21444136 m
+12/12 folds and shadow positions, primer 124, exposed steel 43, last mark wear 371
+door holes 531, opposite 0, roof holes 31, scraped 216

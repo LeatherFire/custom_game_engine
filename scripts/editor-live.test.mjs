@@ -22,7 +22,7 @@ test('H15 · Sunulamayan yüzey ve eksik ölçüm FPS içinde sayılmaz',()=>{
     shown:4,duplicates:0,zero:1,missing:1,fps:50,medianMs:10,p95Ms:40,maxMs:40,over33ms:1,over50ms:0,worst32fps:null,
     medianSubmitToDisplayMs:7,p95SubmitToDisplayMs:17
   })
-  assert.throws(()=>displayTiming(data.reverse()),/non-monotonic/)
+  assert.throws(()=>displayTiming(data.reverse()),/non-monotonic/i)
 })
 
 test('H15 · Aynı sunum anı iki kez FPS sayılmaz, ters sıra reddedilir',()=>{
@@ -34,7 +34,7 @@ test('H15 · Aynı sunum anı iki kez FPS sayılmaz, ters sıra reddedilir',()=>
   assert.equal(d.missing,1)
   assert.equal(d.fps,100)
   assert.equal(d.medianSubmitToDisplayMs,14)
-  assert.throws(()=>displayTiming(data.reverse()),/non-monotonic/)
+  assert.throws(()=>displayTiming(data.reverse()),/non-monotonic/i)
 })
 
 test('H15 · Tam 30 Hz taramada mikrosaniye yuvarlaması takılma sayılmaz',()=>{

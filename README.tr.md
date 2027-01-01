@@ -98,7 +98,9 @@ npm run editor -- --document "../Pist/scenes/main.luma.scene.json"
 
 *Görüntüler Luma'da çizildi. Vela GT, Eric Chadwick'in [Car Concept](assets/vehicles/LICENSE.md) modelinden uyarlandı. © 2024 Darmstadt Graphics Group GmbH, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Kora ve pist Luma için üretildi.*
 
-**Proje Merkezi → Hazır sahneler → Hasar Alanı** içinde **Oynat** ile serbest sürüşe başla. **⌘O** ile `left` veya `right` açıp **W** basılı tutarak raya sürt. `side`, `roof` ve `glass` kendiliğinden başlar. **Gövde izleri** altında bir ize tıklayıp yakından incele. [Üç araç ve 18 sahne](output/impact/playground/README.md).
+**Proje Merkezi → Hazır sahneler → Hasar Alanı** içinde üç araç ve 21 düzenlenebilir sahne var. **⌘O** ile `multi`, `vela-multi` veya `kora-multi` aç. **Oynat** düğmesine basıp sekiz kürenin iki yandan çarpmasını bekle. **Gövde izleri** altında bir ize tıklayıp [sacın katlandığı, astarın ve çıplak metalin göründüğü yerleri](output/impact/folds/README.md) incele. Hasarlı gövde parçası başına en fazla 12 iz tutulur. Göçükler yüzeyi değiştirir, çarpışma kutularının ölçüleri aynı kalır.
+
+[Rayları ve düşen yükleri](output/impact/playground/README.md) denemek için `left` veya `right` sahnesinde **W** basılı tut. `side`, `roof` ve `glass` otomatik çalışır. **Durdur → Oynat** tüm deneyi başa alır. Eski örneğinde `multi` yoksa **Yeni proje → Hasar Alanı** ile boş bir klasörde proje oluştur.
 
 İki sürüş projesinden birini aç. **⌘O** ile `impact` sahnesini ara ve Enter’a bas. **Oynat** düğmesine basıp çizgili bariyere sür. [Kaputtaki ezikler ve boya aşınması](output/impact/dents/README.md) parça koptuktan sonra da görünür. Kopan parçalar araçlara ve birbirine çarpar. [Kaputu kopsa da çalışan Regent](output/impact/partial-regent-76.png) ile [ağır darbe sonrası motorun durduğu kaydı](output/impact/metal-regent.mp4) karşılaştır. Etrafa bakmak için görünümde [sol tuşla sürükle](output/handling/drag/orbit.mp4). Tekerlekle yakınlaş. **Ayrıntılar → Ortala** ile sürüşü kesmeden bakışı sıfırla. [Hasar modeli](roadmap/VEHICLES.md#r08--çarpışma-hasarı) · [Kare süresi ve direksiyon](output/handling/README.md)
 

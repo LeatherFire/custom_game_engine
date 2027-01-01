@@ -42,6 +42,8 @@ impl Cache {
         instances: &[InstanceData],
     ) -> Work {
         debug_assert_eq!(batches.len(), FACES);
+        #[cfg(any(debug_assertions, test, feature = "live-check"))]
+        let cleared = self.valid & self.empty;
         let mut work = Work {
             relit: ALL,
             cold: if self.center.is_none() { ALL } else { 0 },
@@ -68,6 +70,10 @@ impl Cache {
             if (work.posed | work.fallback) & bit != 0 {
                 self.valid &= !bit;
                 face.clear();
+            } else if self.valid & bit != 0 && list.is_empty() && face.is_empty() {
+                // Empty remains transparent at any capture origin. Only a
+                // previously valid empty face can skip both clears here.
+                continue;
             } else if self.valid & bit == 0 || work.moved != 0 || !face.matches(list, instances) {
                 if self.valid & bit != 0 && work.moved == 0 {
                     work.changed |= bit;
@@ -79,6 +85,13 @@ impl Cache {
             }
             work.drawn |= bit;
         }
+        // H16 diagnostic replays derive kept_empty from moved & !drawn.
+        // Check against both captures, independently of the draw mask.
+        #[cfg(any(debug_assertions, test, feature = "live-check"))]
+        assert_eq!(
+            work.moved & !work.drawn,
+            work.moved & cleared & self.empty & !work.fallback
+        );
         self.center = Some((center, origin));
         self.dynamic = work.posed;
         work
@@ -89,7 +102,7 @@ impl Cache {
 mod tests {
     use super::*;
     #[test]
-    fn dirty_empty_face_clears_once_and_rebase_invalidates_every_face() {
+    fn dirty_empty_face_clears_once_and_stays_empty_across_moves() {
         let mut cache = Cache::default();
         let lists: [Vec<Batch>; FACES] = std::array::from_fn(|_| Vec::new());
         let update = |cache: &mut Cache, center, origin, force| {
@@ -106,14 +119,12 @@ mod tests {
         assert_eq!(leaving.drawn, 0b010001);
         assert_eq!(leaving.previous_pose, 0b010001);
         assert_eq!(update(&mut cache, Vec3::ZERO, DVec3::ZERO, false).drawn, 0);
-        assert_eq!(
-            update(&mut cache, Vec3::X * 1e-6, DVec3::ZERO, false).moved,
-            ALL
-        );
-        assert_eq!(
-            update(&mut cache, Vec3::X * 1e-6, DVec3::X, false).drawn,
-            ALL
-        );
+        cache.valid &= !0b010001;
+        let moved = update(&mut cache, Vec3::X * 1e-6, DVec3::ZERO, false);
+        assert_eq!(moved.moved, ALL);
+        assert_eq!(moved.drawn, 0b010001);
+        assert_eq!(moved.moved & !moved.drawn, 0b101110);
+        assert_eq!(update(&mut cache, Vec3::X * 1e-6, DVec3::X, false).drawn, 0);
         assert_eq!(
             update(&mut cache, Vec3::X * 1e-6, DVec3::X, true).drawn,
             ALL

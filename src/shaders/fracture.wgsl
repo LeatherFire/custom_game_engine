@@ -20,7 +20,10 @@ fn lamp_blow(p:vec3f,mark:vec4f)->f32 {
 }
 fn failed_lamp(obj:Instance,p:vec3f)->f32 {
     var failed=lamp_blow(p,obj.wind);
-    if obj.previous_wind.w<0. {failed=max(failed,lamp_blow(p,obj.previous_wind));}
+    let n=mark_count(obj);
+    for(var i=1u;i<n && failed<1.;i++){
+        failed=max(failed,lamp_blow(p,mark_at(obj,i)));
+    }
     return failed;
 }
 
@@ -93,14 +96,14 @@ fn pane_damage(local:vec3f,mark:vec4f,pixel:f32)->Fracture {
 }
 fn broken_pane(obj:Instance,world:vec3f,pixel:f32)->Fracture {
     let p=impact_local(obj,world);
-    let a=pane_damage(p,obj.wind,pixel);
-    if obj.previous_wind.w<0. {
-        let b=pane_damage(p,obj.previous_wind,pixel);
-        return Fracture(max(a.line,b.line),max(a.frost,b.frost),max(a.missing,b.missing));
+    var a=pane_damage(p,obj.wind,pixel);
+    let n=mark_count(obj);
+    for(var i=1u;i<n && a.missing==0.;i++){
+        let b=pane_damage(p,mark_at(obj,i),pixel);
+        a=Fracture(max(a.line,b.line),max(a.frost,b.frost),max(a.missing,b.missing));
     }
     return a;
 }
-
 
 // The common impact frame is shared by both lamps. Offset the broken
 // optical centre by side and impact location so both halves of a single
@@ -108,8 +111,12 @@ fn broken_pane(obj:Instance,world:vec3f,pixel:f32)->Fracture {
 fn lens_damage(obj:Instance,p:vec3f,loss:f32,pixel:f32)->Fracture {
     if loss<=0. {return Fracture();}
     var hit=obj.wind;
-    if obj.previous_wind.w<0. && lamp_blow(p,obj.previous_wind)>lamp_blow(p,hit) {
-        hit=obj.previous_wind;
+    var strongest=lamp_blow(p,hit);
+    let n=mark_count(obj);
+    for(var i=1u;i<n && strongest<1.;i++) {
+        let mark=mark_at(obj,i);
+        let strength=lamp_blow(p,mark);
+        if strength>strongest {hit=mark; strongest=strength;}
     }
     let s=decode_press(hit.w);
     let width=clamp(s.radius/(.23+.53*s.strength),.55,3.);

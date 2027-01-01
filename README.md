@@ -98,7 +98,9 @@ npm run editor -- --document "../Circuit/scenes/main.luma.scene.json"
 
 *Rendered in Luma. Vela GT adapts [Car Concept](assets/vehicles/LICENSE.md) by Eric Chadwick, © 2024 Darmstadt Graphics Group GmbH, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Kora and the circuit are original Luma assets.*
 
-**Damage Lab** is available under **Project Center → Sample scenes**. Press **Play** to drive freely. Use **⌘O** to open `left` or `right` and hold **W** against a rail. In `side`, `roof` and `glass` the test starts automatically. Select a **Body marks** entry for a close-up. [See the three cars and all 18 scenes](output/impact/playground/README.md).
+**Project Center → Sample scenes → Damage Lab** has 21 editable scenes across three cars. Use **⌘O** to open `multi`, `vela-multi` or `kora-multi`. Press **Play** and let the eight balls strike both sides. Select a **Body marks** entry to inspect [folds, exposed primer and bare metal](output/impact/folds/README.md). Each damaged body part stores up to 12 marks. The dents affect the surface, while the collision shapes keep their original dimensions.
+
+Try [the rails and falling loads](output/impact/playground/README.md) too. Hold **W** in `left` or `right`. The `side`, `roof` and `glass` tests run automatically. **Stop → Play** resets the whole test. If an older sample lacks `multi`, choose **New project → Damage Lab** in a fresh folder.
 
 With either driving project open, press **⌘O**, type `impact`, then press Enter. Choose **Play** and drive into the striped barrier. A [dented hood](output/impact/dents/README.md) keeps its folds and paint wear after separating. Loose parts collide with vehicles and each other. Compare [a Regent that lost its hood and still runs](output/impact/partial-regent-76.png) and [an engine shut down by a severe hit](output/impact/metal-regent.mp4). [Drag in the viewport](output/handling/drag/orbit.mp4) to look around and scroll to zoom. [How the damage model works](roadmap/VEHICLES.md#r08--çarpışma-hasarı) · [Frame timing and steering](output/handling/README.md)
 

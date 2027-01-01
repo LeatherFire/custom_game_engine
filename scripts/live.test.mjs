@@ -1,10 +1,24 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { readFileSync } from 'node:fs'
-import { intervals, pacing, gpuFrames, stageStats } from './live/stats.mjs'
+import { checkReflectionMasks, intervals, pacing, gpuFrames, stageStats } from './live/stats.mjs'
 import { startChromeTrace } from './live/chrome-trace.mjs'
 import { metalGaps, probeEvents } from './live/probe-events.mjs'
 import { instrument } from './live/page.mjs'
+
+test('hareket eden yansımada yalnız kayıtlı boş yüzler atlanabilir', () => {
+  const row = {moved:63, drawn:17, kept_empty:46}
+  for (const web of [false,true]) {
+    checkReflectionMasks({moved:63,drawn:63}, web)
+    checkReflectionMasks(row, web)
+    assert.throws(()=>checkReflectionMasks({moved:63,drawn:17}, web))
+    assert.throws(()=>checkReflectionMasks({...row,moved:0}, web))
+    assert.throws(()=>checkReflectionMasks({...row,kept_empty:47}, web))
+  }
+  for (const key of ['cold','posed','prior','changed','fallback']) {
+    assert.throws(()=>checkReflectionMasks({...row,[key]:2}))
+  }
+})
 
 test('yalnız iki ucu da pencere içinde olan sunum aralıklarını sayar', () => {
   const points = intervals([100,50,0,115,-1,200,220],200)

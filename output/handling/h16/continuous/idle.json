@@ -1,0 +1,58 @@
+[
+  {
+    "viewport": [
+      0,
+      156,
+      1920,
+      972
+    ],
+    "drawables": 3,
+    "fullDurationUs": 105008212,
+    "lostAfterWarmup": 0,
+    "start": 1004010,
+    "last": 60991468,
+    "display": {
+      "shown": 7183,
+      "duplicates": 0,
+      "zero": 0,
+      "missing": 0,
+      "fps": 119.72,
+      "medianMs": 8.33,
+      "p95Ms": 8.33,
+      "maxMs": 33.33,
+      "over33ms": 0,
+      "over50ms": 0,
+      "worst32fps": 106.67,
+      "medianSubmitToDisplayMs": 30.25,
+      "p95SubmitToDisplayMs": 30.64
+    }
+  },
+  {
+    "viewport": [
+      0,
+      156,
+      1920,
+      972
+    ],
+    "drawables": 3,
+    "fullDurationUs": 105004570,
+    "lostAfterWarmup": 2227,
+    "start": 1005954,
+    "last": 60996145,
+    "display": {
+      "shown": 6807,
+      "duplicates": 0,
+      "zero": 0,
+      "missing": 0,
+      "fps": 113.45,
+      "medianMs": 8.33,
+      "p95Ms": 16.67,
+      "maxMs": 25,
+      "over33ms": 0,
+      "over50ms": 0,
+      "worst32fps": 89.3,
+      "medianSubmitToDisplayMs": 30.61,
+      "p95SubmitToDisplayMs": 38.24
+    }
+  }
+]

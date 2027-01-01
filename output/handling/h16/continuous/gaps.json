@@ -1,0 +1,77 @@
+{
+  "regent-a": [],
+  "regent-b": [],
+  "regent-a2": [],
+  "regent-b2": [
+    {
+      "ageUs": 8502854,
+      "gapUs": 41666,
+      "acquireUs": 4138,
+      "gpuSpanUs": 14458,
+      "gpuToDisplayUs": 44734,
+      "afterGpuUs": 41666
+    }
+  ],
+  "circuit-a": [
+    {
+      "ageUs": 4550652,
+      "gapUs": 41667,
+      "acquireUs": 11045,
+      "gpuSpanUs": 21761,
+      "gpuToDisplayUs": 43253,
+      "afterGpuUs": 41667
+    },
+    {
+      "ageUs": 19087898,
+      "gapUs": 66666,
+      "acquireUs": 11357,
+      "gpuSpanUs": 24135,
+      "gpuToDisplayUs": 66044,
+      "afterGpuUs": 66044
+    },
+    {
+      "ageUs": 19179102,
+      "gapUs": 45833,
+      "acquireUs": 57670,
+      "gpuSpanUs": 20704,
+      "gpuToDisplayUs": 43151,
+      "afterGpuUs": 43151
+    },
+    {
+      "ageUs": 19574457,
+      "gapUs": 41667,
+      "acquireUs": 7696,
+      "gpuSpanUs": 22328,
+      "gpuToDisplayUs": 42862,
+      "afterGpuUs": 41667
+    },
+    {
+      "ageUs": 19697992,
+      "gapUs": 37500,
+      "acquireUs": 11444,
+      "gpuSpanUs": 23035,
+      "gpuToDisplayUs": 33957,
+      "afterGpuUs": 33957
+    },
+    {
+      "ageUs": 19839544,
+      "gapUs": 33335,
+      "acquireUs": 14437,
+      "gpuSpanUs": 22432,
+      "gpuToDisplayUs": 30460,
+      "afterGpuUs": 30460
+    }
+  ],
+  "circuit-b": [
+    {
+      "ageUs": 17876141,
+      "gapUs": 95833,
+      "acquireUs": 9483,
+      "gpuSpanUs": 21464,
+      "gpuToDisplayUs": 99396,
+      "afterGpuUs": 95833
+    }
+  ],
+  "circuit-a2": [],
+  "circuit-b2": []
+}

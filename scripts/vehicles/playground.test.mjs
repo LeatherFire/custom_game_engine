@@ -62,6 +62,50 @@ for(const car of Object.keys(cars)){
       }
     }
   })
+  test(car+' · çoklu darbede her iki yönde dört ayrı temas hattı',()=>{
+    const nodes=station(car,'multi')
+    const {size:[,,length],wheels}=nodes.get(cars[car]).vehicle
+    assert.equal([...nodes.values()].filter(n=>n.body?.dynamic).length,8)
+    for(const parent of ['left-bank','right-bank']){
+      const {position:[,rise],rotation:[,yaw]}=nodes.get(parent).transform
+      assert.equal(yaw,parent==='left-bank'?0:Math.PI)
+      const ramp=nodes.get(parent+'-ramp')
+      const [run,thickness,width]=ramp.body.boxSize
+      const {position:[a,b],rotation:[,,angle]}=ramp.transform
+      const lowX=a-thickness/2*Math.sin(angle)+run/2*Math.cos(angle)
+      const lowY=b+thickness/2*Math.cos(angle)+run/2*Math.sin(angle)
+      assert(lowX<-4 && Math.abs(lowY)<1e-8)
+      if(car==='kora'){
+        const exit=nodes.get(parent+'-exit')
+        const {position:[x,y],scale:[w,h,d]}=exit.transform
+        assert(exit.parent===parent && exit.body && !exit.body.dynamic)
+        assert(Math.abs(x-w/2-lowX)<1e-8 && Math.abs(y+h/2-lowY)<1e-8)
+        assert.equal(d,width)
+        assert.equal(y-h/2,-rise)
+        for(const wheel of wheels){
+          assert(x+w/2 < -Math.abs(wheel.center[0])-wheel.radius)
+          assert(rise>wheel.radius)
+        }
+      }else assert.equal(rise,0)
+      const balls=[...nodes.values()].filter(n=>n.parent===parent && n.body?.dynamic)
+      assert.equal(balls.length,4)
+      for(const [i,ball] of balls.entries()){
+        assert.equal(ball.mesh,'sphere')
+        const {position:[x,y,z],scale:[w,h,d]}=ball.transform
+        assert.equal(w,h)
+        assert.equal(w,d)
+        const clearance=(y-lowY)*Math.cos(angle)-(x-lowX)*Math.sin(angle)-w/2
+        assert(clearance>0 && clearance<.1)
+        const along=(x-lowX)*Math.cos(angle)+(y-lowY)*Math.sin(angle)
+        assert(along<0 && along>-run)
+        assert(Math.abs(z)+w/2<width/2 && Math.abs(z)<length/2-.25)
+        if(i)assert(x<balls[i-1].transform.position[0]-2)
+        for(const other of balls.slice(0,i)){
+          assert(Math.abs(z-other.transform.position[2])>(w+other.transform.scale[0])/2)
+        }
+      }
+    }
+  })
 }
 
 test('Model ve ses listesinde üretilen ve mevcut dosyalar eksiksiz',()=>{

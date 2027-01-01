@@ -87,12 +87,14 @@ async function drive(page,url,station,base,rust){
   }
   // From chase, use the driver's seat for glass, the bonnet for overhead
   // damage and a profile for the two rails. Orbit with the ordinary mouse.
-  async function inspect(){
+  async function inspect(repaired=false){
     const count=station==='glass'?1:station==='roof'||station==='side'?2:3
     for(let i=0;i<count;i++)await tap('c')
     if(count>1){
       const dx=station==='right'?Math.PI*320:0
-      const dy=station==='roof'?362:36
+      // After a reset the car sits between the banks again. Look over
+      // the near ramp instead of putting the camera inside it.
+      const dy=station==='roof'||(station==='multi'&&repaired)?362:36
       const x=dx?62:576
       await page.mouse.move(x,240)
       await page.mouse.down()
@@ -102,10 +104,10 @@ async function drive(page,url,station,base,rust){
     await advance(22)
   }
   const scrape=['left','right'].includes(station)
-  const drop=['side','roof','glass'].includes(station)
+  const drop=['side','roof','glass','multi'].includes(station)
   await advance(8)
   await snap('start')
-  const mark=station==='side'?64:26
+  const mark=station==='multi'?72:station==='side'?64:26
   await advance(mark-8)
   if(drop)await snap('contact')
   const rest=await advance(96-mark)
@@ -124,10 +126,32 @@ async function drive(page,url,station,base,rust){
   await inspect()
   await snap('detail')
   await tap('r')
-  await inspect()
+  await inspect(true)
   const reset=await advance(12)
   await snap('reset')
   return 'LAB-'+encodeURIComponent(JSON.stringify({station,gpu,rest,velocity,approach,pass,clear,stop,reset,errors}))+'-end'
+}
+
+// Each sample covers four physics steps. Differentiate the residual, not
+// the raw vehicle speed. Reject slowing in the previous direction and group
+// consecutive samples of a pulse instead of counting each as a new hit.
+function lateralPulses(velocity,control){
+  const x=velocity.map(([vx],i)=>vx-control[i][0])
+  const changes=x.slice(49).map((v,i)=>v-x[i+48])
+  // The suspension rings after the last impact. Compare only substantial
+  // changes in the 50–96 window, with a floor above the telemetry precision.
+  const threshold=Math.max(1e-5,.15*Math.max(...changes.map(Math.abs)))
+  const pulses=[]
+  for(const [i,dv] of changes.entries()){
+    if(dv*x[i+49]<=0 || Math.abs(dv)<threshold)continue
+    const pulse={tick:i+50,axis:dv>0?'right':'left',deltaMps:dv,accelerationMps2:dv*30}
+    const last=pulses.at(-1)
+    if(last?.axis!==pulse.axis)pulses.push(pulse)
+    else if(Math.abs(dv)>Math.abs(last.deltaMps))pulses[pulses.length-1]=pulse
+  }
+  assert(pulses.length===8 && pulses[0].axis==='right',
+    'multi · expected eight alternating lateral pulses '+JSON.stringify(pulses))
+  return {pulses}
 }
 
 export function compare(result,control){
@@ -146,6 +170,11 @@ export function compare(result,control){
     return
   }
   assert.deepEqual(control.gpu,gpu)
+  if(station==='multi'){
+    assert.equal(control.station,'control')
+    assert.equal(control.velocity.length,velocity.length)
+    return lateralPulses(velocity,control.velocity)
+  }
   if(station==='left'||station==='right'){
     const sign=station==='left'?1:-1
     assert(Math.abs(approach.position[0]-control.approach.position[0])<.02)
@@ -168,7 +197,7 @@ function copy(src,dst){
   }})
 }
 
-export async function playgroundWeb(project,out){
+export async function playgroundWeb(project,out,multi=false){
   const {game,root}=readProject(project)
   assert(game.scenes.includes('main'))
   const rust=game.language==='rust'
@@ -196,7 +225,8 @@ export async function playgroundWeb(project,out){
       mkdirSync(join(tmp,'scenes'))
       writeFileSync(join(tmp,'Game.json'),json({...game,scenes:['main']}))
     }
-    for(const station of tests){
+    const stations=multi==='folds'?['control','multi']:multi?[...tests,'multi']:tests
+    for(const station of stations){
       const doc=json(docs[station==='control'?'main':station])
       writeFileSync(join(served,sceneFile('main')),doc)
       if(!rust){
@@ -225,6 +255,7 @@ export async function playgroundWeb(project,out){
 }
 
 if(import.meta.main){
-  assert(process.argv.length===4,'node scripts/vehicles/playground-web.mjs PACKAGED_PROJECT NEW_DIRECTORY')
-  await playgroundWeb(resolve(process.argv[2]),resolve(process.argv[3]))
+  const multi=process.argv[4]==='--folds'?'folds':process.argv[4]==='--multi'
+  assert(process.argv.length===(multi?5:4),'node scripts/vehicles/playground-web.mjs PACKAGED_PROJECT NEW_DIRECTORY [--multi|--folds]')
+  await playgroundWeb(resolve(process.argv[2]),resolve(process.argv[3]),multi)
 }

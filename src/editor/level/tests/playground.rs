@@ -70,7 +70,10 @@ fn playground_with_metal() -> crate::editor::Result<()> {
                 t.engine.editor_isolate(None);
                 Ok(())
             };
-            assert_eq!(t.engine.editor_body_marks(id), [None; 2]);
+            assert_eq!(
+                t.engine.editor_body_marks(id),
+                [None; luma_engine::vehicle::MAX_BODY_MARKS]
+            );
             inspection(&mut t, "before")?;
             level.set_running(&mut t.engine, true)?;
             panel.tools.editing = false;
@@ -140,7 +143,10 @@ fn playground_with_metal() -> crate::editor::Result<()> {
             panel.tools.editing = true;
             assert!(level.current == start && !level.dirty());
             assert_eq!(original, fs::read(&path)?);
-            assert_eq!(t.engine.editor_body_marks(id), [None; 2]);
+            assert_eq!(
+                t.engine.editor_body_marks(id),
+                [None; luma_engine::vehicle::MAX_BODY_MARKS]
+            );
             inspection(&mut t, "restored")?;
             eprintln!("{name} {travelled:.1} m");
         }
@@ -218,7 +224,10 @@ fn playground_walls() -> crate::editor::Result<()> {
         for (key, zone) in [("KeyW", ImpactZone::Front), ("KeyS", ImpactZone::Rear)] {
             level.set_running(&mut t.engine, true)?;
             let id = t.engine.editor_vehicle(1).ok_or("missing car")?;
-            assert_eq!(t.engine.editor_body_marks(id), [None; 2]);
+            assert_eq!(
+                t.engine.editor_body_marks(id),
+                [None; luma_engine::vehicle::MAX_BODY_MARKS]
+            );
             assert!(t.engine.action_key(key, true));
             for _ in 0..180 {
                 let dt = 1. / 15.;
@@ -255,5 +264,284 @@ fn playground_walls() -> crate::editor::Result<()> {
             assert!(!level.dirty());
         }
     }
+    Ok(())
+}
+
+#[test]
+#[ignore = "Metal, fresh R13 playground and capture folder"]
+fn playground_multi() -> crate::editor::Result<()> {
+    use luma_engine::vehicle::{ImpactZone, MAX_BODY_MARKS};
+    let dir =
+        std::path::PathBuf::from(std::env::var("LUMA_VEHICLE_TEST_PROJECT")?).canonicalize()?;
+    let out = std::path::PathBuf::from(std::env::var("LUMA_VEHICLE_CAPTURE")?);
+    fs::create_dir(&out)?;
+    let mut t = Capture::new(1280, 720)?;
+    let mut report = Vec::new();
+    for name in ["multi", "vela-multi", "kora-multi"] {
+        let path = dir.join(format!("scenes/{name}.luma.scene.json"));
+        let original = fs::read(&path)?;
+        let mut preview = Preview::new(&t.engine, 0, false, false)?;
+        preview.document(&mut t.engine, &dir, name)?;
+        let panel = &mut preview.gui.panel;
+        let level = panel.level.as_mut().unwrap();
+        let id = t.engine.editor_vehicle(1).ok_or("missing car")?;
+        let mask = level
+            .current
+            .doc
+            .nodes
+            .iter()
+            .map(|n| !n.body.as_ref().is_some_and(|b| b.dynamic))
+            .collect::<Vec<_>>();
+        assert_eq!(mask.iter().filter(|&&visible| !visible).count(), 8);
+        assert_eq!(t.engine.editor_body_marks(id), [None; MAX_BODY_MARKS]);
+        if name == "multi" {
+            for _ in 0..16 {
+                t.engine.editor_render(&t.view, &[], [0.; 4], 0., |_| {})?;
+            }
+            screenshot(&t, out.join("multi-layout.png"))?;
+        }
+        // The same rest-space camera sees both the undamaged and dented
+        // door. Hide only moving loads in these inspection frames.
+        let inspect = |t: &mut Capture, side: f64, tag: &str| -> crate::editor::Result<()> {
+            let pose = t.engine.world().vehicle(id).unwrap().clone();
+            let q = DQuat::from_array(pose.rotation);
+            let focus = DVec3::from_array(pose.position) + q * DVec3::new(side * 0.70, 0.08, 0.);
+            // Orbit up at roughly the same distance to clear the fixed
+            // runout on the raised Kora banks. Keep that geometry visible.
+            let offset = if name == "kora-multi" {
+                DVec3::new(side * 3.42, 2.52, -0.66)
+            } else {
+                DVec3::new(side * 4.23, 0.99, -0.66)
+            };
+            let eye = focus + q * offset;
+            t.engine.editor_isolate(Some(&mask));
+            t.engine.editor_set_viewpoint(
+                Viewpoint {
+                    eye: eye.to_array(),
+                    target: focus.to_array(),
+                    fov: 39.,
+                },
+                true,
+            )?;
+            for _ in 0..16 {
+                t.engine.editor_render(&t.view, &[], [0.; 4], 0., |_| {})?;
+            }
+            screenshot(t, out.join(format!("{name}-{tag}.png")))?;
+            t.engine.editor_isolate(None);
+            Ok(())
+        };
+        inspect(&mut t, -1., "before")?;
+        level.set_running(&mut t.engine, true)?;
+        panel.tools.editing = false;
+        let mut events = Vec::new();
+        let mut seen = 0;
+        for frame in 1..=57 {
+            let dt = 1. / 15.;
+            level.drive(&mut t.engine, [0.; 4], [0.; 4], dt)?;
+            t.engine.render(&t.view, &[], [0.; 4], dt)?;
+            let count = t.engine.editor_body_marks(id).iter().flatten().count();
+            if count > seen {
+                events.push([frame, count]);
+                seen = count;
+            }
+            if frame == 36 {
+                screenshot(&t, out.join(format!("{name}-live.png")))?;
+            }
+        }
+        let marks = t.engine.editor_body_marks(id);
+        eprintln!("{name} {events:?} {marks:?}");
+        level.record_telemetry(&t.engine);
+        assert_eq!(level.ride.body_marks, marks);
+        inspect(&mut t, -1., "left")?;
+        inspect(&mut t, 1., "right")?;
+        assert_eq!(t.engine.editor_body_marks(id), marks);
+        for zone in [ImpactZone::Left, ImpactZone::Right] {
+            let struck = [-1.68, -0.56, 0.56, 1.68]
+                .into_iter()
+                .filter(|&z| {
+                    marks
+                        .iter()
+                        .flatten()
+                        .any(|m| m.zone == zone && m.dent > 0.15 && (m.position[2] - z).abs() < 0.2)
+                })
+                .count();
+            assert!(struck >= 3, "{name} {zone:?} hit just {struck} lanes");
+        }
+        assert!(events.len() >= 3);
+        let vehicle = t.engine.world().vehicle(id).unwrap().clone();
+        let damage = vehicle.damage.unwrap();
+        assert_eq!(damage.hits, 0);
+        assert_eq!(damage.amount, 0.);
+        let rows = marks
+            .into_iter()
+            .flatten()
+            .map(|m| {
+                serde_json::json!({
+                    "zone": format!("{:?}",m.zone), "point": m.position,
+                    "length": m.scratch_m, "severity": m.dent,
+                })
+            })
+            .collect::<Vec<_>>();
+        report.push(serde_json::json!({
+            "name": name, "marks": rows, "frameAndCount": events, "hz": 15,
+            "hits": damage.hits, "amount": damage.amount,
+        }));
+        level.ride.reset = true;
+        level.drive(&mut t.engine, [0.; 4], [0.; 4], 0.)?;
+        assert_eq!(t.engine.editor_body_marks(id), [None; MAX_BODY_MARKS]);
+        inspect(&mut t, -1., "reset")?;
+        level.set_running(&mut t.engine, false)?;
+        assert!(!level.dirty());
+        assert_eq!(original, fs::read(&path)?);
+    }
+    fs::write(
+        out.join("records.json"),
+        serde_json::to_vec_pretty(&report)?,
+    )?;
+    drop(t);
+    inspect_multi_dashboard(&dir, &out)
+}
+
+// Submit full offscreen renders at a stopped simulation clock. The interval
+// includes CPU submission and final GPU completion, not presentation or UI.
+#[test]
+#[ignore = "Metal, fresh R13 playground and capture folder"]
+fn playground_draw_cost() -> crate::editor::Result<()> {
+    const WARM: usize = 16;
+    const DRAWS: usize = 100;
+    let dir =
+        std::path::PathBuf::from(std::env::var("LUMA_VEHICLE_TEST_PROJECT")?).canonicalize()?;
+    let out = std::path::PathBuf::from(std::env::var("LUMA_VEHICLE_CAPTURE")?);
+    fs::create_dir(&out)?;
+    let mut t = Capture::new(1280, 720)?;
+    let mut preview = Preview::new(&t.engine, 0, false, false)?;
+    preview.document(&mut t.engine, &dir, "multi")?;
+    let panel = &mut preview.gui.panel;
+    let level = panel.level.as_mut().unwrap();
+    let mask = level
+        .current
+        .doc
+        .nodes
+        .iter()
+        .map(|n| !n.body.as_ref().is_some_and(|b| b.dynamic))
+        .collect::<Vec<_>>();
+    assert_eq!(mask.iter().filter(|&&v| !v).count(), 8);
+    level.set_running(&mut t.engine, true)?;
+    panel.tools.editing = false;
+    let id = t.engine.editor_vehicle(1).ok_or("missing Regent")?;
+    let camera = Viewpoint {
+        eye: [-4.93, 1.696, -0.66],
+        target: [-0.70, 0.706, 0.],
+        fov: 39.,
+    };
+    let mut rows = Vec::new();
+    let mut first = None;
+    // Allow the suspension to settle before the first strike. Continue the
+    // same rollout to frame 57, as in the separate multi-impact inspection.
+    for (tag, steps, expected) in [("clean", 20, 0), ("dented", 37, 8)] {
+        for _ in 0..steps {
+            let dt = 1. / 15.;
+            level.drive(&mut t.engine, [0.; 4], [0.; 4], dt)?;
+            t.engine.render(&t.view, &[], [0.; 4], dt)?;
+        }
+        let marks = t.engine.editor_body_marks(id);
+        assert_eq!(marks.iter().flatten().count(), expected);
+        t.engine.editor_isolate(Some(&mask));
+        t.engine.editor_set_viewpoint(camera, true)?;
+        for _ in 0..WARM {
+            t.engine.editor_render(&t.view, &[], [0.; 4], 0., |_| {})?;
+        }
+        let actual = t.engine.editor_viewpoint();
+        let pose = t.engine.world().vehicle(id).unwrap().clone();
+        let p = DVec3::from_array(pose.position);
+        let q = DQuat::from_array(pose.rotation);
+        let (ref_p, ref_q, ref_camera) = *first.get_or_insert((p, q, actual));
+        assert_eq!(actual, ref_camera);
+        t.engine.device.poll(wgpu::PollType::Wait)?;
+        let start = std::time::Instant::now();
+        for _ in 0..DRAWS {
+            t.engine.editor_render(&t.view, &[], [0.; 4], 0., |_| {})?;
+        }
+        t.engine.device.poll(wgpu::PollType::Wait)?;
+        let elapsed_ms = start.elapsed().as_secs_f64() * 1000.;
+        assert_eq!(t.engine.editor_viewpoint(), actual);
+        assert_eq!(t.engine.editor_body_marks(id), marks);
+        assert_eq!(
+            t.engine.world().vehicle(id).unwrap().position,
+            pose.position
+        );
+        let row = serde_json::json!({
+            "state":tag, "marks":expected, "camera":actual,
+            "position":pose.position, "rotation":pose.rotation,
+            "shiftMm": p.distance(ref_p)*1000., "turnDeg":q.angle_between(ref_q).to_degrees(),
+            "totalMs":elapsed_ms, "msPerDraw":elapsed_ms / DRAWS as f64,
+        });
+        eprintln!("{row}");
+        rows.push(row);
+        screenshot(&t, out.join(format!("{tag}.png")))?;
+        t.engine.editor_isolate(None);
+    }
+    level.set_running(&mut t.engine, false)?;
+    assert!(!level.dirty());
+    let report = serde_json::json!({
+        "scene":"multi", "size":[1280,720], "warmup":WARM, "draws":DRAWS,
+        "method":"offscreen wall time with queue drain, dt=0, dynamic props hidden",
+        "samples":rows,
+    });
+    fs::write(out.join("cost.json"), serde_json::to_vec_pretty(&report)?)?;
+    Ok(())
+}
+
+fn inspect_multi_dashboard(
+    dir: &std::path::Path,
+    out: &std::path::Path,
+) -> crate::editor::Result<()> {
+    use crate::editor::{EXTRA_HEIGHT, EXTRA_WIDTH, VIEW_Y};
+    use luma_engine::vehicle::ImpactZone;
+    let mut target = Capture::new(1920 + EXTRA_WIDTH, 1080 + EXTRA_HEIGHT)?;
+    target.engine.set_editor_viewport([0, VIEW_Y, 1920, 1080]);
+    let mut preview = Preview::new(&target.engine, 0, false, false)?;
+    preview.document(&mut target.engine, dir, "multi")?;
+    let panel = &mut preview.gui.panel;
+    panel.layout.lang = Lang::Tr;
+    let level = panel.level.as_mut().unwrap();
+    level.set_running(&mut target.engine, true)?;
+    panel.tools.editing = false;
+    for _ in 0..57 {
+        let dt = 1. / 15.;
+        level.drive(&mut target.engine, [0.; 4], [0.; 4], dt)?;
+        target.engine.render(&target.view, &[], [0.; 4], dt)?;
+    }
+    level.record_telemetry(&target.engine);
+    let marks = level.ride.body_marks;
+    for (zone, lang, tag) in [
+        (ImpactZone::Left, Lang::Tr, "tr"),
+        (ImpactZone::Right, Lang::En, "en"),
+    ] {
+        let mark = marks
+            .into_iter()
+            .skip(2)
+            .flatten()
+            .filter(|m| m.zone == zone && m.dent > 0.)
+            .max_by(|a, b| a.dent.total_cmp(&b.dent))
+            .ok_or("no secondary mark")?;
+        preview.gui.panel.layout.lang = lang;
+        let level = preview.gui.panel.level.as_mut().unwrap();
+        level.ride.inspect_mark(mark);
+        if lang == Lang::Tr {
+            level.ride.hide_loads = true;
+        }
+        assert!(level.ride.hide_loads);
+        for _ in 0..16 {
+            let level = preview.gui.panel.level.as_mut().unwrap();
+            level.drive(&mut target.engine, [0.; 4], [0.; 4], 0.)?;
+            target.engine.render(&target.view, &[], [0.; 4], 0.)?;
+            preview.paint(&target.engine, &target.view, false)?;
+        }
+        screenshot(&target, out.join(format!("multi-panel-{tag}.png")))?;
+    }
+    let level = preview.gui.panel.level.as_mut().unwrap();
+    level.set_running(&mut target.engine, false)?;
+    assert!(!level.dirty());
     Ok(())
 }

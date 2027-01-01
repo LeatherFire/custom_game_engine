@@ -138,7 +138,8 @@ fn flat_patch_tracks_the_presented_mesh_while_the_rim_stays_local() {
     for angle in [0., 0.43, 1.57, -2.3] {
         scene.world.get::<&mut Object>(wheel).unwrap().transform = Mat4::from_rotation_x(angle);
         assert_eq!(p.prepare_dents(&scene.world), (true, true));
-        let ([patch, rim], ..) = p.dents(id.get(), wheel).unwrap();
+        let ([patch, rim, rest @ ..], ..) = p.dents(id.get(), wheel).unwrap();
+        assert!(rest.iter().all(|v| *v == glam::Vec4::ZERO));
         assert_eq!(patch.w, -1.);
         let local = Vec3::new(0., patch.x, patch.y);
         let down = Mat4::from_rotation_x(angle).transform_vector3(local);

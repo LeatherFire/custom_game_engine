@@ -703,7 +703,7 @@ fn editable_sample_cards_publish_once_and_reopen_without_trust() -> Result<()> {
         assert_eq!(source.title, p.title);
         if template == Template::Playground {
             let keys = crate::editor::level::files::list(&p.path)?;
-            assert_eq!(keys.len(), 18);
+            assert_eq!(keys.len(), 21);
             for name in keys {
                 let station = crate::editor::level::files::Source::open(&p.path, &name)?;
                 assert_eq!(station.title, p.title);

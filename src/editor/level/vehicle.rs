@@ -14,8 +14,8 @@ use luma_engine::{
     editor_scene::BodyMark,
     game::{CameraLook, CameraSettings, Commands, Drive, Telemetry, VehicleId, VehicleSpec},
     vehicle::{
-        Contact, Differential, ImpactZone, LinkMount, MAX_LINKS, MAX_WHEELS, Steering, Wheel,
-        WheelLink,
+        Contact, Differential, ImpactZone, LinkMount, MAX_BODY_MARKS, MAX_LINKS, MAX_WHEELS,
+        Steering, Wheel, WheelLink,
     },
 };
 
@@ -29,7 +29,7 @@ pub(super) struct Preview {
     mapped: Option<luma_engine::actions::Bindings>,
     parking: Vec<VehicleId>,
     state: Option<Telemetry>,
-    pub(super) body_marks: [Option<BodyMark>; 2],
+    pub(super) body_marks: [Option<BodyMark>; MAX_BODY_MARKS],
     mark_focus: Option<BodyMark>,
     has_loads: bool,
     pub(super) hide_loads: bool,
@@ -72,8 +72,11 @@ impl Preview {
     // Capture a local pivot only on an explicit click. An extending scratch
     // must not pull the camera away from a user dragging to inspect it.
     pub(super) fn inspect_mark(&mut self, mark: BodyMark) {
+        // Keep the inspection filter while comparing multiple marks.
+        let hide = self.mark_focus.is_some() && self.hide_loads;
         self.camera = 4;
         self.center_view();
+        self.hide_loads = hide;
         self.mark_focus = Some(mark);
         self.last_view = None;
     }
@@ -87,7 +90,15 @@ impl Preview {
             // on the car's side of a barrier after a head-on stop.
             ImpactZone::Front => (FRAC_PI_2 + 0.23, 0.84),
             ImpactZone::Rear => (FRAC_PI_2 - 0.23, 0.84),
-            _ => (2.35, 0.93),
+            ImpactZone::Top => (2.35, 0.93),
+            ImpactZone::Bottom => (
+                if mark.position[0] < 0. {
+                    FRAC_PI_2
+                } else {
+                    -FRAC_PI_2
+                },
+                -0.02,
+            ),
         };
         let mut aim = glam::DVec3::from_array(mark.position.map(f64::from));
         let margin = spec.size[2] * 0.29;
@@ -193,7 +204,7 @@ impl Level {
     pub(super) fn record_telemetry(&mut self, engine: &Engine) {
         let r = &mut self.ride;
         r.measure.sample = None;
-        r.body_marks = [None; 2];
+        r.body_marks = [None; MAX_BODY_MARKS];
         let Some(id) = r.driver else { return };
         if r.measure.enabled {
             r.measure.sample = engine.editor_wheel_measure(id, r.wheel, r.measure.index);
@@ -265,7 +276,7 @@ impl Level {
             r.gear = 1;
             r.clutch = 0.;
             r.state = None;
-            r.body_marks = [None; 2];
+            r.body_marks = [None; MAX_BODY_MARKS];
             engine.reset_frame_history();
         }
         r.parking.retain(|&other| {
@@ -295,7 +306,7 @@ impl Level {
             r.gear = 1;
             r.clutch = 0.;
             r.state = None;
-            r.body_marks = [None; 2];
+            r.body_marks = [None; MAX_BODY_MARKS];
             r.center_view();
             engine.apply_commands(&mut c)?;
             engine.reset_frame_history();

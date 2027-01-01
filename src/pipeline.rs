@@ -115,14 +115,18 @@ pub struct Pipelines {
     pub tree_draw: RenderPipeline,
     pub tree_layout: BindGroupLayout,
     pub transparent: RenderPipeline,
+    pub intact_transparent: RenderPipeline,
     pub glass: RenderPipeline,
+    pub intact_glass: RenderPipeline,
     pub exits: RenderPipeline,
     pub background: BindGroupLayout,
     pub capture: RenderPipeline,
     pub relight: RenderPipeline,
     pub reflected_geometry: RenderPipeline,
     pub reflected_single: RenderPipeline,
+    pub intact_reflected_single: RenderPipeline,
     pub reflected_opaque: RenderPipeline,
+    pub intact_reflected_opaque: RenderPipeline,
     pub reflected_leaf: RenderPipeline,
     pub lake_geometry: RenderPipeline,
     pub lake_surface: RenderPipeline,
@@ -368,8 +372,12 @@ impl Pipelines {
                 primitive: PrimitiveState {
                     // Reflection reverses winding. Only single-sided meshes
                     // can reject their original back faces before shading.
-                    cull_mode: matches!(fs, Some("lake_single" | "reflection_single"))
-                        .then_some(Face::Front),
+                    // The volume exit pass explicitly rejects front faces.
+                    cull_mode: matches!(
+                        fs,
+                        Some("lake_single" | "reflection_single" | "exit_surface")
+                    )
+                    .then_some(Face::Front),
                     ..Default::default()
                 },
                 depth_stencil: depth.map(|mode| DepthStencilState {
@@ -400,7 +408,12 @@ impl Pipelines {
             let standard = device.create_render_pipeline(&desc);
             let intact = matches!(
                 (vs, fs),
-                ("depth_vertex", None) | ("vertex", Some("geometry"))
+                ("depth_vertex", None)
+                    | ("vertex", Some("geometry" | "glass" | "transparent"))
+                    | (
+                        "cube_vertex",
+                        Some("reflection_single" | "reflection_opaque")
+                    )
             )
             .then(|| intact_pipeline(device, &desc));
             let packed = terrain.then(|| {
@@ -526,7 +539,7 @@ impl Pipelines {
             Some(DepthMode::Perspective),
         );
         let reflect = |label, vs, fs, terrain| {
-            let (standard, packed, _) = build(
+            build(
                 label,
                 &[COMMON, GEOMETRY, REFLECTED_GEOMETRY],
                 &[&frame, &materials],
@@ -536,28 +549,29 @@ impl Pipelines {
                 Some(DepthMode::Perspective),
                 false,
                 terrain,
-            );
-            (standard, packed)
+            )
         };
-        let (reflected_geometry, terrain_reflected_geometry) = reflect(
+        let (reflected_geometry, terrain_reflected_geometry, _) = reflect(
             "Reflection geometry",
             "cube_vertex",
             "reflection_geometry",
             true,
         );
-        let cube = |label, fs| reflect(label, "cube_vertex", fs, false).0;
-        let reflected_single = cube("Single-sided cube surfaces", "reflection_single");
-        let reflected_opaque = cube("Two-sided cube surfaces", "reflection_opaque");
-        let reflected_leaf = cube("Cube foliage", "reflection_leaf");
-        let (lake_geometry, terrain_lake_geometry) =
+        let cube = |label, fs| reflect(label, "cube_vertex", fs, false);
+        let (reflected_single, _, intact_reflected_single) =
+            cube("Single-sided cube surfaces", "reflection_single");
+        let (reflected_opaque, _, intact_reflected_opaque) =
+            cube("Two-sided cube surfaces", "reflection_opaque");
+        let reflected_leaf = cube("Cube foliage", "reflection_leaf").0;
+        let (lake_geometry, terrain_lake_geometry, _) =
             reflect("Lake mirror geometry", "vertex", "lake_geometry", true);
-        let (lake_surface, terrain_lake_surface) = reflect(
+        let (lake_surface, terrain_lake_surface, _) = reflect(
             "Lake mirror surfaces",
             "mirror_vertex",
             "lake_geometry",
             true,
         );
-        let (lake_single, terrain_lake_single) = reflect(
+        let (lake_single, terrain_lake_single, _) = reflect(
             "Lake mirror single-sided",
             "mirror_vertex",
             "lake_single",
@@ -637,7 +651,7 @@ impl Pipelines {
             None,
             false,
         );
-        let glass = make(
+        let (glass, _, intact_glass) = build(
             "Transmissive surfaces",
             &[COMMON, GEOMETRY, LIGHT, REFLECTION, FORWARD],
             &[&frame, &materials, &env, &background],
@@ -646,8 +660,9 @@ impl Pipelines {
             &[HDR, VELOCITY],
             Some(DepthMode::Perspective),
             false,
+            false,
         );
-        let transparent = make(
+        let (transparent, _, intact_transparent) = build(
             "Forward transparency",
             &[COMMON, GEOMETRY, LIGHT, REFLECTION, FORWARD],
             &[&frame, &materials, &env, &background],
@@ -656,6 +671,7 @@ impl Pipelines {
             &[HDR],
             Some(DepthMode::Perspective),
             true,
+            false,
         );
         let lighting = make(
             "Deferred light",
@@ -695,14 +711,18 @@ impl Pipelines {
             tree_draw,
             tree_fade,
             transparent,
+            intact_transparent: intact_transparent.unwrap(),
             glass,
+            intact_glass: intact_glass.unwrap(),
             exits,
             background,
             capture,
             relight,
             reflected_geometry,
             reflected_single,
+            intact_reflected_single: intact_reflected_single.unwrap(),
             reflected_opaque,
+            intact_reflected_opaque: intact_reflected_opaque.unwrap(),
             reflected_leaf,
             lake_geometry,
             lake_surface,

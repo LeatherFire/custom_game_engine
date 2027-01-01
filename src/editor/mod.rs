@@ -274,10 +274,27 @@ impl Editor {
         window: &Window,
         events: &winit::event_loop::ActiveEventLoop,
         visible: bool,
+        last_frame: Instant,
     ) {
         use winit::event_loop::ControlFlow;
         if !self.projects() {
-            events.set_control_flow(ControlFlow::Wait);
+            // AppKit can coalesce an outstanding redraw while switching
+            // windows. Don't rely on the next mouse event to restart play.
+            // A wake only requests a draw. Simulation and FPS stay on
+            // real submissions. Standby has its own event-driven schedule.
+            if visible && !self.resting() {
+                let now = Instant::now();
+                let retry = Duration::from_millis(32);
+                let deadline = last_frame + retry;
+                if now >= deadline {
+                    window.request_redraw();
+                    events.set_control_flow(ControlFlow::WaitUntil(now + retry));
+                } else {
+                    events.set_control_flow(ControlFlow::WaitUntil(deadline));
+                }
+            } else {
+                events.set_control_flow(ControlFlow::Wait);
+            }
             return;
         }
         if !visible {

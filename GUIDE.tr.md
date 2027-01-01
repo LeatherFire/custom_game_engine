@@ -226,15 +226,18 @@ Tek otomobilde ayrıntıları görmek için **Yeni proje → Regent LX** seçin.
 
 Güncel kaynak sürümünde iki araçlı örnek için **Yeni proje → Sürüş Pisti** seçin. Projeyi oluşturup **Sahneyi düzenle / main** ile açın. Önizleme 3.1 arşivi bu eklemelerden önce hazırlandı.
 
-**Hasar Alanı** için Proje Merkezi → Hazır sahneler → Hasar Alanı’nı açın. Oynat ile serbest alanda önde ve arkada duvarları, yan şeritlerde iki rayı ve mavi direği deneyin. Tek bir etkiyi tekrarlamak için durdurun, **⌘O** ile belgeyi seçin ve tekrar **Oynat** düğmesine basın.
+**Proje Merkezi → Hazır sahneler → Hasar Alanı** üç araç için yedişer sahne içerir. Eski kopyanızda 21 sahnenin tamamı yoksa **Yeni proje → Hasar Alanı** ile ayrı bir klasörde yeni bir proje açın. **Oynat** ile serbest alanda önde ve arkada duvarları, yan şeritlerde iki rayı ve mavi direği deneyin. Tek bir etkiyi tekrarlamak için durdurun, **⌘O** ile belgeyi seçin ve tekrar **Oynat** düğmesine basın.
 
 | Belge | Uygulama |
 | --- | --- |
 | `left`, `right` | Yön vermeden W basılı tutun. Sürtme, mekanik darbe sayısı artmadan boya kaldırabilir. |
 | `side` | Gaz vermeden soldan gelen küreyi bekleyin. |
 | `roof`, `glass` | Tavan bloğunu veya ön cama düşen küreyi izleyin. |
+| `multi`, `vela-multi`, `kora-multi` | Gaz vermeden bekleyin. Soldan dört turuncu, sağdan dört mavi küre gelir. |
 
-**Gövde izleri** içindeki iz düğmesi kamerayı yaklaştırır. Fareyle çevresine bakın. **Hareketli yükleri gizle** geçici olarak görüşü açar, temas sürer. **R** yalnız aracı onarır. Yükü de geri getirmek için **Durdur → Oynat** kullanın. Yükseklik ve açı düzenlenebilir. Aynı belgelerin `vela-` ve `kora-` ile başlayan karşılıkları da var. Serbest alanlar `main`, `vela` ve `kora`. [Görüntüler ve kapsam](output/impact/playground/README.md).
+**Gövde izleri** altında bir ize tıklayıp kamerayı yaklaştırın. **Hareketli yükleri gizle** ile küreleri görüntüden kaldırın. Temas sürer ve başka bir izi seçtiğinizde küreler gizli kalır. **R** aracı onarıp başlangıç konumuna döndürür. Yükleri de geri getirmek için **Durdur → Oynat** kullanın. Çarpma sırasını değiştirmek için düzenleme sırasında bir kürenin başlangıç konumunu rampa boyunca kaydırın.
+
+Gövdede ve her hasarlı panelde en fazla 12 iz tutulur. Yakın darbeler aynı göçüğü derinleştirebilir. **Gövde izleri** ana gövdeyi gösterir, panellerdeki karşılıkları ayrıca saymaz. [Metal katlanması ve boya kaybı](output/impact/folds/README.md) mekanik hasar artmadan da görülebilir. Çarpışma kutuları göçükleri izlemez. [Diğer deneylerde](output/impact/playground/README.md) Vela ve Kora için belge adlarına `vela-` veya `kora-` ekleyin. Serbest alanlar `main`, `vela` ve `kora`.
 
 **Ezikleri görmek için** [R09 örneğinde](output/impact/dents/README.md) Regent LX ile sarı kısa hatta orta hızda çarpın. Kaput koptuğunda fareyle etrafına bakın. Yerdeki parçaya tekrar sürün. Şasiye ulaşan parçalar çarpar, tekerin önündeki alçak panel itilir. Motor durduysa önce sıfırlamanız gerekir. Bu işlem enkazı da temizler. Kendi aracınızda **Darbe ve hasar** açıksa ilave model gerekmez. Panel ölçülerini ve menteşe konumunu metreyle girin. Görsel ezik ile çarpışma kutusu arasında küçük farklar olabilir.
 

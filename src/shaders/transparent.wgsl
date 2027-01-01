@@ -154,18 +154,18 @@ fn forward_surface(v:Raster,front:bool)->vec4f {
     let dy=dpdy(v.uv);
     let curvature=normal_variance(v.normal);
     let footprint=max(length(dpdx(v.world)),length(dpdy(v.world)));
+    if (!front && (mat.pbr.w<.5 || mat.optics.y>0.)) || base.a<mat.pbr.z {discard;}
     let obj=objects[v.instance];
     var fracture=Fracture();
     var failed=0.;
-    if damaged_pane(obj) {
+    if USE_DENTS && damaged_pane(obj) {
         fracture=broken_pane(obj,v.world,footprint);
         if fracture.missing>0. {discard;}
-    } else if damaged_lamp(obj) {
+    } else if USE_DENTS && damaged_lamp(obj) {
         let p=impact_local(obj,v.world);
         failed=failed_lamp(obj,p);
         fracture=lens_damage(obj,p,failed,footprint);
     }
-    if (!front && (mat.pbr.w<.5 || mat.optics.y>0.)) || base.a<mat.pbr.z {discard;}
     let g=material(v,front,base,dx,dy,curvature);
     let ior=select(max(1.,mat.optics.z),1e6,mat.optics.z==0.);
     let ratio=(ior-1.)/(ior+1.);

@@ -32,3 +32,35 @@ test('Yük tepkisi boş şeritle aynı adımda karşılaştırılır',()=>{
     assert.throws(()=>compare(input,reference),/contact/)
   }
 })
+test('Sekiz darbenin yatay hız farkı ve ivmesi aynı saatli denetimden çıkarılır',()=>{
+  const control=structuredClone(reference)
+  const ticks=[58,62,67,70,74,77,81,84]
+  for(let i=0;i<96;i++)control.velocity[i][0]=i%2?.002:-.002
+  const input={...structuredClone(control),station:'multi'}
+  assert.throws(()=>compare(input,control),/lateral pulses/)
+  for(const [index,tick] of ticks.entries()){
+    const sign=index%2?-1:1
+    input.velocity[tick-1][0]+=sign*.004
+    input.velocity[tick][0]+=sign*.005
+  }
+  input.velocity[90][0]+=.00035
+  const {pulses}=compare(input,control)
+  assert.deepEqual(pulses.map(p=>p.tick),ticks)
+  for(const [index,p] of pulses.entries()){
+    assert.equal(p.axis,index%2?'left':'right')
+    assert.equal(p.deltaMps,index%2?-.004:.004)
+    assert.equal(p.accelerationMps2,index%2?-.12:.12)
+  }
+  // Moving a hit into spring settling must not replace a missing one.
+  input.velocity[8][0]+=.004
+  for(const i of [57,58])input.velocity[i][0]=control.velocity[i][0]
+  assert.throws(()=>compare(input,control),/lateral pulses/)
+})
+test('Tek yan darbe sonrası yavaşlama karşı yönde bir temas sayılmaz',()=>{
+  const input={...structuredClone(reference),station:'multi'}
+  for(let i=49;i<95;i+=5){
+    input.velocity[i][0]=.004
+    input.velocity[i+1][0]=.001
+  }
+  assert.throws(()=>compare(input,reference),/lateral pulses/)
+})

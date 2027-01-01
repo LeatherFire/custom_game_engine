@@ -5,7 +5,7 @@ import { readFileSync,writeFileSync,mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { gzipSync,gunzipSync } from 'node:zlib'
 import { readWindow, phases, phase } from './window.mjs'
-import { numbers, pacing } from './stats.mjs'
+import { checkReflectionMasks, numbers, pacing } from './stats.mjs'
 
 const args = process.argv.slice(2)
 const gi = args.at(-1)==='--gi'
@@ -89,7 +89,7 @@ for (const [key,name,count] of replays) {
     assert.equal(row.frame,index)
     assert.equal(row.relit,63)
     assert.equal(row.requested,1)
-    assert.equal(row.drawn,row.cold|row.moved|row.posed|row.prior|row.changed|row.fallback)
+    checkReflectionMasks(row)
     assert(row.submitted<=row.clipped && row.clipped<=row.input)
     if (!row.drawn) assert.equal(row.submitted,0)
   }

@@ -158,14 +158,15 @@ fn record(dir: &Path) -> Result<()> {
         let mut rows = Vec::new();
         writeln!(
             rows,
-            "frame\trelit\tdrawn\tcold\tmoved\tposed\tprior\tchanged\tfallback\tinput\tclipped\tsubmitted\trequested"
+            "frame\trelit\tdrawn\tcold\tmoved\tposed\tprior\tchanged\tfallback\tinput\tclipped\tsubmitted\trequested\tkept_empty"
         )?;
         for (frame, stats) in reflections.into_iter().enumerate() {
+            let [_, drawn, _, moved, ..] = stats;
             write!(rows, "{frame}")?;
             for n in stats {
                 write!(rows, "\t{n}")?;
             }
-            writeln!(rows)?;
+            writeln!(rows, "\t{}", moved & !drawn)?;
         }
         fs::write(dir.join("reflections.tsv"), rows)?;
     }

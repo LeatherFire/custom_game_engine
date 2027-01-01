@@ -89,7 +89,36 @@ struct InstanceData {
     previous_wind: Vec4,
 }
 
+// The first two records stay inline. An entity with additional marks
+// borrows one non-drawn slot at the head of the same storage buffer, shared
+// by all its primitives and passes. No new binding or stride for intact draws.
+type MarkBlock = [Vec4; crate::vehicle::MAX_BODY_MARKS];
 impl InstanceData {
+    fn set_marks(&mut self, marks: MarkBlock, first: bool, instances: &mut Vec<Self>) {
+        self.wind = marks[0];
+        self.previous_wind = marks[1];
+        // Rigid transforms have an implicit last row. XYZ of the previous
+        // world position remains unmodified. See mark_at in dents.wgsl.
+        self.previous.w_axis.w = if marks[2].w < 0. {
+            let count = marks.iter().take_while(|v| v.w < 0.).count();
+            let key = instances.len() * 16 + count;
+            // wgpu's storage binding byte limit bounds the prefix. Integers
+            // through 2^24 are exactly representable in the affine W slot.
+            assert!(key < 1 << 24);
+            instances.push(bytemuck::cast(marks));
+            if first { -(key as f32) } else { key as f32 }
+        } else if first {
+            0.
+        } else {
+            1.
+        };
+    }
+
+    fn mark_block<'a>(&self, instances: &'a [Self]) -> Option<&'a MarkBlock> {
+        let key = self.previous.w_axis.w.abs() as usize;
+        (self.wind.w < -1. && key > 2).then(|| bytemuck::cast_ref(&instances[key >> 4]))
+    }
+
     // On a rigid panel the shader reuses both wind vectors for permanent
     // presses. Keep its bounds conservative even on a scaled fallback mesh.
     fn dent_padding(&self) -> Vec3 {
@@ -112,8 +141,14 @@ impl InstanceData {
         if self.wind.w == -1. {
             return Vec3::splat(self.wind.z * 0.45) / scale.max(Vec3::splat(1e-5));
         }
-        Vec3::splat((radius(self.wind) + radius(self.previous_wind)) * 0.36 + 0.22)
-            / scale.max(Vec3::splat(1e-5))
+        // Beyond two marks the shader bounds the combined displacement
+        // to 42 cm before adding at most 22 cm of bumper travel.
+        let reach = if self.previous.w_axis.w.abs() > 2. {
+            0.42
+        } else {
+            (radius(self.wind) + radius(self.previous_wind)) * 0.42
+        };
+        Vec3::splat(reach + 0.22) / scale.max(Vec3::splat(1e-5))
     }
 }
 
@@ -397,11 +432,23 @@ fn draw_surface(
 }
 // Preserve instance order on depth ties. Only the verified opaque variants
 // omit the alpha test. Paged terrain keeps its original vertex layout.
-fn draw_cube(render: &mut RenderPass, batches: &[Batch], pipes: &Pipelines) {
+fn draw_cube(render: &mut RenderPass, batches: &[Batch], pipes: &Pipelines, damaged: bool) {
     let kind = |b: &Batch| match b.mesh {
         m if m.regions.is_some() => &pipes.reflected_geometry,
-        m if !m.masked && !m.double_sided => &pipes.reflected_single,
-        m if !m.masked => &pipes.reflected_opaque,
+        m if !m.masked && !m.double_sided => {
+            if damaged {
+                &pipes.reflected_single
+            } else {
+                &pipes.intact_reflected_single
+            }
+        }
+        m if !m.masked => {
+            if damaged {
+                &pipes.reflected_opaque
+            } else {
+                &pipes.intact_reflected_opaque
+            }
+        }
         m if m.double_sided && m.leaf_mask.is_some() => &pipes.reflected_leaf,
         _ => &pipes.reflected_geometry,
     };
@@ -459,6 +506,38 @@ fn draw_batches(
     }
 }
 
+// The first damaged car must not turn on the more expensive vertex path
+// for a whole world. Keep mixed instanced draws intact and never reorder
+// batches, even at equal depth. No per-batch checks in an intact scene.
+fn damage_runs<'a, 'm>(
+    batches: &'a [Batch<'m>],
+    instances: Option<&[InstanceData]>,
+    mut draw: impl FnMut(&'a [Batch<'m>], bool),
+) {
+    let Some(items) = instances else {
+        draw(batches, false);
+        return;
+    };
+    let mut start = 0;
+    let mut previous = false;
+    for (i, batch) in batches.iter().enumerate() {
+        let changed = batch
+            .instances
+            .clone()
+            .any(|k| items[k as usize].wind.w < 0.);
+        if changed != previous {
+            if i > start {
+                draw(&batches[start..i], previous);
+            }
+            start = i;
+            previous = changed;
+        }
+    }
+    if start < batches.len() {
+        draw(&batches[start..], previous);
+    }
+}
+
 // Only moving surfaces need the extra previous-position stream. Keep the
 // original depth-tie order and the original layouts for all static draws.
 fn draw_camera(
@@ -466,7 +545,7 @@ fn draw_camera(
     batches: &[Batch],
     pipes: &Pipelines,
     masked: bool,
-    dented: bool,
+    marked: Option<&[InstanceData]>,
 ) {
     let posed = |b: &Batch| b.mesh.vertex.pose.is_some();
     for group in batches.chunk_by(|a, b| posed(a) == posed(b)) {
@@ -480,12 +559,14 @@ fn draw_camera(
         } else if masked {
             draw_cutouts(render, group, Inputs::Surface, &pipes.masked, &pipes.leaf);
         } else {
-            let opaque = if dented {
-                &pipes.opaque
-            } else {
-                &pipes.intact_opaque
-            };
-            draw_surface(render, group, 1, (opaque, &pipes.terrain_opaque));
+            damage_runs(group, marked, |run, damaged| {
+                let opaque = if damaged {
+                    &pipes.opaque
+                } else {
+                    &pipes.intact_opaque
+                };
+                draw_surface(render, run, 1, (opaque, &pipes.terrain_opaque));
+            });
         }
     }
 }
@@ -1495,7 +1576,7 @@ impl Renderer {
         let weather = self.clouds.seconds;
         let focal = crate::lod::pixel_scale(width, height, camera.fov);
         let mut culling = if self.occlusion {
-            occlusion::Culling::gather(scene, assets, clip, width, height)
+            occlusion::Culling::gather(scene, assets, clip, width, height, dented)
         } else {
             None
         };
@@ -1533,6 +1614,7 @@ impl Renderer {
                             .is_some_and(|parts| encloses_capture(body.transform, parts, center))
                 })
             });
+        let mut instances = Vec::new();
         for (entity, (o, assembly)) in scene
             .world
             .query_mut::<(&mut Object, Option<&crate::scene::Assembly>)>()
@@ -1646,22 +1728,16 @@ impl Renderer {
                     };
                 } else if dented
                     && let Some(owner) = assembly
-                    && let Some(([a, b], first, motion)) = scene
+                    && let Some((marks, first, motion)) = scene
                         .physics
                         .as_ref()
                         .and_then(|p| p.dents(owner.1, entity))
                 {
-                    item.wind = a;
-                    item.previous_wind = b;
+                    item.set_marks(marks, first, &mut instances);
                     // Rigid motion uses only XYZ of old_world. Keep the current
                     // and last lip flex, or the prior local contact vector for wheels.
                     item.previous.y_axis.w = motion[0];
                     item.previous.z_axis.w = motion[1];
-                    // The affine bottom row is implicit for a rigid draw.
-                    // Signal an intact previous mesh only on the GPU copy.
-                    if first {
-                        item.previous.w_axis.w = 0.;
-                    }
                 }
                 let dent_pad = item.dent_padding();
                 // Check each part against the frustum once. Upon the first
@@ -1848,7 +1924,6 @@ impl Renderer {
                     .then_with(|| left.cmp(right))
             }
         });
-        let mut instances = Vec::new();
         let mut skipped_tree_triangles = [0_u64; 2];
         let mut sun_trees = Vec::new();
         let mut reduced: [Vec<(InstanceData, Range<u32>)>; crate::lod::STEPS] =
@@ -2360,6 +2435,7 @@ impl Renderer {
         self.buffers
             .reserve_shadow_views(device, &self.pipes, local_work.view_count());
         local_work.upload(queue, &self.buffers.shadow_views, &frame);
+        let marked = dented.then_some(instances.as_slice());
         if !instances.is_empty() {
             queue.write_buffer(&self.buffers.instances, 0, cast_slice(&instances));
         }
@@ -2433,15 +2509,17 @@ impl Renderer {
                     !batches.is_empty(),
                 ),
             );
-            rp.set_pipeline(if dented {
-                &self.pipes.shadow
-            } else {
-                &self.pipes.intact_shadow
-            });
             rp.set_bind_group(0, &view.1, &[]);
             // As in the G-buffer, only cutouts need to fetch alpha.
             let split = batches.partition_point(|b| !b.mesh.masked);
-            draw_inputs(&mut rp, &batches[..split], 1, Inputs::Position);
+            damage_runs(&batches[..split], marked, |run, damaged| {
+                rp.set_pipeline(if damaged {
+                    &self.pipes.shadow
+                } else {
+                    &self.pipes.intact_shadow
+                });
+                draw_inputs(&mut rp, run, 1, Inputs::Position);
+            });
             draw_cutouts(
                 &mut rp,
                 &batches[split..],
@@ -2557,7 +2635,9 @@ impl Renderer {
                         draw_surface(&mut rp, draws, 3, pipelines);
                     }
                     if !gi_live.is_empty() {
-                        draw_surface(&mut rp, &gi_live, 3, self.probes.live_pipelines(dented));
+                        damage_runs(&gi_live, marked, |run, damaged| {
+                            draw_surface(&mut rp, run, 3, self.probes.live_pipelines(damaged));
+                        });
                     }
                 }
                 if let Some(readback) = &receipt {
@@ -2642,7 +2722,9 @@ impl Renderer {
                     );
 
                     rp.set_bind_group(0, &view.1, &[]);
-                    draw_cube(&mut rp, &lists[FIRST_FACE + i], &self.pipes);
+                    damage_runs(&lists[FIRST_FACE + i], marked, |run, damaged| {
+                        draw_cube(&mut rp, run, &self.pipes, damaged)
+                    });
                 }
             }
             // Finish the independent surface writes first. Interleaving each
@@ -2778,7 +2860,7 @@ impl Renderer {
             );
 
             rp.set_bind_group(0, &views[0].1, &[]);
-            draw_camera(&mut rp, &opaque[..solids], &self.pipes, false, dented);
+            draw_camera(&mut rp, &opaque[..solids], &self.pipes, false, marked);
             if detail && solids < opaque.len() {
                 drop(rp);
                 rp = pass(
@@ -2791,7 +2873,7 @@ impl Renderer {
                 );
                 rp.set_bind_group(0, &views[0].1, &[]);
             }
-            draw_camera(&mut rp, &opaque[solids..], &self.pipes, true, dented);
+            draw_camera(&mut rp, &opaque[solids..], &self.pipes, true, marked);
             if detail && !tree_draws.is_empty() {
                 drop(rp);
                 rp = pass(
@@ -2878,9 +2960,6 @@ impl Renderer {
                 let images = water
                     .map(|w| &w.images)
                     .or_else(|| sea_visible.then_some(&self.background));
-                if translucent.is_empty() && images.is_none() {
-                    return;
-                }
                 if let Some(images) = images {
                     encoder.copy_texture_to_texture(
                         lit.texture().as_image_copy(),
@@ -2921,6 +3000,10 @@ impl Renderer {
                         self.hdr.texture().as_image_copy(),
                         self.hdr.texture().size(),
                     );
+                }
+                // Thin glass reads the full HDR snapshot but never traces an
+                // exit. Only true volumes can write or read the exit texture.
+                if self.transmission && translucent.iter().any(|b| b.mesh.volume_exit) {
                     // The opaque normals are also dead after SSR. Reuse the
                     // target for the outward normals and depth of back faces.
                     let mut rp = pass(
@@ -2933,11 +3016,21 @@ impl Renderer {
                     );
                     rp.set_pipeline(&self.pipes.exits);
                     rp.set_bind_group(0, &views[0].1, &[]);
-                    draw(&mut rp, translucent, 1);
+                    for run in translucent.chunk_by(|a, b| a.mesh.volume_exit == b.mesh.volume_exit)
+                    {
+                        if run[0].mesh.volume_exit {
+                            draw(&mut rp, run, 1);
+                        }
+                    }
                 }
-                for (batches, pipeline, label) in [
-                    (glass, &self.pipes.glass, "Glass"),
-                    (blend, &self.pipes.transparent, "Alpha blend"),
+                for (batches, pipeline, intact, label) in [
+                    (glass, &self.pipes.glass, &self.pipes.intact_glass, "Glass"),
+                    (
+                        blend,
+                        &self.pipes.transparent,
+                        &self.pipes.intact_transparent,
+                        "Alpha blend",
+                    ),
                 ] {
                     if batches.is_empty() {
                         continue;
@@ -2952,11 +3045,13 @@ impl Renderer {
                         true,
                         timings.render(Stage::Transparency),
                     );
-                    rp.set_pipeline(pipeline);
                     rp.set_bind_group(0, &views[0].1, &[]);
                     rp.set_bind_group(2, &self.env, &[]);
                     rp.set_bind_group(3, &self.background, &[]);
-                    draw(&mut rp, batches, 1);
+                    damage_runs(batches, marked, |run, damaged| {
+                        rp.set_pipeline(if damaged { pipeline } else { intact });
+                        draw(&mut rp, run, 1);
+                    });
                 }
                 if let Some(fx) = impacts {
                     fx.draw(encoder, timings, lit);

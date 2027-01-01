@@ -169,6 +169,7 @@ impl<'a> Culling<'a> {
         clip: Mat4,
         width: f32,
         height: f32,
+        dented: bool,
     ) -> Option<Self> {
         let eye = scene.camera.eye;
         let forward = clip.row(3).truncate();
@@ -177,7 +178,15 @@ impl<'a> Culling<'a> {
         let near = 0.05 * (1. + pixel * 0.5 * (width + 2.).hypot(height + 2.)) + 0.01;
         let mut panels = Vec::new();
         let mut land = Vec::new();
-        for (_, o) in scene.world.query_mut::<&Object>() {
+        for (_, (o, assembly)) in scene
+            .world
+            .query_mut::<(&Object, Option<&crate::scene::Assembly>)>()
+        {
+            // A folded door can uncover previously hidden geometry. Rigid
+            // occluder quads are unsafe on deformed vehicle assemblies.
+            if dented && assembly.is_some() {
+                continue;
+            }
             #[cfg(feature = "editor")]
             if scene.editor_hidden.contains(&o.id) {
                 continue;

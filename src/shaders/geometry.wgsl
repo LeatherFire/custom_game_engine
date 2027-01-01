@@ -110,7 +110,7 @@ fn rigid_vertex(v:Vertex,index:u32,obj:Instance,id:u32)->Raster {
     // First impact: the previous mesh was still straight. Later its folds
     // follow the part even while spinning. Restore the implicit affine W.
     if USE_DENTS && obj.wind.w<0. {
-        if obj.previous[3].w==0. { previous=v.pos; }
+        if obj.previous[3].w<=0. { previous=v.pos; }
         else if obj.wind.w==-1. {
             let contact_vec=vec2f(obj.previous[1].w,obj.previous[2].w);
             if any(contact_vec!=obj.wind.xy) {
@@ -130,7 +130,13 @@ fn rigid_vertex(v:Vertex,index:u32,obj:Instance,id:u32)->Raster {
 @vertex fn posed_vertex(v:Vertex, @location(5) last:vec3f, @builtin(instance_index) index:u32) -> Raster {
     let obj=objects[index];
     var o=surface_vertex(v,index,obj);
-    o.prev=(frame.previous_clip*(obj.previous*vec4f(last,1.))).xyw;
+    var prior=last;
+    if USE_DENTS && obj.wind.w<0. && obj.previous[3].w>0. {
+        prior=crushed_position(last,obj);
+    }
+    // The last row may contain a mark-block index even on a skinned GLB.
+    let old_world=obj.previous*vec4f(prior,1.);
+    o.prev=(frame.previous_clip*vec4f(old_world.xyz,1.)).xyw;
     return o;
 }
 fn shadow_position(pos:vec3f,index:u32)->vec4f {
@@ -273,19 +279,39 @@ fn material(v:Raster,front:bool,base:vec4f,dx:vec2f,dy:vec2f,curvature:f32) -> G
     if USE_DENTS && objects[v.instance].wind.w<0. {
         let obj=objects[v.instance];
         let local=impact_local(obj,v.world);
-        let wear=abrasions(obj,local);
-        finish=1.-wear.x;
-        rough=mix(rough,.79,wear.x);
-        if mat.optics.x>0. {
-            albedo=mix(albedo,vec3f(.46,.53,.57),wear.y*.75);
-        } else {
-            let primer=albedo*.04+vec3f(.036,.033,.029);
-            let shine=wear.y*smoothstep(.055,.35,metal+dot(albedo,vec3f(.33)));
-            albedo=mix(mix(albedo,primer,wear.x),vec3f(.28,.26,.23),shine);
-            metal=mix(metal,.14,wear.x);
-            metal=mix(metal,.82,shine);
-            rough=mix(rough,.41,shine);
+        let painted=obj.wind.w != -1. && mat.optics.x<=0.
+                    && !damaged_lamp(obj) && !damaged_pane(obj);
+        let sheet=smoothstep(.09,.46,max(metal,mat.coat.x*mr.a));
+        var wear=vec2f(0.);
+        if !painted || sheet>0. {wear=abrasions(obj,local);}
+        if wear.x>0. && painted {
+            // A deep scratch first removes the clear coat and colour,
+            // then cuts the porous undercoat to reveal reflective steel.
+            // Use the imported PBR masks to spare fabric and rubber.
+            let stripped=wear.x*sheet;
+            let steel=wear.y*sheet;
+            let primer=stripped-steel;
+            finish=1.-stripped;
+            albedo=albedo*finish+vec3f(.063,.068,.075)*primer
+                   +vec3f(.53,.55,.58)*steel;
+            metal=metal*finish+.035*primer+.96*steel;
+            rough=rough*finish+.78*primer+.295*steel;
             emissive*=finish;
+        } else if wear.x>0. {
+            // The mounted rim and optics use their own abrasion masks.
+            finish=1.-wear.x;
+            rough=mix(rough,.79,wear.x);
+            if mat.optics.x>0. {
+                albedo=mix(albedo,vec3f(.46,.53,.57),wear.y*.75);
+            } else {
+                let primer=albedo*.04+vec3f(.036,.033,.029);
+                let shine=wear.y*smoothstep(.055,.35,metal+dot(albedo,vec3f(.33)));
+                albedo=mix(mix(albedo,primer,wear.x),vec3f(.28,.26,.23),shine);
+                metal=mix(metal,.14,wear.x);
+                metal=mix(metal,.82,shine);
+                rough=mix(rough,.41,shine);
+                emissive*=finish;
+            }
         }
         if damaged_lamp(obj) {
             let loss=failed_lamp(obj,local);

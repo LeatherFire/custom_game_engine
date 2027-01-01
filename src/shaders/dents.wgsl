@@ -1,8 +1,28 @@
 // Permanent, part-local impact marks. Rigid parts share the two unused bend
 // vectors. The negative tag cannot be emitted by a plant or a rigid default.
 // Packing is defined in physics/vehicle/damage/dents.rs.
-// Only the intact shadow, material and live GI pipelines override this.
+// Intact pipeline variants remove damage from the shader at compile time.
 override USE_DENTS: bool = true;
+
+// Extra marks use a single shared 192-byte row of the existing object
+// buffer per affected entity. The sign records a first-frame impact.
+// Never index the buffer for intact objects or the original two slots.
+fn mark_count(obj:Instance)->u32 {
+    let key=u32(abs(obj.previous[3].w));
+    if key>2u {return key&15u;}
+    return select(1u,2u,obj.previous_wind.w<0.);
+}
+fn mark_at(obj:Instance,i:u32)->vec4f {
+    if i==0u {return obj.wind;}
+    if i==1u {return obj.previous_wind;}
+    let slot=u32(abs(obj.previous[3].w))>>4u;
+    if i<4u {return objects[slot].model[i];}
+    if i<8u {return objects[slot].previous[i-4u];}
+    if i==8u {return objects[slot].tint;}
+    if i==9u {return objects[slot].params;}
+    if i==10u {return objects[slot].wind;}
+    return objects[slot].previous_wind;
+}
 
 struct Stamp {
     axis:vec3f, radius:f32, strength:f32,
@@ -21,8 +41,20 @@ fn axis_scale(m:mat4x4f) -> vec3f {
 struct Crease {
     offset:vec3f, gradient:vec3f, direction:vec3f,
 };
-// Two slanted folds in a broad depression. Both displacement and its slope
-// reach zero at the rim. All seams and submeshes use the same rest positions.
+// Project perpendicular to the force. A crease and its flipped lip travel
+// together. A shorter oblique buckle turns across the first. Use only the
+// displacement from this contact so hinges and material seams stay welded.
+fn fold_axis(mark:vec4f)->vec2f {
+    let band=(u32(-mark.w)>>14u)&3u;
+    if band==1u {return vec2f(.8,.6);}
+    if band==2u {return vec2f(.28,-.96);}
+    if band==3u {return vec2f(-.6,.8);}
+    return vec2f(1.,0.);
+}
+fn fold_tracks(uv:vec2f)->vec2f {
+    return vec2f(uv.x+uv.y*(.37+.42*uv.y)-.16,
+                 uv.y+uv.x*(-.27+.33*uv.x)+.11);
+}
 fn crease(p:vec3f,mark:vec4f) -> Crease {
     let s=decode_press(mark.w);
     if is_scratch(mark.w) {
@@ -41,21 +73,27 @@ fn crease(p:vec3f,mark:vec4f) -> Crease {
     let d=(p-mark.xyz)/s.radius;
     let rim=1.-dot(d,d);
     if rim<=0. { return Crease(); }
-    let side=s.axis.yzx;
-    let up=s.axis.zxy;
-    let a=side+.39*up;
-    let b=up-.21*side;
-    let stripe=vec2f(dot(d,a)-.12,dot(d,b)+.13);
-    let sharp=vec2f(12.,9.);
-    let x=stripe*sharp;
+    let rot=fold_axis(mark);
+    let side=s.axis.yzx*rot.x+s.axis.zxy*rot.y;
+    let up=s.axis.zxy*rot.x-s.axis.yzx*rot.y;
+    let uv=vec2f(dot(d,side),dot(d,up));
+    let path=fold_tracks(uv);
+    let sharp=vec3f(17.,21.,13.);
+    let x=vec3f(path.x,path.x+.104,path.y)*sharp;
     let ridge=1./(1.+x*x);
-    let weight=vec2f(-.115,.079);
-    // Fold a broad roof inwards. The same analytic slope defines its
-    // shading, silhouette and shadow. No extra geometry pass.
-    let depth=.25+dot(weight,ridge);
+    // Small pushes leave a broad dip. Deep ones pinch the steel into an
+    // overlapping ridge and valley. Bound total depth below .36 radii.
+    let weight=vec3f(-.134,.068,.052)*smoothstep(.18,.82,s.strength);
+    let buckle=dot(weight,ridge);
+    let depth=.233+rim*buckle;
+    // Differentiate both the curved tracks and the envelope. Use this
+    // same profile in the colour, shadow and reflection vertex paths.
     let slope=-2.*x*sharp*weight*ridge*ridge;
+    let a=side+(.37+.84*uv.y)*up;
+    let b=up+(-.27+.66*uv.x)*side;
     let f=rim*rim*s.strength;
-    let grad=(a*slope.x+b*slope.y)*f-4.*d*(rim*s.strength*depth);
+    let grad=(a*(slope.x+slope.y)+b*slope.z)*(rim*f)
+             -2.*d*(rim*s.strength*(2.*depth+rim*buckle));
     if roof_load(mark.w) {
         // The footprint may span the entire roof. Limit penetration
         // independently so instruments below the header stay seated.
@@ -98,21 +136,22 @@ fn loose_lip(rest:vec3f, mark:vec4f) -> Crease {
     return Crease(direction*(span*mask*height*drop),slope*drop,direction);
 }
 fn lip_motion(rest:vec3f,obj:Instance) -> Crease {
-    let a=loose_lip(rest,obj.wind);
-    if obj.previous_wind.w<0. {
-        let b=loose_lip(rest,obj.previous_wind);
-        if b.offset.y<a.offset.y { return b; }
+    var best=Crease();
+    let n=mark_count(obj);
+    for(var i=0u;i<n;i++) {
+        let candidate=loose_lip(rest,mark_at(obj,i));
+        if candidate.offset.y<best.offset.y {best=candidate;}
     }
-    return a;
+    return best;
 }
 // Mounted wheels use -1, distinct from all body presses (at most -32).
 // wind.xy is the compressed patch vector in the rotating wheel frame,
 // wind.z the unloaded radius. previous_wind.xy stores a fixed rim buckle
 // and previous_wind.z the section width. Only the patch follows the road.
-struct WheelShape {
+struct Deformed {
     point:vec3f, jacobian:mat3x3f,
 };
-fn wheel_shape(p:vec3f,contact_vec:vec2f,radius:f32,rim:vec3f)->WheelShape {
+fn wheel_shape(p:vec3f,contact_vec:vec2f,radius:f32,rim:vec3f)->Deformed {
     let identity=mat3x3f(vec3f(1.,0.,0.),vec3f(0.,1.,0.),vec3f(0.,0.,1.));
     var jac=identity;
     var pos=p;
@@ -153,45 +192,64 @@ fn wheel_shape(p:vec3f,contact_vec:vec2f,radius:f32,rim:vec3f)->WheelShape {
         }
         jac[0].x+=.96*(1.3-3.*x*x)*side/rim.z;
     }
-    return WheelShape(pos,jac);
+    return Deformed(pos,jac);
+}
+// Compose all folds in the undeformed part frame. Smooth saturation
+// bounds overlapping impacts without clipping the normals at the limit.
+// The position-only shadow path consumes no tangent information.
+fn metal_shape(rest:vec3f,obj:Instance)->Deformed {
+    var shift=vec3f(0.);
+    var slope=mat3x3f();
+    var lip=Crease();
+    let n=mark_count(obj);
+    for(var i=0u;i<n;i++) {
+        let mark=mark_at(obj,i);
+        let c=crease(rest,mark);
+        shift+=c.offset;
+        slope+=mat3x3f(c.direction*c.gradient.x,c.direction*c.gradient.y,c.direction*c.gradient.z);
+        let bumper=loose_lip(rest,mark);
+        if bumper.offset.y<lip.offset.y {lip=bumper;}
+    }
+    let d2=dot(shift,shift);
+    if d2>.0676 {
+        let distance=sqrt(d2);
+        let unit=shift/distance;
+        let decay=.16/(distance-.10);
+        let factor=(.42-.16*decay)/distance;
+        let radial=unit*(decay*decay-factor);
+        slope=mat3x3f(factor*slope[0]+radial*dot(unit,slope[0]),
+                      factor*slope[1]+radial*dot(unit,slope[1]),
+                      factor*slope[2]+radial*dot(unit,slope[2]));
+        shift*=factor;
+    }
+    let rebound=1.+obj.previous[1].w;
+    let x=vec3f(1.,0.,0.)+slope[0]+lip.direction*(lip.gradient.x*rebound);
+    let y=vec3f(0.,1.,0.)+slope[1]+lip.direction*(lip.gradient.y*rebound);
+    let z=vec3f(0.,0.,1.)+slope[2]+lip.direction*(lip.gradient.z*rebound);
+    return Deformed(rest+(shift+lip.offset*rebound),mat3x3f(x,y,z));
+}
+fn damage_shape(rest:vec3f,obj:Instance)->Deformed {
+    if obj.wind.w==-1. {return wheel_shape(rest,obj.wind.xy,obj.wind.z,obj.previous_wind.xyz);}
+    return metal_shape(rest,obj);
 }
 fn crushed_position(p:vec3f,obj:Instance) -> vec3f {
     let scale=axis_scale(obj.model);
-    let rest=p*scale;
-    if obj.wind.w==-1. {return wheel_shape(rest,obj.wind.xy,obj.wind.z,obj.previous_wind.xyz).point/scale;}
-    var shift=crease(rest,obj.wind).offset;
-    if obj.previous_wind.w<0. {shift+=crease(rest,obj.previous_wind).offset;}
-    shift+=lip_motion(rest,obj).offset*(1.+obj.previous[1].w);
-    return p+shift/scale;
+    return damage_shape(p*scale,obj).point/scale;
 }
 struct BentFrame {
     point:vec3f, normal:vec3f, tangent:vec3f,
 };
 fn crushed_frame(v:Vertex,obj:Instance)->BentFrame {
     let scale=axis_scale(obj.model);
-    let rest=v.pos*scale;
-    if obj.wind.w==-1. {
-        let wheel=wheel_shape(rest,obj.wind.xy,obj.wind.z,obj.previous_wind.xyz);
-        let j=wheel.jacobian;
-        let n=mat3x3f(cross(j[1],j[2]),cross(j[2],j[0]),cross(j[0],j[1]))*(v.normal/scale);
-        return BentFrame(wheel.point/scale,n*scale,(j*(v.tangent.xyz*scale))/scale);
-    }
-    let a=crease(rest,obj.wind);
-    var b=Crease();
-    if obj.previous_wind.w<0. {b=crease(rest,obj.previous_wind);}
-    let lip=lip_motion(rest,obj);
-    let rebound=1.+obj.previous[1].w;
+    let shape=damage_shape(v.pos*scale,obj);
+    let j=shape.jacobian;
     // Jacobian of rest + displacement. Its cofactor transforms the normal.
-    let x=vec3f(1.,0.,0.)+a.direction*a.gradient.x+b.direction*b.gradient.x+lip.direction*(lip.gradient.x*rebound);
-    let y=vec3f(0.,1.,0.)+a.direction*a.gradient.y+b.direction*b.gradient.y+lip.direction*(lip.gradient.y*rebound);
-    let z=vec3f(0.,0.,1.)+a.direction*a.gradient.z+b.direction*b.gradient.z+lip.direction*(lip.gradient.z*rebound);
-    let n=mat3x3f(cross(y,z),cross(z,x),cross(x,y))*(v.normal/scale);
-    let t=mat3x3f(x,y,z)*(v.tangent.xyz*scale);
-    return BentFrame(v.pos+(a.offset+b.offset+lip.offset*rebound)/scale,n*scale,t/scale);
+    let n=mat3x3f(cross(j[1],j[2]),cross(j[2],j[0]),cross(j[0],j[1]))*(v.normal/scale);
+    return BentFrame(shape.point/scale,n*scale,(j*(v.tangent.xyz*scale))/scale);
 }
 
-// Scraped primer, exposed metal and parallel score lines. Coordinates come
-// from the moving part, not the screen, world origin or an artist UV set.
+// Nested coverage. X is stripped paint, Y is steel exposed through the
+// primer. Both channels can be accumulated with max in any hit order.
 fn scuff(p:vec3f,mark:vec4f)->vec2f {
     let s=decode_press(mark.w);
     if is_scratch(mark.w) {
@@ -214,31 +272,33 @@ fn scuff(p:vec3f,mark:vec4f)->vec2f {
         let lines=1.-smoothstep(vec4f(.0007),vec4f(.0026,.005,.0039,.0027),grooves);
         let cut=max(max(lines.x,lines.y),max(lines.z,lines.w));
         let scratches=smoothstep(.28,.8,.7*rough+.4*fleck);
-        let depth=feather*edge*sqrt(s.strength);
-        let bare=saturate(cut*(.81+.55*scratches)+.94*scratches);
-        return vec2f(depth*(.19+.81*bare),depth*cut*smoothstep(.29,.81,fleck));
+        let depth=feather*edge*sqrt(s.strength)*(.15+.70*scratches+.67*cut);
+        return smoothstep(vec2f(.18,.72),vec2f(.61,1.08),vec2f(depth));
     }
     let d=(p-mark.xyz)/s.radius;
     let rr=dot(d,d);
-    if rr>1. {return vec2f(0.);}
-    // Project in the local contact plane. A single diagonal projection
-    // would stretch a paint chip over the entire side of the car.
-    var uv=vec2f(dot(d,vec3f(.94,.27,-.48)),dot(d,vec3f(.21,-.63,.86)));
-    if s.axis.x!=0. {uv=d.zy+vec2f(.14,-.16)*d.yz;}
-    if roof_load(mark.w) {uv=d.xz;}
-    let mottling=noise(uv*vec2f(8.,12.));
-    let chip=noise(uv*vec2f(66.,91.));
-    let flakes=noise(uv*vec2f(172.,205.));
-    let stroke=noise(vec2f(uv.x*29.,(uv.y+.002*mottling)*245.));
-    let wear=select(1.,.76,s.axis.x!=0.);
-    let skin=1.-smoothstep(.08,.26,mark.y-p.y);
-    let cover=(1.-smoothstep(.03,.86,rr))*s.strength*select(wear,.51*skin,roof_load(mark.w));
-    let cut=.41*mottling+.32*chip+.27*flakes;
-    // Broken, irregular islands of missing paint. Only a few long scores
-    // catch the light; leave sound paint on the folds between them.
-    let worn=smoothstep(.62,.76,cut+.19*cover);
-    let scrape=smoothstep(.79,.97,stroke+.06*chip)*smoothstep(.22,.61,mottling);
-    return vec2f(cover*saturate(.27+worn*1.55+scrape), cover*(.67*scrape+.23*worn*flakes));
+    if rr>=.86 {return vec2f(0.);}
+    let skin=select(1.,1.-smoothstep(.08,.26,mark.y-p.y),roof_load(mark.w));
+    let cover=(1.-smoothstep(.035,.86,rr))*s.strength*skin;
+    if cover<=.08 {return vec2f(0.);}
+    // Match the crease projection. P is already deformed, but movement
+    // along the incoming axis leaves both tangent coordinates unchanged.
+    let basis=vec2f(dot(d,s.axis.yzx),dot(d,s.axis.zxy));
+    let rot=fold_axis(mark);
+    let uv=vec2f(dot(basis,rot),dot(basis,vec2f(-rot.y,rot.x)));
+    let path=fold_tracks(uv);
+    let mottling=noise(uv*vec2f(8.,11.));
+    let chips=noise(uv*vec2f(47.,79.));
+    let grain=noise(vec2f(uv.x*23.,(uv.y+.006*mottling)*174.));
+    // Paint flakes at the stretched crest. A few interrupted lines cut
+    // through both layers where the impacting object slides over it.
+    let r=abs(path+(.024*(chips-.5)+.015*(mottling-.5)));
+    let ridge=1.-smoothstep(.003,.042,min(r.x,r.y*1.6));
+    let score=smoothstep(.69,.94,grain)*smoothstep(.36,.70,mottling);
+    let chip=.46*mottling+.35*chips+.19*grain;
+    let depth=cover*(.08+.64*smoothstep(.51,.81,chip)
+                    +ridge*(.52+.66*chips)+.53*score);
+    return smoothstep(vec2f(.20,.62),vec2f(.48,.91),vec2f(depth));
 }
 fn impact_local(obj:Instance,world:vec3f)->vec3f {
     let axes=mat3x3f(obj.model[0].xyz,obj.model[1].xyz,obj.model[2].xyz);
@@ -255,6 +315,10 @@ fn abrasions(obj:Instance,local:vec3f)->vec2f {
         return vec2f(.75,.94)*(scrape*strength*smoothstep(.27,.69,chip));
     }
     var marks=scuff(local,obj.wind);
-    if obj.previous_wind.w<0. { marks=max(marks,scuff(local,obj.previous_wind)); }
+    let n=mark_count(obj);
+    for(var i=1u;i<n;i++) {
+        let mark=mark_at(obj,i);
+        marks=max(marks,scuff(local,mark));
+    }
     return marks;
 }

@@ -68,7 +68,7 @@ struct Saved {
     casters: Vec<Caster>,
     // Caster::bend already records the first dent. Only damaged casters
     // can also change depth via the otherwise unused history slot.
-    second_dents: Vec<(usize, Vec4, f32)>,
+    second_dents: Vec<(usize, Vec4, f32, Option<MarkBlock>)>,
     wind: bool,
 }
 struct Update<'a> {
@@ -290,7 +290,12 @@ impl Atlas {
                 wind |= item.tint.w != 0.;
                 pose_changed |= mesh.vertex.history;
                 if item.wind.w < 0. && (item.previous_wind.w < 0. || item.previous.y_axis.w != 0.) {
-                    second_dents.push((casters.len(), item.previous_wind, item.previous.y_axis.w));
+                    second_dents.push((
+                        casters.len(),
+                        item.previous_wind,
+                        item.previous.y_axis.w,
+                        item.mark_block(instances).copied(),
+                    ));
                 }
                 casters.push(Caster::from(mesh, item));
                 let at = instances.len() as u32;

@@ -197,7 +197,10 @@ export async function recordDistances(dirs, build) {
           [header,...data].map(row=>row.join('\t')).join('\n')+'\n')
         table('web-gi.tsv', fields, gi.map(row=>row.slice(0,fields.length)))
         if (process.env.LUMA_REFLECTION_STATS) {
-          table('web-reflections.tsv', ['frame','drawn','moved'], gi.map(row=>[row[0],...row.slice(-2)]))
+          table('web-reflections.tsv', ['frame','drawn','moved','kept_empty'], gi.map(row=>{
+            const [drawn,moved] = row.slice(-2)
+            return [row[0],drawn,moved,moved & ~drawn]
+          }))
         }
       }
       if (skin[0]) writeFileSync(join(dir, 'web-skin.json'), JSON.stringify(skin))

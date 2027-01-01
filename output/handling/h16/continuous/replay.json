@@ -1,0 +1,12 @@
+{
+  "before": "2433449d602cacee9c2b13cad0b1ce3bd9b33c780fa35a288c59eef9e0569415",
+  "after": "dea0ef3946c750aa1453cae3e7b7b0cfaa562c22bc3856f753287c39b1b61f79",
+  "frames": 360,
+  "moves": 312,
+  "changedDrawMasks": 308,
+  "draws": [
+    1878,
+    1570
+  ],
+  "kept": 308
+}

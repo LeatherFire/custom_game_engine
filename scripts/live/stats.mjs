@@ -1,5 +1,18 @@
 import assert from 'node:assert/strict'
 
+// H16 · A moving cube may keep a previously cleared, still empty face.
+// Historical captures required a full redraw on every centre change.
+export function checkReflectionMasks(row, web = false) {
+  const {drawn, moved, kept_empty: kept = 0} = row
+  assert([drawn, kept].every(v => Number.isInteger(v) && v >= 0 && v <= 63))
+  assert(moved === 0 || moved === 63)
+  assert.equal(kept, moved & ~drawn)
+  if (!web) {
+    const required = row.cold | row.posed | row.prior | row.changed | row.fallback
+    assert.equal(drawn, required | (moved & ~kept))
+  }
+}
+
 export function numbers(tsv) {
   const [head,...lines] = tsv.trim().split('\n')
   const fields = head.split('\t')

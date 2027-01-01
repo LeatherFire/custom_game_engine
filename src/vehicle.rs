@@ -14,6 +14,8 @@ use serde::{Deserialize, Serialize};
 
 pub const MAX_WHEELS: usize = 16;
 pub const MAX_LINKS: usize = 16;
+/// Maximum number of permanent dent and scrape records per rigid part.
+pub const MAX_BODY_MARKS: usize = 12;
 
 /// A link points along its local +Y. Span stretches between the pivots.
 /// Rigid ends keep their authored size, facing the opposite pivot.

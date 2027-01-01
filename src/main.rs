@@ -406,8 +406,12 @@ mod native {
                     live.input.leave();
                     live.engine.set_editor_viewport(next);
                 }
-                live.editor
-                    .schedule(&live.window, events, live.drawable && !live.hidden);
+                live.editor.schedule(
+                    &live.window,
+                    events,
+                    live.drawable && !live.hidden,
+                    live.previous,
+                );
                 if live.editor.resting() && live.drawable && !live.hidden {
                     live.editor
                         .schedule_standby(&live.window, events, &live.script, &live.engine);

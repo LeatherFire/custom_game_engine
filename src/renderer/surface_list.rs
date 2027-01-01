@@ -30,6 +30,7 @@ impl From<&InstanceData> for Surface {
 struct Dent {
     index: usize,
     marks: [[u32; 4]; 2],
+    block: Option<[[u32; 4]; 12]>,
     flex: u32,
     pad: Vec3,
 }
@@ -48,10 +49,11 @@ impl Dent {
         })
     }
 
-    fn read(index: usize, item: &InstanceData) -> Option<Self> {
+    fn read(index: usize, item: &InstanceData, instances: &[InstanceData]) -> Option<Self> {
         Self::marks(item).map(|marks| Self {
             index,
             marks: marks.map(|m| *m),
+            block: item.mark_block(instances).map(|b| bytemuck::cast(*b)),
             flex: item.previous.y_axis.w.to_bits(),
             pad: item.dent_padding(),
         })
@@ -98,7 +100,15 @@ impl SurfaceList {
                     let item = &instances[n as usize];
                     let (index, old) = items.next().unwrap();
                     *old == Surface::from(item)
-                        && Dent::read(index, item).is_none_or(|d| dents.next() == Some(&d))
+                        && Dent::marks(item).is_none_or(|marks| {
+                            dents.next().is_some_and(|d| {
+                                d.index == index
+                                    && d.marks.each_ref() == marks
+                                    && d.flex == item.previous.y_axis.w.to_bits()
+                                    && d.block.as_ref()
+                                        == item.mark_block(instances).map(bytemuck::cast_ref)
+                            })
+                        })
                 })
         }) && dents.next().is_none()
     }
@@ -128,7 +138,7 @@ impl SurfaceList {
                     &draw.material,
                     &draw.range,
                     bits(*item),
-                    dent.map(|d| (d.marks.each_ref(), d.flex)),
+                    dent.map(|d| (d.marks.each_ref(), d.flex, d.block.as_ref())),
                 );
                 prior.entry(key).or_insert((0usize, draw, item, dent)).0 += 1;
             }
@@ -145,7 +155,13 @@ impl SurfaceList {
                     &mesh.material,
                     &batch.indices,
                     bits(item),
-                    Dent::marks(instance).map(|m| (m, instance.previous.y_axis.w.to_bits())),
+                    Dent::marks(instance).map(|m| {
+                        (
+                            m,
+                            instance.previous.y_axis.w.to_bits(),
+                            instance.mark_block(instances).map(bytemuck::cast_ref),
+                        )
+                    }),
                 );
                 if let Some((count, ..)) = prior.get_mut(&key)
                     && *count > 0
@@ -186,7 +202,7 @@ impl SurfaceList {
             self.items.reserve(b.instances.len());
             for i in b.instances.clone() {
                 let item = &instances[i as usize];
-                if let Some(dent) = Dent::read(self.items.len(), item) {
+                if let Some(dent) = Dent::read(self.items.len(), item, instances) {
                     self.dents.push(dent);
                 }
                 self.items.push(Surface::from(item));
@@ -224,21 +240,46 @@ mod tests {
         item.model = Mat4::IDENTITY;
         item.wind = Vec4::ONE;
         item.previous_wind = Vec4::ONE;
-        assert!(Dent::read(0, &item).is_none());
+        assert!(Dent::read(0, &item, &[]).is_none());
         item.wind.w = -(100. * 8. + 0.75);
         item.previous_wind = Vec4::ZERO;
-        let first = Dent::read(0, &item).unwrap();
+        let first = Dent::read(0, &item, &[]).unwrap();
         assert!(first.pad.max_element() > 0.);
-        assert_ne!(first, Dent::read(1, &item).unwrap());
+        assert_ne!(first, Dent::read(1, &item, &[]).unwrap());
         item.previous.z_axis.w = 0.7;
-        assert_eq!(first, Dent::read(0, &item).unwrap());
+        assert_eq!(first, Dent::read(0, &item, &[]).unwrap());
         item.previous.y_axis.w = 0.7;
-        assert_ne!(first, Dent::read(0, &item).unwrap());
+        assert_ne!(first, Dent::read(0, &item, &[]).unwrap());
         item.previous_wind = Vec4::new(0., 1., 0., -(50. * 8. + 2.5));
-        let both = Dent::read(0, &item).unwrap();
+        let both = Dent::read(0, &item, &[]).unwrap();
         assert!(both.pad.cmpgt(first.pad).all());
         assert_ne!(first.marks, both.marks);
         item.previous_wind.x = 1.;
-        assert_ne!(both.marks, Dent::read(0, &item).unwrap().marks);
+        assert_ne!(both.marks, Dent::read(0, &item, &[]).unwrap().marks);
+    }
+
+    #[test]
+    fn permanent_dents_track_content_instead_of_temporary_buffer_indices() {
+        let mut item = InstanceData::zeroed();
+        item.model = Mat4::IDENTITY;
+        let mut records = Vec::new();
+        let mut marks = [Vec4::ZERO; crate::vehicle::MAX_BODY_MARKS];
+        marks[..2].fill(Vec4::new(0.1, 0.2, 0.3, -800.5));
+        item.set_marks(marks, true, &mut records);
+        assert_eq!(item.previous.w_axis.w, 0.);
+        assert!(records.is_empty());
+        for (i, mark) in marks.iter_mut().enumerate() {
+            *mark = Vec4::new(0.1 * i as f32, 0.2, 0.3, -800.5);
+        }
+        item.set_marks(marks, true, &mut records);
+        assert_eq!(item.previous.w_axis.w, -12.);
+        let a = Dent::read(1, &item, &records).unwrap();
+        item.set_marks(marks, false, &mut records);
+        assert_eq!(item.previous.w_axis.w, 28.);
+        assert_eq!(item.mark_block(&records), Some(&marks));
+        assert_eq!(Dent::read(1, &item, &records).unwrap(), a);
+        marks[11].y += 0.1;
+        item.set_marks(marks, false, &mut records);
+        assert_ne!(Dent::read(1, &item, &records).unwrap(), a);
     }
 }

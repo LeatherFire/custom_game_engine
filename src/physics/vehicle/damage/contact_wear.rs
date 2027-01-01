@@ -298,6 +298,54 @@ mod tests {
     }
 
     #[test]
+    fn six_pairs_of_side_impacts_fill_the_body_and_reset_cleanly() {
+        use crate::vehicle::MAX_BODY_MARKS;
+        let (mut s, id) = scene(true, Object::cube().body(Body::Fixed).at([8., 1., 0.]));
+        for _ in 0..30 {
+            s.advance_physics(STEP as f32);
+        }
+        for i in 0..MAX_BODY_MARKS / 2 {
+            let z = -1.5 + i as f64 * 0.6;
+            let p = s.physics.as_mut().unwrap();
+            let projectiles = [-1., 1.].map(|side| {
+                p.world
+                    .insert(
+                        RigidBodyBuilder::dynamic()
+                            .translation(v(DVec3::new(side * 1.8, 0.82, z) - p.anchor))
+                            .linvel(Vector::new(-side * 8., 0., 0.)),
+                        ColliderBuilder::ball(0.24),
+                    )
+                    .0
+            });
+            for _ in 0..24 {
+                s.advance_physics(STEP as f32);
+            }
+            let p = s.physics.as_mut().unwrap();
+            for ball in projectiles {
+                p.world.remove_body(ball);
+            }
+            let rig = &p.vehicles[&id];
+            let (marks, ..) = p.dents(id, rig.root).unwrap();
+            assert_eq!(
+                marks.iter().filter(|m| m.w < 0.).count(),
+                2 * (i + 1),
+                "{marks:?}"
+            );
+            for side in [-1., 1.] {
+                assert!(
+                    marks
+                        .iter()
+                        .any(|m| side * m.x > 0.85 && (m.z - z as f32).abs() < 0.05)
+                );
+            }
+            assert_eq!(rig.state.damage.as_ref().unwrap().hits, 0);
+        }
+        let p = s.physics.as_mut().unwrap();
+        p.reset_vehicle(id, None).unwrap();
+        assert!(p.dents(id, p.vehicles[&id].root).is_none());
+    }
+
+    #[test]
     fn fresh_side_dent_during_mechanical_cooldown() {
         let wall = Object::cube()
             .body(Body::Fixed)

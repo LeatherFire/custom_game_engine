@@ -23,6 +23,7 @@ const stations = {
   side:'06   Yan darbe   /   Side impact',
   roof:'07   Tavan yükü   /   Roof load',
   glass:'08   Ön cam   /   Windscreen',
+  multi:'09   Çoklu darbe   /   Multiple impacts',
 }
 const asset=name=>'assets/vehicles/lab/'+name+'.glb'
 const origin=[0,0,0]
@@ -32,6 +33,10 @@ const railSize=[.23,.32,10]
 const wallSize=[6,1.86,1.36]
 const postSize=[.58,1.86,.58]
 const railYaw=5*Math.PI/180
+const bankSize=[13.5,.30,4.8]
+const pitch=1.12
+const angle=-Math.atan(.75)
+const bankEnd=4.25
 const fixtures=[
   ['front',84,'01','IMPACT','cone'],
   ['rear',31,'02','BACK','line'],
@@ -95,6 +100,72 @@ function pad({box,text},number) {
   text('white',[0,.012,4.5],number,.78,rx(-half),1,0)
 }
 
+// The four lanes share a single inclined collision box. Their painted
+// dividers and direction markers travel with the same editable model.
+function bank({box,text}) {
+  const [length,h,width]=bankSize
+  box('steel',origin,bankSize,.024)
+  for(const side of sides){
+    box('line',[0,h/2+.004,side*(width/2-.092)],[length-.08,.008,.098])
+    for(let i=0;i<18;i++){
+      box(i%2?'line':'fascia',[(i-8.5)*.74,0,side*width/2],[.74,.164,.012])
+    }
+  }
+  for(const lane of [-2,-1,0,1,2]){
+    box('white',[0,h/2+.004,pitch*lane],[length-.08,.008,.038])
+    if(lane===2)continue
+    for(const x of [-5.9,-3,0,3,5.68]){
+      text(x>5?'line':'white',[x,h/2+.009,pitch*(lane+.5)],'>>',.48,rx(-half),.88,0)
+    }
+  }
+}
+
+function multipleImpacts(nodes,vehicle) {
+  // The local +X direction points downhill. Mirroring the entire bank
+  // around Y keeps all distances and rotations in one coordinate system.
+  const [length,h,width]=bankSize
+  const run=length*Math.cos(angle)
+  const drop=-length*Math.sin(angle)
+  // Outboard wheels can take the blow before it reaches the flank.
+  // Lead the balls above the hubs, clear of the suspension casts.
+  const outside=Math.max(...vehicle.wheels.map(w=>Math.abs(w.center[0])+w.width/2))
+  const radius=Math.max(...vehicle.wheels.map(w=>w.radius))
+  const rise=outside>vehicle.size[0]/2+.1?radius+.03:0
+  for(const right of [false,true]){
+    const parent=right?'right-bank':'left-bank'
+    nodes.push({id:parent,name:right?'Sağ hat   /   Right bank':'Sol hat   /   Left bank',
+      parent:'multi',transform:{position:[0,rise,0],rotation:[0,right?Math.PI:0,0]}})
+    if(rise){
+      const edge=outside+radius
+      nodes.push({id:parent+'-exit',parent,name:'Çıkış   /   Runout',mesh:'box',
+        transform:{position:[-(bankEnd+edge)/2,-rise/2,0],scale:[bankEnd-edge,rise,width]},
+        material:{color:'#384956',metallic:.48},body:{}})
+    }
+    nodes.push({id:parent+'-ramp',parent,name:'Eğim   /   Ramp',mesh:{model:asset('bank')},
+      transform:{position:[-bankEnd-run/2+h/2*Math.sin(angle),drop/2-h/2*Math.cos(angle),0],
+        rotation:[0,0,angle]},body:{boxSize:bankSize}})
+    for(const side of sides){
+      for(const d of [3.4,10]){
+        const height=.75*d-h/Math.cos(angle)+rise
+        nodes.push({id:parent+'-leg-'+(side<0?'a':'b')+(d<5?'1':'2'),parent,mesh:'box',
+          transform:{position:[-bankEnd-d,height/2-rise,side*2.2],scale:[.20,height,.25]},
+          material:{color:'#384956',metallic:.48},body:{}})
+      }
+    }
+    // A single solved contact per flank is enough. Distinct release
+    // distances separate the four strikes without a script or timer.
+    for(const [index,lane] of [-1.5,1.5,-.5,.5].entries()){
+      const radius=index<2?.48:.54
+      const d=3+index*2.1+(right?.65:0)
+      const y=.75*d+radius/Math.cos(angle)+.055
+      nodes.push({id:parent+'-ball-'+(index+1),parent,
+        name:'Küre   /   Ball 0'+(index+1),mesh:'sphere',body:{dynamic:true},
+        material:{color:right?'#2598c7':'#ff692d',metallic:.37,roughness:.34},
+        transform:{position:[-bankEnd-d,y,lane*pitch],scale:Array(3).fill(2*radius)}})
+    }
+  }
+}
+
 export function labAssets(){
   const files=new Map()
   const add=(id,draw)=>files.set(asset(id),model('Luma Lab / '+id,draw))
@@ -109,11 +180,14 @@ export function labAssets(){
     box('blue',origin,[.586,.455,.586],.014)
   })
   for(const id of ['side','roof','glass'])add(id+'-pad',g=>pad(g,stations[id].slice(0,2)))
+  add('multi-pad',g=>pad(g,'MULTI'))
+  add('bank',bank)
   return files
 }
 
 function station([id,label,height,spec],test) {
   const view=test==='side'?camera([-5,4.25,14.3],[-3.65,3.3,0],35)
+    :test==='multi'?camera([0,11.6,24.2],[0,3.5,0],48)
     :test==='roof'||test==='glass'?camera([-8.1,3.72,-5.9],[0,2.87,0],40)
     :camera([7.1,4.6,8.36],[0,.45,-3.13],36)
   Object.assign(view.camera,{natural:true,exposureEV:-.14})
@@ -164,6 +238,10 @@ function station([id,label,height,spec],test) {
     }
   }else if(test==='left'||test==='right'){
     scrape(test,0,test==='left'?-1:1)
+  }else if(test==='multi'){
+    group(test,stations[test])
+    fixture(test,'paint','multi-pad',origin)
+    multipleImpacts(nodes,vehicle)
   }else{
     group(test,stations[test])
     fixture(test,'paint',test+'-pad',origin)
@@ -217,14 +295,19 @@ release height or rail angle in the editor before repeating the test.
 | side | vela-side | kora-side | 06 yandan küre / Automatic side strike |
 | roof | vela-roof | kora-roof | 07 düşen blok / Automatic roof load |
 | glass | vela-glass | kora-glass | 08 ön cam / Automatic windscreen test |
+| multi | vela-multi | kora-multi | 09 sekiz yan darbe / Eight side impacts |
 
 İlk satırdaki serbest alanlarda 03 ve 04 dış şeritler, 05 mavi direk. A/D ile yönel.
 Otomatik deneylerde gaza basma. Yükler oyun içinde hacme ve hıza göre etki eder.
 Kora'da yük yüksek kabin ve arazi lastikleriyle birlikte sınanır.
+09'da iki hat sırayla yük gönderir. Turuncu küreler sola, mavi küreler sağa çarpar.
+Kürelerin başlangıç konumlarını düzenleyerek darbe sırasını ve şiddetini değiştir.
 
 In the free areas on row one, 03 and 04 are the outer lanes, 05 is a blue post.
 Use A/D to steer. Leave the controls alone for automatic tests. Payload effects
 depend on volume and speed. Kora tests the same loads with a tall cab and off-road tires.
+In 09, orange balls strike the left flank and blue balls strike the right flank.
+Move their starting points to vary the timing and force of each impact.
 
 **Kod → Çalıştır / Code → Run** opens the independent Regent LX **main** drive.
 Regent için başka bir deneyi çalıştırmak üzere kodda scene.load içindeki main adını değiştir.
