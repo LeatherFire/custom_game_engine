@@ -1,0 +1,1128 @@
+{
+  "regent-a": {
+    "viewport": [
+      0,
+      156,
+      1920,
+      972
+    ],
+    "drawables": 3,
+    "power": "AC Power",
+    "health": [
+      {
+        "phase": "edit",
+        "frames": 1032,
+        "elapsedUs": 9004665,
+        "lostFocus": 2,
+        "moving": 0,
+        "missingSpeed": 0,
+        "peakMps": 0
+      },
+      {
+        "phase": "studio",
+        "frames": 516,
+        "elapsedUs": 7009881,
+        "lostFocus": 0,
+        "moving": 0,
+        "missingSpeed": 0,
+        "peakMps": 0
+      },
+      {
+        "phase": "park",
+        "frames": 775,
+        "elapsedUs": 7007403,
+        "lostFocus": 0,
+        "moving": 0,
+        "missingSpeed": 0,
+        "peakMps": 0
+      },
+      {
+        "phase": "drive",
+        "frames": 2113,
+        "elapsedUs": 24002120,
+        "lostFocus": 0,
+        "moving": 1142,
+        "missingSpeed": 0,
+        "peakMps": 4.33
+      },
+      {
+        "phase": "brake",
+        "frames": 457,
+        "elapsedUs": 4006414,
+        "lostFocus": 0,
+        "moving": 0,
+        "missingSpeed": 0,
+        "peakMps": 0
+      },
+      {
+        "phase": "rest",
+        "frames": 720,
+        "elapsedUs": 6000058,
+        "lostFocus": 0,
+        "moving": 0,
+        "missingSpeed": 0,
+        "peakMps": 0
+      }
+    ],
+    "diagnostics": true,
+    "gpuClientMsPerSec": {
+      "editor": 962.91,
+      "other": 32.45
+    },
+    "frames": 2113,
+    "seconds": 24,
+    "metres": 27.91,
+    "peaksMps": [
+      4.33,
+      4.3,
+      4.33,
+      4.3,
+      4.33,
+      4.33
+    ],
+    "lateAcquires": 0,
+    "display": {
+      "shown": 2113,
+      "duplicates": 0,
+      "zero": 0,
+      "missing": 0,
+      "fps": 88,
+      "medianMs": 8.33,
+      "p95Ms": 16.67,
+      "maxMs": 16.67,
+      "over33ms": 0,
+      "over50ms": 0,
+      "worst32fps": 85.33,
+      "medianSubmitToDisplayMs": 35.73,
+      "p95SubmitToDisplayMs": 36.37
+    },
+    "worst": {
+      "interval": 16668,
+      "ageUs": 168942,
+      "waitUs": 3493,
+      "inputToDisplayUs": 39747,
+      "gpuSpanUs": 13775
+    },
+    "gpuMissing": 0,
+    "motion": {
+      "pairs": 880,
+      "p95Mm": 20.237,
+      "rmsMm": 11.29,
+      "p95Ms": 5.703,
+      "rmsMs": 4.075,
+      "maxClockDriftMs": 5.842,
+      "maxDisplayDriftMs": 16.55
+    },
+    "ms": {
+      "wait": {
+        "median": 4.57,
+        "p95": 12.75,
+        "max": 13.95
+      },
+      "inputToSubmit": {
+        "median": 4.14,
+        "p95": 4.69,
+        "max": 6.05
+      },
+      "inputToSubmitLessWait": {
+        "median": 4.14,
+        "p95": 4.69,
+        "max": 6.05
+      },
+      "inputToDisplay": {
+        "median": 39.93,
+        "p95": 40.18,
+        "max": 48.38
+      },
+      "inputToGpu": {
+        "median": 3.94,
+        "p95": 8.06,
+        "max": 9.37
+      },
+      "gpuSpan": {
+        "median": 13.77,
+        "p95": 14.39,
+        "max": 16.06
+      },
+      "gpuSpanOverlapWait": {
+        "median": 0,
+        "p95": 0,
+        "max": 0
+      },
+      "gpuEndToDisplay": {
+        "median": 19.64,
+        "p95": 23.47,
+        "max": 27.46
+      }
+    }
+  },
+  "circuit-a": {
+    "viewport": [
+      0,
+      156,
+      1920,
+      972
+    ],
+    "drawables": 3,
+    "power": "AC Power",
+    "health": [
+      {
+        "phase": "edit",
+        "frames": 1014,
+        "elapsedUs": 9001117,
+        "lostFocus": 2,
+        "moving": 0,
+        "missingSpeed": 0,
+        "peakMps": 0
+      },
+      {
+        "phase": "studio",
+        "frames": 574,
+        "elapsedUs": 7006772,
+        "lostFocus": 0,
+        "moving": 0,
+        "missingSpeed": 0,
+        "peakMps": 0
+      },
+      {
+        "phase": "park",
+        "frames": 676,
+        "elapsedUs": 7000968,
+        "lostFocus": 0,
+        "moving": 0,
+        "missingSpeed": 0,
+        "peakMps": 0
+      },
+      {
+        "phase": "drive",
+        "frames": 1507,
+        "elapsedUs": 24010060,
+        "lostFocus": 0,
+        "moving": 1015,
+        "missingSpeed": 0,
+        "peakMps": 10.49
+      },
+      {
+        "phase": "brake",
+        "frames": 406,
+        "elapsedUs": 4006225,
+        "lostFocus": 0,
+        "moving": 0,
+        "missingSpeed": 0,
+        "peakMps": 0
+      },
+      {
+        "phase": "rest",
+        "frames": 632,
+        "elapsedUs": 6000389,
+        "lostFocus": 0,
+        "moving": 0,
+        "missingSpeed": 0,
+        "peakMps": 0
+      }
+    ],
+    "diagnostics": true,
+    "gpuClientMsPerSec": {
+      "editor": 961.6,
+      "other": 38.36
+    },
+    "frames": 1507,
+    "seconds": 24.01,
+    "metres": 81.73,
+    "peaksMps": [
+      10.49,
+      10.35,
+      10.35,
+      10.42,
+      10.42,
+      10.49
+    ],
+    "lateAcquires": 0,
+    "display": {
+      "shown": 1507,
+      "duplicates": 0,
+      "zero": 0,
+      "missing": 0,
+      "fps": 62.77,
+      "medianMs": 16.67,
+      "p95Ms": 16.67,
+      "maxMs": 25,
+      "over33ms": 0,
+      "over50ms": 0,
+      "worst32fps": 56.47,
+      "medianSubmitToDisplayMs": 42.68,
+      "p95SubmitToDisplayMs": 43.42
+    },
+    "worst": {
+      "interval": 25001,
+      "ageUs": 661739,
+      "waitUs": 10018,
+      "inputToDisplayUs": 56394,
+      "gpuSpanUs": 19177
+    },
+    "gpuMissing": 0,
+    "motion": {
+      "pairs": 905,
+      "p95Mm": 57.152,
+      "rmsMm": 22.386,
+      "p95Ms": 8.294,
+      "rmsMs": 3.579,
+      "maxClockDriftMs": 4.997,
+      "maxDisplayDriftMs": 12.451
+    },
+    "ms": {
+      "wait": {
+        "median": 11.32,
+        "p95": 12.22,
+        "max": 20.44
+      },
+      "inputToSubmit": {
+        "median": 5.25,
+        "p95": 6.12,
+        "max": 8.15
+      },
+      "inputToSubmitLessWait": {
+        "median": 5.25,
+        "p95": 6.12,
+        "max": 8.15
+      },
+      "inputToDisplay": {
+        "median": 48.1,
+        "p95": 48.46,
+        "max": 56.88
+      },
+      "inputToGpu": {
+        "median": 8.73,
+        "p95": 13.66,
+        "max": 16.2
+      },
+      "gpuSpan": {
+        "median": 17.34,
+        "p95": 18.95,
+        "max": 20.87
+      },
+      "gpuSpanOverlapWait": {
+        "median": 0,
+        "p95": 0,
+        "max": 0
+      },
+      "gpuEndToDisplay": {
+        "median": 20.39,
+        "p95": 24.62,
+        "max": 25.21
+      }
+    }
+  },
+  "regent-b": {
+    "viewport": [
+      0,
+      156,
+      1920,
+      972
+    ],
+    "drawables": 3,
+    "power": "AC Power",
+    "health": [
+      {
+        "phase": "edit",
+        "frames": 1034,
+        "elapsedUs": 9003842,
+        "lostFocus": 1,
+        "moving": 0,
+        "missingSpeed": 0,
+        "peakMps": 0
+      },
+      {
+        "phase": "studio",
+        "frames": 517,
+        "elapsedUs": 7003087,
+        "lostFocus": 0,
+        "moving": 0,
+        "missingSpeed": 0,
+        "peakMps": 0
+      },
+      {
+        "phase": "park",
+        "frames": 785,
+        "elapsedUs": 7007479,
+        "lostFocus": 0,
+        "moving": 0,
+        "missingSpeed": 0,
+        "peakMps": 0
+      },
+      {
+        "phase": "drive",
+        "frames": 2122,
+        "elapsedUs": 24002114,
+        "lostFocus": 0,
+        "moving": 1143,
+        "missingSpeed": 0,
+        "peakMps": 4.35
+      },
+      {
+        "phase": "brake",
+        "frames": 462,
+        "elapsedUs": 4004896,
+        "lostFocus": 0,
+        "moving": 0,
+        "missingSpeed": 0,
+        "peakMps": 0
+      },
+      {
+        "phase": "rest",
+        "frames": 721,
+        "elapsedUs": 6008434,
+        "lostFocus": 0,
+        "moving": 0,
+        "missingSpeed": 0,
+        "peakMps": 0
+      }
+    ],
+    "diagnostics": true,
+    "gpuClientMsPerSec": {
+      "editor": 943.28,
+      "other": 56.72
+    },
+    "frames": 2122,
+    "seconds": 24,
+    "metres": 28.01,
+    "peaksMps": [
+      4.33,
+      4.33,
+      4.35,
+      4.33,
+      4.3,
+      4.33
+    ],
+    "lateAcquires": 0,
+    "display": {
+      "shown": 2117,
+      "duplicates": 0,
+      "zero": 5,
+      "missing": 0,
+      "fps": 88.14,
+      "medianMs": 8.33,
+      "p95Ms": 16.67,
+      "maxMs": 16.67,
+      "over33ms": 0,
+      "over50ms": 0,
+      "worst32fps": 83.48,
+      "medianSubmitToDisplayMs": 52.91,
+      "p95SubmitToDisplayMs": 61.11
+    },
+    "worst": {
+      "interval": 16672,
+      "ageUs": 8060122,
+      "waitUs": 3280,
+      "inputToDisplayUs": 65143,
+      "gpuSpanUs": 14849
+    },
+    "gpuMissing": 0,
+    "motion": {
+      "pairs": 884,
+      "p95Mm": 23.038,
+      "rmsMm": 12.828,
+      "p95Ms": 6.645,
+      "rmsMs": 4.64,
+      "maxClockDriftMs": 5.536,
+      "maxDisplayDriftMs": 29.123
+    },
+    "ms": {
+      "wait": {
+        "median": 4.53,
+        "p95": 12.82,
+        "max": 13.82
+      },
+      "inputToSubmit": {
+        "median": 4.25,
+        "p95": 5.08,
+        "max": 10.4
+      },
+      "inputToSubmitLessWait": {
+        "median": 4.25,
+        "p95": 5.08,
+        "max": 10.4
+      },
+      "inputToDisplay": {
+        "median": 56.8,
+        "p95": 65.34,
+        "max": 65.72
+      },
+      "inputToGpu": {
+        "median": 25.47,
+        "p95": 30,
+        "max": 32.97
+      },
+      "gpuSpan": {
+        "median": 14.24,
+        "p95": 15,
+        "max": 16
+      },
+      "gpuSpanOverlapWait": {
+        "median": 0,
+        "p95": 0,
+        "max": 0
+      },
+      "gpuEndToDisplay": {
+        "median": 20.51,
+        "p95": 24.64,
+        "max": 25.24
+      }
+    },
+    "sessions": [
+      {
+        "latency": 2,
+        "updates": 0,
+        "delivered": 0,
+        "expired": 0,
+        "timeout": 0,
+        "scheduled": 0,
+        "late": 0,
+        "closed": 1
+      },
+      {
+        "latency": 2,
+        "updates": 21,
+        "delivered": 1,
+        "expired": 0,
+        "timeout": 0,
+        "scheduled": 1,
+        "late": 1,
+        "closed": 1
+      },
+      {
+        "latency": 2,
+        "updates": 0,
+        "delivered": 0,
+        "expired": 0,
+        "timeout": 0,
+        "scheduled": 0,
+        "late": 0,
+        "closed": 1
+      },
+      {
+        "latency": 2,
+        "updates": 5655,
+        "delivered": 5640,
+        "expired": 2,
+        "timeout": 0,
+        "scheduled": 5640,
+        "late": 2996,
+        "closed": 1
+      }
+    ]
+  },
+  "circuit-b": {
+    "viewport": [
+      0,
+      156,
+      1920,
+      972
+    ],
+    "drawables": 3,
+    "power": "AC Power",
+    "health": [
+      {
+        "phase": "edit",
+        "frames": 1005,
+        "elapsedUs": 9000373,
+        "lostFocus": 1,
+        "moving": 0,
+        "missingSpeed": 0,
+        "peakMps": 0
+      },
+      {
+        "phase": "studio",
+        "frames": 577,
+        "elapsedUs": 7010573,
+        "lostFocus": 0,
+        "moving": 0,
+        "missingSpeed": 0,
+        "peakMps": 0
+      },
+      {
+        "phase": "park",
+        "frames": 699,
+        "elapsedUs": 7000029,
+        "lostFocus": 0,
+        "moving": 0,
+        "missingSpeed": 0,
+        "peakMps": 0
+      },
+      {
+        "phase": "drive",
+        "frames": 1511,
+        "elapsedUs": 24002263,
+        "lostFocus": 0,
+        "moving": 1015,
+        "missingSpeed": 0,
+        "peakMps": 10.49
+      },
+      {
+        "phase": "brake",
+        "frames": 415,
+        "elapsedUs": 4005795,
+        "lostFocus": 0,
+        "moving": 0,
+        "missingSpeed": 0,
+        "peakMps": 0
+      },
+      {
+        "phase": "rest",
+        "frames": 658,
+        "elapsedUs": 6008137,
+        "lostFocus": 0,
+        "moving": 0,
+        "missingSpeed": 0,
+        "peakMps": 0
+      }
+    ],
+    "diagnostics": true,
+    "gpuClientMsPerSec": {
+      "editor": 965.28,
+      "other": 34.62
+    },
+    "frames": 1511,
+    "seconds": 24,
+    "metres": 82.21,
+    "peaksMps": [
+      10.42,
+      10.49,
+      10.49,
+      10.42,
+      10.49,
+      10.42
+    ],
+    "lateAcquires": 0,
+    "display": {
+      "shown": 1511,
+      "duplicates": 0,
+      "zero": 0,
+      "missing": 0,
+      "fps": 62.92,
+      "medianMs": 16.67,
+      "p95Ms": 16.67,
+      "maxMs": 25,
+      "over33ms": 0,
+      "over50ms": 0,
+      "worst32fps": 54.86,
+      "medianSubmitToDisplayMs": 75.66,
+      "p95SubmitToDisplayMs": 76.62
+    },
+    "worst": {
+      "interval": 25001,
+      "ageUs": 16611078,
+      "waitUs": 11315,
+      "inputToDisplayUs": 81473,
+      "gpuSpanUs": 18849
+    },
+    "gpuMissing": 0,
+    "motion": {
+      "pairs": 909,
+      "p95Mm": 63.419,
+      "rmsMm": 24.152,
+      "p95Ms": 8.322,
+      "rmsMs": 3.837,
+      "maxClockDriftMs": 5.093,
+      "maxDisplayDriftMs": 33.638
+    },
+    "ms": {
+      "wait": {
+        "median": 11.28,
+        "p95": 12.36,
+        "max": 20.38
+      },
+      "inputToSubmit": {
+        "median": 5.3,
+        "p95": 6.07,
+        "max": 9.16
+      },
+      "inputToSubmitLessWait": {
+        "median": 5.3,
+        "p95": 6.07,
+        "max": 9.16
+      },
+      "inputToDisplay": {
+        "median": 81.23,
+        "p95": 81.81,
+        "max": 98.35
+      },
+      "inputToGpu": {
+        "median": 40.14,
+        "p95": 46.06,
+        "max": 53.75
+      },
+      "gpuSpan": {
+        "median": 17.28,
+        "p95": 19.06,
+        "max": 22.16
+      },
+      "gpuSpanOverlapWait": {
+        "median": 0,
+        "p95": 0,
+        "max": 0
+      },
+      "gpuEndToDisplay": {
+        "median": 20.51,
+        "p95": 24.67,
+        "max": 25.19
+      }
+    },
+    "sessions": [
+      {
+        "latency": 2,
+        "updates": 0,
+        "delivered": 0,
+        "expired": 0,
+        "timeout": 0,
+        "scheduled": 0,
+        "late": 0,
+        "closed": 1
+      },
+      {
+        "latency": 2,
+        "updates": 33,
+        "delivered": 1,
+        "expired": 0,
+        "timeout": 0,
+        "scheduled": 1,
+        "late": 1,
+        "closed": 1
+      },
+      {
+        "latency": 2,
+        "updates": 0,
+        "delivered": 0,
+        "expired": 0,
+        "timeout": 0,
+        "scheduled": 0,
+        "late": 0,
+        "closed": 1
+      },
+      {
+        "latency": 2,
+        "updates": 4879,
+        "delivered": 4864,
+        "expired": 1,
+        "timeout": 0,
+        "scheduled": 4864,
+        "late": 4110,
+        "closed": 1
+      }
+    ]
+  },
+  "regent-b2": {
+    "viewport": [
+      0,
+      156,
+      1920,
+      972
+    ],
+    "drawables": 3,
+    "power": "AC Power",
+    "health": [
+      {
+        "phase": "edit",
+        "frames": 1035,
+        "elapsedUs": 9003691,
+        "lostFocus": 1,
+        "moving": 0,
+        "missingSpeed": 0,
+        "peakMps": 0
+      },
+      {
+        "phase": "studio",
+        "frames": 515,
+        "elapsedUs": 7012263,
+        "lostFocus": 0,
+        "moving": 0,
+        "missingSpeed": 0,
+        "peakMps": 0
+      },
+      {
+        "phase": "park",
+        "frames": 785,
+        "elapsedUs": 7001943,
+        "lostFocus": 0,
+        "moving": 0,
+        "missingSpeed": 0,
+        "peakMps": 0
+      },
+      {
+        "phase": "drive",
+        "frames": 2124,
+        "elapsedUs": 24006785,
+        "lostFocus": 0,
+        "moving": 1146,
+        "missingSpeed": 0,
+        "peakMps": 4.35
+      },
+      {
+        "phase": "brake",
+        "frames": 463,
+        "elapsedUs": 4001331,
+        "lostFocus": 0,
+        "moving": 0,
+        "missingSpeed": 0,
+        "peakMps": 0
+      },
+      {
+        "phase": "rest",
+        "frames": 721,
+        "elapsedUs": 6007943,
+        "lostFocus": 0,
+        "moving": 0,
+        "missingSpeed": 0,
+        "peakMps": 0
+      }
+    ],
+    "diagnostics": true,
+    "gpuClientMsPerSec": {
+      "editor": 960.69,
+      "other": 39.35
+    },
+    "frames": 2124,
+    "seconds": 24.01,
+    "metres": 28.01,
+    "peaksMps": [
+      4.3,
+      4.35,
+      4.33,
+      4.33,
+      4.3,
+      4.35
+    ],
+    "lateAcquires": 0,
+    "display": {
+      "shown": 2124,
+      "duplicates": 0,
+      "zero": 0,
+      "missing": 0,
+      "fps": 88.46,
+      "medianMs": 8.33,
+      "p95Ms": 16.67,
+      "maxMs": 16.67,
+      "over33ms": 0,
+      "over50ms": 0,
+      "worst32fps": 85.33,
+      "medianSubmitToDisplayMs": 38.33,
+      "p95SubmitToDisplayMs": 42.65
+    },
+    "worst": {
+      "interval": 16668,
+      "ageUs": 139231,
+      "waitUs": 6514,
+      "inputToDisplayUs": 45802,
+      "gpuSpanUs": 13858
+    },
+    "gpuMissing": 0,
+    "motion": {
+      "pairs": 885,
+      "p95Mm": 20.187,
+      "rmsMm": 11.131,
+      "p95Ms": 5.465,
+      "rmsMs": 4.011,
+      "maxClockDriftMs": 4.294,
+      "maxDisplayDriftMs": 10.978
+    },
+    "ms": {
+      "wait": {
+        "median": 6.65,
+        "p95": 7.33,
+        "max": 9.75
+      },
+      "inputToSubmit": {
+        "median": 4.56,
+        "p95": 5.02,
+        "max": 6.51
+      },
+      "inputToSubmitLessWait": {
+        "median": 4.56,
+        "p95": 5.02,
+        "max": 6.51
+      },
+      "inputToDisplay": {
+        "median": 43,
+        "p95": 47.32,
+        "max": 48.91
+      },
+      "inputToGpu": {
+        "median": 8.61,
+        "p95": 9.06,
+        "max": 10.78
+      },
+      "gpuSpan": {
+        "median": 13.92,
+        "p95": 14.65,
+        "max": 15.73
+      },
+      "gpuSpanOverlapWait": {
+        "median": 0,
+        "p95": 0,
+        "max": 0
+      },
+      "gpuEndToDisplay": {
+        "median": 20.49,
+        "p95": 24.5,
+        "max": 26.68
+      }
+    },
+    "sessions": [
+      {
+        "latency": 2,
+        "capacity": 2,
+        "peak": 0,
+        "updates": 0,
+        "delivered": 0,
+        "expired": 0,
+        "timeout": 0,
+        "scheduled": 0,
+        "late": 0,
+        "closed": 1
+      },
+      {
+        "latency": 2,
+        "capacity": 2,
+        "peak": 1,
+        "updates": 20,
+        "delivered": 1,
+        "expired": 0,
+        "timeout": 0,
+        "scheduled": 1,
+        "late": 1,
+        "closed": 1
+      },
+      {
+        "latency": 2,
+        "capacity": 2,
+        "peak": 0,
+        "updates": 0,
+        "delivered": 0,
+        "expired": 0,
+        "timeout": 0,
+        "scheduled": 0,
+        "late": 0,
+        "closed": 1
+      },
+      {
+        "latency": 2,
+        "capacity": 2,
+        "peak": 2,
+        "updates": 6811,
+        "delivered": 5642,
+        "expired": 23,
+        "timeout": 0,
+        "scheduled": 5642,
+        "late": 2969,
+        "closed": 1
+      }
+    ]
+  },
+  "circuit-b2": {
+    "viewport": [
+      0,
+      156,
+      1920,
+      972
+    ],
+    "drawables": 3,
+    "power": "AC Power",
+    "health": [
+      {
+        "phase": "edit",
+        "frames": 1013,
+        "elapsedUs": 9007323,
+        "lostFocus": 1,
+        "moving": 0,
+        "missingSpeed": 0,
+        "peakMps": 0
+      },
+      {
+        "phase": "studio",
+        "frames": 575,
+        "elapsedUs": 7009934,
+        "lostFocus": 0,
+        "moving": 0,
+        "missingSpeed": 0,
+        "peakMps": 0
+      },
+      {
+        "phase": "park",
+        "frames": 699,
+        "elapsedUs": 7006711,
+        "lostFocus": 0,
+        "moving": 0,
+        "missingSpeed": 0,
+        "peakMps": 0
+      },
+      {
+        "phase": "drive",
+        "frames": 1536,
+        "elapsedUs": 24002847,
+        "lostFocus": 0,
+        "moving": 1030,
+        "missingSpeed": 0,
+        "peakMps": 10.49
+      },
+      {
+        "phase": "brake",
+        "frames": 422,
+        "elapsedUs": 4007585,
+        "lostFocus": 0,
+        "moving": 0,
+        "missingSpeed": 0,
+        "peakMps": 0
+      },
+      {
+        "phase": "rest",
+        "frames": 660,
+        "elapsedUs": 6008390,
+        "lostFocus": 0,
+        "moving": 0,
+        "missingSpeed": 0,
+        "peakMps": 0
+      }
+    ],
+    "diagnostics": true,
+    "gpuClientMsPerSec": {
+      "editor": 969.47,
+      "other": 30.63
+    },
+    "frames": 1536,
+    "seconds": 24,
+    "metres": 81.58,
+    "peaksMps": [
+      10.42,
+      10.35,
+      10.42,
+      10.49,
+      10.42,
+      10.35
+    ],
+    "lateAcquires": 0,
+    "display": {
+      "shown": 1536,
+      "duplicates": 0,
+      "zero": 0,
+      "missing": 0,
+      "fps": 63.98,
+      "medianMs": 16.67,
+      "p95Ms": 16.67,
+      "maxMs": 25,
+      "over33ms": 0,
+      "over50ms": 0,
+      "worst32fps": 56.47,
+      "medianSubmitToDisplayMs": 46.1,
+      "p95SubmitToDisplayMs": 51.18
+    },
+    "worst": {
+      "interval": 25001,
+      "ageUs": 535579,
+      "waitUs": 11932,
+      "inputToDisplayUs": 60273,
+      "gpuSpanUs": 19012
+    },
+    "gpuMissing": 0,
+    "motion": {
+      "pairs": 921,
+      "p95Mm": 61.317,
+      "rmsMm": 22.34,
+      "p95Ms": 8.119,
+      "rmsMs": 3.597,
+      "maxClockDriftMs": 5.268,
+      "maxDisplayDriftMs": 15.744
+    },
+    "ms": {
+      "wait": {
+        "median": 9.93,
+        "p95": 11.44,
+        "max": 12.93
+      },
+      "inputToSubmit": {
+        "median": 5.52,
+        "p95": 6.16,
+        "max": 8.38
+      },
+      "inputToSubmitLessWait": {
+        "median": 5.52,
+        "p95": 6.16,
+        "max": 8.38
+      },
+      "inputToDisplay": {
+        "median": 51.59,
+        "p95": 56.83,
+        "max": 61.13
+      },
+      "inputToGpu": {
+        "median": 14.02,
+        "p95": 15.69,
+        "max": 17.46
+      },
+      "gpuSpan": {
+        "median": 17.04,
+        "p95": 18.79,
+        "max": 20.87
+      },
+      "gpuSpanOverlapWait": {
+        "median": 0,
+        "p95": 0,
+        "max": 0
+      },
+      "gpuEndToDisplay": {
+        "median": 20.51,
+        "p95": 24.67,
+        "max": 25.19
+      }
+    },
+    "sessions": [
+      {
+        "latency": 2,
+        "capacity": 2,
+        "peak": 0,
+        "updates": 0,
+        "delivered": 0,
+        "expired": 0,
+        "timeout": 0,
+        "scheduled": 0,
+        "late": 0,
+        "closed": 1
+      },
+      {
+        "latency": 2,
+        "capacity": 2,
+        "peak": 1,
+        "updates": 32,
+        "delivered": 1,
+        "expired": 0,
+        "timeout": 0,
+        "scheduled": 1,
+        "late": 1,
+        "closed": 1
+      },
+      {
+        "latency": 2,
+        "capacity": 2,
+        "peak": 0,
+        "updates": 0,
+        "delivered": 0,
+        "expired": 0,
+        "timeout": 0,
+        "scheduled": 0,
+        "late": 0,
+        "closed": 1
+      },
+      {
+        "latency": 2,
+        "capacity": 2,
+        "peak": 2,
+        "updates": 6792,
+        "delivered": 4904,
+        "expired": 65,
+        "timeout": 0,
+        "scheduled": 4904,
+        "late": 3964,
+        "closed": 1
+      }
+    ]
+  }
+}

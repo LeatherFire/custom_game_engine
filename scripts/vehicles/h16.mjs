@@ -6,6 +6,7 @@ import {existsSync, mkdirSync, readFileSync, writeFileSync} from 'node:fs'
 import {join} from 'node:path'
 import {gzipSync, gunzipSync} from 'node:zlib'
 import {parseArgs} from 'node:util'
+import {linkStats,checkLink} from '../live/link-stats.mjs'
 import {displayTiming, routeHealth, summarize, verifyLongRoute} from './editor-live.mjs'
 
 const load=file=>JSON.parse(readFileSync(file))
@@ -56,11 +57,18 @@ export function motionTiming(frames,priorStepUs){
     maxClockDriftMs:precise(clockDrift/1000),maxDisplayDriftMs:precise(displayDrift/1000)}
 }
 
-function trial(dir,run){
+function trial(dir,run,displayLink){
   const path=join(dir,run)
   const {viewport,drawables,profile,rows}=load(join(path,'result.json'))
   assert(!profile && drawables===3,'Use the same three-drawable editor probe without --profile')
   const source=load(join(path,'trace/frames.json'))
+  const link={}
+  if(displayLink){
+    const log=readFileSync(path+'.log','utf8')
+    const useLink=/-b2?$/.test(run)
+    assert.equal(log.includes('LUMA_DISPLAY_LINK='),useLink,'Wrong presentation path for '+run)
+    if(useLink)link.sessions=linkStats(log)
+  }
   const check=summarize(source,false,true)
   assert.deepEqual(check.viewport,viewport)
   assert.deepEqual(check.rows,rows)
@@ -91,7 +99,7 @@ function trial(dir,run){
     f.timeMs*1000>=frames[0].inputUs && f.timeMs*1000<=frames.at(-1).time
   ).map(({timeMs,editorUs,otherUs})=>({timeMs,editorUs,otherUs})):[]
   const power=existsSync(path+'-power')?readFileSync(path+'-power','utf8').match(/'((?:AC|Battery) Power)'/)?.[1]:null
-  return {viewport,drawables,power:power??null,counters,health,frames,stop,priorStepUs}
+  return {viewport,drawables,power:power??null,counters,health,frames,stop,priorStepUs,...link}
 }
 
 export function measure({viewport,drawables,power,counters,health,frames,stop,priorStepUs}){
@@ -164,17 +172,29 @@ export function measure({viewport,drawables,power,counters,health,frames,stop,pr
     }}
 }
 
-function compare(data,partial){
+function compare(data,partial,displayLink){
   const rows={}
   let viewport
   assert(Object.keys(data).length>0,'No completed trials')
   const second=Object.keys(data).some(key=>key.endsWith('2'))
-  for(const version of second?['','2']:['']){
-    for(const scene of ['regent','circuit'])for(const mode of ['a','b']){
-      const key=scene+'-'+mode+version
+  // In the display link experiment b2 bounds GPU work on the same
+  // three-drawable layer. Both variants share one measured control.
+  const modes=displayLink ? ['a','b','b2'] : second ? ['a','b','a2','b2'] : ['a','b']
+  for(const mode of modes){
+    for(const scene of ['regent','circuit']){
+      const key=scene+'-'+mode
       if(partial && !data[key])continue
       assert(data[key],'Missing '+key)
       const row=rows[key]=measure(data[key])
+      const {sessions}=data[key]
+      assert.equal(!!sessions,displayLink && mode.startsWith('b'))
+      if(sessions){
+        checkLink(sessions)
+        assert.equal(sessions[0].capacity,mode==='b2'?2:undefined)
+        const frames=row.health.reduce((sum,h)=>sum+h.frames,0)
+        assert.equal(sessions.reduce((sum,s)=>sum+s.delivered,0),frames,'Wrong number of display link frames')
+        row.sessions=sessions
+      }
       viewport??=row.viewport
       assert.deepEqual(row.viewport,viewport,'Viewport changed')
     }
@@ -226,7 +246,7 @@ function testMotion(){
 }
 
 if(import.meta.main){
-  const {positionals,values}=parseArgs({allowPositionals:true,options:{check:{type:'boolean'},save:{type:'string'},'self-test':{type:'boolean'}}})
+  const {positionals,values}=parseArgs({allowPositionals:true,options:{check:{type:'boolean'},'display-link':{type:'boolean',default:false},save:{type:'string'},'self-test':{type:'boolean'}}})
   testMotion()
   if(values['self-test']){
     assert(!positionals.length && !values.save && !values.check)
@@ -242,13 +262,13 @@ if(import.meta.main){
     for(const scene of ['regent','circuit'])for(const mode of ['a','b','a2','b2']){
       const run=scene+'-'+mode
       if(existsSync(join(dir,run,'result.json'))){
-        try{data[run]=trial(dir,run)}
+        try{data[run]=trial(dir,run,values['display-link'])}
         catch(error){throw new Error(run+' · '+error.message,{cause:error})}
       }
       else if(values.save)assert(!existsSync(join(dir,run)),'Incomplete '+run)
     }
   }
-  const rows=compare(data,!values.save && !values.check)
+  const rows=compare(data,!values.save && !values.check,values['display-link'])
   if(values.check)assert.deepEqual(rows,load(join(dir,'h16.json')))
   for(const [run,row] of Object.entries(rows)){
     if(row.diagnostics)console.warn(run,'· Diagnostic phases only:',row.health

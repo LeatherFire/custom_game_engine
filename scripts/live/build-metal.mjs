@@ -1,5 +1,6 @@
 // H01 · Ölçüm oyuncusunu derler. Normal oyuncuyu, Cargo kayıt defterini ve
 // projenin bağımlılık kilidini değiştirmez. Ölçümü kendiliğinden başlatmaz.
+import {compileLink,metalLink,surfaceLink} from './display-link.mjs'
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { copyFileSync, cpSync, existsSync, lstatSync, mkdirSync, readFileSync, readlinkSync, symlinkSync, writeFileSync } from 'node:fs'
@@ -10,9 +11,11 @@ assert.equal(process.platform, 'darwin', 'H01 Metal ölçümü macOS gerektirir'
 const player = process.argv.includes('--player')
 const editor = process.argv.includes('--editor')
 assert.ok(!editor || !player)
+const linkProbe = process.argv.includes('--display-link')
+assert(!linkProbe || editor || player)
 const bin = editor ? 'luma-drive' : player ? 'luma-pairs' : 'luma-live'
 const root = fileURLToPath(new URL('../../', import.meta.url))
-const out = join(root, '.tools/h01')
+const out = join(root, linkProbe ? '.tools/h16-link' : '.tools/h01')
 const work = join(out, 'metal-build')
 const target = join(root, 'target')
 const manifest = join(work, 'Cargo.toml')
@@ -82,6 +85,7 @@ ${queue}`).replace(commit, `                use objc::{msg_send, sel, sel_impl};
                 }
 ${commit}`)
 }
+if(linkProbe)metal = metalLink(metal)
 const marker = '            command_buffer.set_label("(wgpu internal) Present");'
 assert.equal(metal.split(marker).length, 2)
 update(join(local, source), metal.replace(marker, marker + `
@@ -102,7 +106,8 @@ update(join(local, source), metal.replace(marker, marker + `
 // Keep the same engine, Fifo mode, device queue, assets and camera. Read back
 // the layer value so a rejected setting cannot masquerade as a comparison.
 const surfaceFile = 'src/metal/surface.rs'
-const surface = read(join(registry, surfaceFile))
+let surface = read(join(registry, surfaceFile))
+if(linkProbe)surface = surfaceLink(surface)
 const count = 'render_layer.set_maximum_drawable_count(config.maximum_frame_latency as u64 + 1);'
 assert.equal(surface.split(count).length, 2)
 update(join(local, surfaceFile), editor ? surface.replace(count, `if let Some(value) = std::env::var_os("LUMA_PROBE_DRAWABLES") {
@@ -148,6 +153,7 @@ execFileSync('cargo', [
   'rustc', '--release', '--offline', '--locked', '--manifest-path', manifest,
   '--target-dir', target, '--bin', bin, '--features', editor ? 'live-check,editor' : 'live-check',
   '--', '--cfg', editor ? 'luma_editor_check' : 'luma_presented',
+  ...(linkProbe ? compileLink(root, work) : []),
 ], { cwd: root, stdio: 'inherit' })
 copyFileSync(join(target, 'release', bin), join(out, bin))
-console.log(`${editor ? 'H16' : player ? 'H14' : 'H01'} · Metal sunum ölçümü için .tools/h01/${bin} hazır.`)
+console.log(`${editor ? 'H16' : player ? 'H14' : 'H01'} · Metal sunum ölçümü için .tools/${linkProbe ? 'h16-link' : 'h01'}/${bin} hazır.`)

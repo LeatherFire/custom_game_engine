@@ -724,6 +724,8 @@ Dış kamera `scene.camera({vehicle, horizon:true, position, target})` veya `Com
 
 [Ölçüm ikilisi](scripts/live/build-metal.mjs) geçici wgpu-hal kopyasında her karenin Metal komutlarına aynı sıra numarasını verir. CPU zamanı, [tamamlanan komutlar ve gerçek sunum](src/presentation_probe.rs) bu numarayla birleştirilir. Araç konumu, girdi ve CPU adımı [iz kaydına](src/editor/drive_trace.rs) girer. Uygulamaya ölçüm kancaları eklenmez. [H16 sonuçları](output/handling/h16/README.md).
 
+[H16-B](output/handling/h16/link/README.md) yalnız macOS 14 ve üzerinde ayrı ölçüm ikilisinde çalışır. [Yüzey değişikliği](scripts/live/display-link.mjs) wgpu-hal 26.0.6 içindeki `nextDrawable` çağrısının yerine [CAMetalDisplayLink](scripts/live/display-link.m) güncellemesini kullanır. Her yapılandırmada bir iş parçacığı güncellemeleri dinler. Kilitli tek yuvada en yeni yüzey tutulur. Alınırken CPU teslim süresi geçmişse veya boyut değişmişse yüzey bırakılır. 50 ms bekleme sonunda uygulamaya denetim geri verilir. Metal komutları, sunum sırası ve gerçek görüntülenme zamanı aynı yoldan izlenir. Yeni yapılandırma ve kapatmada bağlantı geçersiz kılınır. Normal editör, oyuncu ve WebGPU bu deneyi içermez.
+
 ### R08 · İsteğe bağlı hasar
 
 [Hasar ayarı](src/vehicle/damage.rs) `vehicle.damage` yokken devreye girmez. [Çarpışma](src/physics/vehicle/damage.rs) Rapier adımından sonra normal yöndeki itkiyi şasi kütlesine böler. Konum ve yön şasi uzayına çevrilir. Hasar eşiği ile tam yıkım arasındaki pay birikir. Aynı teması art arda saymamak için 140 ms beklenir. Duman, parça ayırma, motoru durdurma ve tam hasardaki patlama ayrı eşiklerdir. Telemetri, kopan panel kimliklerini ve teker sıralarını da verir.

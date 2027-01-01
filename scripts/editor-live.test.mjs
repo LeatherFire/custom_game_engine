@@ -59,3 +59,21 @@ test('H15 · Kısa pencerede tekleme görünür kalır, bitmemiş evreyi reddede
   assert.equal(slow.fps,5)
   assert.throws(()=>summarize(trace.slice(0,-1),true),/incomplete/)
 })
+
+test('H16 · Metal ekran bağlantısında yüzey ömrü ve iş sayıları tutarlı kalır',async()=>{
+  const {linkStats}=await import('./live/link-stats.mjs')
+  const line='LUMA_DISPLAY_LINK=2.0\nLUMA_LINK_END updates=6 delivered=4 expired=1 timeout=0 scheduled=4 late=1 closed=1\n'
+  const config=line.replace('delivered=4','delivered=0').replace('scheduled=4 late=1','scheduled=0 late=0')
+  assert.deepEqual(linkStats(config+line)[1],{
+    latency:2,updates:6,delivered:4,expired:1,timeout:0,scheduled:4,late:1,closed:1
+  })
+  const limited=line.replace('LUMA_LINK_END','LUMA_LINK_QUEUE capacity=2 peak=2\nLUMA_LINK_END')
+  assert.equal(linkStats(limited)[0].peak,2)
+  assert.throws(()=>linkStats(limited.replace('peak=2','peak=3')))
+  assert.throws(()=>linkStats(limited+line))
+  assert.throws(()=>linkStats(config))
+  assert.throws(()=>linkStats('LUMA_DISPLAY_LINK=2.0\n'))
+  for(const wrong of ['closed=0','expired=3','scheduled=5','late=5','delivered=3']){
+    assert.throws(()=>linkStats(line.replace(new RegExp(wrong.slice(0,-1)+'[0-9]'),wrong)))
+  }
+})

@@ -66,7 +66,7 @@ Bunlar belirli kayıtlardaki kusurlar ve tasarım ödünleri. Sürüm notunda d�
 
 ## Öncelik önerisi
 
-[R12 Hasar Alanı](../../output/impact/playground/README.md) VEH02’yi genişletti. Yan sürtme ve basınç hasarı temas çözümünü kullanır. [R13](../../output/impact/folds/README.md) bu kapasiteyi parça başına 12 ize çıkardı. Yüzeydeki katlanma ve boya aşınması, sürekli deforme olan fizik ağının davranışlarını kapsamaz. [H16 sunum ölçümü](../../output/handling/h16/continuous/README.md) Mac’te tek tek kareleri izler. Uzun beklemeler ve WebGPU karşılığı açık.
+[R12 Hasar Alanı](../../output/impact/playground/README.md) VEH02’yi genişletti. Yan sürtme ve basınç hasarı temas çözümünü kullanır. [R13](../../output/impact/folds/README.md) bu kapasiteyi parça başına 12 ize çıkardı. Yüzeydeki katlanma ve boya aşınması, sürekli deforme olan fizik ağının davranışlarını kapsamaz. [H16 sunum ölçümü](../../output/handling/h16/continuous/README.md) Mac’te tek tek kareleri izler. [CAMetalDisplayLink deneyi](../../output/handling/h16/link/README.md) ayrı Mac ölçümüdür. Uzun beklemeler ve WebGPU karşılığı açık.
 
 [R11](../../output/impact/wheels/README.md) ile VEH02’ye teker hasarı eklendi. Şasiye gelen darbe, lastik basıncı, jant şekli ve rot açısı üzerinden sürüşü değiştirir. Tek taraflı hasarda yön sapması iki temas yöntemiyle ölçüldü. Ayrı döner teker çarpışması ve lastiği delen yol nesnesi yok. Eşlenmiş Chaos deneyi R04 olarak bekliyor.
 
